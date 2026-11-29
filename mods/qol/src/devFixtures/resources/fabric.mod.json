@@ -14,6 +14,9 @@
     ],
     "client": [
       "unified.qol.dev.DevKeyMappings"
+    ],
+    "main": [
+      "unified.qol.dev.DevStats"
     ]
   },
   "depends": {

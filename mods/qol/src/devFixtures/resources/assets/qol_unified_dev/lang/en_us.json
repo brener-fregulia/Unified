@@ -43,5 +43,6 @@
   "qol_unified_dev.conflict.dev_conflict": "Sample conflict used for testing.",
   "key.qol_unified_dev.sample_on_q": "Sample Mod Action on Q",
   "key.qol_unified_dev.sample_unbound": "Sample Unbound Mod Action",
-  "key.category.qol_unified_dev.samples": "QoL Dev Samples"
+  "key.category.qol_unified_dev.samples": "QoL Dev Samples",
+  "stat.qol_unified_dev.test_points": "Dev Test Points"
 }
