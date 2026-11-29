@@ -10,6 +10,7 @@
     "ChatListenerMixin",
     "ContainerScreenSearchMixin",
     "ContainerScreenSlotsAccessor",
+    "GuiStatsScreenMixin",
     "HudFoodMixin",
     "HudHeartsMixin",
     "ItemStackTooltipMixin",
@@ -19,6 +20,9 @@
     "SoundEngineAccessor",
     "SoundEngineVolumeMixin",
     "SoundManagerAccessor",
+    "StatAccessor",
+    "StatsCounterAccessor",
+    "StatsScreenAccessor",
     "ZoomCameraFovMixin",
     "ZoomMouseMixin"
   ],
