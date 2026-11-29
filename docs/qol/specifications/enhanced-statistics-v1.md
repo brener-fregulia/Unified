@@ -1,10 +1,13 @@
-# Enhanced Statistics V1 (discovery and specification)
+# Enhanced Statistics V1
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
-Every decision here is **[Proposed]** unless marked otherwise; nothing is
-implemented. Findings carry one of: **Verified** (read in Minecraft 26.3's
-decompiled source, `genSources`, or measured), **Inferred** (follows from
-verified facts, not run in game), **Proposed**, **Open**.
+**Implemented 2026-11-29** under the PO's approved scope and answers to
+Q-ES1 to Q-ES9. §15 records what was built, where it differs from the
+proposal in §4–§9, and how it was validated. §1–§14 are the original
+discovery. Manual QA is pending (ES-01 to ES-07). Findings carry one of:
+**Verified** (read in Minecraft 26.3's decompiled source, `genSources`, or
+measured), **Inferred** (follows from verified facts, not run in game),
+**Proposed**, **Open**.
 
 Search primitives: [Unified search architecture](../../discovery/unified-search-architecture.md).
 
@@ -432,22 +435,22 @@ for 2,500 entries.
 
 ## 13. Open questions for the PO
 
-- **Q-ES1 [Open]:** Persist view choices (sort, group, hide zeros) and add
+- **Q-ES1 [Approved 2026-11-29: persist the last tab, sorting and filters; no favorites]:** Persist view choices (sort, group, hide zeros) and add
   favorites? Both are client configuration, not world data. Proposed: no for
   V1.
-- **Q-ES2 [Open]:** Localize number grouping and unit names, which differs
+- **Q-ES2 [Approved 2026-11-29: localized numbers and units]:** Localize number grouping and unit names, which differs
   from vanilla, or keep vanilla's formatting? Proposed: keep it in V1.
-- **Q-ES3 [Open]:** Show the hidden mined-block rows (G5) in V1?
-- **Q-ES4 [Open]:** Does "total distance" include falling? Proposed:
+- **Q-ES3 [Approved 2026-11-29: yes, where available]:** Show the hidden mined-block rows (G5) in V1?
+- **Q-ES4 [Approved 2026-11-29: falling is not in the travel total]:** Does "total distance" include falling? Proposed:
   excluded, shown separately.
-- **Q-ES5 [Open]:** List mod statistic types (G9) in V1.1?
-- **Q-ES6 [Open]:** A refresh button, which would send `REQUEST_STATS` again?
+- **Q-ES5 [Approved 2026-11-29: yes, what Minecraft registers and sends]:** List mod statistic types (G9) in V1.1?
+- **Q-ES6 [Approved 2026-11-29: investigate; built, see §15.5]:** A refresh button, which would send `REQUEST_STATS` again?
   Proposed: no; reopening the screen does the same thing.
-- **Q-ES7 [Open]:** Ever collect per-session history? It would be a new,
+- **Q-ES7 [Approved 2026-11-29: no session history]:** Ever collect per-session history? It would be a new,
   separate, opt-in local store, explicitly not vanilla statistics. Proposed:
   not planned.
-- **Q-ES8 [Open]:** Ctrl+F to focus search (shared with Inventory Search)?
-- **Q-ES9 [Open]:** Default on?
+- **Q-ES8 [Approved 2026-11-29: Ctrl+F]:** Ctrl+F to focus search (shared with Inventory Search)?
+- **Q-ES9 [Approved 2026-11-29: on]:** Default on?
 
 ## 14. Recommended MVP
 
@@ -463,3 +466,203 @@ Build the enhanced subclass screen with these features:
 Formatting stays vanilla's. There are no new settings, no extra packets and no
 persistence. The hour averages, hidden mined blocks, mod statistic types and
 bars follow only after PO answers to Q-ES2 to Q-ES5.
+
+## 15. V1 implementation [Implemented 2026-11-29]
+
+### 15.1 Scope (PO, 2026-11-29)
+
+| Item | Value |
+| --- | --- |
+| Identity | `enhanced_statistics`, "Enhanced Statistics" / "Estatísticas Avançadas", HUD & Information, **on by default** (Q-ES9), LIVE, client-only |
+| Settings | `last_tab` (General, Items, Mobs), `hide_zeros` (default **off**, §15.3), `view` (a map with one entry per tab: sort key, direction, General unit group). The screen writes them when it closes, only if they changed (Q-ES1). No favorites, charts, history or telemetry (Q-ES7) |
+| Data | Only the client's statistics counter, filled by the server's replies. No world file, no integrated-server object, no server change |
+
+### 15.2 Architecture as built
+
+- **Opening the screen** (Mixin ES-1, `GuiStatsScreenMixin`).
+  - A `@ModifyVariable` at the head of `Gui.setScreen` swaps a screen whose
+    class is exactly `StatsScreen` for `EnhancedStatsScreen`, keeping its
+    parent and counter.
+  - It only does this while the feature is active, whoever opens the screen
+    (the Pause menu or another mod).
+  - Subclasses from other mods are left alone.
+  - With the feature off, vanilla's screen opens. This is verified by the
+    game test.
+- **`EnhancedStatsScreen extends StatsScreen`.**
+  - Vanilla's `ClientPacketListener.handleAwardStats` still reaches its
+    `onStatsUpdated()`.
+  - It reuses vanilla's `MenuTabBar` and `TabManager`, so Ctrl+Tab and
+    Ctrl+1–3 work. It also keeps vanilla's tab titles, its loading text
+    ("Retrieving statistics...") and the Done button.
+  - It never uses vanilla's private list classes. Mods that modify those
+    affect only the vanilla screen.
+- **Data** (`StatsReader`).
+  - It copies the counter (under the counter map's own lock) and builds
+    `StatsData` once per server reply. It does not do this per frame or per
+    keystroke.
+  - Every row's search text (`SearchableText` of name and id) and formatted
+    value are prepared at that point.
+- **Views** (`StatsView`, Kotlin, pure). Search, filters and sorting only
+  rebuild the list entries.
+- **Accessors.** `StatsCounterAccessor` (the counter map), `StatAccessor` (a
+  statistic's formatter, which gives its unit) and `StatsScreenAccessor` (the
+  replaced screen's parent and counter).
+
+### 15.3 Behavior
+
+- **Tabs.** General, Items and Mobs, as vanilla.
+  - **Empty tabs** stay enabled and say "No statistics found." (vanilla's
+    text).
+  - **Persistence.** The last tab is remembered.
+- **Search.**
+  - **Matching:** each row's translated name and its id (`minecraft:jump`),
+    ignoring case and accents, with every word required (the shared search
+    core). It applies within the selected tab.
+  - **Keys:** Ctrl+F focuses the search box. With text in the box, the first
+    Escape clears it and the next one closes the screen.
+  - **No extra requests:** searching never sends anything.
+- **Sorting.** Every tab sorts by name, A→Z by default. Each sort is
+  deterministic: the chosen key, then the accent-folded name, then the id,
+  whatever the direction. Repeating a sort therefore never reshuffles ties,
+  unlike vanilla's identity-hash order and its third-click "unsorted" state.
+  - **General:** by name or by value, always inside one unit group.
+  - **Items:** by name or by any of the six columns, using the toolbar or a
+    click on the column icon (first descending, then ascending). A "-" (not
+    applicable) always sorts last.
+  - **Mobs:** by name, Killed or Killed by, using the toolbar or a click on
+    the column header.
+- **Filters.**
+  - **Unit group (General):** All, Time, Distance, Damage, Counts or Other.
+    With All, the rows are split into sections under group headers.
+  - **Hide zeros:** off by default, so no recorded entry is hidden unless the
+    player asks.
+    - On General, it hides rows whose value is 0.
+    - On Items and Mobs, it hides rows whose sorted column is 0 or "-". Rows
+      there only exist when some counter is above 0, as in vanilla.
+- **Units and formatting** (Q-ES2). `StatFormat` keeps vanilla's thresholds,
+  so the same unit is chosen as on the vanilla screen. Numbers use the game
+  language's locale (`pt_br` gives `1.234,5`), and unit words come from
+  translations.
+
+  | Group | Stored as | Shown as |
+  | --- | --- | --- |
+  | Time | ticks (20 per second) | s, min, h, d, y (pt_br: a), 2 decimals |
+  | Distance | cm | cm (integer), m or km, 2 decimals |
+  | Damage | tenths of a health point | exactly 1 decimal; the header says "health points" |
+  | Counts | integer | localized grouping |
+  | Other | a mod's own formatter | that formatter's text |
+
+  Sums are `Long`; a saturated counter (`Integer.MAX_VALUE`) makes the shown
+  total "≥ value".
+- **Hidden blocks** (Q-ES3).
+  - **Which blocks:** a mined block whose item places a different block (a
+    wall torch's item is the torch), or that has no item (cave vines plant).
+  - **The row:** each gets a greyed "block-only" row with only its mined
+    count. It is named by the block's own translation, because a wall torch
+    borrows the torch's name in 26.3.
+  - **Shown once:** a block shown by its own item's row is not repeated.
+- **Mod statistics** (Q-ES5).
+  - **Custom statistics** appear in their unit's group when they use a
+    vanilla formatter, otherwise under Other with their own text.
+  - **Statistic types added by mods,** which vanilla never shows, appear
+    under Other as "Type: entry".
+  - **Mod items, blocks and entities** appear in their tabs.
+  - **Rule:** nothing is assumed about fixed registry contents; rows come
+    from the counter.
+
+### 15.4 Exact totals (§4.1, Q-ES4)
+
+| Total | Definition | Where |
+| --- | --- | --- |
+| Distance travelled (falling excluded) | Sum of the 16 movement distances (walk, crouch, sprint, climb, swim, on and under water, fly, elytra, and the seven ridden ones). Verified in `ServerPlayer.checkMovementStatistics` / `checkRidingStatistics`: each tick awards exactly one of them, so nothing is counted twice. `fall_one_cm` is awarded separately on landing and excluded. Modded distances are not included | General, "Totals" |
+| Blocks mined (all blocks) | Each block's `mined` counter once, hidden blocks included | General, and the Items mined column |
+| Items column totals | Each column's sum over items. A row's "-" is skipped, never read as 0 | Items, "Total, all items" |
+| Mobs totals | Killed and Killed by summed over entity types. Players are included, as Minecraft records them, so it is labelled "all entity types" rather than "mobs" | Mobs |
+
+Omitted as ambiguous:
+- **Kill/death ratios:** they mix players and mobs.
+- **Per-hour averages:** they were not in the approved list.
+- **Any trend from lifetime totals.**
+- **Mixed-unit sums.**
+
+The General totals section is hidden while searching or filtering by unit
+group, since it is not a search result.
+
+### 15.5 Synchronization and refresh (Q-ES6)
+
+Verified in 26.3:
+- **What a request does:** `REQUEST_STATS` makes the server send the
+  statistics that changed since its last reply, as one packet, even an empty
+  one. The first reply after joining contains everything.
+- **No throttling:** `handleClientCommand` has no rate limit, and each
+  request resets the player's idle timer, exactly like reopening the screen.
+
+The screen behaves as follows:
+- **On open:** it sends one request, never again on resize.
+- **Refresh button:** it sends the same request, one at a time, and not
+  within 2 s of the last one. It is enabled again after 10 s with no reply.
+  Nothing is sent per tick.
+- **Replies:** each reply rebuilds the data while keeping the tab, search,
+  sorting and scroll position.
+
+A Paper server's packet limits were not tested (ES-02).
+
+### 15.6 Measurements (Ryzen 5 5625U, Java 25, dev client; game test)
+
+| Operation | Time |
+| --- | --- |
+| Reading the real counter and rebuilding the rows (86 rows) | 0.64–0.71 ms |
+| Preparing 3,000 synthetic General rows (names, ids, search text) | 18–20 ms (once per reply) |
+| Sorting 3,000 rows by value, grouped | 0.9 ms |
+| Searching 3,000 rows | 0.5–0.7 ms |
+
+Nothing is formatted or folded per frame. Drawing only reads prepared
+strings.
+
+### 15.7 Tests
+
+- **Unit tests** (all pass):
+  - `StatFormatTest` (5): en_us and pt_br numbers, the vanilla time and
+    distance thresholds, damage tenths, overflow-free sums, locales.
+  - `StatsViewTest` (6): unit sections, value sorting inside units, search
+    with accents and ids, hide zeros, ties stable in both directions, Items
+    columns with "-" last, Mobs sorts.
+  - `StatTotalsAndRulesTest` (4): exact and saturated totals, the 16
+    movement distances without falling, hidden-block rows shown once.
+  - `StatsPrefsAndSettingsTest` (4): the descriptor, a preferences round
+    trip through the map setting, lenient reading, and the LIVE switch with
+    preferences taken from the snapshot.
+  - `DescriptorTranslationsTest` now expects 10 features in both languages.
+- **Game test** (`runGameTestEnhancedstats`, passes). It awards known
+  statistics on the integrated server, including a dev-only mod custom
+  statistic (own formatter) and a dev-only mod statistic type. It covers:
+  - **General:** totals (exact, falling excluded), Ctrl+F and search,
+    Escape clearing it, value sort inside Counts, hide zeros.
+  - **Items:** Ctrl+2, alphabetical default, "Wall Torch" and cave vines
+    rows, the torch keeping its own 0, a column sort, search.
+  - **Mobs:** Ctrl+3, a tie broken by name, Killed by.
+  - **Updates while open:** refresh brings a new value, and the button is
+    disabled right after a request.
+  - **Resizing:** 854×480 at scale 2, and 1920×1080 at scales 3 and 4, with
+    state kept.
+  - **Persistence:** preferences are saved on close and restored on reopen.
+  - **pt_br:** `1,23 km`, `7.005`, "Totais", accent-insensitive search.
+  - **Feature off:** vanilla's own screen opens. Switching back on works
+    without a restart.
+- **Screenshots.** They were inspected in
+  `mods/qol/build/run-gametest-enhancedstats/screenshots/`. At 427 px wide
+  the toolbar wraps to two rows. Names are shown on Items when the row is
+  wide enough.
+
+### 15.8 Known limitations
+
+- **Whose statistics:** only the local player's, as vanilla. Values are
+  whatever the server sends; Paper plugins may change them.
+- **Other mods:** with the feature on, mods that modify vanilla's private
+  Statistics list classes do not affect the enhanced screen.
+- **Mod statistics:**
+  - modded movement distances are not in the travel total;
+  - modded statistics with their own formatter are shown with that text and
+    are not localized.
+- **Manual QA still needed:** refresh against Paper's packet limiter (ES-02),
+  and persistence across a game restart (ES-07).

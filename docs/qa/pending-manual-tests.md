@@ -44,7 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 11 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 4 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
-| QoL | Enhanced Statistics (`enhanced_statistics`, not implemented) | Medium | 6 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
+| QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -226,34 +226,41 @@ representative item icon is shown; the enhancement appears to work. This is
 
 ### Enhanced Statistics (`enhanced_statistics`) — Medium priority
 
-Specified, **not implemented**: these cases run once the feature exists. A
-disposable world, or the PO's Paper test server.
+**Implemented 2026-11-29** ([spec §15](../qol/specifications/enhanced-statistics-v1.md#15-v1-implementation-implemented-2026-11-29)).
+The automated game test covers these paths; it does not replace them. Use
+production JARs, in a disposable world or the PO's Paper test server.
 
 - [ ] **ES-01 — Vanilla parity and switch** · Medium · Status: Pending
-  - Steps: open Statistics with the feature off, then on.
-  - Expected: off, vanilla's screen; on, the same tabs, title and Done button
-    plus search and filters; the values match between the two.
+  - Steps: open Statistics (Pause menu) with the feature off, then on; switch
+    it in the Unified Settings workspace without restarting.
+  - Expected: off, vanilla's screen; on, the same tabs, loading text and Done
+    button plus the toolbar; the values match between the two (formatting
+    aside: localized numbers and units).
   - Observations / evidence:
 
 - [ ] **ES-02 — Paper server** · Medium · Status: Pending
   - Preconditions: the Paper test server; some play on it.
-  - Steps: open Statistics; search, sort and filter; reopen.
-  - Expected: values equal those on vanilla's screen; no error or kick; a
-    single "Retrieving statistics..." per opening.
+  - Steps: open Statistics; search, sort and filter; press the refresh button
+    a few times (it re-enables after about 2 seconds); reopen.
+  - Expected: values equal those on vanilla's screen; refresh brings new
+    values; no error, kick or packet-limit warning; a single "Retrieving
+    statistics..." per opening.
   - Observations / evidence:
 
 - [ ] **ES-03 — Long-lived player** · Medium · Status: Pending
   - Preconditions: a player with many hours and hundreds of item rows.
-  - Steps: open each tab; sort Items by every column; search; check the
-    totals.
-  - Expected: no visible delay; totals plausible against the rows; deterministic
-    order.
+  - Steps: open each tab; sort Items by every column (toolbar and column
+    icons, twice each); search; check the totals; look for block-only rows
+    such as Wall Torch.
+  - Expected: no visible delay; totals equal the column sums; the same order
+    every time a sort is repeated; "Distance travelled" excludes falling.
   - Observations / evidence:
 
 - [ ] **ES-04 — Portuguese** · Medium · Status: Pending
   - Steps: game language pt_br; search with and without accents (for example
-    "distancia", "Distância").
-  - Expected: both find the same rows; every new label is translated.
+    "distancia", "Distância"); read times, distances and large counts.
+  - Expected: both find the same rows; every new label is translated; numbers
+    use "1.234,5" and units read naturally (s, min, h, d, a; cm, m, km).
   - Observations / evidence:
 
 - [ ] **ES-05 — Keyboard, narrator, small window** · Medium · Status: Pending
@@ -266,7 +273,17 @@ disposable world, or the PO's Paper test server.
   - Preconditions: a mod that registers custom statistics (if one is available;
     otherwise Blocked).
   - Steps: open General; search for the mod's statistic.
-  - Expected: shown in the Other group with the mod's formatting.
+  - Expected: shown in its unit's group, or in Other with the mod's own
+    formatting; statistic types added by mods appear as "Type: entry" under
+    Other.
+  - Observations / evidence:
+
+- [ ] **ES-07 — Preferences after a restart** · Low · Status: Pending
+  - Steps: choose the Items tab, a column sort and hide zeros; close
+    Statistics; restart the game; open Statistics.
+  - Expected: it opens on Items with the same sort and filter; the workspace
+    shows the remembered values; resetting the feature's settings restores
+    the defaults.
   - Observations / evidence:
 
 ### Inventory Search (`inventory_search`) — Medium priority
@@ -353,7 +370,7 @@ resolve them.
 | Q-FQ3 | [Proposed] | Keep FastQuit's settings to the on/off switch? | — |
 | Q-FIP8 | [Open] | Confirm Fast IP Ping on by default for non-public IPs. | FIP-01 to FIP-07 |
 | Q-FIP3 | [Open] | Public IPs stay on the vanilla path: optimizing them would skip the blocklist check of their PTR name. | FIP-06 |
-| Q-ES9 | [Open] | Enhanced Statistics on by default? | ES-01 to ES-06 |
+| Q-ES9 | [Approved 2026-11-29] | Enhanced Statistics on by default: yes; QA confirms it | ES-01 to ES-07 |
 | Q-IS9 | [Approved 2026-11-28] | Inventory Search on by default: yes; QA confirms it | IS-01 to IS-08 |
 
 ## Completed

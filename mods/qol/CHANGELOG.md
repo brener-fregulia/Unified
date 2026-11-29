@@ -11,6 +11,17 @@ released yet.
 
 ### Added
 
+- **Enhanced Statistics** (`enhanced_statistics`, HUD & Information, on by
+  default): the Statistics screen gains search (Ctrl+F; names and ids,
+  ignoring case and accents), stable sorting in every tab (Items by name by
+  default, or by any column; Mobs by killed or killed by; General by value
+  inside each unit), unit groups, an optional "hide zeros" filter, numbers
+  and units in the game language, exact totals (distance travelled without
+  falling, blocks mined, column totals), rows for mined blocks the vanilla
+  screen leaves out (such as wall torches), statistics added by mods, and a
+  refresh button that asks the server again at most every 2 seconds. The last
+  tab and sorting are remembered. It only shows what the server already
+  sends; turning it off brings back the vanilla screen.
 - **Inventory Search** (`inventory_search`, Inventory, on by default): a
   small search field on the player inventory, chests (including double
   chests), barrels, Ender Chests, Shulker Boxes and hoppers. Matching items
