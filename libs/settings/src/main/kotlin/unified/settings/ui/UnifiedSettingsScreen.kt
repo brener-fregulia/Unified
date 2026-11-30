@@ -2,6 +2,7 @@ package unified.settings.ui
 
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.CycleButton
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.MultiLineTextWidget
 import net.minecraft.client.gui.components.Renderable
@@ -10,11 +11,14 @@ import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import org.slf4j.LoggerFactory
 import unified.settings.api.PanelArea
 import unified.settings.api.SettingsWorkspace
 import unified.settings.api.WorkspaceHost
+import unified.settings.config.OpeningBehavior
+import unified.settings.config.WorkspacePreferences
 import unified.settings.registry.ModuleEntry
 import unified.settings.registry.ProviderRegistry
 
@@ -25,6 +29,8 @@ import unified.settings.registry.ProviderRegistry
  * Back after a failed save. Each module draws its own panel through its [SettingsWorkspace] and saves through its own
  * configuration; this screen never touches a module's settings. Navigation and search state live in fields, so they
  * survive a module's tool screen shown over this one.
+ *
+ * Without a contextual feature it opens on Home, or on the last selected feature when the player chose that (§22).
  *
  * @param preselectModule with [preselectFeature], the feature to select first (a contextual entry point)
  */
@@ -46,6 +52,8 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
     private var messageWidget: StringWidget? = null
     private var nav: NavList? = null
     private var building = false
+    private var home: HomeList? = null
+    private val preferences: WorkspacePreferences by lazy { WorkspacePreferences.shared() }
 
     /** One installed module in this settings session. */
     private class Session(val entry: ModuleEntry, val workspace: SettingsWorkspace?, var failed: Boolean)
@@ -58,6 +66,12 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
 
     /** The sidebar rows currently shown; for development game tests. */
     fun navRows(): List<WorkspaceNavigation.Row> = nav?.buttons()?.map { it.row } ?: emptyList()
+
+    /** The Home panel while Home is shown; for development game tests. */
+    fun homeList(): HomeList? = home
+
+    /** The workspace preferences in use; for development game tests. */
+    fun preferences(): WorkspacePreferences = preferences
 
     /** The footer message; for development game tests. */
     fun message(): Component = message
@@ -85,7 +99,24 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
                     f.settings.map { WorkspaceNavigation.Setting(it.key, it.nameKey, it.label, it.optionLabels) })
             }, failed)
         }
-        return WorkspaceNavigation(modules, preselectModule, preselectFeature)
+        // A contextual entry point (one that names a feature) wins; otherwise Home, or the remembered feature when
+        // the player chose that. A remembered feature that no longer exists (module removed, feature renamed) falls
+        // back to Home.
+        val contextual = preselectFeature != null
+        val opening = if (contextual) null else preferences.openingSelection()
+        return WorkspaceNavigation(modules, if (contextual) preselectModule else opening?.first,
+            if (contextual) preselectFeature else opening?.second)
+    }
+
+    /** Remembers the shown feature for "last feature" opening; a failed write is only logged. */
+    private fun rememberSelection(navigation: WorkspaceNavigation) {
+        val module = navigation.selectedModule() ?: return
+        val feature = navigation.selected() ?: return
+        try {
+            preferences.rememberFeature(module, feature)
+        } catch (e: Exception) {
+            logger.warn("Unified Settings could not remember the selected feature", e)
+        }
     }
 
     private val failures = mutableSetOf<String>()
@@ -142,6 +173,8 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
         for ((modId, workspace) in live()) {
             safe(modId, "opened") { workspace.opened() }
         }
+        home = null
+        rememberSelection(navigation)
         val titleWidth = minOf(font.width(title), width - 2 * GAP)
         addRenderableWidget(StringWidget((width - titleWidth) / 2, 5, titleWidth, font.lineHeight, title, font))
         // The search box spans the workspace (sidebar + panel) so it lines up with what it filters.
@@ -157,7 +190,7 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
         }
         addRenderableWidget(search)
 
-        val showNav = navigation.hasFeatures() || navigation.showsModules()
+        val showNav = navigation.modules().isNotEmpty()
         if (!showNav) {
             val only = navigation.modules().singleOrNull()
             val text = when {
@@ -229,9 +262,13 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
         }
     }
 
-    /** The selected feature's panel, drawn by its module. */
+    /** The selected feature's panel, drawn by its module, or the Home panel. */
     private fun panel(bodyHeight: Int) {
         val navigation = navigation()
+        if (navigation.isHome()) {
+            homePanel(bodyHeight)
+            return
+        }
         val modId = navigation.selectedModule() ?: return
         val featureId = navigation.selected() ?: return
         val workspace = workspace(modId) ?: return
@@ -261,12 +298,78 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Home (§22.2): the heading, each installed module (in the established order) with its description and an Open
+     * button, and the workspace preferences. Nothing here reads or changes a module's settings.
+     */
+    private fun homePanel(bodyHeight: Int) {
+        val left = if (compact()) GAP else workspaceLeft() + sidebarWidth() + GAP
+        val available = if (compact()) width - 2 * GAP else workspaceLeft() + workspaceWidth() - left
+        val panelWidth = minOf(PANEL_MAX, available)
+        val rowWidth = panelWidth - 18
+        val rows = mutableListOf<HomeList.Row>()
+        rows += HomeList.row(font, rowWidth, listOf(
+            Component.translatable(WorkspaceKeys.HOME_HEADING).withStyle(ChatFormatting.BOLD) to HomeList.TEXT,
+            Component.translatable(WorkspaceKeys.HOME_INTRO) to HomeList.MUTED))
+        rows += HomeList.row(font, rowWidth, listOf(
+            Component.translatable(WorkspaceKeys.HOME_MODULES) to HomeList.HEADING), gapAbove = 4)
+        for (module in navigation().modules()) {
+            val name = Component.translatable(module.nameKey)
+            val descriptionKey = WorkspaceKeys.moduleDescription(module.id)
+            val parts = mutableListOf<Pair<Component, Int>>(name to HomeList.TEXT)
+            if (Language.getInstance().has(descriptionKey)) parts += Component.translatable(descriptionKey) to HomeList.MUTED
+            val widgets = if (module.features.isEmpty()) {
+                parts += Component.translatable(
+                    if (module.failed) WorkspaceKeys.NOTE_FAILED else WorkspaceKeys.NOTE_NO_FEATURES) to HomeList.MUTED
+                emptyList()
+            } else {
+                listOf(Button.builder(Component.translatable(WorkspaceKeys.HOME_OPEN)) {
+                    drawerOpen = false
+                    openModule(module.id)
+                }.bounds(0, 0, maxOf(60, font.width(Component.translatable(WorkspaceKeys.HOME_OPEN)) + 16), 20)
+                    .createNarration { Component.translatable(WorkspaceKeys.HOME_OPEN_NARRATION, name) }
+                    .build())
+            }
+            rows += HomeList.row(font, rowWidth, parts, widgets)
+        }
+        rows += HomeList.row(font, rowWidth, listOf(
+            Component.translatable(WorkspaceKeys.HOME_PREFERENCES) to HomeList.HEADING), gapAbove = 4)
+        val opening = CycleButton.builder<OpeningBehavior>({ b -> Component.translatable(openingKey(b)) },
+            preferences.openingBehavior)
+            .withValues(OpeningBehavior.entries.toList()).displayOnlyValue()
+            .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.OPENING)) { button, value ->
+                // Saved and applied at once; the panel stays where it is.
+                try {
+                    preferences.setOpeningBehavior(value)
+                    if (messageIsError) setMessage(Component.empty(), false)
+                } catch (e: Exception) {
+                    logger.warn("Unified Settings could not save the opening behavior", e)
+                    button.value = preferences.openingBehavior
+                    setMessage(Component.translatable(WorkspaceKeys.PREFERENCES_SAVE_FAILED), true)
+                }
+            }
+        rows += HomeList.row(font, rowWidth, listOf(
+            Component.translatable(WorkspaceKeys.OPENING) to HomeList.TEXT,
+            Component.translatable(WorkspaceKeys.OPENING_HINT) to HomeList.MUTED), listOf(opening))
+        val list = HomeList(minecraft, panelWidth, bodyHeight, TOP, rowWidth)
+        list.x = left
+        list.setRows(rows)
+        addRenderableWidget(list)
+        home = list
+    }
+
+    private fun openingKey(behavior: OpeningBehavior): String = when (behavior) {
+        OpeningBehavior.HOME -> WorkspaceKeys.OPENING_HOME
+        OpeningBehavior.LAST_FEATURE -> WorkspaceKeys.OPENING_LAST
+    }
+
     // ---- Navigation ----
 
     private fun navLabel(row: WorkspaceNavigation.Row): Component {
+        if (row.kind == WorkspaceNavigation.Kind.HOME) return Component.translatable(WorkspaceKeys.HOME)
         val module = navigation().modules().first { it.id == row.moduleId }
         return when (row.kind) {
-            WorkspaceNavigation.Kind.MODULE -> Component.translatable(module.nameKey)
+            WorkspaceNavigation.Kind.HOME, WorkspaceNavigation.Kind.MODULE -> Component.translatable(module.nameKey)
             WorkspaceNavigation.Kind.CATEGORY ->
                 Component.translatable(module.features.first { it.categoryId == row.categoryId }.categoryNameKey)
             WorkspaceNavigation.Kind.FEATURE -> Component.translatable(feature(module, row).nameKey)
@@ -284,6 +387,10 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
     private fun onNav(row: WorkspaceNavigation.Row, expand: Boolean?) {
         val navigation = navigation()
         when (row.kind) {
+            WorkspaceNavigation.Kind.HOME -> {
+                navigation.selectHome()
+                drawerOpen = false
+            }
             WorkspaceNavigation.Kind.MODULE ->
                 if (expand == null) navigation.clickModule(row.moduleId)
                 else navigation.setModuleExpanded(row.moduleId, expand)
@@ -306,6 +413,18 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
 
     private fun flagged(moduleId: String, featureId: String): Boolean =
         workspace(moduleId)?.let { w -> safe(moduleId, "flagged") { w.flagged(featureId) } } == true
+
+    /** Opens [moduleId] as Home's Open button does; for development game tests. */
+    fun openModule(moduleId: String) {
+        navigation().openModule(moduleId)
+        if (minecraft != null && !building) rebuildWidgets()
+    }
+
+    /** Selects Home as if chosen in the sidebar; for development game tests. */
+    fun selectHome() {
+        navigation().selectHome()
+        if (minecraft != null && !building) rebuildWidgets()
+    }
 
     /** Selects a feature as if chosen in the sidebar; for development game tests and contextual entry points. */
     fun select(moduleId: String, featureId: String) {

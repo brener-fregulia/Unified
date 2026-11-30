@@ -21,4 +21,20 @@ object WorkspaceKeys {
     const val SWITCH_ON: String = "unified_settings.switch.on"
     const val SWITCH_OFF: String = "unified_settings.switch.off"
     const val SWITCH_NARRATION: String = "unified_settings.switch.narration"
+    const val HOME: String = "unified_settings.home"
+    const val HOME_HEADING: String = "unified_settings.home.heading"
+    const val HOME_INTRO: String = "unified_settings.home.intro"
+    const val HOME_MODULES: String = "unified_settings.home.modules"
+    const val HOME_OPEN: String = "unified_settings.home.open"
+    const val HOME_OPEN_NARRATION: String = "unified_settings.home.open.narration"
+    const val HOME_PREFERENCES: String = "unified_settings.home.preferences"
+    const val OPENING: String = "unified_settings.opening_behavior"
+    const val OPENING_HINT: String = "unified_settings.opening_behavior.hint"
+    const val OPENING_HOME: String = "unified_settings.opening_behavior.home"
+    const val OPENING_LAST: String = "unified_settings.opening_behavior.last_feature"
+    const val PREFERENCES_SAVE_FAILED: String = "unified_settings.preferences.save_failed"
+
+    /** A module's description, under the Mod Menu key convention every Unified mod already provides. */
+    @JvmStatic
+    fun moduleDescription(moduleId: String): String = "modmenu.descriptionTranslation.$moduleId"
 }

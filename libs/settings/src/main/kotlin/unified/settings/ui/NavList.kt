@@ -103,6 +103,10 @@ class NavList(minecraft: Minecraft, width: Int, height: Int, y: Int) :
             val ty = y + (h - font.lineHeight) / 2 + 1
             val indent = row.depth * INDENT
             when (row.kind) {
+                WorkspaceNavigation.Kind.HOME -> {
+                    g.text(font, "⌂", x + 4, ty, TEXT, true)
+                    g.text(font, fit(message.string, w - 17), x + 14, ty, TEXT, true)
+                }
                 WorkspaceNavigation.Kind.MODULE, WorkspaceNavigation.Kind.CATEGORY -> {
                     val module = row.kind == WorkspaceNavigation.Kind.MODULE
                     val color = if (module) TEXT else CATEGORY
@@ -149,7 +153,7 @@ class NavList(minecraft: Minecraft, width: Int, height: Int, y: Int) :
             val state: Component = when (row.kind) {
                 WorkspaceNavigation.Kind.MODULE, WorkspaceNavigation.Kind.CATEGORY -> Component.translatable(
                     if (row.expanded) WorkspaceKeys.NAV_EXPANDED else WorkspaceKeys.NAV_COLLAPSED, row.count)
-                WorkspaceNavigation.Kind.FEATURE ->
+                WorkspaceNavigation.Kind.FEATURE, WorkspaceNavigation.Kind.HOME ->
                     if (row.selected) Component.translatable(WorkspaceKeys.NAV_SELECTED) else Component.empty()
                 else -> Component.empty()
             }

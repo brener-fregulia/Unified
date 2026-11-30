@@ -21,5 +21,17 @@
   "unified_settings.panel_failed": "%s could not show this feature. See the log for details.",
   "unified_settings.switch.on": "ON",
   "unified_settings.switch.off": "OFF",
-  "unified_settings.switch.narration": "%s: %s"
+  "unified_settings.switch.narration": "%s: %s",
+  "unified_settings.home": "Home",
+  "unified_settings.home.heading": "Unified Settings",
+  "unified_settings.home.intro": "Settings for the installed Unified mods. Choose a module, or search features and settings above.",
+  "unified_settings.home.modules": "Installed modules",
+  "unified_settings.home.open": "Open",
+  "unified_settings.home.open.narration": "Open %s",
+  "unified_settings.home.preferences": "Preferences",
+  "unified_settings.opening_behavior": "When Unified Settings opens",
+  "unified_settings.opening_behavior.hint": "Show Home, or the feature you last selected.",
+  "unified_settings.opening_behavior.home": "Home",
+  "unified_settings.opening_behavior.last_feature": "Last feature",
+  "unified_settings.preferences.save_failed": "The preference could not be saved. See the log for details."
 }

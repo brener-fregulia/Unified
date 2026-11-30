@@ -9,6 +9,9 @@ import java.util.Locale
  * With one module its row is omitted and its categories are shown directly, exactly as the QoL workspace did. Pure: it
  * works on translated strings handed in by the screen, never touches a module's configuration, and keeps its state for
  * the whole settings session.
+ *
+ * A permanent Home row comes first (§22). Home is selected unless [preselectModule] and [preselectFeature] name a
+ * feature that exists in that module; a missing module or feature falls back to Home, never to another feature.
  */
 class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, preselectFeature: String?) {
 
@@ -29,7 +32,7 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
     /** One setting as search sees it: its key, its translated name and the translated labels of its values. */
     data class Setting(val key: String, val nameKey: String, val label: String, val optionLabels: List<String> = emptyList())
 
-    enum class Kind { MODULE, CATEGORY, FEATURE, SETTING, NOTE }
+    enum class Kind { HOME, MODULE, CATEGORY, FEATURE, SETTING, NOTE }
 
     /** Why a NOTE row is shown under a module. */
     enum class Note { NO_FEATURES, FAILED }
@@ -69,17 +72,36 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
     private var beforeSearchModules: Set<String>? = null
     private var selectedModule: String? = null
     private var selected: String? = null
+    private var home = true
     private var query = ""
 
     init {
         val first = find(preselectModule, preselectFeature)
-            ?: (preselectFeature?.let { id -> all().firstOrNull { it.second.id == id } })
-            ?: all().firstOrNull()
         if (first != null) {
             selectedModule = first.first
             selected = first.second.id
+            home = false
             expanded += key(first.first, first.second.categoryId)
         }
+    }
+
+    /** Whether Home is selected (then [selected] and [selectedModule] are null). */
+    fun isHome(): Boolean = home
+
+    /** Selects Home. The search text and the expansion state are kept. */
+    fun selectHome() {
+        home = true
+        selected = null
+        selectedModule = null
+    }
+
+    /**
+     * Opens [moduleId] from Home: its group expands and its first feature is selected (with its category). Ignored for
+     * a module without features.
+     */
+    fun openModule(moduleId: String) {
+        val first = module(moduleId)?.features?.firstOrNull() ?: return
+        select(moduleId, first.id)
     }
 
     /** Whether module rows are shown: only when more than one module is installed. */
@@ -122,7 +144,7 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
         if (searching()) return
         if (expandedModules.remove(moduleId)) return
         expandedModules += moduleId
-        if (selectedModule != moduleId) {
+        if (home || selectedModule != moduleId) {
             module(moduleId)?.features?.firstOrNull()?.let { select(moduleId, it.id) }
         }
     }
@@ -145,6 +167,7 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
             module(moduleId)?.features?.firstOrNull { it.categoryId == categoryId }?.let {
                 selectedModule = moduleId
                 selected = it.id
+                home = false
             }
         }
     }
@@ -160,6 +183,7 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
         val entry = find(moduleId, featureId) ?: return
         selectedModule = entry.first
         selected = entry.second.id
+        home = false
         val k = key(entry.first, entry.second.categoryId)
         val saved = beforeSearch
         if (saved != null) {
@@ -199,9 +223,13 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
         }
     }
 
-    /** The visible rows; [flagged] marks features with invalid input (settings-ux-v1.md T-5). */
+    /**
+     * The visible rows, Home first (also while searching, so Home stays one click away); [flagged] marks features
+     * with invalid input (settings-ux-v1.md T-5).
+     */
     fun rows(flagged: (moduleId: String, featureId: String) -> Boolean): List<Row> {
         val rows = mutableListOf<Row>()
+        rows += Row(Kind.HOME, "", null, null, null, 0, false, home, false, 0)
         val searching = searching()
         val showModules = showsModules()
         val depth = if (showModules) 1 else 0
