@@ -53,6 +53,8 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
     private var nav: NavList? = null
     private var building = false
     private var home: HomeList? = null
+    /** The Home row, fixed above the scrolling sidebar so it stays reachable (§22.1). */
+    private var homeButton: NavList.RowButton? = null
     private val preferences: WorkspacePreferences by lazy { WorkspacePreferences.shared() }
 
     /** One installed module in this settings session. */
@@ -65,7 +67,8 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
     fun workspace(moduleId: String): SettingsWorkspace? = sessions[moduleId]?.takeUnless { it.failed }?.workspace
 
     /** The sidebar rows currently shown; for development game tests. */
-    fun navRows(): List<WorkspaceNavigation.Row> = nav?.buttons()?.map { it.row } ?: emptyList()
+    fun navRows(): List<WorkspaceNavigation.Row> =
+        nav?.let { listOfNotNull(homeButton?.row) + it.buttons().map { b -> b.row } } ?: emptyList()
 
     /** The Home panel while Home is shown; for development game tests. */
     fun homeList(): HomeList? = home
@@ -212,17 +215,28 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
                 }.bounds(GAP, 18, 20, 20).tooltip(Tooltip.create(Component.translatable(WorkspaceKeys.NAV_DRAWER)))
                     .build())
             }
+            homeButton = null
             if (!compact() || drawerOpen) {
                 val navWidth = if (compact()) minOf(200, width - 2 * GAP) else sidebarWidth()
-                val list = NavList(minecraft, navWidth, bodyHeight, TOP)
-                list.x = if (compact()) GAP else workspaceLeft()
-                list.setRows(font, navigation.rows(::flagged), ::navLabel, ::onNav)
+                val navX = if (compact()) GAP else workspaceLeft()
+                // Home is the first row; it stays fixed above the list, so scrolling never hides it.
+                val rows = navigation.rows(::flagged)
+                val homeRow = rows.first()
+                val homeLabel = navLabel(homeRow)
+                val fixed = NavList.RowButton(font, homeRow, homeLabel, ::onNav)
+                fixed.setRectangle(navWidth - 8, NavList.ROW - 2, navX + 4, TOP)
+                fixed.setTooltip(Tooltip.create(homeLabel))
+                addRenderableWidget(fixed)
+                homeButton = fixed
+                val list = NavList(minecraft, navWidth, bodyHeight - NavList.ROW, TOP + NavList.ROW)
+                list.x = navX
+                list.setRows(font, rows.drop(1), ::navLabel, ::onNav)
                 list.setScrollAmount(navScroll)
                 list.revealSelected()
                 addRenderableWidget(list)
                 nav = list
                 if (!navigation.hasResults()) {
-                    addRenderableWidget(StringWidget(GAP + 4, TOP + 4, navWidth - 8, font.lineHeight,
+                    addRenderableWidget(StringWidget(navX + 4, TOP + NavList.ROW + 4, navWidth - 8, font.lineHeight,
                         Component.translatable(WorkspaceKeys.NO_MATCHES), font))
                 }
             } else {

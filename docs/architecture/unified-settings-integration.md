@@ -753,6 +753,14 @@ changes.
   and category rows, for one module or several. It stays listed while
   searching, so Home is one click away without closing the screen; selecting
   it keeps the search text.
+- **Fixed above the scrolling list (2026-11-30).** The Home row is drawn as
+  its own button above the sidebar list, which starts one row lower, so a
+  restored or selected feature near the end of a long sidebar never scrolls
+  Home out of view. `WorkspaceNavigation.rows()` still lists Home first, and
+  the row is the same `NavList.RowButton` (mouse, Enter/Space, Tab, narration,
+  selection marker); the compact drawer shows it at the top of the drawer.
+  Game test: `SettingsWorkspaceGameTest.homeStaysVisible` at every window size
+  and scale with the full sidebar.
 - Home is selected when the workspace opens without a contextual feature.
   `WorkspaceNavigation` no longer falls back to "the first feature".
 - Leaving Home: a feature row, a category or module click (which selects its

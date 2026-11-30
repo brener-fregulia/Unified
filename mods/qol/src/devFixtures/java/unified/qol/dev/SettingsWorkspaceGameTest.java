@@ -480,6 +480,9 @@ final class SettingsWorkspaceGameTest {
                 boolean compact = ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).compact());
                 check(compact == (width < 400), "tier at " + width);
                 shot("10-" + window[0] + "x" + window[1] + "-gui" + s);
+                if (!compact) {
+                    homeStaysVisible(window[0] + "x" + window[1] + " gui" + s);
+                }
                 if (compact) {
                     clickLiteral("☰");
                     shot("11-" + window[0] + "x" + window[1] + "-gui" + s + "-drawer");
@@ -500,6 +503,37 @@ final class SettingsWorkspaceGameTest {
             mc.options.guiScale().set(2);
             mc.resizeGui();
         });
+    }
+
+    /** Home is fixed above the scrolling sidebar: after scrolling to the end it is still on screen (§22.1). */
+    private void homeStaysVisible(String where) {
+        String problem = ctx.computeOnClient(mc -> {
+            var screen = mc.gui.screen();
+            unified.settings.ui.NavList list = null;
+            unified.settings.ui.NavList.RowButton home = null;
+            for (var child : screen.children()) {
+                if (child instanceof unified.settings.ui.NavList l) {
+                    list = l;
+                } else if (child instanceof unified.settings.ui.NavList.RowButton b
+                        && b.getRow().getKind() == unified.settings.ui.WorkspaceNavigation.Kind.HOME) {
+                    home = b;
+                }
+            }
+            if (list == null || home == null) {
+                return "no sidebar or no fixed Home row";
+            }
+            list.setScrollAmount(Double.MAX_VALUE);
+            if (list.buttons().stream().anyMatch(b -> b.getRow().getKind()
+                    == unified.settings.ui.WorkspaceNavigation.Kind.HOME)) {
+                return "Home is also a scrolling row";
+            }
+            if (home.getBottom() > list.getY() || home.getY() < 0 || !home.visible) {
+                return "Home at " + home.getY() + " is not above the list at " + list.getY();
+            }
+            return null;
+        });
+        check(problem == null, where + ": " + problem);
+        check(locate(WorkspaceKeys.HOME).isPresent(), where + ": Home reachable after scrolling the sidebar");
     }
 
     // ---- Comparisons in a world (items are only available there) ----

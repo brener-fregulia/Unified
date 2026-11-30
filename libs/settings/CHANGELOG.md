@@ -30,3 +30,9 @@ Nothing has been released yet.
   `config/unified_settings/config.json` with the last selected module and
   feature ids. A remembered feature that is no longer available opens Home.
   Contract unchanged (1.1).
+
+### Fixed
+
+- The Home row stays visible: it is fixed above the scrolling sidebar, so
+  restoring or selecting a feature near the end of a long sidebar no longer
+  scrolls it out of view.
