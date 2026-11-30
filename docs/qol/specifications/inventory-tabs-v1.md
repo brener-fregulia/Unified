@@ -1,15 +1,19 @@
 # Inventory Tabs V1
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
-**Discovery and proposal only (2026-11-30). Nothing here is approved and no
-production code exists.** Findings are marked **Verified** (Minecraft 26.3
+**Implemented 2026-11-30 (V1, conservative subset) under the PO's
+implementation brief of 2026-11-30**, which approved the identity, the default
+and competitor handling (§11, §12) and asked for the narrowest verified
+behavior. What was built, measured and changed is in
+[§20](#20-v1-implementation-record-2026-11-30); questions still open are in
+§18. Findings are marked **Verified** (Minecraft 26.3
 bytecode decompiled with Vineflower 1.12.0 from Loom's
 `minecraft-merged.jar`, the repository's code, or a public source file read
 on 2026-11-30), **Inferred**, **Proposed** or **Open**.
 
-Provisional identity **[Proposed]**: id `inventory_tabs`, "Inventory Tabs" /
+Identity **[Approved 2026-11-30]**: id `inventory_tabs`, "Inventory Tabs" /
 "Abas de Inventário", category Inventory (`inventory`), client-only, LIVE
-configuration.
+configuration, on by default.
 
 ## 1. Problem statement
 
@@ -54,8 +58,12 @@ packets; none can open anything the server refuses. They differ in
 aggressiveness: entity support, shift spoofing and cursor carrying all add
 risk. This spec takes the narrowest approach (§5, §13).
 
-The mod id of an installed competitor is needed for detection (§12); none is
-verified from a JAR yet (**Open**, IT-T6).
+Fabric mod ids (**Verified** 2026-11-30 from each project's build files on
+GitHub: `gradle.properties` feeding `fabric.mod.json`): Inventory Tabs Next
+`inventorytabs` (BrandonItaly, `mod_id=inventorytabs`), Improved Inventory
+Tabs `inventorytabs` (jackhair, branch 26.2, `mod_id=inventorytabs`),
+Inventory Tabs `inventory_tabs` (sisby-folk, `modId=inventory_tabs`). The
+first two share an id, so one entry covers both (§12).
 
 ## 3. Verified Minecraft 26.3 behavior
 
@@ -292,16 +300,17 @@ approval of the refresh interval.
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `enabled` | switch | **Off** (Q-IT11) | Opens containers on the server, so opt-in like Q-F4 suggests |
+| `enabled` | switch | **On** [Approved 2026-11-30] | Q-IT11 decided by the PO |
 
-Plus the two unbound key mappings (§8.3). No radius setting (vanilla reach
-only), no tab limit setting.
+No key mappings in V1 (§20.4). No radius setting (vanilla reach only), no tab
+limit setting.
 
 ## 12. Compatibility
 
-- If a known competitor is loaded (`FabricLoader.isModLoaded` with verified
-  ids, IT-T6), Unified's tabs stay off and the settings screen says why
-  (Q-IT12).
+- **[Approved 2026-11-30]** If a known competitor is loaded (`inventorytabs`
+  or `inventory_tabs`, §2), Inventory Tabs is off by default through the
+  Core's conflict rule (CMP-2) and the settings screen names the mod. A
+  player may still turn it on explicitly. No other inventory feature changes.
 - Modded screens: only the three vanilla classes, exact class match (not
   subclasses) in V1.
 - Plugin GUIs that use `ContainerScreen` (9×N menus) get tabs too; a click
@@ -359,9 +368,9 @@ changes no world, block, inventory, registry or server state
 
 ## 16. Manual QA plan
 
-Cases IT-01 to IT-10 in the
-[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs--not-implemented),
-Pending, not yet implemented.
+Cases IT-01 to IT-11 in the
+[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs--medium-priority),
+Pending until the PO reports results.
 
 ## 17. Risks
 
@@ -375,9 +384,12 @@ Pending, not yet implemented.
 
 ## 18. Open Product Owner questions
 
+V1 implements the proposed answer of every question still open here; changing
+an answer is a later change.
+
 | ID | Question |
 | --- | --- |
-| Q-IT1 | Default keys: none (proposed), or Tab / Shift+Tab? |
+| Q-IT1 | Default keys: none (proposed), or Tab / Shift+Tab? V1 ships no key mappings at all (§20.4). |
 | Q-IT2 | Include hoppers, dispensers, droppers in V1? |
 | Q-IT3 | Require client line of sight, or allow through-wall within reach? |
 | Q-IT4 | Refuse with a cursor stack (proposed), or carry it across? |
@@ -387,8 +399,8 @@ Pending, not yet implemented.
 | Q-IT8 | Fallback order: above → left/right column → hidden? |
 | Q-IT9 | Inventory Search field position on `InventoryScreen` with tabs. |
 | Q-IT10 | Clear (proposed) or keep the search query across tabs? |
-| Q-IT11 | Default off (proposed) or on? |
-| Q-IT12 | Disable automatically when a competing tabs mod is present? |
+| Q-IT11 | ~~Default off or on?~~ **[Approved 2026-11-30]** On. |
+| Q-IT12 | ~~Disable when a competing tabs mod is present?~~ **[Approved 2026-11-30]** Off by default through the conflict rule (§12). |
 | Q-IT13 | Show tabs on plugin 9×N GUIs? |
 | Q-IT14 | Chest minecarts in V1 or later? |
 
@@ -400,3 +412,118 @@ with a side-column fallback; vanilla `useItemOn` only; refusal on cursor
 stack, drag, sneaking, spectator or pending request; no default key; off by
 default; one switch. Entities, workstations and modded containers wait for a
 later version.
+
+## 20. V1 implementation record (2026-11-30)
+
+### 20.1 Scope built
+
+| Target | V1 | Notes |
+| --- | --- | --- |
+| Chest, trapped chest, double chests | **Supported** | One tab per double chest (smaller position) |
+| Copper chests (all oxidation and waxed states) | **Supported** | Share `ChestBlockEntity`; game test opens one through a tab |
+| Barrel | **Supported** | |
+| Ender Chest | **Supported** | One tab per block; all show the player's one Ender inventory |
+| Shulker Box (placed) | **Supported** | |
+| Hopper, dispenser, dropper, crafter | Deferred | Q-IT2 |
+| Furnaces, smoker, blast furnace, brewing stand | Deferred | Workstations |
+| Chest minecart | Deferred | Q-IT14; entity packet |
+| Chest boat / raft, horses, llamas, villagers | Unsupported | Boarding / side effects (§3.3) |
+| Crafting table, anvil and other workstations | Unsupported | No storage |
+| Modded containers and modded screen subclasses | Unsupported | Exact vanilla screen classes only |
+
+Screens: exact `InventoryScreen`, `ContainerScreen`, `ShulkerBoxScreen`. A
+container screen gets tabs only when it was opened from a known block: the
+block a tab requested, else the supported block under the crosshair when the
+screen opened. A chest minecart or a plugin menu (Q-IT13) therefore shows no
+tabs. Creative: no player tab (its inventory is another screen); spectator:
+no tabs (Q-IT6).
+
+### 20.2 Mechanism (Verified by the game test)
+
+Code: `mods/qol/src/main/java/unified/qol/feature/inventorytabs/`.
+
+- **Discovery** (`TabDiscovery`): block entities of the loaded chunks that
+  cover the player's reach, kept when `isWithinBlockInteractionRange(pos, 0)`
+  on the client. Runs on screen open and every 10 client ticks while a
+  supported screen is open (Q-IT7), never per frame and never without a screen.
+  Reads positions, block types and custom names only. The tab list lives in
+  the screen object and is dropped with it; a level change drops it with the
+  screen. Order: player tab, then by distance; a refresh keeps existing tabs in
+  place and appends new ones.
+- **Request** (`TabSwitcher`): one `MultiPlayerGameMode.useItemOn(MAIN_HAND,
+  hit at the block center, face toward the eye)` per click, on the reachable
+  half of a double chest. No close, look, rotation or shift packet. The
+  current screen stays open; the server's own close and open packets replace
+  it. One request at a time; the state clears when a container screen opens,
+  after 20 ticks (Q-IT5), on level change or disconnect. Nothing is retried.
+- **Player tab**: `LocalPlayer.closeContainer()` (vanilla close packet) then
+  the client-only `InventoryScreen`, as Escape then E.
+- **Pre-checks**, all before any packet: no request pending; not spectator;
+  empty cursor (Q-IT4); no vanilla quick-craft drag and no second mouse button
+  held (a Mouse Tweaks gesture needs a cursor stack or Shift, both refused);
+  Shift not held and not sneaking; the target re-found in reach. A refusal
+  shows its reason in the tab's tooltip.
+
+### 20.3 Safety results (game test `runGameTestInventorytabs`)
+
+- Each switch: client and server open menus match (class and slot count) and
+  their contents match slot by slot.
+- 30 switches through a double chest, barrel, Shulker Box, copper chest and
+  chest: stone in every test container, the Ender inventory, the player's
+  inventory and cursor, counted on the server, unchanged.
+- Cursor stack and Shift: no request is sent (request counter unchanged); the
+  current container stays open. Two presses in one tick send one request.
+- **Locked chest (finding, differs from the §6.1 proposal):** the request is
+  sent (the lock is server-only data). Vanilla's `ServerPlayer.openMenu`
+  closes the open container *before* the lock check, so the player ends with
+  **no screen** open (client and server agree: `InventoryMenu`). No item
+  moves. The same applies to any server-side refusal that happens after the
+  close; refusals before it (blocked chest lid, out of server reach, plugin
+  cancelling the interaction) leave the current screen open. IT-03 is
+  updated accordingly.
+- Removed and replaced blocks and walking out of reach update the tabs at the
+  next refresh.
+
+### 20.4 UI
+
+- 22 px tabs drawn with fills in the container's greys (no copied textures);
+  the selected tab joins the container edge like a creative tab. Icons are the
+  block's item; the player tab is a player head named "Inventory".
+- Placement (`TabLayout`, unit-tested): a row above the container when it fits
+  every tab; otherwise the side with most room (above, left, right; left is
+  skipped while the recipe book is open); hidden when fewer than two slots fit.
+  The row ends before any other visible widget in the band above the
+  container (the Inventory Search field on the player inventory), so tabs never
+  overlap it. Tabs never cover the container or a slot. Overflow: the last slot
+  becomes a "›" page button.
+- Keyboard: tabs are focusable widgets (Tab navigation, Enter/Space) with
+  narration "Tab N of M: name, selected". The next/previous key mappings of
+  §8.3 are **deferred** (Q-IT1).
+- Inventory Search: its field keeps its place; Ctrl+F still focuses it with
+  tabs on screen; a switch opens a new screen, so the query resets as the
+  current Inventory Search rule says (Q-IT10 proposal).
+- KI-IS1 is **not fixed**. Tabs do not add to it: on a chest the row sits
+  above the container, left-aligned, outside the title row where the search
+  field and Inventory Profiles Next's buttons are. Whether Inventory Profiles
+  Next draws buttons in the band above the container is not verified (IT-06).
+- JEI / REI / EMI exclusion areas are **not** reported (none is installed in
+  the test environment); the side column may overlap their panels (IT-08).
+
+### 20.5 Performance (game test, development client, integrated server)
+
+| Measure | Result |
+| --- | --- |
+| Discovery, 3,267 barrels in the scanned chunks, 106 tabs in reach | median 187–230 µs, worst 670–690 µs (two runs), every 10 ticks |
+| Layout (every tick) | about 5 µs |
+| Click to new screen, 30 switches | mean 6.6 ticks measured by the test, which includes 4 ticks of its own waits; the switch itself is one server round trip |
+| Idle cost without a supported screen | none: no discovery, one null check per client tick |
+
+### 20.6 Remaining limitations
+
+- Through-wall opening within reach is possible, as with vanilla's server
+  (Q-IT3); anti-cheat plugins may flag it (R2).
+- Risk R1 (the server's block differs from the client's) is mitigated, not
+  eliminated.
+- Custom container names show only when the client knows them.
+- GUI scale 4 could not be reached in a 1280×720 window (the game caps it at
+  3); larger scales were not tested automatically.

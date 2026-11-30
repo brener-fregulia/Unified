@@ -10,10 +10,10 @@ inventory tools, controls, chat, audio and navigation) into a single
 client-side mod. Each feature can be enabled or disabled individually from a
 central settings screen.
 
-> **Status:** early development (milestone M1). Ten features are
+> **Status:** early development (milestone M1). Eleven features are
 > implemented: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound
-> Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search
-> and Enhanced Statistics. Nothing has been released.
+> Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search,
+> Inventory Tabs and Enhanced Statistics. Nothing has been released.
 
 ## Initial target
 
@@ -67,7 +67,9 @@ with sample features:
   `runGameTestCorrupt`, run automated client tests in `mods/qol/build/run-gametest*`.
   `runGameTestFoodhud` covers Food HUD in a disposable world;
   `runGameTestInventorysearch` covers Inventory Search (screens, keys,
-  Mouse Tweaks gestures, layouts and timings); `runGameTestEnhancedstats`
+  Mouse Tweaks gestures, layouts and timings); `runGameTestInventorytabs`
+  covers Inventory Tabs (discovery, switching with client/server and item
+  checks, refusals, layouts, discovery cost); `runGameTestEnhancedstats`
   covers Enhanced Statistics (tabs, search, sorting, totals, refresh,
   pt_br and the vanilla screen when off). With
   `-PappleSkinJar=<path to a downloaded AppleSkin JAR>`, `runGameTestAppleskin`
@@ -110,6 +112,7 @@ workflow.
 - Specifications
   - [M0 — Platform Foundations](../../docs/qol/specifications/m0-platform-foundations.md)
   - [Inventory Search V1](../../docs/qol/specifications/inventory-search-v1.md)
+  - [Inventory Tabs V1](../../docs/qol/specifications/inventory-tabs-v1.md)
   - [Enhanced Statistics V1](../../docs/qol/specifications/enhanced-statistics-v1.md)
   - [all specifications](../../docs/qol/specifications/)
 - Development

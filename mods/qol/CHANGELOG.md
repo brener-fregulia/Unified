@@ -18,6 +18,18 @@ released yet.
 
 ### Added
 
+- **Inventory Tabs** (`inventory_tabs`, Inventory, on by default): tabs on
+  the player inventory, chests (single, double, trapped and copper), barrels,
+  Ender Chests and Shulker Boxes for the containers of those kinds you could
+  open by hand right now. Clicking a tab sends the same request as a
+  right-click on that block; the server decides, and the new screen appears
+  only when the server opens it. Nothing opens beyond your reach or past a
+  lock or protection plugin. Tabs are not offered while an item is on the
+  cursor, while Shift is held or in spectator mode. A row above the container,
+  or a column beside it when there is no room, with paging for many tabs.
+  Off by default when Inventory Tabs, Inventory Tabs Next or Improved
+  Inventory Tabs is installed. Clicking the tab of a locked chest closes the
+  current container (the server closes it before checking the lock).
 - **Enhanced Statistics** (`enhanced_statistics`, HUD & Information, on by
   default): the Statistics screen gains search (Ctrl+F; names and ids,
   ignoring case and accents), stable sorting in every tab (Items by name by
