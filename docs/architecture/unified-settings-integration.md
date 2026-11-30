@@ -738,3 +738,114 @@ screenshots of combined, single-mod, narrow and ultrawide layouts.
   `Unified: Optimizations → Network → Fast IP Ping` and
   `→ Performance → FastQuit`; the "No configurable features yet" note no
   longer appears for Optimizations.
+
+## 22. Home and opening behavior (implemented 2026-11-30)
+
+Requested by the PO on 2026-11-30: the workspace no longer opens on QoL →
+HUD & Information → Food HUD. It opens on a Home page, or on the last
+selected feature when the player prefers that. Library-only change; contract
+unchanged (1.1), library version unchanged (1.2.0, unreleased), no provider
+changes.
+
+### 22.1 Navigation
+
+- A permanent **Home** row (⌂) is the first sidebar row, above the module
+  and category rows, for one module or several. It stays listed while
+  searching, so Home is one click away without closing the screen; selecting
+  it keeps the search text.
+- Home is selected when the workspace opens without a contextual feature.
+  `WorkspaceNavigation` no longer falls back to "the first feature".
+- Leaving Home: a feature row, a category or module click (which selects its
+  first feature, as before), a search (the panel follows the first match),
+  or Home's **Open** button (`openModule`: the module's first feature, its
+  category expanded).
+- Contextual entry points that name a feature (`QolWorkspace.open(parent,
+  featureId)`) still open that feature. A call with a module id and no
+  feature is not contextual.
+- Everything else (collapsible modules and categories, scroll, keyboard and
+  mouse navigation, Back/Escape, tool screens over the workspace, the compact
+  drawer) is unchanged.
+
+### 22.2 Home panel
+
+Drawn by the library in the panel area (`HomeList`, a scrolling list like a
+module panel). Nothing on it reads or writes a module's settings.
+
+1. Heading "Unified Settings" and one line of introduction.
+2. **Installed modules**, in the established order (`ModuleOrder`: QoL,
+   Optimizations, then future providers): the module name, its description
+   and an **Open** button. Only modules whose provider is actually loaded
+   appear. The description is the module's own
+   `modmenu.descriptionTranslation.<moduleId>` translation (every Unified mod
+   already ships it); a module without that key shows no description. A
+   module without features, or one that failed, shows the existing "No
+   configurable features yet" or "Could not be loaded" note instead of the
+   button.
+3. **Preferences**: "When Unified Settings opens" with a two-value control,
+   **Home** / **Last feature**. A change is saved and applied at once, and the
+   panel stays on Home. A failed save keeps the previous value and shows a
+   red footer message.
+
+No news, update checks, versions, telemetry, external links or placeholder
+features.
+
+### 22.3 Storage: `config/unified_settings/config.json`
+
+Owned by the library (`unified.settings.config.WorkspacePreferences`), not by
+QoL or Optimizations; no module setting is stored there.
+
+```json
+{
+  "schemaVersion": 1,
+  "opening_behavior": "home",
+  "last_module": "qol_unified",
+  "last_feature": "sound_control"
+}
+```
+
+| Key | Values | Default |
+| --- | --- | --- |
+| `opening_behavior` | `home`, `last_feature` | `home` |
+| `last_module`, `last_feature` | stable ids (`^[a-z0-9][a-z0-9_.-]{0,63}$`), never translated names | none |
+
+- Loaded on the first workspace open, not at game start. Loading never
+  fails: a missing file, broken JSON or an invalid field gives that field's
+  default. A module id without a feature id (or the reverse) is not a
+  selection.
+- The last feature is remembered whenever a feature panel is shown, in both
+  modes, and written only when it changed. A failed write is logged.
+- Writes are atomic (temporary file, then an atomic move) and keep unknown
+  keys. A broken file is renamed to `config.json.invalid` on the first
+  write. A file with a newer `schemaVersion` is read where possible and never
+  overwritten.
+- Deleting the file only resets these preferences. It is client
+  configuration, irrelevant to worlds
+  ([vanilla world compatibility](vanilla-world-compatibility.md)).
+
+### 22.4 Restoring the last feature
+
+With `last_feature`, the workspace opens on the stored (module, feature)
+pair only if that module is installed and still lists that feature id. A
+disabled feature is still listed, so it is restored. Otherwise (module
+removed, feature removed or renamed, module failed to load) it opens on
+Home. It never matches by list position, and never by feature id across
+modules. The restored feature's module and category are expanded.
+
+### 22.5 Validation
+
+- Library unit tests: `WorkspaceNavigationTest` (Home row, Home default,
+  Open, Home during a search, fallbacks for a missing feature, a missing
+  module, a lone feature id and the same id in another module) and
+  `WorkspacePreferencesTest` (defaults, persistence by id, no rewrite when
+  unchanged, invalid fields, broken and newer files, every workspace key in
+  en_us and pt_br).
+- QoL game test `gameTestSettings` (`SettingsWorkspaceGameTest.home`): Home
+  by default, Open, the Home row, Home during a search, home mode ignoring
+  the last feature, switching the preference without navigating, the shared
+  file's content, restoration after reopening, missing-feature and
+  missing-module fallbacks, a contextual entry winning, QoL's configuration
+  untouched, and pt_br. `gameTestSettingsrestart` opens on Home after a real
+  restart. The whole settings scenario was also run once with the
+  Optimizations JAR added (both modules).
+- Optimizations game test (`runGameTestFastipping`): Optimizations-only
+  Home lists only Optimizations; Open selects Fast IP Ping.

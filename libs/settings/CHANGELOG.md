@@ -21,3 +21,12 @@ Nothing has been released yet.
   title screen.
 - 1.2.0: a shared `FeatureSwitch` (ON/OFF) widget for module panels, drawn
   like the approved QoL switch. Contract unchanged (1.1).
+- **Home** in the shared workspace: a permanent Home row at the top of the
+  sidebar and a Home page with the installed modules (name, description,
+  Open) and the workspace preferences. The workspace now opens on Home
+  instead of the first feature (QoL's Food HUD).
+- **Opening behavior** preference (`opening_behavior`: `home`, the default,
+  or `last_feature`), stored by the library in
+  `config/unified_settings/config.json` with the last selected module and
+  feature ids. A remembered feature that is no longer available opens Home.
+  Contract unchanged (1.1).
