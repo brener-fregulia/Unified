@@ -46,6 +46,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 4 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
+| QoL | Inventory Tabs (`inventory_tabs`, not implemented) | Medium | 10 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
@@ -358,6 +359,70 @@ worlds only.
     narrated.
   - Observations / evidence:
 
+### Inventory Tabs (`inventory_tabs`) — not implemented
+
+**Not yet implemented.** Discovery only ([spec](../qol/specifications/inventory-tabs-v1.md), [Proposed]). These cases cannot be run until the PO approves and the feature is built. Disposable worlds and test servers only.
+
+- [ ] **IT-01 — Basic switching** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: a room with a single chest, a double chest, a barrel, an Ender Chest and a Shulker Box within reach; feature on.
+  - Steps: open the chest by hand; click each tab in turn, then the inventory tab.
+  - Expected: each container opens only after the server responds; the active tab is marked; a double chest is one tab; slots and layout unchanged.
+  - Observations / evidence:
+
+- [ ] **IT-02 — Reach and removal** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: as IT-01.
+  - Steps: walk away from a chest while a screen is open; break a chest another player can see; place a new one.
+  - Expected: out-of-reach and removed containers lose their tab at the next refresh; new ones appear; no packet is sent for a missing tab.
+  - Observations / evidence:
+
+- [ ] **IT-03 — Refusals keep the current screen** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: a locked chest (`lock` component), a chest under a solid block, a Shulker Box with no lid room.
+  - Steps: click each tab from an open chest.
+  - Expected: nothing opens, the current chest stays open, the inventory is unchanged; vanilla's lock message appears for the locked chest.
+  - Observations / evidence:
+
+- [ ] **IT-04 — Screen transition** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: a vanilla server on LAN or a dedicated test server.
+  - Steps: switch tabs 20 times quickly.
+  - Expected: no flicker that grabs the mouse, no stuck cursor, no duplicated or lost items; one open per click.
+  - Observations / evidence:
+
+- [ ] **IT-05 — Cursor stack, drag and sneaking** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: Inventory Mouse Tweaks on.
+  - Steps: click a tab with an item on the cursor; during a right-drag; while sneaking with a block in hand.
+  - Expected: every case is refused with a hint; no item is placed, dropped or moved.
+  - Observations / evidence:
+
+- [ ] **IT-06 — Inventory Search together** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: Inventory Search on.
+  - Steps: on the player inventory and a double chest at GUI scales 2, 3 and 4 and a 1280×720 window; search, then switch tabs.
+  - Expected: the field and tabs never overlap; the query follows the approved rule (Q-IT10); Ctrl+F still works.
+  - Observations / evidence:
+
+- [ ] **IT-07 — Keyboard and narration** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: next/previous key mappings bound; narrator on.
+  - Steps: cycle tabs with the keys; focus a tab with Tab navigation and press Enter; type in the search field.
+  - Expected: keys switch tabs only when no text field is focused; tabs narrate name, position and selection; pt_br strings correct.
+  - Observations / evidence:
+
+- [ ] **IT-08 — JEI / REI layout** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: JEI or REI for 26.3 installed.
+  - Steps: open a double chest and the inventory with the recipe book open.
+  - Expected: tabs avoid their panels and the recipe book, or fall back as specified.
+  - Observations / evidence:
+
+- [ ] **IT-09 — Paper server with protection** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: a disposable Paper test server (never the PO's server) with a claim/lock plugin.
+  - Steps: as a non-member, click a tab for a protected chest; as a member, switch tabs.
+  - Expected: protected chests do not open; allowed ones do; no kick, error or item change.
+  - Observations / evidence:
+
+- [ ] **IT-10 — Uninstall safety** · Medium · Status: Pending (not yet implemented)
+  - Preconditions: a disposable world used for IT-01 to IT-05.
+  - Steps: remove Unified: QoL and open the world in vanilla 26.3.
+  - Expected: the world, containers and inventory are intact; nothing Unified-specific is left in the world.
+  - Observations / evidence:
+
 ## Decisions pending QA
 
 These stay open until the PO decides; QA results inform them but do not
@@ -372,6 +437,7 @@ resolve them.
 | Q-FIP3 | [Open] | Public IPs stay on the vanilla path: optimizing them would skip the blocklist check of their PTR name. | FIP-06 |
 | Q-ES9 | [Approved 2026-11-29] | Enhanced Statistics on by default: yes; QA confirms it | ES-01 to ES-07 |
 | Q-IS9 | [Approved 2026-11-28] | Inventory Search on by default: yes; QA confirms it | IS-01 to IS-08 |
+| Q-IT11 | [Open] | Inventory Tabs on or off by default (proposal: off)? | IT-01 to IT-10 |
 
 ## Completed
 
