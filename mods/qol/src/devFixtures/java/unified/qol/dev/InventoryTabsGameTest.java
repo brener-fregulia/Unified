@@ -1,0 +1,696 @@
+package unified.qol.dev;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import unified.qol.QolUnifiedClient;
+import unified.qol.core.CoreRuntime;
+import unified.qol.core.FeatureState;
+import unified.qol.feature.inventorytabs.InventoryTabsHooks;
+import unified.qol.feature.inventorytabs.InventoryTabsSession;
+import unified.qol.feature.inventorytabs.Refusal;
+import unified.qol.feature.inventorytabs.TabButton;
+import unified.qol.feature.inventorytabs.TabLayout;
+import unified.qol.feature.inventorytabs.TabSwitcher;
+import unified.qol.feature.inventorytabs.TabTarget;
+import unified.qol.mixin.ContainerScreenSlotsAccessor;
+import unified.qol.mixin.ContainerScreenTabsAccessor;
+
+/**
+ * Development-only client game test for Inventory Tabs (inventory-tabs-v1.md §15), in a disposable singleplayer world
+ * inside {@code build/run-gametest-inventorytabs}. Tabs are clicked with the real mouse handler, so Fabric's screen
+ * events, Mouse Tweaks and Inventory Search see the same input as for a player. After every switch the client's open
+ * menu is compared with the server's, and the stone in every container plus the player's inventory is counted on the
+ * server: no switch may create, lose or move an item.
+ */
+final class InventoryTabsGameTest {
+    private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified_dev");
+    private static final String ID = "inventory_tabs";
+    private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+
+    private static final BlockPos CHEST = new BlockPos(0, 100, 2);
+    private static final BlockPos DOUBLE_L = new BlockPos(2, 100, 2);
+    private static final BlockPos DOUBLE_R = new BlockPos(3, 100, 2);
+    private static final BlockPos BARREL = new BlockPos(-2, 100, 2);
+    private static final BlockPos ENDER = new BlockPos(-1, 100, 4);
+    private static final BlockPos SHULKER = new BlockPos(1, 100, -2);
+    private static final BlockPos COPPER = new BlockPos(-2, 100, -1);
+    private static final BlockPos LOCKED = new BlockPos(2, 100, -1);
+    private static final BlockPos FAR = new BlockPos(0, 100, 9);
+    private static final List<BlockPos> STORAGE = List.of(CHEST, DOUBLE_L, DOUBLE_R, BARREL, SHULKER, COPPER, LOCKED,
+            FAR);
+
+    private final ClientGameTestContext ctx;
+    private TestServerContext server;
+
+    InventoryTabsGameTest(ClientGameTestContext ctx) {
+        this.ctx = ctx;
+    }
+
+    void run() {
+        on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            server.runCommand("gamemode survival @a");
+            server.runCommand("difficulty peaceful");
+            server.runCommand("gamerule randomTickSpeed 0");
+            server.runCommand("fill -6 99 -6 6 99 12 stone");
+            server.runCommand("fill -6 100 -6 6 104 12 air");
+            build();
+            guiScale(2);
+            discovery();
+            switching();
+            refusals();
+            rejectedByServer();
+            playerTab();
+            removalAndReach();
+            switchesKeepEveryItem();
+            coexistence();
+            featureSwitch();
+            smallScreens();
+            portuguese();
+            performance();
+        }
+    }
+
+    // ---- World ----
+
+    private void build() {
+        server.runCommand("setblock " + at(CHEST) + " chest[facing=north]{Items:[{Slot:0b,id:\"stone\",count:10}]}");
+        server.runCommand("setblock " + at(DOUBLE_L) + " chest[facing=north,type=left]"
+                + "{Items:[{Slot:0b,id:\"stone\",count:20}]}");
+        server.runCommand("setblock " + at(DOUBLE_R) + " chest[facing=north,type=right]"
+                + "{Items:[{Slot:3b,id:\"stone\",count:5}]}");
+        server.runCommand("setblock " + at(BARREL) + " barrel{Items:[{Slot:0b,id:\"stone\",count:7}]}");
+        server.runCommand("setblock " + at(ENDER) + " ender_chest");
+        server.runCommand("setblock " + at(SHULKER) + " shulker_box{Items:[{Slot:0b,id:\"stone\",count:3}]}");
+        server.runCommand("setblock " + at(COPPER) + " copper_chest{Items:[{Slot:0b,id:\"stone\",count:4}]}");
+        // Opens only for a player holding a diamond (the lock component); the player holds none.
+        server.runCommand("setblock " + at(LOCKED) + " chest{lock:{items:\"minecraft:diamond\"},"
+                + "Items:[{Slot:0b,id:\"stone\",count:6}]}");
+        server.runCommand("setblock " + at(FAR) + " chest{Items:[{Slot:0b,id:\"stone\",count:2}]}");
+        server.runCommand("clear @a");
+        server.runCommand("give @a stone 9");
+        server.runCommand("give @a dirt 4");
+        home();
+    }
+
+    /** At the origin, looking at {@link #CHEST}. */
+    private void home() {
+        server.runCommand("tp @a 0.5 100 0.5 0 35");
+        ctx.waitTicks(3);
+    }
+
+    // ---- Scenarios ----
+
+    /** IT-AC1, IT-AC2: tabs for every supported container in reach, a double chest once, nothing out of reach. */
+    private void discovery() {
+        openByHand();
+        check(screen() instanceof ContainerScreen, "the chest opened by hand");
+        InventoryTabsSession s = session();
+        check(s != null && s.shown(), "tabs on the chest screen");
+        check(CHEST.equals(s.activeKey()), "the chest opened by hand is the active tab: " + s.activeKey());
+        List<BlockPos> keys = keys(s);
+        check(keys.getFirst() == null, "the player tab comes first: " + keys);
+        check(new HashSet<>(keys).size() == keys.size(), "no duplicate tabs: " + keys);
+        check(keys.contains(DOUBLE_L) && !keys.contains(DOUBLE_R), "a double chest is one tab, by its smaller half");
+        for (BlockPos p : List.of(CHEST, BARREL, ENDER, SHULKER, COPPER, LOCKED)) {
+            check(keys.contains(p), "tab for " + p + " in " + keys);
+        }
+        check(!keys.contains(FAR), "a chest beyond reach has no tab");
+        check(keys.size() == 8, "player + 7 containers, was " + keys);
+        check(s.placement().getSide() == TabLayout.Side.ABOVE, "a row above at GUI scale 2");
+        check(s.pageButton().visible, "8 tabs on a 7-slot row: paged");
+        outsideContainer();
+        TabButton active = button(CHEST);
+        check(active != null && active.isSelected(), "the open chest's tab is selected");
+        shot("01-chest-tabs");
+    }
+
+    /** IT-AC3, IT-AC4: one request per click; the new screen only after the server opens it. */
+    private void switching() {
+        long before = TabSwitcher.requests();
+        clickTab(DOUBLE_L);
+        check(TabSwitcher.requests() == before + 1, "exactly one request");
+        waitActive(DOUBLE_L);
+        check(rows() == 6, "a large chest menu, rows " + rows());
+        synced();
+        shot("02-double-chest");
+        clickTab(BARREL);
+        waitActive(BARREL);
+        synced();
+        clickTab(SHULKER);
+        waitActive(SHULKER);
+        check(screen() instanceof ShulkerBoxScreen, "Shulker Box screen");
+        synced();
+        clickTab(ENDER);
+        waitActive(ENDER);
+        check(serverMenu().contains("ChestMenu"), "Ender Chest menu");
+        clickTab(COPPER);
+        waitActive(COPPER);
+        check(rows() == 3, "a copper chest opens as a chest");
+        synced();
+    }
+
+    /** IT-AC6: nothing is sent with a cursor stack, while sneaking, or while a request is pending. */
+    private void refusals() {
+        clickTab(CHEST);
+        waitActive(CHEST);
+        locate();
+        long before = TabSwitcher.requests();
+        // Cursor stack.
+        clickSlot(0);
+        check(carried() == 10, "picked up the chest's stone");
+        clickTab(BARREL);
+        check(TabSwitcher.requests() == before, "no request with an item on the cursor");
+        check(session().lastRefusal() == Refusal.CURSOR, "refused: cursor");
+        check(session().activeKey().equals(CHEST) && screen() instanceof ContainerScreen, "still the chest");
+        ctx.waitTicks(10); // past vanilla's 250 ms double-click window, which would collect all stone instead
+        clickSlot(0);
+        check(carried() == 0, "put back");
+        synced();
+        // Shift held: a sneaking use would use the held item instead.
+        ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+        ctx.waitTicks(1);
+        clickTab(BARREL);
+        ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+        ctx.waitTicks(1);
+        check(TabSwitcher.requests() == before, "no request while Shift is held");
+        check(session().lastRefusal() == Refusal.SNEAK, "refused: sneak");
+        // Rapid clicks: the second click of the same tick is refused while the first is pending.
+        int[] a = center(BARREL);
+        double scale = scale();
+        ctx.getInput().setCursorPos(a[0] * scale, a[1] * scale);
+        ctx.waitTicks(1);
+        ctx.runOnClient(mc -> {
+            InventoryTabsSession s = session(mc);
+            TabButton b = button(s, BARREL);
+            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+        });
+        check(TabSwitcher.requests() == before + 1, "two presses, one request");
+        waitActive(BARREL);
+        synced();
+    }
+
+    /** IT-AC5, IT-T2: a locked chest is refused by the server; nothing opens and no item moves. */
+    private void rejectedByServer() {
+        int stone = stoneEverywhere();
+        long before = TabSwitcher.requests();
+        clickTab(LOCKED);
+        check(TabSwitcher.requests() == before + 1, "the request was sent (only the server knows the lock)");
+        ctx.waitTicks(TabSwitcher.TIMEOUT_TICKS + 5);
+        String serverMenu = serverMenu();
+        Object current = screen();
+        LOGGER.info("[inventorytabs] locked chest: client screen {}, server menu {}",
+                current == null ? "none" : current.getClass().getSimpleName(), serverMenu);
+        check(!(current instanceof AbstractContainerScreen<?> c) || !LOCKED.equals(activeOf(c)),
+                "the locked chest never opened");
+        check(!serverMenu.contains("ChestMenu") || current instanceof ContainerScreen,
+                "client and server agree on what is open");
+        check(!ctx.computeOnClient(mc -> TabSwitcher.isPending()), "the request expired after the timeout");
+        check(stoneEverywhere() == stone, "no item moved");
+        close();
+    }
+
+    /** The player tab closes the container as vanilla does and opens the inventory; a tab there opens a chest. */
+    private void playerTab() {
+        home();
+        openByHand();
+        clickTab(null);
+        ctx.waitFor(mc -> mc.gui.screen() instanceof InventoryScreen, 40);
+        ctx.waitTicks(3);
+        check(serverMenu().contains("InventoryMenu"), "the server closed the chest: " + serverMenu());
+        InventoryTabsSession s = session();
+        check(s != null && s.shown(), "tabs on the player inventory");
+        check(button(null).isSelected(), "the player tab is selected");
+        outsideContainer();
+        shot("03-inventory-tabs");
+        clickTab(CHEST);
+        waitActive(CHEST);
+        synced();
+    }
+
+    /** Removal, replacement and reach follow the world at the next refresh; nothing is cached across screens. */
+    private void removalAndReach() {
+        server.runCommand("setblock " + at(BARREL) + " air");
+        ctx.waitTicks(InventoryTabsSession.REFRESH_TICKS + 2);
+        check(!keys(session()).contains(BARREL), "a removed barrel loses its tab");
+        server.runCommand("setblock " + at(BARREL) + " barrel{Items:[{Slot:0b,id:\"stone\",count:7}]}");
+        ctx.waitTicks(InventoryTabsSession.REFRESH_TICKS + 2);
+        check(keys(session()).contains(BARREL), "a new barrel gets a tab");
+        // Moving away (the server keeps the chest open up to reach + 4): containers out of reach lose their tabs.
+        server.runCommand("tp @a 0.5 100 -3.5");
+        ctx.waitTicks(InventoryTabsSession.REFRESH_TICKS + 2);
+        List<BlockPos> keys = keys(session());
+        check(!keys.contains(ENDER) && !keys.contains(DOUBLE_L), "far containers dropped: " + keys);
+        close();
+        home();
+    }
+
+    /** IT-AC7: many switches, then every stone is where it was. */
+    private void switchesKeepEveryItem() {
+        int stone = stoneEverywhere();
+        openByHand();
+        List<BlockPos> cycle = List.of(DOUBLE_L, BARREL, SHULKER, COPPER, CHEST);
+        long ticks = 0;
+        int switches = 0;
+        for (int round = 0; round < 6; round++) {
+            for (BlockPos target : cycle) {
+                long start = ctx.computeOnClient(mc -> mc.level.getGameTime());
+                clickTab(target);
+                waitActive(target);
+                ticks += ctx.computeOnClient(mc -> mc.level.getGameTime()) - start;
+                switches++;
+            }
+        }
+        synced();
+        check(stoneEverywhere() == stone, "stone total " + stone + " → " + stoneEverywhere());
+        LOGGER.info("[inventorytabs] {} switches, mean {} ticks from click to the new screen (integrated server)",
+                switches, String.format(java.util.Locale.ROOT, "%.2f", ticks / (double) switches));
+        close();
+    }
+
+    /** Inventory Search keeps its field and Ctrl+F; Mouse Tweaks' wheel still moves items with tabs present. */
+    private void coexistence() {
+        openInventory();
+        InventoryTabsSession s = session();
+        check(s.shown(), "tabs on the inventory");
+        List<AbstractWidget> others = ctx.computeOnClient(mc -> mc.gui.screen().children().stream()
+                .filter(c -> c instanceof AbstractWidget w && w.visible && !(w instanceof TabButton))
+                .map(c -> (AbstractWidget) c).toList());
+        for (TabButton b : s.visibleButtons()) {
+            for (AbstractWidget w : others) {
+                check(!overlaps(b, w), "tab at " + b.getX() + "," + b.getY() + " overlaps " + w.getClass()
+                        .getSimpleName() + " at " + w.getX() + "," + w.getY());
+            }
+        }
+        // Fabric's test input sends no modifiers, so the Ctrl chord goes through the keyboard handler.
+        ctx.runOnClient(mc -> {
+            var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
+            long window = mc.getWindow().handle();
+            var event = new net.minecraft.client.input.KeyEvent(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
+            keyboard.invokeKeyPress(window, InputConstants.PRESS, event);
+            keyboard.invokeKeyPress(window, InputConstants.RELEASE, event);
+        });
+        ctx.waitTicks(2);
+        boolean searchFocused = ctx.computeOnClient(mc -> mc.gui.screen().getFocused() != null
+                && !(mc.gui.screen().getFocused() instanceof TabButton));
+        check(searchFocused, "Ctrl+F still focuses the search field");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+        close();
+        // Mouse Tweaks: a wheel transfer with tabs on screen.
+        openByHand();
+        locate();
+        int before = count(0);
+        moveToSlot(0);
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(3);
+        check(count(0) == before - 1, "the wheel moved one stone out of the chest: " + before + " → " + count(0));
+        synced();
+        close();
+    }
+
+    private void featureSwitch() {
+        openByHand();
+        setEnabled(false);
+        ctx.waitTicks(2);
+        check(!session().shown() && session().visibleButtons().isEmpty(), "LIVE off: tabs hidden on the open screen");
+        setEnabled(true);
+        ctx.waitTicks(2);
+        check(session().shown(), "LIVE on: tabs back");
+        close();
+    }
+
+    /** GUI scales 3 and 4 in a small window: a side column or hidden, never over the container. */
+    private void smallScreens() {
+        ctx.runOnClient(mc -> mc.getWindow().setWindowed(1280, 720));
+        ctx.waitTicks(5);
+        for (int scale : new int[] {3, 4}) {
+            guiScale(scale);
+            clickOpen(DOUBLE_L);
+            InventoryTabsSession s = session();
+            LOGGER.info("[inventorytabs] large chest at GUI scale {}: {} ({} slots), screen {}x{}", scale,
+                    s.placement().getSide(), s.placement().getCapacity(),
+                    ctx.computeOnClient(mc -> mc.gui.screen().width), ctx.computeOnClient(mc -> mc.gui.screen().height));
+            if (s.shown()) {
+                outsideContainer();
+                onScreen();
+            }
+            shot("04-large-chest-scale-" + scale);
+            close();
+        }
+        ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));
+        ctx.waitTicks(5);
+        guiScale(2);
+    }
+
+    private void portuguese() {
+        language("pt_br");
+        openByHand();
+        String narration = ctx.computeOnClient(mc -> button(session(mc), BARREL).narration().getString());
+        check(narration.startsWith("Aba ") && narration.contains("não selecionada"), "pt_br narration: " + narration);
+        close();
+        language("en_us");
+    }
+
+    /** IT-T5: discovery among thousands of block entities, and layout per tick. */
+    private void performance() {
+        server.runCommand("fill -16 96 -16 16 98 16 barrel");
+        ctx.waitTicks(40);
+        openByHand();
+        List<Long> scans = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            ctx.waitTicks(InventoryTabsSession.REFRESH_TICKS);
+            scans.add(session().lastScanNanos());
+        }
+        long[] sorted = scans.stream().mapToLong(Long::longValue).sorted().toArray();
+        long layout = ctx.computeOnClient(mc -> {
+            InventoryTabsSession s = session(mc);
+            long start = System.nanoTime();
+            for (int i = 0; i < 1000; i++) {
+                s.layout();
+            }
+            return (System.nanoTime() - start) / 1000;
+        });
+        int tabs = session().tabs().size();
+        LOGGER.info("[inventorytabs] performance, 3267 barrels under the floor, {} tabs: discovery median {} µs "
+                + "(best {} µs, worst {} µs) every {} ticks; layout {} µs per tick", tabs,
+                sorted[sorted.length / 2] / 1000, sorted[0] / 1000, sorted[sorted.length - 1] / 1000,
+                InventoryTabsSession.REFRESH_TICKS, layout / 1000.0);
+        check(sorted[sorted.length / 2] < 5_000_000, "discovery median under 5 ms");
+        shot("05-many-containers");
+        close();
+    }
+
+    // ---- Tabs ----
+
+    private InventoryTabsSession session() {
+        return ctx.computeOnClient(InventoryTabsGameTest::session);
+    }
+
+    private static InventoryTabsSession session(Minecraft mc) {
+        return mc.gui.screen() == null ? null : InventoryTabsHooks.session(mc.gui.screen());
+    }
+
+    private static List<BlockPos> keys(InventoryTabsSession s) {
+        return s.tabs().stream().map(TabTarget::key).toList();
+    }
+
+    private static TabButton button(InventoryTabsSession s, BlockPos key) {
+        for (TabButton b : s.visibleButtons()) {
+            if (b.target() != null && java.util.Objects.equals(b.target().key(), key)) {
+                return b;
+            }
+        }
+        return null;
+    }
+
+    private TabButton button(BlockPos key) {
+        return ctx.computeOnClient(mc -> button(session(mc), key));
+    }
+
+    private static BlockPos activeOf(AbstractContainerScreen<?> screen) {
+        InventoryTabsSession s = InventoryTabsHooks.session(screen);
+        return s == null ? null : s.activeKey();
+    }
+
+    /** The tab's center in GUI pixels, paging until it is visible. */
+    private int[] center(BlockPos key) {
+        for (int i = 0; i < 8; i++) {
+            TabButton b = button(key);
+            if (b != null) {
+                return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
+            }
+            TabButton page = ctx.computeOnClient(mc -> session(mc).pageButton());
+            check(page.visible, "tab " + key + " not shown and no page button");
+            click(page.getX() + page.getWidth() / 2, page.getY() + page.getHeight() / 2);
+        }
+        throw new AssertionError("tab " + key + " not found");
+    }
+
+    private void clickTab(BlockPos key) {
+        int[] c = center(key);
+        click(c[0], c[1]);
+    }
+
+    private void click(int x, int y) {
+        double scale = scale();
+        ctx.getInput().setCursorPos(x * scale, y * scale);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(LEFT);
+        ctx.waitTicks(1);
+    }
+
+    private void waitActive(BlockPos key) {
+        ctx.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?> c
+                && key.equals(activeOf(c)), 60);
+        ctx.waitTicks(3);
+        check(serverMenu().equals(ctx.computeOnClient(mc -> menuName(mc.player.containerMenu))),
+                "client and server menus match after the switch: " + serverMenu());
+    }
+
+    private void clickOpen(BlockPos key) {
+        home();
+        openByHand();
+        if (!key.equals(CHEST)) {
+            clickTab(key);
+            waitActive(key);
+        }
+    }
+
+    private void outsideContainer() {
+        ctx.runOnClient(mc -> {
+            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var acc = (ContainerScreenTabsAccessor) screen;
+            int l = acc.qolUnified$tabsLeft();
+            int t = acc.qolUnified$tabsTop();
+            int r = l + acc.qolUnified$tabsImageWidth();
+            int btm = t + acc.qolUnified$tabsImageHeight();
+            for (TabButton b : session(mc).visibleButtons()) {
+                boolean inside = b.getX() < r && b.getX() + b.getWidth() > l && b.getY() < btm
+                        && b.getY() + b.getHeight() > t;
+                check(!inside, "tab at " + b.getX() + "," + b.getY() + " inside the container " + l + "," + t);
+            }
+        });
+    }
+
+    private void onScreen() {
+        ctx.runOnClient(mc -> {
+            for (TabButton b : session(mc).visibleButtons()) {
+                check(b.getX() >= 0 && b.getY() >= 0 && b.getRight() <= mc.gui.screen().width
+                        && b.getBottom() <= mc.gui.screen().height, "tab on screen");
+            }
+        });
+    }
+
+    private static boolean overlaps(AbstractWidget a, AbstractWidget b) {
+        return a.getX() < b.getRight() && b.getX() < a.getRight() && a.getY() < b.getBottom()
+                && b.getY() < a.getBottom();
+    }
+
+    // ---- Inventory ----
+
+    private void openByHand() {
+        home();
+        ctx.getInput().pressKey(o -> o.keyUse);
+        ctx.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 40);
+        ctx.waitTicks(3);
+    }
+
+    private void openInventory() {
+        home();
+        ctx.getInput().pressKey(o -> o.keyInventory);
+        ctx.waitFor(mc -> mc.gui.screen() instanceof InventoryScreen, 40);
+        ctx.waitTicks(3);
+    }
+
+    private void close() {
+        ctx.runOnClient(mc -> {
+            if (mc.gui.screen() != null) {
+                mc.gui.screen().onClose();
+            }
+        });
+        ctx.waitTicks(3);
+    }
+
+    private Object screen() {
+        return ctx.computeOnClient(mc -> mc.gui.screen());
+    }
+
+    private int rows() {
+        return ctx.computeOnClient(mc -> (mc.player.containerMenu.slots.size() - 36) / 9);
+    }
+
+    private final Map<Integer, double[]> centers = new java.util.HashMap<>();
+
+    private void locate() {
+        centers.clear();
+        ctx.runOnClient(mc -> {
+            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var accessor = (ContainerScreenSlotsAccessor) screen;
+            for (int x = 0; x < screen.width; x += 2) {
+                for (int y = 0; y < screen.height; y += 2) {
+                    Slot slot = accessor.qolUnified$slotAt(x + 0.5, y + 0.5);
+                    if (slot != null && !centers.containsKey(slot.index)) {
+                        centers.put(slot.index, new double[] {x + 8, y + 8});
+                    }
+                }
+            }
+        });
+    }
+
+    private void moveToSlot(int slot) {
+        double[] c = centers.get(slot);
+        check(c != null, "slot " + slot + " on screen");
+        double scale = scale();
+        ctx.getInput().setCursorPos(c[0] * scale, c[1] * scale);
+        ctx.waitTicks(1);
+    }
+
+    private void clickSlot(int slot) {
+        moveToSlot(slot);
+        ctx.getInput().pressMouse(LEFT);
+        ctx.waitTicks(3);
+    }
+
+    private int carried() {
+        return ctx.computeOnClient(mc -> mc.player.containerMenu.getCarried().getCount());
+    }
+
+    private int count(int slot) {
+        return ctx.computeOnClient(mc -> mc.player.containerMenu.getSlot(slot).getItem().getCount());
+    }
+
+    private String serverMenu() {
+        return server.computeOnServer(s -> menuName(player(s).containerMenu));
+    }
+
+    private static ServerPlayer player(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().getFirst();
+    }
+
+    private static String menuName(AbstractContainerMenu menu) {
+        return menu.getClass().getSimpleName() + "/" + menu.slots.size();
+    }
+
+    /** Client and server menus hold the same items. */
+    private void synced() {
+        ctx.waitTicks(3);
+        String client = ctx.computeOnClient(mc -> describe(mc.player.containerMenu));
+        String serverSide = server.computeOnServer(s -> describe(player(s).containerMenu));
+        check(client.equals(serverSide), "client and server agree:\nclient " + client + "\nserver " + serverSide);
+    }
+
+    private static String describe(AbstractContainerMenu menu) {
+        var out = new ArrayList<String>();
+        for (Slot slot : menu.slots) {
+            if (!slot.getItem().isEmpty()) {
+                out.add(slot.index + "=" + slot.getItem().getCount() + " " + slot.getItem().getItem());
+            }
+        }
+        return String.join("; ", out) + " cursor=" + menu.getCarried().getCount();
+    }
+
+    /** Stone in every test container, the Ender Chest, the player's inventory and cursor, read on the server. */
+    private int stoneEverywhere() {
+        return server.computeOnServer(s -> {
+            var level = s.overworld();
+            int n = 0;
+            for (BlockPos p : STORAGE) {
+                if (level.getBlockEntity(p) instanceof Container c) {
+                    for (int i = 0; i < c.getContainerSize(); i++) {
+                        if (c.getItem(i).getItem().toString().contains("stone")) {
+                            n += c.getItem(i).getCount();
+                        }
+                    }
+                }
+            }
+            ServerPlayer p = player(s);
+            for (var stack : p.getInventory()) {
+                if (stack.getItem().toString().contains("stone")) {
+                    n += stack.getCount();
+                }
+            }
+            for (int i = 0; i < p.getEnderChestInventory().getContainerSize(); i++) {
+                if (p.getEnderChestInventory().getItem(i).getItem().toString().contains("stone")) {
+                    n += p.getEnderChestInventory().getItem(i).getCount();
+                }
+            }
+            if (p.containerMenu.getCarried().getItem().toString().contains("stone")) {
+                n += p.containerMenu.getCarried().getCount();
+            }
+            return n;
+        });
+    }
+
+    // ---- Client ----
+
+    private double scale() {
+        return ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+    }
+
+    private void guiScale(int scale) {
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(scale);
+            mc.resizeGui();
+        });
+        ctx.waitTicks(3);
+    }
+
+    private void language(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
+    }
+
+    private void setEnabled(boolean enabled) {
+        on(core -> core.saveAndApply(Map.of(ID, core.choices().get(ID).withEnabled(enabled))));
+        ctx.waitTicks(1);
+    }
+
+    private void on(Consumer<CoreRuntime> action) {
+        ctx.runOnClient(mc -> action.accept(QolUnifiedClient.core()));
+    }
+
+    private void shot(String name) {
+        ctx.takeScreenshot("inventorytabs-" + name);
+    }
+
+    private static String at(BlockPos p) {
+        return p.getX() + " " + p.getY() + " " + p.getZ();
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+
+}

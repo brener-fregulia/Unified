@@ -57,6 +57,7 @@ loom {
                 "zoom" to "build/run-gametest-zoom",
                 "mousetweaks" to "build/run-gametest-mousetweaks",
                 "inventorysearch" to "build/run-gametest-inventorysearch",
+                "inventorytabs" to "build/run-gametest-inventorytabs",
                 "enhancedstats" to "build/run-gametest-enhancedstats")) {
             register("gameTest" + scenario.replaceFirstChar { it.uppercase() }) {
                 client()

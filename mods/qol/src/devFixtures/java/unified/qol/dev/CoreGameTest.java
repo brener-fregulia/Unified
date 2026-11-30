@@ -64,6 +64,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "zoom" -> new ZoomGameTest(ctx).run();
             case "mousetweaks" -> new MouseTweaksGameTest(ctx).run();
             case "inventorysearch" -> new InventorySearchGameTest(ctx).run();
+            case "inventorytabs" -> new InventoryTabsGameTest(ctx).run();
             case "enhancedstats" -> new EnhancedStatsGameTest(ctx).run();
             default -> throw new AssertionError("Unknown scenario " + scenario);
         }
