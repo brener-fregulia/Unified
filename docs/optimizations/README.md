@@ -45,7 +45,7 @@ unchanged.
 | Feature | Proposed id | Milestone | Status / notes |
 | --- | --- | --- | --- |
 | Fast IP Ping (no reverse DNS for server-list pings of non-public literal IPs) | `fast_ip_ping` | M2.2 | **Implemented 2026-11-26**, Network, default on. [Spec](specifications/fast-ip-ping-v1.md) §15. Open: Q-FIP8 (confirm scope), Q-FIP3 (public IPs), Q-FIP2 [Deferred], Q-FIP6 |
-| FastQuit (return to the menu while the world saves) | `fast_quit` | M2.3 | **Implemented 2026-11-26**, Performance, default **off**. [Spec](specifications/fastquit-v1.md). Open: Q-FQ1 (default) |
+| FastQuit (return to the menu while the world saves) | `fast_quit` | M2.3 | **Implemented 2026-11-26**, Performance, default **on** (Q-FQ1, approved 2026-11-30). [Spec](specifications/fastquit-v1.md) |
 | Server ping optimization | `server_ping` | M3 [Approved] | Likely restart-required. Relationship to `fast_ip_ping`: Q-FIP6 [Open] |
 
 ## Documents

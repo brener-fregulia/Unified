@@ -17,7 +17,7 @@ assets are used; only its public description was read.
 | --- | --- |
 | Feature id | `fast_quit` |
 | Category | Performance (Desempenho) |
-| Default | **Off** (conservative; Q-FQ1) |
+| Default | **On** [Approved 2026-11-30] (Q-FQ1); an explicit player choice, including off, is kept |
 | Apply mode | Live: decided at the moment a world is left |
 | Side | Client only; singleplayer (integrated server) only |
 
@@ -149,7 +149,8 @@ Not guaranteed (same as vanilla, or outside the mod's control):
 - Mods with **client-side** logic that assumes the integrated server has
   fully stopped by the time the title screen shows (for example a client mod
   reading the world folder on disconnect). Their server-side hooks still run
-  in order. This is why the default is off (Q-FQ1).
+  in order. This kept the default off until manual QA passed (Q-FQ1); the
+  original-FastQuit conflict rule is unchanged.
 - A deadlocked server shutdown: vanilla would hang on "Saving world"; with
   FastQuit the hang moves to the next world access or game exit.
 
@@ -209,8 +210,10 @@ client returned while the save was still running.
 
 ## 11. Decisions for the PO
 
-- **Q-FQ1 [Open]:** default. Implemented **off**, because client-side mod
-  compatibility is conditional (§7). Turn it on by default after manual QA?
+- **Q-FQ1 [Approved 2026-11-30]:** default **on** for configurations without
+  an explicit FastQuit choice, after FQ-01 to FQ-10 passed (FQ-11 blocked, not
+  tested). Only explicit choices are stored, so an explicit off is never
+  overwritten; compatibility detection and the save lifecycle are unchanged.
 - **Q-FQ2 [Proposed]:** while a world is saving, **every** world access waits
   (not only the same world), so two integrated servers never coexist.
 - **Q-FQ3 [Proposed]:** no options beyond the switch in V1 (FastQuit's thread

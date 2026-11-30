@@ -31,9 +31,12 @@ object OptimizationFeatures {
     val FAST_IP_PING = OptimizationFeature("fast_ip_ping", OptimizationFeature.Category.NETWORK, true,
         listOf("fastipping", "fastserverpings"))
 
-    /** FastQuit: return to the menu while the world finishes saving (fastquit-v1.md). Conservative default: off. */
+    /**
+     * FastQuit: return to the menu while the world finishes saving (fastquit-v1.md). On by default since manual QA
+     * (Q-FQ1, PO 2026-11-30); an explicit choice in the configuration, including off, always wins.
+     */
     @JvmField
-    val FAST_QUIT = OptimizationFeature("fast_quit", OptimizationFeature.Category.PERFORMANCE, false,
+    val FAST_QUIT = OptimizationFeature("fast_quit", OptimizationFeature.Category.PERFORMANCE, true,
         listOf("fastquit"))
 
     @JvmField

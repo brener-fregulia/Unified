@@ -21,18 +21,18 @@ class OptimizationsConfigTest {
         val state = Optimizations.startForTest(file)
         assertEquals(OptimizationsConfig.LoadStatus.MISSING, state.status)
         assertTrue(Optimizations.isActive("fast_ip_ping"), "Fast IP Ping on by default")
-        assertFalse(Optimizations.isActive("fast_quit"), "FastQuit off by default")
+        assertTrue(Optimizations.isActive("fast_quit"), "FastQuit on by default (Q-FQ1, 2026-11-30)")
         assertFalse(Files.exists(file))
     }
 
     @Test
     fun choicesPersistIndependentlyAndApplyOnlyAfterSaving() {
         Optimizations.startForTest(file)
-        assertNull(Optimizations.setEnabled("fast_quit", true))
-        assertTrue(Optimizations.isActive("fast_quit"))
+        assertNull(Optimizations.setEnabled("fast_quit", false))
+        assertFalse(Optimizations.isActive("fast_quit"))
         assertTrue(Optimizations.isActive("fast_ip_ping"), "the other feature is untouched")
         Optimizations.startForTest(file)
-        assertTrue(Optimizations.isEnabled("fast_quit"), "reloaded from disk")
+        assertFalse(Optimizations.isEnabled("fast_quit"), "an explicit off is reloaded from disk, not the default")
         val json = Files.readString(file)
         assertTrue(json.contains("\"schemaVersion\": 1") && json.contains("\"fast_quit\""))
         assertFalse(json.contains("fast_ip_ping"), "only explicit choices are stored")
@@ -55,7 +55,18 @@ class OptimizationsConfigTest {
         Files.writeString(file, """{"schemaVersion":1,"features":{"fast_ip_ping":{"enabled":"yes"},"fast_quit":3}}""")
         Optimizations.startForTest(file)
         assertTrue(Optimizations.isEnabled("fast_ip_ping"))
-        assertFalse(Optimizations.isEnabled("fast_quit"))
+        assertTrue(Optimizations.isEnabled("fast_quit"), "an invalid value is no choice: the default")
+    }
+
+    @Test
+    fun anExplicitOffFromBeforeTheNewDefaultIsKeptAndNotRewritten() {
+        Files.createDirectories(file.parent)
+        val text = """{"schemaVersion":1,"features":{"fast_quit":{"enabled":false}}}"""
+        Files.writeString(file, text)
+        Optimizations.startForTest(file)
+        assertFalse(Optimizations.isEnabled("fast_quit"), "the player's off survives the default change")
+        assertTrue(Optimizations.isEnabled("fast_ip_ping"))
+        assertEquals(text, Files.readString(file), "starting writes nothing")
     }
 
     @Test
@@ -75,8 +86,8 @@ class OptimizationsConfigTest {
         Files.createDirectories(file.parent)
         Files.writeString(file, """{"schemaVersion":99}""")
         Optimizations.startForTest(file)
-        assertNotNull(Optimizations.setEnabled("fast_quit", true))
-        assertFalse(Optimizations.isEnabled("fast_quit"), "a failed save is not applied")
+        assertNotNull(Optimizations.setEnabled("fast_quit", false))
+        assertTrue(Optimizations.isEnabled("fast_quit"), "a failed save is not applied")
         assertEquals("""{"schemaVersion":99}""", Files.readString(file))
     }
 

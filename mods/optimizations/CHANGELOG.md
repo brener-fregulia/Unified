@@ -9,6 +9,10 @@ project's [versioning policy](../../docs/development/versioning.md). Tags use
 
 ### Changed
 
+- **FastQuit is now on by default** for installations that never changed it,
+  after manual QA (FQ-01 to FQ-10 passed; Q-FQ1, 2026-11-30). A FastQuit
+  switch already set in `config/unified_optimizations/config.json`, on or
+  off, is kept. Still inactive while the original FastQuit mod is installed.
 - Requires Fabric Language Kotlin (`>=1.14.2+kotlin.2.4.21`); the startup
   report is written in Kotlin. Install it next to the mod.
 
@@ -18,7 +22,7 @@ project's [versioning policy](../../docs/development/versioning.md). Tags use
   LAN, Tailscale and loopback IP addresses skip the slow reverse DNS lookup.
   Public IPs, host names and joining servers are unchanged; Mojang's
   blocklist still checks the IP and the typed address.
-- **FastQuit** (Performance, off by default): returns to the menu while a
+- **FastQuit** (Performance, on by default): returns to the menu while a
   singleplayer world finishes saving in the background. Opening, creating,
   editing or deleting a world, and closing the game, wait for the save.
   Inactive while the original FastQuit mod is installed.

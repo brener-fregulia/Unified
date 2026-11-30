@@ -58,7 +58,7 @@ version and commit with every result.
 
 ### FastQuit (`fast_quit`) — High priority
 
-Default **off** until manual QA is complete (Q-FQ1). Disposable singleplayer
+Default **on** since 2026-11-30 (Q-FQ1, after FQ-01 to FQ-10 passed); an explicit off is kept. Disposable singleplayer
 worlds only. The strings to look for are "Saving world in the background",
 "World saved" and "Finishing saving the previous world...".
 
@@ -190,7 +190,7 @@ resolve them.
 
 | ID | Status | Question | Depends on |
 | --- | --- | --- | --- |
-| Q-FQ1 | [Open] | Turn FastQuit on by default after manual QA passes? | FQ-01 to FQ-11 |
+| Q-FQ1 | [Approved 2026-11-30] | FastQuit on by default for configurations without an explicit choice | FQ-01 to FQ-10 |
 | Q-FQ2 | [Proposed] | Keep the rule that every world access waits for a pending save (not only the same world)? | FQ-03, FQ-08 |
 | Q-FQ3 | [Proposed] | Keep FastQuit's settings to the on/off switch? | — |
 | Q-FIP8 | [Open] | Confirm Fast IP Ping on by default for non-public IPs. | FIP-01 to FIP-07 |
