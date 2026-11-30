@@ -86,8 +86,17 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
             check(categories.equals(java.util.List.of("network", "performance")), "categories " + categories);
             check(screen.navRows().stream().noneMatch(r -> r.getKind() == WorkspaceNavigation.Kind.MODULE),
                     "one module: no module row");
-            check(FAST_IP_PING.equals(screen.navigation().selected()), "Fast IP Ping first");
+            check(screen.navigation().isHome() && screen.homeList() != null, "opens on Home");
+            check(screen.navRows().getFirst().getKind() == WorkspaceNavigation.Kind.HOME, "Home row first");
+            var texts = screen.homeList().texts().stream().map(c -> c.getString()).toList();
+            check(texts.stream().anyMatch(t -> t.contains("Unified: Optimizations")), "lists Optimizations: " + texts);
+            check(texts.stream().noneMatch(t -> t.contains("Unified: QoL")), "only installed modules: " + texts);
         });
+        ctx.takeScreenshot("optimizations-settings-home");
+        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).openModule("unified_optimizations"));
+        ctx.waitTicks(2);
+        ctx.runOnClient(mc -> check(FAST_IP_PING.equals(((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+                .selected()), "Open selects Fast IP Ping first"));
         ctx.takeScreenshot("optimizations-settings-fast-ip-ping");
         ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).select("unified_optimizations", FAST_QUIT));
         ctx.waitTicks(2);

@@ -9,6 +9,7 @@ import unified.qol.ui.FeatureComparisons;
 import unified.qol.ui.UiKeys;
 import unified.qol.ui.screen.FeatureSwitch;
 import unified.qol.ui.screen.QolWorkspace;
+import unified.settings.config.OpeningBehavior;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceKeys;
 import java.io.IOException;
@@ -51,6 +52,7 @@ final class SettingsWorkspaceGameTest {
             mc.options.guiScale().set(2);
             mc.resizeGui();
         });
+        home();
         navigation();
         switchAutoApply();
         saveFailure();
@@ -73,6 +75,8 @@ final class SettingsWorkspaceGameTest {
         check(!QolUnifiedClient.core().choices().get("food_hud").enabled(), "Food HUD OFF survived the restart");
         check(QolUnifiedClient.core().lifecycle().state("food_hud").name().equals("INACTIVE"), "and is inactive");
         open();
+        check(home(true), "opens on Home after a restart (home mode)");
+        selectFeature("food_hud");
         check(locate(UiKeys.SWITCH_OFF).isPresent(), "the switch shows OFF after restart");
         shot("30-after-restart");
         click(UiKeys.SWITCH_OFF);
@@ -167,7 +171,9 @@ final class SettingsWorkspaceGameTest {
 
     private void navigation() {
         open();
-        check(selected().equals("food_hud"), "first feature selected");
+        check(home(true), "opens on Home, not on the first feature");
+        selectFeature("food_hud");
+        check("food_hud".equals(selected()), "food_hud selected");
         shot("01-food-hud");
         for (String id : FEATURES) {
             selectFeature(id);
@@ -189,6 +195,145 @@ final class SettingsWorkspaceGameTest {
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         check(selected().equals("shulker_preview"), "contextual entry point preselects (Q-SU8)");
         back();
+    }
+
+    // ---- Home and the opening behavior (unified-settings-integration.md §22) ----
+
+    private void home() {
+        byte[] qolBefore = configBytes();
+        // A fresh install: no shared preferences yet (this runs before the workspace first loads them).
+        try {
+            Files.deleteIfExists(prefsFile());
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+        open();
+        check(home(true), "Home by default");
+        check(ctx.computeOnClient(mc -> screen(mc).preferences().getOpeningBehavior() == OpeningBehavior.HOME),
+                "default preference: home");
+        check(locate(WorkspaceKeys.HOME_OPEN).isPresent(), "an Open button for QoL");
+        check(locate(WorkspaceKeys.OPENING_HOME).isPresent(), "the opening preference shows Home");
+        shot("00-home");
+        // Open goes to the module's first feature; the Home row goes back.
+        click(WorkspaceKeys.HOME_OPEN);
+        check("food_hud".equals(selected()), "Open selects QoL's first feature");
+        click(WorkspaceKeys.HOME);
+        check(home(true), "the Home row returns to Home");
+        // Home stays reachable while searching, and keeps the query.
+        type("sound");
+        check(home(false), "a search shows its first match");
+        click(WorkspaceKeys.HOME);
+        check(home(true) && ctx.computeOnClient(mc -> screen(mc).navigation().query()).equals("sound"),
+                "Home during a search keeps the query");
+        type("");
+        selectFeature("sound_control");
+        back();
+        open();
+        check(home(true), "home mode ignores the last feature");
+        // Switch to "last feature": saved at once, the panel stays on Home.
+        scrollHomeToEnd();
+        click(WorkspaceKeys.OPENING_HOME);
+        check(home(true), "changing the preference does not navigate");
+        check(Files.exists(prefsFile()) && prefs().contains("\"opening_behavior\": \"last_feature\"")
+                && prefs().contains("\"last_feature\": \"sound_control\""), "saved by id: " + prefs());
+        check(!prefs().contains("food_hud\": {"), "no module settings in the shared file");
+        back();
+        open();
+        check("sound_control".equals(selected()) && "qol_unified".equals(
+                ctx.computeOnClient(mc -> screen(mc).navigation().selectedModule())), "last feature restored");
+        check(expanded(FeatureCategory.AUDIO), "its category is expanded");
+        shot("00-last-feature-restored");
+        back();
+        // A remembered feature that no longer exists, or a module that is gone, falls back to Home.
+        ctx.runOnClient(mc -> {
+            try {
+                OpeningBehaviorAccess.remember("qol_unified", "removed_feature");
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+        open();
+        check(home(true), "missing feature: Home");
+        back();
+        ctx.runOnClient(mc -> {
+            try {
+                OpeningBehaviorAccess.remember("unified_graphics", "shaders");
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+        open();
+        check(home(true), "missing module: Home");
+        // A contextual entry point still wins over the preference.
+        back();
+        ctx.setScreen(() -> QolWorkspace.open(new TitleScreen(), "shulker_preview"));
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        ctx.waitTicks(2);
+        check("shulker_preview".equals(selected()), "contextual entry wins");
+        click(WorkspaceKeys.HOME);
+        scrollHomeToEnd();
+        click(WorkspaceKeys.OPENING_LAST);
+        check(home(true), "back to home mode without navigating");
+        check(prefs().contains("\"opening_behavior\": \"home\""), "home saved");
+        back();
+        open();
+        check(home(true), "home mode again");
+        back();
+        check(java.util.Arrays.equals(qolBefore, configBytes()), "Home and its preference never touch QoL's config");
+        // Portuguese.
+        language("pt_br");
+        open();
+        check(home(true) && locate(WorkspaceKeys.HOME).isPresent(), "Home in pt_br");
+        check(ctx.computeOnClient(mc -> net.minecraft.locale.Language.getInstance().getOrDefault(WorkspaceKeys.HOME)
+                .equals("Início")), "translated Home row");
+        shot("00-home-pt-br");
+        back();
+        language("en_us");
+    }
+
+    private void language(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
+    }
+
+    /** Scrolls the Home panel to its end, where the preferences are (they can be below the fold). */
+    private void scrollHomeToEnd() {
+        ctx.runOnClient(mc -> screen(mc).homeList().setScrollAmount(Double.MAX_VALUE));
+        ctx.waitTicks(2);
+    }
+
+    /** Whether Home is shown (and its panel built) is {@code expected}. */
+    private boolean home(boolean expected) {
+        return ctx.computeOnClient(mc -> screen(mc).navigation().isHome() == expected
+                && (screen(mc).homeList() != null) == expected);
+    }
+
+    private static UnifiedSettingsScreen screen(Minecraft mc) {
+        return (UnifiedSettingsScreen) mc.gui.screen();
+    }
+
+    private static Path prefsFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("unified_settings").resolve("config.json");
+    }
+
+    private static String prefs() {
+        try {
+            return Files.readString(prefsFile());
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Seeds a remembered selection, as a previous session that had another feature or module would have. */
+    private static final class OpeningBehaviorAccess {
+        static void remember(String module, String feature) throws IOException {
+            unified.settings.config.WorkspacePreferences.shared().rememberFeature(module, feature);
+        }
     }
 
     // ---- Switch: validated, saved and applied at once (settings-ux-v1.md §18) ----
@@ -338,6 +483,10 @@ final class SettingsWorkspaceGameTest {
                 if (compact) {
                     clickLiteral("☰");
                     shot("11-" + window[0] + "x" + window[1] + "-gui" + s + "-drawer");
+                    if (locate("qol_unified.feature.target_info.name").isEmpty()) {
+                        // Opened on Home: categories start collapsed.
+                        click(UiKeys.category(FeatureCategory.HUD_INFORMATION));
+                    }
                     click("qol_unified.feature.target_info.name");
                     check(selected().equals("target_info"), "drawer selection");
                     check(locate("qol_unified.feature.food_hud.name").isEmpty(), "drawer closes after choosing");
@@ -427,7 +576,7 @@ final class SettingsWorkspaceGameTest {
             ctx.waitTicks(2);
             click(UiKeys.category(category));
         }
-        if (!selected().equals(id)) {
+        if (!id.equals(selected())) {
             click(nameKey);
         }
     }
