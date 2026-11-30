@@ -9,6 +9,13 @@ released yet.
 
 ## [Unreleased]
 
+### Known issues
+
+- **Inventory Search** with **Inventory Profiles Next**: on a large chest the
+  search field overlaps one of Inventory Profiles Next's buttons (reported by
+  manual QA on Windows 11). Not fixed yet; see KI-IS1 in the
+  [Inventory Search spec](../../docs/qol/specifications/inventory-search-v1.md#157-known-issues).
+
 ### Added
 
 - **Enhanced Statistics** (`enhanced_statistics`, HUD & Information, on by

@@ -267,6 +267,9 @@ catalog's snake_case convention and is unused.
 - **Recipe book.** While the recipe book's search is focused, ours is not, and
   each field consumes keys only while it is focused.
 - **Feature off.** No widget, no hook action and no overlay.
+- **Inventory Profiles Next.** Known overlap of the field with one of its
+  buttons on a large chest ([KI-IS1](#157-known-issues)); not fixed, and full
+  compatibility is not claimed.
 
 ## 9. Performance
 
@@ -520,3 +523,22 @@ There is no per-frame text work, no thread, no packet and no file.
   a long title while searching.
 - **Visual settings.** There are none in V1, such as colors or dimming
   strength (Q-IS8).
+
+### 15.7 Known issues
+
+- **KI-IS1 — Overlap with Inventory Profiles Next [Open, not fixed].**
+  Reported by the PO during the Windows 11 manual QA session (recorded
+  2026-11-30).
+  - Environment: Windows 11, Minecraft 26.3, Fabric, Inventory Profiles Next
+    installed (its version was not reported).
+  - Screen: a large (double) chest.
+  - Problem: the Inventory Search field in the title row overlaps a button
+    that Inventory Profiles Next adds to that screen.
+  - Evidence: the PO's screenshot.
+  - Otherwise Inventory Search kept working; IS-01 to IS-08 were reported
+    **Passed** and stay Passed.
+  - No fix in this change: the field is not moved and no Inventory Profiles
+    Next integration or compatibility Mixin is added. It will be revisited
+    once the Inventory Tabs layout is understood
+    ([Inventory Tabs V1](inventory-tabs-v1.md) §8.2). Inventory Search does
+    **not** claim full compatibility with Inventory Profiles Next.
