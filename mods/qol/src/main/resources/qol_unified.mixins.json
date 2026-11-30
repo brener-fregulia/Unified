@@ -10,6 +10,7 @@
     "ChatListenerMixin",
     "ContainerScreenSearchMixin",
     "ContainerScreenSlotsAccessor",
+    "ContainerScreenTabsAccessor",
     "GuiStatsScreenMixin",
     "HudFoodMixin",
     "HudHeartsMixin",

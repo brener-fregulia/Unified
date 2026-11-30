@@ -6,6 +6,7 @@ import unified.qol.feature.chatheads.ChatHeadsFeature;
 import unified.qol.feature.enhancedstats.EnhancedStatsFeature;
 import unified.qol.feature.foodhud.FoodHudFeature;
 import unified.qol.feature.inventorysearch.InventorySearchFeature;
+import unified.qol.feature.inventorytabs.InventoryTabsFeature;
 import unified.qol.feature.keyboardmap.KeyboardMapFeature;
 import unified.qol.feature.mousetweaks.MouseTweaksFeature;
 import unified.qol.feature.shulkerpreview.ShulkerPreviewFeature;
@@ -35,6 +36,7 @@ public final class Features {
         builder.register(new ZoomFeature());
         builder.register(new MouseTweaksFeature());
         builder.register(new InventorySearchFeature());
+        builder.register(new InventoryTabsFeature());
         builder.register(new EnhancedStatsFeature());
         developmentFeatures.forEach(builder::register);
         return builder.build();

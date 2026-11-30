@@ -52,6 +52,8 @@ public final class QolUnifiedClient implements ClientModInitializer {
         unified.qol.feature.zoom.ZoomHooks.register();
         unified.qol.feature.mousetweaks.MouseTweaksHooks.register();
         unified.qol.feature.inventorysearch.InventorySearchHooks.register();
+        // After Inventory Search, so its field exists when the tabs look for free space above the container.
+        unified.qol.feature.inventorytabs.InventoryTabsHooks.register();
         // Settings comparisons (settings-ux-v1.md §8): small drawers, shown in the settings even while a feature is
         // off; their rendering classes load only when the settings panel draws them.
         unified.qol.feature.foodhud.FoodHudComparison.register();
