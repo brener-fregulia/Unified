@@ -857,3 +857,116 @@ modules. The restored feature's module and category are expanded.
   Optimizations JAR added (both modules).
 - Optimizations game test (`runGameTestFastipping`): Optimizations-only
   Home lists only Optimizations; Open selects Fast IP Ping.
+
+## 23. Experimental features (library 1.3.0, contract 1.2; implemented 2026-12-01)
+
+Requested by the PO on 2026-12-01. One global preference on Home,
+**Enable experimental features** / **Habilitar funcionalidades
+experimentais**, default **No**. It is an **eligibility gate**, not a bulk
+switch: it decides whether features a module classifies as experimental may
+run at all; each feature still follows its own ON/OFF choice.
+
+### 23.1 Ownership and storage
+
+- Owned by the library: `config/unified_settings/config.json`, key
+  `experimental_features_enabled` (boolean, default `false`; any value other
+  than the JSON boolean `true` reads as `false`). Same file rules as §22.3:
+  atomic write, unknown keys kept, never written over a newer schema, schema
+  version unchanged (1). No module stores a copy.
+- API: `unified.settings.api.ExperimentalFeatures` — `enabled()`,
+  `setEnabled(Boolean)` (throws `IOException`; listeners run only after a
+  successful write) and `addListener(Runnable)`. Client thread only.
+
+### 23.2 Classification
+
+- Each module classifies its own features explicitly. QoL: `Feature.maturity()`
+  returns `FeatureMaturity.STABLE` (default) or `EXPERIMENTAL`. Never
+  inferred from age, version, spec status, tests or language.
+- Initial classification [Approved 2026-12-01]: **Inventory Tabs is
+  EXPERIMENTAL** (recently implemented, IT-01 to IT-11 pending, server and UI
+  compatibility unvalidated). Every other QoL feature and both Optimizations
+  features (FastQuit, Fast IP Ping) stay STABLE. Optimizations has no
+  experimental feature, so it needs no code change; it can use the same API
+  when it has one.
+- The workspace learns the classification through
+  `SettingsWorkspace.experimental(featureId)` (contract 1.2, default `false`).
+  The sidebar shows such a feature as "Name (Experimental)". The default
+  only affects this label: running and locking are the module's own, so a
+  provider that does not answer cannot unlock anything.
+
+### 23.3 Runtime (QoL)
+
+- `CoreRuntime.start` reads the gate before any feature starts, and only when
+  an experimental feature is registered (otherwise the library file is not
+  read at startup).
+- Desired state of an experimental feature = gate ON **and** its resolved
+  choice (player choice, or default with conflict defaults applied, CMP-2).
+  With the gate OFF it is never enabled; `enable()` is not called.
+- A change on Home calls the listener, `CoreRuntime.refreshExperimentalGate()`,
+  which starts or stops experimental features at once through the normal
+  lifecycle (LIVE features; Inventory Tabs hides its tabs on the next tick).
+  Stable features are not touched.
+- Stored choices are never rewritten by the gate. The player's switch is
+  locked while the gate is OFF (`SettingsDraft.canToggle` is false, and
+  `setEnabled` refuses any change).
+
+### 23.4 Precedence
+
+A feature runs only when every applicable condition allows it:
+
+1. The feature exists and its module is installed and loaded.
+2. **Experimental gate** (experimental features only): ON.
+3. **The feature's own choice**: the explicit player choice, or its default.
+4. **Detected-mod conflicts**: the approved CMP rules (conflict default OFF
+   unless the player chose ON explicitly). The gate never overrides them.
+5. The lifecycle succeeds (enable failures, UNKNOWN state and restart-required
+   rules are unchanged).
+
+### 23.5 Upgrade from earlier builds
+
+Inventory Tabs was on by default since 2026-11-30. After this change:
+
+- With no stored choice: it does not run (gate OFF). When the player turns the
+  gate ON, it follows its approved default (ON). Turning the gate ON is the
+  explicit opt-in; the missing choice is not stored or treated as consent.
+- With a stored ON or OFF: kept as is; ON runs only while the gate is ON.
+- New experimental features should default to individually OFF unless the PO
+  approves otherwise (Inventory Tabs keeps its approved default ON; see
+  Q-EX1).
+
+### 23.6 UI
+
+- Home → Preferences: "Enable experimental features" with **No / Yes** and a
+  short warning that experimental features may change and their testing may
+  be incomplete. Saved and applied at once; no confirmation dialog. A failed
+  save keeps the previous value and shows the red footer message. The
+  workspace rebuilds, so sidebar labels and panels follow without reopening.
+- Locked feature panel: the switch shows the stored choice in gray and does
+  nothing; status "Unavailable: experimental features are off"; hint row
+  "Experimental feature under development. Enable experimental features on
+  Home to use it." (also the switch tooltip). With the gate ON the status
+  reads "Experimental" next to Active/Inactive and the switch works.
+
+### 23.7 Versions
+
+Library 1.2.0 → **1.3.0** (new public API), contract 1.1 → **1.2** (only
+additions with defaults; 1.1 providers keep working). Both mods' computed
+`depends` become `>=1.3.0 <2.0.0` because they are built with 1.3.0.
+
+### 23.8 Tests
+
+Unit: `WorkspacePreferencesTest` (default OFF, persistence, unknown keys,
+non-boolean values, newer file never written, translations),
+`ExperimentalGateTest` (gate OFF never enables and keeps the choice, gate ON
+follows each choice, no bulk enable, OFF stops at once, no startup read
+without experimental features). Game tests: `SettingsWorkspaceGameTest`
+(Home No/Yes, locked and unlocked panel, live update, QoL config not
+rewritten), `settingsrestart` (gate read before Inventory Tabs starts),
+`InventoryTabsGameTest` (gate OFF stops an open screen's tabs).
+
+### 23.9 Open questions
+
+- **Q-EX1 [Open]:** Should Inventory Tabs default to individually OFF, so that
+  turning the gate ON enables nothing by itself?
+- **Q-EX2 [Open]:** When Inventory Tabs is promoted to STABLE (after IT-01 to
+  IT-13 pass), does it keep default ON?

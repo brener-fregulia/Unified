@@ -18,15 +18,22 @@ released yet.
 
 ### Added
 
-- **Inventory Tabs** (`inventory_tabs`, Inventory, on by default): tabs on
+- **Experimental features**: Inventory Tabs is classified experimental. It
+  runs only when **Enable experimental features** is Yes on Unified Settings
+  Home (default No) and its own switch is ON. Upgrading keeps your Inventory
+  Tabs choice; while the gate is No, the switch is locked and the panel
+  explains why. Other features are not affected.
+- **Inventory Tabs** (`inventory_tabs`, Inventory, experimental): tabs on
   the player inventory, chests (single, double, trapped and copper), barrels,
   Ender Chests and Shulker Boxes for the containers of those kinds you could
   open by hand right now. Clicking a tab sends the same request as a
   right-click on that block; the server decides, and the new screen appears
   only when the server opens it. Nothing opens beyond your reach or past a
   lock or protection plugin. Tabs are not offered while an item is on the
-  cursor, while Shift is held or in spectator mode. A row above the container,
-  or a column beside it when there is no room, with paging for many tabs.
+  cursor, while Shift is held or in spectator mode. Always one row above the
+  container (hidden when there is no room above it, never beside it), in a
+  fixed order by world position whichever container is open, with Previous
+  and Next for many tabs. The settings panel shows a Vanilla / ON comparison.
   Off by default when Inventory Tabs, Inventory Tabs Next or Improved
   Inventory Tabs is installed. Clicking the tab of a locked chest closes the
   current container (the server closes it before checking the lock).

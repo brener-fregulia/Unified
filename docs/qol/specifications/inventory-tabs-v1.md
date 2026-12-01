@@ -15,6 +15,12 @@ Identity **[Approved 2026-11-30]**: id `inventory_tabs`, "Inventory Tabs" /
 "Abas de Inventário", category Inventory (`inventory`), client-only, LIVE
 configuration, on by default.
 
+**Revised 2026-12-01** ([§21](#21-ux-revision-and-experimental-status-2026-12-01)):
+always a horizontal row above the container, world-position order,
+Previous/Next paging, a settings comparison, and **experimental** status
+behind the global gate. §21 replaces the placement and order rules of §8.1
+and §20.4.
+
 ## 1. Problem statement
 
 Moving items between several nearby chests means closing the screen, aiming
@@ -240,6 +246,8 @@ R1**).
 ## 8. UI and keyboard design [Proposed]
 
 ### 8.1 Placement
+
+> Superseded on 2026-12-01 by [§21.1–21.3](#21-ux-revision-and-experimental-status-2026-12-01).
 
 - A row of 26×28-pixel tabs **above** the container, attached to its top
   edge, left-aligned at `leftPos`, using Minecraft's creative-tab style
@@ -527,3 +535,87 @@ Code: `mods/qol/src/main/java/unified/qol/feature/inventorytabs/`.
 - Custom container names show only when the client knows them.
 - GUI scale 4 could not be reached in a 1280×720 window (the game caps it at
   3); larger scales were not tested automatically.
+
+## 21. UX revision and experimental status (2026-12-01)
+
+Under the PO's brief of 2026-12-01, after a manual look on Windows 11 showed a
+column beside a large chest, a row above a Shulker Box, and an order that
+changed with the open container. This section **replaces** the placement and
+order rules of §8.1 and §20.4.
+
+### 21.1 Placement [Approved 2026-12-01]
+
+- Always **one horizontal row attached to the container's top edge**,
+  left-aligned at `leftPos`, for every supported screen (player inventory,
+  single and large chests, barrels, Ender Chests, Shulker Boxes). Never a side
+  column, whatever the space.
+- Tabs are 22 × 22 px; when the space above the container is 18–21 px they
+  are 22 × 18 (compact). Below 18 px the tabs are **hidden**: for example a
+  large chest in an 854×480 window at GUI scale 2, or 1280×720 at GUI scale 3
+  (`topPos` 9). Nothing is ever drawn over the container, its title or
+  another widget.
+- The row ends before the first other visible widget in the band above the
+  container (Inventory Search's field on the player inventory). On the player
+  inventory at GUI scale 2 this leaves three slots, so the row pages one tab
+  at a time (known limitation; see Q-IT15).
+- Slots, container size and vanilla widgets never move.
+
+### 21.2 Order [Approved 2026-12-01]
+
+- The player tab first (not in creative), then containers by **world
+  position** of their canonical key: X, then Z, then Y (`TabOrder.POSITION`).
+  A double chest's key is its smaller half (`BlockPos` order), the same from
+  either half. Discovery reads only the player's level, so the dimension is
+  implicit.
+- Never by distance, active container, discovery or hash order, or recency.
+  The same set of containers has the same order on every screen; a container
+  that leaves or joins the set does not move the others.
+
+### 21.3 Pagination
+
+- With more tabs than slots, the first slot is **‹ Previous** and the last is
+  **› Next**; the slots between show the tabs of one page in logical order.
+  Previous is inactive on the first page and Next on the last (no wrapping).
+  The last page may hold fewer tabs; Next stays at the row's end.
+- A new screen keeps the page the previous screen showed when it contains the
+  new screen's tab; otherwise it shows the page holding that tab. Paging
+  never reorders tabs.
+
+### 21.4 Settings comparison
+
+`InventoryTabsComparison`, in the shared comparison row like Food HUD:
+"Vanilla" shows a schematic chest screen without tabs; "QoL ON" shows the
+same screen with five tabs above it (player inventory, the selected chest
+joined to the container, a barrel, an Ender Chest, a Shulker Box). Drawn with
+fills and the game's item icons (icons appear once a world is loaded; before
+that each tab shows a colored mark). An illustration only; it reads nothing
+from the world.
+
+### 21.5 Experimental [Approved 2026-12-01]
+
+Inventory Tabs is classified **EXPERIMENTAL**
+([integration §23](../../architecture/unified-settings-integration.md#23-experimental-features-library-130-contract-12-implemented-2026-12-01)).
+It runs only while Home's "Enable experimental features" is Yes (default No)
+and its own switch is ON. Its stored choice is preserved; with the gate OFF
+the switch is locked and the panel explains why. Turning the gate OFF hides
+the tabs of an open screen at once and clears any pending request.
+
+### 21.6 Validation (2026-12-01)
+
+- Unit (`InventoryTabsLogicTest`): row above for every container size,
+  compact and hidden thresholds, Previous/Next capacity, remembered page,
+  position order (independent of discovery order and of removals).
+- Game test `runGameTestInventorytabs`: identical order on the chest, large
+  chest, barrel and Shulker Box screens, row above each with the active tab
+  visible and selected; player inventory row above; 106 tabs paged, Next and
+  Previous move one page and never reorder; item totals and client/server
+  menus unchanged; gate OFF hides tabs on an open screen. Discovery with
+  3,267 barrels: median 329 µs, worst 494 µs.
+- Inventory Search regression game test passes.
+
+### 21.7 Open questions
+
+- **Q-IT15 [Open]:** On the player inventory the search field leaves room for
+  one tab per page. Narrower tabs, moving the field, or accept?
+- **Q-IT16 [Open]:** Large chests at small sizes (`topPos` < 18) show no
+  tabs. Accept, or allow a different compact form?
