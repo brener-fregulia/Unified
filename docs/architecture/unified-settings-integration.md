@@ -970,3 +970,9 @@ rewritten), `settingsrestart` (gate read before Inventory Tabs starts),
   turning the gate ON enables nothing by itself?
 - **Q-EX2 [Open]:** When Inventory Tabs is promoted to STABLE (after IT-01 to
   IT-13 pass), does it keep default ON?
+- Registered 2026-12-01 in the
+  [technical backlog](../development/technical-backlog.md#a4-experimental-features)
+  (BL-EX1 to BL-EX4): the PO's direction is that new experimental features
+  default individually OFF, the gate never enables one by itself, stored
+  choices are kept, and promotion never overwrites a stored choice. Not
+  implemented; the rules of §23.5 still describe the current build.

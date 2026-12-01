@@ -336,6 +336,29 @@ approval; G0 is this document.
 - **Q-G7 [Open]:** may Unified suggest or set "Prefer Vulkan" for features
   that need it?
 
+## 13. Pending research: depth, motion vectors and temporal jitter
+
+Registered 2026-12-01 as backlog item
+[BL-G1](../development/technical-backlog.md#a7-future-graphics-research)
+(research item [Approved 2026-12-01]; nothing started). It feeds G5 and G6
+above and is separate from Unified: QoL's inventory GUI work. Questions:
+
+- Can a pass read the world depth buffer on both backends, and at which point
+  of the frame graph?
+- Are the previous and current camera matrices available, or must they be
+  captured each frame?
+- Motion vectors: reconstruct from depth and camera matrices (static terrain
+  only) or add explicit render passes for entities, particles and
+  translucency?
+- Can the projection carry a sub-pixel temporal jitter without breaking
+  vanilla, Sodium or UI rendering?
+- OpenGL versus Vulkan backend differences for all of the above.
+- Integration with the vanilla shader pipeline (GLSL compiled by vanilla).
+- FSR feasibility given the answers (§7).
+
+No Graphics or Rust code is written for this item until the PO approves a
+milestone.
+
 ## Sources
 
 - Local, Verified: `~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar`

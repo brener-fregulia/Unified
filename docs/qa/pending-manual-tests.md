@@ -193,7 +193,7 @@ it is documented; none is fixed until the PO schedules it.
 
 | ID | Module | Feature | Issue | Status | Evidence | Details |
 | --- | --- | --- | --- | --- | --- | --- |
-| KI-IS1 | QoL | Inventory Search | On a large chest, the search field overlaps a button added by Inventory Profiles Next (Windows 11, Minecraft 26.3, Fabric). Search otherwise works; IS-01 to IS-08 stay Passed. | Open, not fixed; revisit after the Inventory Tabs layout | PO screenshot, Windows 11 session reported 2026-11-30 | [inventory-search-v1 §15.7](../qol/specifications/inventory-search-v1.md#157-known-issues) |
+| KI-IS1 | QoL | Inventory Search | On a large chest, the search field overlaps a button added by Inventory Profiles Next (Windows 11, Minecraft 26.3, Fabric). Search otherwise works; IS-01 to IS-08 stay Passed. | Open, not fixed; revisit after the Inventory Tabs layout. Possible long-term solution: the [modular layout](../development/technical-backlog.md#a3-known-compatibility-issue-ki-is1) (BL-IS1), not a promise | PO screenshot, Windows 11 session reported 2026-11-30 | [inventory-search-v1 §15.7](../qol/specifications/inventory-search-v1.md#157-known-issues) |
 
 ## Decisions pending QA
 
@@ -213,6 +213,9 @@ resolve them.
 | Q-EX1 | [Open] | Should Inventory Tabs default to individually OFF, so turning the experimental gate on enables nothing by itself? | IT-13 |
 | Q-IT15 | [Open] | Player inventory: the search field leaves one tab per page. Narrower tabs, move the field, or accept? | IT-12 |
 | Q-IT16 | [Open] | No tabs when there is less than 18 px above the container (large chest in small windows). Accept? | IT-12 |
+
+Pending work that is not a QA case (layout, themes, experimental defaults) is
+tracked in the [technical backlog](../development/technical-backlog.md).
 
 ## Completed
 

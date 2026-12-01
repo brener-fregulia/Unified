@@ -619,3 +619,14 @@ the tabs of an open screen at once and clears any pending request.
   one tab per page. Narrower tabs, moving the field, or accept?
 - **Q-IT16 [Open]:** Large chests at small sizes (`topPos` < 18) show no
   tabs. Accept, or allow a different compact form?
+
+### 21.8 Pending layout work (registered 2026-12-01)
+
+The PO's direction of 2026-12-01 gives tabs a dedicated row **above**
+Inventory Search, which moves to its own row above the vanilla inventory
+(backlog [BL-IT1 to BL-IT3](../../development/technical-backlog.md#a1-inventory-tabs-layout)).
+The coordinated layout is investigated in the
+[modular inventory GUI discovery](../../discovery/modular-inventory-gui.md)
+and proposed in [modular-inventory-gui-v1](modular-inventory-gui-v1.md).
+Horizontal placement, the position order and server-authoritative switching
+stay as approved above. Not implemented.

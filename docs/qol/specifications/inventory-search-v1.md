@@ -542,3 +542,13 @@ There is no per-frame text work, no thread, no packet and no file.
     once the Inventory Tabs layout is understood
     ([Inventory Tabs V1](inventory-tabs-v1.md) §8.2). Inventory Search does
     **not** claim full compatibility with Inventory Profiles Next.
+
+### 15.8 Pending placement change (registered 2026-12-01)
+
+The PO's direction of 2026-12-01 moves the field out of the title row into a
+dedicated row below Inventory Tabs and above the vanilla inventory, keeping
+Ctrl+F, focus and keyboard handling, Mouse Tweaks interactions and the query
+reset (backlog [BL-IS1](../../development/technical-backlog.md#a2-inventory-search-placement)).
+This is a possible long-term answer to KI-IS1, not a fix: KI-IS1 stays Open.
+Design: [modular inventory GUI discovery](../../discovery/modular-inventory-gui.md)
+and [modular-inventory-gui-v1](modular-inventory-gui-v1.md). Not implemented.
