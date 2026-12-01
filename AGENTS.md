@@ -49,6 +49,7 @@ commit message or the document.
 | --- | --- |
 | `docs/architecture/monorepo.md` | Modules, independence rules, commands, CI |
 | `docs/architecture/unified-settings-integration.md` | Shared settings across Unified mods (discovery, [Proposed]) |
+| `docs/architecture/unified-config-portability.md` | Configuration persistence audit and future export/import contract ([Proposed]) |
 | `docs/architecture/vanilla-world-compatibility.md` | Vanilla world compatibility contract (principle [Approved], rules and tests [Proposed]) |
 | `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md) ([Proposed]) |
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
