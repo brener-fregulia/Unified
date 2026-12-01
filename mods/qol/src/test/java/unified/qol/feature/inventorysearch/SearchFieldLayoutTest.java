@@ -1,94 +1,116 @@
 package unified.qol.feature.inventorysearch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import unified.qol.core.gui.GuiRect;
+import unified.qol.core.gui.GuiSlotState;
 import unified.qol.feature.inventorysearch.SearchFieldLayout.Box;
-import unified.qol.feature.inventorysearch.SearchFieldLayout.Kind;
 import unified.qol.feature.inventorysearch.SearchFieldLayout.Placement;
 
-/** Placement rules (inventory-search-v1.md §5.1) with Minecraft 26.3's container sizes. */
+/**
+ * Search placement through the layout coordinator (MG2, modular-inventory-gui-v1.md §17) with Minecraft 26.3 sizes:
+ * width 176; heights 166 inventory, 168 chest, 167 Shulker Box, 133 hopper, 222 double chest.
+ */
 class SearchFieldLayoutTest {
     private static final int W = 176;
     /** The first slot row's border, relative to the container top. */
     private static final int SLOT_TOP = 17;
 
-    private static int top(int screenHeight, int imageHeight) {
-        return (screenHeight - imageHeight) / 2;
-    }
-
-    private static void clearOfSlotsAndTitle(Box b, int left, int top, int titleEnd) {
-        if (b.getPlacement() == Placement.TITLE_ROW) {
-            assertTrue(b.getY() + b.getHeight() <= top + SLOT_TOP, "above the first slot row: " + b);
-            assertTrue(b.getX() >= left + titleEnd, "after the title: " + b);
-        } else if (b.getPlacement() == Placement.ABOVE) {
-            assertTrue(b.getY() >= 0 && b.getY() + b.getHeight() < top, "fully above the container: " + b);
+    private static Box plan(int sw, int sh, int imageHeight, int base, List<GuiRect> obstacles, int titleWidth) {
+        int left = (sw - W) / 2;
+        int top = (sh - imageHeight) / 2;
+        Box b = SearchFieldLayout.plan(sw, sh, left, top, W, base < 0 ? top : base, obstacles, 8, titleWidth);
+        if (b.getPlacement() == Placement.ROW) {
+            assertTrue(b.getY() >= 0 && b.getY() + b.getHeight() + 2 <= top, "above the container: " + b);
+            assertTrue(b.getX() >= left + 7 && b.getX() + b.getWidth() <= left + W - 7, "within the slot columns");
+        } else if (b.getPlacement() == Placement.ICON) {
+            assertTrue(b.getY() >= top && b.getY() + b.getHeight() <= top + SLOT_TOP, "title row, above the slots");
+            assertTrue(b.getX() >= left + 8 + titleWidth, "after the title");
         }
-        assertTrue(b.getX() + b.getWidth() <= left + W - 7, "inside the slot columns' right edge: " + b);
-    }
-
-    @Test
-    void chestsUseTheTitleRow() {
-        // Single chest (168 high) and double chest (222 high) at 1280×720, GUI scale 3 (480×240).
-        for (int imageHeight : new int[] {168, 222, 167, 133}) {
-            int left = (480 - W) / 2;
-            int top = top(240, imageHeight);
-            int title = 60; // "Large Chest" / "Shulker Box" / "Item Hopper" are about 55–60 px
-            Box b = SearchFieldLayout.place(Kind.CONTAINER, left, top, W, 8, title);
-            assertEquals(Placement.TITLE_ROW, b.getPlacement());
-            assertEquals(SearchFieldLayout.MAX_WIDTH, b.getWidth());
-            assertEquals(top + 4, b.getY());
-            clearOfSlotsAndTitle(b, left, top, 8 + title);
-        }
-    }
-
-    @Test
-    void aLongTitleNarrowsTheFieldThenMovesItAbove() {
-        int left = 100;
-        int top = 30;
-        Box narrowed = SearchFieldLayout.place(Kind.CONTAINER, left, top, W, 8, 90); // "Caixa de Shulker Roxa"
-        assertEquals(Placement.TITLE_ROW, narrowed.getPlacement());
-        assertEquals(W - 7 - (8 + 90 + 4), narrowed.getWidth());
-        clearOfSlotsAndTitle(narrowed, left, top, 98);
-        Box above = SearchFieldLayout.place(Kind.CONTAINER, left, top, W, 8, 130); // a long plugin title
-        assertEquals(Placement.ABOVE, above.getPlacement());
-        clearOfSlotsAndTitle(above, left, top, 138);
-        Box collapsed = SearchFieldLayout.place(Kind.CONTAINER, left, 9, W, 8, 130); // double chest at 720p
-        assertEquals(Placement.COLLAPSED, collapsed.getPlacement());
-        assertEquals(SearchFieldLayout.ICON_SIZE, collapsed.getWidth());
-        assertTrue(collapsed.getY() + collapsed.getHeight() <= 9 + SLOT_TOP);
-    }
-
-    @Test
-    void inventoryGoesAboveOrCollapses() {
-        int left = (480 - W) / 2;
-        Box above = SearchFieldLayout.place(Kind.INVENTORY, left, top(240, 166), W, 97, 0);
-        assertEquals(Placement.ABOVE, above.getPlacement());
-        clearOfSlotsAndTitle(above, left, top(240, 166), 0);
-        Box collapsed = SearchFieldLayout.place(Kind.INVENTORY, left, 10, W, 97, 0);
-        assertEquals(Placement.COLLAPSED, collapsed.getPlacement());
-        assertEquals(left + W - 7 - 12, collapsed.getX(), "right end of the title row, after \"Crafting\"");
-    }
-
-    @Test
-    void expandedFieldStaysInTheTitleRow() {
-        Box b = SearchFieldLayout.expanded(100, 9, W);
-        assertEquals(Placement.TITLE_ROW, b.getPlacement());
-        assertTrue(b.getY() + b.getHeight() <= 9 + SLOT_TOP);
-        assertEquals(SearchFieldLayout.MAX_WIDTH, b.getWidth());
-    }
-
-    @Test
-    void scalesKeepTheRules() {
-        // GUI-scaled heights at auto scale: 1080p → 270, 768p → 256, 720p and 1440p → 240; plus forced large scales.
-        for (int height : new int[] {270, 256, 240, 216, 180}) {
-            for (int imageHeight : new int[] {166, 168, 222}) {
-                int top = top(height, imageHeight);
-                Kind kind = imageHeight == 166 ? Kind.INVENTORY : Kind.CONTAINER;
-                Box b = SearchFieldLayout.place(kind, 40, top, W, kind == Kind.INVENTORY ? 97 : 8, 40);
-                clearOfSlotsAndTitle(b, 40, top, kind == Kind.INVENTORY ? 0 : 48);
+        for (GuiRect o : obstacles) {
+            if (b.getPlacement() != Placement.NONE) {
+                assertFalse(new GuiRect(b.getX(), b.getY(), b.getWidth(), b.getHeight()).intersects(o), "covers " + o);
             }
         }
+        return b;
+    }
+
+    private static Box plan(int sw, int sh, int imageHeight) {
+        return plan(sw, sh, imageHeight, -1, List.of(), 40);
+    }
+
+    @Test
+    void aDedicatedRowAboveEverySupportedContainer() {
+        // 1920×1080 at GUI scale 3 (640×360) and the smallest size 427×240 (1280×720 scale 3, 854×480 scale 2).
+        for (int[] size : new int[][] {{640, 360}, {427, 240}}) {
+            for (int h : new int[] {166, 168, 167, 133}) {
+                Box b = plan(size[0], size[1], h);
+                int top = (size[1] - h) / 2;
+                assertEquals(Placement.ROW, b.getPlacement(), size[1] + "/" + h);
+                assertEquals(top - 2 - 12, b.getY(), "directly above the container");
+                assertEquals((size[0] - W) / 2 + W - 7, b.getX() + b.getWidth(), "right-aligned with the slots");
+                assertEquals(88, b.getWidth());
+            }
+        }
+    }
+
+    @Test
+    void doubleChestWithRoomAndAtGuiScale4() {
+        assertEquals(Placement.ROW, plan(640, 360, 222).getPlacement()); // topPos 69
+        assertEquals(Placement.ROW, plan(480, 270, 222).getPlacement()); // 1920×1080 scale 4, topPos 24
+    }
+
+    @Test
+    void doubleChestAtTheSmallestSizeCollapsesToTheIconWhenTheTitleRowIsFree() {
+        Box b = plan(427, 240, 222); // topPos 9
+        assertEquals(Placement.ICON, b.getPlacement());
+        assertEquals(GuiSlotState.COLLAPSED, b.getState());
+    }
+
+    @Test
+    void noIconOverALongTitleOrADetectedWidget() {
+        assertEquals(Placement.NONE, plan(427, 240, 222, -1, List.of(), 150).getPlacement(), "long title");
+        // A button another mod registered at the right end of the title row (the KI-IS1 shape).
+        int left = (427 - W) / 2;
+        GuiRect button = new GuiRect(left + W - 20, 9 + 3, 14, 14);
+        assertEquals(Placement.NONE, plan(427, 240, 222, -1, List.of(button), 40).getPlacement());
+        assertNull(SearchFieldLayout.expanded(left, 9, W, List.of(button)), "no field on request over it either");
+        assertNotNull(SearchFieldLayout.expanded(left, 9, W, List.of()));
+    }
+
+    @Test
+    void stacksAboveAnAttachedRowSuchAsTabs() {
+        // Single chest at 640×360 (topPos 96) with a 22 px row attached to its top: Search goes above that row.
+        int left = (640 - W) / 2;
+        GuiRect tab = new GuiRect(left, 96 - 22, 22, 22);
+        Box b = plan(640, 360, 168, 96 - 22, List.of(tab), 40);
+        assertEquals(Placement.ROW, b.getPlacement());
+        assertEquals(96 - 22 - 2 - 12, b.getY());
+        // At the smallest size (topPos 36) it still fits: 36 − 22 = 14 = 12 + 2.
+        Box small = plan(427, 240, 168, 36 - 22, List.of(new GuiRect((427 - W) / 2, 14, 22, 22)), 40);
+        assertEquals(0, small.getY());
+        // Double chest at 1920×1080 scale 4 (topPos 24) with tabs: no row left; the icon if the title row is free.
+        assertEquals(Placement.ICON, plan(480, 270, 222, 2, List.of(new GuiRect(152, 2, 22, 22)), 40).getPlacement());
+    }
+
+    @Test
+    void aWidgetInTheRowShortensOrCollapsesIt() {
+        int left = (640 - W) / 2;
+        GuiRect right = new GuiRect(left + W - 30, 96 - 14, 20, 12);
+        Box b = plan(640, 360, 168, -1, List.of(right), 40);
+        assertEquals(right.getX() - 2, b.getX() + b.getWidth(), "ends before the other widget");
+        GuiRect wide = new GuiRect(left + 7, 96 - 14, W - 50, 12);
+        assertEquals(Placement.ICON, plan(640, 360, 168, -1, List.of(wide), 40).getPlacement());
+    }
+
+    @Test
+    void deterministic() {
+        assertEquals(plan(427, 240, 166), plan(427, 240, 166));
     }
 }

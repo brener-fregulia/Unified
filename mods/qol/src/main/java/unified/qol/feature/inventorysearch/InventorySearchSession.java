@@ -1,6 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.ChatFormatting;
@@ -15,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import unified.qol.core.gui.GuiRect;
 import unified.qol.search.SearchQuery;
 
 /**
@@ -46,6 +48,9 @@ public final class InventorySearchSession {
     /** What layout decided to show; the widgets' own {@code visible} is cleared only during the screen's widget pass. */
     private boolean fieldShown;
     private boolean toggleShown;
+    private SearchFieldLayout.Placement placement = SearchFieldLayout.Placement.NONE;
+    /** The inputs of the last layout; equal inputs give the same layout, so it is skipped. */
+    private List<Object> lastLayoutKey;
 
     InventorySearchSession(AbstractContainerScreen<?> screen, SearchFieldLayout.Kind kind) {
         this.screen = screen;
@@ -69,35 +74,78 @@ public final class InventorySearchSession {
         widgets.add(field);
         widgets.add(toggle);
         refresh(mc);
+        lastLayoutKey = null; // new widgets
         layout();
         if (wasFocused && shown) {
             focus();
         }
     }
 
-    /** Places the field or the collapsed icon for the current container position (the recipe book moves it). */
+    /**
+     * Places the field from the layout coordinator's row above the container (MG2), or a collapsed fallback. Inputs are
+     * the container origin (the recipe book moves it), the screen size and the bounds of other visible widgets; when
+     * none of them changed since the last call, nothing is recomputed.
+     */
     void layout() {
         shown = InventorySearchFeature.isActive();
         var holder = (InventorySearchHolder) screen;
         int left = holder.qolUnified$leftPos();
         int top = holder.qolUnified$topPos();
         int width = holder.qolUnified$imageWidth();
-        int titleWidth = kind == SearchFieldLayout.Kind.CONTAINER ? Screens.getFont(screen).width(screen.getTitle()) : 0;
-        var box = SearchFieldLayout.place(kind, left, top, width, holder.qolUnified$titleLabelX(), titleWidth);
-        boolean collapsed = box.getPlacement() == SearchFieldLayout.Placement.COLLAPSED;
-        if (collapsed && (expanded || !text.isEmpty())) {
-            box = SearchFieldLayout.expanded(left, top, width);
-            collapsed = false;
+        List<GuiRect> obstacles = obstacles();
+        int base = attachedRowTop(obstacles, left, top, width);
+        boolean open = expanded || !text.isEmpty();
+        List<Object> key = List.of(left, top, width, screen.width, screen.height, obstacles, open, shown);
+        if (key.equals(lastLayoutKey)) {
+            return;
         }
-        field.setRectangle(box.getWidth(), box.getHeight(), box.getX(), box.getY());
+        lastLayoutKey = key;
+        int titleWidth = kind == SearchFieldLayout.Kind.CONTAINER ? Screens.getFont(screen).width(screen.getTitle()) : 0;
+        var box = SearchFieldLayout.plan(screen.width, screen.height, left, top, width, base, obstacles,
+                holder.qolUnified$titleLabelX(), titleWidth);
+        placement = box.getPlacement();
+        boolean inRow = placement == SearchFieldLayout.Placement.ROW;
+        GuiRect onRequest = inRow || !open ? null : SearchFieldLayout.expanded(left, top, width, obstacles);
+        if (inRow) {
+            field.setRectangle(box.getWidth(), box.getHeight(), box.getX(), box.getY());
+        } else if (onRequest != null) {
+            field.setRectangle(onRequest.getWidth(), onRequest.getHeight(), onRequest.getX(), onRequest.getY());
+        }
         toggle.setPosition(box.getX(), box.getY());
-        fieldShown = shown && !collapsed;
-        toggleShown = shown && collapsed;
+        fieldShown = shown && (inRow || onRequest != null);
+        toggleShown = shown && !fieldShown && placement == SearchFieldLayout.Placement.ICON;
         field.visible = fieldShown;
         toggle.visible = toggleShown;
         if (!fieldShown && field.isFocused()) {
             unfocus();
         }
+    }
+
+    /** Visible widgets other than Search's own, which the field must not cover (screen children only). */
+    private List<GuiRect> obstacles() {
+        List<GuiRect> out = new ArrayList<>();
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget w && w != field && w != toggle && w.visible
+                    && w.getWidth() > 0 && w.getHeight() > 0) {
+                out.add(new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Temporary MG2 adapter, removed in MG3: a row of widgets attached to the container's top edge (today the
+     * Inventory Tabs row, which does not use the coordinator yet) keeps its place, and Search stacks above it. Found by
+     * geometry only, never by class, so Search does not depend on Inventory Tabs.
+     */
+    private static int attachedRowTop(List<GuiRect> obstacles, int left, int top, int width) {
+        int base = top;
+        for (GuiRect r : obstacles) {
+            if (r.getBottom() == top && r.getRight() > left && r.getX() < left + width) {
+                base = Math.min(base, r.getY());
+            }
+        }
+        return base;
     }
 
     // ---- Index ----
@@ -255,6 +303,10 @@ public final class InventorySearchSession {
 
     public boolean iconVisible() {
         return toggle.visible;
+    }
+
+    public SearchFieldLayout.Placement placement() {
+        return placement;
     }
 
     public AbstractWidget fieldWidget() {
