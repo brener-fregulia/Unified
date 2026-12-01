@@ -33,7 +33,7 @@ class FoundationTest {
         assertEquals(List.of("fabricloader", "minecraft", "java", "fabric-language-kotlin", "fabric-lifecycle-events-v1",
                 "unified_settings"),
                 List.copyOf(depends.keySet()));
-        assertEquals(">=1.2.0 <2.0.0", depends.get("unified_settings").getAsString(),
+        assertEquals(">=1.3.0 <2.0.0", depends.get("unified_settings").getAsString(),
                 "the library contract compiled against, up to its next major");
         assertFalse(depends.get("fabric-language-kotlin").getAsString().contains("$"));
     }

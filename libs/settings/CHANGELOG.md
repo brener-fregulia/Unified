@@ -19,6 +19,13 @@ Nothing has been released yet.
   workspace (search, module/category/feature sidebar, drawer, footer with
   Retry/Undo) replaces the temporary entry screen; `U` also works on the
   title screen.
+- 1.3.0: contract 1.2. **Enable experimental features** on Home (default
+  No), stored as `experimental_features_enabled` in
+  `config/unified_settings/config.json`; `ExperimentalFeatures` API
+  (`enabled`, `setEnabled`, `addListener`) for modules to gate their own
+  experimental features at run time; `SettingsWorkspace.experimental` marks
+  such features "(Experimental)" in the sidebar. Additions with defaults
+  only; mods built with it require `>=1.3.0`.
 - 1.2.0: a shared `FeatureSwitch` (ON/OFF) widget for module panels, drawn
   like the approved QoL switch. Contract unchanged (1.1).
 - **Home** in the shared workspace: a permanent Home row at the top of the

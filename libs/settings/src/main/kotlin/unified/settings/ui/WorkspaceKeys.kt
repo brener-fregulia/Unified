@@ -32,6 +32,11 @@ object WorkspaceKeys {
     const val OPENING_HINT: String = "unified_settings.opening_behavior.hint"
     const val OPENING_HOME: String = "unified_settings.opening_behavior.home"
     const val OPENING_LAST: String = "unified_settings.opening_behavior.last_feature"
+    const val EXPERIMENTAL: String = "unified_settings.experimental"
+    const val EXPERIMENTAL_HINT: String = "unified_settings.experimental.hint"
+    const val EXPERIMENTAL_NO: String = "unified_settings.experimental.no"
+    const val EXPERIMENTAL_YES: String = "unified_settings.experimental.yes"
+    const val NAV_EXPERIMENTAL: String = "unified_settings.nav.experimental"
     const val PREFERENCES_SAVE_FAILED: String = "unified_settings.preferences.save_failed"
 
     /** A module's description, under the Mod Menu key convention every Unified mod already provides. */

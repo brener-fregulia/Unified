@@ -49,6 +49,10 @@ class WorkspacePreferences(private val file: Path) {
     var lastFeature: String? = null
         private set
 
+    /** The global experimental gate (§23); false unless the file holds the boolean `true`. */
+    var experimentalFeaturesEnabled: Boolean = false
+        private set
+
     private var root = JsonObject()
 
     init {
@@ -72,6 +76,8 @@ class WorkspacePreferences(private val file: Path) {
         val schema = int(root.get(SCHEMA))
         status = if (schema != null && schema > SCHEMA_VERSION) LoadStatus.NEWER else LoadStatus.LOADED
         openingBehavior = OpeningBehavior.fromId(string(root.get(OPENING))) ?: OpeningBehavior.HOME
+        experimentalFeaturesEnabled = root.get(EXPERIMENTAL)
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false
         val module = string(root.get(LAST_MODULE))?.takeIf(::validId)
         val feature = string(root.get(LAST_FEATURE))?.takeIf(::validId)
         // Only a complete pair is a selection: a feature id alone could name a feature of another module.
@@ -98,6 +104,17 @@ class WorkspacePreferences(private val file: Path) {
         if (behavior == openingBehavior && status != LoadStatus.MISSING) return
         write { it.addProperty(OPENING, behavior.id) }
         openingBehavior = behavior
+    }
+
+    /**
+     * Stores the experimental gate and writes the file; nothing changes when the write fails.
+     *
+     * @throws IOException when the file cannot be written (including a file from a newer schema)
+     */
+    fun setExperimentalFeaturesEnabled(enabled: Boolean) {
+        if (enabled == experimentalFeaturesEnabled && status != LoadStatus.MISSING) return
+        write { it.addProperty(EXPERIMENTAL, enabled) }
+        experimentalFeaturesEnabled = enabled
     }
 
     /**
@@ -150,6 +167,7 @@ class WorkspacePreferences(private val file: Path) {
         private const val OPENING = "opening_behavior"
         private const val LAST_MODULE = "last_module"
         private const val LAST_FEATURE = "last_feature"
+        private const val EXPERIMENTAL = "experimental_features_enabled"
         private val ID = Regex("^[a-z0-9][a-z0-9_.-]{0,63}$")
         private val GSON = GsonBuilder().setPrettyPrinting().create()
         private val LOGGER = LoggerFactory.getLogger("unified_settings")
@@ -157,12 +175,21 @@ class WorkspacePreferences(private val file: Path) {
         @Volatile
         private var shared: WorkspacePreferences? = null
 
-        /** The game's preferences, loaded on first use (when the workspace first opens, never at startup). */
+        /**
+         * The game's preferences, loaded on first use: when the workspace first opens, or at startup when a module
+         * with an experimental feature reads [ExperimentalFeatures.enabled][unified.settings.api.ExperimentalFeatures].
+         */
         @JvmStatic
         fun shared(): WorkspacePreferences = shared ?: synchronized(this) {
             shared ?: WorkspacePreferences(
                 FabricLoader.getInstance().configDir.resolve("unified_settings").resolve("config.json"))
                 .also { shared = it }
+        }
+
+        /** Reads the file again on next use; for development game tests that replace the file. */
+        @JvmStatic
+        fun reload() {
+            shared = null
         }
 
         private fun validId(id: String): Boolean = ID.matches(id)

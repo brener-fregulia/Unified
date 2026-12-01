@@ -33,5 +33,10 @@
   "unified_settings.opening_behavior.hint": "Show Home, or the feature you last selected.",
   "unified_settings.opening_behavior.home": "Home",
   "unified_settings.opening_behavior.last_feature": "Last feature",
+  "unified_settings.experimental": "Enable experimental features",
+  "unified_settings.experimental.hint": "Experimental features may change, and their testing may be incomplete. Each one still has its own ON/OFF switch.",
+  "unified_settings.experimental.no": "No",
+  "unified_settings.experimental.yes": "Yes",
+  "unified_settings.nav.experimental": "%s (Experimental)",
   "unified_settings.preferences.save_failed": "The preference could not be saved. See the log for details."
 }

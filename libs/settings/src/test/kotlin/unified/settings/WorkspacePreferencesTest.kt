@@ -108,4 +108,48 @@ class WorkspacePreferencesTest {
             for (key in keys) assertTrue(json.has(key), "$lang lacks $key")
         }
     }
+
+    @Test
+    fun experimentalFeaturesDefaultOffAndPersistWithUnknownKeys() {
+        write("""{"schemaVersion":1,"opening_behavior":"last_feature","future_key":{"a":1}}""")
+        val prefs = WorkspacePreferences(file())
+        assertFalse(prefs.experimentalFeaturesEnabled, "missing key: OFF")
+        prefs.setExperimentalFeaturesEnabled(true)
+        val next = WorkspacePreferences(file())
+        assertTrue(next.experimentalFeaturesEnabled)
+        assertEquals(OpeningBehavior.LAST_FEATURE, next.openingBehavior, "other preferences unchanged")
+        val json = JsonParser.parseString(Files.readString(file())).asJsonObject
+        assertTrue(json.get("experimental_features_enabled").asBoolean)
+        assertEquals(1, json.getAsJsonObject("future_key").get("a").asInt, "unknown keys kept")
+        assertTrue(Files.list(file().parent).noneMatch { it.fileName.toString().endsWith(".tmp") }, "atomic write")
+    }
+
+    @Test
+    fun onlyTheBooleanTrueEnablesExperimentalFeatures() {
+        for (value in listOf("\"true\"", "1", "null", "{}")) {
+            write("""{"schemaVersion":1,"experimental_features_enabled":$value}""")
+            assertFalse(WorkspacePreferences(file()).experimentalFeaturesEnabled, value)
+        }
+    }
+
+    @Test
+    fun aNewerFileIsNeverOverwrittenByTheGate() {
+        write("""{"schemaVersion":99,"experimental_features_enabled":false}""")
+        val prefs = WorkspacePreferences(file())
+        assertThrows(java.io.IOException::class.java) { prefs.setExperimentalFeaturesEnabled(true) }
+        assertFalse(prefs.experimentalFeaturesEnabled)
+        assertTrue(Files.readString(file()).contains("99"))
+    }
+
+    @Test
+    fun experimentalKeysExistInBothLanguages() {
+        for (lang in listOf("en_us", "pt_br")) {
+            val json = JsonParser.parseString(javaClass.getResource("/assets/unified_settings/lang/$lang.json")!!
+                .readText()).asJsonObject
+            for (key in listOf(WorkspaceKeys.EXPERIMENTAL, WorkspaceKeys.EXPERIMENTAL_HINT,
+                    WorkspaceKeys.EXPERIMENTAL_NO, WorkspaceKeys.EXPERIMENTAL_YES, WorkspaceKeys.NAV_EXPERIMENTAL)) {
+                assertTrue(json.has(key), "$lang: $key")
+            }
+        }
+    }
 }

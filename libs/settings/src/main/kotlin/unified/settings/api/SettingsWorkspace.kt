@@ -38,6 +38,12 @@ interface SettingsWorkspace {
     /** The screen is about to rebuild its widgets: remember scroll positions or similar view state. */
     fun beforeRebuild() {}
 
+    /**
+     * Since contract 1.2: whether [featureId] is classified experimental by its module (§23). The sidebar marks it;
+     * the module itself locks its switch and keeps it from running while [ExperimentalFeatures.enabled] is false.
+     */
+    fun experimental(featureId: String): Boolean = false
+
     /** Whether [featureId] has input that is not a valid value yet; the sidebar flags it. */
     fun flagged(featureId: String): Boolean = false
 

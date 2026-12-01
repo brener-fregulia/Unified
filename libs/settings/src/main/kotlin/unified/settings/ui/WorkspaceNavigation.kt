@@ -27,6 +27,7 @@ class WorkspaceNavigation(modules: List<Module>, preselectModule: String?, prese
         val name: String,
         val description: String,
         val settings: List<Setting> = emptyList(),
+        val experimental: Boolean = false,
     )
 
     /** One setting as search sees it: its key, its translated name and the translated labels of its values. */

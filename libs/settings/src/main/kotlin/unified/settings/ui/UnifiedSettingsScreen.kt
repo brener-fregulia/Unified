@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import org.slf4j.LoggerFactory
+import unified.settings.api.ExperimentalFeatures
 import unified.settings.api.PanelArea
 import unified.settings.api.SettingsWorkspace
 import unified.settings.api.WorkspaceHost
@@ -99,7 +100,8 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
             sessions[entry.modId] = Session(entry, workspace, failed)
             WorkspaceNavigation.Module(entry.modId, nameKey, features.map { f ->
                 WorkspaceNavigation.Feature(f.categoryId, f.categoryNameKey, f.id, f.nameKey, f.name, f.description,
-                    f.settings.map { WorkspaceNavigation.Setting(it.key, it.nameKey, it.label, it.optionLabels) })
+                    f.settings.map { WorkspaceNavigation.Setting(it.key, it.nameKey, it.label, it.optionLabels) },
+                    safe(entry.modId, "experimental") { workspace?.experimental(f.id) } ?: false)
             }, failed)
         }
         // A contextual entry point (one that names a feature) wins; otherwise Home, or the remembered feature when
@@ -365,6 +367,26 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
         rows += HomeList.row(font, rowWidth, listOf(
             Component.translatable(WorkspaceKeys.OPENING) to HomeList.TEXT,
             Component.translatable(WorkspaceKeys.OPENING_HINT) to HomeList.MUTED), listOf(opening))
+        // The global experimental gate (§23): an eligibility gate, saved and applied at once, no confirmation.
+        val experimental = CycleButton.builder<Boolean>({ on ->
+            Component.translatable(if (on) WorkspaceKeys.EXPERIMENTAL_YES else WorkspaceKeys.EXPERIMENTAL_NO)
+        }, ExperimentalFeatures.enabled())
+            .withValues(listOf(false, true)).displayOnlyValue()
+            .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.EXPERIMENTAL)) { button, value ->
+                try {
+                    ExperimentalFeatures.setEnabled(value)
+                    if (messageIsError) setMessage(Component.empty(), false)
+                    // Sidebar marks and module panels (locked switches, hints) follow at once.
+                    rebuildRequested = true
+                } catch (e: Exception) {
+                    logger.warn("Unified Settings could not save the experimental features preference", e)
+                    button.value = ExperimentalFeatures.enabled()
+                    setMessage(Component.translatable(WorkspaceKeys.PREFERENCES_SAVE_FAILED), true)
+                }
+            }
+        rows += HomeList.row(font, rowWidth, listOf(
+            Component.translatable(WorkspaceKeys.EXPERIMENTAL) to HomeList.TEXT,
+            Component.translatable(WorkspaceKeys.EXPERIMENTAL_HINT) to HomeList.MUTED), listOf(experimental))
         val list = HomeList(minecraft, panelWidth, bodyHeight, TOP, rowWidth)
         list.x = left
         list.setRows(rows)
@@ -386,7 +408,10 @@ class UnifiedSettingsScreen @JvmOverloads constructor(
             WorkspaceNavigation.Kind.HOME, WorkspaceNavigation.Kind.MODULE -> Component.translatable(module.nameKey)
             WorkspaceNavigation.Kind.CATEGORY ->
                 Component.translatable(module.features.first { it.categoryId == row.categoryId }.categoryNameKey)
-            WorkspaceNavigation.Kind.FEATURE -> Component.translatable(feature(module, row).nameKey)
+            WorkspaceNavigation.Kind.FEATURE -> feature(module, row).let {
+                if (it.experimental) Component.translatable(WorkspaceKeys.NAV_EXPERIMENTAL,
+                    Component.translatable(it.nameKey)) else Component.translatable(it.nameKey)
+            }
             WorkspaceNavigation.Kind.SETTING ->
                 Component.translatable(feature(module, row).settings.first { it.key == row.settingKey }.nameKey)
             WorkspaceNavigation.Kind.NOTE -> Component.translatable(
