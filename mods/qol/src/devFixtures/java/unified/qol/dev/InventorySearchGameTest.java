@@ -34,6 +34,7 @@ import unified.qol.core.FeatureState;
 import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.inventorysearch.InventorySearchSession;
 import unified.qol.feature.inventorysearch.ItemSearchFields;
+import unified.qol.feature.inventorysearch.SearchFieldLayout;
 import unified.qol.feature.inventorysearch.SlotMatches;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 import unified.qol.search.SearchQuery;
@@ -95,7 +96,7 @@ final class InventorySearchGameTest {
         openInventory();
         InventorySearchSession s = session();
         check(s != null && visible(), "field on the player inventory");
-        check(fieldY() < topPos(), "above the container (its title row holds the player model)");
+        aboveRow("player inventory");
         check(!matches().active(), "empty query: vanilla look");
         shot("01-inventory-empty");
         ctrlF();
@@ -206,7 +207,7 @@ final class InventorySearchGameTest {
         openBlock("chest", "{Items:[{Slot:0b,id:\"stone\",count:10},{Slot:1b,id:\"dirt\",count:5},"
                 + "{Slot:4b,id:\"diamond_sword\",count:1},{Slot:13b,id:\"stone\",count:3}]}");
         check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "chest screen");
-        titleRow("single chest");
+        aboveRow("single chest");
         clickField();
         check(focused(), "a click on the field focuses it");
         type("stone");
@@ -251,8 +252,12 @@ final class InventorySearchGameTest {
             rows = ctx.computeOnClient(mc -> mc.player.containerMenu.slots.size());
         }
         check(rows == 90, "double chest: 54 + 36 slots, was " + rows);
-        titleRow("double chest");
+        // The default 854×480 window at scale 2 (427×240): 9 px above, so the row collapses to the icon (MG2).
+        check(topPos() == 9 && placement() == SearchFieldLayout.Placement.ICON && iconVisible() && !visible(),
+                "double chest at 427×240: the search icon");
         ctrlF();
+        check(visible() && focused() && fieldY() >= topPos() && fieldY() + 12 <= topPos() + 17,
+                "Ctrl+F opens the field in the title row, above the slots");
         type("diamond");
         check(matches().count() >= 2, "diamond and diamond sword in several places: " + matches().count());
         shot("05-double-chest-diamond");
@@ -316,7 +321,7 @@ final class InventorySearchGameTest {
             clear();
             openBlock(c.block(), c.nbt());
             check(ctx.computeOnClient(mc -> c.screen().isInstance(mc.gui.screen())), c.block() + " screen");
-            titleRow(c.block());
+            aboveRow(c.block());
             ctrlF();
             type(c.query());
             check(matches().count() == c.expected(), c.block() + ": " + c.query() + " count " + matches().count());
@@ -431,10 +436,11 @@ final class InventorySearchGameTest {
         openBlock("chest[facing=north,type=left]", "{CustomName:\"Renamed storage chest for every spare block\","
                 + "Items:[{Slot:0b,id:\"stone\",count:1},{Slot:20b,id:\"diamond\",count:1}]}");
         check(ctx.computeOnClient(mc -> mc.player.containerMenu.slots.size()) == 90, "double chest");
-        check(iconVisible() && !visible(), "long title and 9 px above: the search icon instead of a field");
-        shot("09-double-chest-long-title-icon");
+        check(!iconVisible() && !visible() && placement() == SearchFieldLayout.Placement.NONE,
+                "9 px above and a long title: no safe place, no widget");
+        shot("09-double-chest-long-title-none");
         ctrlF();
-        check(visible() && focused(), "Ctrl+F opens the collapsed field");
+        check(visible() && focused(), "Ctrl+F opens the field on request in the free title row");
         check(fieldY() >= topPos() && fieldY() + 12 <= topPos() + 17, "the expanded field stays above the slots");
         type("diamond");
         check(matches().count() == 1, "and searches");
@@ -459,6 +465,47 @@ final class InventorySearchGameTest {
         guiScale(3);
         doubleChestShot();
         guiScale(2);
+        smallDoubleChestIcon();
+        registeredObstacle();
+    }
+
+    /** Double chest at 427×240 with a short title: the row has no room, the title row's end is free → the icon. */
+    private void smallDoubleChestIcon() {
+        ctx.getInput().resizeWindow(854, 480);
+        guiScale(2);
+        clear();
+        server.runCommand("setblock " + BLOCK2 + " chest[facing=north,type=right]");
+        openBlock("chest[facing=north,type=left]", "{Items:[{Slot:0b,id:\"diamond\",count:1}]}");
+        check(iconVisible() && !visible() && placement() == SearchFieldLayout.Placement.ICON, "collapsed: the icon");
+        shot("15-double-chest-small-icon");
+        close();
+        server.runCommand("setblock " + BLOCK2 + " air");
+        ctx.getInput().resizeWindow(1920, 1080);
+        guiScale(2);
+    }
+
+    /**
+     * A widget another mod registered in the row above the container (screen children are what MG2 detects): the
+     * field ends before it, never over it.
+     */
+    private void registeredObstacle() {
+        clear();
+        openBlock("chest", "{Items:[{Slot:0b,id:\"stone\",count:1}]}");
+        aboveRow("chest before the obstacle");
+        int[] r = ctx.computeOnClient(mc -> {
+            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var h = (InventorySearchHolder) screen;
+            var b = net.minecraft.client.gui.components.Button.builder(
+                    net.minecraft.network.chat.Component.literal("x"), x -> { })
+                    .bounds(h.qolUnified$leftPos() + 176 - 30, h.qolUnified$topPos() - 14, 20, 12).build();
+            net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(b);
+            return new int[] {b.getX(), b.getY()};
+        });
+        ctx.waitTicks(2);
+        check(visible() && fieldX() + fieldWidth() <= r[0] - 2, "the field ends before the registered button");
+        check(fieldY() + 12 <= topPos() - 2, "still above the container");
+        shot("16-chest-registered-obstacle");
+        close();
     }
 
     private void doubleChestShot() {
@@ -466,7 +513,7 @@ final class InventorySearchGameTest {
         server.runCommand("setblock " + BLOCK2 + " chest[facing=north,type=right]{Items:[{Slot:3b,id:\"diamond\"}]}");
         openBlock("chest[facing=north,type=left]", "{Items:[{Slot:0b,id:\"stone\",count:1}]}");
         check(ctx.computeOnClient(mc -> mc.player.containerMenu.slots.size()) == 90, "double chest");
-        titleRow("double chest at 1920×1080 scale 3");
+        aboveRow("double chest at 1920×1080 scale 3");
         ctrlF();
         type("diamond");
         shot("13-double-chest-1080p-scale3");
@@ -533,22 +580,27 @@ final class InventorySearchGameTest {
         return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$leftPos());
     }
 
+    private SearchFieldLayout.Placement placement() {
+        return ctx.computeOnClient(mc -> session().placement());
+    }
+
+    private int fieldWidth() {
+        return ctx.computeOnClient(mc -> session().fieldWidget().getWidth());
+    }
+
     private int topPos() {
         return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$topPos());
     }
 
-    /** The field sits in the title row: below the container top, above the first slot row, after the title. */
-    private void titleRow(String what) {
+    /** MG2: the field sits in the coordinator's row directly above the container, right-aligned with the slots. */
+    private void aboveRow(String what) {
         int top = topPos();
         int y = fieldY();
         check(visible(), what + ": field shown");
-        check(y >= top && y + 12 <= top + 17, what + ": in the title row, y " + y + " top " + top);
-        int titleEnd = ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
-            return ((InventorySearchHolder) screen).qolUnified$leftPos()
-                    + ((InventorySearchHolder) screen).qolUnified$titleLabelX() + mc.font.width(screen.getTitle());
-        });
-        check(fieldX() > titleEnd, what + ": after the title, x " + fieldX() + " title end " + titleEnd);
+        check(placement() == SearchFieldLayout.Placement.ROW, what + ": in the coordinator's row");
+        check(y + 12 + 2 == top, what + ": directly above the container, y " + y + " top " + top);
+        int right = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$leftPos()) + 176 - 7;
+        check(fieldX() + 88 == right, what + ": right-aligned with the slot columns");
     }
 
     private void searchUnfocused(String query) {

@@ -349,6 +349,16 @@ final class InventoryTabsGameTest {
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(2);
         close();
+        // MG2: on a chest the Search row stacks above the Tabs row, and the tabs keep the container's full width.
+        openByHand();
+        ctx.waitTicks(3);
+        InventoryTabsSession c = session();
+        int[] f = searchField();
+        int rowTop = c.visibleButtons().get(0).getY();
+        check(f[1] + f[3] + 2 <= rowTop, "Search above the tabs row: field bottom " + (f[1] + f[3]) + " row " + rowTop);
+        check(c.placement().getCapacity() == 7, "tabs not shortened by Search: " + c.placement().getCapacity());
+        shot("06-search-and-tabs");
+        close();
         // Mouse Tweaks: a wheel transfer with tabs on screen.
         openByHand();
         locate();
@@ -479,14 +489,30 @@ final class InventoryTabsGameTest {
         openByHand();
         check(session().shown(), "tabs before the gate closes");
         ctx.runOnClient(mc -> setGate(false));
-        ctx.waitTicks(2);
+        ctx.waitTicks(3);
         check(!session().shown() && session().visibleButtons().isEmpty(), "gate OFF: tabs gone on the open screen");
+        int[] f = searchField();
+        check(f[1] + f[3] + 2 == top(), "gate OFF: Search moves down to the container, no space kept for tabs");
         long before = TabSwitcher.requests();
         check(TabSwitcher.requests() == before && !TabSwitcher.isPending(), "gate OFF: nothing sent");
         ctx.runOnClient(mc -> setGate(true));
         ctx.waitTicks(2);
         check(session().shown(), "gate ON: tabs back");
         close();
+    }
+
+    /** The Inventory Search field's x, y, width, height on the open screen (read without its classes' internals). */
+    private int[] searchField() {
+        return ctx.computeOnClient(mc -> {
+            var w = ((unified.qol.feature.inventorysearch.InventorySearchHolder) mc.gui.screen())
+                    .qolUnified$searchSession().fieldWidget();
+            check(w.visible, "search field shown");
+            return new int[] {w.getX(), w.getY(), w.getWidth(), w.getHeight()};
+        });
+    }
+
+    private int top() {
+        return ctx.computeOnClient(mc -> ((ContainerScreenTabsAccessor) mc.gui.screen()).qolUnified$tabsTop());
     }
 
     private static void setGate(boolean on) {
