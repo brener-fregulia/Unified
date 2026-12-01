@@ -32,7 +32,10 @@ public final class InventoryTabsSession {
     private final boolean inventory;
     private List<TabTarget> tabs = List.of();
     private final List<TabButton> buttons = new ArrayList<>();
-    private TabButton pageButton;
+    private TabButton previousButton;
+    private TabButton nextButton;
+    /** The page last shown on any container screen, so switching keeps the row where it was (§8.1). */
+    private static int rememberedPage = -1;
     private TabLayout.Placement placement = TabLayout.HIDDEN_PLACEMENT;
     private int page = -1;
     private int ticks;
@@ -52,9 +55,12 @@ public final class InventoryTabsSession {
     /** After every init (open and resize): the screen dropped its widgets, so they are added again. */
     void attach() {
         buttons.clear();
-        pageButton = new TabButton(Component.translatable(InventoryTabsTexts.NEXT_PAGE), b -> nextPage());
-        pageButton.label = "›";
-        Screens.getWidgets(screen).add(pageButton);
+        previousButton = new TabButton(Component.translatable(InventoryTabsTexts.PREVIOUS_PAGE), b -> turnPage(-1));
+        previousButton.label = "‹";
+        nextButton = new TabButton(Component.translatable(InventoryTabsTexts.NEXT_PAGE), b -> turnPage(1));
+        nextButton.label = "›";
+        Screens.getWidgets(screen).add(previousButton);
+        Screens.getWidgets(screen).add(nextButton);
         refresh();
     }
 
@@ -75,15 +81,12 @@ public final class InventoryTabsSession {
             long start = System.nanoTime();
             List<TabTarget> found = TabDiscovery.scan(mc.level, mc.player);
             lastScanNanos = System.nanoTime() - start;
-            List<BlockPos> order = TabOrder.merge(tabs.stream().filter(t -> !t.isPlayer()).map(TabTarget::key)
-                    .toList(), found.stream().map(TabTarget::key).toList());
-            // The player tab first, except in creative, whose inventory is another screen.
+            // The player tab first, except in creative, whose inventory is another screen; then the containers in
+            // world-position order, which does not depend on the open container (§8.1).
             if (!mc.player.isCreative()) {
                 next.add(TabTarget.PLAYER);
             }
-            for (BlockPos key : order) {
-                found.stream().filter(t -> t.key().equals(key)).findFirst().ifPresent(next::add);
-            }
+            next.addAll(found);
         }
         // A bar needs somewhere to go: at least one container besides the current screen.
         boolean anyOther = next.stream().anyMatch(t -> !t.isPlayer() && !t.key().equals(activeKey));
@@ -100,18 +103,23 @@ public final class InventoryTabsSession {
         int width = acc.qolUnified$tabsImageWidth();
         int height = acc.qolUnified$tabsImageHeight();
         shown = InventoryTabsFeature.isActive() && !tabs.isEmpty();
-        boolean bookOpen = inventory && left != (screen.width - width) / 2;
-        placement = shown ? TabLayout.place(screen.width, screen.height, left, top, width, height,
-                rowEnd(left, top, width), bookOpen, tabs.size()) : TabLayout.HIDDEN_PLACEMENT;
+        placement = shown ? TabLayout.place(left, top, width, rowEnd(left, top, width), tabs.size())
+                : TabLayout.HIDDEN_PLACEMENT;
         shown = placement.getSide() != TabLayout.Side.HIDDEN;
-        int perPage = shown ? TabLayout.perPage(tabs.size(), placement.getCapacity()) : 0;
-        int pages = shown ? TabLayout.pages(tabs.size(), placement.getCapacity()) : 1;
-        if (page < 0 || page >= pages) {
-            int activeIndex = indexOfActive();
-            page = perPage > 0 && activeIndex >= 0 ? Math.min(activeIndex / perPage, pages - 1) : 0;
+        int capacity = placement.getCapacity();
+        boolean paged = shown && TabLayout.paged(tabs.size(), capacity);
+        int perPage = shown ? TabLayout.perPage(tabs.size(), capacity) : 0;
+        int pages = shown ? TabLayout.pages(tabs.size(), capacity) : 1;
+        if (shown && (page < 0 || page >= pages)) {
+            // A new screen: keep the page the last screen showed when it holds this screen's tab.
+            page = TabLayout.pageFor(indexOfActive(), page < 0 ? rememberedPage : page, tabs.size(), capacity);
         }
-        int from = page * perPage;
+        if (shown) {
+            rememberedPage = page;
+        }
+        int from = shown ? page * perPage : 0;
         int visible = shown ? Math.min(perPage, tabs.size() - from) : 0;
+        int first = paged ? 1 : 0; // slot 0 is Previous on a paged row
         while (buttons.size() < visible) {
             TabButton b = new TabButton(Component.empty(), this::press);
             buttons.add(b);
@@ -127,7 +135,7 @@ public final class InventoryTabsSession {
             TabTarget t = tabs.get(from + i);
             b.target = t;
             b.side = placement.getSide();
-            b.setPosition(placement.slotX(i), placement.slotY(i));
+            b.setRectangle(TabLayout.TAB, placement.getHeight(), placement.slotX(first + i), placement.slotY(0));
             b.icon = t.isPlayer() ? new ItemStack(Items.PLAYER_HEAD) : t.icon();
             b.selected = t.isPlayer() ? inventory : t.key().equals(activeKey);
             b.busy = !t.isPlayer() && t.key().equals(TabSwitcher.pendingKey());
@@ -137,14 +145,22 @@ public final class InventoryTabsSession {
                     Component.translatable(b.selected ? InventoryTabsTexts.SELECTED : InventoryTabsTexts.NOT_SELECTED));
             b.setTooltip(Tooltip.create(tooltip(mc, t, name, b.selected)));
         }
-        pageButton.visible = shown && pages > 1;
-        if (pageButton.visible) {
-            pageButton.setPosition(placement.slotX(visible), placement.slotY(visible));
+        previousButton.visible = paged;
+        nextButton.visible = paged;
+        if (paged) {
             Component pageText = Component.translatable(InventoryTabsTexts.PAGE, page + 1, pages);
-            pageButton.narration = pageText;
-            pageButton.setTooltip(Tooltip.create(Component.translatable(InventoryTabsTexts.NEXT_PAGE).append("\n")
-                    .append(pageText.copy().withStyle(ChatFormatting.GRAY))));
+            pageButton(previousButton, InventoryTabsTexts.PREVIOUS_PAGE, pageText, 0, page > 0);
+            pageButton(nextButton, InventoryTabsTexts.NEXT_PAGE, pageText, capacity - 1, page < pages - 1);
         }
+    }
+
+    private void pageButton(TabButton b, String key, Component pageText, int slot, boolean active) {
+        b.side = placement.getSide();
+        b.setRectangle(TabLayout.TAB, placement.getHeight(), placement.slotX(slot), placement.slotY(0));
+        b.active = active;
+        b.narration = Component.translatable(key).append(", ").append(pageText);
+        b.setTooltip(Tooltip.create(Component.translatable(key).append("\n")
+                .append(pageText.copy().withStyle(ChatFormatting.GRAY))));
     }
 
     /** The left end of the first other visible widget in the band above the container (e.g. Inventory Search). */
@@ -219,9 +235,11 @@ public final class InventoryTabsSession {
         }
     }
 
-    private void nextPage() {
+    /** Previous (-1) or Next (+1); stops at either end, never wraps, never reorders. */
+    private void turnPage(int delta) {
         int pages = TabLayout.pages(tabs.size(), placement.getCapacity());
-        page = (page + 1) % Math.max(1, pages);
+        page = Math.max(0, Math.min(pages - 1, page + delta));
+        rememberedPage = page;
         layout();
     }
 
@@ -247,8 +265,16 @@ public final class InventoryTabsSession {
         return buttons.stream().filter(b -> b.visible).toList();
     }
 
-    public TabButton pageButton() {
-        return pageButton;
+    public TabButton previousButton() {
+        return previousButton;
+    }
+
+    public TabButton nextButton() {
+        return nextButton;
+    }
+
+    public int page() {
+        return page;
     }
 
     public long lastScanNanos() {

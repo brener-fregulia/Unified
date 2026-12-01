@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * One tab (inventory-tabs-v1.md §8): an item icon on a frame in the container's grey, lighter and joined to the
  * container when selected. Drawn with fills, so no texture is copied. Focusable; Enter or Space activates it as a
- * click does. A page button is a tab with a "›" label and no item.
+ * click does. Previous and Next are tabs with a "‹" or "›" label and no item; inactive at either end.
  */
 public final class TabButton extends AbstractButton {
     private static final int FACE = 0xFFC6C6C6;
@@ -76,24 +76,20 @@ public final class TabButton extends AbstractButton {
             g.item(icon, x + (w - 16) / 2, y + (h - 16) / 2);
         } else if (!label.isEmpty()) {
             var font = net.minecraft.client.Minecraft.getInstance().font;
-            g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1, 0xFF404040,
-                    false);
+            g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1,
+                    active ? 0xFF404040 : 0xFFA0A0A0, false);
         }
         if (selected) {
             // Joined to the container like a creative tab: the face runs over the gap and the container's border.
             int j = TabLayout.GAP + 2;
-            switch (side) {
-                case ABOVE -> g.fill(x + 1, y + h - 2, x + w - 1, y + h + j, FACE);
-                case LEFT -> g.fill(x + w - 2, y + 1, x + w + j, y + h - 1, FACE);
-                case RIGHT -> g.fill(x - j, y + 1, x + 2, y + h - 1, FACE);
-                default -> {
-                }
+            if (side == TabLayout.Side.ABOVE) {
+                g.fill(x + 1, y + h - 2, x + w - 1, y + h + j, FACE);
             }
         }
         if (busy) {
             g.fill(x + 1, y + 1, x + w - 1, y + h - 1, BUSY);
         }
-        if (isHoveredOrFocused() && !selected) {
+        if (isHoveredOrFocused() && !selected && active) {
             g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x30FFFFFF);
         }
         if (isFocused()) {

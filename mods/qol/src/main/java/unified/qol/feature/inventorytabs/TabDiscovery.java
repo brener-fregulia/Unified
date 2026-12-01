@@ -33,7 +33,7 @@ final class TabDiscovery {
     private TabDiscovery() {
     }
 
-    /** The supported containers in reach, nearest first; a double chest once. */
+    /** The supported containers in reach, in world-position order ({@link TabOrder#POSITION}); a double chest once. */
     static List<TabTarget> scan(ClientLevel level, LocalPlayer player) {
         double reach = player.blockInteractionRange();
         Vec3 eye = player.getEyePosition();
@@ -66,7 +66,7 @@ final class TabDiscovery {
             }
         }
         List<TabTarget> result = new ArrayList<>(byKey.values());
-        result.sort(Comparator.comparingDouble(TabTarget::distance).thenComparing(TabTarget::key));
+        result.sort(Comparator.comparing(TabTarget::key, TabOrder.POSITION));
         return result;
     }
 

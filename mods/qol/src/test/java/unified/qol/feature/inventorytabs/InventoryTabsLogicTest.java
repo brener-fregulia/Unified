@@ -19,70 +19,94 @@ class InventoryTabsLogicTest {
     // ---- Layout ----
 
     @Test
-    void aRowAboveWhenThereIsRoomAndItFitsEveryTab() {
+    void aRowAboveWhenThereIsRoom() {
         // A single chest at 1080p, GUI scale 2 (960 × 540): topPos 102.
-        var p = TabLayout.place(960, 540, 392, 102, W, 166, 392 + W, false, 5);
+        var p = TabLayout.place(392, 102, W, 392 + W, 5);
         assertEquals(TabLayout.Side.ABOVE, p.getSide());
         assertEquals(102 - TabLayout.TAB, p.getY(), "attached to the container's top edge");
+        assertEquals(TabLayout.TAB, p.getHeight());
         assertEquals(392, p.slotX(0));
         assertEquals(392 + TabLayout.STEP, p.slotX(1));
         assertEquals(7, p.getCapacity(), "(176 + 2) / 24");
-        assertTrue(p.slotY(0) + TabLayout.TAB <= 102, "never over the container or its slots");
+        assertTrue(p.slotY(0) + p.getHeight() <= 102, "never over the container or its slots");
     }
 
     @Test
-    void anotherWidgetAboveShortensTheRow() {
+    void everyContainerSizeGetsTheSameHorizontalRow() {
+        // Single chest, large chest, Shulker Box and the player inventory at 960 × 540: always above, never a column.
+        for (int[] c : new int[][] {{102, 166}, {59, 222}, {102, 166}, {187, 166}}) {
+            var p = TabLayout.place(392, c[0], W, 392 + W, 12);
+            assertEquals(TabLayout.Side.ABOVE, p.getSide(), "height " + c[1]);
+            assertEquals(c[0] - TabLayout.TAB, p.getY());
+        }
+    }
+
+    @Test
+    void anotherWidgetAboveShortensTheRowButNeverMovesIt() {
         // The player inventory: Inventory Search's field starts at left + 81.
-        var p = TabLayout.place(960, 540, 392, 187, W, 166, 392 + 81 - TabLayout.GAP, false, 3);
+        var p = TabLayout.place(392, 187, W, 392 + 81 - TabLayout.GAP, 6);
         assertEquals(TabLayout.Side.ABOVE, p.getSide());
         assertEquals(3, p.getCapacity());
         assertTrue(p.slotX(p.getCapacity() - 1) + TabLayout.TAB <= 392 + 81, "ends before the field");
+        assertTrue(TabLayout.paged(6, 3), "6 tabs in 3 slots: Previous, one tab, Next");
+        assertEquals(1, TabLayout.perPage(6, 3));
     }
 
     @Test
-    void aShortRowMovesToTheSideThatShowsMore() {
-        var p = TabLayout.place(960, 540, 392, 187, W, 166, 392 + 79, false, 6);
-        assertEquals(TabLayout.Side.LEFT, p.getSide(), "3 above < 6 on the side");
-        assertEquals(392 - TabLayout.TAB - 1, p.getX());
-        assertEquals(187, p.getY());
+    void aShortSpaceAboveUsesCompactTabsAndLessHidesThem() {
+        var compact = TabLayout.place(125, 20, W, 125 + W, 4);
+        assertEquals(TabLayout.Side.ABOVE, compact.getSide());
+        assertEquals(TabLayout.COMPACT, compact.getHeight());
+        assertEquals(20 - TabLayout.COMPACT, compact.getY());
+        // 1280 × 720 at GUI scale 3 → 426 × 240: a double chest (222 px) has topPos 9: no room, no column either.
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.place(125, 9, W, 125 + W, 4).getSide());
     }
 
     @Test
-    void aDoubleChestAtSmallHeightsUsesASideColumn() {
-        // 1280 × 720 at GUI scale 3 → 426 × 240: a double chest (222 px) has topPos 9.
-        var p = TabLayout.place(426, 240, 125, 9, W, 222, 125 + W, false, 4);
-        assertEquals(TabLayout.Side.LEFT, p.getSide());
-        assertEquals(9, p.getCapacity(), "(222 + 2) / 24, clipped to the screen");
-        var withBook = TabLayout.place(426, 240, 125, 9, W, 222, 125 + W, true, 4);
-        assertEquals(TabLayout.Side.RIGHT, withBook.getSide(), "the recipe book takes the left side");
-        assertEquals(125 + W + 1, withBook.getX());
+    void tooFewSlotsHidesTheTabs() {
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.place(392, 187, W, 392 + 30, 3).getSide(), "one slot");
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.place(392, 187, W, 392 + 48, 5).getSide(),
+                "two slots cannot hold Previous, a tab and Next");
+        assertEquals(TabLayout.Side.ABOVE, TabLayout.place(392, 187, W, 392 + 48, 2).getSide(), "two tabs fit");
     }
 
     @Test
-    void noRoomAnywhereHidesTheTabs() {
-        var p = TabLayout.place(W + 10, 230, 5, 4, W, 222, 5 + W, false, 3);
-        assertEquals(TabLayout.Side.HIDDEN, p.getSide());
-        assertEquals(0, p.getCapacity());
-    }
-
-    @Test
-    void manyTabsArePagedWithTheLastSlotAsThePageButton() {
+    void manyTabsArePagedWithPreviousAndNext() {
+        assertFalse(TabLayout.paged(7, 7));
         assertEquals(1, TabLayout.pages(7, 7));
         assertEquals(7, TabLayout.perPage(7, 7));
-        assertEquals(6, TabLayout.perPage(20, 7));
-        assertEquals(4, TabLayout.pages(20, 7), "6 + 6 + 6 + 2");
-        assertEquals(1, TabLayout.perPage(5, 2), "one tab and the page button");
-        assertEquals(5, TabLayout.pages(5, 2));
+        assertEquals(5, TabLayout.perPage(20, 7), "two slots are Previous and Next");
+        assertEquals(4, TabLayout.pages(20, 7), "5 + 5 + 5 + 5");
+        assertEquals(5, TabLayout.pages(21, 7), "the last page may hold fewer");
+    }
+
+    @Test
+    void theRememberedPageStaysWhenItShowsTheActiveTab() {
+        // 20 tabs, 5 per page: indexes 0-4, 5-9, 10-14, 15-19.
+        assertEquals(2, TabLayout.pageFor(12, 2, 20, 7), "same page kept");
+        assertEquals(3, TabLayout.pageFor(17, 2, 20, 7), "moves to the page holding the active tab");
+        assertEquals(1, TabLayout.pageFor(-1, 1, 20, 7), "nothing active: the remembered page");
+        assertEquals(0, TabLayout.pageFor(-1, 9, 20, 7), "an invalid remembered page: the first");
+        assertEquals(0, TabLayout.pageFor(3, -1, 20, 7), "a new session without memory: the active tab's page");
     }
 
     // ---- Order ----
 
     @Test
-    void aRefreshKeepsTabsWhereTheyAreAndAppendsNewOnes() {
-        assertEquals(List.of("a", "c", "d"), TabOrder.merge(List.of("a", "b", "c"), List.of("d", "c", "a")),
-                "b is gone, a and c keep their places, d is new");
-        assertEquals(List.of("x", "y"), TabOrder.merge(List.of(), List.of("x", "y")), "first scan: by distance");
-        assertEquals(List.of(), TabOrder.merge(List.of("a"), List.of()));
+    void orderIsByWorldPositionWhateverIsOpen() {
+        BlockPos a = new BlockPos(-2, 100, 5);
+        BlockPos b = new BlockPos(0, 101, -3);
+        BlockPos c = new BlockPos(0, 100, 1);
+        BlockPos d = new BlockPos(0, 99, 1);
+        var sorted = new java.util.ArrayList<>(List.of(c, a, d, b));
+        sorted.sort(TabOrder.POSITION);
+        assertEquals(List.of(a, b, d, c), sorted, "X, then Z, then Y");
+        var again = new java.util.ArrayList<>(List.of(b, c, d, a));
+        again.sort(TabOrder.POSITION);
+        assertEquals(sorted, again, "independent of discovery order");
+        var removed = new java.util.ArrayList<>(List.of(c, a, b));
+        removed.sort(TabOrder.POSITION);
+        assertEquals(List.of(a, b, c), removed, "a removed container keeps the others' relative order");
     }
 
     // ---- Pre-checks ----
