@@ -59,6 +59,7 @@ public final class QolUnifiedClient implements ClientModInitializer {
         unified.qol.feature.foodhud.FoodHudComparison.register();
         unified.qol.feature.shulkerpreview.ShulkerComparison.register();
         unified.qol.feature.targetinfo.TargetInfoComparison.register();
+        unified.qol.feature.inventorytabs.InventoryTabsComparison.register();
         KeyboardMapHooks.registerAction();
         unified.qol.feature.soundcontrol.SoundControlHooks.registerAction();
         LOGGER.info("Unified: QoL initialized successfully ({} features).", registry.features().size());
