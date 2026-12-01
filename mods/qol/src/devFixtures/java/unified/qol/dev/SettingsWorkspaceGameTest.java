@@ -9,7 +9,9 @@ import unified.qol.ui.FeatureComparisons;
 import unified.qol.ui.UiKeys;
 import unified.qol.ui.screen.FeatureSwitch;
 import unified.qol.ui.screen.QolWorkspace;
+import unified.settings.api.ExperimentalFeatures;
 import unified.settings.config.OpeningBehavior;
+import unified.settings.config.WorkspacePreferences;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceKeys;
 import java.io.IOException;
@@ -53,6 +55,7 @@ final class SettingsWorkspaceGameTest {
             mc.resizeGui();
         });
         home();
+        experimentalGate();
         navigation();
         switchAutoApply();
         saveFailure();
@@ -68,6 +71,8 @@ final class SettingsWorkspaceGameTest {
             foodHudOffInWorld();
         }
         ctx.setScreen(TitleScreen::new);
+        // Left ON for the second launch, which checks it is read before Inventory Tabs starts.
+        ctx.runOnClient(mc -> setGate(true));
     }
 
     /** Second launch (scenario "settingsrestart"): the Food HUD switched OFF in the previous run is still OFF. */
@@ -82,6 +87,13 @@ final class SettingsWorkspaceGameTest {
         click(UiKeys.SWITCH_OFF);
         check(QolUnifiedClient.core().choices().get("food_hud").enabled(), "re-enabled for later runs");
         back();
+        // The experimental gate set ON in the previous run was read before Inventory Tabs started.
+        check(ExperimentalFeatures.enabled(), "experimental gate ON survived the restart");
+        check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("ACTIVE"),
+                "Inventory Tabs started with the gate ON");
+        ctx.runOnClient(mc -> setGate(false));
+        check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("INACTIVE"),
+                "and stopped at once when it was turned OFF");
     }
 
     // ---- In a world: Food HUD OFF removes the HUD at once, and reopening shows OFF ----
@@ -204,6 +216,8 @@ final class SettingsWorkspaceGameTest {
         // A fresh install: no shared preferences yet (this runs before the workspace first loads them).
         try {
             Files.deleteIfExists(prefsFile());
+            // QoL read the file at startup for its experimental gate; a fresh install starts from nothing.
+            WorkspacePreferences.reload();
         } catch (IOException e) {
             throw new AssertionError(e);
         }
@@ -550,19 +564,88 @@ final class SettingsWorkspaceGameTest {
         shot("21-shulker-comparison-world");
         selectFeature("target_info");
         shot("21b-target-info-comparison-world");
+        selectFeature("inventory_tabs");
+        check(ctx.computeOnClient(mc -> FeatureComparisons.find("inventory_tabs").isPresent()),
+                "a comparison for Inventory Tabs");
+        scrollPanel();
+        shot("21c-inventory-tabs-comparison-world");
         ctx.getInput().resizeWindow(1920, 1080);
         ctx.runOnClient(mc -> {
             mc.options.guiScale().set(4);
             mc.resizeGui();
         });
         ctx.waitTicks(3);
-        shot("22-shulker-comparison-gui4");
+        scrollPanel();
+        shot("22-inventory-tabs-comparison-gui4");
         ctx.getInput().resizeWindow(854, 480);
         ctx.runOnClient(mc -> {
             mc.options.guiScale().set(2);
             mc.resizeGui();
         });
         back();
+    }
+
+    // ---- Experimental features (unified-settings-integration.md §23) ----
+
+    private void experimentalGate() {
+        // home() replaced the preferences file with nothing: the Core follows the fresh default.
+        ctx.runOnClient(mc -> QolUnifiedClient.core().refreshExperimentalGate());
+        check(!ExperimentalFeatures.enabled(), "experimental features OFF by default");
+        check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("INACTIVE"),
+                "Inventory Tabs does not run with the gate OFF");
+        byte[] qolBefore = configBytes();
+        open();
+        check(home(true), "Home");
+        scrollHomeToEnd();
+        check(locate(WorkspaceKeys.EXPERIMENTAL_NO).isPresent(), "Home shows experimental features: No");
+        shot("40-home-experimental-off");
+        selectFeature("inventory_tabs");
+        check(!switchActive(), "Inventory Tabs switch locked");
+        check(ctx.computeOnClient(mc -> textOnScreen(mc, UiKeys.EXPERIMENTAL_HINT)), "the experimental hint");
+        shot("41-inventory-tabs-locked");
+        click(WorkspaceKeys.HOME);
+        scrollHomeToEnd();
+        click(WorkspaceKeys.EXPERIMENTAL_NO);
+        check(ExperimentalFeatures.enabled(), "gate ON");
+        check(prefs().contains("\"experimental_features_enabled\": true"), "saved in unified_settings/config.json");
+        check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("ACTIVE"),
+                "Inventory Tabs runs at once, following its kept choice");
+        scrollHomeToEnd();
+        check(locate(WorkspaceKeys.EXPERIMENTAL_YES).isPresent(), "Home shows Yes");
+        shot("42-home-experimental-on");
+        selectFeature("inventory_tabs");
+        check(switchActive(), "Inventory Tabs switch unlocked without reopening");
+        check(!ctx.computeOnClient(mc -> textOnScreen(mc, UiKeys.EXPERIMENTAL_HINT)), "no hint when unlocked");
+        shot("43-inventory-tabs-unlocked");
+        click(WorkspaceKeys.HOME);
+        scrollHomeToEnd();
+        click(WorkspaceKeys.EXPERIMENTAL_YES);
+        check(!ExperimentalFeatures.enabled(), "gate OFF again");
+        check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("INACTIVE"),
+                "Inventory Tabs stops at once");
+        check(java.util.Arrays.equals(qolBefore, configBytes()), "the gate never rewrites QoL's config");
+        back();
+    }
+
+    /** Scrolls the feature panel down with the wheel, as a player would, to show the comparison. */
+    private void scrollPanel() {
+        ctx.getInput().setCursorPos(ctx.computeOnClient(mc -> mc.getWindow().getScreenWidth() * 0.7),
+                ctx.computeOnClient(mc -> mc.getWindow().getScreenHeight() * 0.6));
+        ctx.getInput().scroll(-3);
+        ctx.waitTicks(2);
+    }
+
+    private boolean switchActive() {
+        return ctx.computeOnClient(mc -> find(mc.gui.screen(), unified.qol.ui.screen.FeatureSwitch.class)
+                .map(w -> w.active).orElseThrow());
+    }
+
+    private static void setGate(boolean on) {
+        try {
+            ExperimentalFeatures.setEnabled(on);
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
     }
 
     // ---- Helpers ----
@@ -592,7 +675,10 @@ final class SettingsWorkspaceGameTest {
 
     /** Clicks the feature's row, expanding its category first when needed. */
     private void selectFeature(String id) {
-        String nameKey = "qol_unified.feature." + id + ".name";
+        // An experimental feature's sidebar row reads "Name (Experimental)" (§23).
+        String nameKey = QolUnifiedClient.core().registry().require(id).maturity()
+                == unified.qol.core.FeatureMaturity.EXPERIMENTAL
+                ? WorkspaceKeys.NAV_EXPERIMENTAL : "qol_unified.feature." + id + ".name";
         if (locate(nameKey).isEmpty()) {
             // The development fixtures add many features; collapse open categories (Left key, as a player would)
             // so the wanted category row is inside the sidebar before clicking it.

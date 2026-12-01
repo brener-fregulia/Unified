@@ -68,7 +68,7 @@ final class InventoryTabsGameTest {
     }
 
     void run() {
-        on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
+        experimentalGate();
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
             world.getConnection().waitForChunksRender();
@@ -78,6 +78,7 @@ final class InventoryTabsGameTest {
             server.runCommand("fill -6 99 -6 6 99 12 stone");
             server.runCommand("fill -6 100 -6 6 104 12 air");
             build();
+            ctx.getInput().resizeWindow(1920, 1080);
             guiScale(2);
             discovery();
             switching();
@@ -88,6 +89,7 @@ final class InventoryTabsGameTest {
             switchesKeepEveryItem();
             coexistence();
             featureSwitch();
+            gateOffStopsTheOpenScreen();
             smallScreens();
             portuguese();
             performance();
@@ -141,11 +143,32 @@ final class InventoryTabsGameTest {
         check(!keys.contains(FAR), "a chest beyond reach has no tab");
         check(keys.size() == 8, "player + 7 containers, was " + keys);
         check(s.placement().getSide() == TabLayout.Side.ABOVE, "a row above at GUI scale 2");
-        check(s.pageButton().visible, "8 tabs on a 7-slot row: paged");
+        check(s.nextButton().visible && s.previousButton().visible, "8 tabs on a 7-slot row: Previous and Next");
+        check(!s.previousButton().active || s.page() > 0, "Previous is inactive on the first page");
+        order = keys;
+        List<BlockPos> sorted = new ArrayList<>(keys.subList(1, keys.size()));
+        sorted.sort(unified.qol.feature.inventorytabs.TabOrder.POSITION);
+        check(sorted.equals(keys.subList(1, keys.size())), "containers in world-position order: " + keys);
         outsideContainer();
         TabButton active = button(CHEST);
         check(active != null && active.isSelected(), "the open chest's tab is selected");
         shot("01-chest-tabs");
+    }
+
+    /** The order seen first; every other screen must show the same one (§8.1). */
+    private List<BlockPos> order;
+
+    /** The same containers in the same order whichever is open, always in a row above the container. */
+    private void sameOrderAbove(String what) {
+        InventoryTabsSession s = session();
+        check(keys(s).equals(order), what + ": order changed\nfirst " + order + "\nnow   " + keys(s));
+        check(s.placement().getSide() == TabLayout.Side.ABOVE, what + ": tabs above, was " + s.placement().getSide());
+        outsideContainer();
+        TabButton active = ctx.computeOnClient(mc -> {
+            InventoryTabsSession now = session(mc);
+            return now.activeKey() == null ? button(now, null) : button(now, now.activeKey());
+        });
+        check(active != null && active.isSelected(), what + ": the active tab is visible and selected");
     }
 
     /** IT-AC3, IT-AC4: one request per click; the new screen only after the server opens it. */
@@ -156,14 +179,18 @@ final class InventoryTabsGameTest {
         waitActive(DOUBLE_L);
         check(rows() == 6, "a large chest menu, rows " + rows());
         synced();
+        sameOrderAbove("large chest");
         shot("02-double-chest");
         clickTab(BARREL);
         waitActive(BARREL);
         synced();
+        sameOrderAbove("barrel");
         clickTab(SHULKER);
         waitActive(SHULKER);
         check(screen() instanceof ShulkerBoxScreen, "Shulker Box screen");
         synced();
+        sameOrderAbove("Shulker Box");
+        shot("02b-shulker-box");
         clickTab(ENDER);
         waitActive(ENDER);
         check(serverMenu().contains("ChestMenu"), "Ender Chest menu");
@@ -245,6 +272,7 @@ final class InventoryTabsGameTest {
         InventoryTabsSession s = session();
         check(s != null && s.shown(), "tabs on the player inventory");
         check(button(null).isSelected(), "the player tab is selected");
+        check(s.placement().getSide() == TabLayout.Side.ABOVE, "player inventory: tabs above");
         outsideContainer();
         shot("03-inventory-tabs");
         clickTab(CHEST);
@@ -344,7 +372,7 @@ final class InventoryTabsGameTest {
         close();
     }
 
-    /** GUI scales 3 and 4 in a small window: a side column or hidden, never over the container. */
+    /** GUI scales 3 and 4 in a small window: a row above (compact when short) or hidden; never a column. */
     private void smallScreens() {
         ctx.runOnClient(mc -> mc.getWindow().setWindowed(1280, 720));
         ctx.waitTicks(5);
@@ -401,8 +429,72 @@ final class InventoryTabsGameTest {
                 sorted[sorted.length / 2] / 1000, sorted[0] / 1000, sorted[sorted.length - 1] / 1000,
                 InventoryTabsSession.REFRESH_TICKS, layout / 1000.0);
         check(sorted[sorted.length / 2] < 5_000_000, "discovery median under 5 ms");
+        InventoryTabsSession many = session();
+        check(many.nextButton().visible, "many containers: paged");
+        int pageBefore = many.page();
+        check(button(CHEST) != null && button(CHEST).isSelected(), "the open chest's page is shown");
         shot("05-many-containers");
+        // Next keeps the order and moves by one page; Previous comes back to the same page.
+        List<BlockPos> before = keys(many);
+        TabButton next = many.nextButton();
+        if (next.active) {
+            click(next.getX() + next.getWidth() / 2, next.getY() + next.getHeight() / 2);
+            check(session().page() == pageBefore + 1, "Next: one page on");
+            TabButton previous = session().previousButton();
+            click(previous.getX() + previous.getWidth() / 2, previous.getY() + previous.getHeight() / 2);
+            check(session().page() == pageBefore, "Previous: back");
+        }
+        check(keys(session()).equals(before), "paging never reorders");
         close();
+    }
+
+    // ---- Experimental gate (unified-settings-integration.md §23) ----
+
+    /** Gate OFF: inactive with its choice kept; gate ON: active again without touching the choice. */
+    private void experimentalGate() {
+        ctx.runOnClient(mc -> setGate(false));
+        on(core -> {
+            check(core.lifecycle().state(ID) == FeatureState.INACTIVE, "gate OFF: Inventory Tabs does not run");
+            check(core.choices().get(ID).enabled(), "gate OFF: the ON choice is kept");
+            check(core.experimentalLocked(ID), "gate OFF: the switch is locked");
+            check(core.lifecycle().state("food_hud") == FeatureState.ACTIVE, "stable features unaffected");
+        });
+        ctx.runOnClient(mc -> setGate(true));
+        on(core -> {
+            check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "gate ON: the kept ON choice runs");
+            check(!core.experimentalLocked(ID), "gate ON: the switch unlocks");
+        });
+        // An explicit OFF stays OFF when the gate opens: the gate is not a bulk switch.
+        setEnabled(false);
+        ctx.runOnClient(mc -> setGate(false));
+        ctx.runOnClient(mc -> setGate(true));
+        on(core -> check(core.lifecycle().state(ID) == FeatureState.INACTIVE && !core.choices().get(ID).enabled(),
+                "gate ON does not enable an explicitly disabled experimental feature"));
+        setEnabled(true);
+        on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled with the gate ON"));
+    }
+
+    /** Turning the gate OFF stops the feature at once: the open screen loses its tabs; ON brings them back. */
+    private void gateOffStopsTheOpenScreen() {
+        openByHand();
+        check(session().shown(), "tabs before the gate closes");
+        ctx.runOnClient(mc -> setGate(false));
+        ctx.waitTicks(2);
+        check(!session().shown() && session().visibleButtons().isEmpty(), "gate OFF: tabs gone on the open screen");
+        long before = TabSwitcher.requests();
+        check(TabSwitcher.requests() == before && !TabSwitcher.isPending(), "gate OFF: nothing sent");
+        ctx.runOnClient(mc -> setGate(true));
+        ctx.waitTicks(2);
+        check(session().shown(), "gate ON: tabs back");
+        close();
+    }
+
+    private static void setGate(boolean on) {
+        try {
+            unified.settings.api.ExperimentalFeatures.setEnabled(on);
+        } catch (java.io.IOException e) {
+            throw new AssertionError("could not save the experimental gate", e);
+        }
     }
 
     // ---- Tabs ----
@@ -444,8 +536,11 @@ final class InventoryTabsGameTest {
             if (b != null) {
                 return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
             }
-            TabButton page = ctx.computeOnClient(mc -> session(mc).pageButton());
-            check(page.visible, "tab " + key + " not shown and no page button");
+            InventoryTabsSession s = session();
+            check(s.nextButton().visible, "tab " + key + " not shown and no page buttons");
+            // Forward to the last page, then back from there: every page is seen without wrapping.
+            TabButton page = s.nextButton().active && i < 4 ? s.nextButton() : s.previousButton();
+            check(page.active, "tab " + key + " on no page");
             click(page.getX() + page.getWidth() / 2, page.getY() + page.getHeight() / 2);
         }
         throw new AssertionError("tab " + key + " not found");
