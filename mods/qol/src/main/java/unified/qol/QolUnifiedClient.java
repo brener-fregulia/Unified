@@ -42,8 +42,11 @@ public final class QolUnifiedClient implements ClientModInitializer {
         // and start enabled features.
         Path configFile = FabricLoader.getInstance().getConfigDir().resolve(MOD_ID).resolve("config.json");
         // Fabric calls client initializers on the client (render) thread; it becomes the Core's owner thread.
+        // The global experimental gate (Unified Settings Home) is read before any feature starts, and only when an
+        // experimental feature exists; a change on Home starts or stops experimental features at once.
         core = CoreRuntime.start(registry, new ConfigurationService(configFile, registry), loader::isModLoaded,
-                Thread.currentThread());
+                Thread.currentThread(), unified.settings.api.ExperimentalFeatures::enabled);
+        unified.settings.api.ExperimentalFeatures.addListener(() -> core.refreshExperimentalGate());
         // The shared Unified Settings key opens the workspace; a custom binding of the former QoL key moves to it.
         unified.qol.ui.screen.LegacyKeyMigration.register();
         // Fabric only accepts key mappings during client start, so this one exists even while the feature is off;

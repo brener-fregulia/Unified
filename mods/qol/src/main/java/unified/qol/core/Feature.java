@@ -12,4 +12,9 @@ public interface Feature {
     void enable(FeatureContext context);
 
     void disable();
+
+    /** {@link FeatureMaturity#STABLE} unless the feature declares otherwise. */
+    default FeatureMaturity maturity() {
+        return FeatureMaturity.STABLE;
+    }
 }

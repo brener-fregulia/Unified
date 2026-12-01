@@ -69,12 +69,13 @@ public final class SettingsDraft {
 
     /** Whether the enable control may be used. An UNKNOWN feature can only be retried (LC-8). */
     public boolean canToggle(String featureId) {
-        return editable() && core.lifecycle().state(featureId) != FeatureState.UNKNOWN;
+        return editable() && core.lifecycle().state(featureId) != FeatureState.UNKNOWN
+                && !core.experimentalLocked(featureId);
     }
 
     /** Records an explicit enable choice, which also overrides a conflict default (CMP-5). */
     public void setEnabled(String featureId, boolean enabled) {
-        if (enabled && !canToggle(featureId)) {
+        if ((enabled || core.experimentalLocked(featureId)) && !canToggle(featureId)) {
             throw new IllegalStateException("Feature " + featureId + " cannot be enabled now");
         }
         requireEditable();

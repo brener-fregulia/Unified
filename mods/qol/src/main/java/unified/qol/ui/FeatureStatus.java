@@ -14,6 +14,12 @@ public final class FeatureStatus {
 
     public static List<String> keys(CoreRuntime core, String featureId) {
         var keys = new ArrayList<String>();
+        if (core.experimentalLocked(featureId)) {
+            // The gate explains why it is inactive; the stored choice is kept for when the gate opens (§23).
+            keys.add(UiKeys.STATUS_EXPERIMENTAL_LOCKED);
+        } else if (core.registry().require(featureId).maturity() == unified.qol.core.FeatureMaturity.EXPERIMENTAL) {
+            keys.add(UiKeys.STATUS_EXPERIMENTAL);
+        }
         FeatureState state = core.lifecycle().state(featureId);
         boolean enableFailed = core.lifecycle().failure(featureId)
                 .map(f -> f.operation() == FailureRecord.Operation.ENABLE)
@@ -24,7 +30,8 @@ public final class FeatureStatus {
             case INACTIVE -> {
                 if (enableFailed) {
                     keys.add(UiKeys.STATUS_ENABLE_FAILED);
-                } else if (!core.compatibility(featureId).defaultSuppressed()) {
+                } else if (!core.compatibility(featureId).defaultSuppressed()
+                        && !core.experimentalLocked(featureId)) {
                     // A conflict default already explains why the feature is inactive.
                     keys.add(UiKeys.STATUS_INACTIVE);
                 }

@@ -34,6 +34,9 @@ final class FeaturePanel {
         if (net.minecraft.locale.Language.getInstance().has(noteKey)) {
             rows.add(PanelList.text(font, Component.translatable(noteKey), PanelList.DIMMED, width));
         }
+        if (draft.core().experimentalLocked(id)) {
+            rows.add(PanelList.text(font, Component.translatable(UiKeys.EXPERIMENTAL_HINT), PanelList.WARNING, width));
+        }
         if (off && !descriptor.settings().isEmpty()) {
             rows.add(PanelList.text(font, Component.translatable(UiKeys.APPLIES_WHEN_ON), PanelList.WARNING, width));
         }

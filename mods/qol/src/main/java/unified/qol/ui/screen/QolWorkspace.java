@@ -166,6 +166,8 @@ public final class QolWorkspace implements SettingsWorkspace, SettingRows.Host {
             toggle.active = draft.canToggle(id);
             if (!draft.editable()) {
                 toggle.setTooltip(Tooltip.create(Component.translatable(UiKeys.MESSAGE_READ_ONLY)));
+            } else if (core.experimentalLocked(id)) {
+                toggle.setTooltip(Tooltip.create(Component.translatable(UiKeys.EXPERIMENTAL_HINT)));
             } else if (core.compatibility(id).hasConflicts()) {
                 toggle.setTooltip(Tooltip.create(Texts.conflictReasons(core, id)));
             }
@@ -213,6 +215,11 @@ public final class QolWorkspace implements SettingsWorkspace, SettingRows.Host {
             panelScroll.put(panelFeature, panel.scrollAmount());
         }
         panel = null;
+    }
+
+    @Override
+    public boolean experimental(String featureId) {
+        return draft.core().registry().require(featureId).maturity() == unified.qol.core.FeatureMaturity.EXPERIMENTAL;
     }
 
     @Override

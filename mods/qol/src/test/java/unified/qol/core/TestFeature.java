@@ -31,6 +31,18 @@ final class TestFeature implements Feature {
                 List.of());
     }
 
+    FeatureMaturity maturity = FeatureMaturity.STABLE;
+
+    @Override
+    public FeatureMaturity maturity() {
+        return maturity;
+    }
+
+    TestFeature experimental() {
+        maturity = FeatureMaturity.EXPERIMENTAL;
+        return this;
+    }
+
     TestFeature failEnable(int times) {
         enableFailures = times;
         return this;

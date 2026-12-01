@@ -25,6 +25,9 @@ public final class UiKeys {
 
     public static final String STATUS_ACTIVE = "qol_unified.status.active";
     public static final String STATUS_INACTIVE = "qol_unified.status.inactive";
+    public static final String STATUS_EXPERIMENTAL = "qol_unified.status.experimental";
+    public static final String STATUS_EXPERIMENTAL_LOCKED = "qol_unified.status.experimental_locked";
+    public static final String EXPERIMENTAL_HINT = "qol_unified.settings.experimental_hint";
     public static final String STATUS_UNKNOWN = "qol_unified.status.unknown";
     public static final String TOOLTIP_UNKNOWN = "qol_unified.tooltip.unknown";
     public static final String STATUS_ENABLE_FAILED = "qol_unified.status.enable_failed";
