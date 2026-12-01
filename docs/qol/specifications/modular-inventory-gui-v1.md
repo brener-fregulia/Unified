@@ -4,7 +4,7 @@ Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Written 2026-12-01 (backlog [BL-GUI1](../../development/technical-backlog.md)).
 Research: [modular inventory GUI discovery](../../discovery/modular-inventory-gui.md).
 
-**Not implemented.** Only the PO's layout direction (§1) is approved; every
+**MG1 implemented 2026-12-01 (§16); MG2 onward not implemented.** Only the PO's layout direction (§1) is approved; every
 technical contract below is **[Proposed]** until the PO or technical lead
 approves it. Evidence labels: **Verified** and **Inferred** as in the
 discovery.
@@ -286,7 +286,7 @@ first milestone is implemented, not before:
 | Milestone | Content | Exit |
 | --- | --- | --- |
 | MG0 | This spec approved; open questions answered | PO approval |
-| MG1 | Coordinator (pure Kotlin) and unit tests; no feature uses it | Unit tests |
+| MG1 | Coordinator (pure Kotlin) and unit tests; no feature uses it | Unit tests. **Done 2026-12-01** (§16) |
 | MG2 | Inventory Search moves to its row through the coordinator | Search game test + new layout assertions |
 | MG3 | Inventory Tabs uses the coordinator; obstacle rule replaces `rowEnd` | Tabs game test; AC-1 to AC-9 |
 | MG4 | Theme tokens and the Vanilla/Dark/Transparent maps for Unified components (BL-TH1) | AC-10; screenshots |
@@ -310,3 +310,64 @@ Each milestone is a separate task.
 
 Related, decided elsewhere or still open there: Q-IT10 (query reset), Q-IT15,
 Q-IT16, Q-EX1, Q-EX2, Q-CP1 to Q-CP3.
+
+## 16. MG1 implementation record (2026-12-01)
+
+Implemented under the PO's MG1 brief of 2026-12-01, which approved the
+coordinator as described in §2–§5 for this milestone. No feature uses it yet:
+Inventory Tabs and Inventory Search are unchanged (MG2, MG3 pending).
+
+### 16.1 Code
+
+`mods/qol/src/main/kotlin/unified/qol/core/gui/InventoryLayout.kt`: pure
+Kotlin, no Minecraft classes, no screen hooks, no Mixins, no configuration.
+
+| Type | Role |
+| --- | --- |
+| `GuiContribution` | id (validated: lowercase `a-z0-9_` segments joined by dots), `order`, `priority`, `preferredHeight`, `compactHeight`, `preferredWidth`, `minWidth`, `align` (`START`/`END`), `visible` |
+| `GuiLayoutInput` | screen size, container left/top/width, obstacle rectangles |
+| `GuiRect` | screen GUI pixels; `intersects` |
+| `GuiSlotState` | `FULL`, `COMPACT`, `COLLAPSED` (visible, no room: the feature's own fallback), `HIDDEN` (not visible, no space) |
+| `GuiAllocation`, `GuiLayout` | per id: state and rectangle (null unless placed); allocations in `order`, then `id` |
+| `InventoryLayoutCoordinator.layout(input, contributions)` | the algorithm below; `GAP` = 2 |
+
+### 16.2 Rules as built
+
+- Sort by `order`, then `id`; duplicate ids are rejected. List order never
+  matters; the same input gives an equal `GuiLayout`.
+- Hidden contributions get `HIDDEN` and reserve nothing.
+- Rows stack upward from `containerTop − GAP`, the largest `order` nearest the
+  container, `GAP` between rows; nothing goes above y 0.
+- Horizontal span: the container's width clipped to `[0, screenWidth]`.
+  Obstacles intersecting a row shorten it from the side their center is on.
+- Steps: every remaining row at preferred height; else every row at compact
+  height; else the row with the lowest `priority` (ties: larger `order`, then
+  `id`) becomes `COLLAPSED` and the steps repeat. A row whose free width is
+  under `minWidth` becomes `COLLAPSED` the same way.
+- The container is never moved and no rectangle intersects it, an obstacle or
+  another row.
+
+Q-GUI1 (Tabs move down when Search is hidden) and Q-GUI2 (Search gives up
+space first) follow the recommended answers through `order` and `priority`
+values chosen by future consumers; they stay **[Open]** for the PO and can be
+changed without changing the coordinator.
+
+### 16.3 Validation
+
+`InventoryLayoutCoordinatorTest` (15 tests, all pass) with Minecraft 26.3
+sizes (§2.5 of the discovery): player inventory, chest, Shulker Box and
+double chest at 427×240 (1280×720 scale 3, 854×480 scale 2), 480×270
+(1920×1080 scale 4) and 640×360 (1920×1080 scale 3); thresholds at
+`topPos` 38, 37, 34 and 33; ordering and tie-breaking; three contributions;
+hidden and absent contributions; obstacles and too-narrow rows; clipping to a
+narrow screen; recalculation after a resize; id validation. Every test checks
+non-overlap, screen bounds and the container edge. `:mods:qol:build` passes.
+
+### 16.4 Limitations
+
+- An obstacle in the band nearest the container blocks every row that would
+  move there; rows collapse rather than jump above it.
+- Obstacles are only what the caller passes; detecting them (screen
+  children) is MG2/MG3 work.
+- No invalidation tracking: callers recompute on their triggers (§3). The
+  computation is allocation-light but not per-frame-free by itself.
