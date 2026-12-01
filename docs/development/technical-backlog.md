@@ -29,11 +29,11 @@ Nothing listed here is implemented unless its row says so.
 
 | ID | Type | Item | Status | State | Details |
 | --- | --- | --- | --- | --- | --- |
-| BL-GUI1 | Architecture | Coordinated layout for inventory GUI contributions (Tabs above Search above the vanilla inventory) | Direction [Approved 2026-12-01]; architecture [Proposed]; MG1 coordinator approved and **done 2026-12-01** | Specified; MG1 done, MG2 to MG5 pending | [Discovery](../discovery/modular-inventory-gui.md), [spec](../qol/specifications/modular-inventory-gui-v1.md) |
+| BL-GUI1 | Architecture | Coordinated layout for inventory GUI contributions (Tabs above Search above the vanilla inventory) | Direction [Approved 2026-12-01]; architecture [Proposed]; MG1 and MG2 **done 2026-12-01** | Specified; MG1, MG2 done; MG3 to MG5 pending | [Discovery](../discovery/modular-inventory-gui.md), [spec](../qol/specifications/modular-inventory-gui-v1.md) |
 | BL-IT1 | UX | Inventory Tabs in a dedicated row above Inventory Search | [Approved 2026-12-01] | Pending (depends on BL-GUI1) | [§A1](#a1-inventory-tabs-layout) |
 | BL-IT2 | UX | Player inventory shows one tab per page | Known limitation; fix [Approved] as a goal, method [Open] (Q-IT15) | Pending (depends on BL-GUI1) | [§A1](#a1-inventory-tabs-layout) |
 | BL-IT3 | UX | Small screens: revisit after the modular layout (Q-IT16) | [Approved 2026-12-01] as a follow-up | Pending | [§A1](#a1-inventory-tabs-layout) |
-| BL-IS1 | UX | Inventory Search in its own row below Tabs, above the vanilla inventory | [Approved 2026-12-01] | Pending (depends on BL-GUI1) | [§A2](#a2-inventory-search-placement) |
+| BL-IS1 | UX | Inventory Search in its own row below Tabs, above the vanilla inventory | [Approved 2026-12-01] | Own row done (MG2); below Tabs after MG3 | [§A2](#a2-inventory-search-placement) |
 | BL-IS2 | Bug (link) | KI-IS1: search field overlaps an Inventory Profiles Next button | Open, not fixed | Pending | [§A3](#a3-known-compatibility-issue-ki-is1) |
 | BL-EX1 | UX / Architecture | New experimental features default individually OFF (Q-EX1) | Requirement [Approved 2026-12-01]; Q-EX1 recorded as the PO's direction, not implemented | Pending | [§A4](#a4-experimental-features) |
 | BL-EX2 | Architecture | Promotion to stable never overwrites player preferences (Q-EX2) | [Approved 2026-12-01] | Pending | [§A4](#a4-experimental-features) |

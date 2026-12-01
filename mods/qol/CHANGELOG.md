@@ -76,6 +76,11 @@ released yet.
 
 ### Changed
 
+- **Inventory Search** moved out of the container's title row into its own
+  row directly above the container, on every supported screen. Where there is
+  no room it shows the search icon in the title row only when nothing else is
+  there, or no control at all (Ctrl+F still opens it). With Inventory Tabs on,
+  the field sits above the tabs for now, and the tabs keep their full width.
 - Settings open in the shared **Unified Settings** workspace (key `U` or
   Options → Unified Settings…) with the same layout, controls and auto-apply;
   no intermediate module screen. Configuration file and schema are unchanged.

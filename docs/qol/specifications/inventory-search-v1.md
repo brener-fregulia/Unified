@@ -552,3 +552,15 @@ reset (backlog [BL-IS1](../../development/technical-backlog.md#a2-inventory-sear
 This is a possible long-term answer to KI-IS1, not a fix: KI-IS1 stays Open.
 Design: [modular inventory GUI discovery](../../discovery/modular-inventory-gui.md)
 and [modular-inventory-gui-v1](modular-inventory-gui-v1.md). Not implemented.
+
+### 15.9 Placement through the layout coordinator (MG2, 2026-12-01)
+
+**Supersedes §5.1's placement.** The field is now in a dedicated row directly
+above the container on every supported screen, sized and placed by the QoL
+layout coordinator, right-aligned with the slot columns; it no longer uses
+the title row when there is room above. When there is no room, the search
+icon appears at the end of the title row only if nothing is detected there;
+otherwise no widget is shown and Ctrl+F opens the field on request. Search
+behavior, keys, matching, dimming and query reset are unchanged. Details:
+[modular-inventory-gui-v1 §17](modular-inventory-gui-v1.md#17-mg2-implementation-record-inventory-search-2026-12-01).
+KI-IS1 stays Open until checked with Inventory Profiles Next (IS-09).

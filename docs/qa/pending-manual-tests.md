@@ -45,7 +45,7 @@ Case template:
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
-| QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 0 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
+| QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 11 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -103,6 +103,17 @@ production JARs, in a disposable world or the PO's Paper test server.
 The automated game test covers these paths; it does not replace them. Use
 production JARs with Fabric API and Fabric Language Kotlin, in disposable
 worlds only.
+
+- [ ] **IS-09 — Search row above the container (MG2)** · Medium · Status: Pending
+  - Added 2026-12-01 ([modular-inventory-gui-v1 §17](../qol/specifications/modular-inventory-gui-v1.md#17-mg2-implementation-record-inventory-search-2026-12-01)).
+  - Steps: on Windows 11 with **Inventory Profiles Next** installed, open a
+    large chest, a single chest and the player inventory at GUI scales 2, 3
+    and auto, at 1080p and 720p. Repeat with Inventory Tabs on (experimental
+    gate Yes). Use Ctrl+F, click the field, type, press Escape.
+  - Expected: the field is in its own row above the container (above the tabs
+    when they are shown) and never covers the title, a slot or an Inventory
+    Profiles Next button; at small sizes the icon or nothing appears in the
+    title row, never over a button. Record whether KI-IS1 still occurs.
 
 ### Inventory Tabs (`inventory_tabs`) — Medium priority
 
@@ -193,7 +204,7 @@ it is documented; none is fixed until the PO schedules it.
 
 | ID | Module | Feature | Issue | Status | Evidence | Details |
 | --- | --- | --- | --- | --- | --- | --- |
-| KI-IS1 | QoL | Inventory Search | On a large chest, the search field overlaps a button added by Inventory Profiles Next (Windows 11, Minecraft 26.3, Fabric). Search otherwise works; IS-01 to IS-08 stay Passed. | Open, not fixed; revisit after the Inventory Tabs layout. Possible long-term solution: the [modular layout](../development/technical-backlog.md#a3-known-compatibility-issue-ki-is1) (BL-IS1), not a promise | PO screenshot, Windows 11 session reported 2026-11-30 | [inventory-search-v1 §15.7](../qol/specifications/inventory-search-v1.md#157-known-issues) |
+| KI-IS1 | QoL | Inventory Search | On a large chest, the search field overlaps a button added by Inventory Profiles Next (Windows 11, Minecraft 26.3, Fabric). Search otherwise works; IS-01 to IS-08 stay Passed. | Open, not fixed; MG2 moved the field out of the title row (2026-12-01), to be checked with the mod in IS-09. Possible long-term solution: the [modular layout](../development/technical-backlog.md#a3-known-compatibility-issue-ki-is1) (BL-IS1), not a promise | PO screenshot, Windows 11 session reported 2026-11-30 | [inventory-search-v1 §15.7](../qol/specifications/inventory-search-v1.md#157-known-issues) |
 
 ## Decisions pending QA
 
