@@ -4,7 +4,8 @@ Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Written 2026-12-01 (backlog [BL-GUI1](../../development/technical-backlog.md)).
 Research: [modular inventory GUI discovery](../../discovery/modular-inventory-gui.md).
 
-**MG1 and MG2 implemented 2026-12-01 (§16, §17); MG3 onward not implemented.** Only the PO's layout direction (§1) is approved; every
+**MG1 and MG2 implemented 2026-12-01 (§16, §17); MG3 implemented 2026-12-02
+(§18); MG4 onward not implemented.** Only the PO's layout direction (§1) is approved; every
 technical contract below is **[Proposed]** until the PO or technical lead
 approves it. Evidence labels: **Verified** and **Inferred** as in the
 discovery.
@@ -288,7 +289,7 @@ first milestone is implemented, not before:
 | MG0 | This spec approved; open questions answered | PO approval |
 | MG1 | Coordinator (pure Kotlin) and unit tests; no feature uses it | Unit tests. **Done 2026-12-01** (§16) |
 | MG2 | Inventory Search moves to its row through the coordinator | Search game test + new layout assertions. **Done 2026-12-01** (§17) |
-| MG3 | Inventory Tabs uses the coordinator; obstacle rule replaces `rowEnd` | Tabs game test; AC-1 to AC-9 |
+| MG3 | Inventory Tabs uses the coordinator; obstacle rule replaces `rowEnd` | Tabs game test; AC-1 to AC-9. **Done 2026-12-02** (§18) |
 | MG4 | Theme tokens and the Vanilla/Dark/Transparent maps for Unified components (BL-TH1) | AC-10; screenshots |
 | MG5 | Optional: cooperative adapters (Q-GUI6); origin-shift spike E5 (Q-GUI3) | Separate approval |
 
@@ -406,7 +407,7 @@ unchanged (MG3 pending); themes and adapters are not started.
 The field is never floated over slots, and the old title-row field is not
 used as a fallback.
 
-### 17.3 Temporary Inventory Tabs adapter (removed in MG3)
+### 17.3 Temporary Inventory Tabs adapter (removed in MG3, §18)
 
 Inventory Tabs still attaches its row to the container's top edge and avoids
 other widgets in that band. To avoid a cycle, Search reads **geometry only**:
@@ -461,3 +462,155 @@ Inventory Tabs is referenced. Effects:
   sizes; at small sizes the icon or the on-request field use the title row
   and avoid only registered widgets.
 - The temporary order (Search above Tabs) lasts until MG3.
+
+## 18. MG3 implementation record: shared snapshot and Inventory Tabs (2026-12-02)
+
+Implemented under the PO's MG3 brief of 2026-12-02. Themes (MG4) and
+third-party adapters (MG5) are not started.
+
+### 18.1 Shared layout snapshot
+
+`unified.qol.core.gui.InventoryLayouts` (Java, QoL Core) is the screen side of
+the coordinator:
+
+- **Providers.** Each feature registers one `InventoryLayouts.Provider` at
+  client start: `contribution(screen)` (its contribution on that screen, or
+  null when it does not attach there) and `layoutChanged(screen)`. Features
+  never reference each other; the Core never references a feature.
+- **One snapshot per screen state.** `snapshot(screen, requester)` builds the
+  input (container `leftPos`, `topPos`, `imageWidth`, screen size,
+  obstacles) and asks every provider for its contribution. If input and
+  contributions equal the cached snapshot's, the cached snapshot is returned;
+  otherwise `InventoryLayoutCoordinator.layout` runs once and the result is
+  cached for that screen (weakly, dropped with the screen). Both features
+  read their allocation from that same object.
+- **Change propagation.** When a recomputed layout differs, every other
+  provider's `layoutChanged` runs before the call returns, so a row that
+  appears, collapses or leaves moves the other row at once (no one-tick
+  oscillation). Re-entrant notifications are suppressed. A provider whose
+  widgets belong to a previous init (a resize in progress) ignores it.
+- **Owned widgets.** Widgets a feature places in its row or fallback are
+  registered with `InventoryLayouts.own`; they are never obstacles. Every
+  other visible `AbstractWidget` among the screen's children (vanilla, other
+  mods) is an obstacle, as in MG2.
+- **When.** Init (open, resize, GUI scale), every client tick (each feature
+  already ticks; the recipe book and other mods' widgets can move), a click
+  (Search, for the recipe book button), and feature visibility changes.
+  Nothing per frame. A snapshot read with unchanged inputs only walks the
+  screen's children and compares two small records.
+- **Accessor.** `ContainerScreenLayoutAccessor` (Mixin accessor: `leftPos`,
+  `topPos`, `imageWidth`; read only).
+- **Coordinator change.** `GuiContribution` gained `inset` (default 0): the
+  row's span is narrowed by that many pixels on each side of the container.
+  Search uses 7 (the slot columns, as in MG2); Tabs 0 (full width).
+
+### 18.2 Contributions
+
+| Id | Order | Priority | Height full / compact | Width preferred / minimum | Align, inset | Visible when |
+| --- | --- | --- | --- | --- | --- | --- |
+| `qol.inventory_tabs` | 100 | 20 | 22 / 18 | container width / 2 slots (46), or 3 slots (70) when paged | START, 0 | Inventory Tabs active (feature switch, experimental gate, competing-mod default) and at least one other container |
+| `qol.inventory_search` | 200 | 10 | 12 / 12 | 88 / 50 | END, 7 | Inventory Search active |
+
+A contribution that is not visible gets `HIDDEN` and reserves nothing.
+Q-GUI1 and Q-GUI2 still follow the recommended answers through these values
+and stay **[Open]**.
+
+### 18.3 Visual hierarchy as built
+
+| Active | Result |
+| --- | --- |
+| Tabs and Search | Tabs row, 2 px, Search row, 2 px, container. |
+| Tabs only | Tabs row directly above the container (2 px). |
+| Search only | Search row directly above the container. |
+| Neither | Vanilla screen; nothing reserved. |
+
+Degradation follows §5: both full (38 px) → both compact (Tabs 18, 34 px) →
+Search `COLLAPSED` (title-row icon or no widget, Ctrl+F still works) with
+Tabs keeping the row by the container → Tabs `COLLAPSED` too.
+
+| Screen and size | `topPos` | Tabs | Search |
+| --- | --- | --- | --- |
+| Inventory, chest, Shulker Box, double chest at 1920×1080 scale 2 and 3 | ≥ 69 | Full, top row | Full, below Tabs |
+| Inventory, chest, Shulker Box at 427×240 (1280×720 scale 3, 854×480 scale 2) | 36–37 | Compact (22×18), top row | Full (12), below Tabs |
+| Double chest at 1920×1080 scale 4 (480×270) | 24 | Full, next to the container | Collapsed: icon in the title row |
+| Double chest at 427×240 | 9 | Collapsed: hidden | Collapsed: icon, or nothing with a long title |
+
+The hierarchy is fully visible only where both rows fit (`topPos ≥ 34`);
+below that Search collapses first because its priority is lower and it keeps
+Ctrl+F and the icon, while Tabs have no other affordance.
+
+### 18.4 Inventory Tabs inside its row
+
+- `TabLayout.contribution(imageWidth, count, visible)` declares the row;
+  `TabLayout.inRow(allocation, count)` turns the allocated rectangle into
+  slots: capacity `(width + 2) / 24`, 22 px tabs (18 px tall in a `COMPACT`
+  row), hidden for `COLLAPSED` / `HIDDEN` or when fewer than 2 slots (3 when
+  paged) fit. `TabLayout.place` and the session's `rowEnd` children scan are
+  removed; tabs use the coordinator's rectangle only.
+- Capacity comes from the allocated width: 7 slots on a 176 px container
+  without obstacles, fewer when a registered widget shortens the row.
+- **Repaging.** When capacity changes (obstacle, row change), the page is
+  re-derived from the first tab shown before (`TabLayout.repage`), then moved
+  to the active tab's page if that tab would be off-page; a resize or GUI
+  scale change with the same capacity keeps the page as is. A new screen
+  still restores the remembered page when it shows the active tab.
+- **Selected tab (Q-GUI4, interim).** The selected tab is drawn joined to the
+  container only when its row is directly above the container. With Search in
+  between, the joined extension would cover the Search row, so the selected
+  tab is marked by its lighter face only. Q-GUI4 stays **[Open]**.
+- Order, discovery, pagination controls, switching, refusals, the
+  experimental gate and competing-mod detection are unchanged.
+
+### 18.5 Inventory Search
+
+`SearchFieldLayout.plan` now takes Search's allocation from the shared
+snapshot; it no longer runs the coordinator itself. The MG2 adapter
+(`attachedRowTop`) is **removed**: Search no longer looks for an attached row,
+and the temporary Search-above-Tabs order is gone. Search's collapsed
+fallbacks (§17.2), Ctrl+F, focus, key isolation, matching, dimming and query
+reset are unchanged. Search's own obstacles list for the icon and the
+on-request field is the snapshot's (owned Unified widgets excluded).
+
+### 18.6 Validation
+
+- Unit (all pass, 389 QoL tests in total): `CombinedInventoryLayoutTest`
+  (12: both, Tabs only, Search only, neither, gate OFF/ON, smallest window
+  compact, Search collapsing first, both collapsed, obstacles per row,
+  resize and GUI scale, registration-order determinism, 106-tab paging; every
+  case checks non-overlap, screen bounds and the container edge),
+  `InventoryTabsLogicTest` (12: row from the allocation, hidden contribution,
+  minimum widths, compact and collapsed rows, obstacle shortening, repaging),
+  `SearchFieldLayoutTest` (7), `InventoryLayoutCoordinatorTest` (16, with
+  `inset`).
+- Game test `runGameTestInventorytabs` passes: Tabs → Search → container on
+  the player inventory (with and without the recipe book), chest, double
+  chest and Shulker Box; Tabs only (Search off, selected tab joined); both
+  off (no Unified widget); Search only; both on again; live gate OFF/ON;
+  chest at GUI scale 3 and back; chest at 427×240 (compact tabs under
+  both rows); page kept across a GUI scale change with 106 tabs; no tab
+  overlaps any other widget; switching, refusals, server-rejected lock,
+  30 switches without item loss, client/server menus equal, Mouse Tweaks
+  wheel. Layout 18 µs per call with 106 tabs (development client).
+- Game test `runGameTestInventorysearch` passes unchanged (placement on every
+  screen, recipe book, Ctrl+F, focus, key isolation, Escape, query reset,
+  Mouse Tweaks and Shift + double-click with an active query, feature switch,
+  narrow sizes, registered obstacle).
+- Screenshots inspected: player inventory with Tabs and Search, with the
+  recipe book, single chest, double chest, Shulker Box, Tabs only, Search
+  only, both disabled, 427×240 (smallest supported), GUI scale 3 and 4,
+  106 tabs paged at scale 2 and 3. The order was Tabs → Search → container
+  in every shot where both rows fit.
+- Not run: the complete QoL game-test suite and a separate Mouse Tweaks
+  game test (no input or interaction code changed; both focused tests cover
+  Mouse Tweaks).
+
+### 18.7 Limitations
+
+- Overlays other mods draw without registering widgets are still not
+  detected; no JEI / REI / EMI / Inventory Profiles Next adapter (Q-GUI6).
+- KI-IS1 stays **Open**: not tested with Inventory Profiles Next.
+- Tabs have no compact navigation affordance when their row collapses (for
+  example a double chest at 427×240); they are hidden (Q-IT16, BL-IT3).
+- Unified rows never move the container (Q-GUI3).
+- With Search between them, the selected tab is marked only by its lighter
+  face; in screenshots this is subtle (Q-GUI4).

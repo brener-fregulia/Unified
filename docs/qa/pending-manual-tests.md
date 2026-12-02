@@ -110,14 +110,14 @@ worlds only.
     large chest, a single chest and the player inventory at GUI scales 2, 3
     and auto, at 1080p and 720p. Repeat with Inventory Tabs on (experimental
     gate Yes). Use Ctrl+F, click the field, type, press Escape.
-  - Expected: the field is in its own row above the container (above the tabs
-    when they are shown) and never covers the title, a slot or an Inventory
+  - Expected: the field is in its own row directly above the container (below
+    the tabs when they are shown, since MG3) and never covers the title, a slot or an Inventory
     Profiles Next button; at small sizes the icon or nothing appears in the
     title row, never over a button. Record whether KI-IS1 still occurs.
 
 ### Inventory Tabs (`inventory_tabs`) — Medium priority
 
-Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20); revised 2026-12-01 (§21: always a row above the container, world-position order, Previous/Next) and classified **experimental**: it runs only when Unified Settings Home → **Enable experimental features** is Yes (default No). Turn that on before IT-01 to IT-12. V1 supports chests (single, double, trapped, copper), barrels, Ender Chests and placed Shulker Boxes; everything else shows no tab. Disposable worlds and test servers only; never the PO's own server.
+Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20); revised 2026-12-01 (§21: always a row above the container, world-position order, Previous/Next) and classified **experimental**: it runs only when Unified Settings Home → **Enable experimental features** is Yes (default No). Turn that on before IT-01 to IT-13. V1 supports chests (single, double, trapped, copper), barrels, Ender Chests and placed Shulker Boxes; everything else shows no tab. Disposable worlds and test servers only; never the PO's own server.
 
 - [ ] **IT-01 — Basic switching** · Medium · Status: Pending
   - Preconditions: a room with a single chest, a double chest, a barrel, an Ender Chest and a Shulker Box within reach; feature on.
@@ -191,6 +191,13 @@ Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20)
   - Expected: tabs are always one row above the container (never beside it); the order of the same containers is identical on every screen; the open container's tab is visible and selected after each switch; ‹ and › move one page without reordering, ‹ is inactive on the first page and › on the last; removing a barrel drops only its tab. Where there is no room above (for example a large chest in the small window) no tabs appear, and nothing covers the container, its title, the search field or another mod's buttons. Note any overlap with Inventory Profiles Next (KI-IS1 itself stays as reported).
   - Observations / evidence:
 
+- [ ] **IT-13 — Tabs above Search (MG3 shared layout)** · Medium · Status: Pending
+  - Added 2026-12-02 ([modular-inventory-gui-v1 §18](../qol/specifications/modular-inventory-gui-v1.md#18-mg3-implementation-record-shared-snapshot-and-inventory-tabs-2026-12-02)).
+  - Preconditions: experimental features Yes; Inventory Tabs and Inventory Search on; as IT-12 (about 10 barrels); Windows 11 and CachyOS at 1920×1080 with GUI scales 2, 3, 4 and auto, and 1280×720 at scale 3.
+  - Steps: open the player inventory (with and without the recipe book), a single chest, a large chest and a Shulker Box. Turn Inventory Search off, then Inventory Tabs off, then both on again, with a screen open. Turn the experimental gate No and Yes with a screen open. Change GUI scale while on page 2 of the tabs.
+  - Expected: with both on, the order is tabs, then the search field, then the container, with no overlap; either one alone sits directly above the container with no empty gap; with both off the screen looks vanilla. At 1280×720 scale 3 the tabs are shorter but both rows remain on single chests; on a large chest at GUI scale 4 the tabs keep their row and Search shows its title-row icon. The selected tab looks joined to the container only when the search field is not between them. A GUI scale change keeps the tab page. Item counts never change.
+  - Observations / evidence:
+
 - [ ] **IT-13 — Experimental gate and kept preference** · Medium · Status: Pending
   - Preconditions: a QoL configuration from before 2026-12-01 with Inventory Tabs ON (or no choice), and one with it explicitly OFF; disposable world.
   - Steps: start the new build; open a chest; open Unified Settings → Inventory Tabs; then Home → Enable experimental features → Yes; open a chest; turn the gate back to No with a chest open (via the settings key in game); restart the game with the gate Yes and check again; repeat with the explicit-OFF configuration.
@@ -222,7 +229,7 @@ resolve them.
 | Q-IS9 | [Approved 2026-11-28] | Inventory Search on by default: yes; QA confirms it | IS-01 to IS-08 |
 | Q-IT11 | [Approved 2026-11-30] | Inventory Tabs on by default: yes; QA confirms it (its own switch; since 2026-12-01 it also needs the experimental gate) | IT-01 to IT-13 |
 | Q-EX1 | [Open] | Should Inventory Tabs default to individually OFF, so turning the experimental gate on enables nothing by itself? | IT-13 |
-| Q-IT15 | [Open] | Player inventory: the search field leaves one tab per page. Narrower tabs, move the field, or accept? | IT-12 |
+| Q-IT15 | [Open] | Player inventory: the search field left one tab per page; since MG3 (2026-12-02) the tabs have their own row with five tabs per page. Enough, or narrower tabs? | IT-12, IT-13 |
 | Q-IT16 | [Open] | No tabs when there is less than 18 px above the container (large chest in small windows). Accept? | IT-12 |
 
 Pending work that is not a QA case (layout, themes, experimental defaults) is

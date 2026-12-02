@@ -564,3 +564,15 @@ otherwise no widget is shown and Ctrl+F opens the field on request. Search
 behavior, keys, matching, dimming and query reset are unchanged. Details:
 [modular-inventory-gui-v1 §17](modular-inventory-gui-v1.md#17-mg2-implementation-record-inventory-search-2026-12-01).
 KI-IS1 stays Open until checked with Inventory Profiles Next (IS-09).
+
+### 15.10 Shared layout with Inventory Tabs (MG3, 2026-12-02)
+
+Search's row (`qol.inventory_search`, order 200, priority 10) now comes from
+the same layout snapshot Inventory Tabs reads
+([modular-inventory-gui-v1 §18](modular-inventory-gui-v1.md#18-mg3-implementation-record-shared-snapshot-and-inventory-tabs-2026-12-02)).
+With Tabs shown, the field sits **below the tabs and directly above the
+container** (BL-IS1). The MG2 adapter that placed Search above an attached
+tabs row is removed. When both rows do not fit, Search collapses first to its
+title-row icon (or no widget; Ctrl+F still opens the field). Search off
+reserves no space, and the tabs move down to the container. Keys, focus,
+matching, dimming and query reset are unchanged. KI-IS1 stays Open.

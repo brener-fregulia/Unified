@@ -630,3 +630,29 @@ The coordinated layout is investigated in the
 and proposed in [modular-inventory-gui-v1](modular-inventory-gui-v1.md).
 Horizontal placement, the position order and server-authoritative switching
 stay as approved above. Not implemented.
+
+## 22. Modular layout integration (MG3, 2026-12-02)
+
+Implemented under the PO's MG3 brief of 2026-12-02; details in
+[modular-inventory-gui-v1 §18](modular-inventory-gui-v1.md#18-mg3-implementation-record-shared-snapshot-and-inventory-tabs-2026-12-02).
+**Supersedes the row-end rule of §21.1** ("the row ends before the first other
+visible widget"); the rest of §21 stands.
+
+- The tabs row is Inventory Tabs' contribution `qol.inventory_tabs` (order
+  100, priority 20, 22 / 18 px, the container's width) to the shared
+  inventory layout. Its visibility is the runtime eligibility: feature
+  active (switch, experimental gate, competing-mod default) and at least one
+  other container. When not eligible it reserves no space.
+- With Inventory Search on, the order is **Tabs → Search → container**
+  (BL-IT1). Tabs alone sit directly above the container.
+- Capacity comes from the allocated width: 7 slots on every vanilla screen
+  (the player inventory now shows Previous, 5 tabs and Next instead of one
+  tab; Q-IT15 improves but stays [Open] for the PO).
+- Compact (22 × 18) when the coordinator compacts the row; hidden when it
+  collapses it. Never beside the container.
+- After a resize or GUI scale change the page is kept; if capacity changed,
+  the same first tab stays in view and the active tab stays visible
+  (`TabLayout.repage`).
+- The selected tab joins the container only when no row is in between
+  (Q-GUI4 still [Open]).
+- Switching, refusals, request lifecycle, discovery and order are unchanged.

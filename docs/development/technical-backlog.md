@@ -29,11 +29,11 @@ Nothing listed here is implemented unless its row says so.
 
 | ID | Type | Item | Status | State | Details |
 | --- | --- | --- | --- | --- | --- |
-| BL-GUI1 | Architecture | Coordinated layout for inventory GUI contributions (Tabs above Search above the vanilla inventory) | Direction [Approved 2026-12-01]; architecture [Proposed]; MG1 and MG2 **done 2026-12-01** | Specified; MG1, MG2 done; MG3 to MG5 pending | [Discovery](../discovery/modular-inventory-gui.md), [spec](../qol/specifications/modular-inventory-gui-v1.md) |
-| BL-IT1 | UX | Inventory Tabs in a dedicated row above Inventory Search | [Approved 2026-12-01] | Pending (depends on BL-GUI1) | [§A1](#a1-inventory-tabs-layout) |
-| BL-IT2 | UX | Player inventory shows one tab per page | Known limitation; fix [Approved] as a goal, method [Open] (Q-IT15) | Pending (depends on BL-GUI1) | [§A1](#a1-inventory-tabs-layout) |
+| BL-GUI1 | Architecture | Coordinated layout for inventory GUI contributions (Tabs above Search above the vanilla inventory) | Direction [Approved 2026-12-01]; architecture [Proposed]; MG1 and MG2 **done 2026-12-01**; MG3 **done 2026-12-02** | Specified; MG1 to MG3 done; MG4 (themes) and MG5 (adapters) pending | [Discovery](../discovery/modular-inventory-gui.md), [spec](../qol/specifications/modular-inventory-gui-v1.md) |
+| BL-IT1 | UX | Inventory Tabs in a dedicated row above Inventory Search | [Approved 2026-12-01] | **Done 2026-12-02** (MG3) | [§A1](#a1-inventory-tabs-layout) |
+| BL-IT2 | UX | Player inventory shows one tab per page | Known limitation; fix [Approved] as a goal, method [Open] (Q-IT15) | Improved by MG3 (Previous, 5 tabs, Next); Q-IT15 open for the PO | [§A1](#a1-inventory-tabs-layout) |
 | BL-IT3 | UX | Small screens: revisit after the modular layout (Q-IT16) | [Approved 2026-12-01] as a follow-up | Pending | [§A1](#a1-inventory-tabs-layout) |
-| BL-IS1 | UX | Inventory Search in its own row below Tabs, above the vanilla inventory | [Approved 2026-12-01] | Own row done (MG2); below Tabs after MG3 | [§A2](#a2-inventory-search-placement) |
+| BL-IS1 | UX | Inventory Search in its own row below Tabs, above the vanilla inventory | [Approved 2026-12-01] | **Done** (own row MG2; below Tabs MG3, 2026-12-02) | [§A2](#a2-inventory-search-placement) |
 | BL-IS2 | Bug (link) | KI-IS1: search field overlaps an Inventory Profiles Next button | Open, not fixed | Pending | [§A3](#a3-known-compatibility-issue-ki-is1) |
 | BL-EX1 | UX / Architecture | New experimental features default individually OFF (Q-EX1) | Requirement [Approved 2026-12-01]; Q-EX1 recorded as the PO's direction, not implemented | Pending | [§A4](#a4-experimental-features) |
 | BL-EX2 | Architecture | Promotion to stable never overwrites player preferences (Q-EX2) | [Approved 2026-12-01] | Pending | [§A4](#a4-experimental-features) |
@@ -55,8 +55,9 @@ Requirements [Approved 2026-12-01]:
 - The stable world-position order ([§21.2](../qol/specifications/inventory-tabs-v1.md#212-order-approved-2026-12-01))
   is kept; pagination never reorders containers.
 - The player inventory's **one tab per page** (Q-IT15) needs improvement
-  (BL-IT2). Today the search field sits in the same band and leaves three
-  slots (‹, one tab, ›).
+  (BL-IT2). Since MG3 (2026-12-02) the tabs have their own row at the
+  container's full width: 7 slots (‹, five tabs, ›). Whether that is enough
+  stays Q-IT15.
 - **Small screens** (Q-IT16: no tabs when there are fewer than 18 px above
   the container) are revisited once the modular layout exists (BL-IT3).
 - Server-authoritative switching

@@ -79,8 +79,17 @@ released yet.
 - **Inventory Search** moved out of the container's title row into its own
   row directly above the container, on every supported screen. Where there is
   no room it shows the search icon in the title row only when nothing else is
-  there, or no control at all (Ctrl+F still opens it). With Inventory Tabs on,
-  the field sits above the tabs for now, and the tabs keep their full width.
+  there, or no control at all (Ctrl+F still opens it).
+- **Inventory Tabs** and **Inventory Search** now share one layout above the
+  container: tabs on top, the search field below them, then the container.
+  Either one alone sits directly above the container, and a feature that is
+  off leaves no gap. The tabs use the container's full width, so the player
+  inventory shows five tabs per page instead of one. In small windows the
+  tabs become shorter first; when both rows still do not fit, the search
+  field collapses to its icon (Ctrl+F still works) and the tabs keep their
+  row. The selected tab only looks joined to the container when no search
+  row is between them. After a resize or GUI scale change the tab page
+  stays where it was.
 - Settings open in the shared **Unified Settings** workspace (key `U` or
   Options → Unified Settings…) with the same layout, controls and auto-apply;
   no intermediate module screen. Configuration file and schema are unchanged.
