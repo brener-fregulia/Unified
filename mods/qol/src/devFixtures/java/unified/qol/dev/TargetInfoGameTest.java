@@ -71,6 +71,7 @@ final class TargetInfoGameTest {
             guiScales();
             settings();
             placedShulkers();
+            trialChambers();
         }
     }
 
@@ -586,6 +587,82 @@ final class TargetInfoGameTest {
     private static final String CONTENTS = "{Items:[{Slot:0b,id:\"minecraft:dirt\",count:1},"
             + "{Slot:1b,id:\"minecraft:stone\",count:64},{Slot:2b,id:\"minecraft:stone\",count:64},"
             + "{Slot:5b,id:\"minecraft:oak_log\",count:3}]}";
+
+    // ---- Trial Chambers (TP2, §20) ----
+
+    /**
+     * Everything is read on the client from what the server synced: block states and block entity updates. Spawner
+     * states are pinned with a frozen tick rate; the vault runs normally, so the server itself decides whether this
+     * player is listed as a not-yet-rewarded connected player.
+     */
+    private void trialChambers() {
+        hold(ItemStack.EMPTY);
+        lookAtTarget();
+        server.runCommand("tick freeze");
+        String[][] states = {
+            {"inactive", "Inactive"}, {"waiting_for_players", "Waiting for players"}, {"active", "Active"},
+            {"waiting_for_reward_ejection", "Preparing reward"}, {"ejecting_reward", "Ejecting reward"},
+            {"cooldown", "Cooling down"},
+        };
+        for (String[] state : states) {
+            server.runCommand("setblock 0 100 2 air");
+            place("trial_spawner[trial_spawner_state=" + state[0] + "]{spawn_data:{entity:{id:\"minecraft:breeze\"}}}");
+            LOGGER.info("Target Info TP2: {} server={} client={}", state[0],
+                    server.computeOnServer(s -> s.overworld().getBlockState(TARGET).toString()),
+                    ctx.computeOnClient(mc -> mc.level.getBlockState(TARGET).toString()));
+            waitForLine("State: " + state[1]);
+            expectLine("Mob: Breeze");
+            check(drawn().lines().stream().noneMatch(l -> l.getString().equals("Ominous")), "normal: no Ominous row");
+        }
+        shot("30-trial-spawner-cooldown");
+        place("trial_spawner[trial_spawner_state=cooldown,ominous=true]{spawn_data:{entity:{id:\"minecraft:husk\"}}}");
+        expectLine("State: Cooling down");
+        expectLine("Ominous");
+        expectLine("Mob: Husk");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().matches(".*[0-9].*")), "cooldown: no time or number");
+        shot("31-trial-spawner-ominous-cooldown");
+        server.runCommand("setblock 0 100 2 air");
+        place("trial_spawner[trial_spawner_state=waiting_for_players]");
+        waitForLine("State: Waiting for players");
+        boolean serverHasMob = server.computeOnServer(s -> s.overworld().getBlockEntity(TARGET)
+                instanceof net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity spawner
+                && ((unified.qol.mixin.TrialSpawnerStateDataAccessor) spawner.getTrialSpawner().getStateData())
+                        .qolUnified$nextSpawnData().flatMap(d -> d.entityToSpawn().getString("id")).isPresent());
+        LOGGER.info("Target Info TP2: fresh spawner, server spawn data id present={} lines={}", serverHasMob,
+                drawn().lines().stream().map(Component::getString).toList());
+        check(!serverHasMob && drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Mob:")),
+                "no spawn data on the server: no Mob row");
+        server.runCommand("tick unfreeze");
+
+        place("vault");
+        waitForLine("Reward available to you");
+        expectLine("State: Active");
+        shot("32-vault-available");
+        place("vault[ominous=true]");
+        waitForLine("Reward available to you");
+        expectLine("Ominous");
+        shot("33-ominous-vault-available");
+
+        int[] me = net.minecraft.core.UUIDUtil.uuidToIntArray(ctx.computeOnClient(mc -> mc.player.getUUID()));
+        place("vault{server_data:{rewarded_players:[[I;" + me[0] + "," + me[1] + "," + me[2] + "," + me[3] + "]]}}");
+        ctx.waitTicks(40);
+        expectLine("State: Inactive");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Reward")),
+                "rewarded player: no reward row, and no invented 'claimed' row");
+        shot("34-vault-rewarded");
+        server.runCommand("setblock 0 100 2 air");
+        ctx.waitTicks(3);
+    }
+
+    private void waitForLine(String text) {
+        for (int i = 0; i < 80; i++) {
+            TargetView view = drawn(); // waits one tick
+            if (view != null && view.lines().stream().map(Component::getString).anyMatch(text::equals)) {
+                return;
+            }
+        }
+        expectLine(text);
+    }
 
     private void placedShulkers() {
         lookAtTarget();
