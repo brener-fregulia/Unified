@@ -30,6 +30,22 @@ public final class TargetInfoTexts {
     public static final String HEALTH = P + "health";
     public static final String REQUIRES = P + "requires";
     public static final String COUNT = P + "count";
+    /** Trial Spawner and Vault (§20). State words are nested in {@link #TRIAL_STATE}. */
+    public static final String TRIAL_STATE = P + "trial.state";
+    public static final String OMINOUS = P + "trial.ominous";
+    public static final String SPAWNER_MOB = P + "trial.spawner.mob";
+    public static final String SPAWNER_INACTIVE = P + "trial.spawner.inactive";
+    public static final String SPAWNER_WAITING = P + "trial.spawner.waiting_for_players";
+    public static final String SPAWNER_ACTIVE = P + "trial.spawner.active";
+    public static final String SPAWNER_PREPARING_REWARD = P + "trial.spawner.waiting_for_reward_ejection";
+    public static final String SPAWNER_EJECTING_REWARD = P + "trial.spawner.ejecting_reward";
+    /** Never with a time: the cooldown end is server-only (§20.3). */
+    public static final String SPAWNER_COOLDOWN = P + "trial.spawner.cooldown";
+    public static final String VAULT_INACTIVE = P + "trial.vault.inactive";
+    public static final String VAULT_ACTIVE = P + "trial.vault.active";
+    public static final String VAULT_UNLOCKING = P + "trial.vault.unlocking";
+    public static final String VAULT_EJECTING = P + "trial.vault.ejecting";
+    public static final String VAULT_REWARD_AVAILABLE = P + "trial.vault.reward_available";
     /** A placed shulker box's icon shows its contents as last seen, not live (§17). */
     public static final String SHULKER_LAST_SEEN = P + "shulker_last_seen";
 

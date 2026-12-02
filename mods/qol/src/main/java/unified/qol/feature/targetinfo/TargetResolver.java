@@ -4,6 +4,8 @@ import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.targetinfo.ToolAdvice.Category;
 import unified.qol.feature.targetinfo.ToolAdvice.Probe;
 import unified.qol.feature.targetinfo.ToolAdvice.Tier;
+import unified.qol.mixin.TrialSpawnerStateDataAccessor;
+import unified.qol.mixin.VaultSharedDataAccessor;
 import unified.qol.platform.ModNames;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -12,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -19,8 +22,10 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
@@ -46,6 +51,10 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.TrialSpawnerBlock;
+import net.minecraft.world.level.block.VaultBlock;
+import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ComparatorMode;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -164,6 +173,9 @@ final class TargetResolver {
             for (DetailLine line : details(state)) {
                 lines.add(text(line));
             }
+            for (DetailLine line : trialChambers(mc, level, pos, state)) {
+                lines.add(text(line));
+            }
         }
         ItemStack contents = ItemStack.EMPTY;
         if (block instanceof net.minecraft.world.level.block.ShulkerBoxBlock) {
@@ -259,6 +271,37 @@ final class TargetResolver {
         }
         if (block instanceof SweetBerryBushBlock) {
             return age(state, SweetBerryBushBlock.AGE);
+        }
+        return List.of();
+    }
+
+    /**
+     * Trial Spawner and Vault (§20): state and Ominous flag from the synced block state; the spawner's mob and the
+     * vault's connected players from the synced block entity, when it is loaded and of the expected type. Never the
+     * integrated server's objects, never a time.
+     */
+    private static List<DetailLine> trialChambers(Minecraft mc, Level level, BlockPos pos, BlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof TrialSpawnerBlock) {
+            Object mob = null;
+            if (level.getBlockEntity(pos) instanceof TrialSpawnerBlockEntity spawner) {
+                mob = ((TrialSpawnerStateDataAccessor) spawner.getTrialSpawner().getStateData())
+                        .qolUnified$nextSpawnData()
+                        .flatMap(data -> data.entityToSpawn().getString("id"))
+                        .map(Identifier::tryParse)
+                        .flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional)
+                        .map(EntityType::getDescription)
+                        .orElse(null);
+            }
+            return TrialChambers.spawner(state.getValue(TrialSpawnerBlock.STATE).getSerializedName(),
+                    state.getValue(TrialSpawnerBlock.OMINOUS), mob);
+        }
+        if (block instanceof VaultBlock) {
+            String name = state.getValue(VaultBlock.STATE).getSerializedName();
+            Set<UUID> connected = level.getBlockEntity(pos) instanceof VaultBlockEntity vault
+                    ? ((VaultSharedDataAccessor) vault.getSharedData()).qolUnified$connectedPlayers() : null;
+            return TrialChambers.vault(name, state.getValue(VaultBlock.OMINOUS), TrialChambers.eligibility(
+                    TrialChambers.VaultPhase.of(name), connected, mc.player.getUUID()));
         }
         return List.of();
     }
