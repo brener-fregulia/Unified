@@ -307,6 +307,9 @@ Strategy [Proposed]:
   used as a target).
 - **Transparent:** surfaces at reduced alpha over the world; borders and text
   stay opaque so item icons and labels stay readable.
+  *(History: the PO renamed this theme **Glass** on 2026-12-02 and defined it
+  as a frosted, layered material, not plain transparency; see
+  [unified-gui-themes](unified-gui-themes.md).)*
 - **Item icon contrast:** items are drawn by vanilla and cannot be recolored;
   the tab face behind them must keep enough contrast in every theme (Dark:
   medium grey face, not black).
