@@ -46,7 +46,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
-| QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 11 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
+| QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
@@ -117,7 +117,7 @@ worlds only.
 
 ### Inventory Tabs (`inventory_tabs`) — Medium priority
 
-Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20); revised 2026-12-01 (§21: always a row above the container, world-position order, Previous/Next) and classified **experimental**: it runs only when Unified Settings Home → **Enable experimental features** is Yes (default No). Turn that on before IT-01 to IT-13. V1 supports chests (single, double, trapped, copper), barrels, Ender Chests and placed Shulker Boxes; everything else shows no tab. Disposable worlds and test servers only; never the PO's own server.
+Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20); revised 2026-12-01 (§21: always a row above the container, world-position order, Previous/Next) and classified **experimental**: it runs only when Unified Settings Home → **Enable experimental features** is Yes (default No). Turn that on before IT-01 to IT-14. V1 supports chests (single, double, trapped, copper), barrels, Ender Chests and placed Shulker Boxes; everything else shows no tab. Disposable worlds and test servers only; never the PO's own server.
 
 - [ ] **IT-01 — Basic switching** · Medium · Status: Pending
   - Preconditions: a room with a single chest, a double chest, a barrel, an Ender Chest and a Shulker Box within reach; feature on.
@@ -191,7 +191,7 @@ Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20)
   - Expected: tabs are always one row above the container (never beside it); the order of the same containers is identical on every screen; the open container's tab is visible and selected after each switch; ‹ and › move one page without reordering, ‹ is inactive on the first page and › on the last; removing a barrel drops only its tab. Where there is no room above (for example a large chest in the small window) no tabs appear, and nothing covers the container, its title, the search field or another mod's buttons. Note any overlap with Inventory Profiles Next (KI-IS1 itself stays as reported).
   - Observations / evidence:
 
-- [ ] **IT-13 — Tabs above Search (MG3 shared layout)** · Medium · Status: Pending
+- [ ] **IT-14 — Tabs above Search (MG3 shared layout)** · Medium · Status: Pending
   - Added 2026-12-02 ([modular-inventory-gui-v1 §18](../qol/specifications/modular-inventory-gui-v1.md#18-mg3-implementation-record-shared-snapshot-and-inventory-tabs-2026-12-02)).
   - Preconditions: experimental features Yes; Inventory Tabs and Inventory Search on; as IT-12 (about 10 barrels); Windows 11 and CachyOS at 1920×1080 with GUI scales 2, 3, 4 and auto, and 1280×720 at scale 3.
   - Steps: open the player inventory (with and without the recipe book), a single chest, a large chest and a Shulker Box. Turn Inventory Search off, then Inventory Tabs off, then both on again, with a screen open. Turn the experimental gate No and Yes with a screen open. Change GUI scale while on page 2 of the tabs.
@@ -229,7 +229,7 @@ resolve them.
 | Q-IS9 | [Approved 2026-11-28] | Inventory Search on by default: yes; QA confirms it | IS-01 to IS-08 |
 | Q-IT11 | [Approved 2026-11-30] | Inventory Tabs on by default: yes; QA confirms it (its own switch; since 2026-12-01 it also needs the experimental gate) | IT-01 to IT-13 |
 | Q-EX1 | [Open] | Should Inventory Tabs default to individually OFF, so turning the experimental gate on enables nothing by itself? | IT-13 |
-| Q-IT15 | [Open] | Player inventory: the search field left one tab per page; since MG3 (2026-12-02) the tabs have their own row with five tabs per page. Enough, or narrower tabs? | IT-12, IT-13 |
+| Q-IT15 | [Open] | Player inventory: the search field left one tab per page; since MG3 (2026-12-02) the tabs have their own row with five tabs per page. Enough, or narrower tabs? | IT-12, IT-14 |
 | Q-IT16 | [Open] | No tabs when there is less than 18 px above the container (large chest in small windows). Accept? | IT-12 |
 
 Pending work that is not a QA case (layout, themes, experimental defaults) is
