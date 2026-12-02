@@ -154,8 +154,11 @@ Examples (GUI pixels; from discovery §2.5 and E3):
 
 ## 6. Theme model [Proposed]
 
-- **Themes:** `vanilla` (default), `dark`, `transparent`. Unknown or missing
-  value → `vanilla`.
+- **Themes:** `vanilla` (default), `dark`, `glass`. Unknown or missing
+  value → `vanilla`. The third theme was first written `transparent`; the PO
+  renamed it **Glass** on 2026-12-02 (a frosted glass material, not plain
+  transparency). Its definition and the full-screen theming scope now live
+  in [unified-gui-themes-v1](unified-gui-themes-v1.md).
 - **Tokens:** `surface.background`, `surface.raised`, `surface.border`,
   `text.primary`, `text.secondary`, `text.disabled`, `accent.selected`,
   `accent.hover`, `accent.match`, `state.disabled`, `focus.ring`,
@@ -183,7 +186,7 @@ Follows the [portability contract](../../architecture/unified-config-portability
 
 | Preference | File | Key | Values | Default |
 | --- | --- | --- | --- | --- |
-| Theme | `unified_settings/config.json` | `gui_theme` | `"vanilla"`, `"dark"`, `"transparent"` | absent → `vanilla` |
+| Theme | `unified_settings/config.json` | `gui_theme` | `"vanilla"`, `"dark"`, `"glass"` | absent → `vanilla` |
 | Contribution visibility | `qol_unified/config.json` | the existing `features.<id>.enabled` | — | each feature's default |
 | Layout density (only if Q-GUI5 says yes) | `qol_unified/config.json` | `ui.inventory_layout.density` | `"auto"`, `"compact"` | absent → `auto` |
 
@@ -290,7 +293,7 @@ first milestone is implemented, not before:
 | MG1 | Coordinator (pure Kotlin) and unit tests; no feature uses it | Unit tests. **Done 2026-12-01** (§16) |
 | MG2 | Inventory Search moves to its row through the coordinator | Search game test + new layout assertions. **Done 2026-12-01** (§17) |
 | MG3 | Inventory Tabs uses the coordinator; obstacle rule replaces `rowEnd` | Tabs game test; AC-1 to AC-9. **Done 2026-12-02** (§18) |
-| MG4 | Theme tokens and the Vanilla/Dark/Transparent maps for Unified components (BL-TH1) | AC-10; screenshots |
+| MG4 | Theme tokens and the Vanilla/Dark/Glass maps for Unified components (BL-TH1); planned in detail as TH1 and TH2 of [unified-gui-themes-v1 §14](unified-gui-themes-v1.md#14-implementation-roadmap-proposed) | AC-10; screenshots |
 | MG5 | Optional: cooperative adapters (Q-GUI6); origin-shift spike E5 (Q-GUI3) | Separate approval |
 
 Each milestone is a separate task.
@@ -306,7 +309,7 @@ Each milestone is a separate task.
 | Q-GUI5 | [Open] | Expose a layout density preference (`auto` / `compact`), or keep layout automatic only (recommended)? |
 | Q-GUI6 | [Open] | Approve optional integrations (JEI / REI / EMI exclusion areas, Inventory Profiles Next adapter) as optional dependencies? |
 | Q-TH1 | [Open] | Theme preference and tokens owned by the Settings library (recommended) or by QoL? |
-| Q-TH2 | [Open] | Transparent theme: fixed opacity or a player-chosen slider? |
+| Q-TH2 | [Open] | Glass theme (formerly "Transparent"): fixed opacity or a player-chosen slider? Carried into [unified-gui-themes-v1 §15](unified-gui-themes-v1.md#15-open-product-owner-questions). |
 | Q-TH3 | [Open] | Should the theme apply to the Unified Settings workspace too, or only to in-game contributions? |
 
 Related, decided elsewhere or still open there: Q-IT10 (query reset), Q-IT15,
