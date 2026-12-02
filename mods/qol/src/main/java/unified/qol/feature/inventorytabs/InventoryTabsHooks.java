@@ -14,15 +14,35 @@ import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import unified.qol.core.gui.GuiContribution;
+import unified.qol.core.gui.InventoryLayouts;
 
 /**
  * Attaches Inventory Tabs to the player inventory, chest-type and Shulker Box screens (inventory-tabs-v1.md §5, exact
  * classes only: modded subclasses get no tabs). Fabric recreates a screen's events on every init, so listeners are
- * registered again after a resize; the session itself is kept per screen object.
+ * registered again after a resize; the session itself is kept per screen object. The tabs' row is Inventory Tabs'
+ * contribution to the shared inventory layout ({@link #PROVIDER}, MG3); Inventory Tabs never reads another feature.
  */
 public final class InventoryTabsHooks {
     private static final Map<Screen, InventoryTabsSession> SESSIONS = new WeakHashMap<>();
     private static boolean registered;
+
+    /** Inventory Tabs in the shared inventory layout: its row on screens that have a tabs session. */
+    static final InventoryLayouts.Provider PROVIDER = new InventoryLayouts.Provider() {
+        @Override
+        public GuiContribution contribution(AbstractContainerScreen<?> screen) {
+            InventoryTabsSession s = SESSIONS.get(screen);
+            return s == null ? null : s.contribution();
+        }
+
+        @Override
+        public void layoutChanged(AbstractContainerScreen<?> screen) {
+            InventoryTabsSession s = SESSIONS.get(screen);
+            if (s != null && s.attachedTo(screen)) {
+                s.layout();
+            }
+        }
+    };
 
     private InventoryTabsHooks() {
     }
@@ -32,6 +52,7 @@ public final class InventoryTabsHooks {
             return;
         }
         registered = true;
+        InventoryLayouts.register(PROVIDER);
         ClientTickEvents.END_CLIENT_TICK.register(TabSwitcher::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> TabSwitcher.reset());
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {

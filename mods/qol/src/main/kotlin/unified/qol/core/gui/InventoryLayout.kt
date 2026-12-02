@@ -21,9 +21,10 @@ enum class GuiAlign { START, END }
 
 /**
  * What a feature declares (spec §2.1). Smaller [order] is drawn higher (farther from the container); [priority]
- * decides who keeps space when not everything fits (lower gives up first).
+ * decides who keeps space when not everything fits (lower gives up first). [inset] narrows the row's span by that many
+ * pixels on each side of the container (for example Search keeps to the slot columns, 7 px in); 0 is the full width.
  */
-data class GuiContribution(
+data class GuiContribution @JvmOverloads constructor(
     val id: String,
     val order: Int,
     val priority: Int,
@@ -33,11 +34,13 @@ data class GuiContribution(
     val minWidth: Int,
     val align: GuiAlign = GuiAlign.START,
     val visible: Boolean = true,
+    val inset: Int = 0,
 ) {
     init {
         require(ID.matches(id)) { "contribution id must be a stable lowercase id: $id" }
         require(compactHeight in 1..preferredHeight) { "$id: 0 < compactHeight <= preferredHeight" }
         require(minWidth in 1..preferredWidth) { "$id: 0 < minWidth <= preferredWidth" }
+        require(inset >= 0) { "$id: inset >= 0" }
     }
 
     companion object {
@@ -126,8 +129,8 @@ object InventoryLayoutCoordinator {
             if (y < 0) {
                 return null
             }
-            var start = left
-            var end = right
+            var start = left + c.inset
+            var end = right - c.inset
             for (o in obstacles) {
                 if (o.isEmpty || o.y >= y + h || o.bottom <= y || o.right <= start || o.x >= end) {
                     continue

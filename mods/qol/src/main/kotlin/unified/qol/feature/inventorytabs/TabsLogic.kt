@@ -1,15 +1,22 @@
 package unified.qol.feature.inventorytabs
 
 import net.minecraft.core.BlockPos
+import unified.qol.core.gui.GuiAlign
+import unified.qol.core.gui.GuiAllocation
+import unified.qol.core.gui.GuiContribution
+import unified.qol.core.gui.GuiSlotState
+import unified.qol.core.gui.InventoryLayoutCoordinator
 
 /**
- * Where the tabs go on a container screen (inventory-tabs-v1.md §8.1, revised 2026-12-01). Pure geometry in GUI pixels,
- * unit-tested for every screen size. Tabs are always one horizontal row attached to the container's top edge, for
- * every screen; they never move to a side column. Tabs are [TAB] px wide and [TAB] px tall, or [COMPACT] px tall when
- * the space above the container is shorter; with less room than that, or fewer than [MIN_CAPACITY] slots, the tabs
- * are hidden rather than overlap anything. The container, its slots and other widgets never move.
+ * Where the tabs go on a container screen (inventory-tabs-v1.md §21.1, §22; modular-inventory-gui-v1.md §18, MG3).
+ * The row itself comes from the shared [InventoryLayoutCoordinator] snapshot: Inventory Tabs contributes [contribution]
+ * (order 100, above Inventory Search's 200) and only does the slot arithmetic and paging inside the rectangle it
+ * receives ([inRow]). Tabs are [TAB] px wide and [TAB] px tall, or [COMPACT] px tall when the
+ * coordinator compacts the row; a collapsed row hides the tabs rather than overlap anything. The container, its slots
+ * and other widgets never move. Pure geometry in GUI pixels, unit-tested.
  */
 object TabLayout {
+    const val ID = "qol.inventory_tabs"
     const val TAB = 22
     /** The compact tab height: an item icon and its frame (§8.1). */
     const val COMPACT = 18
@@ -19,12 +26,15 @@ object TabLayout {
     const val MIN_CAPACITY = 2
     /** A paged row needs Previous, at least one tab and Next. */
     const val MIN_PAGED = 3
+    /** Above Inventory Search (200); keeps space before Search when both do not fit (Q-GUI2, recommended). */
+    const val ORDER = 100
+    const val PRIORITY = 20
 
     enum class Side { ABOVE, HIDDEN }
 
     /**
      * @property capacity how many slots fit in the row; with more tabs, two of them are Previous and Next
-     * @property height the tabs' height: [TAB], or [COMPACT] when the space above the container is short
+     * @property height the tabs' height: [TAB], or [COMPACT] in a compact row
      */
     data class Placement(val side: Side, val x: Int, val y: Int, val capacity: Int, val height: Int) {
         fun slotX(i: Int): Int = x + i * STEP
@@ -34,22 +44,30 @@ object TabLayout {
     @JvmField
     val HIDDEN_PLACEMENT = Placement(Side.HIDDEN, 0, 0, 0, 0)
 
+    /** The width [slots] tab slots need. */
+    @JvmStatic
+    fun width(slots: Int): Int = slots * STEP - GAP
+
     /**
-     * @param rowEnd the right end of free space in the row above, in screen x (the first other widget there, e.g.
-     *   the Inventory Search field), or `left + imageWidth` when nothing is in the way
-     * @param count how many tabs there are
+     * Inventory Tabs' contribution for a container [imageWidth] wide with [count] tabs. Not [visible] (feature off,
+     * gate off, no other container): no space is reserved. The row wants the container's width and needs two slots,
+     * or Previous, a tab and Next when [count] does not fit in two.
      */
     @JvmStatic
-    fun place(left: Int, top: Int, imageWidth: Int, rowEnd: Int, count: Int): Placement {
-        val height = when {
-            top >= TAB -> TAB
-            top >= COMPACT -> COMPACT
-            else -> return HIDDEN_PLACEMENT
-        }
-        val end = minOf(rowEnd, left + imageWidth)
-        val capacity = maxOf(0, (end - left + GAP) / STEP)
+    fun contribution(imageWidth: Int, count: Int, visible: Boolean): GuiContribution {
+        val min = width(if (count <= MIN_CAPACITY) MIN_CAPACITY else MIN_PAGED)
+        return GuiContribution(ID, ORDER, PRIORITY, TAB, COMPACT, maxOf(min, imageWidth), min, GuiAlign.START,
+            visible)
+    }
+
+    /** The tabs inside the coordinator's [allocation] (null or without a rectangle: hidden). */
+    @JvmStatic
+    fun inRow(allocation: GuiAllocation?, count: Int): Placement {
+        val r = allocation?.rect ?: return HIDDEN_PLACEMENT
+        val capacity = maxOf(0, (r.width + GAP) / STEP)
         val usable = if (count <= capacity) capacity >= MIN_CAPACITY else capacity >= MIN_PAGED
-        return if (usable) Placement(Side.ABOVE, left, top - height, capacity, height) else HIDDEN_PLACEMENT
+        val height = if (allocation.state == GuiSlotState.COMPACT) COMPACT else TAB
+        return if (usable) Placement(Side.ABOVE, r.x, r.y, capacity, height) else HIDDEN_PLACEMENT
     }
 
     /** Whether [count] tabs need Previous and Next in a row of [capacity] slots. */
@@ -66,6 +84,19 @@ object TabLayout {
         if (capacity <= 0) return 1
         val per = perPage(count, capacity)
         return maxOf(1, (count + per - 1) / per)
+    }
+
+    /**
+     * The page after the row's capacity changed (resize, GUI scale, a row appearing or leaving): the page holding the
+     * first tab shown before, so the view does not jump to the first page; then moved to the page holding [activeIndex]
+     * if that tab would be off-page.
+     */
+    @JvmStatic
+    fun repage(activeIndex: Int, page: Int, oldCapacity: Int, newCapacity: Int, count: Int): Int {
+        if (page < 0 || oldCapacity <= 0) return pageFor(activeIndex, page, count, newCapacity)
+        val first = page * perPage(count, oldCapacity)
+        val anchored = minOf(first / perPage(count, newCapacity), pages(count, newCapacity) - 1)
+        return pageFor(activeIndex, anchored, count, newCapacity)
     }
 
     /**

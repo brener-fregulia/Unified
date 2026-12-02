@@ -11,6 +11,8 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import unified.qol.core.gui.GuiContribution;
+import unified.qol.core.gui.InventoryLayouts;
 
 /**
  * Attaches Inventory Search to supported screens (inventory-search-v1.md §4, §6). Fabric recreates a screen's events
@@ -23,6 +25,23 @@ public final class InventorySearchHooks {
     private static boolean registered;
     private static Boolean recipeViewer;
 
+    /** Inventory Search in the shared inventory layout (MG3): its row on screens that have a search session. */
+    static final InventoryLayouts.Provider PROVIDER = new InventoryLayouts.Provider() {
+        @Override
+        public GuiContribution contribution(AbstractContainerScreen<?> screen) {
+            InventorySearchSession s = ((InventorySearchHolder) screen).qolUnified$searchSession();
+            return s == null ? null : s.contribution();
+        }
+
+        @Override
+        public void layoutChanged(AbstractContainerScreen<?> screen) {
+            InventorySearchSession s = ((InventorySearchHolder) screen).qolUnified$searchSession();
+            if (s != null && s.attachedTo(screen)) {
+                s.layout();
+            }
+        }
+    };
+
     private InventorySearchHooks() {
     }
 
@@ -31,6 +50,7 @@ public final class InventorySearchHooks {
             return;
         }
         registered = true;
+        InventoryLayouts.register(PROVIDER);
         ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
             SearchFieldLayout.Kind kind = kind(screen);
             if (kind == null) {

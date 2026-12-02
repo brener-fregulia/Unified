@@ -5,7 +5,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -14,13 +13,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import unified.qol.core.gui.GuiContribution;
+import unified.qol.core.gui.InventoryLayouts;
 import unified.qol.mixin.ContainerScreenTabsAccessor;
 
 /**
  * Inventory Tabs for one open screen (inventory-tabs-v1.md §7, §8). Lives as long as the screen object, so tab order
  * and the active tab survive a resize and are dropped when the screen closes. Discovery runs when the screen opens and
- * every {@link #REFRESH_TICKS} ticks, never per frame; layout runs every tick because other widgets (the recipe book,
- * the Inventory Search field) can move.
+ * every {@link #REFRESH_TICKS} ticks, never per frame. The row comes from the screen's shared layout snapshot
+ * ({@link InventoryLayouts}, MG3), checked every tick because the recipe book and other mods' widgets can move it; the
+ * snapshot is only recomputed when its inputs change.
  */
 public final class InventoryTabsSession {
     /** Discovery interval while a screen is open (Q-IT7). */
@@ -38,6 +40,8 @@ public final class InventoryTabsSession {
     private static int rememberedPage = -1;
     private TabLayout.Placement placement = TabLayout.HIDDEN_PLACEMENT;
     private int page = -1;
+    /** The capacity the current page was chosen for; a resize or another row changes it (§22). */
+    private int pageCapacity = -1;
     private int ticks;
     private boolean shown;
     private Refusal lastRefusal;
@@ -59,9 +63,17 @@ public final class InventoryTabsSession {
         previousButton.label = "‹";
         nextButton = new TabButton(Component.translatable(InventoryTabsTexts.NEXT_PAGE), b -> turnPage(1));
         nextButton.label = "›";
-        Screens.getWidgets(screen).add(previousButton);
-        Screens.getWidgets(screen).add(nextButton);
+        add(previousButton);
+        add(nextButton);
         refresh();
+    }
+
+    /**
+     * Whether this session's widgets belong to the screen's current init: during a resize another feature can ask for a
+     * relayout before {@link #attach} made the new widgets, and the old ones must not be placed or added again.
+     */
+    boolean attachedTo(AbstractContainerScreen<?> screen) {
+        return previousButton != null && Screens.getWidgets(screen).contains(previousButton);
     }
 
     void tick() {
@@ -96,34 +108,47 @@ public final class InventoryTabsSession {
 
     // ---- Layout ----
 
+    /** This screen's contribution to the shared layout: visible only while the tabs have somewhere to go. */
+    GuiContribution contribution() {
+        var acc = (ContainerScreenTabsAccessor) screen;
+        return TabLayout.contribution(acc.qolUnified$tabsImageWidth(), tabs.size(),
+                InventoryTabsFeature.isActive() && !tabs.isEmpty());
+    }
+
+    /** Places the tabs in the row the shared snapshot allocated; hidden when it has none (HIDDEN or COLLAPSED). */
     public void layout() {
         var acc = (ContainerScreenTabsAccessor) screen;
-        int left = acc.qolUnified$tabsLeft();
-        int top = acc.qolUnified$tabsTop();
-        int width = acc.qolUnified$tabsImageWidth();
-        int height = acc.qolUnified$tabsImageHeight();
-        shown = InventoryTabsFeature.isActive() && !tabs.isEmpty();
-        placement = shown ? TabLayout.place(left, top, width, rowEnd(left, top, width), tabs.size())
-                : TabLayout.HIDDEN_PLACEMENT;
+        var snapshot = InventoryLayouts.snapshot(screen, InventoryTabsHooks.PROVIDER);
+        boolean wanted = InventoryTabsFeature.isActive() && !tabs.isEmpty();
+        placement = wanted ? TabLayout.inRow(snapshot.of(TabLayout.ID), tabs.size()) : TabLayout.HIDDEN_PLACEMENT;
         shown = placement.getSide() != TabLayout.Side.HIDDEN;
         int capacity = placement.getCapacity();
         boolean paged = shown && TabLayout.paged(tabs.size(), capacity);
         int perPage = shown ? TabLayout.perPage(tabs.size(), capacity) : 0;
         int pages = shown ? TabLayout.pages(tabs.size(), capacity) : 1;
-        if (shown && (page < 0 || page >= pages)) {
+        if (shown && page < 0) {
             // A new screen: keep the page the last screen showed when it holds this screen's tab.
-            page = TabLayout.pageFor(indexOfActive(), page < 0 ? rememberedPage : page, tabs.size(), capacity);
+            page = TabLayout.pageFor(indexOfActive(), rememberedPage, tabs.size(), capacity);
+        } else if (shown && capacity != pageCapacity) {
+            // Resized, another GUI scale, or a row came or went: keep the same tabs in view where possible.
+            page = TabLayout.repage(indexOfActive(), page, pageCapacity, capacity, tabs.size());
+        } else if (shown && page >= pages) {
+            page = TabLayout.pageFor(indexOfActive(), page, tabs.size(), capacity);
         }
         if (shown) {
+            pageCapacity = capacity;
             rememberedPage = page;
         }
+        // The selected tab joins the container only when nothing (Inventory Search's row) is between them (Q-GUI4).
+        boolean joined = shown && placement.getY() + placement.getHeight() + TabLayout.GAP
+                == acc.qolUnified$tabsTop();
         int from = shown ? page * perPage : 0;
         int visible = shown ? Math.min(perPage, tabs.size() - from) : 0;
         int first = paged ? 1 : 0; // slot 0 is Previous on a paged row
         while (buttons.size() < visible) {
             TabButton b = new TabButton(Component.empty(), this::press);
             buttons.add(b);
-            Screens.getWidgets(screen).add(b);
+            add(b);
         }
         Minecraft mc = Screens.getMinecraft(screen);
         for (int i = 0; i < buttons.size(); i++) {
@@ -134,7 +159,7 @@ public final class InventoryTabsSession {
             }
             TabTarget t = tabs.get(from + i);
             b.target = t;
-            b.side = placement.getSide();
+            b.joined = joined;
             b.setRectangle(TabLayout.TAB, placement.getHeight(), placement.slotX(first + i), placement.slotY(0));
             b.icon = t.isPlayer() ? new ItemStack(Items.PLAYER_HEAD) : t.icon();
             b.selected = t.isPlayer() ? inventory : t.key().equals(activeKey);
@@ -155,7 +180,7 @@ public final class InventoryTabsSession {
     }
 
     private void pageButton(TabButton b, String key, Component pageText, int slot, boolean active) {
-        b.side = placement.getSide();
+        b.joined = false;
         b.setRectangle(TabLayout.TAB, placement.getHeight(), placement.slotX(slot), placement.slotY(0));
         b.active = active;
         b.narration = Component.translatable(key).append(", ").append(pageText);
@@ -163,17 +188,10 @@ public final class InventoryTabsSession {
                 .append(pageText.copy().withStyle(ChatFormatting.GRAY))));
     }
 
-    /** The left end of the first other visible widget in the band above the container (e.g. Inventory Search). */
-    private int rowEnd(int left, int top, int width) {
-        int end = left + width;
-        for (var child : screen.children()) {
-            if (child instanceof AbstractWidget w && w.visible && !(w instanceof TabButton)
-                    && w.getY() < top && w.getY() + w.getHeight() > top - TabLayout.TAB
-                    && w.getX() + w.getWidth() > left && w.getX() < end) {
-                end = Math.max(left, w.getX() - TabLayout.GAP);
-            }
-        }
-        return end;
+    /** Adds a tab widget to the screen, marked as a layout row so it is never an obstacle to any row. */
+    private void add(TabButton b) {
+        InventoryLayouts.own(b);
+        Screens.getWidgets(screen).add(b);
     }
 
     private int indexOfActive() {

@@ -232,5 +232,16 @@ class InventoryLayoutCoordinatorTest {
                 () -> InventoryLayoutCoordinator.layout(screen(640, 360, 166), List.of(tabs(true), tabs(false))));
         assertThrows(IllegalArgumentException.class,
                 () -> new GuiContribution("x", 1, 1, 10, 12, 10, 10, GuiAlign.START, true), "compact > full");
+        assertThrows(IllegalArgumentException.class,
+                () -> new GuiContribution("x", 1, 1, 10, 10, 10, 10, GuiAlign.START, true, -1), "negative inset");
+    }
+
+    @Test
+    void anInsetNarrowsOnlyItsOwnRow() {
+        GuiLayoutInput in = screen(640, 360, 168);
+        var inset = new GuiContribution("inventory_search.field", 200, 10, 12, 12, 88, 50, GuiAlign.END, true, 7);
+        GuiLayout l = layout(in, List.of(tabs(true), inset));
+        assertEquals(in.getContainerLeft() + W - 7, l.of("inventory_search.field").getRect().getRight());
+        assertEquals(in.getContainerLeft(), l.of("inventory_tabs.row").getRect().getX(), "full width for the other");
     }
 }

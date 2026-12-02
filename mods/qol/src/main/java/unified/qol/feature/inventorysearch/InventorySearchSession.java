@@ -1,7 +1,6 @@
 package unified.qol.feature.inventorysearch;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.ChatFormatting;
@@ -16,7 +15,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
+import unified.qol.core.gui.InventoryLayouts;
 import unified.qol.search.SearchQuery;
 
 /**
@@ -70,6 +71,8 @@ public final class InventorySearchSession {
         toggle = SpriteIconButton.builder(Component.translatable(InventorySearchTexts.OPEN), b -> expandAndFocus(), true)
                 .sprite(SEARCH_ICON, 10, 10).size(SearchFieldLayout.ICON_SIZE, SearchFieldLayout.ICON_SIZE)
                 .withTootip().build();
+        InventoryLayouts.own(field);
+        InventoryLayouts.own(toggle);
         List<AbstractWidget> widgets = Screens.getWidgets(screen);
         widgets.add(field);
         widgets.add(toggle);
@@ -81,27 +84,43 @@ public final class InventorySearchSession {
         }
     }
 
+    /** This screen's contribution to the shared layout: visible while the feature is on. */
+    GuiContribution contribution() {
+        return SearchFieldLayout.contribution(InventorySearchFeature.isActive());
+    }
+
     /**
-     * Places the field from the layout coordinator's row above the container (MG2), or a collapsed fallback. Inputs are
-     * the container origin (the recipe book moves it), the screen size and the bounds of other visible widgets; when
-     * none of them changed since the last call, nothing is recomputed.
+     * Places the field in its row of the screen's shared layout snapshot (MG3: the same snapshot Inventory Tabs reads),
+     * or a collapsed fallback. The snapshot covers the container origin (the recipe book moves it), the screen size,
+     * other visible widgets and every contribution; when it and the open-on-request state are unchanged, nothing is
+     * recomputed.
      */
     void layout() {
         shown = InventorySearchFeature.isActive();
         var holder = (InventorySearchHolder) screen;
-        int left = holder.qolUnified$leftPos();
-        int top = holder.qolUnified$topPos();
-        int width = holder.qolUnified$imageWidth();
-        List<GuiRect> obstacles = obstacles();
-        int base = attachedRowTop(obstacles, left, top, width);
+        var snapshot = InventoryLayouts.snapshot(screen, InventorySearchHooks.PROVIDER);
         boolean open = expanded || !text.isEmpty();
-        List<Object> key = List.of(left, top, width, screen.width, screen.height, obstacles, open, shown);
+        List<Object> key = List.of(snapshot, open, shown);
         if (key.equals(lastLayoutKey)) {
             return;
         }
         lastLayoutKey = key;
+        if (!shown || snapshot.of(SearchFieldLayout.ID) == null) {
+            fieldShown = false;
+            toggleShown = false;
+            field.visible = false;
+            toggle.visible = false;
+            if (field.isFocused()) {
+                unfocus();
+            }
+            return;
+        }
+        int left = holder.qolUnified$leftPos();
+        int top = holder.qolUnified$topPos();
+        int width = holder.qolUnified$imageWidth();
+        List<GuiRect> obstacles = snapshot.obstacles();
         int titleWidth = kind == SearchFieldLayout.Kind.CONTAINER ? Screens.getFont(screen).width(screen.getTitle()) : 0;
-        var box = SearchFieldLayout.plan(screen.width, screen.height, left, top, width, base, obstacles,
+        var box = SearchFieldLayout.plan(snapshot.of(SearchFieldLayout.ID), left, top, width, obstacles,
                 holder.qolUnified$titleLabelX(), titleWidth);
         placement = box.getPlacement();
         boolean inRow = placement == SearchFieldLayout.Placement.ROW;
@@ -121,31 +140,9 @@ public final class InventorySearchSession {
         }
     }
 
-    /** Visible widgets other than Search's own, which the field must not cover (screen children only). */
-    private List<GuiRect> obstacles() {
-        List<GuiRect> out = new ArrayList<>();
-        for (var child : screen.children()) {
-            if (child instanceof AbstractWidget w && w != field && w != toggle && w.visible
-                    && w.getWidth() > 0 && w.getHeight() > 0) {
-                out.add(new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight()));
-            }
-        }
-        return out;
-    }
-
-    /**
-     * Temporary MG2 adapter, removed in MG3: a row of widgets attached to the container's top edge (today the
-     * Inventory Tabs row, which does not use the coordinator yet) keeps its place, and Search stacks above it. Found by
-     * geometry only, never by class, so Search does not depend on Inventory Tabs.
-     */
-    private static int attachedRowTop(List<GuiRect> obstacles, int left, int top, int width) {
-        int base = top;
-        for (GuiRect r : obstacles) {
-            if (r.getBottom() == top && r.getRight() > left && r.getX() < left + width) {
-                base = Math.min(base, r.getY());
-            }
-        }
-        return base;
+    /** Whether this session's widgets belong to the screen's current init (see {@link InventorySearchHooks}). */
+    boolean attachedTo(AbstractContainerScreen<?> screen) {
+        return field != null && Screens.getWidgets(screen).contains(field);
     }
 
     // ---- Index ----

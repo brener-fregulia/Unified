@@ -8,6 +8,7 @@
     "ChatComponentAccessor",
     "ClientLevelBlockChangeMixin",
     "ChatListenerMixin",
+    "ContainerScreenLayoutAccessor",
     "ContainerScreenSearchMixin",
     "ContainerScreenSlotsAccessor",
     "ContainerScreenTabsAccessor",
