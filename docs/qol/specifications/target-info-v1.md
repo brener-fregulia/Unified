@@ -127,7 +127,10 @@ component (Jade/WTHIT on the server) is needed for reliable results.
   through an open container menu.
 - **Entities.** Health, custom name, tame flag and owner reference are synced
   `EntityDataAccessor`s. `OwnableEntity.getOwner()` resolves only entities
-  loaded on the client.
+  loaded on the client. **Correction (2026-12-02, §18):** the owner reference
+  is synced only for `TamableAnimal` (wolf, cat, parrot, Nautilus). The
+  horse family (`AbstractHorse`: horses, donkeys, mules, llamas, camels)
+  keeps its owner in a server-only field; only its tame flag is synced.
 - **Players.** `ClientPacketListener.getPlayerInfo(UUID)` returns tab-list
   entries, a local lookup with no network request.
 
@@ -223,8 +226,9 @@ shown in V1 and never labelled as the same thing.
 
 ### 7.2 Owners
 
-- Owner reference (UUID) is synced for `TamableAnimal`, and other
-  `OwnableEntity` types.
+- Owner reference (UUID) is synced for `TamableAnimal` only. *Correction
+  2026-12-02: this line first said "and other `OwnableEntity` types", which
+  is wrong for `AbstractHorse` and `Vex` ([§18](#18-jade-parity-audit-2026-12-02)).*
 - Name resolution, local only: (1) the owner entity if loaded, (2) the tab
   list `getPlayerInfo(uuid)`. Otherwise show `Owner: unknown player`.
 - A UUID is never displayed. No profile or web lookup.
@@ -396,6 +400,25 @@ authentication or world changes):
 - **Q-TI11 [Deferred]** Fluids, villagers, equipment, spawners, composter,
   cauldron, generic state dump.
 
+- **Q-TI12 [Open]** Offline owners: keep "unknown player" (today, per the
+  non-goal "no profile lookups"), allow the client's **local** name cache
+  (no network), or approve an opt-in Mojang profile lookup as Jade does?
+- **Q-TI13 [Open]** Wording: "Tamed" for horse-family animals whose owner the
+  server does not send, and "Owner: offline or unknown player" for
+  unresolved wolf and cat owners?
+- **Q-TI14 [Open]** Trial spawner cooldown: state only, "time unknown"
+  (recommended), or also a labeled session estimate when the transition was
+  observed?
+- **Q-TI15 [Open]** Show vault eligibility ("You can unlock this vault" /
+  "Already unlocked by you") derived from the synced connected-players set,
+  only while the vault is active and the player in range?
+- **Q-TI16 [Open]** Where was the PO's comparison made (singleplayer or the
+  Paper server; Jade on the server or not), and which animal and owner state
+  (online, offline, horse) showed the wrong owner?
+- **Q-TI17 [Open]** Approve the batch order TP1 to TP4 of the
+  [audit §12](../../discovery/target-info-jade-parity-audit.md#12-implementation-batches),
+  and record an optional Unified server component (BL-TI7) as research only?
+
 ## 16. Implementation notes [Implemented 2026-11-23]
 
 ### 16.1 Code
@@ -560,3 +583,29 @@ what a dedicated server sends (verified above).
 - A server plugin that opens a Shulker-type menu of its own in response to
   using a box would be attributed to that box. The snapshot would still be
   labelled "last seen" and would drop on any block change.
+
+## 18. Jade parity audit (2026-12-02)
+
+Audit against Jade `26.3-fabric` (`7c57c36`, 26.3.5) source and the 26.3
+client bytecode: [target-info-jade-parity-audit](../../discovery/target-info-jade-parity-audit.md).
+Research only; **no behavior changed**. Summary:
+
+- **Incorrect or misleading:** tamed horse-family animals show no owner line
+  (owner not synced, I-1); §4 and §7.2 claimed it was synced (I-2,
+  corrected above); offline wolf and cat owners read "unknown player"
+  where Jade shows a name through its server part or a client Mojang
+  profile lookup (I-3).
+- **Trial Chambers:** the spawner state, the Ominous flag, the spawned mob,
+  the vault state and the player's own vault eligibility are all
+  client-available and not shown (Jade does not show the states either).
+  The remaining spawner cooldown (`cooldownEndsAt`) is **server-only**: Jade
+  shows it only through its server part (always present in singleplayer).
+- **Client-available gaps:** spawner mob, note block, composter, hopper
+  locked, armor, villager profession and level, horse stats and others
+  (audit §4).
+- **Server-only (not shown client-only):** container and furnace contents,
+  brewing, bee count, comparator output, status effects of other entities,
+  breeding, growth, restock and conversion timers.
+- Backlog [BL-TI1 to BL-TI7](../../development/technical-backlog.md#a8-target-info-parity);
+  questions Q-TI12 to Q-TI17 (§15); manual cases TI-01 to TI-05 in the
+  [QA backlog](../../qa/pending-manual-tests.md).
