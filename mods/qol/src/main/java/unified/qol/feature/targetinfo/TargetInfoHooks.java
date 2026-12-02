@@ -1,5 +1,6 @@
 package unified.qol.feature.targetinfo;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -12,12 +13,21 @@ import net.minecraft.resources.Identifier;
 final class TargetInfoHooks {
     static final Identifier ELEMENT = Identifier.fromNamespaceAndPath("qol_unified", TargetInfoSettings.ID);
 
+    /** Client ticks since install; client thread only. Runs also while the server's ticking is frozen. */
+    private static long clientTicks;
+
     private TargetInfoHooks() {
+    }
+
+    static long clientTicks() {
+        return clientTicks;
     }
 
     static void install() {
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, ELEMENT, TargetInfoRenderer::extract);
         ShulkerSnapshots.register();
+        // Counted here, not in the renderer, so ticking before resources load never initializes rendering classes.
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> clientTicks++);
         // Owner names learned during one connection never outlive it (§19).
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> TargetResolver.OWNER_NAMES.clear());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> TargetResolver.OWNER_NAMES.clear());

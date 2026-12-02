@@ -69,7 +69,8 @@ public final class TargetInfoRenderer {
             view = null;
             return;
         }
-        long tick = mc.level.getGameTime();
+        // Client ticks, not game time: game time stops under /tick freeze, which would keep a stale view (§20).
+        long tick = TargetInfoHooks.clientTicks();
         // Vanilla makes a new hit result every frame; the target's identity is its block position or entity.
         Object target = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b ? b.getBlockPos()
                 : mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult e ? e.getEntity() : null;
