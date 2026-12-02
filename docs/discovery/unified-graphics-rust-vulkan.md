@@ -359,6 +359,9 @@ above and is separate from Unified: QoL's inventory GUI work. Questions:
 No Graphics or Rust code is written for this item until the PO approves a
 milestone.
 
+Answered 2026-12-02 (read-only research) in
+[minecraft-rendering-temporal-data](minecraft-rendering-temporal-data.md).
+
 ## Sources
 
 - Local, Verified: `~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar`
