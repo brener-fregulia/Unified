@@ -88,6 +88,7 @@ final class InventoryTabsGameTest {
             removalAndReach();
             switchesKeepEveryItem();
             coexistence();
+            hierarchy();
             featureSwitch();
             gateOffStopsTheOpenScreen();
             smallScreens();
@@ -349,14 +350,11 @@ final class InventoryTabsGameTest {
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(2);
         close();
-        // MG2: on a chest the Search row stacks above the Tabs row, and the tabs keep the container's full width.
+        // MG3: one shared layout; Tabs above Search above the chest, the tabs at the container's full width.
         openByHand();
-        ctx.waitTicks(3);
-        InventoryTabsSession c = session();
-        int[] f = searchField();
-        int rowTop = c.visibleButtons().get(0).getY();
-        check(f[1] + f[3] + 2 <= rowTop, "Search above the tabs row: field bottom " + (f[1] + f[3]) + " row " + rowTop);
-        check(c.placement().getCapacity() == 7, "tabs not shortened by Search: " + c.placement().getCapacity());
+        tabsOverSearch("chest");
+        check(session().placement().getCapacity() == 7, "tabs not shortened by Search: "
+                + session().placement().getCapacity());
         shot("06-search-and-tabs");
         close();
         // Mouse Tweaks: a wheel transfer with tabs on screen.
@@ -369,6 +367,136 @@ final class InventoryTabsGameTest {
         check(count(0) == before - 1, "the wheel moved one stone out of the chest: " + before + " → " + count(0));
         synced();
         close();
+    }
+
+    /**
+     * MG3 (modular-inventory-gui-v1.md §18): Tabs → Search → container on every supported screen, each row alone
+     * next to the container, nothing when both are off; the recipe book and GUI scale 3 relayout the same hierarchy.
+     */
+    private void hierarchy() {
+        openInventory();
+        tabsOverSearch("player inventory");
+        shot("07-inventory-tabs-search");
+        recipeBookToggle();
+        tabsOverSearch("player inventory with the recipe book");
+        shot("08-inventory-recipe-book");
+        recipeBookToggle();
+        close();
+        clickOpen(DOUBLE_L);
+        tabsOverSearch("double chest");
+        synced();
+        shot("09-double-chest-tabs-search");
+        clickTab(SHULKER);
+        waitActive(SHULKER);
+        tabsOverSearch("Shulker Box");
+        synced();
+        shot("10-shulker-tabs-search");
+        close();
+        // Tabs only: Search off, the tabs move down to the container and join it.
+        openByHand();
+        setSearchEnabled(false);
+        ctx.waitTicks(2);
+        check(!searchVisible(), "Search off: no field");
+        rowNextToContainer("tabs only");
+        check(button(CHEST).isJoined(), "tabs only: the selected tab joins the container");
+        shot("11-tabs-only");
+        // Both off: the vanilla screen.
+        setEnabled(false);
+        ctx.waitTicks(2);
+        check(session().visibleButtons().isEmpty() && !searchVisible(), "both off: no Unified widget");
+        shot("12-both-disabled");
+        // Search only.
+        setSearchEnabled(true);
+        ctx.waitTicks(2);
+        int[] f = searchField();
+        check(f[1] + f[3] + 2 == top(), "Search only: the row next to the container");
+        shot("13-search-only");
+        setEnabled(true);
+        ctx.waitTicks(2);
+        tabsOverSearch("both on again");
+        close();
+        // GUI scale 3 at 1920×1080 (640×360): the same hierarchy after the resize, on the same screen.
+        openByHand();
+        guiScale(3);
+        tabsOverSearch("chest at GUI scale 3");
+        shot("14-chest-scale-3");
+        guiScale(2);
+        tabsOverSearch("chest back at GUI scale 2");
+        close();
+    }
+
+    /** Tabs, then Search, then the container: no gaps beyond the 2 px spacing, no overlap, no join across Search. */
+    private void tabsOverSearch(String what) {
+        ctx.waitTicks(2);
+        InventoryTabsSession s = session();
+        check(s.shown(), what + ": tabs shown");
+        check(s.placement().getSide() == TabLayout.Side.ABOVE, what + ": tabs above");
+        int[] f = searchField();
+        int top = top();
+        check(f[1] + f[3] + 2 == top, what + ": Search directly above the container: " + (f[1] + f[3]) + " / " + top);
+        for (TabButton b : s.visibleButtons()) {
+            check(b.getBottom() + 2 == f[1], what + ": tabs directly above Search: " + b.getBottom() + " / " + f[1]);
+            check(!b.isJoined(), what + ": no join across the Search row");
+        }
+        outsideContainer();
+        onScreen();
+        noOverlap(what);
+    }
+
+    /** The tabs row is the one next to the container (Search hidden, collapsed or off). */
+    private void rowNextToContainer(String what) {
+        InventoryTabsSession s = session();
+        check(s.shown(), what + ": tabs shown");
+        for (TabButton b : s.visibleButtons()) {
+            check(b.getBottom() + 2 == top(), what + ": tabs next to the container");
+        }
+        outsideContainer();
+        noOverlap(what);
+    }
+
+    /** No tab intersects any other visible widget (the search field included). */
+    private void noOverlap(String what) {
+        ctx.runOnClient(mc -> {
+            var screen = mc.gui.screen();
+            for (TabButton b : session(mc).visibleButtons()) {
+                for (var child : screen.children()) {
+                    if (child instanceof AbstractWidget w && w != b && w.visible && !(w instanceof TabButton)) {
+                        check(!overlaps(b, w), what + ": tab at " + b.getX() + "," + b.getY() + " overlaps "
+                                + w.getClass().getSimpleName() + " at " + w.getX() + "," + w.getY());
+                    }
+                }
+            }
+        });
+    }
+
+    private boolean searchVisible() {
+        return ctx.computeOnClient(mc -> {
+            var s = ((unified.qol.feature.inventorysearch.InventorySearchHolder) mc.gui.screen())
+                    .qolUnified$searchSession();
+            return s != null && (s.fieldVisible() || s.iconVisible());
+        });
+    }
+
+    private void recipeBookToggle() {
+        int[] c = ctx.computeOnClient(mc -> {
+            for (var child : mc.gui.screen().children()) {
+                if (child instanceof net.minecraft.client.gui.components.ImageButton b) {
+                    return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
+                }
+            }
+            throw new AssertionError("recipe book button");
+        });
+        int before = ctx.computeOnClient(mc -> ((ContainerScreenTabsAccessor) mc.gui.screen()).qolUnified$tabsLeft());
+        click(c[0], c[1]);
+        ctx.waitTicks(2);
+        int after = ctx.computeOnClient(mc -> ((ContainerScreenTabsAccessor) mc.gui.screen()).qolUnified$tabsLeft());
+        check(after != before, "the recipe book moved the container");
+    }
+
+    private void setSearchEnabled(boolean enabled) {
+        on(core -> core.saveAndApply(Map.of("inventory_search",
+                core.choices().get("inventory_search").withEnabled(enabled))));
+        ctx.waitTicks(1);
     }
 
     private void featureSwitch() {
@@ -400,6 +528,13 @@ final class InventoryTabsGameTest {
             shot("04-large-chest-scale-" + scale);
             close();
         }
+        // The smallest size (1280×720 at scale 3 → 427×240): a single chest keeps both rows, the tabs compact.
+        guiScale(3);
+        openByHand();
+        tabsOverSearch("chest at 427×240");
+        check(session().placement().getHeight() == TabLayout.COMPACT, "compact tabs at the smallest size");
+        shot("04c-chest-smallest-compact");
+        close();
         ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));
         ctx.waitTicks(5);
         guiScale(2);
@@ -450,6 +585,13 @@ final class InventoryTabsGameTest {
         if (next.active) {
             click(next.getX() + next.getWidth() / 2, next.getY() + next.getHeight() / 2);
             check(session().page() == pageBefore + 1, "Next: one page on");
+            // A GUI scale change relayouts the same screen; the page shown stays (§22), the order too.
+            guiScale(3);
+            check(session().page() == pageBefore + 1 && session().shown(), "GUI scale 3 keeps the page");
+            tabsOverSearch("many containers at GUI scale 3");
+            shot("05b-many-containers-scale-3");
+            guiScale(2);
+            check(session().page() == pageBefore + 1, "back at GUI scale 2: same page");
             TabButton previous = session().previousButton();
             click(previous.getX() + previous.getWidth() / 2, previous.getY() + previous.getHeight() / 2);
             check(session().page() == pageBefore, "Previous: back");
