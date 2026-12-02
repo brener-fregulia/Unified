@@ -44,7 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
-| QoL | Target Info, Jade parity audit (2026-12-02, before any change) | High | 5 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18 |
+| QoL | Target Info, Jade parity audit and TP1 owners (2026-12-02) | High | 7 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
@@ -403,6 +403,21 @@ client and on the server.
   - Preconditions: the same server, world and animal as the original report.
   - Steps: reproduce the wrong owner seen with Unified; note the environment (Paper or singleplayer, Jade on the server or not) and the owner's state (online, offline, horse family).
   - Expected: answers Q-TI16 and confirms which of I-1 and I-3 applies.
+  - Observations / evidence:
+
+TI-01 and TI-02 describe the behavior before TP1 (up to `c6940b4`); TI-06
+and TI-07 check TP1 ([target-info-v1 §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)).
+
+- [ ] **TI-06 — TP1: wolf or cat owner online, then offline** · High · Status: Pending
+  - Preconditions: a build with TP1; player A tames a wolf; player B runs Unified. Paper test server, then singleplayer opened to LAN.
+  - Steps: B looks at the wolf while A is online; A logs off; B looks again; B reconnects and looks again. Repeat with two wolves of two different owners.
+  - Expected: `Owner: A` while A is online; still `Owner: A` after A logs off in the same session; after B reconnects, `Owner: A` only if Minecraft's local name cache knows A, else `Tamed (owner name unavailable)`; never a UUID, never the other owner's name. Record what Jade shows, without claiming parity.
+  - Observations / evidence:
+
+- [ ] **TI-07 — TP1: tamed and wild horse family** · High · Status: Pending
+  - Preconditions: a build with TP1; a wild horse, a tamed horse, a tamed llama or donkey, a camel; Paper and singleplayer; English and Portuguese.
+  - Steps: look at each animal.
+  - Expected: wild: no owner row; tamed: `Tamed` / `Domado` only, never a name and never "wild"; camel: no owner row (camels need no taming).
   - Observations / evidence:
 
 #### Target Info: placed Shulker Box

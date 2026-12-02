@@ -51,7 +51,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-TH10 | Research | Theme performance measurement and budget | Requirement [Approved 2026-12-02]; budget [Proposed] | Budget specified 2026-12-02 (V1 spec §11); measurements pending | [§A5](#a5-gui-themes) |
 | BL-TH11 | Research | Advanced glass effects: refraction, edge distortion, dynamic highlights, transitions, depth-aware effects | Research topic [Approved 2026-12-02]; not a V1 commitment | Researched 2026-12-02 (discovery §6 C); not scheduled | [§A5](#a5-gui-themes) |
 | BL-CP1 | Architecture | Theme and layout preferences portable through the JSON configuration | Requirement [Approved 2026-12-01]; import/export not implemented | Pending | [§A6](#a6-configuration-portability) |
-| BL-TI1 | Bug | Target Info owner correctness: tamed horse family looks untamed (owner not synced); offline owners; spec claims corrected | P0; findings Verified 2026-12-02; fix [Proposed]; wording Q-TI13, name sources Q-TI12 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI1 | Bug | Target Info owner correctness: tamed horse family looks untamed (owner not synced); offline owners; spec claims corrected | P0; decisions Q-TI12, Q-TI13 [Approved 2026-12-02]; implemented TP1 ([spec §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)) | Done 2026-12-02 (manual TI-06, TI-07 pending) | [§A8](#a8-target-info-parity) |
 | BL-TI2 | Feature | Target Info Trial Chambers: trial spawner state, Ominous, mob; vault state, Ominous, own eligibility; cooldown policy | P1 (cooldown estimate P2); [Proposed]; Q-TI14, Q-TI15 | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI3 | Feature | Target Info client-available block states: spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, book or record present, own power, more crops | P1–P3; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
@@ -242,6 +242,10 @@ requirement, no world changes.
   Offline wolf and cat owners show "unknown player" where Jade names them
   (Jade uses its server part or a client Mojang profile lookup, which the
   approved non-goal "no profile lookups" excludes for Unified). Batch TP1.
+  **Done 2026-12-02:** "Tamed" for the horse family, "Tamed (owner name
+  unavailable)" when only the UUID is known, session memory and Minecraft's
+  local name cache; unit and focused game tests pass; manual cases TI-06 and
+  TI-07 pending.
 - **BL-TI2 (P1):** trial spawner and vault states, Ominous flags, the
   spawner's mob and the player's own vault eligibility are client-available.
   The remaining spawner cooldown is server-only: no exact countdown,

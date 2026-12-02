@@ -231,6 +231,9 @@ shown in V1 and never labelled as the same thing.
   is wrong for `AbstractHorse` and `Vex` ([§18](#18-jade-parity-audit-2026-12-02)).*
 - Name resolution, local only: (1) the owner entity if loaded, (2) the tab
   list `getPlayerInfo(uuid)`. Otherwise show `Owner: unknown player`.
+  *Superseded 2026-12-02 by TP1 ([§19](#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)):
+  tame status, session memory, Minecraft's local name cache, and "Tamed" /
+  "Tamed (owner name unavailable)" instead of "unknown player".*
 - A UUID is never displayed. No profile or web lookup.
 - Untamed animals show no owner line.
 
@@ -344,7 +347,7 @@ No `breaks` entry in `fabric.mod.json`; the player keeps the choice.
 - TI-AC-9 Wheat shows growth from 0% to `Mature`.
 - TI-AC-10 A sheep shows name and hearts; a tamed wolf shows its owner's
   name when the owner is online; untamed wolf has no owner line; no UUID is
-  ever shown.
+  ever shown. Extended by TP1-AC-1 to TP1-AC-6 (§19.6).
 - TI-AC-11 Air, sky and open screens show nothing; F1 hides the overlay.
 - TI-AC-12 Readable, centered, inside the screen at GUI scales 1–4 and
   854×480 to 3440×1440; no overlap with boss bars.
@@ -400,12 +403,20 @@ authentication or world changes):
 - **Q-TI11 [Deferred]** Fluids, villagers, equipment, spawners, composter,
   cauldron, generic state dump.
 
-- **Q-TI12 [Open]** Offline owners: keep "unknown player" (today, per the
+- **Q-TI12 [Approved 2026-12-02]** Offline owners: keep "unknown player" (today, per the
   non-goal "no profile lookups"), allow the client's **local** name cache
   (no network), or approve an opt-in Mojang profile lookup as Jade does?
-- **Q-TI13 [Open]** Wording: "Tamed" for horse-family animals whose owner the
+  *Resolution (PO, TP1 brief):* local sources only: synced data, the local
+  player, the player list, loaded entities and Minecraft's existing local
+  name cache; a memory-only, bounded session memory is allowed. No Mojang or
+  other HTTP lookup; the §1.2 non-goal stays.
+- **Q-TI13 [Approved 2026-12-02]** Wording: "Tamed" for horse-family animals whose owner the
   server does not send, and "Owner: offline or unknown player" for
   unresolved wolf and cat owners?
+  *Resolution (PO, TP1 brief):* "Tamed" / "Domado" when the owner identity is
+  not available; a separate wording that the owner name is unavailable when
+  the UUID is known; never "unknown player" as if it named someone. Implemented
+  as "Tamed (owner name unavailable)" / "Domado (nome do dono indisponível)" (§19).
 - **Q-TI14 [Open]** Trial spawner cooldown: state only, "time unknown"
   (recommended), or also a labeled session estimate when the transition was
   observed?
@@ -508,7 +519,7 @@ and `DetailsTest.overlaySitsBelowBossBars`.
 - Multiplayer mining progress is the client's prediction; the server
   decides the actual break.
 - Owner names resolve only when the owner is loaded nearby or in the player
-  list; otherwise "unknown player".
+  list; otherwise "unknown player". *Updated by TP1 (§19.7).*
 - Thin blocks (redstone dust, young crops) are targeted only where vanilla's
   outline shape is hit, as with the vanilla crosshair.
 - Entities have no icon; tamed wolves (40 health) show numeric health.
@@ -609,3 +620,99 @@ Research only; **no behavior changed**. Summary:
 - Backlog [BL-TI1 to BL-TI7](../../development/technical-backlog.md#a8-target-info-parity);
   questions Q-TI12 to Q-TI17 (§15); manual cases TI-01 to TI-05 in the
   [QA backlog](../../qa/pending-manual-tests.md).
+
+## 19. TP1: tame and owner accuracy [Implemented 2026-12-02]
+
+Batch TP1 of the [Jade parity audit](../../discovery/target-info-jade-parity-audit.md#12-implementation-batches),
+backlog BL-TI1. Product decisions from the PO's TP1 brief (Q-TI12, Q-TI13
+[Approved 2026-12-02]). Only the owner line changed; no other provider.
+
+### 19.1 Data sources (Verified, Minecraft 26.3 `javap`)
+
+| Entities | Tame status | Owner UUID on the client |
+| --- | --- | --- |
+| Wolf, cat, parrot, Nautilus, zombie Nautilus (`TamableAnimal`) | `isTame()`: synced `DATA_FLAGS_ID` bit 4 | `getOwnerReference()`: synced `DATA_OWNERUUID_ID` |
+| Horse, donkey, mule, llama, trader llama, skeleton and zombie horse (`AbstractHorse`) | `isTamed()`: synced `DATA_ID_FLAGS` bit 2 | none: `owner` is a server-only field, null on the client |
+| Camel, camel husk (`Camel extends AbstractHorse`) | **none**: camels need no taming and `Camel.isTamed()` always returns `true` (Verified), so it carries no information; treated as not tame | none |
+| Other `OwnableEntity` (for example `Vex`, modded types) | a synced owner reference, if any | as the type syncs it |
+
+The integrated server's objects are never read: singleplayer behaves like a
+remote server.
+
+### 19.2 Name resolution (local only)
+
+In order, the first non-blank answer wins:
+
+1. **Live:** the local player (UUID match), the owner entity loaded on this
+   client (`EntityReference.getEntity`, a player's profile name), the
+   player list (`getPlayerInfo(uuid)`).
+2. **Session memory:** a name found by step 1 for an owner of a targeted
+   animal earlier in this connection.
+3. **Minecraft's local name cache:** `Minecraft.services().nameToIdCache().get(uuid)`,
+   an in-memory map lookup with no network call (Verified: `CachedUserNameToIdResolver.get(UUID)`
+   reads `profilesByUUID` only). Read, never written or copied.
+
+Never: a Mojang or other HTTP request, a custom packet, a server component,
+a UUID shown as a name, or a guess.
+
+### 19.3 Session memory
+
+`OwnerNames`: RAM only, at most 256 entries (least recently used dropped),
+cleared on every join and disconnect. It holds only owners resolved live
+while the player looked at their animal; the player list is never copied,
+and nothing is written to disk.
+
+### 19.4 Display
+
+| State | en_us | pt_br |
+| --- | --- | --- |
+| Not tame | no line | no line |
+| Tame, owner name known | `Owner: Alex` | `Dono: Alex` |
+| Tame, owner UUID known, name not known locally | `Tamed (owner name unavailable)` | `Domado (nome do dono indisponível)` |
+| Tame, no owner UUID on the client (horse family, or none set) | `Tamed` | `Domado` |
+
+One row at most. "Owner: unknown player" and its key are removed. An animal
+is never called wild; the `show_owner` setting governs the row.
+
+### 19.5 Architecture
+
+- `TameOwnership` (pure): tame flag + optional UUID + resolver → `Wild`,
+  `Tamed`, `OwnerUnavailable` or `Owned`.
+- `OwnerNames` (pure): source order and session memory.
+- `TargetResolver.ownerLine`: the only Minecraft-facing code (tame flag per
+  family, sources, text). `TargetInfoHooks` clears the memory on join and
+  disconnect. `EntityDetails.Owner` was removed.
+- Cost: run once per client tick for the targeted entity only; hash lookups.
+
+### 19.6 Acceptance criteria and validation
+
+- TP1-AC-1 Tame `TamableAnimal`, owner online or loaded: `Owner: <name>`.
+  *Game test (wolf, Nautilus).*
+- TP1-AC-2 Owner UUID known, no local name: `Tamed (owner name unavailable)`;
+  the UUID never appears. *Game test, unit.*
+- TP1-AC-3 Tame horse, llama: `Tamed`, never a name, even in singleplayer
+  with the local player as owner. *Game test.*
+- TP1-AC-4 Untamed wolf, Nautilus, horse, llama: no line; a camel shows no
+  ownership row before or after `tameWithName`. *Game test.*
+- TP1-AC-5 Session memory: an owner seen online keeps the name after logging
+  off; cleared on reconnect; bounded; Minecraft's cache read but not copied;
+  live names win; animals of different owners never share a name. *Unit
+  (`TameOwnershipTest`).*
+- TP1-AC-6 No network request, no persistence, no other provider changed.
+  *Code review.*
+
+Manual cases TI-06 and TI-07 in the [QA backlog](../../qa/pending-manual-tests.md)
+cover Paper multiplayer and real offline owners.
+
+### 19.7 Limitations
+
+- Horse-family owners are never named client-only (server-only field).
+- Camels show no ownership row: vanilla gives them no tame state the
+  client could read.
+- An owner who left before the player looked at their animal this session,
+  and is not in Minecraft's local name cache, shows `Tamed (owner name
+  unavailable)`.
+- Minecraft's local name cache can hold a name the player has since changed;
+  it is still that UUID's last locally known name.
+- Jade parity is not claimed: Jade can name offline owners through its
+  server part or a Mojang lookup, which Unified does not use.

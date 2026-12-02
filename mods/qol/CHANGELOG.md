@@ -65,6 +65,13 @@ released yet.
 
 ### Fixed
 
+- **Target Info** no longer shows a tamed horse, donkey, mule or llama like
+  an untamed one: it now shows "Tamed" (the server never sends their
+  owner). For a wolf, cat, parrot or Nautilus whose owner's name is not
+  known locally, it shows "Tamed (owner name unavailable)" instead of
+  "Owner: unknown player". Owners seen online keep their name for the rest
+  of the session, and Minecraft's own local name cache is consulted; no
+  online lookup is made.
 - Sound Control search ignores accents, so `musica` finds `Música`; any
   whitespace now separates words. Keyboard Map search also treats repeated
   spaces as one and no longer re-reads the action names for every key on

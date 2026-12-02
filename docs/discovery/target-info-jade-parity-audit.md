@@ -6,6 +6,15 @@ Audit". Research and planning only: **no Target Info behavior changed**.
 Spec: [target-info-v1](../qol/specifications/target-info-v1.md) (§18 records
 this audit). Backlog: [BL-TI1 to BL-TI7](../development/technical-backlog.md#a8-target-info-parity).
 
+**Implementation status (updated 2026-12-02):** TP1 (owner correctness,
+BL-TI1) is implemented: [target-info-v1 §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02).
+I-1 and I-2 are fixed; I-3 is improved (session memory and Minecraft's local
+name cache, otherwise "Tamed (owner name unavailable)") but offline owners
+are still not named as Jade names them. Correction found during TP1:
+camels need no taming (`Camel.isTamed()` always returns `true`), so they get
+no ownership row; the horse rows in §4.6, §6 and §8 apply to the other
+`AbstractHorse` types. TP2 to TP5 remain pending.
+
 Evidence labels:
 
 - **Verified:** read in Jade's source at the commit below, in the Minecraft
@@ -392,7 +401,7 @@ order.
 
 | Batch | Scope | Data | Risk | Tests | Acceptance | Client-only limits |
 | --- | --- | --- | --- | --- | --- | --- |
-| TP1 (BL-TI1) Owner correctness | Fix spec claims (I-2); horse-family "Tamed" line; clearer unknown-owner wording | Tame flag, owner UUID, tab list | Low | Unit: owner states; game test: tamed horse, offline owner | TP-AC-1, 2, 3 | No horse owner name; no offline names without Q-TI12 |
+| TP1 (BL-TI1) Owner correctness **[Implemented 2026-12-02]** | Fix spec claims (I-2); horse-family "Tamed" line; clearer unknown-owner wording | Tame flag, owner UUID, tab list | Low | Unit: owner states; game test: tamed horse, offline owner | TP-AC-1, 2, 3 | No horse owner name; no offline names without Q-TI12 |
 | TP2 (BL-TI2) Trial Chambers | Trial spawner state, Ominous, mob; vault state, Ominous, "can unlock" / "already unlocked" | Block states, update tags, `connectedPlayers` | Medium (state wording, range rule) | Game test with a placed spawner and vault in each state | TP-AC-4, 5, 6 | No exact cooldown |
 | TP3 (BL-TI3) Block states | Spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, has book or record, own power of detectors and plates, more crops | Block states, spawner update packet | Low | Unit per provider; one game-test scene | TP-AC-7 | Book and record names not shown |
 | TP4 (BL-TI4) Entity info | Armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | Synced data, attributes | Low–medium (horse stat formulas) | Unit; game test per entity | TP-AC-7 | No timers |
