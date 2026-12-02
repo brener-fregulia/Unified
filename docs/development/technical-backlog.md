@@ -18,7 +18,7 @@ Nothing listed here is implemented unless its row says so.
 - **IDs:** `BL-<area><n>`, never reused. Areas: `GUI` (modular inventory
   GUI), `IT` (Inventory Tabs), `IS` (Inventory Search), `EX` (experimental
   features), `TH` (themes), `CP` (configuration portability), `G` (Unified:
-  Graphics research).
+  Graphics research), `TI` (Target Info).
 - **Type:** Bug, UX, Architecture, Feature, Research.
 - **State:** Pending (not started), Specified (a spec exists, not
   implemented), Done (implemented and validated; keep the row).
@@ -51,6 +51,13 @@ Nothing listed here is implemented unless its row says so.
 | BL-TH10 | Research | Theme performance measurement and budget | Requirement [Approved 2026-12-02]; budget [Proposed] | Budget specified 2026-12-02 (V1 spec §11); measurements pending | [§A5](#a5-gui-themes) |
 | BL-TH11 | Research | Advanced glass effects: refraction, edge distortion, dynamic highlights, transitions, depth-aware effects | Research topic [Approved 2026-12-02]; not a V1 commitment | Researched 2026-12-02 (discovery §6 C); not scheduled | [§A5](#a5-gui-themes) |
 | BL-CP1 | Architecture | Theme and layout preferences portable through the JSON configuration | Requirement [Approved 2026-12-01]; import/export not implemented | Pending | [§A6](#a6-configuration-portability) |
+| BL-TI1 | Bug | Target Info owner correctness: tamed horse family looks untamed (owner not synced); offline owners; spec claims corrected | P0; findings Verified 2026-12-02; fix [Proposed]; wording Q-TI13, name sources Q-TI12 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI2 | Feature | Target Info Trial Chambers: trial spawner state, Ominous, mob; vault state, Ominous, own eligibility; cooldown policy | P1 (cooldown estimate P2); [Proposed]; Q-TI14, Q-TI15 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI3 | Feature | Target Info client-available block states: spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, book or record present, own power, more crops | P1–P3; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
+| BL-TI6 | UX | Target Info presentation: exact versus estimated versus unknown values, state lines, theme tokens later (BL-TH1) | P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI7 | Research | Optional Unified server component answering server-only Target Info questions; never required | P3; research only, needs PO approval (Q-TI17) | Pending | [§A8](#a8-target-info-parity) |
 | BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
 
 ## A1. Inventory Tabs layout
@@ -219,3 +226,31 @@ Fabric's level render events; vanilla produces no motion vectors and keeps
 no previous-frame matrices; jitter needs one Mixin where the level
 projection is uploaded (culling and GUI already use separate matrices).
 Questions Q-G8 and Q-G9 there.
+
+## A8. Target Info parity
+
+From the PO's brief "Target Info / Jade Feature Parity Audit" (2026-12-02):
+the PO found missing Trial Spawner information and wrong animal owners
+compared with Jade. Audit: [target-info-jade-parity-audit](../discovery/target-info-jade-parity-audit.md);
+spec record: [target-info-v1 §18](../qol/specifications/target-info-v1.md#18-jade-parity-audit-2026-12-02).
+Requirements stated by the PO [Approved 2026-12-02]: client-only by default,
+no invented data, no misleading cooldowns, no incorrect owners, no server
+requirement, no world changes.
+
+- **BL-TI1 (P0):** horses, donkeys, mules, llamas and camels never sync
+  their owner, so a tamed one shows no owner line, like an untamed animal.
+  Offline wolf and cat owners show "unknown player" where Jade names them
+  (Jade uses its server part or a client Mojang profile lookup, which the
+  approved non-goal "no profile lookups" excludes for Unified). Batch TP1.
+- **BL-TI2 (P1):** trial spawner and vault states, Ominous flags, the
+  spawner's mob and the player's own vault eligibility are client-available.
+  The remaining spawner cooldown is server-only: no exact countdown,
+  at most a labeled estimate (Q-TI14). Batches TP2, TP5.
+- **BL-TI3, BL-TI4 (P1–P3):** client-available block and entity information
+  (audit §4). Batches TP3, TP4.
+- **BL-TI5 (P3):** values that need server data stay out of client-only
+  Target Info and are listed so they are never approximated silently.
+- **BL-TI6 (P2):** presentation rules for exact, estimated and unknown
+  values.
+- **BL-TI7 (P3, research):** an optional server component, separate from
+  QoL, never a dependency.

@@ -44,6 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
+| QoL | Target Info, Jade parity audit (2026-12-02, before any change) | High | 5 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
@@ -364,6 +365,45 @@ commits, so none are recorded here.
   - Expected: vanilla's usual connection or resolve error for each; no hang,
     no crash.
   - Observations / evidence: Passed in the PO's manual QA session on Windows 11, reported to the agent on 2026-11-30. The PO reported the result only; no logs, screenshots or timings were supplied.
+
+#### Target Info: Jade parity audit
+
+Added 2026-12-02 ([audit](../discovery/target-info-jade-parity-audit.md)).
+These cases confirm the audit's findings in the PO's environments **before**
+any Target Info change; they do not test new behavior. Use a disposable
+singleplayer world and the PO's Paper test server without installing or
+changing anything on the server. Record whether Jade is present on the
+client and on the server.
+
+- [ ] **TI-01 — Wolf or cat owner online and offline** · High · Status: Pending
+  - Preconditions: a wolf tamed by player A; Unified and, separately, Jade on player B's client.
+  - Steps: look at the wolf with A online, then with A offline; on the Paper server and in singleplayer (open to LAN if needed).
+  - Expected (audit §8): Unified names A while A is online or loaded, and says "unknown player" when A is offline; Jade may still name A (server part or Mojang lookup).
+  - Observations / evidence:
+
+- [ ] **TI-02 — Tamed horse, llama or camel owner** · High · Status: Pending
+  - Preconditions: a horse (and a llama or camel) tamed by the tester.
+  - Steps: look at it with Unified, then with Jade; on Paper and in singleplayer.
+  - Expected (audit §6 I-1): Unified shows no owner line (the finding to fix in BL-TI1); Jade names the owner in singleplayer and, without its server part, shows no owner on Paper.
+  - Observations / evidence:
+
+- [ ] **TI-03 — Trial spawner cooldown with Jade** · High · Status: Pending
+  - Preconditions: a completed trial spawner in `COOLDOWN`; Jade on the client.
+  - Steps: look at it on the Paper server (no Jade on the server) and in singleplayer.
+  - Expected (audit §7.2): Jade shows a cooldown only in singleplayer (or with a Jade-compatible server plugin); Unified shows no cooldown in either.
+  - Observations / evidence:
+
+- [ ] **TI-04 — Ominous spawner and vault states** · Medium · Status: Pending
+  - Preconditions: a Trial Chamber with normal and Ominous spawners and vaults.
+  - Steps: look at each with Unified and with Jade, before and after unlocking a vault.
+  - Expected (audit §4.5): neither mod shows the spawner or vault state, the Ominous flag or vault eligibility today; record what each shows.
+  - Observations / evidence:
+
+- [ ] **TI-05 — The PO's original observation** · High · Status: Pending
+  - Preconditions: the same server, world and animal as the original report.
+  - Steps: reproduce the wrong owner seen with Unified; note the environment (Paper or singleplayer, Jade on the server or not) and the owner's state (online, offline, horse family).
+  - Expected: answers Q-TI16 and confirms which of I-1 and I-3 applies.
+  - Observations / evidence:
 
 #### Target Info: placed Shulker Box
 
