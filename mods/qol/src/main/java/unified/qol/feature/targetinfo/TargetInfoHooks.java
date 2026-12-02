@@ -1,5 +1,6 @@
 package unified.qol.feature.targetinfo;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.resources.Identifier;
@@ -17,5 +18,8 @@ final class TargetInfoHooks {
     static void install() {
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, ELEMENT, TargetInfoRenderer::extract);
         ShulkerSnapshots.register();
+        // Owner names learned during one connection never outlive it (§19).
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> TargetResolver.OWNER_NAMES.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> TargetResolver.OWNER_NAMES.clear());
     }
 }

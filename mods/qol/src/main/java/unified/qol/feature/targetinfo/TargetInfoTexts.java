@@ -23,7 +23,10 @@ public final class TargetInfoTexts {
     public static final String GROWTH = P + "growth";
     public static final String MATURE = P + "mature";
     public static final String OWNER = P + "owner";
-    public static final String OWNER_UNKNOWN = P + "owner_unknown";
+    /** Tame, but the server did not send the owner (horse family) or none is set (§19). */
+    public static final String TAMED = P + "tamed";
+    /** Tame, owner UUID known, but no local source knows the name (§19). Never names anyone. */
+    public static final String TAMED_OWNER_UNAVAILABLE = P + "tamed_owner_unavailable";
     public static final String HEALTH = P + "health";
     public static final String REQUIRES = P + "requires";
     public static final String COUNT = P + "count";

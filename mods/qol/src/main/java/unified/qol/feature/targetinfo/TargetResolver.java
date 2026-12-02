@@ -19,10 +19,14 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.camel.Camel;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -55,6 +59,8 @@ import net.minecraft.world.phys.HitResult;
  */
 final class TargetResolver {
     private static final int CACHE_SIZE = 256;
+    /** Owner names learned this connection (§19); cleared by {@link TargetInfoHooks} on join and disconnect. */
+    static final OwnerNames OWNER_NAMES = new OwnerNames();
 
     /** Vanilla tools per category, by tier; probed with the game's own checks, never matched by name. */
     private static final Map<Category, Map<Tier, ItemStack>> TOOLS = new EnumMap<>(Category.class);
@@ -288,30 +294,59 @@ final class TargetResolver {
             health = EntityDetails.health(living.getHealth(), living.getMaxHealth());
         }
         if (entity instanceof OwnableEntity ownable && settings.getBoolean(TargetInfoSettings.SHOW_OWNER)) {
-            EntityReference<LivingEntity> reference = ownable.getOwnerReference();
-            Optional<UUID> owner = Optional.ofNullable(reference).map(EntityReference::getUUID);
-            Level level = mc.level;
-            ClientPacketListener connection = mc.getConnection();
-            EntityDetails.Owner resolved = EntityDetails.owner(owner,
-                    id -> {
-                        LivingEntity loaded = reference.getEntity(level, LivingEntity.class);
-                        return loaded == null ? null : loaded.getName().getString();
-                    },
-                    id -> {
-                        PlayerInfo info = connection == null ? null : connection.getPlayerInfo(id);
-                        return info == null ? null : info.getProfile().name();
-                    });
-            switch (resolved) {
-                case EntityDetails.Owner.Named named ->
-                        lines.add(Component.translatable(TargetInfoTexts.OWNER, named.name()));
-                case EntityDetails.Owner.Unknown unknown ->
-                        lines.add(Component.translatable(TargetInfoTexts.OWNER_UNKNOWN));
-                case EntityDetails.Owner.None none -> {
-                }
+            Component line = ownerLine(mc, entity, ownable);
+            if (line != null) {
+                lines.add(line);
             }
         }
         return new TargetView(null, icon, name, source, List.of(), ToolAdvice.Mark.NONE, List.copyOf(lines), health,
                 false);
+    }
+
+    /**
+     * Tame status from the synced flag of each family, owner UUID only where the type syncs it (§19). The horse
+     * family keeps its owner in a server-only field, so its reference is null on the client and only "Tamed" shows.
+     * Other {@link OwnableEntity} types count as owned only when a reference reached the client.
+     */
+    private static Component ownerLine(Minecraft mc, Entity entity, OwnableEntity ownable) {
+        EntityReference<LivingEntity> reference = ownable.getOwnerReference();
+        boolean tame = switch (entity) {
+            case TamableAnimal tamable -> tamable.isTame();
+            // Camels (and camel husks) need no taming: Camel.isTamed() always returns true, so it says nothing.
+            case Camel camel -> false;
+            case AbstractHorse horse -> horse.isTamed();
+            default -> reference != null;
+        };
+        Optional<UUID> owner = Optional.ofNullable(reference).map(EntityReference::getUUID);
+        Level level = mc.level;
+        ClientPacketListener connection = mc.getConnection();
+        TameOwnership.State state = TameOwnership.of(tame, owner, id -> OWNER_NAMES.resolve(id,
+                live -> liveName(mc, level, connection, reference, live),
+                stored -> mc.services().nameToIdCache().get(stored).map(NameAndId::name).orElse(null)));
+        return switch (state) {
+            case TameOwnership.Owned owned -> Component.translatable(TargetInfoTexts.OWNER, owned.name());
+            case TameOwnership.OwnerUnavailable unavailable ->
+                    Component.translatable(TargetInfoTexts.TAMED_OWNER_UNAVAILABLE);
+            case TameOwnership.Tamed tamed -> Component.translatable(TargetInfoTexts.TAMED);
+            case TameOwnership.Wild wild -> null;
+        };
+    }
+
+    /** The local player, an owner entity loaded on this client, or the player list; never a network lookup. */
+    private static String liveName(Minecraft mc, Level level, ClientPacketListener connection,
+            EntityReference<LivingEntity> reference, UUID id) {
+        if (mc.player != null && id.equals(mc.player.getUUID())) {
+            return mc.player.getGameProfile().name();
+        }
+        LivingEntity loaded = reference.getEntity(level, LivingEntity.class);
+        if (loaded instanceof Player player) {
+            return player.getGameProfile().name();
+        }
+        if (loaded != null) {
+            return loaded.getName().getString();
+        }
+        PlayerInfo info = connection == null ? null : connection.getPlayerInfo(id);
+        return info == null ? null : info.getProfile().name();
     }
 
     // ---- Shared ----
