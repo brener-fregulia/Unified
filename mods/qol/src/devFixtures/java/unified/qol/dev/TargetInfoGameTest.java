@@ -21,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -382,11 +384,57 @@ final class TargetInfoGameTest {
             }
         });
         ctx.waitTicks(5);
-        expectLine("Owner: unknown player");
+        // TP1 (§19): an owner UUID no local source knows is not a person; the line says the name is unavailable.
+        expectLine("Tamed (owner name unavailable)");
+        check(drawn().lines().size() == 1, "one owner row");
         check(drawn().lines().stream().noneMatch(l -> l.getString().contains("2b6c4c1e")), "UUID never shown");
         shot("21-wolf-unknown-owner");
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (Wolf wolf : s.overworld().getEntitiesOfClass(Wolf.class, p.getBoundingBox().inflate(8))) {
+                wolf.setOwnerReference(null);
+            }
+        });
+        ctx.waitTicks(5);
+        expectLine("Tamed");
+        shot("21b-wolf-tame-no-owner");
         server.runCommand("tp @e[type=wolf] 0 -200 0");
         server.runCommand("kill @e[type=wolf]");
+
+        tameFamily("horse", player);
+        tameFamily("llama", player);
+        // Camels need no taming (Camel.isTamed() is always true), so no ownership row, before or after taming.
+        server.runCommand("summon camel 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().lines().isEmpty(), "camel: no line " + drawn().lines());
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (AbstractHorse camel : s.overworld().getEntitiesOfClass(AbstractHorse.class,
+                    p.getBoundingBox().inflate(8))) {
+                camel.tameWithName(p);
+            }
+        });
+        ctx.waitTicks(5);
+        check(drawn().name().getString().equals("Camel") && drawn().lines().isEmpty(),
+                "camel tamed: still no line " + drawn().lines());
+        shot("21-camel");
+        server.runCommand("tp @e[type=camel] 0 -200 0");
+        server.runCommand("kill @e[type=camel]");
+        server.runCommand("summon nautilus 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().lines().isEmpty(), "untamed nautilus: no line");
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (TamableAnimal animal : s.overworld().getEntitiesOfClass(TamableAnimal.class,
+                    p.getBoundingBox().inflate(8))) {
+                animal.tame(p);
+            }
+        });
+        ctx.waitTicks(5);
+        expectLine("Owner: " + player);
+        shot("21c-nautilus-owner");
+        server.runCommand("tp @e[type=nautilus] 0 -200 0");
+        server.runCommand("kill @e[type=nautilus]");
 
         server.runCommand("summon iron_golem 0.5 100 2.5 {NoAI:1b,Silent:1b,Health:83f}");
         ctx.waitTicks(5);
@@ -397,6 +445,29 @@ final class TargetInfoGameTest {
         server.runCommand("tp @e[type=iron_golem] 0 -200 0");
         server.runCommand("kill @e[type=iron_golem]");
         ctx.waitTicks(3);
+    }
+
+    /**
+     * Horse family (§19): the tame flag is synced, the owner is not. Even with the local player as owner on the
+     * integrated server, the client shows "Tamed" and never a name; untamed shows nothing.
+     */
+    private void tameFamily(String type, String player) {
+        server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().lines().isEmpty(), "untamed " + type + ": no line " + drawn().lines());
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (AbstractHorse horse : s.overworld().getEntitiesOfClass(AbstractHorse.class,
+                    p.getBoundingBox().inflate(8))) {
+                horse.tameWithName(p);
+            }
+        });
+        ctx.waitTicks(5);
+        expectLine("Tamed");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().contains(player)), type + ": owner never guessed");
+        shot("21-" + type + "-tamed");
+        server.runCommand("tp @e[type=" + type + "] 0 -200 0");
+        server.runCommand("kill @e[type=" + type + "]");
     }
 
     // ---- Suppression and boss bars (TI-AC-11, TI-AC-12) ----

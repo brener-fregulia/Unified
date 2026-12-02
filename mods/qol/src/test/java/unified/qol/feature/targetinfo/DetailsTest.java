@@ -3,13 +3,9 @@ package unified.qol.feature.targetinfo;
 import static unified.qol.feature.targetinfo.TargetInfoTexts.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import unified.qol.feature.targetinfo.EntityDetails.Owner;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class DetailsTest {
@@ -57,17 +53,6 @@ class DetailsTest {
         assertEquals("83.3", golem.current());
         assertEquals("100", golem.max());
         assertEquals("0", EntityDetails.health(-1.0f, 20.0f).current());
-    }
-
-    @Test
-    void ownerIsResolvedLocallyOrReportedUnknown() {
-        UUID id = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        assertInstanceOf(Owner.None.class, EntityDetails.owner(Optional.empty(), u -> "x", u -> "y"), "untamed");
-        assertEquals(new Owner.Named("Alex"), EntityDetails.owner(Optional.of(id), u -> "Alex", u -> "Steve"));
-        assertEquals(new Owner.Named("Steve"), EntityDetails.owner(Optional.of(id), u -> null, u -> "Steve"));
-        Owner unknown = EntityDetails.owner(Optional.of(id), u -> null, u -> null);
-        assertInstanceOf(Owner.Unknown.class, unknown, "a UUID is never shown as a name");
-        assertFalse(unknown.toString().contains(id.toString()));
     }
 
     @Test
