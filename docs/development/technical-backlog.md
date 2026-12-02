@@ -39,10 +39,19 @@ Nothing listed here is implemented unless its row says so.
 | BL-EX2 | Architecture | Promotion to stable never overwrites player preferences (Q-EX2) | [Approved 2026-12-01] | Pending | [§A4](#a4-experimental-features) |
 | BL-EX3 | UX | Experimental indicator readable in narrow sidebars | [Approved 2026-12-01] | Pending | [§A4](#a4-experimental-features) |
 | BL-EX4 | Architecture | Runtime eligibility stays independent from switch appearance | [Approved 2026-12-01] (already true; keep it) | Pending (guard) | [§A4](#a4-experimental-features) |
-| BL-TH1 | Feature | GUI themes: Vanilla (default), Dark, Transparent for Unified-owned components | Requirement [Approved 2026-12-01]; design [Proposed] | Specified (V1 spec §6) | [§A5](#a5-gui-themes) |
-| BL-TH2 | Feature | Optional full reskin of vanilla inventory screens | [Proposed], separate scope, not MVP | Pending | [§A5](#a5-gui-themes) |
+| BL-TH1 | Feature | GUI themes: Vanilla (default), Dark, Glass (formerly "Transparent") for Unified-owned components | Requirement [Approved 2026-12-01]; Glass identity [Approved 2026-12-02]; design [Proposed] | Specified (V1 spec §6) | [§A5](#a5-gui-themes) |
+| BL-TH2 | Feature | Full vanilla GUI theming: backgrounds, slots and decorations of inventory, container, furnace, workstation and other block screens | Requirement [Approved 2026-12-02] (was [Proposed] as an optional reskin); architecture [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH3 | Architecture | Theme Engine: theme identity, semantic tokens, materials, one registry | Requirement [Approved 2026-12-02]; design [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH4 | Feature | Dark theme: cohesive dark surfaces, separated slots, readable text, consistent widgets | Requirement [Approved 2026-12-02]; design [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH5 | Feature | Glass theme: original frosted, layered glass material (Liquid Glass-inspired, no copied artwork) | Requirement [Approved 2026-12-02]; design [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH6 | Architecture | Screen-family adapters (one per family of vanilla screens, no giant Mixin, no screen replacement) | Requirement [Approved 2026-12-02]; design [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH7 | Research | Background blur behind panels: whole-screen versus selective, OpenGL and Vulkan | Research item [Approved 2026-12-02] | Researched 2026-12-02 (whole-screen blur feasible; selective blur plausible); spike E-TH3 pending | [§A5](#a5-gui-themes) |
+| BL-TH8 | Architecture | Resource-pack and other-mod precedence for themed screens | Requirement [Approved 2026-12-02]; policy [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH9 | UX | Theme accessibility: contrast, reduced transparency, reduced motion, high-contrast fallback | Requirement [Approved 2026-12-02]; rules [Proposed] | Researched 2026-12-02; specified ([V1 spec](../qol/specifications/unified-gui-themes-v1.md)), not implemented | [§A5](#a5-gui-themes) |
+| BL-TH10 | Research | Theme performance measurement and budget | Requirement [Approved 2026-12-02]; budget [Proposed] | Budget specified 2026-12-02 (V1 spec §11); measurements pending | [§A5](#a5-gui-themes) |
+| BL-TH11 | Research | Advanced glass effects: refraction, edge distortion, dynamic highlights, transitions, depth-aware effects | Research topic [Approved 2026-12-02]; not a V1 commitment | Researched 2026-12-02 (discovery §6 C); not scheduled | [§A5](#a5-gui-themes) |
 | BL-CP1 | Architecture | Theme and layout preferences portable through the JSON configuration | Requirement [Approved 2026-12-01]; import/export not implemented | Pending | [§A6](#a6-configuration-portability) |
-| BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | Pending | [§A7](#a7-future-graphics-research) |
+| BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
 
 ## A1. Inventory Tabs layout
 
@@ -112,23 +121,70 @@ Pending changes [Approved 2026-12-01], **not implemented**:
 
 Requirements [Approved 2026-12-01]:
 
-- Initial themes **Vanilla** (default), **Dark**, **Transparent**.
+- Initial themes **Vanilla** (default), **Dark**, and a third theme first
+  called **Transparent**. On 2026-12-02 the PO renamed it **Glass** and
+  defined it as a frosted, layered glass material inspired by Liquid Glass and
+  glassmorphism, **not** simple transparency. Documents written before that
+  date keep "Transparent" as history.
 - Shared semantic style tokens; consistent look across Unified GUI
   contributions; accessible contrast; localized setting labels (`en_us`,
   `pt_br`); no gameplay change; no world data; safe fallback to Vanilla;
   correct at every GUI scale and resolution.
 
-Two scopes, with different risk and effort:
+Requirements added by the PO's brief "GUI Theming & Modular Screen
+Architecture Discovery" [Approved 2026-12-02]:
 
-1. **BL-TH1, MVP:** theme only **Unified-owned components** (tabs, search
-   field, page buttons, overlays such as Target Info and Food HUD panels
-   where they use the shared drawing helpers).
-2. **BL-TH2, separate:** optional full reskin of vanilla inventory screens
-   (backgrounds, slots). Replaces vanilla textures or draws over them, touches
-   resource-pack interplay and every other mod's screens. Not MVP [Proposed].
+- **Full vanilla GUI theming (BL-TH2):** the themes cover vanilla inventory
+  screens, containers, furnaces, workstations and other block screens, not
+  only Unified's widgets. Broad architectural coverage; not every screen in
+  V1; incremental milestones by screen family.
+- **Theme Engine (BL-TH3):** a small, extensible system, not a styling
+  framework. Theme identity, semantic tokens, screen-specific rendering,
+  layout geometry and feature behavior stay separate. Themes never affect
+  inventory transactions.
+- **Dark (BL-TH4):** cohesive dark neutrals, clearly separated slots,
+  high-contrast text, subtle borders; not uniformly black.
+- **Glass (BL-TH5):** translucent, frosted, layered; blur when technically
+  feasible; soft highlights and luminous edges; readable over bright and dark
+  worlds; must not simply remove the background. Apple's artwork and
+  implementation are never copied.
+- **Screen-family adapters (BL-TH6):** each family of screens contributes
+  its own treatment; no single Mixin for every container; vanilla screen
+  instances are not replaced unless necessary; input, slots,
+  synchronization, accessibility and tooltips are preserved.
+- **Blur (BL-TH7):** whole-screen and selective blur investigated separately;
+  no native code or custom renderer for styling.
+- **Precedence (BL-TH8):** themes off means vanilla and resource-pack
+  appearance exactly; compatibility and opt-out over forcing Unified
+  graphics onto other mods' screens; no universal compatibility claim;
+  KI-IS1 stays open until verified.
+- **Accessibility (BL-TH9):** Glass has a safe high-contrast fallback;
+  usability is never traded for effects.
+- **Performance (BL-TH10):** a budget per theme kind (static textures,
+  translucent panels, whole-screen blur, selective blur, advanced effects);
+  no invented results.
+- **Advanced effects (BL-TH11):** research only.
+- Default theme `vanilla`; choices `vanilla`, `dark`, `glass`; persistence in
+  Unified's existing JSON configuration, portable, without redundant storage
+  (BL-CP1).
+
+Scopes, with different risk and effort:
+
+1. **BL-TH1:** theme **Unified-owned components** (tabs, search field, page
+   buttons, overlays that use the shared drawing helpers). Lowest risk; the
+   first theme milestone.
+2. **BL-TH2:** full vanilla screens (backgrounds, slots, decorations).
+   Touches resource-pack interplay and other mods' screens; delivered family
+   by family.
 
 Design: [discovery §5](../discovery/modular-inventory-gui.md#5-theme-feasibility),
-[spec §6](../qol/specifications/modular-inventory-gui-v1.md#6-theme-model-proposed).
+[spec §6](../qol/specifications/modular-inventory-gui-v1.md#6-theme-model-proposed)
+(first model, Unified-owned components);
+[GUI themes discovery](../discovery/unified-gui-themes.md) and
+[unified-gui-themes-v1](../qol/specifications/unified-gui-themes-v1.md)
+(full scope, 2026-12-02: theme identities, Theme Engine, family adapters,
+Glass levels and fallbacks, precedence, configuration, accessibility,
+budgets, roadmap TH0 to TH8, questions Q-TH1 to Q-TH11).
 
 ## A6. Configuration portability
 
@@ -156,3 +212,10 @@ not of the inventory GUI work. Questions:
 - FSR feasibility.
 
 No Graphics or Rust code is written for it now.
+
+Findings (2026-12-02, [minecraft-rendering-temporal-data](../discovery/minecraft-rendering-temporal-data.md)):
+depth is a sampleable `D32_FLOAT` reversed-Z attachment, reachable inside
+Fabric's level render events; vanilla produces no motion vectors and keeps
+no previous-frame matrices; jitter needs one Mixin where the level
+projection is uploaded (culling and GUI already use separate matrices).
+Questions Q-G8 and Q-G9 there.
