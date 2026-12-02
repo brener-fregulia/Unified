@@ -44,7 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
-| QoL | Target Info, Jade parity audit and TP1 owners (2026-12-02) | High | 7 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18 |
+| QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers (2026-12-02) | High | 12 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§20 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
@@ -418,6 +418,38 @@ and TI-07 check TP1 ([target-info-v1 §19](../qol/specifications/target-info-v1.
   - Preconditions: a build with TP1; a wild horse, a tamed horse, a tamed llama or donkey, a camel; Paper and singleplayer; English and Portuguese.
   - Steps: look at each animal.
   - Expected: wild: no owner row; tamed: `Tamed` / `Domado` only, never a name and never "wild"; camel: no owner row (camels need no taming).
+  - Observations / evidence:
+
+TI-08 to TI-12 check TP2 ([target-info-v1 §20](../qol/specifications/target-info-v1.md#20-tp2-trial-chambers-implemented-2026-12-02)) in a real Trial Chamber: a disposable singleplayer world, then the PO's Paper test server without Jade or any Unified server part (nothing installed or changed on it). English and Portuguese.
+
+- [ ] **TI-08 — Trial Spawner states** · High · Status: Pending
+  - Preconditions: a build with TP2; a Trial Chamber with normal spawners; survival.
+  - Steps: look at a spawner before approaching it, while fighting (active), right after the last mob dies (preparing and ejecting reward), and afterwards (cooldown).
+  - Expected: `State:` follows Waiting for players → Active → Preparing reward → Ejecting reward → Cooling down; `Mob: <type>` matches the spinning mob; no time, number or countdown anywhere while cooling down.
+  - Observations / evidence:
+
+- [ ] **TI-09 — Ominous spawners and vaults** · High · Status: Pending
+  - Preconditions: Bad Omen or Trial Omen; the same chamber.
+  - Steps: look at spawners and vaults before and after they turn Ominous; compare with normal ones.
+  - Expected: `Ominous` / `Sombrio` only on Ominous blocks; states as in TI-08.
+  - Observations / evidence:
+
+- [ ] **TI-10 — Vault before and after your own reward** · High · Status: Pending
+  - Preconditions: a normal and an Ominous vault; a matching key; ideally a second player.
+  - Steps: approach the vault; look at it; unlock it with the key; look again after the ejection; step out of range and back.
+  - Expected: `State: Active` and `Reward available to you` before unlocking; during unlocking and ejection no reward row; afterwards no reward row and never an "already claimed" row; if the second player has not claimed, the vault may stay `Active` for them without a reward row for you.
+  - Observations / evidence:
+
+- [ ] **TI-11 — Reconnect and chunk reload** · Medium · Status: Pending
+  - Preconditions: a spawner in cooldown and a vault you can still unlock.
+  - Steps: disconnect and reconnect; separately, walk far enough to unload the chunk (or lower the render distance) and come back.
+  - Expected: after each, the spawner shows `Cooling down` (no time) and its mob; the vault shows its state and, when back in range, `Reward available to you` again.
+  - Observations / evidence:
+
+- [ ] **TI-12 — Paper server parity of the client-only data** · High · Status: Pending
+  - Preconditions: the PO's Paper test server without Jade or Unified server support; the same checks as TI-08 to TI-10.
+  - Steps: repeat TI-08 to TI-10 on Paper; record what Jade shows on the same blocks, without claiming parity.
+  - Expected: identical Unified rows on Paper and in singleplayer.
   - Observations / evidence:
 
 #### Target Info: placed Shulker Box

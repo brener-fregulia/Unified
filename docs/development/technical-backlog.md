@@ -52,7 +52,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-TH11 | Research | Advanced glass effects: refraction, edge distortion, dynamic highlights, transitions, depth-aware effects | Research topic [Approved 2026-12-02]; not a V1 commitment | Researched 2026-12-02 (discovery §6 C); not scheduled | [§A5](#a5-gui-themes) |
 | BL-CP1 | Architecture | Theme and layout preferences portable through the JSON configuration | Requirement [Approved 2026-12-01]; import/export not implemented | Pending | [§A6](#a6-configuration-portability) |
 | BL-TI1 | Bug | Target Info owner correctness: tamed horse family looks untamed (owner not synced); offline owners; spec claims corrected | P0; decisions Q-TI12, Q-TI13 [Approved 2026-12-02]; implemented TP1 ([spec §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)) | Done 2026-12-02 (manual TI-06, TI-07 pending) | [§A8](#a8-target-info-parity) |
-| BL-TI2 | Feature | Target Info Trial Chambers: trial spawner state, Ominous, mob; vault state, Ominous, own eligibility; cooldown policy | P1 (cooldown estimate P2); [Proposed]; Q-TI14, Q-TI15 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI2 | Feature | Target Info Trial Chambers: trial spawner state, Ominous, mob; vault state, Ominous, own eligibility; cooldown policy | P1 (cooldown estimate P2); Q-TI15 [Approved 2026-12-02]; TP2 implemented ([spec §20](../qol/specifications/target-info-v1.md#20-tp2-trial-chambers-implemented-2026-12-02)); estimate TP5 open (Q-TI14) | TP2 done 2026-12-02; TP5 pending | [§A8](#a8-target-info-parity) |
 | BL-TI3 | Feature | Target Info client-available block states: spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, book or record present, own power, more crops | P1–P3; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
@@ -250,6 +250,10 @@ requirement, no world changes.
   spawner's mob and the player's own vault eligibility are client-available.
   The remaining spawner cooldown is server-only: no exact countdown,
   at most a labeled estimate (Q-TI14). Batches TP2, TP5.
+  **TP2 done 2026-12-02:** states, Ominous flags, synced mob, "Cooling down"
+  without time, "Reward available to you" only when the server lists the
+  player; unit and focused game tests pass; manual TI-08 to TI-12 pending.
+  The TP5 estimate and exact timers remain pending.
 - **BL-TI3, BL-TI4 (P1–P3):** client-available block and entity information
   (audit §4). Batches TP3, TP4.
 - **BL-TI5 (P3):** values that need server data stay out of client-only

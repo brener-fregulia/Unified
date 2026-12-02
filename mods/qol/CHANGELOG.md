@@ -18,6 +18,12 @@ released yet.
 
 ### Added
 
+- **Target Info** for Trial Chambers: Trial Spawners show their state
+  (Waiting for players, Active, Preparing reward, Ejecting reward, Cooling
+  down…), "Ominous", and the mob they spawn; Vaults show their state,
+  "Ominous" and "Reward available to you" when the server lists you as not yet
+  rewarded. No cooldown time is shown, because the server does not send it.
+  Works on any server, nothing to install there.
 - **Experimental features**: Inventory Tabs is classified experimental. It
   runs only when **Enable experimental features** is Yes on Unified Settings
   Home (default No) and its own switch is ON. Upgrading keeps your Inventory
@@ -65,6 +71,9 @@ released yet.
 
 ### Fixed
 
+- **Target Info** refreshes once per client tick instead of once per game
+  tick, so the lines stay current while a server's ticking is frozen
+  (`/tick freeze`).
 - **Target Info** no longer shows a tamed horse, donkey, mule or llama like
   an untamed one: it now shows "Tamed" (the server never sends their
   owner). For a wolf, cat, parrot or Nautilus whose owner's name is not

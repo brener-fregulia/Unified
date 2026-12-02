@@ -419,10 +419,16 @@ authentication or world changes):
   as "Tamed (owner name unavailable)" / "Domado (nome do dono indisponível)" (§19).
 - **Q-TI14 [Open]** Trial spawner cooldown: state only, "time unknown"
   (recommended), or also a labeled session estimate when the transition was
-  observed?
-- **Q-TI15 [Open]** Show vault eligibility ("You can unlock this vault" /
+  observed? *Partly decided by the PO's TP2 brief [Approved 2026-12-02]:
+  "Cooling down" without any countdown or estimate in TP2 ([§20](#20-tp2-trial-chambers-implemented-2026-12-02)). A
+  session estimate stays open as TP5, subject to separate approval.*
+- **Q-TI15 [Approved 2026-12-02]** Show vault eligibility ("You can unlock this vault" /
   "Already unlocked by you") derived from the synced connected-players set,
   only while the vault is active and the player in range?
+  *Resolution (PO, TP2 brief):* only when reliable synchronized data supports
+  it; missing data is never ineligibility; neutral or omitted otherwise.
+  Implemented as a single positive line, "Reward available to you"; no
+  "already unlocked" line, because absence from the set is not proof ([§20.4](#20-tp2-trial-chambers-implemented-2026-12-02)).
 - **Q-TI16 [Open]** Where was the PO's comparison made (singleplayer or the
   Paper server; Jade on the server or not), and which animal and owner state
   (online, offline, horse) showed the wrong owner?
@@ -716,3 +722,125 @@ cover Paper multiplayer and real offline owners.
   it is still that UUID's last locally known name.
 - Jade parity is not claimed: Jade can name offline owners through its
   server part or a Mojang lookup, which Unified does not use.
+
+## 20. TP2: Trial Chambers [Implemented 2026-12-02]
+
+Batch TP2 of the [Jade parity audit](../../discovery/target-info-jade-parity-audit.md#12-implementation-batches),
+backlog BL-TI2. Product rules from the PO's TP2 brief [Approved 2026-12-02].
+Lines appear under the block name, governed by `show_block_details`; no new
+setting, no new layout.
+
+### 20.1 Data sources (Verified, Minecraft 26.3 `javap`)
+
+| Information | Source on the client | Synced? |
+| --- | --- | --- |
+| Trial spawner state | block state `TrialSpawnerBlock.STATE` (`trial_spawner_state`) | Yes |
+| Trial spawner Ominous | block state `TrialSpawnerBlock.OMINOUS` | Yes |
+| Next mob | `TrialSpawnerStateData.nextSpawnData`, from the block entity update tag `spawn_data`; its `id` resolved in the entity registry | Yes (update tag) |
+| Cooldown end, cooldown length, wave counts, detected players | `cooldownEndsAt`, the per-spawner config, `totalMobsSpawned`, `currentMobs`, `detectedPlayers` | **No** (server only) |
+| Vault state | block state `VaultBlock.STATE` (`vault_state`) | Yes |
+| Vault Ominous | block state `VaultBlock.OMINOUS` | Yes |
+| Connected players | `VaultSharedData.connectedPlayers`, update tag `shared_data` | Yes |
+| Rewarded players, activation ranges, key item | `VaultServerData.rewardedPlayers`, `VaultConfig` | **No** |
+
+Two read-only accessor Mixins: `TrialSpawnerStateDataAccessor` (field
+`nextSpawnData`) and `VaultSharedDataAccessor` (package-private
+`getConnectedPlayers()`). No injection; behavior unchanged. The next mob is
+read directly, never through `getOrCreateDisplayEntity`, which on the client
+creates spawn data from the client's unsynced default config (it has no
+spawn potentials, so it would yield an id-less entry, but it is not used).
+
+### 20.2 Trial spawner lines
+
+| State (`trial_spawner_state`) | en_us | pt_br |
+| --- | --- | --- |
+| `inactive` (no mob to spawn) | State: Inactive | Estado: Inativo |
+| `waiting_for_players` (no player detected yet, or spawning not allowed here, e.g. Peaceful) | State: Waiting for players | Estado: Aguardando jogadores |
+| `active` | State: Active | Estado: Ativo |
+| `waiting_for_reward_ejection` | State: Preparing reward | Estado: Preparando recompensa |
+| `ejecting_reward` | State: Ejecting reward | Estado: Ejetando recompensa |
+| `cooldown` | State: Cooling down | Estado: Em recarga |
+
+Then `Ominous` / `Sombrio` only for Ominous spawners (vanilla pt_br uses
+"Sombrio/Sombria" for Ominous items), then `Mob: <name>` / `Criatura: <name>`
+when a synced `spawn_data` names a registered entity type. A state name this
+version does not know shows no state row. The title stays the vanilla block
+name ("Trial Spawner" / "Gerador do Desafio").
+
+### 20.3 Cooldown
+
+`cooldownEndsAt` is never sent to clients, and the cooldown length is per
+spawner and server-only. TP2 shows `Cooling down` and **no time, countdown or
+estimate**. An estimate is TP5, subject to separate approval (Q-TI14).
+
+### 20.4 Vault lines and eligibility
+
+`State: Inactive / Active / Unlocking / Ejecting reward` (pt_br: `Inativo /
+Ativo / Destrancando / Ejetando recompensa`), then `Ominous`, then at most
+`Reward available to you` / `Recompensa disponível para você`.
+
+Semantics (Verified): while the vault is `inactive` or `active`, the server
+refreshes `connectedPlayers` at most every 20 ticks as the players its
+detector finds in range (activation range when inactive, deactivation range
+when active; non-spectators in line of sight) **minus** the players already
+rewarded, and the vault is `active` exactly when that set is not empty.
+While `unlocking` or `ejecting` the set is not refreshed.
+
+Rule: `Reward available to you` only when the state is `active` **and** the
+local player's UUID is in the synced set. Every other case shows nothing:
+absence from the set can mean already rewarded, out of range, out of sight
+or spectating, and the ranges are not synced, so "already claimed" is never
+claimed. A visually active vault alone (active for another player) shows no
+reward line. The synced set is read as it is now; it is not stored, so it is
+never a claim history.
+
+### 20.5 Unavailable or replaced block entities
+
+The block state rows always come from the block state. If the block entity is
+not loaded, not yet received or of another type, the mob row and the reward
+row are omitted. A reload or reconnect re-sends both update tags with the
+chunk, so they are current again.
+
+### 20.5a Refresh fix found by the TP2 game test
+
+The view was rebuilt once per change of the level's game time. Game time
+stops while a server's ticking is frozen (`/tick freeze`), so a block that
+changed under the crosshair kept its old lines. The view is now rebuilt once
+per **client** tick (a counter in `TargetInfoHooks`, outside the rendering
+classes so early ticks load nothing). Same cost; no other behavior changes.
+
+### 20.6 Singleplayer and multiplayer
+
+Every value comes from what a vanilla or Paper server sends to any client;
+the integrated server's objects are never read, so singleplayer shows the
+same as a remote server. Neither needs anything installed on the server.
+
+### 20.7 Acceptance criteria and validation
+
+- TP2-AC-1 Each of the six spawner states and four vault states shows its own
+  label. *Unit; game test (spawner states pinned with `tick freeze`).*
+- TP2-AC-2 Ominous spawners and vaults show `Ominous`; normal ones show no
+  such row. *Unit; game test.*
+- TP2-AC-3 The mob row appears only from synced `spawn_data`. *Unit; game
+  test (with and without `spawn_data`).*
+- TP2-AC-4 `Cooling down` never comes with a number or time. *Unit; game test.*
+- TP2-AC-5 `Reward available to you` appears when the real server lists the
+  player, and disappears after the player is recorded as rewarded, with no
+  replacement "claimed" row. *Game test (server ticking normally); unit.*
+- TP2-AC-6 Missing block entity, stale states and unknown state names add no
+  row. *Unit.*
+- TP2-AC-7 TP1 owners and the other block and entity rows are unchanged.
+  *Existing unit and game tests.*
+
+Manual cases TI-08 to TI-12 in the [QA backlog](../../qa/pending-manual-tests.md)
+cover real Trial Chambers, reconnects, chunk reloads and the Paper server.
+
+### 20.8 Limitations
+
+- No remaining cooldown, wave or mob counts (server-only).
+- No "already unlocked by you" (not derivable); the key item a vault needs is
+  not shown (its config is server-only).
+- The mob row shows the spawner's synced next mob; a custom spawner with
+  several mob types shows the next one only.
+- Jade parity is not claimed: Jade shows a cooldown through its server part,
+  and no state, Ominous flag or vault information.
