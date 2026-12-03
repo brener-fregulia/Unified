@@ -1,0 +1,64 @@
+name: server
+
+# Builds and tests Unified Server Fabric (mods/server): unit tests and the headless server game tests on a dedicated
+# game-test server (no client, no EULA prompt). The client-side runtime scenarios (tests/server-runtime) need a
+# display and are run locally. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mods/server/**'
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/server.yml'
+  pull_request:
+    paths:
+      - 'mods/server/**'
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and unit-test :mods:server
+        run: ./gradlew :mods:server:build
+      - name: Server game tests
+        run: ./gradlew :mods:server:runGameTestServer
+      - name: Upload server JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-server-fabric-jar
+          path: mods/server/build/libs/*.jar
+          if-no-files-found: error
+      - name: Upload server test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-server-fabric-test-reports
+          path: |
+            mods/server/build/reports/tests/
+            mods/server/build/test-results/
+            mods/server/build/gametest-report.xml
+          if-no-files-found: ignore
