@@ -63,38 +63,57 @@ public final class QueryPipeline {
         }
         long started = clock.nanos();
         try {
-            ValidationStep failed = !checks.inPlayerDimension(query.dimension()) ? ValidationStep.DIMENSION
-                    : !checks.isLoaded(query.target()) ? ValidationStep.LOADED
-                    : !checks.withinReach(query.target()) ? ValidationStep.REACH
-                    : null;
-            if (failed != null) {
-                return new Outcome(failed, allUnavailable(query), 0);
-            }
-            List<Answer> answers = new ArrayList<>(query.items().size());
-            int failures = 0;
-            for (CapabilityQuery item : query.items()) {
-                Grant grant = session.grant(item.grantIndex());
-                if (grant == null) {
-                    answers.add(Answer.of(item.grantIndex(), Status.UNSUPPORTED));
-                } else if (grant.kind() != query.target().kind() || !checks.typeMatches(query.target(), grant)) {
-                    answers.add(Answer.of(item.grantIndex(), Status.UNAVAILABLE));
-                } else if (!checks.permitted(grant)) {
-                    answers.add(Answer.of(item.grantIndex(), Status.DENIED));
-                } else {
-                    Extracted data;
-                    try {
-                        data = checks.extract(query.target(), grant, item);
-                    } catch (RuntimeException e) {
-                        data = null;
-                        failures++;
-                    }
-                    answers.add(answer(item, data));
-                }
-            }
-            return new Outcome(ValidationStep.RESPONSE, new Result(query.requestId(), answers), failures);
+            return checkAndAnswer(query, session, checks);
         } finally {
             time.charge(tick, clock.nanos() - started);
         }
+    }
+
+    /**
+     * Steps 4–10 for a query that {@link Admission} already admitted (session, rate and budgets checked before
+     * decoding). The caller charges the time it measured, decoding and reply included, with
+     * {@link Admission#charge}.
+     */
+    public static Outcome answerAdmitted(ServerSession session, Query query, TargetChecks checks) {
+        if (session == null) {
+            return new Outcome(ValidationStep.SESSION, null, 0);
+        }
+        if (session.closed()) {
+            return new Outcome(ValidationStep.SESSION, new Failure(query.requestId(), FailureCode.NOT_NEGOTIATED), 0);
+        }
+        return checkAndAnswer(query, session, checks);
+    }
+
+    private static Outcome checkAndAnswer(Query query, ServerSession session, TargetChecks checks) {
+        ValidationStep failed = !checks.inPlayerDimension(query.dimension()) ? ValidationStep.DIMENSION
+                : !checks.isLoaded(query.target()) ? ValidationStep.LOADED
+                : !checks.withinReach(query.target()) ? ValidationStep.REACH
+                : null;
+        if (failed != null) {
+            return new Outcome(failed, allUnavailable(query), 0);
+        }
+        List<Answer> answers = new ArrayList<>(query.items().size());
+        int failures = 0;
+        for (CapabilityQuery item : query.items()) {
+            Grant grant = session.grant(item.grantIndex());
+            if (grant == null) {
+                answers.add(Answer.of(item.grantIndex(), Status.UNSUPPORTED));
+            } else if (grant.kind() != query.target().kind() || !checks.typeMatches(query.target(), grant)) {
+                answers.add(Answer.of(item.grantIndex(), Status.UNAVAILABLE));
+            } else if (!checks.permitted(grant)) {
+                answers.add(Answer.of(item.grantIndex(), Status.DENIED));
+            } else {
+                Extracted data;
+                try {
+                    data = checks.extract(query.target(), grant, item);
+                } catch (RuntimeException e) {
+                    data = null;
+                    failures++;
+                }
+                answers.add(answer(item, data));
+            }
+        }
+        return new Outcome(ValidationStep.RESPONSE, new Result(query.requestId(), answers), failures);
     }
 
     private static Answer answer(CapabilityQuery item, Extracted data) {

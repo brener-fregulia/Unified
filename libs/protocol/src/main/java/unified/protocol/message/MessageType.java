@@ -14,6 +14,9 @@ public enum MessageType {
     FAILURE(0x13, false, true),
     BYE(0x7F, true, true);
 
+    /** Cached: {@code values()} copies the array on every call, and this runs once per decoded frame. */
+    private static final MessageType[] VALUES = values();
+
     private final int code;
     private final boolean serverbound;
     private final boolean clientbound;
@@ -34,7 +37,7 @@ public enum MessageType {
 
     /** The type for a code, or {@code null} for an unknown or reserved code. */
     public static MessageType byCode(int code) {
-        for (MessageType type : values()) {
+        for (MessageType type : VALUES) {
             if (type.code == code) {
                 return type;
             }

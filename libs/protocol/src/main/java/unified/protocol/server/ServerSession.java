@@ -18,6 +18,8 @@ public final class ServerSession {
     private final TokenBucket bucket;
     private int malformed;
     private boolean closed;
+    private long quietUntil;
+    private boolean quiet;
 
     private ServerSession(Welcome welcome, MonotonicClock clock) {
         this.id = welcome.sessionId();
@@ -57,5 +59,18 @@ public final class ServerSession {
 
     public boolean closed() {
         return closed;
+    }
+
+    /** Whether frames are dropped unread at {@code now} (after a BUSY or FAILURE; {@link Admission}). */
+    public boolean quietAt(long now) {
+        if (quiet && now - quietUntil >= 0) {
+            quiet = false;
+        }
+        return quiet;
+    }
+
+    void quietUntil(long nanos) {
+        quiet = true;
+        quietUntil = nanos;
     }
 }
