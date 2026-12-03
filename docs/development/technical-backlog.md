@@ -57,7 +57,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
 | BL-TI6 | UX | Target Info presentation: exact versus estimated versus unknown values, state lines, theme tokens later (BL-TH1) | P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
-| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0 and SC1 (protocol library) done 2026-12-03; SC2–SC6 pending | P3; Q-SC1–Q-SC12 decided 2026-12-03 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0, SC1 (protocol library) and SC2 (Fabric companion, trial spawner cooldown) done 2026-12-03; SC3–SC6 pending | P3; Q-SC1–Q-SC12 decided 2026-12-03 | Pending | [§A8](#a8-target-info-parity) |
 | BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
 
 ## A1. Inventory Tabs layout
@@ -277,9 +277,15 @@ requirement, no world changes.
     time budgets, validation order, timed snapshots and shared byte-level
     vectors; 117 unit tests (protocol V1 §12). Not used by any mod yet; no
     artifact added to `dist/`.
-  - **SC2 Fabric server and client integration:** `:mods:server` proof of
-    concept with one provider (trial spawner exact cooldown), dedicated and
-    **integrated (singleplayer)** server, QoL client half behind a setting.
+  - **SC2 Fabric server and client integration: Done 2026-12-03.**
+    `:mods:server` (Unified Server Fabric) with one provider (trial spawner
+    exact cooldown), dedicated and integrated (singleplayer) server, QoL
+    client half used automatically while Target Info is enabled (Q-SC9);
+    [architecture §8](../architecture/unified-server-companion.md#8-sc2-implementation-fabric-2026-12-03),
+    [target-info-v1 §22](../qol/specifications/target-info-v1.md#22-sc2-server-backed-trial-spawner-cooldown-implemented-2026-12-03).
+    Not in `dist/`; manual cases SC2-01 to SC2-08 pending; the
+    dedicated-server real-network runtime run is pending (EULA in the run
+    directory).
   - **SC3 Performance benchmarking and security hardening:** the load cases
     and budgets of discovery §11 and §17 measured with spark and JFR; abuse
     and fuzz tests.

@@ -48,6 +48,7 @@ Case template:
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
+| Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
@@ -203,6 +204,69 @@ Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20)
   - Preconditions: a QoL configuration from before 2026-12-01 with Inventory Tabs ON (or no choice), and one with it explicitly OFF; disposable world.
   - Steps: start the new build; open a chest; open Unified Settings → Inventory Tabs; then Home → Enable experimental features → Yes; open a chest; turn the gate back to No with a chest open (via the settings key in game); restart the game with the gate Yes and check again; repeat with the explicit-OFF configuration.
   - Expected: with the gate No: no tabs, the Inventory Tabs switch is gray and locked showing the stored choice, the panel says the feature is experimental and how to enable it, and the sidebar shows "(Experimental)". With Yes: the switch works and tabs appear at once when the choice is ON; an explicit OFF stays OFF. Turning the gate to No removes the tabs at once. Both the gate and the feature choice survive a restart. Other QoL features and Unified: Optimizations behave as before. Check en_us and pt_br texts.
+  - Observations / evidence:
+
+## Unified Server Fabric (with Unified: QoL)
+
+### Server-backed trial spawner cooldown (SC2) — Medium priority
+
+Automated coverage: [target-info-v1 §22.4](../qol/specifications/target-info-v1.md#224-acceptance-criteria-and-validation)
+and [architecture §8.3](../architecture/unified-server-companion.md#83-tests).
+Use a **dedicated Fabric test server** and disposable worlds only; never the
+PO's existing Paper server or personal worlds. Server preconditions: Fabric
+Loader and Fabric API for 26.3 plus `unified-server-fabric-<version>.jar`
+from `mods/server/build/libs/` (it is not in `dist/`).
+
+- [ ] **SC2-01 — Exact cooldown on a dedicated server** · High · Status: Pending
+  - Preconditions: companion on the server; QoL on the client.
+  - Steps: complete a trial at a real Trial Spawner (or `/setblock` one in
+    the cooldown state); look at it.
+  - Expected: `State: Cooling down` and `Cooldown ends in m:ss`, counting
+    down; about 30:00 right after a normal trial; Ominous spawners too.
+  - Observations / evidence:
+- [ ] **SC2-02 — Vanilla client on a companion server** · High · Status: Pending
+  - Preconditions: companion on the server; an unmodded 26.3 client.
+  - Steps: join, play near trial spawners, leave.
+  - Expected: no kick, error or message; the server log shows no companion
+    session for that player.
+  - Observations / evidence:
+- [ ] **SC2-03 — QoL on servers without the companion** · High · Status: Pending
+  - Preconditions: a Fabric server without the companion, and a Paper test
+    server without any Unified plugin.
+  - Steps: join each and look at a cooling trial spawner.
+  - Expected: TP2 behavior only (`Cooling down`, no time); the client log
+    has no "Unified Server companion available" line and no error.
+  - Observations / evidence:
+- [ ] **SC2-04 — Singleplayer with and without the companion** · Medium · Status: Pending
+  - Preconditions: one Prism profile with QoL and the companion; one with
+    QoL only.
+  - Steps: in a new world, look at a cooling trial spawner in each profile.
+  - Expected: exact time with both mods; `Cooling down` alone with QoL only.
+  - Observations / evidence:
+- [ ] **SC2-05 — Server configuration** · Medium · Status: Pending
+  - Steps: restart the server with `config/unified-server.json` set to
+    `"enabled": false`, then with the provider `false`, then with broken
+    JSON.
+  - Expected: no companion / `Cooling down` only / one warning, defaults
+    used, the file left as written.
+  - Observations / evidence:
+- [ ] **SC2-06 — Tick freeze and tick rate** · Low · Status: Pending
+  - Steps: while looking at a cooling spawner, `/tick freeze`; wait over
+    10 s; `/tick unfreeze`; then `/tick rate 40`.
+  - Expected: after a refresh, `Cooldown paused, m:ss left`; counting again
+    after unfreezing; durations follow the tick rate; never a negative time.
+  - Observations / evidence:
+- [ ] **SC2-07 — Disconnect, server switch, chunk unload** · Medium · Status: Pending
+  - Steps: look at a cooling spawner; switch servers, return; walk away out
+    of view distance and come back.
+  - Expected: no value from another server or an earlier spawner is shown;
+    the exact time returns after looking again.
+  - Observations / evidence:
+- [ ] **SC2-08 — Production install** · Medium · Status: Pending
+  - Steps: dedicated server with only Fabric API and the companion (no
+    Fabric Language Kotlin); client with QoL and the companion in one profile.
+  - Expected: both start without loader errors; one protocol library copy
+    in the mod list.
   - Observations / evidence:
 
 ## Known issues

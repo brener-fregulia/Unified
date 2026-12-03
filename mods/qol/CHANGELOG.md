@@ -18,6 +18,13 @@ released yet.
 
 ### Added
 
+- **Target Info**: with the optional **Unified Server Fabric** companion on
+  the server (or installed in the same profile for singleplayer), a Trial
+  Spawner in cooldown also shows the exact remaining time ("Cooldown ends in
+  29:58", or "Cooldown paused" while the server's ticking is frozen). Without
+  the companion nothing changes: "Cooling down", and QoL sends nothing to the
+  server. Manual QA for this is pending.
+
 - **Target Info** shows more vanilla block details: a mob spawner's mob
   (or "unknown"), a note block's note and instrument, composter level and
   "Ready to collect", whether a hopper is disabled by redstone, cauldron

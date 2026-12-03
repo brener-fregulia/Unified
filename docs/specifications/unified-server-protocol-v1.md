@@ -3,9 +3,9 @@
 Status: the wire contract below is **[Approved 2026-12-03]** (Q-SC1 to Q-SC12,
 recorded in the [discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions))
 and its codec is **implemented in SC1** (2026-12-03) as the plain-Java
-library `:libs:protocol`. No game, server or plugin uses it yet: Fabric
-networking is SC2, Paper SC4, providers SC5. Nothing here makes a server
-companion available to players. Values marked **[Proposed]** may still be
+library `:libs:protocol`. **SC2 (2026-12-03)** uses it on Fabric: Unified
+Server Fabric (`mods/server`) and Unified: QoL speak it, with one capability,
+`unified:trial_spawner_cooldown` (§13). Paper is SC4, further providers SC5. Values marked **[Proposed]** may still be
 tuned by SC3 measurements.
 
 Context: [discovery](../discovery/unified-server-companion.md),
@@ -240,12 +240,33 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
   types, new capabilities or new schemas. Frame type, status, failure,
   target kind and clock codes are never reused.
 
+### 1.1 Fabric payload and channel discovery (SC2, Verified)
+
+- Fabric: one `CustomPacketPayload` per mod holding the frame bytes, with
+  `Type<CustomPacketPayload>` on `unified:companion`, registered for
+  serverbound and clientbound **play** only if not already registered: in
+  singleplayer QoL and the companion run in one process, and whichever
+  registers first owns the codec. Readers use the shared
+  `unified.protocol.wire.FrameCarrier` interface, never the concrete record.
+  The codec writes the frame raw and, when reading, keeps at most
+  `MAX_CLIENTBOUND_FRAME + 1` bytes and never throws (a decoding exception
+  would disconnect the player); `Codec` then rejects what is invalid.
+- Discovery: a client sends `HELLO` only once the server announced
+  `unified:companion` with `minecraft:register`. Fabric
+  (`fabric-networking-api-v1` 6.4.1) sends it in the play phase when the
+  client is ready; Paper 26.3 (`CraftPlayer.sendSupportedChannels`, called
+  from `PlayerList.placeNewPlayer`) sends its registered incoming channels
+  the same way. QoL therefore checks `ClientPlayNetworking.canSend` at join
+  and again when the server registers channels; no handshake change was
+  needed.
+
 ## 11. Interoperability vectors
 
 `libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt` holds
 byte-level vectors produced by an encoder written independently of the Java
-codec: 12 valid frames and data blocks that must encode and decode exactly,
-and 40 invalid ones with the expected rejection reason. Fabric and Paper
+codec: 14 valid frames and data blocks that must encode and decode exactly,
+and 43 invalid ones with the expected rejection reason (SC2 added two valid
+and three invalid `unified:trial_spawner_cooldown` data blocks). Fabric and Paper
 adapter tests reuse the file.
 
 ## 12. Acceptance criteria for SC1
@@ -259,3 +280,29 @@ adapter tests reuse the file.
 | AC-P5 | Validation order of §6; a matching revision never bypasses permission | Passed (`PipelineTest`, `InboundTest`) |
 | AC-P6 | Late and replaced-target responses are never `CURRENT` | Passed (`RequestTrackerTest`) |
 | AC-P7 | The library builds and tests with no Minecraft, Fabric, Paper, Kotlin or Netty dependency | Passed (`runtimeClasspath` empty) |
+
+## 13. Capability `unified:trial_spawner_cooldown`, schema 1 (SC2)
+
+Target kind: block (`minecraft:trial_spawner`). Category: public state.
+Implemented in `unified.protocol.capability.TrialSpawnerCooldown`.
+
+| Field | Encoding | Rule |
+| --- | --- | --- |
+| `cooling_down` | `bool` | the server-side block state is `cooldown` |
+| `snapshot` | `TimedSnapshot` (§9), clock `LEVEL_GAME_TIME` | present **only** when `cooling_down`; `remaining` = `max(0, cooldownEndsAt − gameTime)`, `frozen` when the server's ticking is frozen and not stepping |
+
+Nothing else is sent (no cooldown length, configuration, players or mobs).
+At most 16 bytes. Revision: `cooldownEndsAt × 2 + frozen` while cooling
+down, `−1` otherwise, so it changes exactly when the end tick or the frozen
+flag changes (unchanged while the time simply runs). The client never shows
+an elapsed or inconsistent snapshot as exact.
+
+## 14. Acceptance criteria for SC2 (Fabric)
+
+| ID | Criterion | Result 2026-12-03 |
+| --- | --- | --- |
+| AC-S1 | Capability data round-trips against the shared vectors; malformed data rejected | Passed (`VectorsTest`, `TrialSpawnerCooldownTest`) |
+| AC-S2 | Negotiation, session lifecycle (HELLO throttle, BYE, disconnect), mismatch | Passed (companion game tests on a headless dedicated game-test server, frames through `CompanionServer.receive`) |
+| AC-S3 | Validation order: dimension, loaded chunk without loading, reach, block identity, permission; read-only | Passed (game tests: block entity NBT and block state unchanged, unloaded chunk stays unloaded) |
+| AC-S4 | Per-player rate, global per-tick and time budgets; malformed-frame session close isolates one player | Passed (game tests) |
+| AC-S5 | End to end over Fabric networking with production JARs | Passed in singleplayer (integrated server, in-memory connection); the dedicated-server real-network run was **not executed** (see Target Info §22.4, SC2-AC-7) |

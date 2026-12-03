@@ -13,8 +13,12 @@ otherwise; decisions are listed in [§18](#18-open-product-owner-decisions).
 now [Approved]). Two details changed from §8 during SC1: `HELLO` carries only
 the protocol range (the server advertises its enabled capabilities and the
 client filters), and queries refer to capabilities by their index in
-`WELCOME`, so every client frame fits 256 bytes. SC2–SC6 are pending; no
-server companion exists for players.
+`WELCOME`, so every client frame fits 256 bytes. **SC2 is done (2026-12-03):**
+Unified Server Fabric (`mods/server`) and QoL's client half, with the exact
+trial spawner cooldown ([architecture §8](../architecture/unified-server-companion.md#8-sc2-implementation-fabric-2026-12-03)).
+Channel discovery was verified for Fabric and Paper (`minecraft:register` in
+the play phase; protocol §1.1), so §8's handshake needed no change. SC3–SC6
+are pending; nothing is released.
 
 Companion documents:
 

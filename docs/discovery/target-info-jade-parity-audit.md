@@ -19,7 +19,10 @@ TP2 (Trial Chambers, BL-TI2) is implemented: [target-info-v1 §20](../qol/specif
 Spawner state, Ominous and synced mob; vault state, Ominous and "Reward
 available to you". The planned "already unlocked" line was dropped: absence
 from the connected set also means out of range, out of sight or spectating,
-and vault ranges are not synced (§7.3 refined). No cooldown time is shown.
+and vault ranges are not synced (§7.3 refined). No cooldown time is shown
+without a server companion; with Unified Server Fabric installed on the server
+(or in the same singleplayer profile) the exact remaining cooldown is shown
+(SC2, [target-info-v1 §22](../qol/specifications/target-info-v1.md#22-sc2-server-backed-trial-spawner-cooldown-implemented-2026-12-03)).
 TP3 (vanilla blocks, BL-TI3) is implemented: [target-info-v1 §21](../qol/specifications/target-info-v1.md#21-tp3-vanilla-block-information-implemented-2026-12-03):
 mob spawner mob, note and instrument, composter, hopper enabled or disabled
 by redstone (not "locked"), cauldron levels and unstable TNT. Remaining block
@@ -195,7 +198,7 @@ supplies the data.
 | Trial spawner mob type | Yes (client) | Missing | update tag `spawn_data` | C1 | P1 | As spawner |
 | Trial spawner state | **No** | Missing | `TrialSpawnerBlock.STATE` (6 states) | **C1** | **P1** | "Waiting for players", "Active", "Cooling down"… |
 | Ominous trial spawner | **No** (only the name) | Missing | `TrialSpawnerBlock.OMINOUS` | C1 | P1 | "Ominous" |
-| Trial spawner remaining cooldown | Yes (**srv only**) | Missing | `cooldownEndsAt`, server-only | **C4**; C3 only if the transition was observed | P2 | Never authoritative; see §7 |
+| Trial spawner remaining cooldown | Yes (**srv only**) | **With companion (SC2)** | `cooldownEndsAt`, server-only | **C4**; exact via the optional Unified Server companion | P2 | Like Jade, only with a server part; client never estimates (§7) |
 | Remaining mobs or waves | No | Missing | `currentMobs`, `totalMobsSpawned` server-only | C4 | P3 | No |
 | Vault state, Ominous vault | **No** | Missing | `VaultBlock.STATE`, `OMINOUS` | C1 | P1 | "Active", "Ominous" |
 | Vault: can I still unlock it? | **No** | Missing | `VaultSharedData.connectedPlayers` (synced, players in range **not yet rewarded**) | **C2** (in range) | **P1** | §7.3 |

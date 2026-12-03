@@ -1,0 +1,26 @@
+# Changelog: Unified Server Fabric
+
+All notable changes to Unified Server Fabric, the optional server companion
+for Unified: QoL, are documented in this file. Tags, when released, use
+`server-fabric/v<version>`.
+
+The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
+Versions follow the Minecraft-aligned, SemVer-compatible scheme described in
+the [versioning policy](../../docs/development/versioning.md). No version has been
+released yet.
+
+## [Unreleased]
+
+### Added
+
+- First version of the optional server companion for Fabric dedicated
+  servers and singleplayer (install it in the same profile; it is not
+  bundled into QoL). Players without Unified: QoL are never contacted.
+- Answers one question for Unified: QoL's Target Info: the exact remaining
+  cooldown of a Trial Spawner the player is looking at, within reach, in a
+  loaded chunk. Read-only; no world data is written or stored.
+- `config/unified-server.json`: turn the companion or the provider off, and
+  tune per-player rate (default 4/s, burst 8), global per-tick limit (64)
+  and time budget (0.5 ms per tick). Invalid values fall back to safe
+  defaults with a warning.
+- Manual QA is pending (SC2-01 to SC2-08).

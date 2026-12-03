@@ -50,7 +50,7 @@ commit message or the document.
 | `docs/architecture/monorepo.md` | Modules, independence rules, commands, CI |
 | `docs/architecture/unified-settings-integration.md` | Shared settings across Unified mods (discovery, [Proposed]) |
 | `docs/architecture/unified-config-portability.md` | Configuration persistence audit and future export/import contract ([Proposed]) |
-| `docs/architecture/unified-server-companion.md` | Optional server companion: modules, lifecycles, policy configuration (direction [Approved 2026-12-03], details [Proposed]; [discovery](docs/discovery/unified-server-companion.md)) |
+| `docs/architecture/unified-server-companion.md` | Optional server companion: modules, lifecycles, policy configuration (direction [Approved 2026-12-03]; SC2 Fabric companion implemented, later details [Proposed]; [discovery](docs/discovery/unified-server-companion.md)) |
 | `docs/specifications/` | Project-wide specifications: [Unified server protocol V1](docs/specifications/unified-server-protocol-v1.md) ([Approved 2026-12-03]; SC1 implemented in `libs/protocol`) |
 | `docs/architecture/vanilla-world-compatibility.md` | Vanilla world compatibility contract (principle [Approved], rules and tests [Proposed]) |
 | `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]) |
@@ -66,7 +66,7 @@ commit message or the document.
 | `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature |
 | `docs/optimizations/README.md` | Unified: Optimizations principles and catalog |
 | `docs/optimizations/specifications/` | Unified: Optimizations specs |
-| `mods/<mod>/CHANGELOG.md` | Each mod's user-relevant changes |
+| `mods/<mod>/CHANGELOG.md` | Each mod's user-relevant changes (QoL, Optimizations, Unified Server Fabric in `mods/server`) |
 
 ## Engineering rules
 

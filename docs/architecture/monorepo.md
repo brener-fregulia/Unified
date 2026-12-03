@@ -21,12 +21,14 @@ feature ids it had as "QoL: Unified", so existing configurations keep working.
 Unified/
 ├── mods/
 │   ├── qol/              Unified: QoL (src/main, src/test, src/devFixtures)
-│   └── optimizations/    Unified: Optimizations (src/main, src/test)
+│   ├── optimizations/    Unified: Optimizations (src/main, src/test)
+│   └── server/           Unified Server Fabric, optional server companion (src/main, src/test, src/gametest)
 ├── libs/
 │   ├── settings/         Unified Settings (Library), nested into each mod (src/main, src/test)
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
 ├── tests/
-│   └── settings-runtime/ development-only runtime game tests with the real JARs
+│   ├── settings-runtime/ development-only runtime game tests with the real JARs
+│   └── server-runtime/   development-only companion runtime tests (QoL and server JARs)
 ├── spikes/               disposable experiments, separate Gradle builds
 ├── docs/
 │   ├── architecture/     project-wide architecture (this file)
@@ -61,12 +63,13 @@ Unified/
   Kotlin or Unified Settings dependency, never installed on its own and not
   in `dist/`. It holds the optional server companion's wire contract
   ([protocol V1](../specifications/unified-server-protocol-v1.md)). Since
-  SC1 no module uses it; QoL and the future server companions will embed it
-  (Loom `include` / Paper shading) when their milestones are approved.
+  SC2 QoL and Unified Server Fabric nest it (Loom `include`); Fabric loads
+  one copy when both are installed. The Paper plugin will shade it (SC4).
 - **Optional server components [Approved 2026-12-03, Q-SC1, Q-SC3].**
   Server-side modules (Unified Server Fabric, Unified Server Paper) may join
   the monorepo as their own modules; no client mod ever depends on one
-  ([architecture](unified-server-companion.md)).
+  ([architecture](unified-server-companion.md)). Unified Server Fabric
+  (`:mods:server`) exists since SC2; it is not collected into `dist/`.
 - **Versions.** Each module's `gradle.properties` sets its own `mod_version`
   and `archives_base_name`. The root has no mod version. Tags are namespaced
   (`qol/v…`, `optimizations/v…`); see [versioning](../development/versioning.md).
@@ -113,6 +116,8 @@ Unified/
 | Unified Settings library | `./gradlew :libs:settings:build` |
 | Unified Protocol library | `./gradlew :libs:protocol:build` |
 | Installation-scenario runtime tests | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) |
+| Unified Server Fabric | `./gradlew :mods:server:build`, server game tests `./gradlew :mods:server:runGameTestServer` |
+| Server companion runtime tests | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`) |
 
 JARs: `mods/<module>/build/libs/`.
 
@@ -124,7 +129,9 @@ build files (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`,
 `build` (compile and unit tests), uploads that module's JAR and test reports,
 and never publishes. Game tests need a desktop session and run locally, as
 before. `protocol.yml` uploads only test reports: the protocol library is
-not a deliverable on its own.
+not a deliverable on its own. `server.yml` also runs the companion's headless
+server game tests (no display needed), and `qol.yml` watches
+`libs/protocol/**` too, because QoL nests the library.
 
 ## History
 

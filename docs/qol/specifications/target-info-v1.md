@@ -443,7 +443,9 @@ authentication or world changes):
   (exact trial spawner cooldown, horse owners, offline owner names) are not
   implemented. The PO decided Q-SC1 to Q-SC12 on 2026-12-03 and SC1 (the
   plain-Java protocol library) is done; Target Info integration starts no
-  earlier than SC2.
+  earlier than SC2. *Update 2026-12-03 (SC2):* the exact trial spawner
+  cooldown is implemented as an optional server-backed line ([§22](#22-sc2-server-backed-trial-spawner-cooldown-implemented-2026-12-03));
+  every other line stays client-side.
 
 ## 16. Implementation notes [Implemented 2026-11-23]
 
@@ -780,7 +782,10 @@ name ("Trial Spawner" / "Gerador do Desafio").
 
 `cooldownEndsAt` is never sent to clients, and the cooldown length is per
 spawner and server-only. TP2 shows `Cooling down` and **no time, countdown or
-estimate**. An estimate is TP5, subject to separate approval (Q-TI14).
+estimate**. An estimate is TP5, subject to separate approval (Q-TI14). Since
+SC2 an **exact** remaining time appears only when an optional Unified Server
+companion answers ([§22](#22-sc2-server-backed-trial-spawner-cooldown-implemented-2026-12-03));
+the client still never estimates one.
 
 ### 20.4 Vault lines and eligibility
 
@@ -846,7 +851,8 @@ cover real Trial Chambers, reconnects, chunk reloads and the Paper server.
 
 ### 20.8 Limitations
 
-- No remaining cooldown, wave or mob counts (server-only).
+- No remaining cooldown, wave or mob counts (server-only); the remaining
+  cooldown only with a server companion (§22).
 - No "already unlocked by you" (not derivable); the key item a vault needs is
   not shown (its config is server-only).
 - The mob row shows the spawner's synced next mob; a custom spawner with
@@ -952,3 +958,102 @@ Client-available and useful, recorded for a later batch:
   server-only).
 - Chiseled bookshelf occupied slots (`SLOT_*_OCCUPIED`).
 - More crops: stems, pitcher crop, torchflower, cave vines berries.
+
+## 22. SC2: server-backed trial spawner cooldown [Implemented 2026-12-03]
+
+Implemented by the PO's brief "SC2: Fabric Server Companion & First
+End-to-End Provider" (2026-12-03). Architecture:
+[unified-server-companion](../../architecture/unified-server-companion.md);
+wire contract: [protocol V1](../../specifications/unified-server-protocol-v1.md)
+(capability schema in §13 there).
+
+### 22.1 Behavior
+
+- TP2's lines are unchanged. When the targeted trial spawner's synced state
+  is `cooldown` **and** the connection negotiated
+  `unified:trial_spawner_cooldown` with a Unified Server companion, one line
+  is added right after `State: Cooling down`:
+
+| Server answer | en_us | pt_br |
+| --- | --- | --- |
+| Counting down | Cooldown ends in 29:58 | Recarga termina em 29:58 |
+| Server ticking frozen (`/tick freeze`) | Cooldown paused, 29:58 left | Recarga pausada, faltam 29:58 |
+
+- Times are `m:ss` or `h:mm:ss`, rounded up to whole seconds, converted
+  from game ticks at the level's current tick rate (`/tick rate`).
+- The client counts down from the server's snapshot with its own synced
+  level game time (`TimedSnapshot`, protocol §9). It never makes a value up:
+  no line without a valid answer, and none once the snapshot is elapsed,
+  inconsistent (more than 40 ticks behind, or the clock went backwards) or
+  older than its time-to-live plus grace. In all those cases the panel
+  shows TP2's `Cooling down` alone.
+- Without a companion (vanilla, Paper without the plugin, a disabled
+  companion or provider, a protocol mismatch, a timeout) Target Info behaves
+  exactly as TP2, with no request sent.
+- Target Info disabled: no handshake is started and no query is sent; a
+  session already open on that connection stays idle until it ends.
+
+### 22.2 Requests and cache
+
+- One query per target identity: session id, dimension, position, block
+  (`minecraft:trial_spawner`) and a **target generation**. The generation
+  changes when the session, dimension, position or block state changes, or
+  when the previous target resolution did not ask for the line (the player
+  looked elsewhere, the spawner left the cooldown state or was replaced, or
+  the panel was hidden). Late answers for an older generation are dropped
+  (`RequestTracker`).
+- Cache: in memory only, at most **256** entries (LRU), keyed by that
+  identity (no string hashing); cleared on disconnect, server switch or
+  session end. Time-to-live **10 s**: while the player keeps looking, the
+  entry is revalidated with its revision (the server answers
+  `NOT_MODIFIED` when nothing changed) and the old value is shown for at
+  most 2 s more meanwhile.
+- After `UNAVAILABLE`, a timeout (1 s), an undecodable answer or an
+  elapsed/inconsistent snapshot: no new query for that target for 5 s.
+  After `BUSY`: the server's retry hint. After `DENIED` or `UNSUPPORTED`:
+  not again for that target in the session.
+- The client never exceeds the rate in `WELCOME` (token bucket, default
+  4/s, burst 8). No request every tick, no polling, no push.
+- A change that none of the generation triggers reveal (for example a
+  spawner replaced by an identical cooldown state while a screen hid the
+  panel) is corrected by the revision check within 10 s.
+
+### 22.3 Code
+
+- `unified.qol.core.companion.CompanionClient` (Core, shared by future
+  server-backed providers): payload registration at client start, receiver
+  and connection hooks installed when Target Info is first enabled, HELLO
+  only once the server announced `unified:companion`
+  (`minecraft:register`, Fabric and Paper both send it in the play phase),
+  5 s handshake timeout, per-connection state, listener per capability.
+- `feature.targetinfo.ServerCooldowns`: the cache and generation logic of
+  §22.2; `TrialChambers.cooldownRemaining/cooldownFrozen/duration` (pure);
+  `BlockProviders.trialSpawner` asks only in the cooldown state.
+- The protocol library is nested (`include`) and loads once with the
+  companion (verified at run time, §22.4).
+
+### 22.4 Acceptance criteria and validation
+
+| ID | Criterion | Result 2026-12-03 |
+| --- | --- | --- |
+| SC2-AC-1 | QoL alone: unchanged TP2 lines, no session, no request | Passed: `tests/server-runtime` QolOnly (singleplayer) and the focused `runGameTestTargetinfo` |
+| SC2-AC-2 | QoL with the companion: exact time shown, `State` line kept | Passed: Companion scenario, singleplayer (`Cooldown ends in 30:00` within 30 min ± 1 s) |
+| SC2-AC-3 | No repeated query while an answer is fresh | Passed: 0 queries in the 60 ticks after the first answer |
+| SC2-AC-4 | A changed spawner never shows the previous value | Passed: cooldown → idle → new 1-minute cooldown shows ≤ 1:00 (this check found and fixed a stale-generation bug during SC2) |
+| SC2-AC-5 | A client without QoL never negotiates or queries | Passed: ServerOnly scenario, singleplayer (0 sessions, 0 queries) |
+| SC2-AC-6 | One protocol library copy with both mods | Passed: one `io_github_brener_fregulia_protocol` in all scenarios |
+| SC2-AC-7 | Real network connection to a dedicated server | **Not run:** the harness has the case (`TestWorldBuilder.createServer()` and `connect()`), but it runs only when `eula.txt` in the run directory says `eula=true`, which the agent does not set on anyone's behalf. Server-side behavior on a dedicated server is covered by the companion's game tests |
+| SC2-AC-8 | Durations, rounding, tick rate, line placement | Passed: `TrialChambersTest` (2 new tests) |
+
+Manual cases: [QA backlog](../../qa/pending-manual-tests.md), SC2-01 to
+SC2-08 (Pending).
+
+### 22.5 Limitations
+
+- Only the trial spawner cooldown; owners, vault history and containers are
+  not server-backed (later milestones, or out of scope per Q-SC7).
+- The companion must be installed on the server, or, for singleplayer, in
+  the same profile as QoL; it is never bundled into QoL (Q-SC4).
+- No separate client toggle: per Q-SC9 the line is used automatically while
+  Target Info is enabled.
+- Paper servers: no plugin yet (SC4), so Paper behaves like vanilla.

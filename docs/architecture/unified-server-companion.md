@@ -7,8 +7,10 @@ optional server components, a shared plain-Java protocol library, separate
 Fabric and Paper adapters (Fabric first), no bundling into QoL, JSON server
 configuration. **SC1 is implemented:** `:libs:protocol` exists and the wire
 contract is [protocol V1](../specifications/unified-server-protocol-v1.md).
-Everything else here (server modules, lifecycles, configuration keys) is
-**[Proposed]** detail for SC2–SC6 and is not implemented. Evidence and
+**SC2 is implemented (2026-12-03):** `:mods:server` (Unified Server Fabric)
+and QoL's client half, with one provider, the exact trial spawner cooldown
+([§8](#8-sc2-implementation-fabric-2026-12-03)). The Paper plugin and later
+providers remain **[Proposed]** detail for SC3–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
 ## 1. Principles
@@ -31,7 +33,7 @@ alternatives: [discovery](../discovery/unified-server-companion.md).
 7. **Plain wire format.** The protocol uses only encodings that a Fabric
    `StreamCodec` and a Paper `byte[]` produce identically.
 
-## 2. Module layout (`libs/protocol` implemented; the rest [Proposed])
+## 2. Module layout (`libs/protocol`, `mods/server` implemented; Paper [Proposed])
 
 Follows the existing monorepo layout (`mods/` for Fabric mods, `libs/` for
 shared libraries, one workflow per module):
@@ -39,9 +41,9 @@ shared libraries, one workflow per module):
 ```text
 Unified/
 ├── mods/
-│   ├── qol/            Unified: QoL (client). Will gain the client half of the protocol (SC2)
+│   ├── qol/            Unified: QoL (client), with the client half of the protocol (SC2)
 │   ├── optimizations/  unchanged
-│   └── server/         Unified Server Fabric: environment "*", server receivers only (SC2)
+│   └── server/         Unified Server Fabric: environment "*", server receivers only (SC2, exists)
 ├── libs/
 │   ├── settings/       unchanged; client-only, never on a server
 │   └── protocol/       pure Java 25: frames, codecs, limits, handshake, rate limiter (SC1, exists)
@@ -89,15 +91,19 @@ for all environments.
 
 ### Fabric companion lifecycle
 
-- `main` entrypoint: register payload types (serverbound and clientbound
-  play), one global receiver, `ServerPlayConnectionEvents.DISCONNECT` and
-  `ServerLifecycleEvents.SERVER_STOPPING` cleanup. Nothing else at startup;
-  no Mixins in SC2 unless a field accessor is needed (read-only accessors
-  only).
-- Per-player state (session id, negotiated providers, token bucket) is
-  created on `HELLO` and removed on disconnect or server stop. Stored in a
-  map keyed by the connection, not on the player entity (no Mixin into
-  `ServerPlayer`, unlike Jade).
+- `main` entrypoint (as implemented in SC2): read `config/unified-server.json`
+  once; if `enabled` is false, register nothing (the channel is never
+  announced). Otherwise register the payload type (serverbound and
+  clientbound play, only if absent), one global receiver,
+  `ServerPlayConnectionEvents.DISCONNECT`, and
+  `ServerLifecycleEvents.SERVER_STARTING`/`SERVER_STOPPED`, which create and
+  drop the `CompanionServer` of each running server. One read-only Mixin
+  accessor: `TrialSpawnerStateData.cooldownEndsAt` (package-private in 26.3).
+- Per-player state (session, token bucket, last HELLO tick) is created on a
+  valid `HELLO` and removed on `BYE`, disconnect, repeated malformed frames
+  or server stop. Stored in a map keyed by player UUID inside the
+  per-server `CompanionServer`, not on the player entity (no Mixin into
+  `ServerPlayer`, unlike Jade). A second `HELLO` within 20 ticks is ignored.
 - Handlers run on the server thread (Verified: Fabric schedules play
   payload handlers through `MinecraftServer.execute`).
 - When installed in a client and no integrated server runs, the companion
@@ -114,16 +120,19 @@ for all environments.
 
 ### Client (QoL) lifecycle
 
-- On join: if the server can receive `unified:companion` (Fabric
+- On join, and again when the server registers channels
+  (`ServerboundPlayChannelEvents.REGISTER`), and while Target Info is
+  enabled: if the server can receive `unified:companion` (Fabric
   `ClientPlayNetworking.canSend`), send `HELLO`; otherwise do nothing.
   No `WELCOME` within 5 s: companion absent for this connection.
 - On disconnect or leaving singleplayer: drop session and cache.
 - Target Info asks the companion only for providers the server announced,
   only for the current target, and renders server lines **in addition to**
   client lines; client-only lines never wait for the server.
-- A client setting enables server-backed lines (default per Q-SC9).
+- No separate client setting in SC2: per Q-SC9 server-backed lines are
+  used automatically while Target Info is enabled.
 
-## 4. Server policy configuration (JSON [Approved 2026-12-03]; keys [Proposed])
+## 4. Server policy configuration (JSON [Approved 2026-12-03]; SC2 keys implemented)
 
 Server policy belongs to the companion, not to Unified Settings:
 
@@ -138,7 +147,8 @@ Server policy belongs to the companion, not to Unified Settings:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `providers.trial_spawner_cooldown` | `true` | Public state |
+| `enabled` | `true` | SC2. `false`: the companion registers nothing |
+| `providers.trial_spawner_cooldown` | `true` | Public state (SC2) |
 | `providers.tame_owner` | `true` (Q-SC6) | Identity |
 | `providers.owner_name` | `true` (Q-SC6) | Identity; server-local profile cache only |
 | `providers.timers.*` | `false` | Later providers |
@@ -147,6 +157,15 @@ Server policy belongs to the companion, not to Unified Settings:
 | `limits.requests_per_tick` | `64` | Global |
 | `limits.max_tick_micros` | `500` | Companion time budget per tick |
 | `diagnostics.log_rejections` | `false` | Counters only; no player names in logs at INFO |
+
+SC2 implements `enabled`, `providers.trial_spawner_cooldown`, the four
+`limits.*` keys (`requests_per_tick` 1–256, `max_tick_micros` 50–5000) and
+`diagnostics.log_rejections`. The other rows are for later providers. The
+file is written atomically only when missing; an unreadable file is left
+untouched and the defaults apply; wrong types fall back to the default and
+out-of-range numbers are clamped, with one warning each; unknown keys are
+reported and ignored. Warnings that name a player (a session closed for
+malformed frames, a provider failure) are rate-limited to one per minute.
 
 - Client feature settings stay in QoL's own configuration; a server policy
   never changes a client setting and vice versa.
@@ -172,10 +191,13 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
   independently (`mods/server/gradle.properties`,
   `plugins/paper/gradle.properties`), tags `server-fabric/v…`,
   `server-paper/v…`. The protocol library is not a download.
-- `dist/`: unchanged by SC1 (the protocol library is not collected by
-  `collectJars`). Each companion is added explicitly when its milestone is
-  approved. CI: `protocol.yml` builds and tests `:libs:protocol` since SC1;
-  each later module gets its own path-filtered workflow.
+- `dist/`: unchanged by SC1 and SC2. `collectJars` still collects only QoL
+  and Optimizations; Unified Server Fabric's JAR is built in
+  `mods/server/build/libs/` and uploaded by CI. Adding it to `dist/` (for
+  example in a separate `dist/server/` folder, so client and server JARs are
+  not mixed) is a future change that needs PO approval.
+- CI: `protocol.yml` since SC1; `server.yml` since SC2 (build, unit tests and
+  headless server game tests); `qol.yml` also watches `libs/protocol/**`.
 - Compatibility is negotiated by protocol version range and provider schema,
   never by artifact versions; any QoL patch release talks to any companion
   release that shares a protocol version.
@@ -199,3 +221,64 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
 
 Companion failure never kicks a player, never blocks the client and never
 affects gameplay.
+
+## 8. SC2 implementation (Fabric, 2026-12-03)
+
+Brief: "SC2: Fabric Server Companion & First End-to-End Provider".
+
+### 8.1 Unified Server Fabric (`mods/server`)
+
+- Mod id `unified_server`, `environment: "*"`, Java only (no Fabric
+  Language Kotlin needed), depends on `fabric-networking-api-v1` and
+  `fabric-lifecycle-events-v1`. Version `26.3.0-alpha.1-SNAPSHOT`, artifact
+  `unified-server-fabric-<version>.jar`, protocol library nested.
+- Compiled with Loom's `serverOnlyMinecraftJar()`: a reference to a client
+  class fails the build, so the companion cannot load client code on a
+  dedicated server.
+- Classes: `UnifiedServerFabric` (entrypoint), `CompanionPayload`,
+  `ServerConfig`, `CompanionServer` (sessions, HELLO throttle, counters),
+  `FabricTargetChecks` (live-world checks), `TrialSpawnerProvider`,
+  `RateLimitedLog`, and the accessor Mixin.
+- Validation per query (protocol §6, order fixed by `QueryPipeline`):
+  negotiated session and capability → per-player token bucket → global
+  per-tick request and time budgets (else `BUSY`) → dimension equals the
+  player's → chunk already loaded (`getChunkNow`, never loads) → within the
+  player's block interaction range + 1 block → the block at the position
+  is the claimed `minecraft:trial_spawner` → provider enabled → read →
+  bounded encode → reply. No scans, watchers or writes.
+
+### 8.2 Singleplayer and the shared library
+
+- Not bundled into QoL (Q-SC4): a player who wants exact cooldowns in
+  singleplayer installs Unified Server Fabric in the same profile. Both mods
+  nest the protocol library; Fabric Loader loads one copy (verified at run
+  time, Loom-generated id `io_github_brener_fregulia_protocol`). The
+  integrated server uses the same budgets as a dedicated one (Q-SC10).
+- Both mods register `unified:companion` only if absent and read frames
+  through `FrameCarrier` (protocol §1.1).
+
+### 8.3 Tests
+
+| Suite | What runs | Result 2026-12-03 |
+| --- | --- | --- |
+| `:libs:protocol:test` | 126 unit tests incl. the capability's vectors | Passed |
+| `:mods:server:test` | 7 configuration tests (defaults, clamping, wrong types, unknown keys, file written once, invalid file untouched) | Passed |
+| `:mods:server:runGameTestServer` | 10 game tests on a headless dedicated game-test server with fake players; frames enter through `CompanionServer.receive`, as from the network receiver | Passed (twice) |
+| `:tests:server-runtime:runGameTest{Companion,QolOnly,ServerOnly}` | Production JARs via `fabric.addMods`; real client; singleplayer world through Fabric networking (integrated server, in-memory connection) | Passed |
+| same, dedicated part | In-process dedicated server joined over a real local connection | **Not run** (needs `eula=true` in the run directory, set by the person running it) |
+
+Indicative only (not a benchmark, cold JVM, one development machine):
+with the default 0.5 ms budget, 14–21 answered queries fit in one tick
+(about 25–35 µs each before JIT warm-up); 96 queries in one tick were
+answered or refused with `BUSY`, never over budget. SC3 measures properly.
+
+### 8.4 Running the dedicated-server runtime test
+
+The person running it accepts the Minecraft EULA in the disposable run
+directory, then runs the scenario, for example:
+
+```text
+./gradlew :tests:server-runtime:runGameTestCompanion   # creates the directory
+echo eula=true > tests/server-runtime/build/run-gametest-Companion/eula.txt
+./gradlew :tests:server-runtime:runGameTestCompanion
+```
