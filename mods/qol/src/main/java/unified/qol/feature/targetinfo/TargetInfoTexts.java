@@ -46,6 +46,33 @@ public final class TargetInfoTexts {
     public static final String VAULT_UNLOCKING = P + "trial.vault.unlocking";
     public static final String VAULT_EJECTING = P + "trial.vault.ejecting";
     public static final String VAULT_REWARD_AVAILABLE = P + "trial.vault.reward_available";
+    /** Vanilla blocks (§21). */
+    public static final String MOB = P + "mob";
+    public static final String UNKNOWN = P + "unknown";
+    public static final String NOTE = P + "note";
+    public static final String NOTE_F_SHARP = P + "note.f_sharp";
+    public static final String NOTE_G = P + "note.g";
+    public static final String NOTE_G_SHARP = P + "note.g_sharp";
+    public static final String NOTE_A = P + "note.a";
+    public static final String NOTE_A_SHARP = P + "note.a_sharp";
+    public static final String NOTE_B = P + "note.b";
+    public static final String NOTE_C = P + "note.c";
+    public static final String NOTE_C_SHARP = P + "note.c_sharp";
+    public static final String NOTE_D = P + "note.d";
+    public static final String NOTE_D_SHARP = P + "note.d_sharp";
+    public static final String NOTE_E = P + "note.e";
+    public static final String NOTE_F = P + "note.f";
+    public static final String INSTRUMENT = P + "instrument";
+    /** Followed by the instrument's serialized name; head instruments use Minecraft's own head names. */
+    static final String INSTRUMENT_PREFIX = P + "instrument.";
+    public static final String COMPOST = P + "compost";
+    public static final String COMPOST_READY = P + "compost_ready";
+    public static final String HOPPER_ENABLED = P + "hopper_enabled";
+    public static final String HOPPER_DISABLED = P + "hopper_disabled";
+    public static final String LEVEL = P + "level";
+    public static final String FULL = P + "full";
+    public static final String EMPTY = P + "empty";
+    public static final String TNT_UNSTABLE = P + "tnt_unstable";
     /** A placed shulker box's icon shows its contents as last seen, not live (§17). */
     public static final String SHULKER_LAST_SEEN = P + "shulker_last_seen";
 

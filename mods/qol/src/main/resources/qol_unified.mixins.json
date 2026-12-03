@@ -4,6 +4,7 @@
   "package": "unified.qol.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BaseSpawnerAccessor",
     "BossHealthOverlayAccessor",
     "ChatComponentAccessor",
     "ClientLevelBlockChangeMixin",
