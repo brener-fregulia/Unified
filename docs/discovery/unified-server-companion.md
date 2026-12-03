@@ -7,6 +7,15 @@ Research and specification only: **no production code, no Gradle module, no
 build change**. Everything proposed here is **[Proposed]** unless marked
 otherwise; decisions are listed in [§18](#18-open-product-owner-decisions).
 
+**Status (updated 2026-12-03):** the PO decided Q-SC1 to Q-SC12 (§18).
+**SC1 is done:** the wire contract is implemented and tested in
+`libs/protocol` ([protocol V1](../specifications/unified-server-protocol-v1.md),
+now [Approved]). Two details changed from §8 during SC1: `HELLO` carries only
+the protocol range (the server advertises its enabled capabilities and the
+client filters), and queries refer to capabilities by their index in
+`WELCOME`, so every client frame fits 256 bytes. SC2–SC6 are pending; no
+server companion exists for players.
+
 Companion documents:
 
 - Architecture: [unified-server-companion](../architecture/unified-server-companion.md)
@@ -454,12 +463,13 @@ armor stands (already synced), chiseled bookshelf titles (low value).
 2. The Fabric companion is `environment: "*"` so it also serves the
    **integrated server** when present in the client's mods folder; whether
    QoL nests it (singleplayer works out of the box) or players install it
-   separately is Q-SC4.
+   separately is Q-SC4 (decided: installed separately in V1).
 3. Communication: **hybrid request/response** with client TTL, client-
    observed invalidation and absolute tick values; conditional revisions in
    the protocol but optional for the MVP.
 4. MVP providers: trial spawner exact cooldown, horse-family owner, offline
-   owner names; vault "already unlocked by you" if the PO agrees (Q-SC5).
+   owner names; vault "already unlocked by you" if the PO agrees (Q-SC5;
+   decided: deferred beyond the MVP).
 5. Server policy configuration owned by the companion, not by Unified
    Settings (§17 of the architecture document): Settings is client-only.
 
@@ -482,7 +492,7 @@ implementation covers both and both are tested together):
 
 | Milestone | Scope | Exit criteria |
 | --- | --- | --- |
-| SC0 | This discovery and specification | PO approval of Q-SC1 to Q-SC4 at least |
+| SC0 | This discovery and specification | PO approval of Q-SC1 to Q-SC4 at least (done 2026-12-03) |
 | SC1 | `libs/protocol`: codecs, limits, handshake state machine, rate limiter, revision helper; pure unit tests incl. fuzzing of malformed frames | All frames round-trip; oversize and unknown frames rejected; no Minecraft classes on the classpath |
 | SC2 | Fabric companion PoC with **one** provider (trial spawner cooldown), dedicated and integrated server; QoL client integration behind a client setting, default per Q-SC9 | Vanilla client unaffected; QoL without companion unchanged; game test on integrated server; dedicated-server smoke test |
 | SC3 | Benchmarks and security hardening on Fabric (moved before Paper so Paper copies proven limits) | Budgets of §11.2 met with the load cases below; fuzz and abuse tests pass |
@@ -509,29 +519,35 @@ new dependency to approve).
 
 ## 18. Open Product Owner decisions
 
-- **Q-SC1 [Open]** Amend the AGENTS.md *Client-side only* rule to allow an
-  **optional** server companion whose absence changes nothing?
-- **Q-SC2 [Open]** Allow a second shared library (`libs/protocol`, pure Java)
-  besides `unified_settings` (monorepo *One shared library* rule)?
-- **Q-SC3 [Open]** Approve alternative D, Fabric first, then Paper (§16)?
-- **Q-SC4 [Open]** Singleplayer: should QoL nest the Fabric companion so the
-  integrated server answers out of the box, or must players install it
-  separately?
-- **Q-SC5 [Open]** MVP providers: trial spawner cooldown, horse owner,
-  offline owner names; add vault "already unlocked by you"?
-- **Q-SC6 [Open]** Owner identity on servers: enabled by default, or opt-in
-  per server?
-- **Q-SC7 [Open]** Container contents: exclude permanently, or design later
-  with authorized-menu and operator opt-in rules?
-- **Q-SC8 [Open]** Product names and artifact names (for example "Unified:
-  Server" / `unified-server-fabric`, `unified-server-paper`), distribution
-  channels, and when they join `dist/`.
-- **Q-SC9 [Open]** On the client, is server-backed Target Info on by default
-  when a companion answers, or opt-in per player?
-- **Q-SC10 [Open]** Should the singleplayer owner (and LAN host) get relaxed
-  rate limits like Jade does, or the same limits as everyone?
-- **Q-SC11 [Open]** Server policy file format: `.properties`, JSON, or TOML
-  on Fabric (Paper uses its `config.yml`)? Adding a parser library needs
-  approval; `.properties` needs none.
-- **Q-SC12 [Open]** Approve the Paper API (`paper-api`, `compileOnly`) and the
-  Paper Maven repository as new build dependencies for SC4?
+Decided by the PO on 2026-12-03 in the brief "SC1: Optional Server Protocol
+Foundation". The approvals do not authorize SC2–SC6.
+
+- **Q-SC1 [Approved 2026-12-03]** Optional server-side components are
+  allowed in the monorepo. QoL remains client-side and independent; AGENTS.md
+  *Client-side only* now reads accordingly.
+- **Q-SC2 [Approved 2026-12-03]** A second shared library, `libs/protocol`
+  (plain Java). It exists since SC1.
+- **Q-SC3 [Approved 2026-12-03]** Separate Fabric and Paper server adapters
+  sharing one protocol; Fabric first.
+- **Q-SC4 [Approved 2026-12-03]** The companion is **not** bundled into QoL
+  in V1. Singleplayer users may install the Fabric companion separately;
+  integrated-server convenience is revisited later.
+- **Q-SC5 [Approved 2026-12-03]** Vault history ("already unlocked by you")
+  is deferred beyond the first MVP.
+- **Q-SC6 [Approved 2026-12-03]** Owner identity providers may be enabled by
+  default for appropriate non-sensitive information, subject to explicit
+  server policy.
+- **Q-SC7 [Approved 2026-12-03]** Container contents are excluded from V1.
+- **Q-SC8 [Approved 2026-12-03]** Future separately distributed artifacts:
+  **Unified Server Fabric** and **Unified Server Paper**.
+- **Q-SC9 [Approved 2026-12-03]** The client may automatically use
+  negotiated capabilities when its relevant feature is enabled, respecting
+  user preferences.
+- **Q-SC10 [Approved 2026-12-03]** Integrated servers initially use the same
+  request budgets as dedicated servers (no singleplayer-owner exemption,
+  unlike Jade).
+- **Q-SC11 [Approved 2026-12-03]** Server-specific **JSON** configuration,
+  separate from Unified Settings.
+- **Q-SC12 [Approved 2026-12-03]** The Paper API is an approved dependency
+  of the future Paper module, `compileOnly`: it is never bundled in the
+  plugin artifact.

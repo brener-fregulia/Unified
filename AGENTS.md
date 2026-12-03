@@ -50,8 +50,8 @@ commit message or the document.
 | `docs/architecture/monorepo.md` | Modules, independence rules, commands, CI |
 | `docs/architecture/unified-settings-integration.md` | Shared settings across Unified mods (discovery, [Proposed]) |
 | `docs/architecture/unified-config-portability.md` | Configuration persistence audit and future export/import contract ([Proposed]) |
-| `docs/architecture/unified-server-companion.md` | Optional server companion: modules, lifecycles, policy configuration ([Proposed]; [discovery](docs/discovery/unified-server-companion.md)) |
-| `docs/specifications/` | Project-wide specifications: [Unified server protocol V1](docs/specifications/unified-server-protocol-v1.md) ([Proposed]) |
+| `docs/architecture/unified-server-companion.md` | Optional server companion: modules, lifecycles, policy configuration (direction [Approved 2026-12-03], details [Proposed]; [discovery](docs/discovery/unified-server-companion.md)) |
+| `docs/specifications/` | Project-wide specifications: [Unified server protocol V1](docs/specifications/unified-server-protocol-v1.md) ([Approved 2026-12-03]; SC1 implemented in `libs/protocol`) |
 | `docs/architecture/vanilla-world-compatibility.md` | Vanilla world compatibility contract (principle [Approved], rules and tests [Proposed]) |
 | `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]) |
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
@@ -70,8 +70,12 @@ commit message or the document.
 
 ## Engineering rules
 
-- **Client-side only.** No server component, no custom packets that require a
-  server-side mod. Respect vanilla synchronization and server authority.
+- **Client-side only.** Unified: QoL and every client mod stay client-side:
+  no custom packets that require a server-side mod, respect vanilla
+  synchronization and server authority. **[Approved 2026-12-03, Q-SC1]**
+  Optional server components (Unified Server Fabric and Paper) may exist as
+  separate modules; a client never needs one, and without one it behaves
+  exactly as today ([server companion](docs/architecture/unified-server-companion.md)).
 - **Player data safety first.** Never risk inventory, world or navigation data.
   Prefer doing nothing over doing something unsafe.
 - **Vanilla world compatibility [Approved 2026-11-28].** Removing any Unified

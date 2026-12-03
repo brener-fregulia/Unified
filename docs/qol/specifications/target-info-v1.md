@@ -441,7 +441,9 @@ authentication or world changes):
   [protocol V1](../../specifications/unified-server-protocol-v1.md), all
   [Proposed]. Target Info stays 100 % client-side; server-backed lines
   (exact trial spawner cooldown, horse owners, offline owner names) are not
-  implemented and need decisions Q-SC1 to Q-SC12 there.
+  implemented. The PO decided Q-SC1 to Q-SC12 on 2026-12-03 and SC1 (the
+  plain-Java protocol library) is done; Target Info integration starts no
+  earlier than SC2.
 
 ## 16. Implementation notes [Implemented 2026-11-23]
 

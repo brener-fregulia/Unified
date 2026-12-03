@@ -1,11 +1,15 @@
 # Architecture: optional Unified server companion
 
-Status: **[Proposed]** in full (2026-12-03). Nothing here is implemented
-and no Gradle module exists. Evidence and alternatives:
-[discovery](../discovery/unified-server-companion.md). Wire contract:
-[protocol V1](../specifications/unified-server-protocol-v1.md). Decisions
-needed before SC1 are Q-SC1 to Q-SC4 in the
-[discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions).
+Status (2026-12-03): the direction is **[Approved 2026-12-03]** by the PO's
+decisions Q-SC1 to Q-SC12
+([discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions)):
+optional server components, a shared plain-Java protocol library, separate
+Fabric and Paper adapters (Fabric first), no bundling into QoL, JSON server
+configuration. **SC1 is implemented:** `:libs:protocol` exists and the wire
+contract is [protocol V1](../specifications/unified-server-protocol-v1.md).
+Everything else here (server modules, lifecycles, configuration keys) is
+**[Proposed]** detail for SC2–SC6 and is not implemented. Evidence and
+alternatives: [discovery](../discovery/unified-server-companion.md).
 
 ## 1. Principles
 
@@ -27,7 +31,7 @@ needed before SC1 are Q-SC1 to Q-SC4 in the
 7. **Plain wire format.** The protocol uses only encodings that a Fabric
    `StreamCodec` and a Paper `byte[]` produce identically.
 
-## 2. Module layout [Proposed]
+## 2. Module layout (`libs/protocol` implemented; the rest [Proposed])
 
 Follows the existing monorepo layout (`mods/` for Fabric mods, `libs/` for
 shared libraries, one workflow per module):
@@ -35,19 +39,19 @@ shared libraries, one workflow per module):
 ```text
 Unified/
 ├── mods/
-│   ├── qol/            Unified: QoL (client). Gains the client half of the protocol
+│   ├── qol/            Unified: QoL (client). Will gain the client half of the protocol (SC2)
 │   ├── optimizations/  unchanged
-│   └── server/         Unified Server for Fabric: environment "*", server receivers only
+│   └── server/         Unified Server Fabric: environment "*", server receivers only (SC2)
 ├── libs/
 │   ├── settings/       unchanged; client-only, never on a server
-│   └── protocol/       pure Java 25: frames, codecs, limits, handshake, rate limiter
+│   └── protocol/       pure Java 25: frames, codecs, limits, handshake, rate limiter (SC1, exists)
 └── plugins/
-    └── paper/          Unified Server for Paper: Paper plugin, same protocol
+    └── paper/          Unified Server Paper: Paper plugin, same protocol (SC4)
 ```
 
 | Module | Depends on | Never depends on |
 | --- | --- | --- |
-| `:libs:protocol` | JDK only (`java.nio`, `java.util`) | Minecraft, Fabric, Paper, Netty, Kotlin, `unified_settings` |
+| `:libs:protocol` | JDK only (`java.nio`, `java.util`); JUnit for tests. Verified: empty runtime classpath | Minecraft, Fabric, Paper, Netty, Kotlin, `unified_settings` |
 | `:mods:server` | `:libs:protocol` (nested), Fabric Loader, `fabric-networking-api-v1`, `fabric-lifecycle-events-v1`, Minecraft (common classes) | client classes, `unified_settings`, QoL, Paper |
 | `:plugins:paper` | `:libs:protocol` (shaded/relocated), `paper-api` 26.3 (`compileOnly`) | Fabric, Minecraft internals (unless a provider proves NMS necessary and the PO approves it) |
 | `:mods:qol` | adds `:libs:protocol` (nested) | `:mods:server`, Paper |
@@ -56,22 +60,25 @@ Notes:
 
 - There is no "server core" module. Logic that is genuinely identical
   across platforms (validation order, rate limiter, limits, revision
-  fingerprints, provider ids) lives in `:libs:protocol` as plain functions
-  over primitives. Data extraction is per platform: Fabric reads Minecraft
+  comparison, provider ids, request identity, timed snapshots) lives in
+  `:libs:protocol` as plain classes over primitives; live-world checks are
+  the adapter's `TargetChecks`. Data extraction is per platform: Fabric reads Minecraft
   fields, Paper reads the Bukkit API. A wrapper layer over both would add
   abstraction without removing code.
-- `:plugins:paper` needs the Paper Maven repository and `paper-api` as a
-  new dependency (approval required, AGENTS.md *Dependencies*, Q-SC12). It is a
-  plain Java project: no Loom, no paperweight unless NMS is approved.
-- The protocol library is a second shared library besides
-  `unified_settings`; the monorepo *One shared library* rule needs an
-  explicit exception (Q-SC2).
+- `:plugins:paper` uses the Paper Maven repository and `paper-api` as a
+  `compileOnly` dependency, never bundled in the plugin (Q-SC12, approved).
+  It is a plain Java project: no Loom, no paperweight unless NMS is approved.
+- The protocol library is the approved second shared library besides
+  `unified_settings` (Q-SC2). It is a plain JAR, not a mod: Loom nests it
+  into QoL and the Fabric companion (Fabric Loader loads nested plain
+  libraries), and the Paper plugin shades it. It is never installed on its
+  own and is not in `dist/`.
 
 ## 3. Runtime boundaries
 
 | Environment | Client | Server side |
 | --- | --- | --- |
-| Singleplayer | QoL + protocol client | `:mods:server` loaded in the same process if installed (or nested, Q-SC4); talks over the normal integrated `Connection` |
+| Singleplayer | QoL + protocol client | `:mods:server` loaded in the same process only if the player installed it (not bundled, Q-SC4); talks over the normal integrated `Connection`; same budgets as dedicated servers (Q-SC10) |
 | LAN host | Same as singleplayer | Same; LAN guests are ordinary remote players |
 | Fabric dedicated | QoL on players who want it | `:mods:server` |
 | Paper dedicated | Same | `:plugins:paper` |
@@ -93,8 +100,8 @@ for all environments.
   `ServerPlayer`, unlike Jade).
 - Handlers run on the server thread (Verified: Fabric schedules play
   payload handlers through `MinecraftServer.execute`).
-- When nested in a client install and no integrated server runs, the
-  companion registers payload types only; its receiver is idle.
+- When installed in a client and no integrated server runs, the companion
+  registers payload types only; its receiver is idle.
 
 ### Paper plugin lifecycle
 
@@ -116,29 +123,29 @@ for all environments.
   client lines; client-only lines never wait for the server.
 - A client setting enables server-backed lines (default per Q-SC9).
 
-## 4. Server policy configuration [Proposed]
+## 4. Server policy configuration (JSON [Approved 2026-12-03]; keys [Proposed])
 
 Server policy belongs to the companion, not to Unified Settings:
 
 - `libs/settings` is client-only today (`environment: "client"`, depends on
   `fabric-screen-api-v1` and imports `net.minecraft.client.*`), so a
   dedicated server must not load it.
-- Fabric: `config/unified-server.properties` (or JSON; format Q-SC11), read
-  once at start, rewritten only to add missing defaults. Paper: the
-  plugin's `config.yml` with the same keys.
+- JSON on both platforms (Q-SC11): Fabric `config/unified-server.json`,
+  Paper `plugins/<plugin>/config.json` [Proposed paths]. Read once at start,
+  rewritten only to add missing defaults. The JSON parser is part of SC2's
+  design (Minecraft's bundled Gson on Fabric and Paper; no new library).
 - Keys and defaults (conservative):
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `providers.trial_spawner_cooldown` | `true` | Public state |
 | `providers.tame_owner` | `true` (Q-SC6) | Identity |
-| `providers.vault_rewarded` | `true` if approved (Q-SC5) | Personal |
+| `providers.owner_name` | `true` (Q-SC6) | Identity; server-local profile cache only |
 | `providers.timers.*` | `false` | Later providers |
 | `providers.containers.*` | absent | Not implemented (Q-SC7) |
-| `limits.requests_per_second` | `4` | Per player, burst 8 |
+| `limits.requests_per_second` | `4` | Per player (1–20), burst 8 (1–64) |
 | `limits.requests_per_tick` | `64` | Global |
 | `limits.max_tick_micros` | `500` | Companion time budget per tick |
-| `limits.max_response_bytes` | `4096` | |
 | `diagnostics.log_rejections` | `false` | Counters only; no player names in logs at INFO |
 
 - Client feature settings stay in QoL's own configuration; a server policy
@@ -152,20 +159,23 @@ A provider is one small, stateless class per platform with:
 - `category` (public, identity, personal, timer, sensitive),
 - `target kind` (block or entity) and a cheap type test,
 - `read(target) → primitives` on the server thread, and
-- `fingerprint(primitives) → long` (optional, protocol §5).
+- an optional opaque revision (protocol §5), and
+- data bytes in the capability's schema (time values as `TimedSnapshot`).
 
 Registration is a fixed list in each adapter (no reflection, no
 discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
 
-## 6. Distribution [Proposed]
+## 6. Distribution (names [Approved 2026-12-03]; details [Proposed])
 
-- Artifacts: `unified-server-fabric-<version>.jar` and
-  `unified-server-paper-<version>.jar` (names Q-SC8), versioned
+- Artifacts: **Unified Server Fabric** (`unified-server-fabric-<version>.jar`)
+  and **Unified Server Paper** (`unified-server-paper-<version>.jar`) (Q-SC8), versioned
   independently (`mods/server/gradle.properties`,
   `plugins/paper/gradle.properties`), tags `server-fabric/v…`,
   `server-paper/v…`. The protocol library is not a download.
-- `dist/` and CI: unchanged until SC2 is approved; each new module then
-  gets its own path-filtered workflow and is added to `syncDist` explicitly.
+- `dist/`: unchanged by SC1 (the protocol library is not collected by
+  `collectJars`). Each companion is added explicitly when its milestone is
+  approved. CI: `protocol.yml` builds and tests `:libs:protocol` since SC1;
+  each later module gets its own path-filtered workflow.
 - Compatibility is negotiated by protocol version range and provider schema,
   never by artifact versions; any QoL patch release talks to any companion
   release that shares a protocol version.

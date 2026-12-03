@@ -1,189 +1,261 @@
 # Specification: Unified server protocol V1
 
-Status: **[Proposed]** in full (2026-12-03); not implemented. Context:
-[discovery](../discovery/unified-server-companion.md) and
-[architecture](../architecture/unified-server-companion.md). Open details
-are marked **[Open]**.
+Status: the wire contract below is **[Approved 2026-12-03]** (Q-SC1 to Q-SC12,
+recorded in the [discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions))
+and its codec is **implemented in SC1** (2026-12-03) as the plain-Java
+library `:libs:protocol`. No game, server or plugin uses it yet: Fabric
+networking is SC2, Paper SC4, providers SC5. Nothing here makes a server
+companion available to players. Values marked **[Proposed]** may still be
+tuned by SC3 measurements.
+
+Context: [discovery](../discovery/unified-server-companion.md),
+[architecture](../architecture/unified-server-companion.md).
 
 ## 1. Transport
 
-- One custom payload channel: **`unified:companion`** [Proposed]. Valid as a
-  Fabric `Identifier` and as a Paper plugin channel (`[a-z0-9/._-]` with a
-  colon).
-- Each payload carries one **frame**: `u8 type` followed by the type's
-  fields. One frame per payload; no fragmentation.
-- Encodings (identical through Fabric `StreamCodec`s over `FriendlyByteBuf`
-  and Paper `byte[]`):
+- One custom payload channel: **`unified:companion`**
+  (`ProtocolLimits.CHANNEL`). Valid as a Fabric identifier and as a Paper
+  plugin channel (`[a-z0-9/._-]` with a colon).
+- Each payload carries exactly one **frame**: `u8 type` followed by that
+  type's fields and nothing else (trailing bytes are rejected). No
+  fragmentation, no Java or Kotlin serialization, no NBT, `Component`,
+  `ItemStack` or registry-aware types. Adapters pass the payload bytes to
+  `Codec` unchanged.
+- Primitive encodings (`WireWriter` / `WireReader`), identical to
+  Minecraft's `FriendlyByteBuf` for the same types, so a Fabric payload and a
+  Paper `byte[]` are the same bytes:
 
-| Type | Encoding |
-| --- | --- |
-| `u8` | 1 byte |
-| `varint` | Minecraft VarInt (LEB128, max 5 bytes, signed as two's complement) |
-| `i64` | 8 bytes big-endian |
-| `uuid` | two `i64`, most significant first |
-| `string(n)` | `varint` byte length, UTF-8, at most `n` bytes |
-| `list<T>(n)` | `varint` count ≤ `n`, then items |
-| `bool` | `u8` 0 or 1 |
+| Type | Encoding | Decoder rules |
+| --- | --- | --- |
+| `u8` | 1 byte | — |
+| `bool` | `u8` | 0 or 1 only |
+| `varint` | Minecraft VarInt, 1–5 bytes | non-negative, minimal (no overlong forms), ≤ 5 bytes |
+| `i32`, `i64` | big-endian two's complement | — |
+| `uuid` | `i64` most significant, `i64` least significant | nil rejected where a UUID identifies an entity |
+| `string(n)` | `varint` byte length, UTF-8 | length ≤ `n` and ≤ bytes remaining **before** allocation; invalid UTF-8 rejected |
+| `id` | `string(64)` holding `namespace:path` | namespace `[a-z0-9_.-]+`, path `[a-z0-9_.-/]+`, total ≤ 64 bytes, explicit namespace |
+| `list<T>(n)` | `varint` count, items | count ≤ `n` and ≤ remaining bytes ÷ smallest item size **before** allocation |
+| `revision` | `bool present`, then `i64` if present | see §5 |
+| `bytes(n)` | `varint` length, raw bytes | as `string(n)` |
 
-  No NBT, `Component`, `ItemStack`, registry holders or
-  `RegistryFriendlyByteBuf` features. Identifiers are `string(64)`.
-- Size limits: serverbound frame ≤ **256** bytes, clientbound frame ≤
-  **4096** bytes [Proposed]. Minecraft's own caps (32 767 serverbound,
-  1 048 576 clientbound; Verified in 26.3) are never approached. A frame
-  over the limit, with trailing bytes or a failed decode is discarded.
+## 2. Limits
 
-## 2. Versioning and capability negotiation
+| Limit | Value | Notes |
+| --- | --- | --- |
+| Serverbound frame | 256 bytes | Minecraft allows 32 767; the worst valid `QUERY` is 239 bytes (tested) |
+| Clientbound frame | 4096 bytes | Minecraft and Paper allow 1 048 576; the worst valid `RESULT` and `WELCOME` fit (tested) |
+| Capabilities per `WELCOME` | 32 | |
+| Items per `QUERY` / answers per `RESULT` | 8 | |
+| Data per answer | 448 bytes | eight full answers fit in one clientbound frame |
+| Busy hint | ≤ 60 000 ms | |
+| Block coordinates | \|x\|, \|z\| ≤ 30 000 000; −2048 ≤ y ≤ 2047 | world border and packed block position range |
 
-- `protocol` is a single integer, starting at **1**, independent of artifact
-  versions. It changes only when frame layouts change incompatibly.
-- Each provider has an `id` (`string(64)`, e.g.
-  `unified:trial_spawner_cooldown`) and a `schema` (`varint`). New fields
-  get a new schema; servers may answer several schemas.
+Size limits are checked by the codec itself, never left to the transport.
 
-### Handshake (client-initiated)
+## 3. Frames
 
-1. The client sends `HELLO` only if the server registered the channel
-   (Fabric `canSend`). Servers without the companion are never contacted.
-2. The server answers `WELCOME`. It never sends anything before `HELLO`.
-3. No `WELCOME` within **5 s**: companion absent for this connection; no
-   retry until the next join.
+Type codes are stable and never reused. Unknown codes, including the
+reserved `0x20`, are rejected as `UNKNOWN_TYPE`. A frame received from the
+wrong direction is rejected as `WRONG_DIRECTION`.
 
-| Frame | Dir | Type | Fields |
+| Frame | Code | Direction | Fields |
 | --- | --- | --- | --- |
-| `HELLO` | C→S | 0x01 | `varint minProtocol`, `varint maxProtocol`, `list<string(64)>(32) wantedProviders` |
-| `WELCOME` | S→C | 0x02 | `varint protocol` (chosen, or 0 = `INCOMPATIBLE`), `i64 sessionId` (random), `list<provider>(32)`, `limits` |
-| `QUERY` | C→S | 0x10 | see §3 |
-| `RESULT` | S→C | 0x11 | see §3 |
-| `BUSY` | S→C | 0x12 | `varint requestId`, `varint retryAfterTicks` |
-| `INVALIDATE` | S→C | 0x20 | **[Deferred]**, reserved |
-| `BYE` | either | 0x7F | no fields; ends the session (optional; disconnect also ends it) |
+| `HELLO` | `0x01` | C→S | `varint minProtocol`, `varint maxProtocol` (1 ≤ min ≤ max) |
+| `WELCOME` | `0x02` | S→C | `varint protocol` (≥ 1), `i64 sessionId` (≠ 0), `list<grant>(32)`, `varint requestsPerSecond` (1–20), `varint burst` (1–64), `varint maxQueryItems` (1–8) |
+| `VERSION_MISMATCH` | `0x03` | S→C | `varint serverMinProtocol`, `varint serverMaxProtocol` |
+| `QUERY` | `0x10` | C→S | `varint requestId` (≥ 1), `id dimension`, `target`, `list<item>(8)` (≥ 1, unique grant indexes) |
+| `RESULT` | `0x11` | S→C | `varint requestId` (≥ 1), `list<answer>(8)` (unique grant indexes) |
+| `BUSY` | `0x12` | S→C | `varint requestId` (≥ 1), `varint retryAfterMillis` (≤ 60 000) |
+| `FAILURE` | `0x13` | S→C | `varint requestId` (0 = not tied to a query), `u8 code` |
+| `BYE` | `0x7F` | both | none |
+| `INVALIDATE` | `0x20` | — | **[Deferred]**, reserved, rejected in V1 |
 
-`provider` = `string(64) id`, `varint schema`, `u8 targetKind` (1 block,
-2 entity). `limits` = `varint requestsPerSecond`, `varint burst`,
-`varint maxResponseBytes`.
+Structures:
 
-The server announces only providers it supports **and** that its policy
-enables **and** that the client asked for. Unknown provider ids in `HELLO`
-are ignored. A second `HELLO` in the same connection replaces the session.
-
-## 3. Queries and results
-
-`QUERY` fields:
-
-| Field | Encoding |
-| --- | --- |
-| `requestId` | `varint`, increasing per session |
-| `dimension` | `string(64)` level id |
-| `target` | `u8 kind`; block: `i64` packed position + `varint` block state id seen by the client; entity: `varint` network id + `uuid` |
-| `providers` | `list<(string(64) id, varint schema, i64 knownRevision)>(8)`; `knownRevision` 0 = none |
-
-`RESULT` fields: `varint requestId`, then
-`list<(string(64) id, u8 status, i64 revision, data)>(8)`, where `data` is
-present only for status `OK`.
+- `grant` = `id capability`, `varint schema` (≥ 1), `u8 targetKind`
+  (1 block, 2 entity). A grant's **index** is its position in the
+  `WELCOME` list; queries and results refer to capabilities by that index,
+  which keeps every client frame under 256 bytes.
+- `target` = `u8 kind`, then for a block `i32 x`, `i32 y`, `i32 z`,
+  `id blockType`; for an entity `varint networkId`, `uuid` (not nil),
+  `id entityType`.
+- `item` = `varint grantIndex` (< 32), `revision known`.
+- `answer` = `varint grantIndex`, `u8 status`; only when status is `OK`:
+  `revision`, `bytes(448) data`.
+- `FAILURE` codes: `1 MALFORMED` (a frame of this session failed to
+  decode), `2 NOT_NEGOTIATED` (no or closed session: stop querying until the
+  next join), `3 INTERNAL`. No free text crosses the wire.
 
 | Status | Code | Meaning | Client action |
 | --- | --- | --- | --- |
-| `OK` | 0 | Data follows | Show; cache |
-| `NOT_MODIFIED` | 1 | Data equals `knownRevision` | Keep cached data; refresh TTL |
-| `UNAVAILABLE` | 2 | Target missing, unloaded, wrong type or out of range | Drop cache entry; client-only lines |
-| `DENIED` | 3 | Policy or permission refuses | Do not ask again for this target this session |
-| `UNSUPPORTED` | 4 | Provider or schema not offered | Do not ask again this session |
+| `OK` | 0 | Data (and optional revision) follow | Show; may cache |
+| `NOT_MODIFIED` | 1 | Data equals the client's known revision | Keep its data; refresh its age |
+| `UNAVAILABLE` | 2 | Target missing, unloaded, replaced, out of reach, of another type, or the provider has nothing | Client-only lines |
+| `DENIED` | 3 | Server policy or permission refuses | Do not ask again for this target this session |
+| `UNSUPPORTED` | 4 | Grant index not negotiated | Do not ask again this session |
 
-Data layouts V1 (schema 1) [Proposed]:
+Provider data layouts belong to each capability's schema and are specified
+with the provider (SC5). V1 reserves the identifiers
+`unified:trial_spawner_cooldown`, `unified:tame_owner` and
+`unified:owner_name` (`Capabilities`); no provider exists.
 
-| Provider | Data |
+## 4. Capability negotiation
+
+1. The client sends `HELLO` only when the server registered the channel
+   (Fabric `canSend`, Paper's `minecraft:register`). A server without the
+   companion is never contacted; a vanilla client is never asked to
+   negotiate.
+2. The server answers with `WELCOME` (the highest protocol both ranges
+   contain) or `VERSION_MISMATCH` (no overlap). It never sends anything
+   before a `HELLO`, and a player without a session gets no reply to any
+   other frame.
+3. `WELCOME` advertises **every capability the server's policy enables**,
+   with the schema it answers. The client keeps only those it implements
+   with the same schema (`ClientSession`); unknown ids and other schemas are
+   ignored. Using a usable capability remains the client's choice (its
+   feature settings, Q-SC9).
+4. No `WELCOME` within 5 s, a `VERSION_MISMATCH`, or a `WELCOME` outside the
+   client's range: no companion for this connection; no retry until the
+   next join (`ClientHandshake`).
+5. A second `HELLO` replaces the session. `BYE`, disconnect, server stop or
+   plugin disable end it. `NOT_NEGOTIATED` tells the client to stop.
+
+Change from the SC0 proposal: `HELLO` no longer lists wanted capabilities;
+the server advertises its enabled set and the client filters. This keeps
+`HELLO` at 3 bytes and needs no client-side size planning.
+
+## 5. Revisions (conditional requests)
+
+- A revision is an **opaque provider-defined `i64`** or absent. The protocol
+  only compares for equality; it is not a hash the protocol computes, and
+  no provider is required to supply one. Small providers simply always
+  answer `OK` with data.
+- A client may send the revision of data it holds; the server answers
+  `NOT_MODIFIED` only when the provider's current revision is present and
+  equal. An absent revision never matches.
+- **Lifecycle:** a revision is meaningful only within one session, one
+  target identity and one capability schema. Clients must discard it on
+  disconnect, session change, dimension change, target change or schema
+  change. Servers keep no revision state in V1.
+- **Limitations:** equal revisions say nothing about authorization or
+  about anything the provider did not fingerprint; servers that cannot
+  produce a stable revision answer full data.
+- **Authorization first:** the server runs steps 1–8 of §6 before
+  extracting and comparing; a refused query answers `DENIED` or
+  `UNAVAILABLE`, never `NOT_MODIFIED`.
+
+## 6. Server validation order
+
+Fixed in `ValidationStep` and enforced by `ServerInbound` (steps 1–2) and
+`QueryPipeline` (steps 3–10). The first failure decides the reply; no
+provider data is read before step 9.
+
+| Step | Check | Implemented by | Failure reply |
+| --- | --- | --- | --- |
+| 1 | Negotiated session; each grant index granted | library | No reply without a session; `NOT_NEGOTIATED` for a closed one; `UNSUPPORTED` per item |
+| 2 | Frame size and format | library | `FAILURE MALFORMED`; session closed after 32 |
+| 3 | Per-player rate, global per-tick count, per-tick time budget | library | `BUSY` |
+| 4 | Dimension is the player's level | adapter (`TargetChecks`) | all `UNAVAILABLE` |
+| 5 | Target loaded, **without loading** | adapter | all `UNAVAILABLE` |
+| 6 | Within interaction reach | adapter | all `UNAVAILABLE` |
+| 7 | Target exists with the expected type; capability suits the target kind | adapter + library | `UNAVAILABLE` |
+| 8 | Provider policy and permission | adapter | `DENIED` |
+| 9 | Data extraction on the server thread | adapter | `UNAVAILABLE` (also on exception or data over 448 bytes) |
+| 10 | Bounded reply | library | — |
+
+Steps 4–9 need the live world and are **not implemented** until SC2 (Fabric)
+and SC4 (Paper). Schema validation alone authorizes nothing.
+
+## 7. Rate and time limits
+
+Three separate mechanisms, none of which implies the others:
+
+| Mechanism | Default | Bounds | Class |
+| --- | --- | --- | --- |
+| Per-player token bucket | 4/s, burst 8 | how often one player may ask | `TokenBucket` |
+| Global request count | 64 per server tick | how many queries a tick processes | `RequestBudget` |
+| Optional processing time | 0.5 ms per server tick | aggregate measured time | `TimeBudget` |
+
+Counting requests does not bound CPU. The time budget is checked before a
+query starts and cannot interrupt it, so a tick may exceed it by one query.
+All three take the time or tick from the caller (injectable monotonic clock,
+adapter tick number): no scheduler, thread or tick hook. Per-player state
+exists only for negotiated sessions. Integrated servers use the same values
+(Q-SC10).
+
+## 8. Request identity, stale responses and timeouts
+
+- Every `QUERY` has a `requestId`, increasing per session; `RESULT`, `BUSY`
+  and `FAILURE` echo it.
+- The client pairs each id with a `TargetKey`: session id, dimension, target
+  identity (block position **and** block type, or entity network id **and**
+  UUID **and** type) and the client's **target generation**, which it bumps
+  whenever it starts looking at a target or observes a synced change of it.
+- `RequestTracker` classifies a response as `CURRENT` (pending and equal to
+  the current key: may be displayed), `STALE` (pending for an earlier key:
+  must not be displayed) or `UNKNOWN` (never issued, already answered,
+  evicted or timed out: ignored). So equal coordinates alone never make a
+  response valid: a replaced block, a reused entity network id with another
+  UUID, another dimension or a new session all fail the match.
+- At most 8 pending ids; each expires after 1 s, after which the client
+  shows client-only lines. Dimension change and disconnect clear everything.
+- Cancellation is implicit: a newer query supersedes older ones; the server
+  keeps no pending state and answers each query within the call.
+
+## 9. Temporal data
+
+Time-dependent providers send a `TimedSnapshot` inside their data:
+`u8 clock`, `i64 referenceTick`, `varint remainingTicks`, `u8 flags`
+(bit 0 = frozen; other bits must be 0).
+
+- **Clock** `1 = LEVEL_GAME_TIME`: the target level's game time, advanced
+  once per processed server tick and synced to clients
+  (`ClientboundSetTimePacket.gameTime`, verified in 26.3). It is not
+  wall-clock time and not one of 26.3's world clocks (`WorldClock`, which
+  `/time` changes). It is the only clock in V1.
+- The client extrapolates with its own synced copy of that clock:
+  `remaining − max(0, observed − reference)`, reported as `COUNTING`,
+  `ELAPSED` (reached zero: re-query, claim nothing), `FROZEN` (the server's
+  clock was frozen at the reading: show the value without counting) or
+  `INCONSISTENT` (client clock more than 40 ticks behind the reference).
+- It is a **snapshot, not a synchronized timer**; displays must not imply
+  otherwise.
+
+| Situation | Behavior |
 | --- | --- |
-| `unified:trial_spawner_cooldown` | `bool coolingDown`, `i64 cooldownEndsAt` (level game time), `i64 serverGameTime` at reading |
-| `unified:tame_owner` | `bool known`; if known `uuid owner`, `bool nameKnown`, `string(16) name` if known |
-| `unified:vault_rewarded` **[Open, Q-SC5]** | `bool rewardedForYou` (only about the requesting player) |
+| Integrated server paused | Game time stops on both sides; the estimate stops too |
+| Dedicated server lag | Game time advances per processed tick, so the countdown slows with the server, never ends early |
+| `/tick freeze` | `FROZEN` flag at reading; if frozen later, the client's clock stops as well |
+| Server restart, reconnect | New session: every snapshot is discarded and re-queried |
+| Chunk unload | Next query answers `UNAVAILABLE`; the client drops the snapshot when it stops seeing the target |
+| `/time set`, `/time add` | Act on world clocks, not game time; no effect |
+| Game-time rollback or a different level | `INCONSISTENT`: discard and re-query |
 
-Time values are absolute ticks of the target's level; the client computes
-remaining time from its synced level game time and never receives
-countdown text.
+## 10. Backward compatibility
 
-## 4. Validation (server, in order)
+- Negotiation picks the highest common `protocol`; no overlap gives
+  `VERSION_MISMATCH` and both sides stay client-only silently.
+- Adding a capability or a schema needs no protocol change.
+- V1 frames have no optional trailing fields; extensions use new frame
+  types, new capabilities or new schemas. Frame type, status, failure,
+  target kind and clock codes are never reused.
 
-The first failing step answers without reading target data:
+## 11. Interoperability vectors
 
-1. Session exists and the provider was negotiated; else `UNSUPPORTED`.
-2. Per-player token bucket and global per-tick budget; else `BUSY` (or a
-   silent drop when the budget for `BUSY` frames is also spent).
-3. `dimension` equals the player's current level; else `UNAVAILABLE`.
-4. Block: position loaded without loading (`isLoaded`) and within
-   `blockInteractionRange + 1` of the player's eye. Entity: id resolves in
-   the player's level, UUID matches, not removed, within
-   `entityInteractionRange + 1`. Else `UNAVAILABLE`.
-5. Target type matches the provider; else `UNAVAILABLE`.
-6. Provider policy and category permission; else `DENIED`.
-7. Read data, compute revision; `NOT_MODIFIED` if equal to `knownRevision`.
+`libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt` holds
+byte-level vectors produced by an encoder written independently of the Java
+codec: 12 valid frames and data blocks that must encode and decode exactly,
+and 40 invalid ones with the expected rejection reason. Fabric and Paper
+adapter tests reuse the file.
 
-A matching revision never bypasses steps 1–6.
+## 12. Acceptance criteria for SC1
 
-## 5. Revisions and caching
-
-- `revision` is a 64-bit fingerprint of the provider's primitive fields
-  (fixed field order, a fixed mixing function defined in `:libs:protocol`),
-  never 0. It is deterministic across platforms, so the Fabric and Paper
-  adapters produce the same value for the same data.
-- Servers **may** always answer `OK` instead of `NOT_MODIFIED`; MVP
-  providers are small enough that this is acceptable.
-- Client cache: memory only, at most 256 entries, LRU; key = (`sessionId`,
-  dimension, target incl. block state id or entity UUID, provider id,
-  schema). Cleared on disconnect, server change and session change.
-- TTL per provider (client): trial spawner 10 s, tame owner 60 s, vault 5 s
-  [Proposed]. A client-observed synced change of the target (block state,
-  tame flag) invalidates immediately.
-
-## 6. Limits
-
-| Limit | Value [Proposed] |
-| --- | --- |
-| Serverbound frame | 256 bytes |
-| Clientbound frame | 4096 bytes |
-| Providers per query | 8 |
-| Requests per player | 4/s, burst 8 |
-| Requests per tick (global) | 64 |
-| Companion server time per tick | 500 µs, then `BUSY` |
-| Handshake timeout | 5 s |
-| Query timeout | 1 s, then that target counts as unavailable for 5 s |
-| Client cache | 256 entries |
-
-## 7. Errors, timeouts and cancellation
-
-- Malformed, oversize or unknown frames: discarded and counted. After 32
-  in one session the server ends the session silently (no kick).
-- Unknown frame types and unknown fields after a known layout are not
-  allowed in V1 (strict); additive changes use new frame types or schemas.
-- Cancellation is implicit: a new `QUERY` supersedes older ones; the server
-  does not track pending queries (each is answered within the tick it is
-  handled). The client ignores a `RESULT` whose `requestId` is not the
-  latest for the current target generation.
-- Disconnect, `BYE`, server stop or plugin disable: all per-session state is
-  freed; no persistence.
-
-## 8. Permission boundaries
-
-- Only targets within interaction range in the player's own level; no
-  arbitrary positions or UUIDs; never loads chunks.
-- Owner names only from the server's local profile cache; no web lookups.
-- "Personal" providers answer only about the requesting player.
-- Container contents are not part of V1 and not specified (Q-SC7).
-
-## 9. Backward compatibility
-
-- Clients and servers negotiate the highest common `protocol` in
-  `[min, max]`; no overlap gives `INCOMPATIBLE` and both sides stay
-  client-only silently (one log line each).
-- Adding a provider or schema needs no protocol bump.
-- Frame type codes and status codes are never reused.
-
-## 10. Acceptance criteria for SC1 (codec library)
-
-- AC-P1: every frame round-trips; encoding matches the tables above byte
-  for byte (golden vectors shared by Fabric and Paper tests).
-- AC-P2: oversize, truncated, trailing-byte and unknown-type frames are
-  rejected without exceptions escaping.
-- AC-P3: handshake chooses the highest common protocol; no overlap gives 0.
-- AC-P4: token bucket and per-tick budget behave as §6 in pure tests.
-- AC-P5: the library compiles and tests without Minecraft, Fabric, Paper or
-  Netty on the classpath.
+| ID | Criterion | Result 2026-12-03 |
+| --- | --- | --- |
+| AC-P1 | Every frame round-trips byte for byte against the shared vectors | Passed (`VectorsTest`) |
+| AC-P2 | Oversize, truncated, trailing-byte, unknown-type, wrong-direction, bad-enum, bad-id, bad-UUID, bad-target, hostile-length and duplicate frames are rejected; no other exception escapes for random or mutated input | Passed (`VectorsTest`, `WireTest`, `FuzzTest`) |
+| AC-P3 | Negotiation picks the highest common version; mismatch, timeout and unknown capabilities degrade to client-only | Passed (`NegotiationTest`) |
+| AC-P4 | Token bucket, request budget and time budget behave as §7 with a fake clock | Passed (`RateLimitTest`, `PipelineTest`) |
+| AC-P5 | Validation order of §6; a matching revision never bypasses permission | Passed (`PipelineTest`, `InboundTest`) |
+| AC-P6 | Late and replaced-target responses are never `CURRENT` | Passed (`RequestTrackerTest`) |
+| AC-P7 | The library builds and tests with no Minecraft, Fabric, Paper, Kotlin or Netty dependency | Passed (`runtimeClasspath` empty) |

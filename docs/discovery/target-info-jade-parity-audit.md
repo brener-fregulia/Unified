@@ -29,8 +29,9 @@ Server-only values (class **C4**, BL-TI5, BL-TI7): an optional server
 companion was researched on 2026-12-03 (SC0, all [Proposed], nothing
 implemented): [discovery](unified-server-companion.md) with its provider
 matrix in §14, [architecture](../architecture/unified-server-companion.md)
-and [protocol V1](../specifications/unified-server-protocol-v1.md). Until it
-exists, every C4 value stays unavailable in Target Info.
+and [protocol V1](../specifications/unified-server-protocol-v1.md). SC1 (the
+protocol library) is done since 2026-12-03; until a companion and its
+providers exist (SC2–SC5), every C4 value stays unavailable in Target Info.
 
 Evidence labels:
 

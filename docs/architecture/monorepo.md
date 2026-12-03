@@ -23,7 +23,8 @@ Unified/
 │   ├── qol/              Unified: QoL (src/main, src/test, src/devFixtures)
 │   └── optimizations/    Unified: Optimizations (src/main, src/test)
 ├── libs/
-│   └── settings/         Unified Settings (Library), nested into each mod (src/main, src/test)
+│   ├── settings/         Unified Settings (Library), nested into each mod (src/main, src/test)
+│   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
 ├── tests/
 │   └── settings-runtime/ development-only runtime game tests with the real JARs
 ├── spikes/               disposable experiments, separate Gradle builds
@@ -55,6 +56,17 @@ Unified/
   [integration §18–§19](unified-settings-integration.md)). It coordinates
   the settings entry points only; each mod keeps its own configuration. It
   has its own version and tags (`settings/v…`).
+- **Second shared library [Approved 2026-12-03, Q-SC2].** `:libs:protocol`
+  ("Unified Protocol (Library)"): plain Java, no Minecraft, Fabric, Paper,
+  Kotlin or Unified Settings dependency, never installed on its own and not
+  in `dist/`. It holds the optional server companion's wire contract
+  ([protocol V1](../specifications/unified-server-protocol-v1.md)). Since
+  SC1 no module uses it; QoL and the future server companions will embed it
+  (Loom `include` / Paper shading) when their milestones are approved.
+- **Optional server components [Approved 2026-12-03, Q-SC1, Q-SC3].**
+  Server-side modules (Unified Server Fabric, Unified Server Paper) may join
+  the monorepo as their own modules; no client mod ever depends on one
+  ([architecture](unified-server-companion.md)).
 - **Versions.** Each module's `gradle.properties` sets its own `mod_version`
   and `archives_base_name`. The root has no mod version. Tags are namespaced
   (`qol/v…`, `optimizations/v…`); see [versioning](../development/versioning.md).
@@ -99,6 +111,7 @@ Unified/
 | A QoL game test | `./gradlew :mods:qol:runGameTestZoom` (any `runGameTest<Scenario>`) |
 | Development client | `./gradlew :mods:qol:runClient`, `./gradlew :mods:optimizations:runClient` |
 | Unified Settings library | `./gradlew :libs:settings:build` |
+| Unified Protocol library | `./gradlew :libs:protocol:build` |
 | Installation-scenario runtime tests | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) |
 
 JARs: `mods/<module>/build/libs/`.
@@ -110,7 +123,8 @@ build files (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`,
 `gradle/`, `gradlew*`, the workflow itself). Each runs only its module's
 `build` (compile and unit tests), uploads that module's JAR and test reports,
 and never publishes. Game tests need a desktop session and run locally, as
-before.
+before. `protocol.yml` uploads only test reports: the protocol library is
+not a deliverable on its own.
 
 ## History
 

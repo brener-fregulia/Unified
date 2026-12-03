@@ -57,7 +57,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
 | BL-TI6 | UX | Target Info presentation: exact versus estimated versus unknown values, state lines, theme tokens later (BL-TH1) | P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
-| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0 discovery done 2026-12-03; SC1–SC6 pending | P3; needs PO decisions Q-SC1–Q-SC12 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0 and SC1 (protocol library) done 2026-12-03; SC2–SC6 pending | P3; Q-SC1–Q-SC12 decided 2026-12-03 | Pending | [§A8](#a8-target-info-parity) |
 | BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
 
 ## A1. Inventory Tabs layout
@@ -270,11 +270,13 @@ requirement, no world changes.
   2026-12-03: [discovery](../discovery/unified-server-companion.md),
   [architecture](../architecture/unified-server-companion.md),
   [protocol V1](../specifications/unified-server-protocol-v1.md), all
-  [Proposed]. Future milestones, all **Pending** and none started without PO
-  approval of Q-SC1 to Q-SC4 (discovery §18):
-  - **SC1 Shared protocol:** pure-Java `:libs:protocol` with frames,
-    codecs, limits, handshake, rate limiter and golden-vector tests
-    (protocol §10).
+  [Proposed]. The PO decided Q-SC1 to Q-SC12 on 2026-12-03 (discovery §18).
+  Milestones; each later one starts only with its own PO brief:
+  - **SC1 Shared protocol: Done 2026-12-03.** Plain-Java `:libs:protocol`
+    with frames, codecs, limits, negotiation, request identity, rate and
+    time budgets, validation order, timed snapshots and shared byte-level
+    vectors; 117 unit tests (protocol V1 §12). Not used by any mod yet; no
+    artifact added to `dist/`.
   - **SC2 Fabric server and client integration:** `:mods:server` proof of
     concept with one provider (trial spawner exact cooldown), dedicated and
     **integrated (singleplayer)** server, QoL client half behind a setting.
@@ -283,8 +285,9 @@ requirement, no world changes.
     and fuzz tests.
   - **SC4 Paper plugin adapter:** `:plugins:paper`, same protocol, verified
     Fabric client ↔ Paper 26.3 server.
-  - **SC5 High-value providers:** horse-family owner, offline owner names,
-    vault "already unlocked by you" (Q-SC5), one at a time; later timers
+  - **SC5 High-value providers:** trial spawner cooldown, horse-family
+    owner, offline owner names, one at a time (vault history deferred
+    beyond the MVP, Q-SC5); later timers
     (furnace, brewing, breeding, growth) per the discovery §14 matrix.
   - **SC6 Mixed-population validation:** vanilla and Unified clients
     together on Fabric and Paper test servers; manual QA; release

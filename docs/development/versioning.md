@@ -23,6 +23,11 @@ The rules below apply to **each mod separately**:
   provider contract's compatibility line: within a major version only
   additions with defaults. Its tags are `settings/v1.0.0`. It is never
   published on its own; each mod nests the version it was built with.
+- **Unified Protocol (Library)** (`libs/protocol/gradle.properties`) uses
+  plain SemVer and starts at `0.1.0-SNAPSHOT` (SC1, 2026-12-03): it is not
+  released, tagged or nested yet. Its version is independent of the wire
+  protocol number it speaks (protocol V1 §10), which is negotiated at run
+  time. Tags, when released, would be `protocol/v…`.
 - Starting versions: Unified: QoL keeps `26.3.0-alpha.1-SNAPSHOT`; Unified:
   Optimizations starts at `26.3.0-alpha.1-SNAPSHOT`; Unified: Graphics
   defines its own when created.
