@@ -24,6 +24,9 @@ released yet.
   29:58", or "Cooldown paused" while the server's ticking is frozen). Without
   the companion nothing changes: "Cooling down", and QoL sends nothing to the
   server. Manual QA for this is pending.
+  When the companion says it is busy several times in a row, QoL waits
+  longer before asking again (doubling up to 5 s) instead of retrying at its
+  full rate.
 
 - **Target Info** shows more vanilla block details: a mob spawner's mob
   (or "unknown"), a note block's note and instrument, composter level and

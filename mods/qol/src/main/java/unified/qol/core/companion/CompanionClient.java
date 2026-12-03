@@ -76,6 +76,8 @@ public final class CompanionClient {
     private static ClientHandshake handshake;
     private static RequestTracker tracker;
     private static TokenBucket bucket;
+    /** BUSY replies in a row on this connection; drives {@link RetryBackoff}. */
+    private static int busyStreak;
 
     private CompanionClient() {
     }
@@ -140,6 +142,7 @@ public final class CompanionClient {
         handshake = null;
         tracker = null;
         bucket = null;
+        busyStreak = 0;
         PENDING.clear();
         if (hadSession || !LISTENERS.isEmpty()) {
             LISTENERS.values().forEach(Listener::onSessionEnd);
@@ -227,6 +230,7 @@ public final class CompanionClient {
                         mismatch.minProtocol(), mismatch.maxProtocol());
             }
             case Message.Result result -> {
+                busyStreak = 0;
                 RequestTracker.Match match = tracker.match(result.requestId());
                 PENDING.remove(result.requestId());
                 ClientSession session = session().orElse(null);
@@ -240,7 +244,8 @@ public final class CompanionClient {
                     }
                 }
             }
-            case Message.Busy busy -> noAnswer(busy.requestId(), Math.max(busy.retryAfterMillis(), 50));
+            case Message.Busy busy -> noAnswer(busy.requestId(),
+                    RetryBackoff.afterBusy(busy.retryAfterMillis(), busyStreak++));
             case Message.Failure failure -> {
                 if (failure.code() == FailureCode.NOT_NEGOTIATED) {
                     closeSession();
@@ -271,6 +276,7 @@ public final class CompanionClient {
             tracker.clear();
         }
         PENDING.clear();
+        busyStreak = 0;
         new ArrayList<>(LISTENERS.values()).forEach(Listener::onSessionEnd);
     }
 }
