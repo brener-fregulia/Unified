@@ -1,0 +1,52 @@
+name: protocol
+
+# Builds and unit-tests the Unified Protocol library (plain Java, no Minecraft). Not yet nested into any mod, so no
+# other workflow depends on it. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/protocol.yml'
+  pull_request:
+    paths:
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/protocol.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and unit-test :libs:protocol
+        run: ./gradlew :libs:protocol:build
+      - name: Upload protocol test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-protocol-test-reports
+          path: |
+            libs/protocol/build/reports/tests/
+            libs/protocol/build/test-results/
+          if-no-files-found: ignore
