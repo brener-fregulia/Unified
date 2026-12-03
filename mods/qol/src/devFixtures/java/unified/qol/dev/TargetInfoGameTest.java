@@ -72,6 +72,7 @@ final class TargetInfoGameTest {
             settings();
             placedShulkers();
             trialChambers();
+            vanillaBlocks();
         }
     }
 
@@ -587,6 +588,81 @@ final class TargetInfoGameTest {
     private static final String CONTENTS = "{Items:[{Slot:0b,id:\"minecraft:dirt\",count:1},"
             + "{Slot:1b,id:\"minecraft:stone\",count:64},{Slot:2b,id:\"minecraft:stone\",count:64},"
             + "{Slot:5b,id:\"minecraft:oak_log\",count:3}]}";
+
+    // ---- Vanilla blocks (TP3, §21) ----
+
+    /** Block-state and synced block-entity rows; neighbor updates come from the real server. */
+    private void vanillaBlocks() {
+        hold(ItemStack.EMPTY);
+        lookAtTarget();
+        server.runCommand("tick freeze");
+        place("note_block[note=12,instrument=basedrum]");
+        expectLine("Note: F♯ (12)");
+        expectLine("Instrument: Bass Drum");
+        place("note_block[note=0,instrument=harp]");
+        expectLine("Note: F♯ (0)");
+        expectLine("Instrument: Harp");
+        place("note_block[note=24,instrument=harp]");
+        expectLine("Note: F♯ (24)");
+        shot("40-note-block");
+        server.runCommand("setblock 0 101 2 zombie_head");
+        ctx.waitTicks(3);
+        expectLine("Instrument: Zombie Head");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Note:")), "head sound: no note row");
+        server.runCommand("setblock 0 101 2 air");
+
+        place("composter[level=0]");
+        expectLine("Compost: 0/7");
+        place("composter[level=4]");
+        expectLine("Compost: 4/7");
+        place("composter[level=8]");
+        expectLine("Ready to collect");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().matches(".*[0-9].*")), "ready: no number or time");
+        shot("41-composter-ready");
+
+        place("cauldron");
+        expectLine("Empty");
+        place("water_cauldron[level=2]");
+        expectLine("Level: 2/3");
+        place("powder_snow_cauldron[level=3]");
+        expectLine("Level: 3/3");
+        place("lava_cauldron");
+        expectLine("Full");
+        shot("42-cauldron");
+
+        place("tnt");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Unstable")), "stable TNT: no row");
+        place("tnt[unstable=true]");
+        expectLine("Unstable: ignites when broken");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().matches(".*[0-9].*")), "TNT: no fuse");
+        shot("43-tnt-unstable");
+
+        server.runCommand("setblock 0 100 2 air");
+        place("spawner{SpawnData:{entity:{id:\"minecraft:skeleton\"}}}");
+        expectLine("Mob: Skeleton");
+        shot("44-spawner-skeleton");
+        // Let the removal reach the client first: vanilla's BaseSpawner.load keeps the previous mob when an update
+        // has no SpawnData, so a spawner replaced by an empty one in the same tick would keep its old name (§21.3).
+        server.runCommand("setblock 0 100 2 air");
+        ctx.waitTicks(3);
+        place("spawner");
+        expectLine("Mob: unknown");
+        server.runCommand("tick unfreeze");
+
+        server.runCommand("setblock 0 100 2 air");
+        place("hopper");
+        expectLine("Enabled");
+        server.runCommand("setblock 1 100 2 redstone_block");
+        ctx.waitTicks(3);
+        expectLine("Disabled by redstone");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().equals("Locked")), "hopper: never Locked");
+        check(drawn().lines().stream().map(Component::getString).distinct().count() == drawn().lines().size(),
+                "no duplicate rows");
+        shot("45-hopper-disabled");
+        server.runCommand("setblock 1 100 2 air");
+        server.runCommand("setblock 0 100 2 air");
+        ctx.waitTicks(3);
+    }
 
     // ---- Trial Chambers (TP2, §20) ----
 
