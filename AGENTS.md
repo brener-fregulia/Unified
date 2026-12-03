@@ -50,8 +50,10 @@ commit message or the document.
 | `docs/architecture/monorepo.md` | Modules, independence rules, commands, CI |
 | `docs/architecture/unified-settings-integration.md` | Shared settings across Unified mods (discovery, [Proposed]) |
 | `docs/architecture/unified-config-portability.md` | Configuration persistence audit and future export/import contract ([Proposed]) |
+| `docs/architecture/unified-server-companion.md` | Optional server companion: modules, lifecycles, policy configuration ([Proposed]; [discovery](docs/discovery/unified-server-companion.md)) |
+| `docs/specifications/` | Project-wide specifications: [Unified server protocol V1](docs/specifications/unified-server-protocol-v1.md) ([Proposed]) |
 | `docs/architecture/vanilla-world-compatibility.md` | Vanilla world compatibility contract (principle [Approved], rules and tests [Proposed]) |
-| `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md) ([Proposed]) |
+| `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]) |
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
 | `docs/development/technical-backlog.md` | Pending work that is not yet specified or implemented (bugs, UX, architecture, research) |
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
