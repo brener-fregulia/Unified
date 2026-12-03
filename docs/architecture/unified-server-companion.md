@@ -9,8 +9,11 @@ configuration. **SC1 is implemented:** `:libs:protocol` exists and the wire
 contract is [protocol V1](../specifications/unified-server-protocol-v1.md).
 **SC2 is implemented (2026-12-03):** `:mods:server` (Unified Server Fabric)
 and QoL's client half, with one provider, the exact trial spawner cooldown
-([§8](#8-sc2-implementation-fabric-2026-12-03)). The Paper plugin and later
-providers remain **[Proposed]** detail for SC3–SC6. Evidence and
+([§8](#8-sc2-implementation-fabric-2026-12-03)). **SC3 (2026-12-03):**
+benchmarks, security review and `dist/server/` done; real-network
+validation Blocked on the user's EULA acceptance
+([§9](#9-sc3-validation-fabric-2026-12-03)). The Paper plugin and later
+providers remain **[Proposed]** detail for SC4–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
 ## 1. Principles
@@ -191,11 +194,10 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
   independently (`mods/server/gradle.properties`,
   `plugins/paper/gradle.properties`), tags `server-fabric/v…`,
   `server-paper/v…`. The protocol library is not a download.
-- `dist/`: unchanged by SC1 and SC2. `collectJars` still collects only QoL
-  and Optimizations; Unified Server Fabric's JAR is built in
-  `mods/server/build/libs/` and uploaded by CI. Adding it to `dist/` (for
-  example in a separate `dist/server/` folder, so client and server JARs are
-  not mixed) is a future change that needs PO approval.
+- `dist/` [Approved 2026-12-03]: since SC3 `collectJars` syncs Unified
+  Server Fabric into `dist/server/`, apart from the three client-side JARs
+  at the root (unchanged), so server and client JARs are not mixed;
+  `verifyDist` checks the result (§9.6). No Paper artifact yet.
 - CI: `protocol.yml` since SC1; `server.yml` since SC2 (build, unit tests and
   headless server game tests); `qol.yml` also watches `libs/protocol/**`.
 - Compatibility is negotiated by protocol version range and provider schema,
@@ -216,7 +218,7 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
 | Disconnect, server restart | Session gone; new session id on next join invalidates the client cache |
 | Integrated server stops | Same as disconnect |
 | Paper plugin disable or reload | Channels unregistered; clients time out to client-only; on re-enable, clients `HELLO` again only on the next join |
-| Overload | `BUSY` with retry hint, or silent drop; never extra tick time |
+| Overload | `BUSY` with retry hint; the client backs off on consecutive `BUSY` (doubling to 5 s). The time budget is a target, not a hard deadline: it bounds processed queries, while refusing frames costs about 0.5–1 µs each outside it (§9.3) |
 | Lost or late packets | 1 s query timeout; late results ignored unless they match the current generation |
 
 Companion failure never kicks a player, never blocks the client and never
@@ -282,3 +284,193 @@ directory, then runs the scenario, for example:
 echo eula=true > tests/server-runtime/build/run-gametest-Companion/eula.txt
 ./gradlew :tests:server-runtime:runGameTestCompanion
 ```
+
+The run directory is under `build/`, so `clean` deletes it and the EULA
+must be accepted again afterwards. The scenarios `QolOnly` and
+`ServerOnly` use their own directories
+(`tests/server-runtime/build/run-gametest-<scenario>/eula.txt`). The test
+only reads `eula.txt`; it never writes it.
+
+## 9. SC3 validation (Fabric, 2026-12-03)
+
+Brief: "SC3: Server Performance, Security & Real-Network Validation".
+PO decisions recorded for SC3 [Approved 2026-12-03]: the Minecraft EULA is
+accepted only by the user, by hand, never by a test or agent; server
+companions are collected in `dist/server/`; the 0.5 ms/tick budget stays
+until measurements justify a change; rate-limited warnings may name the
+player for troubleshooting but never include payloads, provider results or
+other personal information.
+
+### 9.1 Real-network validation: Blocked
+
+`tests/server-runtime/build/run-gametest-Companion/eula.txt` says
+`eula=false` (written by the dedicated server's own EULA check during SC2);
+the other scenario directories have no `eula.txt`. The dedicated-server
+part therefore did not run: **no test in SC3 sent a frame over a real
+network connection.** What did run over Fabric networking is the
+singleplayer part (integrated server, in-memory connection) of the
+Companion and QolOnly scenarios with the production JARs (passed,
+2026-12-03). To enable the real-network part, the user accepts the EULA as
+in §8.4 and runs the three scenarios.
+
+Not automated even then (they stay manual, SC3-01 in the QA backlog): a
+vanilla client on a companion server (the harness client always has
+Fabric), reconnecting and switching between dedicated servers, the provider
+turned off in a running dedicated server's configuration, and delayed or
+lost replies on a real link.
+
+### 9.2 Method
+
+- Machine: AMD Ryzen 7 5700X (8 cores, 16 threads), 32 GB RAM, Windows 11;
+  Temurin OpenJDK 25.0.5.1, `-Xms2G -Xmx2G`, default GC (G1); JFR
+  (`settings=default`) recording during the run.
+- `./gradlew :mods:server:runBenchmarkServer` (development-only `benchmark`
+  source set, not in CI or the JAR) starts a headless game-test server,
+  paces it to 20 TPS (the wait is excluded from tick times) and runs
+  phases of 300 ticks (lag phase 200) with a fresh `CompanionServer` and
+  the default limits. Report: `mods/server/build/benchmark/sc3-benchmark.md`
+  (not committed; reproduce with the command).
+- **Simulated load only.** Frames enter `CompanionServer.receive` on the
+  server thread from Fabric fake players: Netty, packet decoding and
+  Fabric's payload dispatch are not measured, and fake players are not
+  ticked, so "100 players present" costs nothing besides the companion.
+  Participants ask at 4 req/s (every fifth tick, staggered) for a trial
+  spawner within reach.
+- Cold: the first 200 queries of the JVM, in one tick. Warm: everything
+  after a 10-tick warm-up of about 20,000 queries.
+- Bandwidth is estimated: frame bytes plus 21 bytes of custom-payload
+  framing per packet (length, compression marker, packet id, channel name),
+  without TCP/IP headers. Allocation is the server thread's allocated bytes
+  around each `receive`. Session heap is used heap after `System.gc()`
+  with 1,000 sessions open and after closing them (approximate).
+
+### 9.3 Results (one run, warm unless stated)
+
+| Phase | Query µs p50 / p95 / p99 / max | Companion µs per tick mean / p99 / max | Server tick ms mean / p99 | Outcome |
+| --- | --- | --- | --- | --- |
+| Cold, first 200 queries | 38.6 / 105 / 175 / 5,166 | 14,606 in one tick | — | all answered (wide limits) |
+| Idle, companion without sessions | — | 0 | 0.79 / 1.37 | no work |
+| 100 players present, none participating | — | 0 | 0.90 / 0.93 | no work |
+| 1 participating | 17.8 / 24.1 / 37.1 / 37.1 | 3.8 / 24.1 / 37.1 | 0.63 / 0.85 | 60 OK |
+| 10 participating | 8.2 / 20.1 / 43.6 / 95.7 | 19.3 / 81.8 / 106 | 0.65 / 0.95 | 600 OK |
+| 30 participating | 1.9 / 16.2 / 21.0 / 107 | 25.8 / 56.3 / 120 | 0.62 / 0.81 | 1,800 OK |
+| 100 sessions, 10 participating | 8.2 / 20.3 / 34.4 / 78.3 | 19.0 / 70.6 / 81.9 | 0.62 / 0.84 | 600 OK |
+| 30, rapid target switching (9 spawners) | 2.0 / 16.3 / 24.9 / 122 | 26.8 / 90.2 / 134 | 0.61 / 0.93 | 1,800 OK |
+| 30, unchanged target, known revision | 2.0 / 16.7 / 23.8 / 102 | 27.3 / 72.1 / 112 | 0.60 / 0.79 | 1,800 `NOT_MODIFIED` |
+| 30, targets in unloaded chunks | 1.5 / 11.4 / 16.0 / 96.2 | 18.9 / 53.6 / 105 | 0.58 / 0.74 | 1,800 `UNAVAILABLE`, no chunk loaded |
+| Heavy: 100 participating | 1.7 / 9.3 / 19.8 / 92.1 | 54.5 / 132 / 154 | 0.63 / 0.81 | 6,000 OK |
+| Overload: 100 × 8 queries every tick | 0.5 / 0.9 / 1.9 / 233 | 496 / 1,016 / 2,527 | 1.15 / 2.27 | 4,775 OK, 235,225 `BUSY` (98 %) |
+| Invalid: 100 non-negotiated × 10 random frames/tick | — | 305 / 962 / 5,530 | 1.02 / 1.88 | all ignored, no state |
+| Reconnect storm: 100 HELLO + disconnect per tick | — | 56.9 / 158 / 280 | 0.68 / 0.95 | 30,000 `WELCOME`, 0 sessions left |
+| Artificial lag (+70 ms/tick, about 13 TPS), 30 participating | 1.5 / 15.5 / 19.5 / 80.9 | 22.1 / 61.4 / 104 | 70.4 / 70.6 | 1,200 OK |
+| 10,000 trial spawner block entities, no queries | — | 0 | 2.74 / 4.20 | baseline for the next row |
+| 10,000 block entities, 30 participating | 1.6 / 12.5 / 17.1 / 34.2 | 20.8 / 52.3 / 58.1 | 2.56 / 4.18 | 1,800 OK |
+
+- **Request cost.** Warm p99 is 16–44 µs per answered query in every
+  realistic phase, within the discovery's ≤ 50 µs p99 target; p50 is 2–18
+  µs (fewer queries per tick keep caches colder). Cold, the first queries
+  cost about 40 µs (p50) to 175 µs (p99), with one 5 ms outlier from class
+  loading: with the default 0.5 ms budget a cold server answers only about
+  10–20 queries in its first busy tick and refuses the rest with `BUSY`.
+- **Tick time.** The companion's own time per tick stays under 0.16 ms
+  (max) in every realistic phase, 0.02–0.05 ms on average, against a 50 ms
+  tick. Server tick time does not change measurably with 1–100
+  participants (0.6 ms at this world size); it does not depend on the
+  number of block entities (the companion never scans) or on lag (budgets
+  are per tick, not per second). Isolated server tick outliers (up to 78 ms
+  in a phase with no frames) are not companion time.
+- **Overload and invalid traffic.** The global budgets hold for processed
+  queries (about 16 answered per tick in the overload phase), but refusing
+  costs about 0.5–1 µs per frame and is not charged to the time budget: 800
+  abusive frames per tick took 0.5 ms per tick on average, up to 2.5 ms;
+  1,000 random frames per tick 0.3 ms on average, up to 5.5 ms (GC pauses
+  inside the measured calls). Both phases need clients sending 80–200 frames
+  per second each, far beyond the QoL client; a vanilla-protocol flood of
+  other packets costs a server similar work. Recorded as a remaining risk
+  (§9.7).
+- **Memory.** About 99 bytes of heap per open session (1,000 sessions:
+  +99 KB), within the discovery's ≤ 256 bytes; all of it is released on
+  disconnect (0 sessions left; +8 KB residual heap noise). Non-participants
+  have no state. Allocation is about 2.2–2.3 KB per answered query (mostly
+  Minecraft's own reach and block-shape checks, per JFR), 1.9 KB per
+  `UNAVAILABLE`, 260 bytes per ignored frame: about 280 KB/s with 30
+  participants. Before SC3's `WireWriter` change each reply allocated a full
+  4 KiB buffer (first run: 5.6 KB per query).
+- **Bandwidth.** Per participant at 4 req/s: about 83 B/s up and 50 B/s
+  down (estimated wire bytes; query frame 62 bytes, OK reply 29 bytes,
+  `NOT_MODIFIED` 5 bytes before framing), within the ≤ 1 KiB/s target. One
+  packet per query and one per reply; none for non-participants.
+- **Cache.** The server keeps no cache. With the client's known revision an
+  unchanged spawner answers `NOT_MODIFIED` (5-byte payload). The client's
+  own cache (TTL 10 s) is not measured here: it is client-side and needs a
+  real client; the runtime test checks that no repeated queries are sent
+  while an answer is fresh.
+
+### 9.4 Security review
+
+Covered by `CompanionSecurityGameTest` (8 game tests),
+`CompanionServerGameTest` (10), `RateLimitedLogTest` (3) and the protocol
+library's vectors, fuzz and pipeline tests.
+
+| Check | Result |
+| --- | --- |
+| Malformed, empty, unknown-type and clientbound frames | No reply and no state without a session; `MALFORMED` in one; the session closes after 32 |
+| Oversized frames | Fabric payload codec keeps at most 4,097 bytes, never throws; the codec rejects over 256 |
+| Unknown grant indices | `UNSUPPORTED`, no world access |
+| Queries before negotiation | Ignored, no reply |
+| Request ids | Echoed, never interpreted; zero or invalid ids are malformed |
+| Wrong dimension, unloaded chunks, positions outside the world | `UNAVAILABLE`; `getChunkNow` only, loaded chunk count unchanged |
+| Out of reach, replaced or different block | `UNAVAILABLE` |
+| Forged or stale revisions | Data is sent; a revision matches only after authorization, never for a replaced spawner |
+| Repeated HELLO, renegotiation | One answer per second per player; a later HELLO replaces the session |
+| Reconnect storms | 1,000 HELLO/disconnect cycles leave no state |
+| Frames after disconnect | **Fixed in SC3:** a frame handled after the disconnect event could open a session that nothing removed; now ignored |
+| Log volume | Warnings at most once a minute; **fixed in SC3:** opt-in rejection logging was unbounded, now at most one line per second; neither includes payloads or provider results |
+| Unauthorized providers | Disabled providers are not granted (`UNSUPPORTED`); permission is checked before extraction and before revision comparison (`PipelineTest`) |
+| Fuzzing | 20,000 random and mutated frames from a negotiated and a vanilla player: every reply decodes, at most one reply per frame, largest 47 bytes, at most 2 sessions |
+
+No request loads a chunk, scans the world, touches disk, makes an HTTP
+call or runs off the server thread; there is no queue and no retry on the
+server. Recoverable protocol errors never disconnect a player.
+
+### 9.5 Cache and lifecycle
+
+Server: sessions and per-player token buckets live in one map entry per
+negotiated player, removed on BYE, disconnect, malformed close or server
+stop (the `CompanionServer` is dropped). Nothing is persisted; no identity
+cache. Client (unchanged since SC2, reviewed): the cache is keyed by
+session id, dimension, position, block and target generation, so a value
+never moves to another spawner, session or dimension; it is cleared on
+disconnect, session end and new connection; entries expire after 10 s
+(+2 s grace); frozen ticks are shown as paused. **Added in SC3:** after
+consecutive `BUSY` replies the client waits 50, 100, 200 … ms up to 5 s
+(`RetryBackoff`; a longer server hint wins), reset by any `RESULT`.
+
+### 9.6 Distribution
+
+`collectJars` syncs `dist/` (unchanged: `unified-qol-…`,
+`unified-optimizations-…`, `unified-settings-…`) and `dist/server/`
+(`unified-server-fabric-<version>.jar`, protocol library nested, no
+separate download). `verifyDist` runs after it and fails if a JAR is
+missing or extra, a server JAR is outside `server/`, the server JAR is not
+`unified_server` or lacks the nested library, or any JAR contains
+game-test, benchmark or runtime-test classes. Checked: stale and misplaced
+server JARs are removed by the sync, a stray file fails the check.
+
+### 9.7 Recommended limits and remaining risks
+
+- **Keep the defaults** (4/s, burst 8, 64/tick, 0.5 ms/tick, 256-byte
+  requests, 4 KiB responses). Warm, the 0.5 ms budget fits about 25–250
+  answered queries; realistic load (100 participants at 4/s = 20 per tick)
+  used about 0.05 ms on average. Cold, the budget, not the 64 cap, limits
+  the first busy ticks, which is the intended behavior. No measurement
+  justifies a change; the 64/tick cap was never reached by realistic load.
+- Risk: refusal cost is outside the time budget (§9.3); bounded per frame
+  but not per tick. A possible change (count refused frames per player per
+  tick and drop silently above a threshold) changes protocol behavior and
+  needs PO approval (Q-SC13).
+- Risk: one benchmark run on one machine; game-test fake players, no real
+  network, no Paper. Real clients and a real network remain unvalidated
+  (§9.1).
+- Risk: the cold-JVM first tick can spend up to one query beyond the
+  budget (5 ms seen once, class loading).

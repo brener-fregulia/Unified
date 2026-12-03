@@ -1010,7 +1010,9 @@ wire contract: [protocol V1](../../specifications/unified-server-protocol-v1.md)
   most 2 s more meanwhile.
 - After `UNAVAILABLE`, a timeout (1 s), an undecodable answer or an
   elapsed/inconsistent snapshot: no new query for that target for 5 s.
-  After `BUSY`: the server's retry hint. After `DENIED` or `UNSUPPORTED`:
+  After `BUSY`: the server's retry hint; since SC3 consecutive `BUSY`
+  replies double the wait from 50 ms up to 5 s (a longer hint wins; any
+  `RESULT` resets it). After `DENIED` or `UNSUPPORTED`:
   not again for that target in the session.
 - The client never exceeds the rate in `WELCOME` (token bucket, default
   4/s, burst 8). No request every tick, no polling, no push.

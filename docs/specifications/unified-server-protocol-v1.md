@@ -5,7 +5,10 @@ recorded in the [discovery §18](../discovery/unified-server-companion.md#18-ope
 and its codec is **implemented in SC1** (2026-12-03) as the plain-Java
 library `:libs:protocol`. **SC2 (2026-12-03)** uses it on Fabric: Unified
 Server Fabric (`mods/server`) and Unified: QoL speak it, with one capability,
-`unified:trial_spawner_cooldown` (§13). Paper is SC4, further providers SC5. Values marked **[Proposed]** may still be
+`unified:trial_spawner_cooldown` (§13). **SC3 (2026-12-03)** measured and
+hardened the Fabric side without changing the wire contract
+([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)).
+Paper is SC4, further providers SC5. Values marked **[Proposed]** may still be
 tuned by SC3 measurements.
 
 Context: [discovery](../discovery/unified-server-companion.md),
@@ -178,6 +181,9 @@ Three separate mechanisms, none of which implies the others:
 
 Counting requests does not bound CPU. The time budget is checked before a
 query starts and cannot interrupt it, so a tick may exceed it by one query.
+It is charged only for processed queries: decoding and refusing frames
+(`BUSY`, malformed, ignored) is outside it, about 0.5–1 µs per frame in
+SC3's measurements (Q-SC13 [Open]).
 All three take the time or tick from the caller (injectable monotonic clock,
 adapter tick number): no scheduler, thread or tick hook. Per-player state
 exists only for negotiated sessions. Integrated servers use the same values

@@ -215,7 +215,8 @@ and [architecture §8.3](../architecture/unified-server-companion.md#83-tests).
 Use a **dedicated Fabric test server** and disposable worlds only; never the
 PO's existing Paper server or personal worlds. Server preconditions: Fabric
 Loader and Fabric API for 26.3 plus `unified-server-fabric-<version>.jar`
-from `mods/server/build/libs/` (it is not in `dist/`).
+from `dist/server/` (since SC3; never put it in a client's mods folder
+unless that profile is meant to host singleplayer worlds with it).
 
 - [ ] **SC2-01 — Exact cooldown on a dedicated server** · High · Status: Pending
   - Preconditions: companion on the server; QoL on the client.
@@ -267,6 +268,38 @@ from `mods/server/build/libs/` (it is not in `dist/`).
     Fabric Language Kotlin); client with QoL and the companion in one profile.
   - Expected: both start without loader errors; one protocol library copy
     in the mod list.
+  - Observations / evidence:
+
+### Real network and load (SC3) — High priority
+
+Automated coverage: [architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)
+(simulated load and security; **no real-network run**: the dedicated
+runtime test needs the EULA accepted by the user, §8.4).
+
+- [ ] **SC3-01 — Real-network interoperability** · High · Status: Pending (blocked until the EULA is accepted by the user)
+  - Preconditions: a local Fabric 26.3 dedicated test server you accepted
+    the EULA for; one client with QoL, one unmodded client.
+  - Steps: (1) QoL client joins with the companion, looks at a cooling
+    spawner; (2) same server without the companion; (3) unmodded client
+    joins the companion server; (4) disconnect and reconnect; (5) switch to
+    another server and back; (6) set `providers.trial_spawner_cooldown` to
+    `false`, restart, rejoin; (7) add 200 ms latency (e.g. a local proxy)
+    and repeat (1); (8) kill the server while looking at the spawner, start
+    it again, rejoin.
+  - Expected: exact time in (1), (4), (5), (7); `Cooling down` only in (2)
+    and (6); no kick, message or companion session for the unmodded client
+    in (3); never a value from another server or spawner; normal play after
+    (8). Optionally run `./gradlew :tests:server-runtime:runGameTestCompanion`
+    (and `QolOnly`, `ServerOnly`) after accepting the EULA in their run
+    directories and attach the log lines `[server-runtime] dedicated`.
+  - Observations / evidence:
+- [ ] **SC3-02 — Several real clients** · Medium · Status: Pending
+  - Preconditions: the SC3-01 server; 2–5 QoL clients (or more if
+    available), spark installed on the server only for this test.
+  - Steps: all look at and switch between cooling spawners for 5 minutes;
+    record `/spark tps` and `/spark profiler` for the server thread.
+  - Expected: no TPS change attributable to `unified.server`; no warnings
+    in the server log.
   - Observations / evidence:
 
 ## Known issues

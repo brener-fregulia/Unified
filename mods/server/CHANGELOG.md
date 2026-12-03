@@ -24,3 +24,14 @@ released yet.
   and time budget (0.5 ms per tick). Invalid values fall back to safe
   defaults with a warning.
 - Manual QA is pending (SC2-01 to SC2-08).
+- The server JAR is collected in `dist/server/` by the root build, apart
+  from the client mods.
+
+### Fixed
+
+- A message handled after a player disconnected could leave a session in
+  memory until the server stopped; such messages are now ignored.
+- With `diagnostics.log_rejections` on, a client could make the server log
+  one line per rejected request; at most one line per second is written now.
+- Replies allocated a 4 KiB buffer each; the buffer now grows from 64 bytes
+  as needed (wire bytes unchanged).

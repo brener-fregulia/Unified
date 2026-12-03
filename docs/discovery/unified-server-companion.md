@@ -17,8 +17,14 @@ client filters), and queries refer to capabilities by their index in
 Unified Server Fabric (`mods/server`) and QoL's client half, with the exact
 trial spawner cooldown ([architecture §8](../architecture/unified-server-companion.md#8-sc2-implementation-fabric-2026-12-03)).
 Channel discovery was verified for Fabric and Paper (`minecraft:register` in
-the play phase; protocol §1.1), so §8's handshake needed no change. SC3–SC6
-are pending; nothing is released.
+the play phase; protocol §1.1), so §8's handshake needed no change.
+**SC3 (2026-12-03): security, performance and distribution work done;
+real-network validation Blocked** (the Minecraft EULA is accepted only by
+the user, by hand). Simulated-load measurements replace §11.1's estimates
+and meet §11.2's per-request, memory and bandwidth targets; the 0.5 ms
+budget is a target, not the "hard stop" §11.2 assumed, for refused frames
+([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)). SC4–SC6 are pending;
+nothing is released.
 
 Companion documents:
 
@@ -345,7 +351,8 @@ lookup, no load); `getBlockEntity` (hash lookup) or entity lookup by id;
 reading 1–5 fields; encoding ≤ 64 bytes; one packet. Each step is
 hash-lookup or field-read scale, so the whole request is estimated in the
 low microseconds; the budget below leaves an order of magnitude of margin.
-SC6 replaces these estimates with measurements.
+SC3 measured them (simulated load, one machine): warm p99 16–44 µs per
+answered query, cold p99 175 µs ([architecture §9.3](../architecture/unified-server-companion.md#93-results-one-run-warm-unless-stated)).
 
 ### 11.2 Provisional budgets [Proposed]
 
@@ -555,3 +562,14 @@ Foundation". The approvals do not authorize SC2–SC6.
 - **Q-SC12 [Approved 2026-12-03]** The Paper API is an approved dependency
   of the future Paper module, `compileOnly`: it is never bundled in the
   plugin artifact.
+- **SC3 decisions [Approved 2026-12-03]** (PO, SC3 brief): the Minecraft
+  EULA is accepted only by the user, by hand; server companions are
+  collected in `dist/server/`; the 0.5 ms/tick budget stays until
+  measurements justify a change; rate-limited warnings may name the player,
+  never payloads, provider results or other personal information.
+- **Q-SC13 [Open]** Refusing frames (`BUSY`, malformed, ignored) costs about
+  0.5–1 µs each and is not charged to the time budget, so a flood of 800
+  frames per tick took up to 2.5 ms per tick (SC3). Should the server stop
+  answering a player's frames above a per-tick count (silent drop), which
+  changes protocol behavior? No proposal is approved; current behavior
+  answers every query frame.

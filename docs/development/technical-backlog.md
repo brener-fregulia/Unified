@@ -283,12 +283,19 @@ requirement, no world changes.
     client half used automatically while Target Info is enabled (Q-SC9);
     [architecture §8](../architecture/unified-server-companion.md#8-sc2-implementation-fabric-2026-12-03),
     [target-info-v1 §22](../qol/specifications/target-info-v1.md#22-sc2-server-backed-trial-spawner-cooldown-implemented-2026-12-03).
-    Not in `dist/`; manual cases SC2-01 to SC2-08 pending; the
+    In `dist/server/` since SC3; manual cases SC2-01 to SC2-08 pending; the
     dedicated-server real-network runtime run is pending (EULA in the run
     directory).
-  - **SC3 Performance benchmarking and security hardening:** the load cases
-    and budgets of discovery §11 and §17 measured with spark and JFR; abuse
-    and fuzz tests.
+  - **SC3 Performance, security and real-network validation: partly done
+    2026-12-03.** Done: simulated-load benchmark (`runBenchmarkServer`,
+    JFR; spark not used, no new dependency), security and lifecycle game
+    tests incl. fuzzing, two server fixes (late frames after disconnect,
+    unbounded opt-in rejection logs), reply buffer allocation, client
+    backoff on consecutive `BUSY`, `dist/server/` with `verifyDist`;
+    [architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03).
+    **Blocked:** real-network validation until the user accepts the
+    Minecraft EULA in the test run directory (§8.4); manual SC3-01 pending.
+    Open: Q-SC13 (refusal cost outside the time budget).
   - **SC4 Paper plugin adapter:** `:plugins:paper`, same protocol, verified
     Fabric client ↔ Paper 26.3 server.
   - **SC5 High-value providers:** trial spawner cooldown, horse-family
