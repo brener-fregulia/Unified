@@ -44,60 +44,60 @@ import unified.server.gametest.mixin.TrialSpawnerCooldownSetter;
  * shared per-tick budgets of tests running in the same tick do not interfere.
  */
 public class CompanionServerGameTest {
-    private static final Logger LOGGER = LoggerFactory.getLogger("unified_server_gametest");
-    private static final BlockPos SPAWNER = new BlockPos(1, 1, 1);
+    static final Logger LOGGER = LoggerFactory.getLogger("unified_server_gametest");
+    static final BlockPos SPAWNER = new BlockPos(1, 1, 1);
 
     /**
      * Default limits, except the largest allowed time budget: a cold JIT can spend the default 0.5 ms on one query,
      * which would make functional checks depend on machine speed. The default budget has its own test.
      */
-    private static CompanionServer companion(GameTestHelper h) {
+    static CompanionServer companion(GameTestHelper h) {
         return new CompanionServer(h.getLevel().getServer(), new ServerConfig(true, true, 4, 8, 64, 5_000, false),
                 LOGGER);
     }
 
-    private static FakePlayer player(GameTestHelper h, String name, BlockPos absolute, double distance) {
+    static FakePlayer player(GameTestHelper h, String name, BlockPos absolute, double distance) {
         UUID id = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
         FakePlayer player = FakePlayer.get(h.getLevel(), new GameProfile(id, name));
         player.setPos(absolute.getX() + 0.5 + distance, absolute.getY(), absolute.getZ() + 0.5);
         return player;
     }
 
-    private static List<Message> send(CompanionServer companion, FakePlayer player, Message message) {
+    static List<Message> send(CompanionServer companion, FakePlayer player, Message message) {
         return sendRaw(companion, player, Codec.encode(message, Direction.SERVERBOUND));
     }
 
-    private static List<Message> sendRaw(CompanionServer companion, FakePlayer player, byte[] frame) {
+    static List<Message> sendRaw(CompanionServer companion, FakePlayer player, byte[] frame) {
         List<Message> replies = new ArrayList<>();
         companion.receive(player, frame, bytes -> replies.add(Codec.decode(bytes, Direction.CLIENTBOUND)));
         return replies;
     }
 
-    private static Message.Welcome hello(GameTestHelper h, CompanionServer companion, FakePlayer player) {
+    static Message.Welcome hello(GameTestHelper h, CompanionServer companion, FakePlayer player) {
         List<Message> replies = send(companion, player, new Message.Hello(1, 1));
         h.assertTrue(replies.size() == 1 && replies.getFirst() instanceof Message.Welcome, "WELCOME " + replies);
         return (Message.Welcome) replies.getFirst();
     }
 
-    private static Message.Query query(int id, ServerLevel level, BlockPos pos, String dimension, String block,
+    static Message.Query query(int id, ServerLevel level, BlockPos pos, String dimension, String block,
             Revision known) {
         return new Message.Query(id, NamespacedId.parse(dimension),
                 new Target.Block(pos.getX(), pos.getY(), pos.getZ(), NamespacedId.parse(block)),
                 List.of(new CapabilityQuery(0, known)));
     }
 
-    private static Message.Query query(int id, ServerLevel level, BlockPos pos) {
+    static Message.Query query(int id, ServerLevel level, BlockPos pos) {
         return query(id, level, pos, level.dimension().identifier().toString(), "minecraft:trial_spawner",
                 Revision.NONE);
     }
 
-    private static Answer answer(GameTestHelper h, List<Message> replies) {
+    static Answer answer(GameTestHelper h, List<Message> replies) {
         h.assertTrue(replies.size() == 1 && replies.getFirst() instanceof Message.Result, "RESULT " + replies);
         return ((Message.Result) replies.getFirst()).answers().getFirst();
     }
 
     /** Places a trial spawner in cooldown ending {@code ticks} from now. */
-    private static BlockPos coolingSpawner(GameTestHelper h, boolean ominous, long ticks) {
+    static BlockPos coolingSpawner(GameTestHelper h, boolean ominous, long ticks) {
         h.setBlock(SPAWNER, Blocks.TRIAL_SPAWNER.defaultBlockState()
                 .setValue(TrialSpawnerBlock.STATE, TrialSpawnerState.COOLDOWN)
                 .setValue(TrialSpawnerBlock.OMINOUS, ominous));

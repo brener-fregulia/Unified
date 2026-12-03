@@ -5,7 +5,10 @@
   "name": "Unified Server game tests (development only)",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["unified.server.gametest.CompanionServerGameTest"]
+    "fabric-gametest": [
+      "unified.server.gametest.CompanionServerGameTest",
+      "unified.server.gametest.CompanionSecurityGameTest"
+    ]
   },
   "mixins": ["unified_server_gametest.mixins.json"],
   "depends": {
