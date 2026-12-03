@@ -70,6 +70,11 @@ public final class CompanionServer {
      * Handles one frame from {@code player}; {@code reply} sends a clientbound frame to that player only.
      */
     public void receive(ServerPlayer player, byte[] frame, Consumer<byte[]> reply) {
+        if (player.hasDisconnected()) {
+            // A frame handled after the disconnect event must not open a session that nothing would ever remove.
+            ignored++;
+            return;
+        }
         UUID id = player.getUUID();
         Participant participant = participants.get(id);
         ServerSession session = participant == null ? null : participant.session();
