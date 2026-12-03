@@ -46,7 +46,7 @@ class FuzzTest {
         SplittableRandom random = new SplittableRandom(42);
         List<VectorsTest.Vector> vectors = VectorsTest.vectors();
         for (VectorsTest.Vector v : vectors) {
-            if (!v.valid() || v.direction().equals("DATA")) {
+            if (!v.valid() || !v.direction().endsWith("BOUND")) {
                 continue;
             }
             Direction direction = Direction.valueOf(v.direction());

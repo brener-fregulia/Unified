@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Answer;
 import unified.protocol.message.CapabilityQuery;
 import unified.protocol.message.Codec;
@@ -94,9 +95,14 @@ class VectorsTest {
             Map.entry("failure", new Message.Failure(0, FailureCode.MALFORMED)),
             Map.entry("bye_clientbound", new Message.Bye()),
             Map.entry("timed_snapshot_frozen",
-                    new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, -5, Integer.MAX_VALUE, true)));
+                    new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, -5, Integer.MAX_VALUE, true)),
+            Map.entry("cooldown_cooling", TrialSpawnerCooldown.coolingDown(1000, 1600, false)),
+            Map.entry("cooldown_idle", TrialSpawnerCooldown.notCoolingDown()));
 
     static Object decode(Vector v) {
+        if (v.direction().equals("TRIAL_SPAWNER_COOLDOWN")) {
+            return TrialSpawnerCooldown.decode(v.bytes());
+        }
         if (v.direction().equals("DATA")) {
             WireReader in = new WireReader(v.bytes());
             TimedSnapshot snapshot = TimedSnapshot.read(in);
@@ -107,6 +113,9 @@ class VectorsTest {
     }
 
     static byte[] encode(Vector v, Object value) {
+        if (value instanceof TrialSpawnerCooldown cooldown) {
+            return cooldown.encode();
+        }
         if (value instanceof TimedSnapshot snapshot) {
             return snapshot(snapshot);
         }
