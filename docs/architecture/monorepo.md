@@ -69,7 +69,8 @@ Unified/
   Server-side modules (Unified Server Fabric, Unified Server Paper) may join
   the monorepo as their own modules; no client mod ever depends on one
   ([architecture](unified-server-companion.md)). Unified Server Fabric
-  (`:mods:server`) exists since SC2; it is not collected into `dist/`.
+  (`:mods:server`) exists since SC2; since SC3 `collectJars` puts its JAR
+  in `dist/server/`, apart from the client mods [Approved 2026-12-03].
 - **Versions.** Each module's `gradle.properties` sets its own `mod_version`
   and `archives_base_name`. The root has no mod version. Tags are namespaced
   (`qol/v…`, `optimizations/v…`); see [versioning](../development/versioning.md).

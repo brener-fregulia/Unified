@@ -54,8 +54,11 @@ own):
 | `unified-qol-<version>.jar` | **Install:** Unified: QoL |
 | `unified-optimizations-<version>.jar` | **Install:** Unified: Optimizations |
 | `unified-settings-<version>.jar` | **Do not install:** Unified Settings (Library), for inspection only; each mod already carries it inside |
+| `server/unified-server-fabric-<version>.jar` | **Server only, optional:** Unified Server Fabric, for Fabric servers (or a singleplayer profile that wants server-backed Target Info lines); never needed by clients |
 
-`dist/` is synchronized with the current versions, so older JARs disappear.
+`dist/` and `dist/server/` are synchronized with the current versions, so
+older JARs disappear; `verifyDist` then checks the contents (it runs after
+`collectJars`).
 Building a single module (`./gradlew :mods:qol:build`) does not touch it. Game tests
 open a real window and use disposable folders under
 `mods/qol/build/run-gametest*`.
