@@ -435,6 +435,13 @@ authentication or world changes):
 - **Q-TI17 [Open]** Approve the batch order TP1 to TP4 of the
   [audit §12](../../discovery/target-info-jade-parity-audit.md#12-implementation-batches),
   and record an optional Unified server component (BL-TI7) as research only?
+  *Note 2026-12-03:* the server component's research (SC0) is written in
+  [unified-server-companion](../../discovery/unified-server-companion.md),
+  with [architecture](../../architecture/unified-server-companion.md) and
+  [protocol V1](../../specifications/unified-server-protocol-v1.md), all
+  [Proposed]. Target Info stays 100 % client-side; server-backed lines
+  (exact trial spawner cooldown, horse owners, offline owner names) are not
+  implemented and need decisions Q-SC1 to Q-SC12 there.
 
 ## 16. Implementation notes [Implemented 2026-11-23]
 

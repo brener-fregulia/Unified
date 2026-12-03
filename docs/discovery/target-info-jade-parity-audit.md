@@ -25,6 +25,13 @@ mob spawner mob, note and instrument, composter, hopper enabled or disabled
 by redstone (not "locked"), cauldron levels and unstable TNT. Remaining block
 candidates are listed in §21.6 there. TP4 and TP5 remain pending.
 
+Server-only values (class **C4**, BL-TI5, BL-TI7): an optional server
+companion was researched on 2026-12-03 (SC0, all [Proposed], nothing
+implemented): [discovery](unified-server-companion.md) with its provider
+matrix in §14, [architecture](../architecture/unified-server-companion.md)
+and [protocol V1](../specifications/unified-server-protocol-v1.md). Until it
+exists, every C4 value stays unavailable in Target Info.
+
 Evidence labels:
 
 - **Verified:** read in Jade's source at the commit below, in the Minecraft
@@ -416,7 +423,7 @@ order.
 | TP3 (BL-TI3) Block states **[Implemented 2026-12-03]** (core six; the rest are §21.6 candidates) | Spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, has book or record, own power of detectors and plates, more crops | Block states, spawner update packet | Low | Unit per provider; one game-test scene | TP-AC-7 | Book and record names not shown |
 | TP4 (BL-TI4) Entity info | Armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | Synced data, attributes | Low–medium (horse stat formulas) | Unit; game test per entity | TP-AC-7 | No timers |
 | TP5 (BL-TI2, optional) Cooldown estimate | Only after Q-TI14 | Observed transitions | Medium (misleading risk) | Unit: estimate lifecycle | TP-AC-5 | Estimate only |
-| Later (BL-TI5, BL-TI7) | Server-only values, optional server component | — | — | — | — | Never required |
+| Later (BL-TI5, BL-TI7) | Server-only values, optional server companion ([SC0 discovery](unified-server-companion.md)) | — | — | — | — | Never required |
 
 ## 13. Acceptance criteria
 
