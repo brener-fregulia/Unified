@@ -44,7 +44,8 @@ public class CompanionSecurityGameTest {
 
     @GameTest
     public void malformedOversizedAndUnexpectedFramesAreBounded(GameTestHelper h) {
-        CompanionServer companion = companion(h);
+        ManualClock clock = new ManualClock();
+        CompanionServer companion = companion(h, clock);
         BlockPos pos = coolingSpawner(h, false, 1200);
         FakePlayer vanilla = player(h, "sec-vanilla", pos, 2);
         FakePlayer unified = player(h, "sec-unified", pos, 2);
@@ -62,6 +63,7 @@ public class CompanionSecurityGameTest {
             h.assertValueEqual(List.of(), sendRaw(companion, vanilla, frame), "no reply without a session");
             h.assertValueEqual(List.of(MALFORMED), sendRaw(companion, unified, frame),
                     "malformed in a session: " + java.util.HexFormat.of().formatHex(frame, 0, Math.min(frame.length, 8)));
+            clock.advanceMillis(250); // past the quiet window that follows a FAILURE
         }
         h.assertTrue(!companion.hasSession(vanilla.getUUID()), "no state for the vanilla player");
         h.assertTrue(companion.hasSession(unified.getUUID()), "a few malformed frames do not end a session");
@@ -201,7 +203,8 @@ public class CompanionSecurityGameTest {
      */
     @GameTest
     public void randomTrafficKeepsStateAndRepliesBounded(GameTestHelper h) {
-        CompanionServer companion = companion(h);
+        ManualClock clock = new ManualClock();
+        CompanionServer companion = companion(h, clock);
         ServerLevel level = h.getLevel();
         BlockPos pos = coolingSpawner(h, false, 1200);
         FakePlayer vanilla = player(h, "sec-fuzz-vanilla", pos, 2);
@@ -227,6 +230,11 @@ public class CompanionSecurityGameTest {
                 }
             }
             FakePlayer from = random.nextBoolean() ? vanilla : unified;
+            clock.advanceMillis(300); // past any quiet window: every admitted frame is really decoded
+            if (!companion.hasSession(unified.getUUID())) { // closed after malformed frames: reconnect
+                companion.disconnect(unified.getUUID());
+                hello(h, companion, unified);
+            }
             companion.receive(from, frame, bytes -> {
                 Codec.decode(bytes, Direction.CLIENTBOUND); // throws if the server sent something invalid
                 replies[0]++;
@@ -238,6 +246,42 @@ public class CompanionSecurityGameTest {
         h.assertTrue(largest[0] <= ProtocolLimits.MAX_CLIENTBOUND_FRAME, "replies within limits: " + largest[0]);
         CompanionServerGameTest.LOGGER.info("Fuzz: {} frames, {} replies, largest {} bytes, stats {}", frames,
                 replies[0], largest[0], companion.stats());
+        h.succeed();
+    }
+
+    /**
+     * Q-SC13: a flood costs one reply per quiet window, not one per frame, and frames that can be refused from their
+     * first byte are never decoded.
+     */
+    @GameTest
+    public void floodsGetBoundedRepliesAndNoDecoding(GameTestHelper h) {
+        ManualClock clock = new ManualClock();
+        CompanionServer companion = companion(h, clock);
+        ServerLevel level = h.getLevel();
+        BlockPos pos = coolingSpawner(h, false, 1200);
+        FakePlayer flooder = player(h, "sec-flood", pos, 2);
+        FakePlayer vanilla = player(h, "sec-flood-vanilla", pos, 2);
+        hello(h, companion, flooder);
+        byte[] valid = Codec.encode(query(1, level, pos), Direction.SERVERBOUND);
+        byte[] junk = new byte[] {0x55, 1, 2, 3};
+        int[] replies = {0};
+        for (int i = 0; i < 10_000; i++) {
+            companion.receive(flooder, i % 2 == 0 ? valid : junk, bytes -> replies[0]++);
+            companion.receive(vanilla, junk, bytes -> replies[0]++);
+            companion.receive(vanilla, valid, bytes -> replies[0]++);
+        }
+        CompanionServer.Stats stats = companion.stats();
+        h.assertTrue(replies[0] <= ProtocolLimits.DEFAULT_BURST + 2,
+                "30,000 frames, a handful of replies: " + replies[0] + " " + stats);
+        h.assertTrue(stats.queries() + stats.malformed() <= ProtocolLimits.DEFAULT_BURST + 2,
+                "almost nothing decoded: " + stats);
+        h.assertValueEqual(20_000L, stats.ignored(), "every vanilla frame dropped from its first byte");
+        h.assertTrue(!companion.hasSession(vanilla.getUUID()), "no state for the vanilla player");
+        h.assertTrue(companion.hasSession(flooder.getUUID()), "the flood does not close the session by itself");
+
+        clock.advanceMillis(1_000);
+        Answer after = answer(h, send(companion, flooder, query(2, level, pos)));
+        h.assertValueEqual(Status.OK, after.status(), "answered normally once the flood stops");
         h.succeed();
     }
 }

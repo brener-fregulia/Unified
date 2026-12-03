@@ -78,7 +78,12 @@ public class CompanionBenchmark {
             ServerTickEvents.END_SERVER_TICK.register(s -> {
                 Stats target = tickTarget;
                 if (target != null) {
-                    target.serverTick.add(System.nanoTime() - tickStart);
+                    long spent = System.nanoTime() - tickStart;
+                    target.serverTick.add(spent);
+                    if (spent > target.worstServerTick) {
+                        target.worstServerTick = spent;
+                        target.worstServerAt = now();
+                    }
                 }
             });
         }
@@ -86,6 +91,19 @@ public class CompanionBenchmark {
         pace = true;
         h.onEachTick(run::tick);
         h.succeedWhen(() -> h.assertTrue(run.done, "benchmark still running"));
+    }
+
+    static String now() {
+        return java.time.LocalTime.now().toString();
+    }
+
+    static long[] gc() {
+        long count = 0, millis = 0;
+        for (var bean : ManagementFactory.getGarbageCollectorMXBeans()) {
+            count += Math.max(0, bean.getCollectionCount());
+            millis += Math.max(0, bean.getCollectionTime());
+        }
+        return new long[] {count, millis};
     }
 
     /** A growable list of longs with percentiles. */
@@ -127,6 +145,13 @@ public class CompanionBenchmark {
         final Samples serverTick = new Samples();
         long frames, bytesIn, replies, bytesOut, allocated, framesAllocMeasured;
         long ok, notModified, unavailable, unsupported, busy, failure, welcome, other;
+        /** Allocation split: frames that got a reply, frames that got none (dropped, ignored, BYE). */
+        long allocReplied, repliedFrames, allocSilent, silentFrames;
+        /** From the companion's own counters: dropped unread in a quiet window, ignored, malformed, decoded queries. */
+        long dropped, ignored, malformed, decodedQueries;
+        long gcCount, gcMillis;
+        long worstCompanionTick, worstServerTick;
+        String worstCompanionAt = "-", worstServerAt = "-";
         int ticks;
         int sessionsAtEnd;
 
@@ -154,6 +179,9 @@ public class CompanionBenchmark {
         final List<Phase> phases = new ArrayList<>();
         final SplittableRandom random = new SplittableRandom(0x5C3L);
         CompanionServer companion;
+        CompanionServer startCompanion;
+        CompanionServer.Stats startStats;
+        long[] startGc = {0, 0};
         Stats current;
         int phase = -1;
         int phaseTick;
@@ -242,6 +270,13 @@ public class CompanionBenchmark {
             s.framesAllocMeasured++;
             if (isQuery) {
                 s.query.add(dt);
+            }
+            if (reply != null) {
+                s.allocReplied += allocated;
+                s.repliedFrames++;
+            } else {
+                s.allocSilent += allocated;
+                s.silentFrames++;
             }
             if (reply != null) {
                 s.replies++;
@@ -365,6 +400,29 @@ public class CompanionBenchmark {
                     }
                 }
             });
+            phase("recovery: the same 100 flooding players back to 4 req/s", n, () -> { }, t -> {
+                for (int p = 0; p < 100; p++) {
+                    if (due(t, p)) {
+                        send(player(p), fresh.get(random.nextInt(fresh.size())), true);
+                    }
+                }
+            });
+            phase("malformed flood: 100 participating, 10 random frames each per tick", n, () -> defaults(100),
+                    t -> {
+                        for (int p = 0; p < 100; p++) {
+                            for (int i = 0; i < 10; i++) {
+                                byte[] frame = new byte[1 + random.nextInt(256)];
+                                random.nextBytes(frame);
+                                frame[0] = 0x55; // unknown type: malformed for a session
+                                send(player(p), frame, false);
+                            }
+                        }
+                    });
+            phase("repeated handshakes: 100 participating, HELLO every tick", n, () -> defaults(100), t -> {
+                for (int p = 0; p < 100; p++) {
+                    send(player(p), HELLO, false);
+                }
+            });
             phase("invalid traffic: 100 non-negotiated players, 10 random frames each per tick", n,
                     () -> defaults(0), t -> {
                         for (int p = 0; p < 100; p++) {
@@ -455,6 +513,9 @@ public class CompanionBenchmark {
                 current = new Stats(phases.get(phase).name());
                 tickTarget = null;
                 phases.get(phase).begin().run();
+                startStats = companion == null ? null : companion.stats();
+                startCompanion = companion;
+                startGc = gc();
                 phaseTick = 1;
                 return;
             }
@@ -462,6 +523,10 @@ public class CompanionBenchmark {
             tickNanos = 0;
             phases.get(phase).tick().accept(phaseTick);
             current.companionTick.add(tickNanos);
+            if (tickNanos > current.worstCompanionTick) {
+                current.worstCompanionTick = tickNanos;
+                current.worstCompanionAt = now();
+            }
             current.ticks++;
             phaseTick++;
         }
@@ -469,6 +534,18 @@ public class CompanionBenchmark {
         void finishPhase() {
             if (phase >= 0) {
                 current.sessionsAtEnd = companion == null ? 0 : companion.sessionCount();
+                if (companion != null) {
+                    CompanionServer.Stats end = companion.stats();
+                    CompanionServer.Stats start = companion == startCompanion && startStats != null ? startStats
+                            : new CompanionServer.Stats(0, 0, 0, 0, 0, 0, 0, 0);
+                    current.dropped = end.dropped() - start.dropped();
+                    current.ignored = end.ignored() - start.ignored();
+                    current.malformed = end.malformed() - start.malformed();
+                    current.decodedQueries = end.queries() - start.queries();
+                }
+                long[] gcNow = gc();
+                current.gcCount = gcNow[0] - startGc[0];
+                current.gcMillis = gcNow[1] - startGc[1];
                 phases.get(phase).end().run();
                 if (!current.name.startsWith("warm-up")) {
                     results.add(current);
@@ -541,6 +618,17 @@ public class CompanionBenchmark {
                         s.ok, s.notModified, s.unavailable, s.unsupported, s.busy, s.failure, s.welcome,
                         (s.bytesIn + s.frames * WIRE_OVERHEAD) / seconds,
                         (s.bytesOut + s.replies * WIRE_OVERHEAD) / seconds, s.sessionsAtEnd));
+            }
+            out.append("\n| Phase | Decoded queries | Dropped unread | Ignored | Malformed | Alloc B per replied /"
+                    + " silent frame | GC count / ms | Worst companion tick at | Worst server tick (ms) at |\n");
+            out.append("| --- | ---: | ---: | ---: | ---: | --- | --- | --- | --- |\n");
+            for (Stats s : results) {
+                out.append(String.format(Locale.ROOT, "| %s | %d | %d | %d | %d | %s / %s | %d / %d | %.1f µs at %s |"
+                                + " %.2f at %s |%n", s.name, s.decodedQueries, s.dropped, s.ignored, s.malformed,
+                        s.repliedFrames == 0 ? "-" : String.valueOf(s.allocReplied / s.repliedFrames),
+                        s.silentFrames == 0 ? "-" : String.valueOf(s.allocSilent / s.silentFrames),
+                        s.gcCount, s.gcMillis, s.worstCompanionTick / 1e3, s.worstCompanionAt,
+                        s.worstServerTick / 1e6, s.worstServerAt));
             }
             String report = out.toString();
             LOGGER.info("\n{}", report);

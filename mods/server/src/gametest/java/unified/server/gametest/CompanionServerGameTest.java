@@ -48,12 +48,18 @@ public class CompanionServerGameTest {
     static final BlockPos SPAWNER = new BlockPos(1, 1, 1);
 
     /**
-     * Default limits, except the largest allowed time budget: a cold JIT can spend the default 0.5 ms on one query,
-     * which would make functional checks depend on machine speed. The default budget has its own test.
+     * Default limits on a clock that only the test advances: processing then costs no measured time, so functional
+     * checks never depend on machine speed or a cold JIT (which can spend milliseconds on the first frames, all of
+     * which count against the time budget). The real budget with the system clock has its own test.
      */
     static CompanionServer companion(GameTestHelper h) {
+        return companion(h, new ManualClock());
+    }
+
+    /** Like {@link #companion(GameTestHelper)}, with a clock the test advances (buckets and quiet windows). */
+    static CompanionServer companion(GameTestHelper h, ManualClock clock) {
         return new CompanionServer(h.getLevel().getServer(), new ServerConfig(true, true, 4, 8, 64, 5_000, false),
-                LOGGER);
+                LOGGER, clock);
     }
 
     static FakePlayer player(GameTestHelper h, String name, BlockPos absolute, double distance) {
@@ -140,17 +146,23 @@ public class CompanionServerGameTest {
         h.assertValueEqual(1, companion.sessionCount(), "one session");
         h.assertValueEqual(List.of(), send(companion, unified, new Message.Bye()), "BYE has no reply");
         h.assertValueEqual(0, companion.sessionCount(), "BYE ends the session");
+        h.assertValueEqual(List.of(), send(companion, unified, new Message.Hello(1, 1)),
+                "BYE does not reset the one-HELLO-per-second throttle");
 
+        companion.disconnect(unified.getUUID()); // a new connection may negotiate at once
         hello(h, companion, unified);
         companion.disconnect(unified.getUUID());
         h.assertValueEqual(0, companion.sessionCount(), "disconnect ends the session");
+        h.assertValueEqual(1, companion.helloEntries(), "only the old-protocol player's throttle entry is left");
+        companion.disconnect(old.getUUID());
+        h.assertValueEqual(0, companion.helloEntries(), "and it goes with the connection");
         h.succeed();
     }
 
     @GameTest
     public void disabledProviderIsNotAdvertised(GameTestHelper h) {
         CompanionServer companion = new CompanionServer(h.getLevel().getServer(),
-                new ServerConfig(true, false, 4, 8, 64, 500, false), LOGGER);
+                new ServerConfig(true, false, 4, 8, 64, 500, false), LOGGER, new ManualClock());
         FakePlayer player = player(h, "disabled-provider", h.absolutePos(SPAWNER), 2);
         h.assertValueEqual(List.of(), hello(h, companion, player).grants(), "nothing advertised");
         Answer answer = answer(h, send(companion, player, query(1, h.getLevel(), coolingSpawner(h, false, 100))));
@@ -258,30 +270,38 @@ public class CompanionServerGameTest {
 
     @GameTest
     public void abusiveClientsAreLimitedWithoutAffectingOthers(GameTestHelper h) {
-        CompanionServer companion = companion(h);
+        ManualClock clock = new ManualClock();
+        CompanionServer companion = companion(h, clock);
         BlockPos pos = coolingSpawner(h, false, 1200);
         FakePlayer noisy = player(h, "noisy", pos, 2);
         FakePlayer calm = player(h, "calm", pos, 2);
         hello(h, companion, noisy);
         hello(h, companion, calm);
 
-        int results = 0;
-        Message last = null;
-        for (int i = 1; i <= ProtocolLimits.DEFAULT_BURST + 2; i++) {
-            last = send(companion, noisy, query(i, h.getLevel(), pos)).getFirst();
-            if (last instanceof Message.Result) {
-                results++;
-            }
+        List<Message> replies = new ArrayList<>();
+        for (int i = 1; i <= 100; i++) {
+            replies.addAll(send(companion, noisy, query(i, h.getLevel(), pos)));
         }
-        h.assertValueEqual(ProtocolLimits.DEFAULT_BURST, results, "burst of eight answered");
-        h.assertTrue(last instanceof Message.Busy, "then BUSY: " + last);
+        h.assertValueEqual(ProtocolLimits.DEFAULT_BURST + 1, replies.size(), "burst answered, then one BUSY, then silence");
+        h.assertTrue(replies.stream().limit(ProtocolLimits.DEFAULT_BURST).allMatch(m -> m instanceof Message.Result),
+                "burst of eight answered: " + replies);
+        h.assertValueEqual(new Message.Busy(ProtocolLimits.DEFAULT_BURST + 1, 250), replies.getLast(),
+                "one BUSY with the bucket's hint");
+        h.assertValueEqual(91L, companion.stats().dropped(), "the rest dropped unread");
+
+        clock.advanceMillis(250);
+        h.assertTrue(answer(h, send(companion, noisy, query(200, h.getLevel(), pos))).status() == Status.OK,
+                "answered again once the hint has passed");
 
         for (int i = 1; i < ProtocolLimits.MAX_MALFORMED_FRAMES; i++) {
             h.assertValueEqual(List.of(new Message.Failure(0, FailureCode.MALFORMED)),
-                    sendRaw(companion, noisy, new byte[] {0x10, 0}), "malformed " + i);
+                    sendRaw(companion, noisy, new byte[] {0x55, 0}), "malformed " + i);
+            h.assertValueEqual(List.of(), sendRaw(companion, noisy, new byte[] {0x55, 0}),
+                    "a second malformed frame in the quiet window gets no reply");
+            clock.advanceMillis(250);
         }
         h.assertValueEqual(List.of(new Message.Failure(0, FailureCode.NOT_NEGOTIATED)),
-                sendRaw(companion, noisy, new byte[] {0x10, 0}), "session closed");
+                sendRaw(companion, noisy, new byte[] {0x55, 0}), "session closed");
         h.assertTrue(!companion.hasSession(noisy.getUUID()), "noisy session dropped");
         h.assertTrue(companion.hasSession(calm.getUUID()), "other players keep their session");
         h.assertTrue(answer(h, send(companion, calm, query(1, h.getLevel(), pos))).status() == Status.OK,
@@ -299,12 +319,15 @@ public class CompanionServerGameTest {
         BlockPos pos = coolingSpawner(h, false, 1200);
         int busy = 0;
         int answered = 0;
+        int silent = 0;
         for (int p = 0; p < 12; p++) {
             FakePlayer player = player(h, "load-" + p, pos, 2);
             hello(h, companion, player);
             for (int i = 1; i <= ProtocolLimits.DEFAULT_BURST; i++) {
-                Message reply = send(companion, player, query(i, h.getLevel(), pos)).getFirst();
-                if (reply instanceof Message.Busy) {
+                List<Message> replies = send(companion, player, query(i, h.getLevel(), pos));
+                if (replies.isEmpty()) {
+                    silent++;
+                } else if (replies.getFirst() instanceof Message.Busy) {
                     busy++;
                 } else {
                     answered++;
@@ -312,10 +335,11 @@ public class CompanionServerGameTest {
             }
         }
         CompanionServer.Stats stats = companion.stats();
-        LOGGER.info("Indicative cost: {} queries, {} answered, {} busy, average {} ns per query (incl. refused)",
-                stats.queries(), answered, busy, stats.queryNanos() / Math.max(1, stats.queries()));
+        LOGGER.info("Indicative cost: {} answered, {} busy, {} dropped in one tick; {} ns processed per answered query",
+                answered, busy, silent, stats.processedNanos() / Math.max(1, answered));
         h.assertTrue(answered <= ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, "at most 64 answered in one tick");
-        h.assertTrue(busy >= 96 - ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, "the rest refused: " + busy);
+        h.assertTrue(busy <= 12, "at most one BUSY per player while its session is quiet: " + busy);
+        h.assertValueEqual(96, answered + busy + silent, "every query answered, refused or dropped");
         h.succeed();
     }
 }
