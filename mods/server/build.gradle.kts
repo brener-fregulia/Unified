@@ -17,6 +17,13 @@ val gametest: SourceSet by sourceSets.creating {
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
 
+// Development-only benchmark (SC3): simulated load on a headless game-test server, run by hand with
+// runBenchmarkServer. Not in CI (timings on shared runners are not comparable) and never part of the JAR.
+val benchmark: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+}
+
 loom {
     // Compile against the server JAR only: any reference to a client class fails the build, so the companion can
     // never load client code on a dedicated server.
@@ -27,6 +34,9 @@ loom {
         }
         register("unified_server_gametest") {
             sourceSet(gametest)
+        }
+        register("unified_server_benchmark") {
+            sourceSet(benchmark)
         }
     }
     runs {
@@ -39,8 +49,22 @@ loom {
             property("fabric-api.gametest.report-file", layout.buildDirectory.file("gametest-report.xml").get().asFile.absolutePath)
             ideConfigGenerated(false)
         }
+        register("benchmarkServer") {
+            server()
+            name("Unified Server benchmark")
+            source(benchmark)
+            runDir("build/run-benchmark-server")
+            property("fabric-api.gametest")
+            property("unified_server.benchmark.report",
+                layout.buildDirectory.file("benchmark/sc3-benchmark.md").get().asFile.absolutePath)
+            vmArgs("-Xms2G", "-Xmx2G",
+                "-XX:StartFlightRecording=settings=default,filename=" +
+                    layout.buildDirectory.file("benchmark/sc3-benchmark.jfr").get().asFile.absolutePath)
+            ideConfigGenerated(false)
+        }
     }
 }
+
 
 dependencies {
     minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")

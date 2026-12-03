@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_server_benchmark",
+  "version": "0.0.0",
+  "name": "Unified Server benchmark (development only)",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["unified.server.benchmark.CompanionBenchmark"]
+  },
+  "depends": {
+    "unified_server": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

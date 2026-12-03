@@ -9,21 +9,30 @@ import unified.protocol.ProtocolException.Reason;
 import unified.protocol.ProtocolLimits;
 
 /**
- * Writes protocol V1 primitives into a buffer that never grows past its limit. Encodings match Minecraft's
+ * Writes protocol V1 primitives into a buffer that never grows past its limit. The buffer starts small and grows on
+ * demand, because most frames are a few dozen bytes and the limit is up to 4 KiB (SC3 measured ~4 KiB allocated per
+ * reply with a buffer of the full limit). Encodings match Minecraft's
  * {@code FriendlyByteBuf} for the same types (VarInt, big-endian int and long, UUID as two longs, UTF-8 string with a
  * VarInt byte length), so a Paper {@code byte[]} and a Fabric payload carry identical bytes.
  */
 public final class WireWriter {
-    private final byte[] buffer;
+    static final int INITIAL_CAPACITY = 64;
+
+    private final int limit;
+    private byte[] buffer;
     private int size;
 
     public WireWriter(int limit) {
-        this.buffer = new byte[limit];
+        this.limit = limit;
+        this.buffer = new byte[Math.min(limit, INITIAL_CAPACITY)];
     }
 
     private void need(int bytes) {
+        if (bytes > limit - size) {
+            throw new ProtocolException(Reason.TOO_LARGE, "frame exceeds " + limit + " bytes");
+        }
         if (bytes > buffer.length - size) {
-            throw new ProtocolException(Reason.TOO_LARGE, "frame exceeds " + buffer.length + " bytes");
+            buffer = Arrays.copyOf(buffer, (int) Math.min(limit, Math.max(size + (long) bytes, 2L * buffer.length)));
         }
     }
 

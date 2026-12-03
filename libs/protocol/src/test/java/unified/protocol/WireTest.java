@@ -53,6 +53,26 @@ class WireTest {
     }
 
     @Test
+    void writerGrowsOnDemandUpToItsLimit() {
+        int limit = ProtocolLimits.MAX_CLIENTBOUND_FRAME;
+        WireWriter out = new WireWriter(limit);
+        byte[] chunk = new byte[100];
+        java.util.Arrays.fill(chunk, (byte) 7);
+        for (int i = 0; i < 40; i++) {
+            out.bytes(chunk, 100); // 101 bytes each, crossing every growth step
+        }
+        for (int i = 1; out.size() < limit; i++) {
+            out.u8(i & 0xFF);
+        }
+        assertEquals(limit, out.size(), "filled exactly to the limit");
+        byte[] bytes = out.toByteArray();
+        assertEquals(100, bytes[0]);
+        assertEquals(7, bytes[100]);
+        assertEquals((byte) (limit - 4040), bytes[limit - 1]);
+        assertEquals(Reason.TOO_LARGE, assertThrows(ProtocolException.class, () -> out.u8(0)).reason());
+    }
+
+    @Test
     void writerNeverGrowsPastItsLimit() {
         WireWriter out = new WireWriter(3);
         out.u8(1).u8(2).u8(3);
