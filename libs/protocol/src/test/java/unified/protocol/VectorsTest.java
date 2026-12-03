@@ -1,0 +1,151 @@
+package unified.protocol;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import unified.protocol.message.Answer;
+import unified.protocol.message.CapabilityQuery;
+import unified.protocol.message.Codec;
+import unified.protocol.message.Direction;
+import unified.protocol.message.FailureCode;
+import unified.protocol.message.Grant;
+import unified.protocol.message.Message;
+import unified.protocol.message.ServerLimits;
+import unified.protocol.message.Status;
+import unified.protocol.time.TimedSnapshot;
+import unified.protocol.wire.WireReader;
+import unified.protocol.wire.WireWriter;
+
+/**
+ * Byte-level interoperability vectors (src/test/resources/unified/protocol/vectors-v1.txt), produced by an encoder
+ * written independently of this codec. Every valid vector must encode to exactly its bytes and decode back to an
+ * equal message; every invalid vector must be rejected with the listed reason. Future Fabric and Paper adapter tests
+ * reuse the same file.
+ */
+class VectorsTest {
+    record Vector(boolean valid, String name, String direction, String reason, byte[] bytes) {
+    }
+
+    static List<Vector> vectors() throws IOException {
+        List<Vector> vectors = new ArrayList<>();
+        try (var in = new BufferedReader(new InputStreamReader(
+                VectorsTest.class.getResourceAsStream("vectors-v1.txt"), StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) {
+                if (line.isBlank() || line.startsWith("#")) {
+                    continue;
+                }
+                String[] f = line.split(" ");
+                boolean valid = f[0].equals("valid");
+                String hex = valid ? f[3] : f[4];
+                vectors.add(new Vector(valid, f[1], f[2], valid ? null : f[3],
+                        hex.equals("-") ? new byte[0] : HexFormat.of().parseHex(hex)));
+            }
+        }
+        return vectors;
+    }
+
+    static final Grant COOLDOWN = new Grant(Capabilities.TRIAL_SPAWNER_COOLDOWN, 1, TargetKind.BLOCK);
+    static final Grant OWNER = new Grant(Capabilities.TAME_OWNER, 1, TargetKind.ENTITY);
+    static final Grant OWNER_NAME = new Grant(Capabilities.OWNER_NAME, 1, TargetKind.ENTITY);
+
+    static byte[] snapshot(TimedSnapshot snapshot) {
+        WireWriter out = new WireWriter(64);
+        snapshot.write(out);
+        return out.toByteArray();
+    }
+
+    static final Map<String, Object> EXPECTED = Map.ofEntries(
+            Map.entry("hello_v1", new Message.Hello(1, 1)),
+            Map.entry("hello_range", new Message.Hello(1, 3)),
+            Map.entry("query_block", new Message.Query(7, NamespacedId.parse("minecraft:overworld"),
+                    new Target.Block(-12, 64, 300, NamespacedId.parse("minecraft:trial_spawner")),
+                    List.of(new CapabilityQuery(0, Revision.NONE),
+                            new CapabilityQuery(2, Revision.of(0x0123456789ABCDEFL))))),
+            Map.entry("query_entity", new Message.Query(300, NamespacedId.parse("minecraft:the_nether"),
+                    new Target.Entity(1234, UUID.fromString("12345678-9abc-def0-1122-334455667788"),
+                            NamespacedId.parse("minecraft:horse")),
+                    List.of(new CapabilityQuery(1, Revision.NONE)))),
+            Map.entry("bye_serverbound", new Message.Bye()),
+            Map.entry("welcome", new Message.Welcome(1, 0x1122334455667788L, List.of(COOLDOWN, OWNER, OWNER_NAME),
+                    new ServerLimits(4, 8, 8))),
+            Map.entry("version_mismatch", new Message.VersionMismatch(2, 3)),
+            Map.entry("result_mixed", new Message.Result(7, List.of(
+                    Answer.ok(0, Revision.of(-1),
+                            snapshot(new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, 123456789, 600, false))),
+                    Answer.of(2, Status.NOT_MODIFIED),
+                    Answer.of(3, Status.UNSUPPORTED),
+                    Answer.of(1, Status.DENIED),
+                    Answer.of(4, Status.UNAVAILABLE)))),
+            Map.entry("busy", new Message.Busy(7, 250)),
+            Map.entry("failure", new Message.Failure(0, FailureCode.MALFORMED)),
+            Map.entry("bye_clientbound", new Message.Bye()),
+            Map.entry("timed_snapshot_frozen",
+                    new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, -5, Integer.MAX_VALUE, true)));
+
+    static Object decode(Vector v) {
+        if (v.direction().equals("DATA")) {
+            WireReader in = new WireReader(v.bytes());
+            TimedSnapshot snapshot = TimedSnapshot.read(in);
+            in.end();
+            return snapshot;
+        }
+        return Codec.decode(v.bytes(), Direction.valueOf(v.direction()));
+    }
+
+    static byte[] encode(Vector v, Object value) {
+        if (value instanceof TimedSnapshot snapshot) {
+            return snapshot(snapshot);
+        }
+        return Codec.encode((Message) value, Direction.valueOf(v.direction()));
+    }
+
+    @TestFactory
+    List<DynamicTest> validVectorsRoundTripByteForByte() throws IOException {
+        List<DynamicTest> tests = new ArrayList<>();
+        for (Vector v : vectors()) {
+            if (v.valid()) {
+                tests.add(DynamicTest.dynamicTest(v.name(), () -> {
+                    Object expected = EXPECTED.get(v.name());
+                    assertTrue(expected != null, "no Java value for vector " + v.name());
+                    assertArrayEquals(v.bytes(), encode(v, expected), "encoding");
+                    assertEquals(expected, decode(v), "decoding");
+                }));
+            }
+        }
+        return tests;
+    }
+
+    @TestFactory
+    List<DynamicTest> invalidVectorsAreRejectedWithTheirReason() throws IOException {
+        List<DynamicTest> tests = new ArrayList<>();
+        for (Vector v : vectors()) {
+            if (!v.valid()) {
+                tests.add(DynamicTest.dynamicTest(v.name(), () -> {
+                    ProtocolException e = assertThrows(ProtocolException.class, () -> decode(v));
+                    assertEquals(ProtocolException.Reason.valueOf(v.reason()), e.reason(), e.getMessage());
+                }));
+            }
+        }
+        return tests;
+    }
+
+    @Test
+    void everyExpectedValueHasAVector() throws IOException {
+        long valid = vectors().stream().filter(Vector::valid).count();
+        assertEquals(EXPECTED.size(), valid);
+    }
+}
