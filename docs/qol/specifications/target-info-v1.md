@@ -844,3 +844,102 @@ cover real Trial Chambers, reconnects, chunk reloads and the Paper server.
   several mob types shows the next one only.
 - Jade parity is not claimed: Jade shows a cooldown through its server part,
   and no state, Ominous flag or vault information.
+
+## 21. TP3: vanilla block information [Implemented 2026-12-03]
+
+Batch TP3 of the [Jade parity audit](../../discovery/target-info-jade-parity-audit.md#12-implementation-batches),
+backlog BL-TI3, from the PO's TP3 brief. Rows appear under the block name,
+governed by `show_block_details`; layout unchanged.
+
+### 21.1 Data sources (Verified, Minecraft 26.3 `javap`)
+
+| Block | Class and field | Source | Remote multiplayer | When unavailable | Exactness |
+| --- | --- | --- | --- | --- | --- |
+| Mob spawner | `BaseSpawner.nextSpawnData` (private; read by accessor Mixin `BaseSpawnerAccessor`), its `id` resolved in the entity registry | Block entity update tag `SpawnData` (`SpawnerBlockEntity.getUpdateTag` = custom data minus `SpawnPotentials`) | Yes | No block entity: no row; no usable `id`: `Mob: unknown` | Exact (the spawner's next mob) |
+| Note block | `NoteBlock.NOTE` (0–24), `NoteBlock.INSTRUMENT` (`NoteBlockInstrument`, `isTunable()`) | Block state | Yes | Unknown instrument: no instrument row | Exact |
+| Composter | `ComposterBlock.LEVEL` (0–8, `READY` = 8) | Block state | Yes | — | Exact level; no time |
+| Hopper | `HopperBlock.ENABLED` (false while powered) | Block state | Yes | — | Exact |
+| Water and powder snow cauldron | `LayeredCauldronBlock.LEVEL` (1–3) | Block state | Yes | — | Exact |
+| Lava cauldron | `LavaCauldronBlock` (always full) | Block class | Yes | — | Exact |
+| Empty cauldron | `CauldronBlock` | Block class | Yes | — | Exact |
+| TNT | `TntBlock.UNSTABLE` | Block state | Yes | — | Exact |
+
+The integrated server's objects are never read. The spawner's mob is read
+directly from the synced field; `getOrCreateDisplayEntity` is never called,
+because it creates spawn data when it is missing. Nothing is written to any
+block entity.
+
+### 21.2 Lines
+
+| Block | en_us | pt_br |
+| --- | --- | --- |
+| Mob spawner | `Mob: Skeleton`, or `Mob: unknown` | `Criatura: Esqueleto`, `Criatura: desconhecida` |
+| Note block, tunable instrument | `Note: F♯ (12)`, `Instrument: Harp` | `Nota: Fá♯ (12)`, `Instrumento: Harpa` |
+| Note block on or under a head | `Instrument: Zombie Head` (Minecraft's own head names; no note row: heads play one fixed sound) | `Instrumento: Cabeça de Zumbi` |
+| Composter | `Compost: 4/7`; level 8 `Ready to collect` | `Composto: 4/7`, `Pronto para coletar` |
+| Hopper | `Enabled` / `Disabled by redstone` | `Ativado` / `Desativado por redstone` |
+| Cauldron | `Empty`; `Level: 2/3`; lava `Full` | `Vazio`; `Nível: 2/3`; `Cheio` |
+| TNT | unstable only: `Unstable: ignites when broken` | `Instável: acende ao ser quebrada` |
+
+Note names follow the note block's scale: note 0 is F♯ and each step is a
+semitone, so names repeat every 12 notes and the number tells the octaves
+apart (0, 12, 24 are all F♯). pt_br uses solfège (Fá♯, Sol, Lá…). Instrument
+names are Unified's own keys: vanilla 26.3 has no translations for them. The
+cauldron's content is not repeated: the block name already says it ("Water
+Cauldron", "Caldeirão de Água"). The hopper is never called "Locked": a
+powered hopper stops moving items, which is not a container lock. TNT
+`unstable` means a player breaking it outside Creative primes it
+(`TntBlock.playerWillDestroy`, Verified).
+
+### 21.3 Deliberately omitted
+
+- Spawner delay and spawn countdown: `Delay` is in the update tag, but the
+  client counts it down on its own (`BaseSpawner.clientTick`), so it is not
+  authoritative.
+- Spawner range, counts and potentials (`SpawnPotentials` is removed from the
+  update tag).
+- Hopper, composter and cauldron contents or timers: server-only or not
+  meaningful (a composter turns ready on a scheduled tick).
+- Primed TNT fuse: an entity, TP4 scope.
+- Vanilla limitation (Verified, `BaseSpawner.load`): an update without
+  `SpawnData` leaves the client's previous mob in place. A spawner replaced
+  by an empty spawner within the same tick can therefore keep the old name
+  until the chunk is reloaded. Normal play never does this.
+
+### 21.4 Architecture
+
+`BlockProviders` holds one small reader per block family in a fixed list,
+checked in order (first match wins); each reads the synced state or block
+entity and hands plain values to the pure `BlockDetails` / `TrialChambers`.
+The former `details` chain and the TP2 reader moved there unchanged. No new
+framework, setting or packet.
+
+### 21.5 Acceptance criteria and validation
+
+- TP3-AC-1 Each provider in §21.2 shows its row from the synced state. *Unit;
+  game test.*
+- TP3-AC-2 Spawner: known mob named; no usable id: `Mob: unknown`; no block
+  entity: no row; never a delay. *Unit; game test.*
+- TP3-AC-3 Note: 0, 12 and 24 are F♯ with their number; a head instrument
+  shows no note. *Unit; game test with a real head placed on top.*
+- TP3-AC-4 Composter 0–7 and ready; cauldron empty, partial, full, lava. *Unit;
+  game test.*
+- TP3-AC-5 Hopper follows a real redstone block; never `Locked`. *Game test.*
+- TP3-AC-6 TNT: no row when stable, one row when unstable, no number. *Unit;
+  game test.*
+- TP3-AC-7 Every new key exists in en_us and pt_br; TP1, TP2 and the older
+  rows unchanged; no duplicate rows. *Unit; game test.*
+
+Manual cases TI-13 to TI-18 in the [QA backlog](../../qa/pending-manual-tests.md).
+
+### 21.6 Candidates (not implemented) [Proposed]
+
+Client-available and useful, recorded for a later batch:
+
+- Respawn anchor charges (`RespawnAnchorBlock.CHARGE`, block state).
+- Own power of daylight detectors, target blocks and weighted pressure
+  plates (`POWER`).
+- Lectern has a book, jukebox has a record (`HAS_BOOK`, `HAS_RECORD`; titles
+  server-only).
+- Chiseled bookshelf occupied slots (`SLOT_*_OCCUPIED`).
+- More crops: stems, pitcher crop, torchflower, cave vines berries.

@@ -18,6 +18,10 @@ released yet.
 
 ### Added
 
+- **Target Info** shows more vanilla block details: a mob spawner's mob
+  (or "unknown"), a note block's note and instrument, composter level and
+  "Ready to collect", whether a hopper is disabled by redstone, cauldron
+  levels, and unstable TNT. Only what the server already sends; no timers.
 - **Target Info** for Trial Chambers: Trial Spawners show their state
   (Waiting for players, Active, Preparing reward, Ejecting reward, Cooling
   down…), "Ominous", and the mob they spawn; Vaults show their state,

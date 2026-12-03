@@ -44,7 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
-| QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers (2026-12-02) | High | 12 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§20 |
+| QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03) | High | 18 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
@@ -450,6 +450,39 @@ TI-08 to TI-12 check TP2 ([target-info-v1 §20](../qol/specifications/target-inf
   - Preconditions: the PO's Paper test server without Jade or Unified server support; the same checks as TI-08 to TI-10.
   - Steps: repeat TI-08 to TI-10 on Paper; record what Jade shows on the same blocks, without claiming parity.
   - Expected: identical Unified rows on Paper and in singleplayer.
+  - Observations / evidence:
+
+TI-13 to TI-18 check TP3 ([target-info-v1 §21](../qol/specifications/target-info-v1.md#21-tp3-vanilla-block-information-implemented-2026-12-03)): a disposable singleplayer world, then the PO's Paper test server (nothing installed or changed on it). English and Portuguese.
+
+- [ ] **TI-13 — Natural and placed mob spawners** · Medium · Status: Pending
+  - Preconditions: a natural dungeon or mineshaft spawner; a spawner placed in Creative, empty, then set with a spawn egg.
+  - Steps: look at each.
+  - Expected: natural and egg-set spawners show `Mob: <type>` matching the spinning mob; the empty one shows `Mob: unknown`; no delay or countdown anywhere.
+  - Observations / evidence:
+
+- [ ] **TI-14 — Note block pitch and instrument** · Medium · Status: Pending
+  - Steps: tune a note block through several clicks (0 → 12 → 24); change the block under it (dirt, gold, wood, glass) and place a mob head on top.
+  - Expected: `Note: F♯ (0)`, `(12)`, `(24)` and the names between; the instrument follows the block below; with a head on top, the head's name and no note row.
+  - Observations / evidence:
+
+- [ ] **TI-15 — Composter levels** · Medium · Status: Pending
+  - Steps: fill a composter item by item until bone meal is ready; collect it.
+  - Expected: `Compost: n/7` rising, then `Ready to collect`; back to `Compost: 0/7` after collecting; never a time.
+  - Observations / evidence:
+
+- [ ] **TI-16 — Hopper and redstone** · Medium · Status: Pending
+  - Steps: look at a hopper; power it with a lever, a redstone block and a torch; unpower it.
+  - Expected: `Enabled` / `Disabled by redstone` follow the signal; never `Locked`; the hopper's contents are never shown.
+  - Observations / evidence:
+
+- [ ] **TI-17 — Water, powder snow and lava cauldrons** · Medium · Status: Pending
+  - Steps: fill and empty a cauldron with buckets and bottles; let powder snow accumulate; place lava.
+  - Expected: `Empty`, `Level: 1/3` to `3/3` for water and powder snow, `Full` for lava.
+  - Observations / evidence:
+
+- [ ] **TI-18 — TNT and Paper parity** · Medium · Status: Pending
+  - Steps: look at normal TNT and at `tnt[unstable=true]` (placed by an operator in a disposable world); repeat TI-13 to TI-17 on the Paper server.
+  - Expected: normal TNT: no row; unstable: `Unstable: ignites when broken`, no fuse; Paper rows identical to singleplayer.
   - Observations / evidence:
 
 #### Target Info: placed Shulker Box

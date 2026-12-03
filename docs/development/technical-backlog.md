@@ -53,7 +53,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-CP1 | Architecture | Theme and layout preferences portable through the JSON configuration | Requirement [Approved 2026-12-01]; import/export not implemented | Pending | [§A6](#a6-configuration-portability) |
 | BL-TI1 | Bug | Target Info owner correctness: tamed horse family looks untamed (owner not synced); offline owners; spec claims corrected | P0; decisions Q-TI12, Q-TI13 [Approved 2026-12-02]; implemented TP1 ([spec §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)) | Done 2026-12-02 (manual TI-06, TI-07 pending) | [§A8](#a8-target-info-parity) |
 | BL-TI2 | Feature | Target Info Trial Chambers: trial spawner state, Ominous, mob; vault state, Ominous, own eligibility; cooldown policy | P1 (cooldown estimate P2); Q-TI15 [Approved 2026-12-02]; TP2 implemented ([spec §20](../qol/specifications/target-info-v1.md#20-tp2-trial-chambers-implemented-2026-12-02)); estimate TP5 open (Q-TI14) | TP2 done 2026-12-02; TP5 pending | [§A8](#a8-target-info-parity) |
-| BL-TI3 | Feature | Target Info client-available block states: spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, book or record present, own power, more crops | P1–P3; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI3 | Feature | Target Info client-available block states: spawner mob, note block, composter, hopper locked, cauldron, TNT unstable, book or record present, own power, more crops | P1–P3; TP3 implemented ([spec §21](../qol/specifications/target-info-v1.md#21-tp3-vanilla-block-information-implemented-2026-12-03)) | Done 2026-12-03 for the core six (TP3); §21.6 candidates pending | [§A8](#a8-target-info-parity) |
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
 | BL-TI6 | UX | Target Info presentation: exact versus estimated versus unknown values, state lines, theme tokens later (BL-TH1) | P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
@@ -256,6 +256,11 @@ requirement, no world changes.
   The TP5 estimate and exact timers remain pending.
 - **BL-TI3, BL-TI4 (P1–P3):** client-available block and entity information
   (audit §4). Batches TP3, TP4.
+  **TP3 done 2026-12-03:** mob spawner mob, note block, composter, hopper,
+  cauldrons, unstable TNT; unit and focused game tests pass; manual TI-13 to
+  TI-18 pending. Further block candidates (respawn anchor, own power,
+  lectern, jukebox, chiseled bookshelf, more crops) remain pending; BL-TI4
+  (entities) is TP4.
 - **BL-TI5 (P3):** values that need server data stay out of client-only
   Target Info and are listed so they are never approximated silently.
 - **BL-TI6 (P2):** presentation rules for exact, estimated and unknown
