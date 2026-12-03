@@ -295,7 +295,16 @@ requirement, no world changes.
     [architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03).
     **Blocked:** real-network validation until the user accepts the
     Minecraft EULA in the test run directory (§8.4); manual SC3-01 pending.
-    Open: Q-SC13 (refusal cost outside the time budget).
+    Q-SC13 (refusal cost outside the time budget) approved and done in
+    SC3.1.
+  - **SC3.1 Overload hardening: Done 2026-12-03.** Early admission before
+    decoding, `BUSY`/`FAILURE` once per quiet window, silent drops, HELLO
+    throttle before decoding, full admitted cost charged to the time budget,
+    connection-wide client backoff;
+    [architecture §10](../architecture/unified-server-companion.md#10-sc31-overload-hardening-2026-12-03).
+    Remaining: per-packet Minecraft/Fabric cost before the handler (not
+    controllable from the companion); real-network flood check (SC3-03,
+    blocked on the EULA).
   - **SC4 Paper plugin adapter:** `:plugins:paper`, same protocol, verified
     Fabric client ↔ Paper 26.3 server.
   - **SC5 High-value providers:** trial spawner cooldown, horse-family

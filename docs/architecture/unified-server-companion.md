@@ -12,7 +12,8 @@ and QoL's client half, with one provider, the exact trial spawner cooldown
 ([§8](#8-sc2-implementation-fabric-2026-12-03)). **SC3 (2026-12-03):**
 benchmarks, security review and `dist/server/` done; real-network
 validation Blocked on the user's EULA acceptance
-([§9](#9-sc3-validation-fabric-2026-12-03)). The Paper plugin and later
+([§9](#9-sc3-validation-fabric-2026-12-03)). **SC3.1 (2026-12-03):**
+overload hardening, Q-SC13 approved ([§10](#10-sc31-overload-hardening-2026-12-03)). The Paper plugin and later
 providers remain **[Proposed]** detail for SC4–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
@@ -218,7 +219,7 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
 | Disconnect, server restart | Session gone; new session id on next join invalidates the client cache |
 | Integrated server stops | Same as disconnect |
 | Paper plugin disable or reload | Channels unregistered; clients time out to client-only; on re-enable, clients `HELLO` again only on the next join |
-| Overload | `BUSY` with retry hint; the client backs off on consecutive `BUSY` (doubling to 5 s). The time budget is a target, not a hard deadline: it bounds processed queries, while refusing frames costs about 0.5–1 µs each outside it (§9.3) |
+| Overload | One `BUSY` with retry hint, then the session's frames are dropped unread until the hint (§10); the client sends nothing to that server until its wait ends (doubling on consecutive `BUSY`, up to 5 s). The time budget is a target, not a hard deadline (§10.4) |
 | Lost or late packets | 1 s query timeout; late results ignored unless they match the current generation |
 
 Companion failure never kicks a player, never blocks the client and never
@@ -383,8 +384,10 @@ lost replies on a real link.
   queries (about 16 answered per tick in the overload phase), but refusing
   costs about 0.5–1 µs per frame and is not charged to the time budget: 800
   abusive frames per tick took 0.5 ms per tick on average, up to 2.5 ms;
-  1,000 random frames per tick 0.3 ms on average, up to 5.5 ms (GC pauses
-  inside the measured calls). Both phases need clients sending 80–200 frames
+  1,000 random frames per tick 0.3 ms on average, up to 5.5 ms (cause not
+  established: SC3.1 found no GC pause over 1.3 ms in that phase of the
+  recording, so the earlier "GC pauses" reading was wrong; §10.5). Both
+  phases need clients sending 80–200 frames
   per second each, far beyond the QoL client; a vanilla-protocol flood of
   other packets costs a server similar work. Recorded as a remaining risk
   (§9.7).
@@ -466,11 +469,168 @@ server JARs are removed by the sync, a stray file fails the check.
   the first busy ticks, which is the intended behavior. No measurement
   justifies a change; the 64/tick cap was never reached by realistic load.
 - Risk: refusal cost is outside the time budget (§9.3); bounded per frame
-  but not per tick. A possible change (count refused frames per player per
-  tick and drop silently above a threshold) changes protocol behavior and
-  needs PO approval (Q-SC13).
+  but not per tick. Addressed by SC3.1 (§10), Q-SC13 approved.
 - Risk: one benchmark run on one machine; game-test fake players, no real
   network, no Paper. Real clients and a real network remain unvalidated
   (§9.1).
 - Risk: the cold-JVM first tick can spend up to one query beyond the
   budget (5 ms seen once, class loading).
+
+## 10. SC3.1: overload hardening (2026-12-03)
+
+Brief: "SC3.1: Server Overload Hardening". **Q-SC13 [Approved
+2026-12-03]:** the PO approved dropping excessive or abusive frames
+silently when needed to protect server performance. Wire format unchanged;
+when the server replies changed (protocol §7.1).
+
+### 10.1 Incoming path and who pays
+
+| # | Step | Thread | Controlled by |
+| --- | --- | --- | --- |
+| 1 | TCP read, decryption, decompression, packet framing | Netty | Minecraft (outside every Unified budget) |
+| 2 | Custom payload decode: our `StreamCodec` copies the frame (serverbound: at most 257 bytes since SC3.1; never throws) | Netty | Unified (copy only) |
+| 3 | `handleCustomPayload` → Fabric's mixin schedules the packet on the server thread (`PacketProcessor.scheduleIfPossible`, one task per packet) | Netty → server | Minecraft and Fabric API (`fabric-networking-api-v1` 6.4.1, verified in bytecode) |
+| 4 | Fabric dispatches to `UnifiedServerFabric.receive` | Server thread | Fabric |
+| 5 | Session lookup by the player's UUID (server-authoritative) | Server thread | Unified |
+| 6 | **Admission** (`libs/protocol` `Admission`): first byte, session, quiet window, bucket, global budgets | Server thread | Unified; not charged (map lookup and comparisons) |
+| 7 | Full decode (`Codec`) of admitted frames only | Server thread | Unified; charged |
+| 8 | World validation (dimension, `getChunkNow`, reach, block type), permission | Server thread | Unified; charged |
+| 9 | Data extraction (provider) | Server thread | Unified; charged |
+| 10 | Reply encode and `ServerPlayNetworking.send` | Server thread (send continues on Netty) | Unified for encoding (charged); Minecraft for the packet and write |
+| 11 | Logging (at most one warning a minute; opt-in rejection lines at most one a second) and cleanup on disconnect | Server thread | Unified |
+
+Unified cannot reject a packet before steps 1–4: Fabric offers no hook
+before scheduling, and the payload codec must return a payload. Every
+handler runs on the server thread, so all companion state is
+single-threaded: no locks, no atomics, nothing touched from Netty threads
+besides the immutable copy in step 2.
+
+### 10.2 Root cause of the SC3 overload cost
+
+SC3 decoded every frame completely before rate limiting, and answered every
+refused query (one `BUSY` each, a full encode and a packet) and every
+malformed frame (one `FAILURE` each); frames from players without a session
+were decoded too. None of that was charged to the time budget, which only
+covered query processing. Each reply also cost a Minecraft packet and a
+Netty write that the benchmark did not even measure.
+
+### 10.3 Admission, BUSY and drops
+
+Implemented as protocol §7.1:
+
+- **Drop (no reply, not decoded):** non-`HELLO` frames without a session;
+  `HELLO`s within 20 ticks of the player's last answered one; every frame
+  of a quiet session.
+- **`BUSY` (once per window):** a query when the player's bucket is empty
+  (hint: time to the next token) or a global per-tick budget is spent
+  (hint: 50 ms); the session is then quiet until the hint.
+- **`FAILURE MALFORMED`:** a malformed frame in a session; quiet for 250
+  ms; the protocol session closes after 32 (the Minecraft connection is
+  never touched). A closed session's frames are then dropped like any
+  non-session frame; the player may negotiate again after a second.
+- **Answer:** a query within every limit; it still passes steps 2 and 4–10.
+
+State added: one quiet flag and deadline per session, and one `Long` per
+online player who sent a `HELLO` (removed on disconnect). No queues. A
+quiet window is never longer than the hint the player was sent, so nobody
+is punished beyond the moment, and a client that honors hints never loses
+a frame. Identity comes from the connection, so nobody can silence another
+player.
+
+### 10.4 Budget accounting
+
+The time budget is now charged with the whole server-thread time of every
+admitted frame (decode, validation, extraction, reply encode). It is still
+checked before admitting a query and cannot interrupt work in progress, so
+a tick can exceed it by one admitted frame's cost. On top of that come, per
+tick: the admission checks of dropped frames (tens of nanoseconds each),
+one `BUSY` per session whose window starts in that tick, and steps 1–4 and
+the packet send, which belong to Minecraft and Fabric. Garbage collection
+pauses are outside any budget. **There is no strict 0.5 ms ceiling**: the
+bound is "0.5 ms of processed frames + one frame + one reply per session
+starting a window + transport".
+
+### 10.5 Client recovery
+
+| Case | Client behavior |
+| --- | --- |
+| One `BUSY` | Wait for the hint (at least 50 ms); during the wait nothing is sent to that server, for any target |
+| Consecutive `BUSY` | 50, 100, 200 … ms up to 5 s, never shorter than the hint |
+| Silent drop | The query times out after 1 s; that target waits 5 s; other targets are unaffected unless a `BUSY` wait runs |
+| Target change | New target generation; asked once the wait ends; never a value from the old target |
+| Companion answers again | Any `RESULT` resets the streak |
+| Reconnect or new session | Everything resets |
+
+No polling and no rendering waits: Target Info shows the client-only lines
+until an answer arrives.
+
+### 10.6 Measurements (same machine, JVM and method as §9.2)
+
+One run each; SC3's run is the "before" (`693fe53`), SC3.1's the "after".
+Raw report: `mods/server/build/benchmark/sc3-benchmark.md` (not committed;
+`./gradlew :mods:server:runBenchmarkServer`). Simulated load.
+
+| Phase | Companion µs/tick mean / p99 / max, before → after | Replies before → after | Alloc B/frame before → after |
+| --- | --- | --- | --- |
+| 1 participating | 3.8 / 24.1 / 37.1 → 2.6 / 14.1 / 20.1 | 60 → 60 | 2,296 → 2,200 |
+| 10 participating | 19.3 / 81.8 / 106 → 14.4 / 20.9 / 50.9 | 600 → 600 | 2,296 → 2,200 |
+| 30 participating | 25.8 / 56.3 / 120 → 21.2 / 50.3 / 66.5 | 1,800 → 1,800 | 2,296 → 2,200 |
+| 100 sessions, 10 participating | 19.0 / 70.6 / 81.9 → 19.3 / 74.0 / 181 | 600 → 600 | 2,296 → 2,200 |
+| 100 present, none participating | 0 → 0 | 0 → 0 | — |
+| Heavy: 100 participating at 4/s | 54.5 / 132 / 154 → 48.9 / 116 / 179 | 6,000 → 6,000 | 2,296 → 2,200 |
+| **Overload: 100 × 8 queries per tick** | **496 / 1,016 / 2,527 → 91 / 390 / 792** | **240,000 → 12,595** (4,775 → 4,333 answered; 235,225 → 8,262 `BUSY`; 227,405 dropped) | **1,526 → 60** |
+| Recovery: the same 100 back to 4/s (new) | — → 43.5 / 88.2 / 109 | — → 6,000, all answered | — → 2,200 |
+| Malformed flood, 100 negotiated × 10 frames per tick (new) | — → 89.5 / 372 / 1,961 | — → 3,200 `FAILURE` (32 per session, then closed) | — → 20 |
+| **Random frames, 100 non-negotiated × 10 per tick** | **305 / 962 / 5,530 → 34.2 / 54.8 / 64.7** | 0 → 0 | **259 → 16** |
+| Repeated handshakes, 100 × HELLO per tick (new) | — → 38.0 / 166 / 205 | — → 1,500 `WELCOME` (one per player per second) | — → 50 |
+| Reconnect storm, 100 × HELLO + disconnect per tick | 56.9 / 158 / 280 → 51.1 / 106 / 135 | 30,000 → 30,000 | 784 → 776 |
+| Artificial lag (~13 TPS), 30 participating | 22.1 / 61.4 / 104 → 24.0 / 48.6 / 53.7 | 1,200 → 1,200 | 2,216 → 2,200 |
+| 10,000 block entities, 30 participating | 20.8 / 52.3 / 58.1 → 21.9 / 46.6 / 63.6 | 1,800 → 1,800 | 2,216 → 2,200 |
+
+Raw observations (after):
+
+- Answered-query cost: p50 1.3–12.5 µs, p99 13–49 µs (before 16–44 µs).
+- Overload: estimated outgoing bytes 400 KB/s → 28 KB/s; 98 % of refused
+  frames are dropped unread.
+- Allocation per replied / silent frame in overload: 867 / 16 bytes; in
+  the random-frame flood, silent frames 16 bytes (the benchmark's own reply
+  lambda; the companion's drop path allocates nothing).
+- Worst ticks: overload's (792 µs) and the malformed flood's (1.96 ms) are
+  each phase's first measured tick, when every session is open at once.
+- Server tick outliers: 77 ms and 42 ms ticks match G1 young pauses of
+  76.3 and 41.2 ms in the JFR recording at the same moments (phases with no
+  or little companion work). A 26 ms tick in the reconnect storm had no GC;
+  JFR's default settings do not record compilations or safepoints, so it is
+  not attributed.
+- Session heap: about 200 bytes per open session including the HELLO
+  throttle entry (before 99 bytes without it; approximate, used heap after
+  `System.gc()`); 0 sessions and 0 throttle entries after disconnect.
+- The SC3 5.5 ms peak: the SC3 recording shows one G1 pause (1.31 ms) in
+  that phase, so it was not GC; its cause was not established. That path
+  (decoding non-session frames) no longer exists; the same phase now peaks
+  at 65 µs.
+
+Conclusions:
+
+- Normal load did not regress; differences between runs are within run
+  to run noise.
+- Flood cost no longer grows with frames: per tick it is bounded by the
+  budget plus about one frame and one reply per open session starting a
+  window. The first tick of a flood from 100 sessions can still reach
+  about 0.8–2 ms (one decoded frame and one reply per session).
+- What remains per flooded packet is outside Unified: Netty read, packet
+  decode, Fabric scheduling (one server task per packet) and garbage. The
+  benchmark does not measure it (no network); a real flood also costs the
+  server those steps for any other custom or vanilla packet.
+- Defaults unchanged (4/s, burst 8, 64/tick, 0.5 ms).
+
+### 10.7 Tests
+
+| Suite | Result 2026-12-03 |
+| --- | --- |
+| `:libs:protocol:test` | 135 passed (8 new `AdmissionTest`) |
+| `:mods:server:test` | 10 passed |
+| `:mods:server:runGameTestServer` | 19 passed, twice (new: flood resilience; updated: abusive clients, global budget, malformed frames, fuzz) |
+| QoL `RetryBackoffTest` | 4 passed |
+| `:tests:server-runtime` Companion, QolOnly, ServerOnly (singleplayer, Fabric networking in memory) | Passed |
+| Same, dedicated server over a real connection | **Blocked** (EULA not accepted in the run directories) |

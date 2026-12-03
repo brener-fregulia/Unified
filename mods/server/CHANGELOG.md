@@ -27,6 +27,16 @@ released yet.
 - The server JAR is collected in `dist/server/` by the root build, apart
   from the client mods.
 
+- Floods of requests or malformed messages are cheaper: a client that
+  sends too much gets one "busy" or "malformed" reply and its further
+  messages are ignored, unread, until the time it was told to wait (a
+  quarter of a second after a malformed one). Messages from players who
+  never connected to the companion are ignored from their first byte, and
+  repeated handshakes are answered once per second. Normal players are not
+  affected and no one is disconnected.
+- Decoding and replying now count towards the 0.5 ms per-tick budget, not
+  only answering.
+
 ### Fixed
 
 - A message handled after a player disconnected could leave a session in

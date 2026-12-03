@@ -293,6 +293,17 @@ runtime test needs the EULA accepted by the user, §8.4).
     (and `QolOnly`, `ServerOnly`) after accepting the EULA in their run
     directories and attach the log lines `[server-runtime] dedicated`.
   - Observations / evidence:
+- [ ] **SC3-03 — Recovery after overload on a real network** · Medium · Status: Pending (blocked until the EULA is accepted by the user)
+  - Preconditions: the SC3-01 server with `config/unified-server.json`
+    `limits.requests_per_tick` set to `1` and `limits.max_tick_micros` to
+    `50` (so ordinary use overloads it); one QoL client.
+  - Steps: look quickly between several cooling spawners for 30 s; then
+    restore the defaults, restart, rejoin and look at one spawner.
+  - Expected: under the tiny limits the time line sometimes appears late
+    or not at all, but `Cooling down` is always shown, the game never
+    stutters and the server log shows no warnings; with the defaults the
+    exact time appears again.
+  - Observations / evidence:
 - [ ] **SC3-02 — Several real clients** · Medium · Status: Pending
   - Preconditions: the SC3-01 server; 2–5 QoL clients (or more if
     available), spark installed on the server only for this test.

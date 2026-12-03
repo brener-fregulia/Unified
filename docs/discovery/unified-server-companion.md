@@ -23,7 +23,10 @@ real-network validation Blocked** (the Minecraft EULA is accepted only by
 the user, by hand). Simulated-load measurements replace §11.1's estimates
 and meet §11.2's per-request, memory and bandwidth targets; the 0.5 ms
 budget is a target, not the "hard stop" §11.2 assumed, for refused frames
-([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)). SC4–SC6 are pending;
+([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)).
+**SC3.1 (2026-12-03):** overload hardening (Q-SC13 approved): frames are
+admitted or dropped before decoding, and a flood gets one reply per quiet
+window ([architecture §10](../architecture/unified-server-companion.md#10-sc31-overload-hardening-2026-12-03)). SC4–SC6 are pending;
 nothing is released.
 
 Companion documents:
@@ -567,9 +570,11 @@ Foundation". The approvals do not authorize SC2–SC6.
   collected in `dist/server/`; the 0.5 ms/tick budget stays until
   measurements justify a change; rate-limited warnings may name the player,
   never payloads, provider results or other personal information.
-- **Q-SC13 [Open]** Refusing frames (`BUSY`, malformed, ignored) costs about
-  0.5–1 µs each and is not charged to the time budget, so a flood of 800
-  frames per tick took up to 2.5 ms per tick (SC3). Should the server stop
-  answering a player's frames above a per-tick count (silent drop), which
-  changes protocol behavior? No proposal is approved; current behavior
-  answers every query frame.
+- **Q-SC13 [Approved 2026-12-03]** Refusing frames (`BUSY`, malformed,
+  ignored) cost about 0.5–1 µs each outside the time budget, so a flood of
+  800 frames per tick took up to 2.5 ms per tick (SC3). The PO approved
+  dropping excessive or abusive frames silently when needed to protect
+  server performance (SC3.1 brief). Implemented in SC3.1: early admission
+  before decoding, one `BUSY` or `FAILURE` per quiet window, silent drops
+  otherwise ([protocol §7.1](../specifications/unified-server-protocol-v1.md#71-admission-and-silent-drops-approved-2026-12-03-q-sc13),
+  [architecture §10](../architecture/unified-server-companion.md#10-sc31-overload-hardening-2026-12-03)).

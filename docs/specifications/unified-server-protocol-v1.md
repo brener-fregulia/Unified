@@ -6,7 +6,9 @@ and its codec is **implemented in SC1** (2026-12-03) as the plain-Java
 library `:libs:protocol`. **SC2 (2026-12-03)** uses it on Fabric: Unified
 Server Fabric (`mods/server`) and Unified: QoL speak it, with one capability,
 `unified:trial_spawner_cooldown` (§13). **SC3 (2026-12-03)** measured and
-hardened the Fabric side without changing the wire contract
+hardened the Fabric side without changing the wire contract; **SC3.1**
+added early admission and silent drops (§7.1, Q-SC13), which change when
+the server replies but not the frames
 ([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)).
 Paper is SC4, further providers SC5. Values marked **[Proposed]** may still be
 tuned by SC3 measurements.
@@ -86,7 +88,7 @@ Structures:
 - `answer` = `varint grantIndex`, `u8 status`; only when status is `OK`:
   `revision`, `bytes(448) data`.
 - `FAILURE` codes: `1 MALFORMED` (a frame of this session failed to
-  decode), `2 NOT_NEGOTIATED` (no or closed session: stop querying until the
+  decode; further frames in the next 250 ms are dropped unread, §7.1), `2 NOT_NEGOTIATED` (no or closed session: stop querying until the
   next join), `3 INTERNAL`. No free text crosses the wire.
 
 | Status | Code | Meaning | Client action |
@@ -149,15 +151,19 @@ the server advertises its enabled set and the client filters. This keeps
 
 ## 6. Server validation order
 
-Fixed in `ValidationStep` and enforced by `ServerInbound` (steps 1–2) and
-`QueryPipeline` (steps 3–10). The first failure decides the reply; no
-provider data is read before step 9.
+Fixed in `ValidationStep` and enforced by `Admission` (steps 1 and 3,
+before decoding; §7.1), `ServerInbound` (step 2) and `QueryPipeline`
+(steps 4–10). The first failure decides the reply; no provider data is read
+before step 9. Since SC3.1 (Q-SC13) steps 1 and 3 run on the frame's first
+byte, before the rest is decoded; every admitted frame is still fully
+decoded and passes steps 2 and 4–10, so early rejection never skips a check
+for a frame that is processed.
 
 | Step | Check | Implemented by | Failure reply |
 | --- | --- | --- | --- |
-| 1 | Negotiated session; each grant index granted | library | No reply without a session; `NOT_NEGOTIATED` for a closed one; `UNSUPPORTED` per item |
-| 2 | Frame size and format | library | `FAILURE MALFORMED`; session closed after 32 |
-| 3 | Per-player rate, global per-tick count, per-tick time budget | library | `BUSY` |
+| 1 | Negotiated session (only a `HELLO` is read without one); each grant index granted | library | Dropped without a session; `NOT_NEGOTIATED` for a closed one; `UNSUPPORTED` per item |
+| 2 | Frame size and format | library | `FAILURE MALFORMED`, then the session is quiet for 250 ms; closed after 32 |
+| 3 | Per-player rate, global per-tick count, per-tick time budget (queries only) | library | One `BUSY`, then the session is quiet until its hint |
 | 4 | Dimension is the player's level | adapter (`TargetChecks`) | all `UNAVAILABLE` |
 | 5 | Target loaded, **without loading** | adapter | all `UNAVAILABLE` |
 | 6 | Within interaction reach | adapter | all `UNAVAILABLE` |
@@ -180,10 +186,41 @@ Three separate mechanisms, none of which implies the others:
 | Optional processing time | 0.5 ms per server tick | aggregate measured time | `TimeBudget` |
 
 Counting requests does not bound CPU. The time budget is checked before a
-query starts and cannot interrupt it, so a tick may exceed it by one query.
-It is charged only for processed queries: decoding and refusing frames
-(`BUSY`, malformed, ignored) is outside it, about 0.5–1 µs per frame in
-SC3's measurements (Q-SC13 [Open]).
+query is admitted and cannot interrupt work in progress, so a tick may
+exceed it by one admitted frame's cost (a cold JVM's first frames can take
+milliseconds). Since SC3.1 it is charged with the adapter's whole measured
+server-thread time for every admitted frame (decoding, validation, reply),
+not only query processing. Frames dropped by admission are not charged:
+they cost a map lookup and a comparison. Work done by Minecraft, Fabric or
+Paper before the adapter's handler runs (network read, packet decoding,
+scheduling) and JVM garbage collection are outside every budget.
+
+### 7.1 Admission and silent drops [Approved 2026-12-03, Q-SC13]
+
+The PO approved dropping excessive frames silently to protect the server.
+`Admission` decides from the session, the frame's first byte and the
+budgets, before decoding:
+
+| Situation | Server behavior |
+| --- | --- |
+| No session, frame is not a `HELLO` | Dropped: no decoding, reply, state or log |
+| `HELLO` within 1 s (20 ticks) of the player's last answered one | Dropped (adapter; the throttle entry is removed on disconnect, not on `BYE`) |
+| Session is quiet (see below) | Dropped unread, any type |
+| `QUERY`, player's bucket empty | One `BUSY` with the bucket's hint; the session is quiet until then |
+| `QUERY`, global request count or time budget spent | One `BUSY` (50 ms); the session is quiet for 50 ms |
+| `QUERY` within every limit | Decoded and answered (steps 2, 4–10) |
+| Malformed frame in a session | `FAILURE MALFORMED`; quiet for 250 ms; session closed after 32 (no Minecraft disconnect) |
+| Disconnect | Session and `HELLO` throttle entry removed |
+
+A *quiet* session's frames are dropped without decoding or reply until the
+time it was told (`BUSY` hint) or 250 ms after a `FAILURE`. A client that
+honors hints never sends during a quiet window, so normal clients see no
+change; a flood costs one reply per window instead of one per frame.
+Nothing is queued and no player is punished beyond the window. Identity is
+the server's own connection (the player), never a session id from the
+frame, so no third party can make the server drop another player's frames.
+Clients treat a silent drop as a timeout (§8) and, after `BUSY`, send
+nothing to that server until the wait ends, for any target.
 All three take the time or tick from the caller (injectable monotonic clock,
 adapter tick number): no scheduler, thread or tick hook. Per-player state
 exists only for negotiated sessions. Integrated servers use the same values
