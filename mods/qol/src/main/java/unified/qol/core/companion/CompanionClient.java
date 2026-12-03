@@ -76,8 +76,8 @@ public final class CompanionClient {
     private static ClientHandshake handshake;
     private static RequestTracker tracker;
     private static TokenBucket bucket;
-    /** BUSY replies in a row on this connection; drives {@link RetryBackoff}. */
-    private static int busyStreak;
+    /** BUSY backoff for the whole connection (the server drops a session's frames until its hint has passed). */
+    private static final RetryBackoff BACKOFF = new RetryBackoff();
 
     private CompanionClient() {
     }
@@ -142,7 +142,7 @@ public final class CompanionClient {
         handshake = null;
         tracker = null;
         bucket = null;
-        busyStreak = 0;
+        BACKOFF.reset();
         PENDING.clear();
         if (hadSession || !LISTENERS.isEmpty()) {
             LISTENERS.values().forEach(Listener::onSessionEnd);
@@ -177,7 +177,8 @@ public final class CompanionClient {
 
     /**
      * Sends one query for one capability, within the server's announced rate. Returns false (and sends nothing) when
-     * there is no session, the capability was not negotiated, or the client-side budget is spent.
+     * there is no session, the capability was not negotiated, a BUSY wait is running, or the client-side budget is
+     * spent.
      */
     public static boolean query(TargetKey key, NamespacedId capability, Revision known) {
         Optional<ClientSession> session = session();
@@ -187,6 +188,9 @@ public final class CompanionClient {
         OptionalInt index = session.get().grantIndex(capability);
         if (index.isEmpty()) {
             return false;
+        }
+        if (!BACKOFF.allows(CLOCK.nanos())) {
+            return false; // after BUSY: nothing until the wait ends, for any target
         }
         if (bucket == null) {
             bucket = new TokenBucket(session.get().limits().requestsPerSecond(), session.get().limits().burst(), CLOCK);
@@ -230,7 +234,7 @@ public final class CompanionClient {
                         mismatch.minProtocol(), mismatch.maxProtocol());
             }
             case Message.Result result -> {
-                busyStreak = 0;
+                BACKOFF.onResult();
                 RequestTracker.Match match = tracker.match(result.requestId());
                 PENDING.remove(result.requestId());
                 ClientSession session = session().orElse(null);
@@ -245,7 +249,7 @@ public final class CompanionClient {
                 }
             }
             case Message.Busy busy -> noAnswer(busy.requestId(),
-                    RetryBackoff.afterBusy(busy.retryAfterMillis(), busyStreak++));
+                    BACKOFF.onBusy(busy.retryAfterMillis(), CLOCK.nanos()));
             case Message.Failure failure -> {
                 if (failure.code() == FailureCode.NOT_NEGOTIATED) {
                     closeSession();
@@ -276,7 +280,7 @@ public final class CompanionClient {
             tracker.clear();
         }
         PENDING.clear();
-        busyStreak = 0;
+        BACKOFF.reset();
         new ArrayList<>(LISTENERS.values()).forEach(Listener::onSessionEnd);
     }
 }
