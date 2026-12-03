@@ -151,6 +151,8 @@
   "qol_unified.target_info.trial.spawner.waiting_for_reward_ejection": "Preparing reward",
   "qol_unified.target_info.trial.spawner.ejecting_reward": "Ejecting reward",
   "qol_unified.target_info.trial.spawner.cooldown": "Cooling down",
+  "qol_unified.target_info.trial.spawner.cooldown_remaining": "Cooldown ends in %s",
+  "qol_unified.target_info.trial.spawner.cooldown_frozen": "Cooldown paused, %s left",
   "qol_unified.target_info.trial.vault.inactive": "Inactive",
   "qol_unified.target_info.trial.vault.active": "Active",
   "qol_unified.target_info.trial.vault.unlocking": "Unlocking",

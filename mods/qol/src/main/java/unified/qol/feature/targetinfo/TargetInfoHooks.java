@@ -31,5 +31,9 @@ final class TargetInfoHooks {
         // Owner names learned during one connection never outlive it (§19).
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> TargetResolver.OWNER_NAMES.clear());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> TargetResolver.OWNER_NAMES.clear());
+        // Optional server companion (§22): announced and negotiated only once Target Info is first enabled.
+        unified.qol.core.companion.CompanionClient.addListener(
+                unified.protocol.capability.TrialSpawnerCooldown.ID, ServerCooldowns.INSTANCE);
+        unified.qol.core.companion.CompanionClient.install(() -> TargetInfoFeature.activeSettings() != null);
     }
 }

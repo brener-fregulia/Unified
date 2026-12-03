@@ -9,8 +9,9 @@ import java.util.UUID;
 
 /**
  * Trial Spawner and Vault lines (target-info-v1.md §20). Pure: the Minecraft side passes the synced block-state values
- * (state name, Ominous flag), the synced spawn mob's display name and the vault's synced connected-player set. Nothing
- * here knows a time: the trial spawner's cooldown end is server-only, so no countdown or estimate is ever produced.
+ * (state name, Ominous flag), the synced spawn mob's display name and the vault's synced connected-player set. The
+ * cooldown end is server-only: a remaining time appears only when an optional Unified Server companion answered
+ * (§22); the client never estimates one.
  */
 public final class TrialChambers {
     private TrialChambers() {
@@ -100,10 +101,20 @@ public final class TrialChambers {
      * @param mob the synced next mob's display name, or {@code null} when not synced or not a known entity type
      */
     public static List<DetailLine> spawner(String state, boolean ominous, Object mob) {
-        List<DetailLine> lines = new ArrayList<>(3);
+        return spawner(state, ominous, mob, null);
+    }
+
+    /**
+     * @param cooldown the server-backed cooldown line (§22), shown right after the state, or {@code null}
+     */
+    public static List<DetailLine> spawner(String state, boolean ominous, Object mob, DetailLine cooldown) {
+        List<DetailLine> lines = new ArrayList<>(4);
         SpawnerPhase phase = SpawnerPhase.of(state);
         if (phase != null) {
             lines.add(DetailLine.of(TRIAL_STATE, DetailLine.of(phase.key)));
+        }
+        if (cooldown != null && phase == SpawnerPhase.COOLDOWN) {
+            lines.add(cooldown);
         }
         if (ominous) {
             lines.add(DetailLine.of(OMINOUS));
@@ -112,6 +123,25 @@ public final class TrialChambers {
             lines.add(DetailLine.of(SPAWNER_MOB, mob));
         }
         return List.copyOf(lines);
+    }
+
+    /** "Cooldown ends in m:ss": remaining game ticks converted at the level's current tick rate. */
+    public static DetailLine cooldownRemaining(long ticks, float tickRate) {
+        return DetailLine.of(SPAWNER_COOLDOWN_REMAINING, duration(ticks, tickRate));
+    }
+
+    /** The server's ticking was frozen when it answered: the value is shown without counting down. */
+    public static DetailLine cooldownFrozen(long ticks, float tickRate) {
+        return DetailLine.of(SPAWNER_COOLDOWN_FROZEN, duration(ticks, tickRate));
+    }
+
+    /** {@code m:ss} or {@code h:mm:ss}, rounding up to whole seconds; a non-positive tick rate counts as 20. */
+    static String duration(long ticks, float tickRate) {
+        float rate = tickRate > 0 ? tickRate : 20.0f;
+        long seconds = (long) Math.ceil(Math.max(0, ticks) / (double) rate);
+        long h = seconds / 3600, m = seconds / 60 % 60, s = seconds % 60;
+        return h > 0 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, s)
+                : String.format(java.util.Locale.ROOT, "%d:%02d", m, s);
     }
 
     /** @param state the block state's serialized {@code vault_state} */

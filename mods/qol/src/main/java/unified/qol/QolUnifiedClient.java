@@ -28,6 +28,9 @@ public final class QolUnifiedClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // 0. The optional server companion channel (Target Info §22) must be registered before any feature starts
+        // (Target Info installs its receiver when enabled) and before any connection. Registration only; no traffic.
+        unified.qol.core.companion.CompanionClient.registerPayloadTypes();
         // 1. Features are registered explicitly in Features. Sample features exist only in development.
         FabricLoader loader = FabricLoader.getInstance();
         List<Feature> development = loader.isDevelopmentEnvironment()

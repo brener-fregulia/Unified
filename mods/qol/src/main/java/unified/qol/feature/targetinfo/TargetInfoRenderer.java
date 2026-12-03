@@ -48,6 +48,8 @@ public final class TargetInfoRenderer {
     private static float lastProgress = -1.0f;
     private static long lastExtractNanos;
     private static long frames;
+    /** Counts target resolutions, so a provider can tell whether it was asked on the previous one. */
+    private static long resolutions;
 
     private TargetInfoRenderer() {
     }
@@ -75,6 +77,7 @@ public final class TargetInfoRenderer {
         Object target = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b ? b.getBlockPos()
                 : mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult e ? e.getEntity() : null;
         if (tick != builtTick || !java.util.Objects.equals(target, builtTarget) || settings != builtSettings) {
+            resolutions++;
             view = RESOLVER.resolve(mc, settings);
             builtTick = tick;
             builtTarget = target;
@@ -234,6 +237,11 @@ public final class TargetInfoRenderer {
      * The panel drawn in the last frame, or {@code null}; for development game tests. Vanilla skips HUD elements
      * entirely while the HUD is hidden, so a result older than a quarter second counts as nothing drawn.
      */
+    /** The number of the current target resolution (once per client tick or target change while shown). */
+    static long resolutions() {
+        return resolutions;
+    }
+
     public static TargetView lastDrawn() {
         return System.nanoTime() - lastExtractNanos > 250_000_000L ? null : lastDrawn;
     }

@@ -148,6 +148,10 @@ dependencies {
     // Fabric loads one copy for all Unified mods (docs/architecture/unified-settings-integration.md §18).
     implementation(project(":libs:settings"))
     include(project(":libs:settings"))
+    // Unified Protocol (Library): plain Java, nested (jar-in-jar); Fabric loads one copy for QoL and Unified Server
+    // Fabric when both are installed (docs/architecture/unified-server-companion.md). Used only when a server answers.
+    implementation(project(":libs:protocol"))
+    include(project(":libs:protocol"))
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")

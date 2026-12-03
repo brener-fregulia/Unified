@@ -119,4 +119,28 @@ class TrialChambersTest {
         List<DetailLine> lines = TrialChambers.vault("active", false, Eligibility.UNKNOWN);
         assertTrue(lines.stream().noneMatch(l -> l.key().equals(VAULT_REWARD_AVAILABLE)));
     }
+
+    @Test
+    void serverCooldownLineFollowsTheStateOnlyWhileCoolingDown() {
+        DetailLine exact = TrialChambers.cooldownRemaining(1200, 20.0f);
+        assertEquals(List.of(DetailLine.of(TRIAL_STATE, DetailLine.of(SPAWNER_COOLDOWN)), exact,
+                DetailLine.of(OMINOUS)), TrialChambers.spawner("cooldown", true, null, exact));
+        assertEquals(TrialChambers.spawner("active", false, null),
+                TrialChambers.spawner("active", false, null, exact), "never outside the cooldown state");
+        assertEquals(TrialChambers.spawner("cooldown", false, null),
+                TrialChambers.spawner("cooldown", false, null, null), "no answer: TP2 lines alone");
+    }
+
+    @Test
+    void cooldownDurationsRoundUpAtTheLevelTickRate() {
+        assertEquals("30:00", TrialChambers.duration(36_000, 20.0f));
+        assertEquals("1:00:00", TrialChambers.duration(72_000, 20.0f));
+        assertEquals("0:01", TrialChambers.duration(1, 20.0f));
+        assertEquals("0:00", TrialChambers.duration(0, 20.0f));
+        assertEquals("0:00", TrialChambers.duration(-5, 20.0f));
+        assertEquals("15:00", TrialChambers.duration(36_000, 40.0f), "faster /tick rate");
+        assertEquals("30:00", TrialChambers.duration(36_000, 0.0f), "invalid rate counts as 20");
+        assertEquals(DetailLine.of(SPAWNER_COOLDOWN_REMAINING, "30:00"), TrialChambers.cooldownRemaining(36_000, 20));
+        assertEquals(DetailLine.of(SPAWNER_COOLDOWN_FROZEN, "0:30"), TrialChambers.cooldownFrozen(600, 20));
+    }
 }

@@ -140,8 +140,12 @@ final class BlockProviders {
                     .map(data -> mobName(data.entityToSpawn()))
                     .orElse(null);
         }
-        return TrialChambers.spawner(c.state().getValue(TrialSpawnerBlock.STATE).getSerializedName(),
-                c.state().getValue(TrialSpawnerBlock.OMINOUS), mob);
+        String state = c.state().getValue(TrialSpawnerBlock.STATE).getSerializedName();
+        // Only in the cooldown state, and only with a negotiated companion (§22); otherwise TP2's lines alone.
+        DetailLine cooldown = TrialChambers.SpawnerPhase.of(state) == TrialChambers.SpawnerPhase.COOLDOWN
+                ? ServerCooldowns.INSTANCE.line(c.level(), c.pos(), c.state(), TargetInfoRenderer.resolutions())
+                : null;
+        return TrialChambers.spawner(state, c.state().getValue(TrialSpawnerBlock.OMINOUS), mob, cooldown);
     }
 
     /** Vault (§20): unchanged from TP2. */

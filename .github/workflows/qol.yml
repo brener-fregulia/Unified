@@ -8,6 +8,7 @@ on:
     paths:
       - 'mods/qol/**'
       - 'libs/settings/**'
+      - 'libs/protocol/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -19,6 +20,7 @@ on:
     paths:
       - 'mods/qol/**'
       - 'libs/settings/**'
+      - 'libs/protocol/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'

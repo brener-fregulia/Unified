@@ -151,6 +151,8 @@
   "qol_unified.target_info.trial.spawner.waiting_for_reward_ejection": "Preparando recompensa",
   "qol_unified.target_info.trial.spawner.ejecting_reward": "Ejetando recompensa",
   "qol_unified.target_info.trial.spawner.cooldown": "Em recarga",
+  "qol_unified.target_info.trial.spawner.cooldown_remaining": "Recarga termina em %s",
+  "qol_unified.target_info.trial.spawner.cooldown_frozen": "Recarga pausada, faltam %s",
   "qol_unified.target_info.trial.vault.inactive": "Inativo",
   "qol_unified.target_info.trial.vault.active": "Ativo",
   "qol_unified.target_info.trial.vault.unlocking": "Destrancando",

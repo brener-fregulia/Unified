@@ -41,6 +41,8 @@ public final class TargetInfoTexts {
     public static final String SPAWNER_EJECTING_REWARD = P + "trial.spawner.ejecting_reward";
     /** Never with a time: the cooldown end is server-only (§20.3). */
     public static final String SPAWNER_COOLDOWN = P + "trial.spawner.cooldown";
+    public static final String SPAWNER_COOLDOWN_REMAINING = P + "trial.spawner.cooldown_remaining";
+    public static final String SPAWNER_COOLDOWN_FROZEN = P + "trial.spawner.cooldown_frozen";
     public static final String VAULT_INACTIVE = P + "trial.vault.inactive";
     public static final String VAULT_ACTIVE = P + "trial.vault.active";
     public static final String VAULT_UNLOCKING = P + "trial.vault.unlocking";
