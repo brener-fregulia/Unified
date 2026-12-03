@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_server_runtime_test",
+  "version": "0.0.0",
+  "name": "Unified Server runtime tests (development only)",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["unified.server.runtimetest.ServerRuntimeGameTest"]
+  },
+  "depends": { "fabricloader": "*", "fabric-client-gametest-api-v1": "*" }
+}

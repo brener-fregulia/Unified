@@ -22,3 +22,5 @@ include(":libs:protocol")
 
 // Development-only runtime tests (installation scenarios) for Unified Settings; never published.
 include(":tests:settings-runtime")
+// Development-only runtime tests for the optional server companion (SC2); never published.
+include(":tests:server-runtime")

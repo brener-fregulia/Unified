@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_server_gametest",
+  "version": "0.0.0",
+  "name": "Unified Server game tests (development only)",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["unified.server.gametest.CompanionServerGameTest"]
+  },
+  "mixins": ["unified_server_gametest.mixins.json"],
+  "depends": {
+    "unified_server": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
