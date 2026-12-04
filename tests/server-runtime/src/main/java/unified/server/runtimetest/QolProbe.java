@@ -2,6 +2,7 @@ package unified.server.runtimetest;
 
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import unified.protocol.Capabilities;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
 import unified.qol.feature.targetinfo.TargetView;
@@ -13,6 +14,10 @@ final class QolProbe {
 
     static Object session() {
         return CompanionClient.session().orElse(null);
+    }
+
+    static boolean hasCooldownGrant() {
+        return CompanionClient.session().map(s -> s.supports(Capabilities.TRIAL_SPAWNER_COOLDOWN)).orElse(false);
     }
 
     static List<String> lines() {

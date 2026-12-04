@@ -16,7 +16,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Runtime checks for SC2 with the real production JARs (docs/architecture/unified-server-companion.md §8). Scenario
- * from {@code unified_server.test.scenario}: Companion (QoL and Unified Server Fabric), QolOnly, ServerOnly. Each
+ * from {@code unified_server.test.scenario}: Companion (QoL and Unified Server Fabric), QolOnly, ServerOnly, and since
+ * SC4 Paper and PaperNoQol ({@link PaperScenario}: a real Paper server with Unified Server Paper). Each
  * scenario runs a singleplayer world (integrated server; in-memory connection) and an in-process dedicated server that
  * the client joins over a real local network connection. QoL and companion classes are touched only through
  * {@link QolProbe} and {@link CompanionProbe}, and only when that mod is installed.
@@ -37,6 +38,19 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         String scenario = System.getProperty("unified_server.test.scenario", "?");
         qol = FabricLoader.getInstance().isModLoaded("qol_unified");
         companion = FabricLoader.getInstance().isModLoaded("unified_server");
+        if (scenario.startsWith("Paper")) {
+            // SC4: a real Paper server in its own process; the client has no Fabric server companion.
+            check(!companion, "no Fabric companion in a Paper scenario");
+            check(qol == scenario.equals("Paper"), "QoL installed: " + qol);
+            ctx.waitForScreen(TitleScreen.class);
+            try {
+                boolean ran = new PaperScenario(ctx, qol).run(scenario);
+                LOGGER.info("[server-runtime] {} {}", scenario, ran ? "passed" : "BLOCKED (not run)");
+            } catch (Exception e) {
+                throw new AssertionError(scenario + " failed", e);
+            }
+            return;
+        }
         check(qol == !scenario.equals("ServerOnly"), "QoL installed: " + qol);
         check(companion == !scenario.equals("QolOnly"), "companion installed: " + companion);
         long protocols = FabricLoader.getInstance().getAllMods().stream()
