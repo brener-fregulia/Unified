@@ -16,6 +16,9 @@ include(":mods:qol")
 include(":mods:optimizations")
 include(":mods:server")
 
+// Optional server companion for Paper (SC4): an ordinary Paper plugin, plain Java, no Loom.
+include(":plugins:paper")
+
 // Unified Settings (Library): nested into each mod; never installed on its own.
 include(":libs:settings")
 include(":libs:protocol")

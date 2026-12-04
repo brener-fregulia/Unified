@@ -1,7 +1,7 @@
 name: protocol
 
 # Builds and unit-tests the Unified Protocol library (plain Java, no Minecraft). Nested into Unified: QoL and Unified
-# Server Fabric since SC2, whose workflows also watch libs/protocol. Never publishes or tags.
+# Server Fabric since SC2 and bundled into Unified Server Paper since SC4, whose workflows also watch libs/protocol. Never publishes or tags.
 on:
   push:
     branches: [main]

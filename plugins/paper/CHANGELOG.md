@@ -1,0 +1,32 @@
+# Changelog: Unified Server Paper
+
+All notable changes to Unified Server Paper, the optional Paper plugin that
+lets Unified: QoL show server-backed information, are documented in this
+file. Tags, when released, use `server-paper/v<version>`.
+
+The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
+Versions follow the Minecraft-aligned, SemVer-compatible scheme described in
+the [versioning policy](../../docs/development/versioning.md). No version has been
+released yet.
+
+## [Unreleased]
+
+### Added
+
+- First version of the optional server companion for Paper 26.3 servers:
+  an ordinary Paper plugin (`plugins/` folder), no Fabric needed on the
+  server. Players without Unified: QoL are never contacted and play as
+  usual.
+- Answers the same question as Unified Server Fabric, with the same
+  protocol: the exact remaining cooldown of a Trial Spawner (normal or
+  ominous) the player is looking at, within reach, in a loaded chunk.
+  Read-only; no world or player data is written or stored.
+- `plugins/UnifiedServer/config.json`, with the same keys and limits as
+  Unified Server Fabric: turn the companion or the provider off, tune the
+  per-player rate (default 4/s, burst 8), the global per-tick limit (64)
+  and the time budget (0.5 ms per tick). Invalid values fall back to safe
+  defaults with a warning.
+- Same flood protection as Unified Server Fabric: one "busy" or
+  "malformed" reply, then the player's messages are ignored unread until
+  the time they were told to wait; handshakes at most once per second.
+- Manual QA and the real-network test are pending (SC4-01 to SC4-05).

@@ -1,0 +1,61 @@
+name: paper
+
+# Builds and unit-tests Unified Server Paper (plugins/paper): compilation against paper-api, the adapter's unit tests
+# and the plugin JAR. The real-network test (tests/server-runtime, Paper scenarios) starts a real Paper server and needs
+# the Minecraft EULA accepted by a person, so it never runs here. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/paper/**'
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/paper.yml'
+  pull_request:
+    paths:
+      - 'plugins/paper/**'
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/paper.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and unit-test :plugins:paper
+        run: ./gradlew :plugins:paper:build
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-server-paper-jar
+          path: plugins/paper/build/libs/*.jar
+          if-no-files-found: error
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-server-paper-test-reports
+          path: |
+            plugins/paper/build/reports/tests/
+            plugins/paper/build/test-results/
+          if-no-files-found: ignore
