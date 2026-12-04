@@ -26,7 +26,11 @@ budget is a target, not the "hard stop" §11.2 assumed, for refused frames
 ([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)).
 **SC3.1 (2026-12-03):** overload hardening (Q-SC13 approved): frames are
 admitted or dropped before decoding, and a flood gets one reply per quiet
-window ([architecture §10](../architecture/unified-server-companion.md#10-sc31-overload-hardening-2026-12-03)). SC4–SC6 are pending;
+window ([architecture §10](../architecture/unified-server-companion.md#10-sc31-overload-hardening-2026-12-03)).
+**SC4 (2026-12-03):** Unified Server Paper implemented; Paper's plugin
+messaging verified in bytecode (main thread, `minecraft:register`
+announcement Fabric reads), real-network test Blocked on the EULA
+([architecture §11](../architecture/unified-server-companion.md#11-sc4-unified-server-paper-2026-12-03)). SC5–SC6 are pending;
 nothing is released.
 
 Companion documents:
@@ -156,7 +160,12 @@ builds exist ([fill.papermc.io](https://fill.papermc.io/v3/projects/paper)):
   Paper announces a plugin's incoming channels to the client with
   `minecraft:register` at join (needed for the client's `canSend` check),
   and whether `OfflinePlayer.getName()` for an unknown UUID never performs a
-  web lookup (Javadoc: "null if we have not seen a name").
+  web lookup (Javadoc: "null if we have not seen a name"). **SC4 update
+  (2026-12-03), verified in Paper 26.3 build 273 bytecode:** the listener
+  runs on the main thread (`ensureRunningOnSameThread` before dispatch),
+  and Paper announces incoming channels with `minecraft:register` at join
+  ([architecture §11.2](../architecture/unified-server-companion.md#112-networking-verified-in-paper-263-build-273-bytecode)).
+  `OfflinePlayer.getName()` remains unverified (SC5).
 - Folia (regionized threads) is out of scope; Paper's single main thread is
   assumed.
 

@@ -13,8 +13,11 @@ and QoL's client half, with one provider, the exact trial spawner cooldown
 benchmarks, security review and `dist/server/` done; real-network
 validation Blocked on the user's EULA acceptance
 ([§9](#9-sc3-validation-fabric-2026-12-03)). **SC3.1 (2026-12-03):**
-overload hardening, Q-SC13 approved ([§10](#10-sc31-overload-hardening-2026-12-03)). The Paper plugin and later
-providers remain **[Proposed]** detail for SC4–SC6. Evidence and
+overload hardening, Q-SC13 approved ([§10](#10-sc31-overload-hardening-2026-12-03)).
+**SC4 (2026-12-03):** Unified Server Paper implemented and unit-tested;
+its real-network test is **Blocked** on the user's EULA acceptance
+([§11](#11-sc4-unified-server-paper-2026-12-03)). Later providers remain
+**[Proposed]** detail for SC5–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
 ## 1. Principles
@@ -37,7 +40,7 @@ alternatives: [discovery](../discovery/unified-server-companion.md).
 7. **Plain wire format.** The protocol uses only encodings that a Fabric
    `StreamCodec` and a Paper `byte[]` produce identically.
 
-## 2. Module layout (`libs/protocol`, `mods/server` implemented; Paper [Proposed])
+## 2. Module layout (`libs/protocol`, `mods/server`, `plugins/paper` implemented)
 
 Follows the existing monorepo layout (`mods/` for Fabric mods, `libs/` for
 shared libraries, one workflow per module):
@@ -59,16 +62,18 @@ Unified/
 | --- | --- | --- |
 | `:libs:protocol` | JDK only (`java.nio`, `java.util`); JUnit for tests. Verified: empty runtime classpath | Minecraft, Fabric, Paper, Netty, Kotlin, `unified_settings` |
 | `:mods:server` | `:libs:protocol` (nested), Fabric Loader, `fabric-networking-api-v1`, `fabric-lifecycle-events-v1`, Minecraft (common classes) | client classes, `unified_settings`, QoL, Paper |
-| `:plugins:paper` | `:libs:protocol` (shaded/relocated), `paper-api` 26.3 (`compileOnly`) | Fabric, Minecraft internals (unless a provider proves NMS necessary and the PO approves it) |
+| `:plugins:paper` | `:libs:protocol` (bundled unchanged, isolated by the `paper-plugin.yml` class loader; §11.1), `paper-api` 26.3 (`compileOnly`) | Fabric, Minecraft internals (unless a provider proves NMS necessary and the PO approves it) |
 | `:mods:qol` | adds `:libs:protocol` (nested) | `:mods:server`, Paper |
 
 Notes:
 
 - There is no "server core" module. Logic that is genuinely identical
   across platforms (validation order, rate limiter, limits, revision
-  comparison, provider ids, request identity, timed snapshots) lives in
-  `:libs:protocol` as plain classes over primitives; live-world checks are
-  the adapter's `TargetChecks`. Data extraction is per platform: Fabric reads Minecraft
+  comparison, provider ids, request identity, timed snapshots and, since
+  SC4, the receive loop `CompanionEndpoint`, the policy file
+  `CompanionConfig` and `RateLimitedLog`) lives in `:libs:protocol` as
+  plain classes over primitives; live-world checks are the adapter's
+  `TargetChecks`. Data extraction is per platform: Fabric reads Minecraft
   fields, Paper reads the Bukkit API. A wrapper layer over both would add
   abstraction without removing code.
 - `:plugins:paper` uses the Paper Maven repository and `paper-api` as a
@@ -77,8 +82,8 @@ Notes:
 - The protocol library is the approved second shared library besides
   `unified_settings` (Q-SC2). It is a plain JAR, not a mod: Loom nests it
   into QoL and the Fabric companion (Fabric Loader loads nested plain
-  libraries), and the Paper plugin shades it. It is never installed on its
-  own and is not in `dist/`.
+  libraries), and the Paper plugin bundles its classes. It is never
+  installed on its own and is not in `dist/`.
 
 ## 3. Runtime boundaries
 
@@ -113,14 +118,18 @@ for all environments.
 - When installed in a client and no integrated server runs, the companion
   registers payload types only; its receiver is idle.
 
-### Paper plugin lifecycle
+### Paper plugin lifecycle (implemented in SC4)
 
-- `onEnable`: register incoming and outgoing channel `unified:companion`
-  with the `Messenger`, register a `PlayerQuitEvent` listener.
-- `onDisable` (shutdown or reload): unregister channels, drop all sessions.
-  Clients see no `WELCOME`/`RESULT` any more and time out to client-only.
-- `onPluginMessageReceived`: if not on the main thread (Unverified, SC4),
-  hop with the scheduler before touching the world.
+- `onEnable`: read `plugins/UnifiedServer/config.json` once; if `enabled`
+  is false, register nothing. Otherwise create the `CompanionEndpoint`,
+  register incoming and outgoing channel `unified:companion` with the
+  `Messenger` and a `PlayerQuitEvent` listener.
+- `onDisable` (shutdown or reload): unregister channels and the listener,
+  log one line of counters, drop all sessions. Clients see no
+  `WELCOME`/`RESULT` any more and time out to client-only.
+- `onPluginMessageReceived`: runs on the main thread (Verified: Paper hops
+  there before dispatching, §11.2); anything seen elsewhere is dropped,
+  never rescheduled.
 
 ### Client (QoL) lifecycle
 
@@ -144,7 +153,8 @@ Server policy belongs to the companion, not to Unified Settings:
   `fabric-screen-api-v1` and imports `net.minecraft.client.*`), so a
   dedicated server must not load it.
 - JSON on both platforms (Q-SC11): Fabric `config/unified-server.json`,
-  Paper `plugins/<plugin>/config.json` [Proposed paths]. Read once at start,
+  Paper `plugins/UnifiedServer/config.json` (SC4); one shared
+  implementation, `CompanionConfig`, parsed with each platform's Gson. Read once at start,
   rewritten only to add missing defaults. The JSON parser is part of SC2's
   design (Minecraft's bundled Gson on Fabric and Paper; no new library).
 - Keys and defaults (conservative):
@@ -198,7 +208,8 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
 - `dist/` [Approved 2026-12-03]: since SC3 `collectJars` syncs Unified
   Server Fabric into `dist/server/`, apart from the three client-side JARs
   at the root (unchanged), so server and client JARs are not mixed;
-  `verifyDist` checks the result (§9.6). No Paper artifact yet.
+  `verifyDist` checks the result (§9.6). Since SC4 Unified Server Paper is
+  collected there too (§11.6).
 - CI: `protocol.yml` since SC1; `server.yml` since SC2 (build, unit tests and
   headless server game tests); `qol.yml` also watches `libs/protocol/**`.
 - Compatibility is negotiated by protocol version range and provider schema,
@@ -218,7 +229,7 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
 | Chunk unload, entity despawn, dimension change | Server answers `UNAVAILABLE`; client drops matching cache entries on its own unload/dimension events |
 | Disconnect, server restart | Session gone; new session id on next join invalidates the client cache |
 | Integrated server stops | Same as disconnect |
-| Paper plugin disable or reload | Channels unregistered; clients time out to client-only; on re-enable, clients `HELLO` again only on the next join |
+| Paper plugin disable or reload | Channels unregistered, sessions dropped; clients' queries go unanswered (timeout, client-only); on re-enable, clients `HELLO` again only on the next join |
 | Overload | One `BUSY` with retry hint, then the session's frames are dropped unread until the hint (§10); the client sends nothing to that server until its wait ends (doubling on consecutive `BUSY`, up to 5 s). The time budget is a target, not a hard deadline (§10.4) |
 | Lost or late packets | 1 s query timeout; late results ignored unless they match the current generation |
 
@@ -239,9 +250,12 @@ Brief: "SC2: Fabric Server Companion & First End-to-End Provider".
   class fails the build, so the companion cannot load client code on a
   dedicated server.
 - Classes: `UnifiedServerFabric` (entrypoint), `CompanionPayload`,
-  `ServerConfig`, `CompanionServer` (sessions, HELLO throttle, counters),
-  `FabricTargetChecks` (live-world checks), `TrialSpawnerProvider`,
-  `RateLimitedLog`, and the accessor Mixin.
+  `CompanionServer` (sessions, HELLO throttle, counters),
+  `FabricTargetChecks` (live-world checks), `TrialSpawnerProvider`, and the
+  accessor Mixin. Since SC4 the configuration, the receive loop and the
+  rate-limited log are the shared `CompanionConfig`, `CompanionEndpoint`
+  and `RateLimitedLog` of `:libs:protocol` (§11.1); `CompanionServer` is
+  the Fabric platform for them.
 - Validation per query (protocol §6, order fixed by `QueryPipeline`):
   negotiated session and capability → per-player token bucket → global
   per-tick request and time budgets (else `BUSY`) → dimension equals the
@@ -634,3 +648,192 @@ Conclusions:
 | QoL `RetryBackoffTest` | 4 passed |
 | `:tests:server-runtime` Companion, QolOnly, ServerOnly (singleplayer, Fabric networking in memory) | Passed |
 | Same, dedicated server over a real connection | **Blocked** (EULA not accepted in the run directories) |
+
+## 11. SC4: Unified Server Paper (2026-12-03)
+
+Brief: "SC4: Optional Paper Server Companion". Unified Server Paper
+(`plugins/paper`, artifact `unified-server-paper-<version>.jar`) runs the
+same protocol and behavior as Unified Server Fabric on Paper 26.3. Status:
+implemented, unit-tested and in `dist/server/`; **the real-network test
+against a real Paper server is Blocked** (no EULA accepted in its isolated
+directory), so SC4 is **partially complete** until it runs (§11.8).
+
+### 11.1 Module
+
+```text
+plugins/paper/
+├── build.gradle.kts        plain `java`; paper-api compileOnly; protocol classes unpacked into the JAR
+├── gradle.properties       version 26.3.0-alpha.1-SNAPSHOT; paper_api_version 26.3.build.273-stable
+├── CHANGELOG.md
+└── src/
+    ├── main/java/unified/server/paper/
+    │   ├── UnifiedServerPaper.java   JavaPlugin: config, channel, listener, lifecycle, transport
+    │   ├── PaperTargetChecks.java    steps 4–9 through the Bukkit/Paper API
+    │   ├── TrialSpawnerReader.java   the provider
+    │   └── Reach.java                Minecraft's interaction-range check from public values
+    ├── main/resources/paper-plugin.yml
+    └── test/java/…                   unit tests (JDK proxies of Bukkit interfaces, no mocking library)
+```
+
+- Dependencies: `io.papermc.paper:paper-api:26.3.build.273-stable`
+  (compile-only, Q-SC12; Paper Maven repository, verified 2026-12-03:
+  build 273 is the latest STABLE Paper 26.3 build) and `:libs:protocol`.
+  No Fabric, no Minecraft internals, no Unified Settings, no client code,
+  no new Gradle plugin (the library is unpacked by the `jar` task).
+- `paper-plugin.yml` (Paper's own descriptor, plugin name `UnifiedServer`,
+  `api-version: '26.3'`) instead of `plugin.yml`: Paper gives such plugins
+  an isolated class loader, so the bundled `unified.protocol` classes are
+  invisible to other plugins and theirs to it; no relocation (shading
+  tool) is needed. No commands, permissions or other endpoints.
+- What both platforms share, in `:libs:protocol` since SC4:
+  `CompanionEndpoint` (admission, HELLO throttle, negotiation, sessions,
+  query pipeline, counters), `CompanionConfig` (keys, defaults, bounds,
+  file handling; each platform passes its Gson) and `RateLimitedLog`.
+  Unified Server Fabric was refactored onto them without behavior change
+  (its 19 game tests and the benchmark, §11.7). What stays per platform:
+  transport, player identity, tick counter, lifecycle and the live-world
+  `TargetChecks` and provider.
+
+### 11.2 Networking (verified in Paper 26.3 build 273 bytecode)
+
+| Question | Finding |
+| --- | --- |
+| Incoming path | Netty decodes an unknown custom payload as `DiscardedPayload` (raw bytes, up to 32,767); `ServerCommonPacketListenerImpl.handleCustomPayload` calls `PacketUtils.ensureRunningOnSameThread` (one vanilla task per packet onto the main thread), handles `minecraft:register`/`unregister`, then `Messenger.dispatchIncomingMessage` → the plugin's `PluginMessageListener` |
+| Thread | Main server thread, as on Fabric; no rescheduling, no queue of ours |
+| Outgoing | `Player.sendPluginMessage` → `ClientboundCustomPayloadPacket(DiscardedPayload)`, only if the client registered the channel |
+| Channel advertisement | Every incoming channel in one `minecraft:register` at join (`PlayerList.placeNewPlayer` → `CraftPlayer.sendSupportedChannels`) |
+| Fabric client detection | `fabric-networking-api-v1` 6.4.1 `AbstractChanneledNetworkAddon.handle` reads `minecraft:register` (`RegistrationPayload`) in play and fires the register event QoL listens to; `canSend` becomes true. **No client or protocol change needed** |
+| Framing | Raw frame both ways, as Fabric's codec; the shared vectors decode identically (unit test) |
+| Lifecycle | `PlayerQuitEvent` (main thread) removes session and HELLO entry; vanilla drops queued packet tasks of a closed connection; the plugin also ignores offline players |
+| Pre-plugin protection | Paper's packet limiter (`paper-global.yml`, default 500 packets/s per player over 7 s → kick) bounds any flood before Unified sees it |
+
+Options compared for discovery: (a) rely on Paper's `minecraft:register`
+announcement (chosen: no change anywhere, no traffic to vanilla clients);
+(b) an optional client probe `HELLO` without announcement (rejected: sends
+plugin messages to servers that never asked, needs a client change);
+(c) a separate discovery channel (rejected: duplicates (a)).
+
+### 11.3 Thread safety and costs before the plugin
+
+All companion state is touched only on the main thread
+(`onPluginMessageReceived`, `PlayerQuitEvent`, `onDisable`), so the shared
+endpoint needs no locks, exactly as on Fabric. Rejected messages create no
+task: admission runs inside the listener and drops on the first byte.
+Paid before the plugin and outside every Unified budget: network read and
+decompression, the full payload copy (up to 32,767 bytes, where Fabric's
+codec keeps 257), the vanilla per-packet task, Bukkit's channel lookup and
+listener dispatch. Disconnect during processing cannot happen: processing
+and the quit event run on the same thread.
+
+### 11.4 Provider
+
+`unified:trial_spawner_cooldown`, schema 1, same as Fabric:
+
+- Steps 4–9 with the public API: dimension = `World.getKey()`; loaded =
+  bounds check, then `World.isChunkLoaded(cx, cz)` (never loads), then
+  `getBlockAt`; reach = `Reach.withinBlock` from the eye location and the
+  `BLOCK_INTERACTION_RANGE` attribute plus 1 block (Minecraft's own rule,
+  same buffer as Fabric); type = `Material.TRIAL_SPAWNER` and the client's
+  block id; permission = provider switch.
+- Data: block data `TrialSpawner.State.COOLDOWN`, then
+  `TrialSpawner.getCooldownEnd()` from `getState(false)` (a live view, no
+  data copy, never written back), game time `World.getGameTime()`, frozen
+  = `ServerTickManager.isFrozen() && !isStepping()`. Verified:
+  `CraftTrialSpawner.getCooldownEnd` returns
+  `TrialSpawnerStateData.cooldownEndsAt`, the field Fabric reads, so both
+  platforms produce the same revision and snapshot without any
+  normalization. Normal and ominous spawners are read alike.
+
+### 11.5 Configuration
+
+`plugins/UnifiedServer/config.json`: the same keys, defaults and bounds as
+Fabric's `config/unified-server.json` (§4), one shared implementation.
+Read once in `onEnable`; written only when missing; invalid values clamped
+or defaulted with one warning each; an unreadable file is left untouched.
+`enabled: false` registers nothing. Logging: Paper's SLF4J logger through
+`RateLimitedLog` (one warning a minute, opt-in rejection lines one a
+second, never payloads), plus one line of counters at disable.
+
+### 11.6 Distribution
+
+`collectJars` puts the plugin into `dist/server/` beside Unified Server
+Fabric. `verifyDist` checks: exactly one JAR per companion; the plugin has
+`paper-plugin.yml` for `unified.server.paper.UnifiedServerPaper`, bundles
+`unified/protocol/…`, and holds nothing else (no Fabric, Minecraft or
+Paper API classes, no nested JARs, no test or development classes); the
+Fabric JAR has no Paper classes. Installation: a Paper server puts the
+plugin in `plugins/`, a Fabric server the mod in `mods/`; each server
+needs only its own platform's companion, and players need only QoL.
+
+### 11.7 Performance
+
+**Paper: not measured.** Every Paper-side number (per-query cost through
+the Bukkit API, main-thread scheduling, plugin-message dispatch, retained
+memory in a real server) needs a running Paper server, which is blocked
+on the EULA like the network test. Nothing here claims equivalence with
+Fabric. What is known without a server:
+
+- The protocol work is the same code on both platforms
+  (`CompanionEndpoint`), so admission, drops, `BUSY` and the per-session
+  state cost what §10.6 measured on Fabric. Paper adds, per admitted query
+  only, its world reads (`isChunkLoaded`, `getBlockAt`, block data,
+  `getState(false)`, the attribute and eye location), a handful of small
+  wrapper objects that Fabric does not allocate.
+- Per frame, admitted or not, Paper pays before the plugin: the full
+  payload copy (up to 32,767 bytes instead of Fabric's 257), the vanilla
+  task, Bukkit's channel lookup and listener call (§11.3).
+- Zero participants: nothing is announced to vanilla clients beyond
+  Paper's own `minecraft:register`, nothing is sent to them, and the
+  plugin holds no state for them (unit test).
+- When the network test runs, it records the plugin's counters at stop
+  (queries, answered, `BUSY`, dropped, processing time) for a real 2,000
+  query flood from one client.
+
+**Fabric after the shared-endpoint refactor** (same machine and method as
+§10.6, one run, `./gradlew :mods:server:runBenchmarkServer`):
+
+| Phase | Companion µs/tick mean / p99 / max, SC3.1 → SC4 | Alloc B per replied / silent frame, SC3.1 → SC4 |
+| --- | --- | --- |
+| 1 participating | 2.6 / 14.1 / 20.1 → 2.9 / 19.5 / 22.0 | 2,200 / – → 2,200 / – |
+| 30 participating | 21.2 / 50.3 / 66.5 → 23.4 / 62.6 / 97.0 | 2,200 / – → 2,200 / – |
+| Heavy: 100 at 4/s | 48.9 / 116 / 179 → 48.7 / 111 / 132 | 2,200 / – → 2,207 / – |
+| Overload: 100 × 8 per tick | 91.4 / 390 / 792 → 86.4 / 241 / 603 | 867 / 16 → 858 / 16 |
+| Malformed flood | 89.5 / 372 / 1,961 → 83.3 / 357 / 1,862 | 454 / 16 → 454 / 16 |
+| Random frames, no session | 34.2 / 54.8 / 64.7 → 36.1 / 66.5 / 424 | – / 16 → – / 16 |
+| Repeated handshakes | 38.0 / 166 / 205 → 35.6 / 161 / 270 | 712 / 16 → 712 / 16 |
+
+Observations: replies, drops and allocations are unchanged (the 16 bytes
+per silent frame are the benchmark's own reply lambda); means are within
+run-to-run noise. Single-tick maxima of 424 µs (random frames) and 475 µs
+(unloaded chunks) appeared once each in this run and not in the previous
+one; they are not attributed. A first version of the refactor allocated a
+24-byte peer object per frame before admission (silent frames 40 bytes);
+the endpoint was made generic over the platform's player type so it
+allocates nothing before admission, as in SC3.1. Session heap about
+151–200 bytes per session (approximate). Defaults unchanged.
+
+### 11.8 Tests and status
+
+| Suite | Result 2026-12-03 |
+| --- | --- |
+| `:libs:protocol:test` | 154 passed (new: `CompanionEndpointTest` 10, `CompanionConfigTest` 6, `RateLimitedLogTest` 3, moved from Fabric) |
+| `:plugins:paper:test` | 14 passed: provider and checks against Bukkit interface proxies (dimension key, never loading chunks, world bounds, replaced block, provider switch, read-only, frozen and stepping), reach rule, shared vectors byte for byte, revisions |
+| `:mods:server:test` | 3 passed (config file through Gson; the other 7 config and log tests moved to the library) |
+| `:mods:server:runGameTestServer` | 19 passed after the refactor (twice) |
+| `:tests:server-runtime` `Companion`, `QolOnly`, `ServerOnly` | Not rerun for SC4 (no QoL or Fabric networking change); SC3.1 results stand |
+| `:tests:server-runtime` `Paper`, `PaperNoQol` | **Blocked, not run**: they start Paper 26.3 build 273 (downloaded, SHA-256 checked) only in `tests/server-runtime/build/run-paper/` and only after a person accepts the EULA there; the test never writes `eula.txt`. On 2026-12-03 the file did not exist |
+| `collectJars` + `verifyDist` | Passed: `dist/server/` holds both companions |
+| CI | `paper.yml` builds and unit-tests the plugin |
+
+What the Paper scenarios check once unblocked: QoL negotiates with the
+plugin over TCP (HELLO, WELCOME, capability), the exact cooldown appears
+for normal and ominous spawners and follows changes, a 2,000-query flood
+gets bounded `BUSY` replies and is dropped unread, the client is answered
+again afterwards, reconnect negotiates again, disconnect leaves no session
+(`0 open sessions` at stop), a disabled provider and a missing plugin both
+fall back to client-only lines, and a client without QoL never gets a
+session.
+
+**SC4 is partially complete**: its critical criterion, a real Fabric QoL
+client negotiating with Unified Server Paper, is implemented and verified
+in bytecode but not yet observed on a real network.

@@ -23,6 +23,8 @@ Unified/
 │   ├── qol/              Unified: QoL (src/main, src/test, src/devFixtures)
 │   ├── optimizations/    Unified: Optimizations (src/main, src/test)
 │   └── server/           Unified Server Fabric, optional server companion (src/main, src/test, src/gametest)
+├── plugins/
+│   └── paper/            Unified Server Paper, optional server companion as a Paper plugin (src/main, src/test)
 ├── libs/
 │   ├── settings/         Unified Settings (Library), nested into each mod (src/main, src/test)
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
@@ -71,6 +73,9 @@ Unified/
   ([architecture](unified-server-companion.md)). Unified Server Fabric
   (`:mods:server`) exists since SC2; since SC3 `collectJars` puts its JAR
   in `dist/server/`, apart from the client mods [Approved 2026-12-03].
+  Unified Server Paper (`:plugins:paper`, SC4) is a plain Java Paper
+  plugin (no Loom): `paper-api` compile-only (Q-SC12), the protocol library
+  bundled unchanged, its JAR in `dist/server/` too.
 - **Versions.** Each module's `gradle.properties` sets its own `mod_version`
   and `archives_base_name`. The root has no mod version. Tags are namespaced
   (`qol/v…`, `optimizations/v…`); see [versioning](../development/versioning.md).
@@ -118,7 +123,8 @@ Unified/
 | Unified Protocol library | `./gradlew :libs:protocol:build` |
 | Installation-scenario runtime tests | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) |
 | Unified Server Fabric | `./gradlew :mods:server:build`, server game tests `./gradlew :mods:server:runGameTestServer` |
-| Server companion runtime tests | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`) |
+| Unified Server Paper | `./gradlew :plugins:paper:build` |
+| Server companion runtime tests | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`; `Paper`, `PaperNoQol` start a real Paper server and run only where a person accepted the EULA in `tests/server-runtime/build/run-paper/`) |
 
 JARs: `mods/<module>/build/libs/`.
 
@@ -132,7 +138,8 @@ and never publishes. Game tests need a desktop session and run locally, as
 before. `protocol.yml` uploads only test reports: the protocol library is
 not a deliverable on its own. `server.yml` also runs the companion's headless
 server game tests (no display needed), and `qol.yml` watches
-`libs/protocol/**` too, because QoL nests the library.
+`libs/protocol/**` too, because QoL nests the library. `paper.yml` (SC4)
+builds and unit-tests the Paper plugin; it also watches `libs/protocol/**`.
 
 ## History
 

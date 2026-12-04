@@ -55,6 +55,12 @@ own):
 | `unified-optimizations-<version>.jar` | **Install:** Unified: Optimizations |
 | `unified-settings-<version>.jar` | **Do not install:** Unified Settings (Library), for inspection only; each mod already carries it inside |
 | `server/unified-server-fabric-<version>.jar` | **Server only, optional:** Unified Server Fabric, for Fabric servers (or a singleplayer profile that wants server-backed Target Info lines); never needed by clients |
+| `server/unified-server-paper-<version>.jar` | **Server only, optional:** Unified Server Paper, a Paper plugin for Paper servers; never needed by clients |
+
+A server installs at most the companion matching its platform: Unified
+Server Fabric in a Fabric server's `mods/` folder, or Unified Server Paper
+in a Paper server's `plugins/` folder. Players need only Unified: QoL, never
+a server companion; without one, QoL simply shows its client-only lines.
 
 `dist/` and `dist/server/` are synchronized with the current versions, so
 older JARs disappear; `verifyDist` then checks the contents (it runs after

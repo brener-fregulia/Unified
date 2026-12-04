@@ -305,8 +305,17 @@ requirement, no world changes.
     Remaining: per-packet Minecraft/Fabric cost before the handler (not
     controllable from the companion); real-network flood check (SC3-03,
     blocked on the EULA).
-  - **SC4 Paper plugin adapter:** `:plugins:paper`, same protocol, verified
-    Fabric client ↔ Paper 26.3 server.
+  - **SC4 Paper plugin adapter: partly done 2026-12-03.** `:plugins:paper`
+    (Unified Server Paper) implemented with the same protocol through the
+    shared `CompanionEndpoint`/`CompanionConfig` (Fabric refactored onto
+    them), unit tests, `paper.yml` CI, `dist/server/` with `verifyDist`;
+    Paper networking verified in bytecode;
+    [architecture §11](../architecture/unified-server-companion.md#11-sc4-unified-server-paper-2026-12-03).
+    **Blocked:** the real-network test (`runGameTestPaper`,
+    `runGameTestPaperNoQol`) until the user accepts the Minecraft EULA in
+    `tests/server-runtime/build/run-paper/`; manual SC4-01 to SC4-05
+    pending. Not measured: Paper-side per-query cost (needs the running
+    server).
   - **SC5 High-value providers:** trial spawner cooldown, horse-family
     owner, offline owner names, one at a time (vault history deferred
     beyond the MVP, Q-SC5); later timers

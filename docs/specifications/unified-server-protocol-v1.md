@@ -10,7 +10,9 @@ hardened the Fabric side without changing the wire contract; **SC3.1**
 added early admission and silent drops (§7.1, Q-SC13), which change when
 the server replies but not the frames
 ([architecture §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03)).
-Paper is SC4, further providers SC5. Values marked **[Proposed]** may still be
+**SC4 (2026-12-03)** adds Unified Server Paper (`plugins/paper`) with the
+same frames, limits and admission, through the shared
+`CompanionEndpoint`; no wire change (§1.2). Further providers are SC5. Values marked **[Proposed]** may still be
 tuned by SC3 measurements.
 
 Context: [discovery](../discovery/unified-server-companion.md),
@@ -302,6 +304,44 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
   the same way. QoL therefore checks `ClientPlayNetworking.canSend` at join
   and again when the server registers channels; no handshake change was
   needed.
+
+### 1.2 Paper plugin messaging (SC4)
+
+Verified in the Paper 26.3 build 273 server JAR (bytecode) and the Paper
+API; the end-to-end run against a real Paper server is the SC4 network
+test (architecture §11).
+
+- The plugin registers `unified:companion` as an incoming and outgoing
+  plugin channel. Unknown custom payloads reach Paper as
+  `DiscardedPayload` with their raw bytes; `handleCustomPayload` handles
+  `minecraft:register`/`unregister` itself and passes everything else to
+  `Messenger.dispatchIncomingMessage`, which calls the plugin's listener
+  with the same bytes a Fabric server would get: one frame, no length
+  prefix. A Paper reply (`Player.sendPluginMessage`) is a clientbound
+  custom payload holding the frame raw, which QoL's codec reads like a
+  Fabric reply. No adjustment of the protocol was needed.
+- Discovery is unchanged: Paper announces every registered incoming
+  channel in one `minecraft:register` payload when the player joins
+  (`PlayerList.placeNewPlayer` → `CraftPlayer.sendSupportedChannels`,
+  channel names separated by `0`), the same format Fabric's
+  `RegistrationPayload` reads, so `ClientPlayNetworking.canSend` becomes
+  true and QoL sends `HELLO`. No polling and no client change.
+- Paper sends a plugin message only to a client that registered the
+  channel itself (`CraftPlayer.sendPluginMessage` checks the connection's
+  channel set): vanilla clients never receive a frame. A Fabric client
+  with QoL announces `unified:companion` with `minecraft:register` once
+  its receiver exists.
+- Threads: `handleCustomPayload` calls
+  `PacketUtils.ensureRunningOnSameThread` before dispatching, so the
+  listener runs on the server's main thread with one vanilla task per
+  packet, as on Fabric. The plugin rechecks `isPrimaryThread()` and drops
+  anything else.
+- Sizes: Paper keeps whole serverbound payloads up to Minecraft's custom
+  payload limit (32,767 bytes) before the plugin sees them; the plugin
+  cannot cap that copy at 257 bytes as Fabric's codec does (§7). Admission
+  still reads only the first byte, and `Codec` rejects frames above 256
+  bytes. Outgoing frames (at most 4,096 bytes) are far below Paper's
+  outgoing limit.
 
 ## 11. Interoperability vectors
 

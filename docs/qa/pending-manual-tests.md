@@ -49,6 +49,7 @@ Case template:
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
+| Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03) | High | 5 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
@@ -311,6 +312,58 @@ runtime test needs the EULA accepted by the user, §8.4).
     record `/spark tps` and `/spark profiler` for the server thread.
   - Expected: no TPS change attributable to `unified.server`; no warnings
     in the server log.
+  - Observations / evidence:
+
+### Unified Server Paper (SC4) — High priority
+
+Automated coverage: [architecture §11](../architecture/unified-server-companion.md#11-sc4-unified-server-paper-2026-12-03)
+(unit tests; the `Paper` and `PaperNoQol` runtime scenarios start a real
+Paper server but run only after you accept the EULA in their isolated
+directory, `tests/server-runtime/build/run-paper/eula.txt`).
+
+- [ ] **SC4-01 — QoL client on Paper with the plugin (real network)** · High · Status: Pending (blocked until the EULA is accepted by the user)
+  - Preconditions: a local Paper 26.3 test server (not a personal one) you
+    accepted the EULA for, `unified-server-paper-*.jar` from `dist/server/`
+    in its `plugins/` folder; one client with QoL.
+  - Steps: (1) join, look at a cooling trial spawner, then an ominous one;
+    (2) disconnect and reconnect; (3) set `providers.trial_spawner_cooldown`
+    to `false` in `plugins/UnifiedServer/config.json`, restart, rejoin;
+    (4) remove the plugin, restart, rejoin. Alternatively run
+    `./gradlew :tests:server-runtime:runGameTestPaper` and attach the
+    `[server-runtime] paper` lines.
+  - Expected: exact time in (1) and (2) for both variants; `Cooling down`
+    without a time in (3) and (4); the server log shows the plugin enabled
+    and, at stop, `0 open sessions dropped`.
+  - Observations / evidence:
+- [ ] **SC4-02 — Unmodded client on Paper with the plugin** · High · Status: Pending (blocked until the EULA is accepted by the user)
+  - Preconditions: the SC4-01 server; one vanilla client (no Fabric).
+  - Steps: join, play for a few minutes near a trial spawner, leave.
+  - Expected: no message, kick or warning; the server log shows no
+    Unified line besides enable and stop (`0 open sessions`, `queries 0`).
+  - Observations / evidence:
+- [ ] **SC4-03 — Alongside other plugins** · Medium · Status: Pending
+  - Preconditions: the SC4-01 server with 2–3 common plugins (e.g. a
+    permissions and a world-protection plugin).
+  - Steps: start, join with QoL, look at a cooling spawner; stop.
+  - Expected: no class-loading errors or conflicts in the log; exact time
+    shown.
+  - Observations / evidence:
+- [ ] **SC4-04 — Plugin disable and server restart** · Medium · Status: Pending
+  - Preconditions: the SC4-01 server and client.
+  - Steps: while looking at a cooling spawner, disable the plugin (e.g.
+    `/reload confirm`, unsupported but common, or a plugin manager), keep
+    looking for 10 s; then restart the server and rejoin.
+  - Expected: no error or kick; the time disappears or stays until the
+    client's cache expires, then `Cooling down` only; after the restart and
+    rejoin the exact time is back.
+  - Observations / evidence:
+- [ ] **SC4-05 — Several clients and load on Paper** · Medium · Status: Pending
+  - Preconditions: the SC4-01 server; 2–5 QoL clients, spark installed only
+    for this test.
+  - Steps: all look at and switch between cooling spawners for 5 minutes;
+    record `/spark tps` and `/spark profiler` for the main thread.
+  - Expected: no TPS change attributable to `unified.server.paper` or
+    `unified.protocol`.
   - Observations / evidence:
 
 ## Known issues

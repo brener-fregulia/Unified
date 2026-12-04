@@ -25,13 +25,19 @@ The rules below apply to **each mod separately**:
   published on its own; each mod nests the version it was built with.
 - **Unified Protocol (Library)** (`libs/protocol/gradle.properties`) uses
   plain SemVer and starts at `0.1.0-SNAPSHOT` (SC1, 2026-12-03): it is not
-  released or tagged; since SC2 QoL and Unified Server Fabric nest it. Its version is independent of the wire
+  released or tagged; since SC2 QoL and Unified Server Fabric nest it, and
+  since SC4 Unified Server Paper bundles it. Its version is independent of the wire
   protocol number it speaks (protocol V1 §10), which is negotiated at run
   time. Tags, when released, would be `protocol/v…`.
 - **Unified Server Fabric** (`mods/server/gradle.properties`, SC2,
   2026-12-03) uses the mod scheme and starts at `26.3.0-alpha.1-SNAPSHOT`;
   tags, when the PO asks, `server-fabric/v…` (Q-SC8). Its changelog is
   `mods/server/CHANGELOG.md`.
+- **Unified Server Paper** (`plugins/paper/gradle.properties`, SC4,
+  2026-12-03) uses the same scheme and starts at
+  `26.3.0-alpha.1-SNAPSHOT`; tags, when the PO asks, `server-paper/v…`
+  (Q-SC8). Its changelog is `plugins/paper/CHANGELOG.md`. The plugin
+  descriptor's `version` comes from this property.
 - Starting versions: Unified: QoL keeps `26.3.0-alpha.1-SNAPSHOT`; Unified:
   Optimizations starts at `26.3.0-alpha.1-SNAPSHOT`; Unified: Graphics
   defines its own when created.
