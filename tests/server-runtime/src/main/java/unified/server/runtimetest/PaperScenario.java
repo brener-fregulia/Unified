@@ -28,8 +28,10 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 
 /**
  * SC4 over a real network: this Fabric client (with or without QoL) joins a real Paper server, in its own process,
- * that runs the real Unified Server Paper JAR (or not). Scenarios: {@code Paper} (QoL: negotiation, exact cooldown,
- * reconnect, provider disabled, plugin absent) and {@code PaperNoQol} (a client without Unified is never contacted).
+ * that runs the real Unified Server Paper JAR (or not). Scenarios: {@code Paper} (QoL: negotiation, exact cooldown for
+ * normal and ominous spawners, target change, block replacement, frozen ticks, malformed frames, flood and recovery,
+ * reconnect, invalid configuration, server stop while connected, provider disabled, plugin absent) and
+ * {@code PaperNoQol} (a client without Unified is never contacted).
  * Blocked, not passed, unless the person running it accepted the EULA in the isolated Paper directory.
  */
 final class PaperScenario {
@@ -61,6 +63,7 @@ final class PaperScenario {
         }
         if (qol) {
             withPlugin();
+            invalidConfig();
             providerDisabled();
             withoutPlugin();
         } else {
@@ -92,6 +95,28 @@ final class PaperScenario {
             check(ominous > 60 && ominous <= 120, "paper: ominous variant, was " + ominous + " s");
             LOGGER.info("[server-runtime] paper: exact cooldown shown; lines {}", lines());
 
+            // Block replacement: the target is no longer a trial spawner, so no server time is shown.
+            paper.command("setblock 0 100 2 stone");
+            ctx.waitTicks(20);
+            check(lines().stream().noneMatch(l -> l.startsWith("Cooldown")), "paper: no cooldown on a replaced block");
+
+            // Frozen server ticks: the server says so and the client shows the time without counting down.
+            coolingSpawner(6_000);
+            waitForExact();
+            paper.command("tick freeze");
+            check(waitForLine("Cooldown paused, "), "paper: frozen ticks shown as paused");
+            paper.command("tick unfreeze");
+            waitForExact();
+
+            // Malformed frames over the connection: answered at most with FAILURE, never a disconnect.
+            ctx.runOnClient(mc -> {
+                for (int i = 0; i < 50; i++) {
+                    ClientPlayNetworking.send(new RawFrame(new byte[] {(byte) 0x7F, 1, 2, 3, (byte) i}));
+                }
+            });
+            ctx.waitTicks(40);
+            check(ctx.computeOnClient(mc -> mc.player != null && mc.level != null), "paper: connected after garbage");
+
             // Overload over the real connection: 2,000 queries in one client tick, then normal use again.
             ctx.runOnClient(mc -> {
                 for (int i = 1; i <= FLOOD; i++) {
@@ -122,6 +147,24 @@ final class PaperScenario {
                     stats.group(2), stats.group(3), busy, dropped);
             check(busy <= 10, "paper: bounded BUSY replies under a flood, " + busy);
             check(dropped >= FLOOD - 50, "paper: the flood was dropped unread, " + dropped);
+        }
+    }
+
+    /** An unreadable config.json: the plugin warns, keeps the file and runs with the defaults. */
+    private void invalidConfig() throws Exception {
+        paper = PaperServer.start(paperJar, dir, plugin, "{ this is not json");
+        try {
+            join();
+            check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "invalid config: negotiated on defaults");
+            check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "invalid config: provider on by default");
+            // Server stops while the client is connected: the client is disconnected and drops its session.
+            paper.command("stop");
+            ctx.waitFor(mc -> mc.level == null, 20 * 120);
+            check(ctx.computeOnClient(mc -> QolProbe.session()) == null, "server stopped: session dropped");
+            ctx.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+            ctx.waitForScreen(TitleScreen.class);
+        } finally {
+            paper.close();
         }
     }
 
@@ -235,6 +278,16 @@ final class PaperScenario {
             ctx.waitTicks(1);
         }
         throw new AssertionError("paper: no exact cooldown line in " + lines());
+    }
+
+    private boolean waitForLine(String prefix) {
+        for (int i = 0; i < 20 * 15; i++) {
+            if (lines().stream().anyMatch(l -> l.startsWith(prefix))) {
+                return true;
+            }
+            ctx.waitTicks(1);
+        }
+        return false;
     }
 
     private void expectLine(String text) {
