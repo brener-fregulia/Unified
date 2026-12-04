@@ -30,6 +30,7 @@ import unified.protocol.message.FailureCode;
 import unified.protocol.message.Message;
 import unified.protocol.message.ServerLimits;
 import unified.protocol.message.Status;
+import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.ValidationStep;
 import unified.server.CompanionServer;
 
@@ -270,7 +271,7 @@ public class CompanionSecurityGameTest {
             companion.receive(vanilla, junk, bytes -> replies[0]++);
             companion.receive(vanilla, valid, bytes -> replies[0]++);
         }
-        CompanionServer.Stats stats = companion.stats();
+        CompanionEndpoint.Stats stats = companion.stats();
         h.assertTrue(replies[0] <= ProtocolLimits.DEFAULT_BURST + 2,
                 "30,000 frames, a handful of replies: " + replies[0] + " " + stats);
         h.assertTrue(stats.queries() + stats.malformed() <= ProtocolLimits.DEFAULT_BURST + 2,

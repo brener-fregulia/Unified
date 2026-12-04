@@ -13,6 +13,7 @@ import unified.protocol.Target;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.CapabilityQuery;
 import unified.protocol.message.Grant;
+import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.Extracted;
 import unified.protocol.server.TargetChecks;
 
@@ -26,11 +27,11 @@ final class FabricTargetChecks implements TargetChecks {
     static final double REACH_BUFFER = 1.0;
 
     private final ServerPlayer player;
-    private final ServerConfig config;
+    private final CompanionConfig config;
     private LevelChunk chunk;
     private BlockState state;
 
-    FabricTargetChecks(ServerPlayer player, ServerConfig config) {
+    FabricTargetChecks(ServerPlayer player, CompanionConfig config) {
         this.player = player;
         this.config = config;
     }

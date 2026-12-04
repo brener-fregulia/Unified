@@ -31,9 +31,10 @@ import unified.protocol.message.FailureCode;
 import unified.protocol.message.Message;
 import unified.protocol.message.ServerLimits;
 import unified.protocol.message.Status;
+import unified.protocol.server.CompanionConfig;
+import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.ValidationStep;
 import unified.server.CompanionServer;
-import unified.server.ServerConfig;
 import unified.server.UnifiedServerFabric;
 import unified.server.gametest.mixin.TrialSpawnerCooldownSetter;
 
@@ -58,7 +59,7 @@ public class CompanionServerGameTest {
 
     /** Like {@link #companion(GameTestHelper)}, with a clock the test advances (buckets and quiet windows). */
     static CompanionServer companion(GameTestHelper h, ManualClock clock) {
-        return new CompanionServer(h.getLevel().getServer(), new ServerConfig(true, true, 4, 8, 64, 5_000, false),
+        return new CompanionServer(h.getLevel().getServer(), new CompanionConfig(true, true, 4, 8, 64, 5_000, false),
                 LOGGER, clock);
     }
 
@@ -162,7 +163,7 @@ public class CompanionServerGameTest {
     @GameTest
     public void disabledProviderIsNotAdvertised(GameTestHelper h) {
         CompanionServer companion = new CompanionServer(h.getLevel().getServer(),
-                new ServerConfig(true, false, 4, 8, 64, 500, false), LOGGER, new ManualClock());
+                new CompanionConfig(true, false, 4, 8, 64, 500, false), LOGGER, new ManualClock());
         FakePlayer player = player(h, "disabled-provider", h.absolutePos(SPAWNER), 2);
         h.assertValueEqual(List.of(), hello(h, companion, player).grants(), "nothing advertised");
         Answer answer = answer(h, send(companion, player, query(1, h.getLevel(), coolingSpawner(h, false, 100))));
@@ -315,7 +316,7 @@ public class CompanionServerGameTest {
      */
     @GameTest
     public void globalBudgetAndIndicativeCost(GameTestHelper h) {
-        CompanionServer companion = new CompanionServer(h.getLevel().getServer(), ServerConfig.defaults(), LOGGER);
+        CompanionServer companion = new CompanionServer(h.getLevel().getServer(), CompanionConfig.defaults(), LOGGER);
         BlockPos pos = coolingSpawner(h, false, 1200);
         int busy = 0;
         int answered = 0;
@@ -334,7 +335,7 @@ public class CompanionServerGameTest {
                 }
             }
         }
-        CompanionServer.Stats stats = companion.stats();
+        CompanionEndpoint.Stats stats = companion.stats();
         LOGGER.info("Indicative cost: {} answered, {} busy, {} dropped in one tick; {} ns processed per answered query",
                 answered, busy, silent, stats.processedNanos() / Math.max(1, answered));
         h.assertTrue(answered <= ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, "at most 64 answered in one tick");

@@ -27,6 +27,8 @@ released yet.
 - The server JAR is collected in `dist/server/` by the root build, apart
   from the client mods.
 
+### Changed
+
 - Floods of requests or malformed messages are cheaper: a client that
   sends too much gets one "busy" or "malformed" reply and its further
   messages are ignored, unread, until the time it was told to wait (a
@@ -36,6 +38,9 @@ released yet.
   affected and no one is disconnected.
 - Decoding and replying now count towards the 0.5 ms per-tick budget, not
   only answering.
+- The companion's protocol handling and configuration checks now live in
+  the shared protocol library, so Unified Server Paper behaves the same;
+  no change in behavior, limits or the `config/unified-server.json` keys.
 
 ### Fixed
 

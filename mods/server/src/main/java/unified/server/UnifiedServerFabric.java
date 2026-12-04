@@ -1,5 +1,6 @@
 package unified.server;
 
+import com.google.gson.Gson;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -9,6 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.protocol.server.CompanionConfig;
 import unified.protocol.wire.FrameCarrier;
 
 /**
@@ -20,6 +22,8 @@ import unified.protocol.wire.FrameCarrier;
 public final class UnifiedServerFabric implements ModInitializer {
     public static final String MOD_ID = "unified_server";
     static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    /** The companion's own policy file in Fabric's config directory (Q-SC11). */
+    public static final String CONFIG_FILE = "unified-server.json";
 
     private static volatile CompanionServer current;
 
@@ -30,10 +34,10 @@ public final class UnifiedServerFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        ServerConfig config = ServerConfig.load(FabricLoader.getInstance().getConfigDir().resolve(ServerConfig.FILE_NAME),
-                LOGGER);
+        CompanionConfig config = CompanionConfig.load(FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE),
+                json -> new Gson().fromJson(json, Object.class), LOGGER::warn);
         if (!config.enabled()) {
-            LOGGER.info("Unified Server Fabric is disabled by {}", ServerConfig.FILE_NAME);
+            LOGGER.info("Unified Server Fabric is disabled by {}", CONFIG_FILE);
             return;
         }
         CompanionPayload.register(LOGGER);

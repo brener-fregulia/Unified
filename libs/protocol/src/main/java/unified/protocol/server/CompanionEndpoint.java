@@ -1,0 +1,226 @@
+package unified.protocol.server;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.UUID;
+import unified.protocol.MonotonicClock;
+import unified.protocol.ProtocolLimits;
+import unified.protocol.capability.TrialSpawnerCooldown;
+import unified.protocol.message.Codec;
+import unified.protocol.message.Direction;
+import unified.protocol.message.Grant;
+import unified.protocol.message.Message;
+import unified.protocol.message.MessageType;
+import unified.protocol.message.ServerLimits;
+import unified.protocol.negotiation.Negotiation;
+import unified.protocol.negotiation.ServerOffer;
+import unified.protocol.server.ServerInbound.Inbound;
+
+/**
+ * The server half of the protocol for one running server, shared by every platform adapter (Fabric since SC2, Paper
+ * since SC4): early admission (SC3.1, Q-SC13), the HELLO throttle, negotiation, sessions, the query pipeline,
+ * counters and rate-limited logging. The adapter owns the transport, the player identity (always the server's own
+ * connection, never anything from a frame), the tick counter and the live-world {@link TargetChecks}.
+ *
+ * <p>Holds state only for players who completed a handshake, plus the tick of each online player's last HELLO; every
+ * other player costs nothing. The adapter calls {@link #disconnect} when a player leaves and drops the endpoint when
+ * the server stops or the plugin is disabled. Server thread only: no locks.
+ */
+public final class CompanionEndpoint<P> {
+    /** Counters for tests and diagnostics; never persisted. */
+    public record Stats(long queries, long answered, long busy, long ignored, long dropped, long malformed,
+            long providerFailures, long processedNanos) {
+    }
+
+    /**
+     * The adapter's view of its players ({@code P}: Fabric's {@code ServerPlayer}, Paper's {@code Player}), one instance
+     * per endpoint, so handling a frame allocates nothing before admission. {@link #checks} is called only for an
+     * admitted query and {@link #name} only for a warning that is actually written.
+     */
+    public interface Platform<P> {
+        /** The server's own identity of the connection, never anything taken from a frame. */
+        UUID id(P player);
+
+        String name(P player);
+
+        TargetChecks checks(P player);
+
+        /** Sends one clientbound frame to this player only. */
+        void send(P player, byte[] frame);
+    }
+
+    /** At most one answered HELLO per player per second (20 ticks). */
+    public static final int HELLO_INTERVAL_TICKS = 20;
+    private static final int HELLO = MessageType.HELLO.code();
+
+    private final ServerOffer offer;
+    private final Admission admission;
+    private final MonotonicClock clock;
+    private final RateLimitedLog log;
+    private final Platform<P> platform;
+    private final SplittableRandom sessionIds = new SplittableRandom();
+    private final Map<UUID, ServerSession> participants = new HashMap<>();
+    /** Tick of each player's last answered HELLO; removed on disconnect, so bounded by online players. */
+    private final Map<UUID, Long> helloTicks = new HashMap<>();
+    private long queries, answered, busy, ignored, dropped, malformed, providerFailures, processedNanos;
+    private ValidationStep lastStep;
+
+    public CompanionEndpoint(CompanionConfig config, MonotonicClock clock, RateLimitedLog log, Platform<P> platform) {
+        List<Grant> grants = config.trialSpawnerCooldown() ? List.of(TrialSpawnerCooldown.GRANT) : List.of();
+        this.offer = new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants,
+                new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
+        this.admission = new Admission(new RequestBudget(config.requestsPerTick()),
+                new TimeBudget(config.maxTickMicros() * 1_000L), clock);
+        this.clock = clock;
+        this.log = log;
+        this.platform = platform;
+    }
+
+    /**
+     * Handles one serverbound frame from {@code player} during server tick {@code tick}. Admission runs first, on the
+     * first byte only; only admitted frames are decoded, and their whole cost is charged to the time budget.
+     */
+    public void receive(P player, byte[] frame, long tick) {
+        UUID id = platform.id(player);
+        ServerSession session = participants.get(id);
+        switch (admission.admit(session, frame, tick)) {
+            case DROP_UNNEGOTIATED -> {
+                ignored++;
+                return;
+            }
+            case DROP_QUIET -> {
+                dropped++;
+                return;
+            }
+            case BUSY_PLAYER, BUSY_SERVER -> {
+                int requestId = Admission.peekRequestId(frame);
+                if (requestId > 0) {
+                    busy++;
+                    send(player, new Message.Busy(requestId, admission.retryMillis()));
+                } else {
+                    dropped++;
+                }
+                log.rejection(ValidationStep.RATE_LIMIT);
+                return;
+            }
+            case QUERY_ADMITTED, DECODE -> {
+            }
+        }
+        if (frame.length > 0 && (frame[0] & 0xFF) == HELLO && !helloAllowed(id, tick)) {
+            ignored++;
+            return;
+        }
+        long started = clock.nanos();
+        try {
+            process(player, id, session, frame);
+        } finally {
+            long spent = clock.nanos() - started;
+            processedNanos += spent;
+            admission.charge(tick, spent);
+        }
+    }
+
+    private boolean helloAllowed(UUID id, long tick) {
+        Long last = helloTicks.get(id);
+        if (last != null && tick - last < HELLO_INTERVAL_TICKS) {
+            return false;
+        }
+        helloTicks.put(id, tick);
+        return true;
+    }
+
+    private void process(P player, UUID id, ServerSession session, byte[] frame) {
+        switch (ServerInbound.classify(session, frame)) {
+            case Inbound.Ignored ignoredFrame -> ignored++;
+            case Inbound.Malformed bad -> {
+                malformed++;
+                send(player, bad.reply());
+                if (bad.closeSession()) {
+                    participants.remove(id);
+                    log.warn("Closed the Unified Server session of {} after repeated malformed frames", platform.name(player));
+                } else {
+                    admission.quietAfterFailure(session);
+                }
+            }
+            case Inbound.HelloReceived hello -> {
+                Message answer = Negotiation.answer(hello.hello(), offer, nextSessionId());
+                if (answer instanceof Message.Welcome welcome) {
+                    participants.put(id, ServerSession.open(welcome, clock));
+                } else {
+                    participants.remove(id);
+                }
+                send(player, answer);
+            }
+            case Inbound.ByeReceived bye -> participants.remove(id);
+            case Inbound.QueryReceived query -> {
+                queries++;
+                QueryPipeline.Outcome outcome = QueryPipeline.answerAdmitted(session, query.query(), platform.checks(player));
+                lastStep = outcome.step();
+                if (outcome.reply() instanceof Message.Result) {
+                    answered++;
+                }
+                if (outcome.providerFailures() > 0) {
+                    providerFailures += outcome.providerFailures();
+                    log.warn("A Unified Server provider failed while answering {}; it answered unavailable",
+                            platform.name(player));
+                }
+                if (outcome.reply() != null) {
+                    send(player, outcome.reply());
+                }
+                log.rejection(outcome.step());
+            }
+        }
+    }
+
+    private void send(P player, Message message) {
+        platform.send(player, Codec.encode(message, Direction.CLIENTBOUND));
+    }
+
+    private long nextSessionId() {
+        long id;
+        do {
+            id = sessionIds.nextLong();
+        } while (id == 0);
+        return id;
+    }
+
+    /** Drops the player's session and HELLO throttle (disconnect). */
+    public void disconnect(UUID player) {
+        participants.remove(player);
+        helloTicks.remove(player);
+    }
+
+    /** Drops everything (server stop, plugin disable). */
+    public void clear() {
+        participants.clear();
+        helloTicks.clear();
+    }
+
+    /** Entries kept for online players' HELLO throttling; for tests and diagnostics. */
+    public int helloEntries() {
+        return helloTicks.size();
+    }
+
+    public int sessionCount() {
+        return participants.size();
+    }
+
+    public boolean hasSession(UUID player) {
+        return participants.containsKey(player);
+    }
+
+    public ServerOffer offer() {
+        return offer;
+    }
+
+    /** Where the last query stopped ({@link ValidationStep#RESPONSE} when answered); for tests and diagnostics. */
+    public ValidationStep lastStep() {
+        return lastStep;
+    }
+
+    public Stats stats() {
+        return new Stats(queries, answered, busy, ignored, dropped, malformed, providerFailures, processedNanos);
+    }
+}

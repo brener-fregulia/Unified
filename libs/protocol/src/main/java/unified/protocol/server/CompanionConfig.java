@@ -1,10 +1,5 @@
-package unified.server;
+package unified.protocol.server;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.google.gson.JsonPrimitive;
-import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -13,37 +8,46 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import org.slf4j.Logger;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import unified.protocol.ProtocolLimits;
 
 /**
- * The companion's own policy file, {@code config/unified-server.json} (Q-SC11), read once at start. Independent of
- * Unified Settings and of every client setting. Invalid values fall back to the default or are clamped into bounds,
- * with one warning each; an unreadable file is left untouched and the defaults apply. The file is written only when it
- * does not exist (atomically), never periodically.
+ * A server companion's own policy file (Q-SC11), the same keys and bounds on every platform: Fabric reads
+ * {@code config/unified-server.json}, Paper {@code plugins/UnifiedServer/config.json}. Read once at start, independent
+ * of Unified Settings and of every client setting. Invalid values fall back to the default or are clamped into
+ * bounds, with one warning each; an unreadable file is left untouched and the defaults apply. The file is written
+ * only when it does not exist (atomically), never periodically.
+ *
+ * <p>This library has no JSON parser (JDK only): the adapter passes its platform's parser (Gson on Fabric and Paper),
+ * which must turn JSON objects into {@link Map}s, numbers into {@link Number}s and booleans into {@link Boolean}s.
  */
-public record ServerConfig(boolean enabled, boolean trialSpawnerCooldown, int requestsPerSecond, int burst,
+public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int requestsPerSecond, int burst,
         int requestsPerTick, int maxTickMicros, boolean logRejections) {
-    public static final String FILE_NAME = "unified-server.json";
+    public static final int MIN_RPS = 1, MAX_RPS = 20;
+    public static final int MIN_BURST = 1, MAX_BURST = 64;
+    public static final int MIN_PER_TICK = 1, MAX_PER_TICK = 256;
+    public static final int MIN_MICROS = 50, MAX_MICROS = 5_000;
 
-    static final int MIN_RPS = 1, MAX_RPS = 20;
-    static final int MIN_BURST = 1, MAX_BURST = 64;
-    static final int MIN_PER_TICK = 1, MAX_PER_TICK = 256;
-    static final int MIN_MICROS = 50, MAX_MICROS = 5_000;
-
-    public static ServerConfig defaults() {
-        return new ServerConfig(true, true, ProtocolLimits.DEFAULT_REQUESTS_PER_SECOND, ProtocolLimits.DEFAULT_BURST,
+    public static CompanionConfig defaults() {
+        return new CompanionConfig(true, true, ProtocolLimits.DEFAULT_REQUESTS_PER_SECOND, ProtocolLimits.DEFAULT_BURST,
                 ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, (int) (ProtocolLimits.DEFAULT_NANOS_PER_TICK / 1_000), false);
     }
 
-    /** Reads {@code file}, writing the defaults first when it does not exist. */
-    public static ServerConfig load(Path file, Logger logger) {
+    /**
+     * Reads {@code file}, writing the defaults first when it does not exist.
+     *
+     * @param parser the platform's JSON parser (see the class comment); may throw any runtime exception
+     * @param warn receives one complete line per problem
+     */
+    public static CompanionConfig load(Path file, Function<String, Object> parser, Consumer<String> warn) {
         if (Files.notExists(file)) {
-            ServerConfig defaults = defaults();
+            CompanionConfig defaults = defaults();
             try {
                 Files.createDirectories(file.getParent());
-                Path temporary = file.resolveSibling(FILE_NAME + ".tmp");
+                Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
                 Files.writeString(temporary, defaults.toJson(), StandardCharsets.UTF_8);
                 try {
                     Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE);
@@ -51,38 +55,36 @@ public record ServerConfig(boolean enabled, boolean trialSpawnerCooldown, int re
                     Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException e) {
-                logger.warn("Could not write the default {}: {}", file, e.toString());
+                warn.accept("Could not write the default " + file + ": " + e);
             }
             return defaults;
         }
         try {
             List<String> warnings = new ArrayList<>();
-            ServerConfig config = parse(Files.readString(file, StandardCharsets.UTF_8), warnings);
-            warnings.forEach(w -> logger.warn("{}: {}", file.getFileName(), w));
+            CompanionConfig config = parse(parser.apply(Files.readString(file, StandardCharsets.UTF_8)), warnings);
+            warnings.forEach(w -> warn.accept(file.getFileName() + ": " + w));
             return config;
-        } catch (IOException | JsonParseException | IllegalStateException e) {
-            logger.warn("Could not read {} ({}); using the defaults and leaving the file unchanged", file, e.toString());
+        } catch (IOException | RuntimeException e) {
+            warn.accept("Could not read " + file + " (" + e + "); using the defaults and leaving the file unchanged");
             return defaults();
         }
     }
 
-    /** Pure parsing with validation; every problem adds one warning. */
-    static ServerConfig parse(String json, List<String> warnings) {
-        JsonElement root = JsonParser.parseString(json);
-        if (!root.isJsonObject()) {
+    /** Validation of a parsed tree; every problem adds one warning. Throws when the root is not an object. */
+    public static CompanionConfig parse(Object root, List<String> warnings) {
+        if (!(root instanceof Map<?, ?> o)) {
             throw new IllegalStateException("not a JSON object");
         }
-        JsonObject o = root.getAsJsonObject();
-        ServerConfig d = defaults();
+        CompanionConfig d = defaults();
         unknown(o, Set.of("enabled", "providers", "limits", "diagnostics"), "", warnings);
-        JsonObject providers = section(o, "providers", warnings);
-        JsonObject limits = section(o, "limits", warnings);
-        JsonObject diagnostics = section(o, "diagnostics", warnings);
+        Map<?, ?> providers = section(o, "providers", warnings);
+        Map<?, ?> limits = section(o, "limits", warnings);
+        Map<?, ?> diagnostics = section(o, "diagnostics", warnings);
         unknown(providers, Set.of("trial_spawner_cooldown"), "providers.", warnings);
         unknown(limits, Set.of("requests_per_second", "burst", "requests_per_tick", "max_tick_micros"), "limits.",
                 warnings);
         unknown(diagnostics, Set.of("log_rejections"), "diagnostics.", warnings);
-        return new ServerConfig(
+        return new CompanionConfig(
                 bool(o, "enabled", d.enabled(), warnings),
                 bool(providers, "trial_spawner_cooldown", d.trialSpawnerCooldown(), warnings),
                 integer(limits, "requests_per_second", d.requestsPerSecond(), MIN_RPS, MAX_RPS, warnings),
@@ -92,48 +94,48 @@ public record ServerConfig(boolean enabled, boolean trialSpawnerCooldown, int re
                 bool(diagnostics, "log_rejections", d.logRejections(), warnings));
     }
 
-    private static JsonObject section(JsonObject o, String key, List<String> warnings) {
-        JsonElement e = o.get(key);
+    private static Map<?, ?> section(Map<?, ?> o, String key, List<String> warnings) {
+        Object e = o.get(key);
         if (e == null) {
-            return new JsonObject();
+            return Map.of();
         }
-        if (!e.isJsonObject()) {
+        if (!(e instanceof Map<?, ?> map)) {
             warnings.add(key + " is not an object; using its defaults");
-            return new JsonObject();
+            return Map.of();
         }
-        return e.getAsJsonObject();
+        return map;
     }
 
-    private static void unknown(JsonObject o, Set<String> known, String prefix, List<String> warnings) {
-        for (String key : o.keySet()) {
-            if (!known.contains(key)) {
+    private static void unknown(Map<?, ?> o, Set<String> known, String prefix, List<String> warnings) {
+        for (Object key : o.keySet()) {
+            if (!known.contains(String.valueOf(key))) {
                 warnings.add("unknown key " + prefix + key + " ignored");
             }
         }
     }
 
-    private static boolean bool(JsonObject o, String key, boolean fallback, List<String> warnings) {
-        JsonElement e = o.get(key);
+    private static boolean bool(Map<?, ?> o, String key, boolean fallback, List<String> warnings) {
+        Object e = o.get(key);
         if (e == null) {
             return fallback;
         }
-        if (e instanceof JsonPrimitive p && p.isBoolean()) {
-            return p.getAsBoolean();
+        if (e instanceof Boolean b) {
+            return b;
         }
         warnings.add(key + " is not true or false; using " + fallback);
         return fallback;
     }
 
-    private static int integer(JsonObject o, String key, int fallback, int min, int max, List<String> warnings) {
-        JsonElement e = o.get(key);
+    private static int integer(Map<?, ?> o, String key, int fallback, int min, int max, List<String> warnings) {
+        Object e = o.get(key);
         if (e == null) {
             return fallback;
         }
-        if (!(e instanceof JsonPrimitive p) || !p.isNumber()) {
+        if (!(e instanceof Number n)) {
             warnings.add(key + " is not a number; using " + fallback);
             return fallback;
         }
-        double value = p.getAsDouble();
+        double value = n.doubleValue();
         if (value != Math.rint(value)) {
             warnings.add(key + " is not a whole number; using " + fallback);
             return fallback;
@@ -146,7 +148,7 @@ public record ServerConfig(boolean enabled, boolean trialSpawnerCooldown, int re
         return (int) value;
     }
 
-    String toJson() {
+    public String toJson() {
         return """
                 {
                   "enabled": %s,

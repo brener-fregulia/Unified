@@ -29,8 +29,9 @@ import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
 import unified.protocol.message.Message;
 import unified.protocol.message.Status;
+import unified.protocol.server.CompanionConfig;
+import unified.protocol.server.CompanionEndpoint;
 import unified.server.CompanionServer;
-import unified.server.ServerConfig;
 
 /**
  * SC3 benchmark of Unified Server Fabric (docs/architecture/unified-server-companion.md §9). SIMULATED LOAD: frames
@@ -45,7 +46,7 @@ public class CompanionBenchmark {
             (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
     /** Estimated bytes a play-phase custom payload adds around a frame: length, compression marker, id, channel. */
     static final int WIRE_OVERHEAD = 1 + 1 + 1 + 1 + "unified:companion".length();
-    private static final ServerConfig WIDE = new ServerConfig(true, true, 20, 64, 256, 5_000, false);
+    private static final CompanionConfig WIDE = new CompanionConfig(true, true, 20, 64, 256, 5_000, false);
 
     private static volatile Stats tickTarget;
     private static volatile long tickStart;
@@ -180,7 +181,7 @@ public class CompanionBenchmark {
         final SplittableRandom random = new SplittableRandom(0x5C3L);
         CompanionServer companion;
         CompanionServer startCompanion;
-        CompanionServer.Stats startStats;
+        CompanionEndpoint.Stats startStats;
         long[] startGc = {0, 0};
         Stats current;
         int phase = -1;
@@ -311,7 +312,7 @@ public class CompanionBenchmark {
         }
 
         void defaults(int sessions) {
-            companion = new CompanionServer(server, ServerConfig.defaults(), LOGGER);
+            companion = new CompanionServer(server, CompanionConfig.defaults(), LOGGER);
             negotiate(sessions);
         }
 
@@ -337,7 +338,7 @@ public class CompanionBenchmark {
                 }
             });
             phase("idle server, companion has no sessions", n, () -> {
-                companion = new CompanionServer(server, ServerConfig.defaults(), LOGGER);
+                companion = new CompanionServer(server, CompanionConfig.defaults(), LOGGER);
                 player(99);
             }, t -> { });
             phase("100 players present, none participating", n, () -> defaults(0), t -> { });
@@ -535,9 +536,9 @@ public class CompanionBenchmark {
             if (phase >= 0) {
                 current.sessionsAtEnd = companion == null ? 0 : companion.sessionCount();
                 if (companion != null) {
-                    CompanionServer.Stats end = companion.stats();
-                    CompanionServer.Stats start = companion == startCompanion && startStats != null ? startStats
-                            : new CompanionServer.Stats(0, 0, 0, 0, 0, 0, 0, 0);
+                    CompanionEndpoint.Stats end = companion.stats();
+                    CompanionEndpoint.Stats start = companion == startCompanion && startStats != null ? startStats
+                            : new CompanionEndpoint.Stats(0, 0, 0, 0, 0, 0, 0, 0);
                     current.dropped = end.dropped() - start.dropped();
                     current.ignored = end.ignored() - start.ignored();
                     current.malformed = end.malformed() - start.malformed();
@@ -558,7 +559,7 @@ public class CompanionBenchmark {
             for (int p = 0; p < 1000; p++) {
                 player(p);
             }
-            companion = new CompanionServer(server, ServerConfig.defaults(), LOGGER);
+            companion = new CompanionServer(server, CompanionConfig.defaults(), LOGGER);
             long before = usedAfterGc();
             negotiate(1000);
             long open = usedAfterGc();
