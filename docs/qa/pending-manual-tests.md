@@ -49,7 +49,7 @@ Case template:
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
-| Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03) | High | 5 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11 |
+| Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
@@ -364,6 +364,18 @@ directory, `tests/server-runtime/build/run-paper/eula.txt`).
     record `/spark tps` and `/spark profiler` for the main thread.
   - Expected: no TPS change attributable to `unified.server.paper` or
     `unified.protocol`.
+  - Observations / evidence:
+- [ ] **SC4-06 — In-server Paper benchmark (SC4.1)** · Medium · Status: Pending (blocked until the EULA is accepted by the user)
+  - Preconditions: `eula=true` written by you in
+    `tests/server-runtime/build/run-paper/eula.txt`; an otherwise idle
+    machine.
+  - Steps: run `./gradlew :tests:server-runtime:runPaperBenchmark` (about
+    3 minutes; it uses its own world, `bench-world`, and removes its plugin
+    afterwards); attach `tests/server-runtime/build/paper-benchmark/paper-benchmark.md`.
+  - Expected: the report exists; TPS stays about 20 outside the artificial
+    lag phase; companion time per tick below 0.5 ms outside the stress
+    phases; the server log shows no errors. Results are recorded in
+    [the SC4.1 benchmark](../benchmarks/unified-server-paper-sc4-1.md).
   - Observations / evidence:
 
 ## Known issues

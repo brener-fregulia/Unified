@@ -1,6 +1,6 @@
 # Architecture: optional Unified server companion
 
-Status (2026-12-03): the direction is **[Approved 2026-12-03]** by the PO's
+Status (2026-12-04): the direction is **[Approved 2026-12-03]** by the PO's
 decisions Q-SC1 to Q-SC12
 ([discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions)):
 optional server components, a shared plain-Java protocol library, separate
@@ -16,7 +16,11 @@ validation Blocked on the user's EULA acceptance
 overload hardening, Q-SC13 approved ([§10](#10-sc31-overload-hardening-2026-12-03)).
 **SC4 (2026-12-03):** Unified Server Paper implemented and unit-tested;
 its real-network test is **Blocked** on the user's EULA acceptance
-([§11](#11-sc4-unified-server-paper-2026-12-03)). Later providers remain
+([§11](#11-sc4-unified-server-paper-2026-12-03)). **SC4.1 (2026-12-04):**
+offline Paper adapter benchmark and same-day Fabric baseline done; the
+in-server Paper benchmark and the real-network test are ready and
+**Blocked** on the same EULA acceptance
+([§12](#12-sc41-paper-validation-and-benchmark-2026-12-04)). Later providers remain
 **[Proposed]** detail for SC5–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
@@ -413,9 +417,11 @@ lost replies on a real link.
   `UNAVAILABLE`, 260 bytes per ignored frame: about 280 KB/s with 30
   participants. Before SC3's `WireWriter` change each reply allocated a full
   4 KiB buffer (first run: 5.6 KB per query).
-- **Bandwidth.** Per participant at 4 req/s: about 83 B/s up and 50 B/s
-  down (estimated wire bytes; query frame 62 bytes, OK reply 29 bytes,
-  `NOT_MODIFIED` 5 bytes before framing), within the ≤ 1 KiB/s target. One
+- **Bandwidth.** Per participant at 4 req/s: about 332 B/s up and 200 B/s
+  down (estimated wire bytes: 83 bytes per query packet, 50 per OK reply;
+  query frame 62 bytes, OK reply 29 bytes, `NOT_MODIFIED` 5 bytes before
+  framing), within the ≤ 1 KiB/s target. (Corrected 2026-12-04, SC4.1:
+  this line first gave the per-packet sizes as per-second rates.) One
   packet per query and one per reply; none for non-participants.
 - **Cache.** The server keeps no cache. With the client's known revision an
   unchanged spawner answers `NOT_MODIFIED` (5-byte payload). The client's
@@ -767,7 +773,8 @@ needs only its own platform's companion, and players need only QoL.
 
 ### 11.7 Performance
 
-**Paper: not measured.** Every Paper-side number (per-query cost through
+**Paper (SC4): not measured; SC4.1 added an offline adapter benchmark,
+see [§12](#12-sc41-paper-validation-and-benchmark-2026-12-04).** Every Paper-side number (per-query cost through
 the Bukkit API, main-thread scheduling, plugin-message dispatch, retained
 memory in a real server) needs a running Paper server, which is blocked
 on the EULA like the network test. Nothing here claims equivalence with
@@ -837,3 +844,85 @@ session.
 **SC4 is partially complete**: its critical criterion, a real Fabric QoL
 client negotiating with Unified Server Paper, is implemented and verified
 in bytecode but not yet observed on a real network.
+
+## 12. SC4.1: Paper validation and benchmark (2026-12-04)
+
+Brief: "SC4.1: Paper Real-Network Validation & Performance Benchmark",
+from `e1e97e3`. Full method, tables and reproduction:
+[docs/benchmarks/unified-server-paper-sc4-1.md](../benchmarks/unified-server-paper-sc4-1.md).
+
+### 12.1 EULA and real-network status
+
+On 2026-12-04 `tests/server-runtime/build/run-paper/` did not exist, so it
+had no `eula.txt` (checked read-only; no `eula.txt` exists anywhere in the
+repository). The Paper network scenarios (`runGameTestPaper`,
+`runGameTestPaperNoQol`) and the new in-server benchmark
+(`runPaperBenchmark`) were therefore **not run: Blocked**. Nothing writes
+`eula.txt`, passes an EULA flag or touches a personal server.
+
+What those tasks do, from their code (not observed): `PaperServer` starts
+`java -jar paper-26.3-273.jar --nogui` as a separate process with
+`online-mode=false` on a free 127.0.0.1 port, the real plugin JAR in
+`plugins/`, and waits for `Done (`; `PaperScenario` connects the Fabric
+client with `ConnectScreen.startConnecting` to that address, so the
+connection is a real TCP socket, not an in-memory channel. Evidence of
+HELLO, WELCOME, negotiation, QUERY and RESULT on that link comes from the
+client (`QolProbe.session()`, `hasCooldownGrant()`, the Target Info lines)
+and from the plugin's stop line (`0 open sessions`, counters).
+
+SC4.1 extended the `Paper` scenario (compiled, not run): block
+replacement, frozen server ticks (`tick freeze` shows "Cooldown paused"),
+50 malformed frames over the connection without a disconnect, an
+unreadable `config.json` (defaults, provider on), and the server stopping
+while the client is connected (client disconnected, session dropped).
+
+### 12.2 Code changes
+
+- `PaperCompanion` (new, package-private): the listener, quit handler and
+  `Platform<Player>` moved out of `UnifiedServerPaper`, unchanged in
+  behavior, so the benchmark drives exactly the production path.
+  `UnifiedServerPaper` keeps loading, registration and the stop line.
+  `PaperCompanionTest` (5): main thread only, online players only, other
+  channels ignored, `WELCOME` sent, quit closes the session.
+- Development only, never in a production JAR or `dist/`: source sets
+  `benchmark` (in-server plugin `PaperBenchmarkPlugin`,
+  `SimulatedPlayer`; JAR `unified-server-paper-benchmark-*.jar` in
+  `plugins/paper/build/benchmark-libs/`) and `adapterBenchmark`
+  (`AdapterBenchmark`, `FakeRegistryAccess`); tasks
+  `:plugins:paper:runAdapterBenchmark` and
+  `:tests:server-runtime:runPaperBenchmark`. CI compiles both.
+- `:mods:server:runBenchmarkServer` creates its JFR directory first (it
+  failed after a clean).
+
+### 12.3 Results in brief
+
+- Offline adapter (Paper API's real `StandardMessenger`, production
+  adapter, fake world): adapter time per tick 0.2–21 µs mean in normal
+  phases (1–100 participants), 107 µs mean and 305 µs max under the
+  100 × 8 per tick overload, about 100 µs mean and 307–403 µs max for
+  1,000 invalid frames per tick; about 202 bytes per session; recovery on
+  the first tick after the flood. One unattributed 8.2 ms tick in one run.
+- Same inputs give the same `FAILURE`, `WELCOME`, drop and ignore counts as
+  Fabric (shared endpoint). Paper adds about 36–60 ns and 64 bytes per
+  frame in `StandardMessenger`.
+- Fabric baseline (same machine, same day) agrees with SC3.1.
+- Per-query cost, TPS/MSPT, GC and the real send on Paper are **not
+  measured** (need the running server). The offline numbers are not
+  comparable with Fabric's for anything that reads the world.
+- Defaults, admission and protocol unchanged.
+
+### 12.4 Status
+
+| Suite | Result 2026-12-04 |
+| --- | --- |
+| `:plugins:paper:test` | 19 passed (14 + `PaperCompanionTest` 5) |
+| `:plugins:paper:runAdapterBenchmark` | Run twice, 5 measured passes each |
+| `:mods:server:runBenchmarkServer` | Run once (baseline) |
+| `:tests:server-runtime:compileJava` | Passed (extended `PaperScenario`) |
+| `:tests:server-runtime:runPaperBenchmark` | **Blocked** (logs BLOCKED, exit 0) |
+| `runGameTestPaper`, `runGameTestPaperNoQol` | **Blocked**, not started |
+| `collectJars` + `verifyDist` | Passed (benchmark JAR not in `dist/`) |
+
+**SC4 real-network validation is not complete**; SC4 stays partially
+complete until a person accepts the EULA in the isolated directory and
+the two Paper scenarios pass.

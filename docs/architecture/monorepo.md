@@ -24,7 +24,7 @@ Unified/
 │   ├── optimizations/    Unified: Optimizations (src/main, src/test)
 │   └── server/           Unified Server Fabric, optional server companion (src/main, src/test, src/gametest)
 ├── plugins/
-│   └── paper/            Unified Server Paper, optional server companion as a Paper plugin (src/main, src/test)
+│   └── paper/            Unified Server Paper, optional server companion as a Paper plugin (src/main, src/test; dev-only src/benchmark, src/adapterBenchmark)
 ├── libs/
 │   ├── settings/         Unified Settings (Library), nested into each mod (src/main, src/test)
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
@@ -124,6 +124,7 @@ Unified/
 | Installation-scenario runtime tests | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) |
 | Unified Server Fabric | `./gradlew :mods:server:build`, server game tests `./gradlew :mods:server:runGameTestServer` |
 | Unified Server Paper | `./gradlew :plugins:paper:build` |
+| Unified Server Paper benchmarks (SC4.1, development only) | `./gradlew :plugins:paper:runAdapterBenchmark` (offline, no server); `./gradlew :tests:server-runtime:runPaperBenchmark` (real Paper server, only where a person accepted the EULA in `tests/server-runtime/build/run-paper/`) |
 | Server companion runtime tests | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`; `Paper`, `PaperNoQol` start a real Paper server and run only where a person accepted the EULA in `tests/server-runtime/build/run-paper/`) |
 
 JARs: `mods/<module>/build/libs/`.

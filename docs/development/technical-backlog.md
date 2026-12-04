@@ -316,6 +316,17 @@ requirement, no world changes.
     `tests/server-runtime/build/run-paper/`; manual SC4-01 to SC4-05
     pending. Not measured: Paper-side per-query cost (needs the running
     server).
+  - **SC4.1 Paper validation and benchmark: partly done 2026-12-04.**
+    Offline adapter benchmark (`:plugins:paper:runAdapterBenchmark`) and a
+    same-day Fabric baseline measured; in-server benchmark
+    (`:tests:server-runtime:runPaperBenchmark`) and extended network
+    scenarios implemented;
+    [benchmark](../benchmarks/unified-server-paper-sc4-1.md),
+    [architecture §12](../architecture/unified-server-companion.md#12-sc41-paper-validation-and-benchmark-2026-12-04).
+    **Blocked on the EULA (same directory):** `runPaperBenchmark`,
+    `runGameTestPaper`, `runGameTestPaperNoQol`; then record Paper TPS/MSPT,
+    per-query cost, GC and the network flood counters. Not planned without
+    approval: 100 real connected players (needs a bot client framework).
   - **SC5 High-value providers:** trial spawner cooldown, horse-family
     owner, offline owner names, one at a time (vault history deferred
     beyond the MVP, Q-SC5); later timers
