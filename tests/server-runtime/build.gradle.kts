@@ -2,6 +2,7 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 plugins {
     id("net.fabricmc.fabric-loom")
@@ -107,5 +108,63 @@ scenarios.forEach { (name, jars) ->
         if (name.startsWith("Paper")) {
             dependsOn(downloadPaperServer, paperPluginJar)
         }
+    }
+}
+
+// SC4.1: the Paper benchmark (development only). A real Paper process runs the benchmark plugin, which drives the
+// production PaperCompanion with simulated players through Paper's own Messenger, then writes a Markdown and JSON
+// summary to build/paper-benchmark/ and stops the server. It shares the isolated run-paper directory (and its
+// eula.txt, accepted by a person, never here) but uses its own world, bench-world; no Fabric client is involved.
+val paperBenchmarkJar = project(":plugins:paper").tasks.named<Jar>("benchmarkJar")
+val runPaperBenchmark by tasks.registering {
+    group = "verification"
+    description = "Runs the SC4.1 Unified Server Paper benchmark in an isolated real Paper server (needs eula=true)."
+    dependsOn(downloadPaperServer, paperBenchmarkJar)
+    val dir = layout.buildDirectory.dir("run-paper")
+    val report = layout.buildDirectory.file("paper-benchmark/paper-benchmark.md")
+    val serverLog = layout.buildDirectory.file("paper-benchmark/server.log")
+    val server = paperServer
+    val plugin = paperBenchmarkJar.flatMap { it.archiveFile }
+    val javaExe = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+        .map { it.executablePath.asFile.absolutePath }
+    outputs.upToDateWhen { false }
+    doLast {
+        val root = dir.get().asFile.toPath()
+        Files.createDirectories(root)
+        val eula = root.resolve("eula.txt")
+        if (!Files.exists(eula) || Files.readAllLines(eula).none { it.trim() == "eula=true" }) {
+            logger.warn("BLOCKED, not run: $eula does not say eula=true. The benchmark never accepts the Minecraft " +
+                "EULA; the person running it does, in that isolated directory.")
+            return@doLast
+        }
+        Files.writeString(root.resolve("server.properties"), listOf("online-mode=false", "server-ip=127.0.0.1",
+            "server-port=0", "level-name=bench-world", "level-type=minecraft:flat", "generate-structures=false",
+            "spawn-protection=0", "spawn-monsters=false", "view-distance=4", "simulation-distance=4",
+            "max-players=4", "motd=Unified SC4.1 benchmark", "enable-rcon=false", "enable-query=false", "")
+            .joinToString("\n"))
+        val plugins = Files.createDirectories(root.resolve("plugins"))
+        Files.list(plugins).use { old ->
+            old.filter { it.fileName.toString().startsWith("unified-server-paper-") }.toList().forEach(Files::delete)
+        }
+        val pluginJar = plugin.get().asFile.toPath()
+        Files.copy(pluginJar, plugins.resolve(pluginJar.fileName))
+        val target = report.get().asFile
+        target.parentFile.mkdirs()
+        val process = ProcessBuilder(javaExe.get(), "-Xms2G", "-Xmx2G", "-Dunified.bench.report=${target.absolutePath}",
+            "-jar", server.get().asFile.absolutePath, "--nogui")
+            .directory(root.toFile()).redirectErrorStream(true)
+            .redirectOutput(serverLog.get().asFile).start()
+        process.outputStream.close()
+        if (!process.waitFor(30, TimeUnit.MINUTES)) {
+            process.destroyForcibly()
+            throw GradleException("The Paper benchmark did not finish in 30 minutes")
+        }
+        Files.list(plugins).use { old ->
+            old.filter { it.fileName.toString().startsWith("unified-server-paper-") }.toList().forEach(Files::delete)
+        }
+        if (!target.exists()) {
+            throw GradleException("The Paper benchmark wrote no report; see build/paper-benchmark/server.log")
+        }
+        logger.lifecycle("Paper benchmark report: ${target.absolutePath}")
     }
 }

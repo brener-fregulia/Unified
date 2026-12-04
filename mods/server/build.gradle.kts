@@ -103,3 +103,11 @@ tasks.processResources {
         expand(props)
     }
 }
+
+// JFR refuses to start when its output directory is missing (for example after a clean), failing the benchmark.
+tasks.matching { it.name == "runBenchmarkServer" }.configureEach {
+    val reportDir = layout.buildDirectory.dir("benchmark")
+    doFirst {
+        reportDir.get().asFile.mkdirs()
+    }
+}

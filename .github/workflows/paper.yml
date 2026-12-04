@@ -43,7 +43,8 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit-test :plugins:paper
-        run: ./gradlew :plugins:paper:build
+        # Also compiles the development-only SC4.1 benchmarks so they cannot rot (they are not run in CI).
+        run: ./gradlew :plugins:paper:build :plugins:paper:benchmarkJar :plugins:paper:compileAdapterBenchmarkJava
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v4
         with:

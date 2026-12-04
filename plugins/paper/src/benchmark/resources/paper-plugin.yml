@@ -1,0 +1,6 @@
+name: UnifiedServerPaperBenchmark
+version: '${version}'
+main: unified.server.paper.PaperBenchmarkPlugin
+api-version: '26.3'
+description: Development-only SC4.1 benchmark of Unified Server Paper. Never distributed; runs only in an isolated test server.
+load: POSTWORLD

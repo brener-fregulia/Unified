@@ -66,6 +66,62 @@ tasks.jar {
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
+// SC4.1: development-only benchmark plugin, run inside a real Paper server by :tests:server-runtime:runPaperBenchmark.
+// Compiled against main (same package, same class loader once packed), never part of the production JAR or dist/.
+val benchmark: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+}
+
+dependencies {
+    "benchmarkCompileOnly"("io.papermc.paper:paper-api:${property("paper_api_version")}")
+}
+
+tasks.named<ProcessResources>("processBenchmarkResources") {
+    val version = project.version.toString()
+    inputs.property("version", version)
+    filesMatching("paper-plugin.yml") {
+        expand("version" to version)
+    }
+}
+
+/** The benchmark plugin: production classes, benchmark classes and the protocol library, one class loader. */
+val benchmarkJar by tasks.registering(Jar::class) {
+    description = "Builds the development-only Unified Server Paper benchmark plugin (SC4.1)."
+    archiveBaseName = "unified-server-paper-benchmark"
+    destinationDirectory = layout.buildDirectory.dir("benchmark-libs")
+    val archives = objects.newInstance<Archives>().operations
+    from(sourceSets.main.get().output.classesDirs)
+    from(benchmark.output)
+    from(bundled.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {
+        exclude("META-INF/MANIFEST.MF")
+    }
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
+// SC4.1: offline benchmark of the adapter (no server, no EULA): Paper API's real StandardMessenger, the production
+// adapter classes and a fake world. Development only; not in any JAR. Report: build/adapter-benchmark/.
+val adapterBenchmark: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + benchmark.output
+    runtimeClasspath += sourceSets.main.get().output + benchmark.output
+}
+
+dependencies {
+    "adapterBenchmarkImplementation"("io.papermc.paper:paper-api:${property("paper_api_version")}")
+    "adapterBenchmarkImplementation"(project(":libs:protocol"))
+}
+
+val paperApiVersion = property("paper_api_version").toString()
+tasks.register<JavaExec>("runAdapterBenchmark") {
+    group = "verification"
+    description = "Runs the SC4.1 offline benchmark of the Paper adapter (fake world, no server)."
+    classpath = adapterBenchmark.runtimeClasspath
+    mainClass = "unified.server.paper.AdapterBenchmark"
+    jvmArgs("-Xms2G", "-Xmx2G")
+    systemProperty("unified.bench.paperApi", paperApiVersion)
+    args(layout.buildDirectory.dir("adapter-benchmark").get().asFile.absolutePath)
+}
+
 // The protocol's interoperability vectors, shared with the library and the Fabric companion (test only).
 sourceSets.test {
     resources.srcDir(rootProject.layout.projectDirectory.dir("libs/protocol/src/test/resources"))
