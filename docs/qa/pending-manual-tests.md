@@ -49,7 +49,8 @@ Case template:
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
-| Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11 |
+| Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
+| Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
@@ -93,6 +94,132 @@ representative item icon is shown; the enhancement appears to work. This is
   - Expected: the overlay still says "Contents as last seen" and never claims
     the contents are current.
   - Observations / evidence: Blocked — unable to test (PO report, Windows 11 session reported 2026-11-30). Not run, so not passed.
+
+### Target Info: Jade parity audit, TP1–TP3 — High priority
+
+> Moved here from the Completed section on 2026-12-05 (repository audit):
+> these cases were never run and stay Pending. TI-01 to TI-05 record the
+> behavior **before** TP1/TP2 and the companion (SC2); TI-06 to TI-18 check
+> the implemented behavior. Consolidating TI-01 to TI-05 is proposed in the
+> [repository audit](../development/repository-audit-2026-12.md#8-qa-findings),
+> not done: only the PO closes or drops a case.
+
+Added 2026-12-02 ([audit](../discovery/target-info-jade-parity-audit.md)).
+These cases confirm the audit's findings in the PO's environments **before**
+any Target Info change; they do not test new behavior. Use a disposable
+singleplayer world and the PO's Paper test server without installing or
+changing anything on the server. Record whether Jade is present on the
+client and on the server.
+
+- [ ] **TI-01 — Wolf or cat owner online and offline** · High · Status: Pending
+  - Preconditions: a wolf tamed by player A; Unified and, separately, Jade on player B's client.
+  - Steps: look at the wolf with A online, then with A offline; on the Paper server and in singleplayer (open to LAN if needed).
+  - Expected (audit §8): Unified names A while A is online or loaded, and says "unknown player" when A is offline; Jade may still name A (server part or Mojang lookup).
+  - Observations / evidence:
+
+- [ ] **TI-02 — Tamed horse, llama or camel owner** · High · Status: Pending
+  - Preconditions: a horse (and a llama or camel) tamed by the tester.
+  - Steps: look at it with Unified, then with Jade; on Paper and in singleplayer.
+  - Expected (audit §6 I-1): Unified shows no owner line (the finding to fix in BL-TI1); Jade names the owner in singleplayer and, without its server part, shows no owner on Paper.
+  - Observations / evidence:
+
+- [ ] **TI-03 — Trial spawner cooldown with Jade** · High · Status: Pending
+  - Preconditions: a completed trial spawner in `COOLDOWN`; Jade on the client.
+  - Steps: look at it on the Paper server (no Jade on the server) and in singleplayer.
+  - Expected (audit §7.2): Jade shows a cooldown only in singleplayer (or with a Jade-compatible server plugin); Unified shows no cooldown in either.
+  - Observations / evidence:
+
+- [ ] **TI-04 — Ominous spawner and vault states** · Medium · Status: Pending
+  - Preconditions: a Trial Chamber with normal and Ominous spawners and vaults.
+  - Steps: look at each with Unified and with Jade, before and after unlocking a vault.
+  - Expected (audit §4.5): neither mod shows the spawner or vault state, the Ominous flag or vault eligibility today; record what each shows.
+  - Observations / evidence:
+
+- [ ] **TI-05 — The PO's original observation** · High · Status: Pending
+  - Preconditions: the same server, world and animal as the original report.
+  - Steps: reproduce the wrong owner seen with Unified; note the environment (Paper or singleplayer, Jade on the server or not) and the owner's state (online, offline, horse family).
+  - Expected: answers Q-TI16 and confirms which of I-1 and I-3 applies.
+  - Observations / evidence:
+
+TI-01 and TI-02 describe the behavior before TP1 (up to `c6940b4`); TI-06
+and TI-07 check TP1 ([target-info-v1 §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)).
+
+- [ ] **TI-06 — TP1: wolf or cat owner online, then offline** · High · Status: Pending
+  - Preconditions: a build with TP1; player A tames a wolf; player B runs Unified. Paper test server, then singleplayer opened to LAN.
+  - Steps: B looks at the wolf while A is online; A logs off; B looks again; B reconnects and looks again. Repeat with two wolves of two different owners.
+  - Expected: `Owner: A` while A is online; still `Owner: A` after A logs off in the same session; after B reconnects, `Owner: A` only if Minecraft's local name cache knows A, else `Tamed (owner name unavailable)`; never a UUID, never the other owner's name. Record what Jade shows, without claiming parity.
+  - Observations / evidence:
+
+- [ ] **TI-07 — TP1: tamed and wild horse family** · High · Status: Pending
+  - Preconditions: a build with TP1; a wild horse, a tamed horse, a tamed llama or donkey, a camel; Paper and singleplayer; English and Portuguese.
+  - Steps: look at each animal.
+  - Expected: wild: no owner row; tamed: `Tamed` / `Domado` only, never a name and never "wild"; camel: no owner row (camels need no taming).
+  - Observations / evidence:
+
+TI-08 to TI-12 check TP2 ([target-info-v1 §20](../qol/specifications/target-info-v1.md#20-tp2-trial-chambers-implemented-2026-12-02)) in a real Trial Chamber: a disposable singleplayer world, then the PO's Paper test server without Jade or any Unified server part (nothing installed or changed on it). English and Portuguese.
+
+- [ ] **TI-08 — Trial Spawner states** · High · Status: Pending
+  - Preconditions: a build with TP2; a Trial Chamber with normal spawners; survival.
+  - Steps: look at a spawner before approaching it, while fighting (active), right after the last mob dies (preparing and ejecting reward), and afterwards (cooldown).
+  - Expected: `State:` follows Waiting for players → Active → Preparing reward → Ejecting reward → Cooling down; `Mob: <type>` matches the spinning mob; no time, number or countdown anywhere while cooling down.
+  - Observations / evidence:
+
+- [ ] **TI-09 — Ominous spawners and vaults** · High · Status: Pending
+  - Preconditions: Bad Omen or Trial Omen; the same chamber.
+  - Steps: look at spawners and vaults before and after they turn Ominous; compare with normal ones.
+  - Expected: `Ominous` / `Sombrio` only on Ominous blocks; states as in TI-08.
+  - Observations / evidence:
+
+- [ ] **TI-10 — Vault before and after your own reward** · High · Status: Pending
+  - Preconditions: a normal and an Ominous vault; a matching key; ideally a second player.
+  - Steps: approach the vault; look at it; unlock it with the key; look again after the ejection; step out of range and back.
+  - Expected: `State: Active` and `Reward available to you` before unlocking; during unlocking and ejection no reward row; afterwards no reward row and never an "already claimed" row; if the second player has not claimed, the vault may stay `Active` for them without a reward row for you.
+  - Observations / evidence:
+
+- [ ] **TI-11 — Reconnect and chunk reload** · Medium · Status: Pending
+  - Preconditions: a spawner in cooldown and a vault you can still unlock.
+  - Steps: disconnect and reconnect; separately, walk far enough to unload the chunk (or lower the render distance) and come back.
+  - Expected: after each, the spawner shows `Cooling down` (no time) and its mob; the vault shows its state and, when back in range, `Reward available to you` again.
+  - Observations / evidence:
+
+- [ ] **TI-12 — Paper server parity of the client-only data** · High · Status: Pending
+  - Preconditions: the PO's Paper test server without Jade or Unified server support; the same checks as TI-08 to TI-10.
+  - Steps: repeat TI-08 to TI-10 on Paper; record what Jade shows on the same blocks, without claiming parity.
+  - Expected: identical Unified rows on Paper and in singleplayer.
+  - Observations / evidence:
+
+TI-13 to TI-18 check TP3 ([target-info-v1 §21](../qol/specifications/target-info-v1.md#21-tp3-vanilla-block-information-implemented-2026-12-03)): a disposable singleplayer world, then the PO's Paper test server (nothing installed or changed on it). English and Portuguese.
+
+- [ ] **TI-13 — Natural and placed mob spawners** · Medium · Status: Pending
+  - Preconditions: a natural dungeon or mineshaft spawner; a spawner placed in Creative, empty, then set with a spawn egg.
+  - Steps: look at each.
+  - Expected: natural and egg-set spawners show `Mob: <type>` matching the spinning mob; the empty one shows `Mob: unknown`; no delay or countdown anywhere.
+  - Observations / evidence:
+
+- [ ] **TI-14 — Note block pitch and instrument** · Medium · Status: Pending
+  - Steps: tune a note block through several clicks (0 → 12 → 24); change the block under it (dirt, gold, wood, glass) and place a mob head on top.
+  - Expected: `Note: F♯ (0)`, `(12)`, `(24)` and the names between; the instrument follows the block below; with a head on top, the head's name and no note row.
+  - Observations / evidence:
+
+- [ ] **TI-15 — Composter levels** · Medium · Status: Pending
+  - Steps: fill a composter item by item until bone meal is ready; collect it.
+  - Expected: `Compost: n/7` rising, then `Ready to collect`; back to `Compost: 0/7` after collecting; never a time.
+  - Observations / evidence:
+
+- [ ] **TI-16 — Hopper and redstone** · Medium · Status: Pending
+  - Steps: look at a hopper; power it with a lever, a redstone block and a torch; unpower it.
+  - Expected: `Enabled` / `Disabled by redstone` follow the signal; never `Locked`; the hopper's contents are never shown.
+  - Observations / evidence:
+
+- [ ] **TI-17 — Water, powder snow and lava cauldrons** · Medium · Status: Pending
+  - Steps: fill and empty a cauldron with buckets and bottles; let powder snow accumulate; place lava.
+  - Expected: `Empty`, `Level: 1/3` to `3/3` for water and powder snow, `Full` for lava.
+  - Observations / evidence:
+
+- [ ] **TI-18 — TNT and Paper parity** · Medium · Status: Pending
+  - Steps: look at normal TNT and at `tnt[unstable=true]` (placed by an operator in a disposable world); repeat TI-13 to TI-17 on the Paper server.
+  - Expected: normal TNT: no row; unstable: `Unstable: ignites when broken`, no fuse; Paper rows identical to singleplayer.
+  - Observations / evidence:
 
 ### Enhanced Statistics (`enhanced_statistics`) — Medium priority
 
@@ -538,125 +665,6 @@ commits, so none are recorded here.
   - Expected: vanilla's usual connection or resolve error for each; no hang,
     no crash.
   - Observations / evidence: Passed in the PO's manual QA session on Windows 11, reported to the agent on 2026-11-30. The PO reported the result only; no logs, screenshots or timings were supplied.
-
-#### Target Info: Jade parity audit
-
-Added 2026-12-02 ([audit](../discovery/target-info-jade-parity-audit.md)).
-These cases confirm the audit's findings in the PO's environments **before**
-any Target Info change; they do not test new behavior. Use a disposable
-singleplayer world and the PO's Paper test server without installing or
-changing anything on the server. Record whether Jade is present on the
-client and on the server.
-
-- [ ] **TI-01 — Wolf or cat owner online and offline** · High · Status: Pending
-  - Preconditions: a wolf tamed by player A; Unified and, separately, Jade on player B's client.
-  - Steps: look at the wolf with A online, then with A offline; on the Paper server and in singleplayer (open to LAN if needed).
-  - Expected (audit §8): Unified names A while A is online or loaded, and says "unknown player" when A is offline; Jade may still name A (server part or Mojang lookup).
-  - Observations / evidence:
-
-- [ ] **TI-02 — Tamed horse, llama or camel owner** · High · Status: Pending
-  - Preconditions: a horse (and a llama or camel) tamed by the tester.
-  - Steps: look at it with Unified, then with Jade; on Paper and in singleplayer.
-  - Expected (audit §6 I-1): Unified shows no owner line (the finding to fix in BL-TI1); Jade names the owner in singleplayer and, without its server part, shows no owner on Paper.
-  - Observations / evidence:
-
-- [ ] **TI-03 — Trial spawner cooldown with Jade** · High · Status: Pending
-  - Preconditions: a completed trial spawner in `COOLDOWN`; Jade on the client.
-  - Steps: look at it on the Paper server (no Jade on the server) and in singleplayer.
-  - Expected (audit §7.2): Jade shows a cooldown only in singleplayer (or with a Jade-compatible server plugin); Unified shows no cooldown in either.
-  - Observations / evidence:
-
-- [ ] **TI-04 — Ominous spawner and vault states** · Medium · Status: Pending
-  - Preconditions: a Trial Chamber with normal and Ominous spawners and vaults.
-  - Steps: look at each with Unified and with Jade, before and after unlocking a vault.
-  - Expected (audit §4.5): neither mod shows the spawner or vault state, the Ominous flag or vault eligibility today; record what each shows.
-  - Observations / evidence:
-
-- [ ] **TI-05 — The PO's original observation** · High · Status: Pending
-  - Preconditions: the same server, world and animal as the original report.
-  - Steps: reproduce the wrong owner seen with Unified; note the environment (Paper or singleplayer, Jade on the server or not) and the owner's state (online, offline, horse family).
-  - Expected: answers Q-TI16 and confirms which of I-1 and I-3 applies.
-  - Observations / evidence:
-
-TI-01 and TI-02 describe the behavior before TP1 (up to `c6940b4`); TI-06
-and TI-07 check TP1 ([target-info-v1 §19](../qol/specifications/target-info-v1.md#19-tp1-tame-and-owner-accuracy-implemented-2026-12-02)).
-
-- [ ] **TI-06 — TP1: wolf or cat owner online, then offline** · High · Status: Pending
-  - Preconditions: a build with TP1; player A tames a wolf; player B runs Unified. Paper test server, then singleplayer opened to LAN.
-  - Steps: B looks at the wolf while A is online; A logs off; B looks again; B reconnects and looks again. Repeat with two wolves of two different owners.
-  - Expected: `Owner: A` while A is online; still `Owner: A` after A logs off in the same session; after B reconnects, `Owner: A` only if Minecraft's local name cache knows A, else `Tamed (owner name unavailable)`; never a UUID, never the other owner's name. Record what Jade shows, without claiming parity.
-  - Observations / evidence:
-
-- [ ] **TI-07 — TP1: tamed and wild horse family** · High · Status: Pending
-  - Preconditions: a build with TP1; a wild horse, a tamed horse, a tamed llama or donkey, a camel; Paper and singleplayer; English and Portuguese.
-  - Steps: look at each animal.
-  - Expected: wild: no owner row; tamed: `Tamed` / `Domado` only, never a name and never "wild"; camel: no owner row (camels need no taming).
-  - Observations / evidence:
-
-TI-08 to TI-12 check TP2 ([target-info-v1 §20](../qol/specifications/target-info-v1.md#20-tp2-trial-chambers-implemented-2026-12-02)) in a real Trial Chamber: a disposable singleplayer world, then the PO's Paper test server without Jade or any Unified server part (nothing installed or changed on it). English and Portuguese.
-
-- [ ] **TI-08 — Trial Spawner states** · High · Status: Pending
-  - Preconditions: a build with TP2; a Trial Chamber with normal spawners; survival.
-  - Steps: look at a spawner before approaching it, while fighting (active), right after the last mob dies (preparing and ejecting reward), and afterwards (cooldown).
-  - Expected: `State:` follows Waiting for players → Active → Preparing reward → Ejecting reward → Cooling down; `Mob: <type>` matches the spinning mob; no time, number or countdown anywhere while cooling down.
-  - Observations / evidence:
-
-- [ ] **TI-09 — Ominous spawners and vaults** · High · Status: Pending
-  - Preconditions: Bad Omen or Trial Omen; the same chamber.
-  - Steps: look at spawners and vaults before and after they turn Ominous; compare with normal ones.
-  - Expected: `Ominous` / `Sombrio` only on Ominous blocks; states as in TI-08.
-  - Observations / evidence:
-
-- [ ] **TI-10 — Vault before and after your own reward** · High · Status: Pending
-  - Preconditions: a normal and an Ominous vault; a matching key; ideally a second player.
-  - Steps: approach the vault; look at it; unlock it with the key; look again after the ejection; step out of range and back.
-  - Expected: `State: Active` and `Reward available to you` before unlocking; during unlocking and ejection no reward row; afterwards no reward row and never an "already claimed" row; if the second player has not claimed, the vault may stay `Active` for them without a reward row for you.
-  - Observations / evidence:
-
-- [ ] **TI-11 — Reconnect and chunk reload** · Medium · Status: Pending
-  - Preconditions: a spawner in cooldown and a vault you can still unlock.
-  - Steps: disconnect and reconnect; separately, walk far enough to unload the chunk (or lower the render distance) and come back.
-  - Expected: after each, the spawner shows `Cooling down` (no time) and its mob; the vault shows its state and, when back in range, `Reward available to you` again.
-  - Observations / evidence:
-
-- [ ] **TI-12 — Paper server parity of the client-only data** · High · Status: Pending
-  - Preconditions: the PO's Paper test server without Jade or Unified server support; the same checks as TI-08 to TI-10.
-  - Steps: repeat TI-08 to TI-10 on Paper; record what Jade shows on the same blocks, without claiming parity.
-  - Expected: identical Unified rows on Paper and in singleplayer.
-  - Observations / evidence:
-
-TI-13 to TI-18 check TP3 ([target-info-v1 §21](../qol/specifications/target-info-v1.md#21-tp3-vanilla-block-information-implemented-2026-12-03)): a disposable singleplayer world, then the PO's Paper test server (nothing installed or changed on it). English and Portuguese.
-
-- [ ] **TI-13 — Natural and placed mob spawners** · Medium · Status: Pending
-  - Preconditions: a natural dungeon or mineshaft spawner; a spawner placed in Creative, empty, then set with a spawn egg.
-  - Steps: look at each.
-  - Expected: natural and egg-set spawners show `Mob: <type>` matching the spinning mob; the empty one shows `Mob: unknown`; no delay or countdown anywhere.
-  - Observations / evidence:
-
-- [ ] **TI-14 — Note block pitch and instrument** · Medium · Status: Pending
-  - Steps: tune a note block through several clicks (0 → 12 → 24); change the block under it (dirt, gold, wood, glass) and place a mob head on top.
-  - Expected: `Note: F♯ (0)`, `(12)`, `(24)` and the names between; the instrument follows the block below; with a head on top, the head's name and no note row.
-  - Observations / evidence:
-
-- [ ] **TI-15 — Composter levels** · Medium · Status: Pending
-  - Steps: fill a composter item by item until bone meal is ready; collect it.
-  - Expected: `Compost: n/7` rising, then `Ready to collect`; back to `Compost: 0/7` after collecting; never a time.
-  - Observations / evidence:
-
-- [ ] **TI-16 — Hopper and redstone** · Medium · Status: Pending
-  - Steps: look at a hopper; power it with a lever, a redstone block and a torch; unpower it.
-  - Expected: `Enabled` / `Disabled by redstone` follow the signal; never `Locked`; the hopper's contents are never shown.
-  - Observations / evidence:
-
-- [ ] **TI-17 — Water, powder snow and lava cauldrons** · Medium · Status: Pending
-  - Steps: fill and empty a cauldron with buckets and bottles; let powder snow accumulate; place lava.
-  - Expected: `Empty`, `Level: 1/3` to `3/3` for water and powder snow, `Full` for lava.
-  - Observations / evidence:
-
-- [ ] **TI-18 — TNT and Paper parity** · Medium · Status: Pending
-  - Steps: look at normal TNT and at `tnt[unstable=true]` (placed by an operator in a disposable world); repeat TI-13 to TI-17 on the Paper server.
-  - Expected: normal TNT: no row; unstable: `Unstable: ignites when broken`, no fuse; Paper rows identical to singleplayer.
-  - Observations / evidence:
 
 #### Target Info: placed Shulker Box
 

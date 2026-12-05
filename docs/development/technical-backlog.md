@@ -18,7 +18,8 @@ Nothing listed here is implemented unless its row says so.
 - **IDs:** `BL-<area><n>`, never reused. Areas: `GUI` (modular inventory
   GUI), `IT` (Inventory Tabs), `IS` (Inventory Search), `EX` (experimental
   features), `TH` (themes), `CP` (configuration portability), `G` (Unified:
-  Graphics research), `TI` (Target Info).
+  Graphics research), `TI` (Target Info), `SC` (server companion
+  validation, added 2026-12-05), `DOC` (documentation, added 2026-12-05).
 - **Type:** Bug, UX, Architecture, Feature, Research.
 - **State:** Pending (not started), Specified (a spec exists, not
   implemented), Done (implemented and validated; keep the row).
@@ -57,7 +58,10 @@ Nothing listed here is implemented unless its row says so.
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
 | BL-TI6 | UX | Target Info presentation: exact versus estimated versus unknown values, state lines, theme tokens later (BL-TH1) | P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
-| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0, SC1 (protocol library) and SC2 (Fabric companion, trial spawner cooldown) done 2026-12-03; SC3–SC6 pending | P3; Q-SC1–Q-SC12 decided 2026-12-03 | Pending | [§A8](#a8-target-info-parity) |
+| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0–SC2, SC3.1 done; SC3, SC4 (Paper) and SC4.1 partly done (real-network runs Blocked on the EULA: BL-SC1, BL-SC2); SC5–SC6 pending | P3; Q-SC1–Q-SC13 decided 2026-12-03 | Partly done (status corrected 2026-12-05) | [§A8](#a8-target-info-parity) |
+| BL-SC1 | Research | Real-network validation of both companions: `runGameTestCompanion`/`QolOnly`/`ServerOnly` dedicated part (Fabric) and `runGameTestPaper`/`PaperNoQol` (Fabric client ↔ Paper over TCP); manual SC3-01, SC3-03, SC4-01, SC4-02 | Extracted 2026-12-05 from the SC3 and SC4 sub-items of BL-TI7 (no new work) | **Blocked**: a person must accept the Minecraft EULA in the isolated run directories | [§A8](#a8-target-info-parity) |
+| BL-SC2 | Research | In-server Paper benchmark (`runPaperBenchmark`): TPS/MSPT, per-query cost, GC, network flood counters | Extracted 2026-12-05 from the SC4.1 sub-item of BL-TI7 (no new work) | **Blocked** (same EULA directory); manual SC4-06 | [benchmark](../benchmarks/unified-server-paper-sc4-1.md) |
+| BL-DOC1 | Documentation | Decisions the 2026-12-05 repository audit could not make: Q-EX2 has two meanings; QA status "Pending (blocked until the EULA…)" versus the four-status convention; consolidation of TI-01 to TI-05 | Needs the PO | Pending | [audit §12](repository-audit-2026-12.md#12-remaining-gaps) |
 | BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
 
 ## A1. Inventory Tabs layout
@@ -124,6 +128,16 @@ Pending changes [Approved 2026-12-01], **not implemented**:
   never from how a switch is drawn (locked, greyed). Already true; any UI
   change keeps it.
 
+**Conflict to confirm (found 2026-12-05, BL-DOC1):** this section labels
+Q-EX2 [Approved 2026-12-01] as "promotion never overwrites a stored
+choice", but [integration §23.9](../architecture/unified-settings-integration.md#239-open-questions)
+lists Q-EX2 as **[Open]**: "when Inventory Tabs is promoted to STABLE, does
+it keep default ON?". They are two different questions under one ID; the
+PO should confirm which is approved. Likewise the general rule "new
+experimental features default OFF" is recorded here as approved, while
+its application to Inventory Tabs (Q-EX1) is still [Open] everywhere and
+the code keeps Inventory Tabs' default ON (Q-IT11).
+
 ## A5. GUI themes
 
 Requirements [Approved 2026-12-01]:
@@ -171,6 +185,8 @@ Architecture Discovery" [Approved 2026-12-02]:
   translucent panels, whole-screen blur, selective blur, advanced effects);
   no invented results.
 - **Advanced effects (BL-TH11):** research only.
+- **Roadmap status (2026-12-05):** TH0 (spec approval, Q-TH1 to Q-TH11) has
+  not happened; TH1 to TH8 are not started. No theme code exists.
 - Default theme `vanilla`; choices `vanilla`, `dark`, `glass`; persistence in
   Unified's existing JSON configuration, portable, without redundant storage
   (BL-CP1).
@@ -327,8 +343,9 @@ requirement, no world changes.
     `runGameTestPaper`, `runGameTestPaperNoQol`; then record Paper TPS/MSPT,
     per-query cost, GC and the network flood counters. Not planned without
     approval: 100 real connected players (needs a bot client framework).
-  - **SC5 High-value providers:** trial spawner cooldown, horse-family
-    owner, offline owner names, one at a time (vault history deferred
+  - **SC5 High-value providers:** horse-family owner and offline owner
+    names, one at a time (the trial spawner cooldown, first listed here,
+    was delivered early in SC2; vault history deferred
     beyond the MVP, Q-SC5); later timers
     (furnace, brewing, breeding, growth) per the discovery §14 matrix.
   - **SC6 Mixed-population validation:** vanilla and Unified clients

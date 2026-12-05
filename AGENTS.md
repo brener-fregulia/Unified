@@ -47,17 +47,19 @@ commit message or the document.
 
 | Path | Content |
 | --- | --- |
+| `docs/README.md` | Documentation index: start here to find any document |
 | `docs/architecture/monorepo.md` | Modules, independence rules, commands, CI |
 | `docs/architecture/unified-settings-integration.md` | Shared settings across Unified mods (discovery, [Proposed]) |
 | `docs/architecture/unified-config-portability.md` | Configuration persistence audit and future export/import contract ([Proposed]) |
 | `docs/architecture/unified-server-companion.md` | Optional server companion: modules, lifecycles, policy configuration (direction [Approved 2026-12-03]; SC2 Fabric companion implemented, SC3 validation in §9 (real network blocked on EULA), SC3.1 overload hardening in §10, SC4 Paper plugin in §11 (real network blocked on EULA), SC4.1 Paper benchmark in §12 (in-server and network runs blocked on EULA), later details [Proposed]; [discovery](docs/discovery/unified-server-companion.md)) |
 | `docs/specifications/` | Project-wide specifications: [Unified server protocol V1](docs/specifications/unified-server-protocol-v1.md) ([Approved 2026-12-03]; SC1 implemented in `libs/protocol`) |
 | `docs/architecture/vanilla-world-compatibility.md` | Vanilla world compatibility contract (principle [Approved], rules and tests [Proposed]) |
-| `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]) |
+| `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]), [Target Info / Jade parity audit](docs/discovery/target-info-jade-parity-audit.md) |
 | `docs/benchmarks/` | Measured benchmark campaigns ([index](docs/benchmarks/README.md)): [Unified Server Paper SC4.1](docs/benchmarks/unified-server-paper-sc4-1.md) |
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
 | `docs/development/technical-backlog.md` | Pending work that is not yet specified or implemented (bugs, UX, architecture, research) |
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
+| `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
 | `docs/development/linux-setup.md` | Linux / WSL development setup |
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
 | `docs/qol/product/vision.md` | Unified: QoL goals, principles, milestones |
@@ -67,7 +69,7 @@ commit message or the document.
 | `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature |
 | `docs/optimizations/README.md` | Unified: Optimizations principles and catalog |
 | `docs/optimizations/specifications/` | Unified: Optimizations specs |
-| `mods/<mod>/CHANGELOG.md` | Each mod's user-relevant changes (QoL, Optimizations, Unified Server Fabric in `mods/server`); Unified Server Paper in `plugins/paper/CHANGELOG.md` |
+| `mods/<mod>/CHANGELOG.md` | Each mod's user-relevant changes (QoL, Optimizations, Unified Server Fabric in `mods/server`); Unified Server Paper in `plugins/paper/CHANGELOG.md`; Unified Settings in `libs/settings/CHANGELOG.md` |
 
 ## Engineering rules
 
