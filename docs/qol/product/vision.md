@@ -42,6 +42,9 @@ not yet chosen; they are verified at build bootstrap. **[Open]**
 ## Non-goals [Approved]
 
 - Server-side features or a required server companion mod.
+  *Narrowed on 2026-12-03 by Q-SC1 [Approved]: optional server companions
+  may exist as separate modules (Unified Server Fabric and Paper); QoL
+  never requires one ([server companion](../../architecture/unified-server-companion.md)).*
 - A public API or plugin system for third-party add-ons (V1).
 - Copying third-party code or assets. Referenced mods are behavioral
   inspiration only.

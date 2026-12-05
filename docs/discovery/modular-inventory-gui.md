@@ -16,6 +16,15 @@ Evidence labels used below:
 
 Proposed architecture: [modular-inventory-gui-v1](../qol/specifications/modular-inventory-gui-v1.md).
 
+**Status note (2026-12-05, repository audit):** this discovery describes
+the code of 2026-12-01. Since then the layout coordinator was implemented
+(MG1, 2026-12-01), Inventory Search moved to its own row (MG2) and Inventory
+Tabs moved to its own row above it, five tabs per page on the player
+inventory (MG3, 2026-12-02): see the
+spec's §16–§18. The `rowEnd` coupling and the three-slot tab row of §1 no
+longer exist. Themes (§5) were not implemented; they continue in the
+[GUI themes discovery](unified-gui-themes.md).
+
 ## Contents
 
 1. [Existing implementation analysis](#1-existing-implementation-analysis)

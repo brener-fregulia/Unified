@@ -40,7 +40,7 @@ and currently has no QoL feature.
 | Feature | Category | Proposed id | Milestone | Inspiration / notes |
 | --- | --- | --- | --- | --- |
 | Food information | HUD & Information | `food_hud` | M1 [Approved: first feature after Core] | AppleSkin; spec: [Food HUD V1](../specifications/food-hud-v1.md) [Approved 2026-11-22]; implemented |
-| Block and entity inspector (Target Info) | HUD & Information | `target_info` [Approved 2026-11-23; was `inspector`] | M1.4 [Approved 2026-11-23] | Jade, WTHIT; spec: [Target Info V1](../specifications/target-info-v1.md) [Approved 2026-11-23]; implemented |
+| Block and entity inspector (Target Info) | HUD & Information | `target_info` [Approved 2026-11-23; was `inspector`] | M1.4 [Approved 2026-11-23] | Jade, WTHIT; spec: [Target Info V1](../specifications/target-info-v1.md) [Approved 2026-11-23]; implemented. TP1–TP3 of the [Jade parity audit](../../discovery/target-info-jade-parity-audit.md) done (2026-12-02/03), TP4/TP5 pending; no full Jade parity is claimed. Exact Trial Spawner cooldown only with an optional [server companion](../../architecture/unified-server-companion.md) (SC2). Manual QA TI-01 to TI-18 pending |
 | Enhanced statistics screen | HUD & Information | `enhanced_statistics` [Approved 2026-11-29] | V1 [Approved 2026-11-29] | Search, sorting, filters, localized units and exact totals over vanilla's own counters; spec: [Enhanced Statistics V1](../specifications/enhanced-statistics-v1.md); implemented 2026-11-29, manual QA pending (ES-01 to ES-07) |
 | Inventory sorting | Inventory | `inventory_sort` | M2 [Proposed] | Must use vanilla click actions only |
 | Inventory search (highlight matching slots) | Inventory | `inventory_search` [Approved 2026-11-28] | V1 [Approved 2026-11-28] | Visual only; spec: [Inventory Search V1](../specifications/inventory-search-v1.md); implemented 2026-11-28, manual QA pending (IS-01 to IS-08) |
@@ -48,12 +48,12 @@ and currently has no QoL feature.
 | Item transfer | Inventory | `item_transfer` | M2 [Proposed] | Must use vanilla click actions only |
 | Protected slots | Inventory | `protected_slots` | M2 [Proposed] | Must not lose items on failure |
 | Shulker preview | Inventory | `shulker_preview` [Approved 2026-11-25] | M1.6 [Approved 2026-11-25] | Combined behavior of Shulker Box Tooltip and Simple Shulker Preview; spec: [Shulker Preview V1](../specifications/shulker-preview-v1.md) [Approved 2026-11-25]; implemented |
-| Inventory Mouse Tweaks (drag and wheel transfers) | Inventory | `mouse_tweaks` [Approved 2026-11-26] | M1.9 [Approved 2026-11-26] | Mouse Tweaks; spec: [Inventory Mouse Tweaks V1](../specifications/mouse-tweaks-v1.md) [Approved 2026-11-26]. Vanilla clicks only; overlaps the planned `item_transfer` |
+| Inventory Mouse Tweaks (drag and wheel transfers) | Inventory | `mouse_tweaks` [Approved 2026-11-26] | M1.9 [Approved 2026-11-26] | Mouse Tweaks; spec: [Inventory Mouse Tweaks V1](../specifications/mouse-tweaks-v1.md) [Approved 2026-11-26]. Vanilla clicks only; overlaps the planned `item_transfer`; implemented |
 | Distinct potion identification | Visuals | `potion_identification` | [Open] | |
 | Keybinding search | Controls | `keybind_search` | [Open] | |
 | Keybinding conflict detection | Controls | `keybind_conflicts` | [Open] | |
 | Visual keyboard and key-binding search | Controls | `keyboard_map` | M1.3 [Approved 2026-11-23] | Controlling, Keyboard Wizard CE, Keymap; spec: [Keymap V1](../specifications/keymap-v1.md) [Approved 2026-11-23]; implemented. Would cover `keybind_search` and `keybind_conflicts` (Q-KM10) |
-| Camera zoom | Controls | `zoom` [Approved 2026-11-26] | M1.8 [Approved 2026-11-26] | Zoomify, Ok Zoomer; spec: [Zoom V1](../specifications/zoom-v1.md) [Approved 2026-11-26] |
+| Camera zoom | Controls | `zoom` [Approved 2026-11-26] | M1.8 [Approved 2026-11-26] | Zoomify, Ok Zoomer; spec: [Zoom V1](../specifications/zoom-v1.md) [Approved 2026-11-26]; implemented |
 | Player heads in chat | Chat & Social | `chat_heads` | M1.2 [Approved 2026-11-22] | Chat Heads; spec: [Chat Heads V1](../specifications/chat-heads-v1.md) [Approved 2026-11-22]; implemented. Uses vanilla's skin cache only; see Q-F3 |
 | Minimap | Maps & Navigation | `minimap` | M4 [Approved] | |
 | World map | Maps & Navigation | `world_map` | M4 [Approved] | |

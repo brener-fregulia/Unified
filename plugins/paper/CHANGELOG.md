@@ -11,6 +11,14 @@ released yet.
 
 ## [Unreleased]
 
+### Known issues
+
+- Not yet validated with a real Fabric client over a real network: the
+  `Paper` and `PaperNoQol` runtime scenarios, the in-server benchmark and
+  the manual cases SC4-01 to SC4-06 are pending (blocked until a person
+  accepts the Minecraft EULA in the isolated test directory). Unit-tested,
+  verified against Paper's bytecode and benchmarked offline only.
+
 ### Added
 
 - First version of the optional server companion for Paper 26.3 servers:

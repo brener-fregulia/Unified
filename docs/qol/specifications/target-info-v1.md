@@ -44,6 +44,12 @@ translations are used.
 | Lifecycle | LIVE enable/disable (rendering-only; nothing to restore) |
 | Side | 100% client-side; no packets, no server component, no gameplay change |
 
+*Note (2026-12-05, repository audit): the "Side" row is the 2026-11-23
+decision. Since SC2 (2026-12-03, Q-SC1 and Q-SC9 [Approved]) Target Info
+also speaks the optional companion protocol, but only when the server
+registers its channel; without a companion it is still 100% client-side
+and sends nothing (§22).*
+
 ### 1.1 Goals [Approved 2026-11-23]
 
 - G-1 Identify the targeted block or entity, with icon, localized name and

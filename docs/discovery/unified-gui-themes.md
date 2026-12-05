@@ -15,6 +15,11 @@ Evidence labels, as in the [modular GUI discovery](modular-inventory-gui.md):
 - **Unverified:** not checked; needs a test or the PO's environment.
 
 Specification: [unified-gui-themes-v1](../qol/specifications/unified-gui-themes-v1.md).
+
+**Status (2026-12-05):** no theme is implemented; TH0 (spec approval and
+answers to Q-TH1 to Q-TH11) has not happened. The approved scope is complete
+vanilla screens (inventories, containers, furnaces, workstations and other
+block screens), not only Unified-owned widgets.
 Separate rendering research (depth, motion vectors, jitter):
 [minecraft-rendering-temporal-data](minecraft-rendering-temporal-data.md).
 

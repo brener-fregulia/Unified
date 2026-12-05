@@ -18,8 +18,10 @@ released yet.
 
 ### Added
 
-- **Target Info**: with the optional **Unified Server Fabric** companion on
-  the server (or installed in the same profile for singleplayer), a Trial
+- **Target Info**: with an optional server companion (**Unified Server
+  Fabric** on the server or installed in the same profile for
+  singleplayer, or **Unified Server Paper** on a Paper server, whose real
+  network interoperability is not yet verified), a Trial
   Spawner in cooldown also shows the exact remaining time ("Cooldown ends in
   29:58", or "Cooldown paused" while the server's ticking is frozen). Without
   the companion nothing changes: "Cooling down", and QoL sends nothing to the

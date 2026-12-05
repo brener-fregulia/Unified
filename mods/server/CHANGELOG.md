@@ -11,6 +11,14 @@ released yet.
 
 ## [Unreleased]
 
+### Known issues
+
+- Not yet validated over a real network connection: the dedicated-server
+  runtime test and the manual cases SC2-01 to SC2-08 and SC3-01 to SC3-03
+  are pending (the real-network ones need a person to accept the Minecraft
+  EULA in the test directory). Tested on a headless game-test server and
+  over the in-memory singleplayer connection.
+
 ### Added
 
 - First version of the optional server companion for Fabric dedicated

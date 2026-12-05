@@ -215,7 +215,8 @@ discovery), in the style of Target Info's `BlockProviders.ENTRIES`.
   `verifyDist` checks the result (§9.6). Since SC4 Unified Server Paper is
   collected there too (§11.6).
 - CI: `protocol.yml` since SC1; `server.yml` since SC2 (build, unit tests and
-  headless server game tests); `qol.yml` also watches `libs/protocol/**`.
+  headless server game tests); `qol.yml` also watches `libs/protocol/**`;
+  `paper.yml` since SC4 (build, unit tests, benchmark compilation).
 - Compatibility is negotiated by protocol version range and provider schema,
   never by artifact versions; any QoL patch release talks to any companion
   release that shares a protocol version.

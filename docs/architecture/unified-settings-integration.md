@@ -5,6 +5,14 @@ The product direction in §1 was approved by the Product Owner on 2026-11-26.
 Everything else is **[Proposed]** unless §17 records a decision. Nothing
 here is implemented.
 
+> **Status note (2026-12-05, repository audit):** the two sentences above
+> describe this document as written on 2026-11-26 (§1–§17). The library was
+> implemented afterwards and is now `1.3.0` (contract 1.2), nested in QoL
+> and Optimizations: see §18 (runtime spike), §19 (foundation), §20
+> (integrated workspace), §21 (shared switch), §22 (Home) and §23
+> (experimental gate). Where §2–§16 and §18–§23 differ, the implementation
+> records win.
+
 ## 1. Product requirements [Approved 2026-11-26]
 
 - One shared settings screen for the installed Unified mods.

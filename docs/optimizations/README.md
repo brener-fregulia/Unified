@@ -10,7 +10,9 @@ Client-side performance and network optimizations for Minecraft Java 26.3
 ## Principles [Approved 2026-11-26]
 
 - **Independent:** installs and runs without Unified: QoL or any other Unified
-  mod, and shares no runtime library with them.
+  mod. Its only shared runtime code is the nested Unified Settings library
+  (the approved exception, Q-US1); when QoL is also installed Fabric loads
+  one copy of it for both.
 - **Client-only:** no server component, custom packets or protocol changes.
 - **Verified problems only:** an optimization is specified only for a problem
   confirmed in the current Minecraft code, and no speed claim is made without
@@ -51,6 +53,7 @@ unchanged.
 ## Documents
 
 - [Fast IP Ping V1](specifications/fast-ip-ping-v1.md)
+- [FastQuit V1](specifications/fastquit-v1.md)
 - [Rust, native code and AOT feasibility](../discovery/rust-native-aot-feasibility.md)
   (discovery 2026-11-28: no migration proposed)
 - [Vanilla world compatibility](../architecture/vanilla-world-compatibility.md)
