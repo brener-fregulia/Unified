@@ -1,0 +1,81 @@
+# Project Unified documentation
+
+The entry point to every document in `docs/`. Status labels
+(**[Approved]**, **[Proposed]**, **[Open]**, **[Deferred]**) follow
+[AGENTS.md](../AGENTS.md#decision-status-labels). A specification describes
+intended behavior; whether it is implemented is stated in the document
+itself, in its changelog entry and in the feature catalog.
+
+## Getting started
+
+| Need | Document |
+| --- | --- |
+| What the project is, installation, `dist/`, building, testing | [Root README](../README.md) |
+| Rules for contributors and coding agents | [AGENTS.md](../AGENTS.md) |
+| Linux / WSL development environment | [linux-setup.md](development/linux-setup.md) ([CachyOS audit](development/cachyos-environment-audit.md)) |
+| Versions, tags, changelog policy | [versioning.md](development/versioning.md) |
+
+## Architecture (project-wide)
+
+| Document | Subject |
+| --- | --- |
+| [monorepo.md](architecture/monorepo.md) | Modules, independence rules, shared libraries, commands, CI |
+| [unified-settings-integration.md](architecture/unified-settings-integration.md) | Unified Settings library: shared screen, provider contract, experimental gate (§23) |
+| [unified-server-companion.md](architecture/unified-server-companion.md) | Optional server companions (Fabric and Paper): boundaries, configuration, SC2–SC4.1 records and validation status |
+| [vanilla-world-compatibility.md](architecture/vanilla-world-compatibility.md) | Removing any Unified module never breaks a world |
+| [unified-config-portability.md](architecture/unified-config-portability.md) | Configuration persistence audit; future export/import ([Proposed]) |
+
+## Specifications
+
+- Project-wide: [Unified server protocol V1](specifications/unified-server-protocol-v1.md)
+- Unified: QoL: [feature catalog](qol/product/feature-catalog.md),
+  [vision](qol/product/vision.md),
+  [all QoL specifications](qol/specifications/) (one per feature or
+  milestone), [architecture](qol/architecture/overview.md)
+  ([configuration](qol/architecture/configuration.md),
+  [diagnostics](qol/architecture/diagnostics.md)),
+  [UX designs](qol/design/)
+- Unified: Optimizations: [overview and catalog](optimizations/README.md),
+  [Fast IP Ping V1](optimizations/specifications/fast-ip-ping-v1.md),
+  [FastQuit V1](optimizations/specifications/fastquit-v1.md)
+
+GUI work in QoL, by status:
+
+| Document | Status |
+| --- | --- |
+| [modular-inventory-gui-v1](qol/specifications/modular-inventory-gui-v1.md) | Layout coordinator MG1–MG3 implemented (Tabs above Search); MG4–MG5 not implemented |
+| [inventory-tabs-v1](qol/specifications/inventory-tabs-v1.md), [inventory-search-v1](qol/specifications/inventory-search-v1.md) | Implemented; Inventory Tabs is experimental |
+| [unified-gui-themes-v1](qol/specifications/unified-gui-themes-v1.md) | Vanilla / Dark / Glass for complete vanilla screens: requirements [Approved], design [Proposed], **nothing implemented** |
+
+## Discovery and research
+
+Closed investigations. They keep the knowledge of their date; a status note
+at the top says what was implemented or superseded later.
+
+- Project-wide ([`discovery/`](discovery/)):
+  [Rust, native code and AOT](discovery/rust-native-aot-feasibility.md),
+  [Unified: Graphics, Vulkan and Rust](discovery/unified-graphics-rust-vulkan.md),
+  [rendering temporal data](discovery/minecraft-rendering-temporal-data.md),
+  [search architecture](discovery/unified-search-architecture.md),
+  [modular inventory GUI](discovery/modular-inventory-gui.md),
+  [GUI themes](discovery/unified-gui-themes.md),
+  [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
+  [optional server companion](discovery/unified-server-companion.md)
+- Unified: QoL ([`qol/discovery/`](qol/discovery/)):
+  [startup performance](qol/discovery/startup-performance-minecraft-26.3.md)
+
+## Work tracking and validation
+
+| Document | Content |
+| --- | --- |
+| [technical-backlog.md](development/technical-backlog.md) | Pending work not yet specified or implemented (`BL-…`) |
+| [pending-manual-tests.md](qa/pending-manual-tests.md) | Manual QA cases, known issues (`KI-…`), decisions waiting for QA |
+| [benchmarks/](benchmarks/README.md) | Measured benchmark campaigns |
+
+## Changelogs
+
+[Unified: QoL](../mods/qol/CHANGELOG.md) ·
+[Unified: Optimizations](../mods/optimizations/CHANGELOG.md) ·
+[Unified Settings](../libs/settings/CHANGELOG.md) ·
+[Unified Server Fabric](../mods/server/CHANGELOG.md) ·
+[Unified Server Paper](../plugins/paper/CHANGELOG.md)

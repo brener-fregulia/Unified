@@ -13,7 +13,9 @@ central settings screen.
 > **Status:** early development (milestone M1). Eleven features are
 > implemented: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound
 > Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search,
-> Inventory Tabs and Enhanced Statistics. Nothing has been released.
+> Inventory Tabs and Enhanced Statistics. Inventory Tabs is **experimental**:
+> it runs only with "Enable experimental features" on in Unified Settings
+> (off by default). Nothing has been released.
 
 ## Initial target
 
@@ -24,11 +26,12 @@ central settings screen.
 | Language / runtime | Java 25 (Temurin) |
 | Build | Gradle with Fabric Loom |
 | Languages | English, Brazilian Portuguese |
-| Distribution | One JAR, client-side only |
+| Distribution | One JAR, client-side only (Unified Settings and the Unified Protocol library nested inside) |
+| Server | None required; an optional [server companion](../../docs/architecture/unified-server-companion.md) adds exact Trial Spawner cooldowns to Target Info |
 
 Shared dependency versions live in the root [`gradle.properties`](../../gradle.properties);
-this mod's own version is in [`mods/qol/gradle.properties`](gradle.properties). Both
-and are recorded in the [architecture overview](../../docs/qol/architecture/overview.md#build-bootstrap-approved-2026-11-21).
+this mod's own version is in [`mods/qol/gradle.properties`](gradle.properties). The
+build bootstrap decisions are recorded in the [architecture overview](../../docs/qol/architecture/overview.md#build-bootstrap-approved-2026-11-21).
 
 A future native implementation for Minecraft Horizon (Rust Edition) is planned
 (milestone M5). It shares behavioral specifications, not executable code.
