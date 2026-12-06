@@ -61,7 +61,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0–SC2, SC3.1 done; SC3, SC4 (Paper) and SC4.1 partly done (real-network runs Blocked on the EULA: BL-SC1, BL-SC2); SC5–SC6 pending | P3; Q-SC1–Q-SC13 decided 2026-12-03 | Partly done (status corrected 2026-12-05) | [§A8](#a8-target-info-parity) |
 | BL-SC1 | Research | Real-network validation of both companions: `runGameTestCompanion`/`QolOnly`/`ServerOnly` dedicated part (Fabric) and `runGameTestPaper`/`PaperNoQol` (Fabric client ↔ Paper over TCP); manual SC3-01, SC3-03, SC4-01, SC4-02 | Extracted 2026-12-05 from the SC3 and SC4 sub-items of BL-TI7 (no new work) | **Blocked**: a person must accept the Minecraft EULA in the isolated run directories | [§A8](#a8-target-info-parity) |
 | BL-SC2 | Research | In-server Paper benchmark (`runPaperBenchmark`): TPS/MSPT, per-query cost, GC, network flood counters | Extracted 2026-12-05 from the SC4.1 sub-item of BL-TI7 (no new work) | **Blocked** (same EULA directory); manual SC4-06 | [benchmark](../benchmarks/unified-server-paper-sc4-1.md) |
-| BL-DOC1 | Documentation | Decisions the 2026-12-05 repository audit could not make: Q-EX2 has two meanings; QA status "Pending (blocked until the EULA…)" versus the four-status convention; consolidation of TI-01 to TI-05 | Needs the PO | Pending | [audit §12](repository-audit-2026-12.md#12-remaining-gaps) |
+| BL-DOC1 | Documentation | Apply the 2026-12-06 documentation decisions: separate Q-EX2 promotion preservation from the Inventory Tabs stable default; normalize EULA-blocked QA statuses; review TI-01–TI-05 for non-destructive consolidation | PO direction recorded 2026-12-06; QA/spec edits still pending | Pending | [audit §12](repository-audit-2026-12.md#12-remaining-gaps) |
 | BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
 
 ## A1. Inventory Tabs layout
@@ -128,15 +128,29 @@ Pending changes [Approved 2026-12-01], **not implemented**:
   never from how a switch is drawn (locked, greyed). Already true; any UI
   change keeps it.
 
-**Conflict to confirm (found 2026-12-05, BL-DOC1):** this section labels
-Q-EX2 [Approved 2026-12-01] as "promotion never overwrites a stored
-choice", but [integration §23.9](../architecture/unified-settings-integration.md#239-open-questions)
-lists Q-EX2 as **[Open]**: "when Inventory Tabs is promoted to STABLE, does
-it keep default ON?". They are two different questions under one ID; the
-PO should confirm which is approved. Likewise the general rule "new
-experimental features default OFF" is recorded here as approved, while
-its application to Inventory Tabs (Q-EX1) is still [Open] everywhere and
-the code keeps Inventory Tabs' default ON (Q-IT11).
+**Product direction clarified 2026-12-06 (BL-DOC1; documentation follow-up pending):**
+
+- **Q-EX2:** promotion from Experimental to Stable must never overwrite a
+  player's explicitly stored ON/OFF choice. The question of the default for
+  users *without* a stored choice is separate; give the Inventory Tabs
+  stable-default decision its own identifier instead of reusing Q-EX2.
+  Until that separate decision and implementation, keep the current behavior.
+- **Q-EX1 / Q-IT11:** new experimental features should default individually
+  OFF; enabling the global experimental gate must not enable them. Existing
+  explicit preferences must be preserved. Inventory Tabs currently defaults
+  ON individually and is a **temporary legacy exception**, not evidence that
+  the general rule was implemented. Do not silently change existing users.
+- **QA states:** use `Blocked` (not `Pending (blocked...)`) when the EULA is
+  a genuine prerequisite preventing execution, with the reason in the case.
+  After acceptance, return to `Pending` until the test actually runs.
+  No blocked runtime test is being marked Passed by this decision.
+- **TI-01–TI-05:** consolidate redundant pre-TP1 manual scenarios only
+  after mapping them to current behavior and preserving regression coverage
+  and historical evidence. Do not remove cases blindly.
+
+These decisions do **not** constitute implementation, QA execution, or EULA
+acceptance. Reconcile the Settings specification and QA case statuses in a
+separate targeted documentation change.
 
 ## A5. GUI themes
 
