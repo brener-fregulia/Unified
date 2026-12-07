@@ -2,13 +2,16 @@ name: server
 
 # Builds and tests Unified Server Fabric (mods/server): unit tests and the headless server game tests on a dedicated
 # game-test server (no client, no EULA prompt). The client-side runtime scenarios (tests/server-runtime) need a
-# display and are run locally. Never publishes or tags.
+# display and are run locally. Runs for changes in mods/server, the nested Unified Protocol library, tests/server-runtime,
+# the shared build files or this file; Markdown files never trigger it on their own. Trigger matrix:
+# .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
     paths:
       - 'mods/server/**'
       - 'libs/protocol/**'
+      - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -16,10 +19,12 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/server.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'mods/server/**'
       - 'libs/protocol/**'
+      - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -27,6 +32,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/server.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:

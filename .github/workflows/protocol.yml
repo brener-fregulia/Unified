@@ -1,7 +1,9 @@
 name: protocol
 
 # Builds and unit-tests the Unified Protocol library (plain Java, no Minecraft). Nested into Unified: QoL and Unified
-# Server Fabric since SC2 and bundled into Unified Server Paper since SC4, whose workflows also watch libs/protocol. Never publishes or tags.
+# Server Fabric since SC2 and bundled into Unified Server Paper since SC4, whose workflows also watch libs/protocol.
+# Markdown files never trigger it on their own. Trigger matrix: .github/scripts/check_workflow_triggers.py.
+# Never publishes or tags.
 on:
   push:
     branches: [main]
@@ -14,6 +16,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/protocol.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'libs/protocol/**'
@@ -24,6 +27,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/protocol.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:

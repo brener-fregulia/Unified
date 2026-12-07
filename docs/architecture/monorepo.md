@@ -55,7 +55,8 @@ Unified/
 │   ├── benchmarks/       measured benchmark campaigns
 │   ├── qol/              Unified: QoL product, architecture, design, specs
 │   └── optimizations/    Unified: Optimizations catalog and specs
-├── .github/workflows/    one workflow per module
+├── .github/workflows/    one workflow per module, plus ci-triggers (path-filter check)
+├── .github/scripts/      check_workflow_triggers.py (trigger matrix, standard-library Python)
 ├── settings.gradle.kts   includes the modules
 ├── build.gradle.kts      aggregator only: declares Loom once
 ├── gradle.properties     shared Minecraft, Loader, Loom, Fabric API, JUnit versions
@@ -160,19 +161,97 @@ JARs: `<module>/build/libs/`; production JARs are collected in `dist/` and
 
 ## CI
 
-One workflow per module, triggered by changes under that module or the shared
-build files (`settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`,
-`gradle/`, `gradlew*`, the workflow itself). Each runs only its module's
-`build` (compile and unit tests), uploads that module's JAR and test reports,
-and never publishes. Game tests need a desktop session and run locally, as
-before. `protocol.yml` uploads only test reports: the protocol library is
-not a deliverable on its own. `server.yml` also runs the companion's headless
-server game tests (no display needed), and `qol.yml` watches
-`libs/protocol/**` too, because QoL nests the library. `paper.yml` (SC4)
-builds and unit-tests the Paper plugin and compiles its development-only
-benchmarks; it also watches `libs/protocol/**`. `settings.yml` builds the
-settings library and compiles `tests/settings-runtime`. No workflow runs a
-test that needs the Minecraft EULA.
+One workflow per module. Each runs only its module's `build` (compile and
+unit tests), uploads that module's JAR and test reports, and never publishes.
+Game tests need a desktop session and run locally, as before. `protocol.yml`
+uploads only test reports: the protocol library is not a deliverable on its
+own. `server.yml` also runs the companion's headless server game tests (no
+display needed). `paper.yml` (SC4) builds and unit-tests the Paper plugin and
+compiles its development-only benchmarks. `settings.yml` builds the settings
+library and compiles `tests/settings-runtime`. No workflow runs a test that
+needs the Minecraft EULA.
+
+### Triggers (2026-12-07)
+
+Every module workflow runs on `push` to `main`, on `pull_request` and on
+`workflow_dispatch`, with the same positive `paths` list for both events:
+
+| Workflow | Own paths | Library and runtime-test paths |
+| --- | --- | --- |
+| `qol.yml` | `mods/qol/**` | `libs/settings/**`, `libs/protocol/**`, `tests/settings-runtime/**`, `tests/server-runtime/**` |
+| `optimizations.yml` | `mods/optimizations/**` | `libs/settings/**`, `tests/settings-runtime/**` |
+| `settings.yml` | `libs/settings/**` | `tests/settings-runtime/**` |
+| `protocol.yml` | `libs/protocol/**` | none |
+| `server.yml` | `mods/server/**` | `libs/protocol/**`, `tests/server-runtime/**` |
+| `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `tests/server-runtime/**` |
+
+Each list also contains the shared build files (`settings.gradle.kts`, root
+`build.gradle.kts`, root `gradle.properties`, `gradle/**`, `gradlew`,
+`gradlew.bat`), so a change to any of them runs all six, and the workflow's
+own file. The list ends with `'!**/*.md'`.
+
+- **Why libraries propagate.** The lists follow the Gradle declarations: QoL
+  nests Unified Settings and Unified Protocol (`include`), Optimizations
+  nests Unified Settings, Unified Server Fabric nests and Unified Server Paper
+  bundles Unified Protocol, and both mods read `libs/settings/gradle.properties`
+  for their dependency range. A library change can break a consumer's
+  compilation or tests, so it runs the library's workflow and every
+  consumer's. `tests/settings-runtime` exercises the QoL and Optimizations
+  JARs; `tests/server-runtime` exercises QoL, Unified Server Fabric and
+  Unified Server Paper. Both are configured by every build, so their changes
+  run the workflows of the modules they exercise.
+- **Why Markdown is skipped.** GitHub applies path patterns in order and the
+  last match decides, so the final `'!**/*.md'` removes every Markdown file
+  (README, AGENTS, `docs/**`, module READMEs and changelogs) after the
+  inclusions. A workflow still runs when the same push or pull request also
+  changes a non-Markdown file it watches: the exclusion only drops the
+  Markdown files from the decision. Files under `docs/` that are not Markdown
+  (for example benchmark data) are not in any list, so they never trigger a
+  build either. Resources, translations, `fabric.mod.json`, Mixin
+  configurations, test fixtures and module `gradle.properties` are not
+  Markdown and keep triggering their module.
+- **Not watched:** `spikes/` (a separate Gradle build that is not part of the
+  root build), `.gitignore`, `.gitattributes`.
+- **`ci-triggers.yml`** runs `python3 .github/scripts/check_workflow_triggers.py`
+  (standard library only, seconds, no Gradle) when anything in
+  `.github/workflows/` or `.github/scripts/` changes. The script reads the
+  real workflow files, applies GitHub's path-filter semantics (`*`, `**`,
+  ordered `!` exclusions) and checks a matrix of changed-file sets, including
+  multi-file commits, deletions and renames, plus every tracked file in the
+  repository (no Markdown file triggers a build; every other file of a module
+  triggers its module). Run it locally after editing a trigger and extend its
+  `MATRIX` when adding a module or a path.
+- **Manual runs.** Every workflow keeps `workflow_dispatch`: Actions tab,
+  choose the workflow, *Run workflow*, or `gh workflow run qol.yml --ref main`
+  (likewise for the others). Path filters do not apply to manual runs.
+
+### GitHub Actions behavior and limitations
+
+- **Push diffs cover the whole push.** For a push GitHub compares the previous
+  and the new head of the branch, so a Markdown-only commit pushed together
+  with code commits runs the workflows the code commits need. Only a push (or
+  pull request) whose changes are all Markdown or unwatched files runs none.
+- **Deletions and renames** are changed files: deleting a watched file runs
+  its workflow; a rename is assumed to count both its old and new path
+  (conservative; the checker models it that way).
+- **Diff limits.** GitHub evaluates at most the first 300 changed files of a
+  diff, and runs path-filtered workflows unconditionally when it cannot
+  compute the diff (for example more than 1,000 commits in a push). Very large
+  changes can therefore run more, or, beyond 300 files, fewer workflows than
+  the table says; use `workflow_dispatch` after such a change.
+- **Required checks.** `main` has no branch protection or rulesets (checked
+  2026-12-07), so a skipped workflow blocks nothing. If a module workflow is
+  ever made a required status check, a pull request that does not touch its
+  paths would wait forever in *Pending*; before requiring it, add an
+  always-running gate job (no `paths` filter, decides with a changed-files
+  step whether to build) or require only such a gate. That change needs the
+  PO's approval.
+- **Markdown inside sources.** A `.md` file placed under a module's `src/`
+  would not trigger a build on its own. None exists today; if one is ever
+  packaged as a resource, add an explicit inclusion after the exclusion.
+- **`tests/server-runtime` sources are not compiled in CI.** Its changes run
+  the server, Paper and QoL builds, which configure its build script but do
+  not compile its Java sources; the scenarios run locally (pre-existing gap).
 
 ## History
 

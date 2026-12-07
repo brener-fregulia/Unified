@@ -2,13 +2,16 @@ name: paper
 
 # Builds and unit-tests Unified Server Paper (plugins/paper): compilation against paper-api, the adapter's unit tests
 # and the plugin JAR. The real-network test (tests/server-runtime, Paper scenarios) starts a real Paper server and needs
-# the Minecraft EULA accepted by a person, so it never runs here. Never publishes or tags.
+# the Minecraft EULA accepted by a person, so it never runs here. Runs for changes in plugins/paper, the bundled Unified
+# Protocol library, tests/server-runtime, the shared build files or this file; Markdown files never trigger it on their
+# own. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
     paths:
       - 'plugins/paper/**'
       - 'libs/protocol/**'
+      - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -16,10 +19,12 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/paper.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'plugins/paper/**'
       - 'libs/protocol/**'
+      - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -27,6 +32,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/paper.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:

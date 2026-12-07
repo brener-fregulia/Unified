@@ -1,13 +1,16 @@
 name: optimizations
 
-# Builds and unit-tests only the :mods:optimizations module. Runs for changes in that module or in the shared build
-# files or the nested Unified Settings library; changes limited to mods/qol or docs do not trigger it. Never publishes or tags.
+# Builds and unit-tests only the :mods:optimizations module. Runs for changes in that module, the nested Unified
+# Settings library, the settings runtime tests that exercise its JAR, the shared build files or this file. Markdown
+# files never trigger it on their own, so docs-only commits and changes limited to other modules do not run it.
+# Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
     paths:
       - 'mods/optimizations/**'
       - 'libs/settings/**'
+      - 'tests/settings-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -15,10 +18,12 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/optimizations.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'mods/optimizations/**'
       - 'libs/settings/**'
+      - 'tests/settings-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -26,6 +31,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/optimizations.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:

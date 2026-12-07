@@ -1,13 +1,14 @@
 name: settings
 
 # Builds and unit-tests the Unified Settings library and compiles its runtime tests. Both mods nest the library,
-# so their own workflows also run for library changes. Never publishes or tags.
+# so their own workflows also run for library changes. Markdown files never trigger it on their own.
+# Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
     paths:
-      - 'tests/settings-runtime/**'
       - 'libs/settings/**'
+      - 'tests/settings-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -15,10 +16,11 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/settings.yml'
+      - '!**/*.md'
   pull_request:
     paths:
-      - 'tests/settings-runtime/**'
       - 'libs/settings/**'
+      - 'tests/settings-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -26,6 +28,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/settings.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:

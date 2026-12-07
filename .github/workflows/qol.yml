@@ -1,7 +1,9 @@
 name: qol
 
-# Builds and unit-tests only the :mods:qol module. Runs for changes in that module or in the shared build
-# files or the nested Unified Settings library; changes limited to mods/optimizations or docs do not trigger it. Never publishes or tags.
+# Builds and unit-tests only the :mods:qol module. Runs for changes in that module, the libraries it nests (Unified
+# Settings, Unified Protocol), the runtime-test projects that exercise its JAR, the shared build files or this file.
+# Markdown files never trigger it on their own (the last pattern excludes them), so docs-only commits and changes
+# limited to other modules do not run it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
@@ -9,6 +11,8 @@ on:
       - 'mods/qol/**'
       - 'libs/settings/**'
       - 'libs/protocol/**'
+      - 'tests/settings-runtime/**'
+      - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -16,11 +20,14 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/qol.yml'
+      - '!**/*.md'
   pull_request:
     paths:
       - 'mods/qol/**'
       - 'libs/settings/**'
       - 'libs/protocol/**'
+      - 'tests/settings-runtime/**'
+      - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -28,6 +35,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - '.github/workflows/qol.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
