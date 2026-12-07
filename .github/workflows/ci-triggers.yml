@@ -1,0 +1,27 @@
+name: ci-triggers
+
+# Checks the paths filters of every workflow against the trigger matrix in .github/scripts/check_workflow_triggers.py
+# (standard-library Python, no Gradle, no Java), so a workflow edit cannot silently start or stop builds for the
+# wrong files. Runs only when a workflow or the checker changes. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check workflow trigger matrix
+        run: python3 .github/scripts/check_workflow_triggers.py
