@@ -18,6 +18,12 @@
 > nested once) was verified in packaged installs; a universal server JAR is
 > built but not run on dedicated servers (EULA). Proposal and PO questions
 > Q-U1 to Q-U6 in the [universal JAR discovery](../discovery/universal-jar-feasibility.md).
+>
+> **Decided 2026-12-08:** Q-R1 to Q-R13 and Q-U1 to Q-U6 approved (Q-U2 and
+> Q-U6 conditional); target distribution `dist/unified-client-<v>.jar` +
+> `dist/unified-server-<v>.jar` (Q-U3, superseding Q-MDA6). The current
+> per-mod `dist/` is unchanged until R1; R1a added the
+> [packaging guard](../development/packaging-guard.md).
 
 **Status: [Proposed] (2026-12-08).** Implemented so far: **Unified Settings
 only** (MDA1c, 2026-12-08: `libs/settings/{common,fabric,neoforge}`,
@@ -213,8 +219,7 @@ Proven in the [`spikes/native-ffm`](../../spikes/native-ffm/README.md) spike
 - `libs/protocol` and `plugins/paper` (wire format, Paper plugin).
 - Vanilla world compatibility, client-side-only rule, configuration files and
   their migrations.
-- `dist/` until the PO approves the per-loader layout (Q-MDA6) or the
-  universal layout of R0.1 (Q-U3).
+- `dist/` until R1 introduces the approved universal layout (Q-U3).
 
 ## 8. Open decisions
 

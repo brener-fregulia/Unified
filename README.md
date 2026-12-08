@@ -132,6 +132,15 @@ dist/
 The protocol library is never in `dist/`: it travels inside QoL and both
 companions.
 
+`verifyDist` checks every JAR against an explicit contract: each file comes
+from the module's production source sets (no test, game-test, fixture or
+benchmark class), entry points, Mixin configurations and nested libraries
+are consistent, and no platform or Kotlin runtime class is bundled.
+`./gradlew verifyDistNegative` proves it rejects broken copies; the
+`dist.yml` workflow runs both ([packaging guard](docs/development/packaging-guard.md)).
+The approved target layout is `dist/unified-client-<version>.jar` and
+`dist/unified-server-<version>.jar` (Q-U3); it arrives with R1, not before.
+
 ## Testing
 
 | Kind | Command | Notes |

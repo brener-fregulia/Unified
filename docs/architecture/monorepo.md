@@ -206,6 +206,15 @@ Each list also contains the shared build files (`settings.gradle.kts`, root
 `gradlew.bat`), so a change to any of them runs all six, and the workflow's
 own file. The list ends with `'!**/*.md'`.
 
+`dist.yml` (R1a, 2026-12-08) is not a module workflow: it collects and
+verifies `dist/` with the [packaging guard](../development/packaging-guard.md)
+and runs its negative tests. It watches every module that ships in `dist/`
+(`mods/qol`, `mods/optimizations`, `mods/server`, `plugins/paper`,
+`libs/settings` except `libs/settings/neoforge`, `libs/protocol`), the
+shared build files (including the guard in `gradle/verification/`) and its
+own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
+`gradle/verification/**`, because the universal spike reuses the guard.
+
 - **Why libraries propagate.** The lists follow the Gradle declarations: QoL
   nests Unified Settings and Unified Protocol (`include`), Optimizations
   nests Unified Settings, Unified Server Fabric nests and Unified Server Paper

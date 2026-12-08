@@ -84,10 +84,11 @@ Nothing listed here is implemented unless its row says so.
 | BL-R1 | Architecture | One Unified client JAR per loader: QoL, Optimizations, Graphics as internal components, Settings as an internal system; one mod id (Q-R1); legacy-artifact guard | Direction [Approved 2026-12-08] (MDA-R0); design [Proposed] (Q-R1, Q-R2, Q-R8, Q-R9) | Pending (R1a guard, then R1 on Fabric) | [§A10](#a10-consolidation-java-and-build-profiles) |
 | BL-R2 | Architecture | Remove production Kotlin (39 main + 10 test files, 4,613 lines) and the FLK / KFF runtime dependencies; Java 25 only | Language policy [Approved 2026-12-08]; order and checks [Proposed] (Q-R5, Q-R11) | Pending (R2, after R1) | [§A10](#a10-consolidation-java-and-build-profiles) |
 | BL-R3 | Architecture | Development / Preview / Production build profiles with physical exclusion and packaging verification; maturity INTERNAL / PREVIEW / EXPERIMENTAL / STABLE | Explicit profiles [Approved 2026-12-08]; design [Proposed] (Q-R6, Q-R10) | Pending (R3; before any unfinished feature lands in `main`) | [§A10](#a10-consolidation-java-and-build-profiles) |
-| BL-R4 | Architecture | `dist/` per loader (`dist/fabric`, `dist/neoforge`, `dist/paper`) and one version per product; universal alternative in BL-R7 | [Proposed] (Q-R3 with Q-MDA6, Q-R4; Q-U3) | Pending a PO decision | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R4 | Architecture | One version per product (Q-R4); the per-loader `dist/` of Q-R3 is superseded by the flat universal layout (BL-R7, Q-U3) | Q-R4 [Approved 2026-12-08]; Q-R3 superseded by Q-U3 | Pending (R1) | [§A10](#a10-consolidation-java-and-build-profiles) |
 | BL-R5 | Architecture | Server product: `server/common` + Fabric, NeoForge, Paper adapters; NeoForge payload ownership (Q-MDA20, option b spike first) | One optional server JAR per platform [Approved 2026-12-08]; structure [Proposed] (Q-R7) | Pending (R4) | [§A10](#a10-consolidation-java-and-build-profiles) |
-| BL-R7 | Architecture | Universal artifacts: one client JAR for Fabric + NeoForge, one server JAR for Fabric + NeoForge + Paper (separately compiled adapters, shared library nested once, Mixin option C) | [Proposed] (Q-U1, Q-U2, Q-U3, Q-U5, Q-U6); client verified in packaged installs (R0.1) | Pending PO decision | [§A10](#a10-consolidation-java-and-build-profiles) |
-| BL-R8 | Architecture | Dedicated-server runs of the universal server JAR (Fabric, NeoForge, Paper) | [Open] (Q-U4: EULA in spike-only directories) | Blocked (EULA) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R7 | Architecture | Universal artifacts: one client JAR for Fabric + NeoForge, one server JAR for Fabric + NeoForge + Paper (separately compiled adapters, shared library nested once, Mixin option C); `dist/unified-client-<v>.jar`, `dist/unified-server-<v>.jar` | Q-U1, Q-U3, Q-U5 [Approved 2026-12-08]; Q-U2, Q-U6 [Approved, conditional] | Pending (client in R1; server after BL-R8) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R8 | Architecture | Dedicated-server runs of the universal server JAR (Fabric, NeoForge, Paper); Paper extraction conditions of Q-U6 | Q-U4 [Approved 2026-12-08]: EULA acceptance stays manual | Blocked (EULA) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R9 | Architecture | Packaging guard: source-set provenance, Mixin, entry-point and nested-library checks for `dist/`, universal contracts, negative tests, `dist.yml` | [Approved 2026-12-08] (R1a, Q-U5) | Done 2026-12-08 ([packaging guard](packaging-guard.md)); R1/R2/R3 additions in its §6–§8 | [§A10](#a10-consolidation-java-and-build-profiles) |
 | BL-R6 | Architecture | CI per product (`client.yml`, `server.yml`, `protocol.yml`, later `native.yml`) with path filters kept; optional non-blocking Xvfb smoke job | [Proposed] (Q-R12, replaces Q-MDA27) | Pending (with R1) | [§A10](#a10-consolidation-java-and-build-profiles) |
 
 ## A1. Inventory Tabs layout
@@ -442,8 +443,9 @@ Source: [MDA-R0 discovery](../discovery/unified-consolidation-java-rust.md)
 one optional server JAR per platform, Fabric and NeoForge (Paper kept),
 Rust-First, Java 25 as the only long-term JVM language, explicit
 development / preview / production builds, CachyOS first with Windows
-supported. Everything else is [Proposed] until the PO answers Q-R1 to
-Q-R13 (discovery §19).
+supported. Q-R1 to Q-R13 and Q-U1 to Q-U6 were approved on 2026-12-08
+(Q-R3 superseded by Q-U3; Q-U2 and Q-U6 conditional), as architecture
+only: each milestone still needs its own brief. R1a (BL-R9) is done.
 
 - **BL-R1:** discovery §4–§7; configuration files, keys, translation
   namespaces and feature ids unchanged; old mod ids declared incompatible.
@@ -455,6 +457,9 @@ Q-R13 (discovery §19).
 - **BL-R5:** discovery §13; protocol unchanged; EULA-blocked real-network
   gaps (BL-SC1, BL-SC2) unchanged.
 - **BL-R6:** discovery §15.
+- **BL-R9:** [packaging guard](packaging-guard.md); remaining work: R1
+  universal contract for the consolidated client and reproducible assembly
+  (§6), R2 Kotlin-free checks (§7), R3 profile contracts (§8).
 - **BL-R7, BL-R8:** [universal JAR discovery (R0.1)](../discovery/universal-jar-feasibility.md)
   §18–§20; spike in `spikes/multiloader/universal/`; dedicated-server
   reproduction in its §10.1.

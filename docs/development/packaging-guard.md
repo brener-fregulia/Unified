@@ -1,0 +1,214 @@
+# Packaging guard (R1a)
+
+Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
+Implemented 2026-12-08 (brief "R1a: Production & Universal Packaging
+Guard"), started at `e338883`. The current `dist/` layout, mod ids,
+versions and artifacts are **unchanged**; only their verification is
+stronger. Decisions behind it: Q-U5 (assembly conventions) and Q-R5
+(R1a first), both [Approved 2026-12-08]
+([consolidation discovery §19](../discovery/unified-consolidation-java-rust.md#19-product-owner-decisions-required),
+[universal JAR discovery §20](../discovery/universal-jar-feasibility.md#20-product-owner-decisions)).
+
+## 1. What runs where
+
+| Command | What it does |
+| --- | --- |
+| `./gradlew collectJars` (or root `build`) | Syncs the five production JARs into `dist/` and `dist/server/`, then `verifyDist` |
+| `./gradlew verifyDist` | Checks `dist/` against the contract in the root [`build.gradle.kts`](../../build.gradle.kts) |
+| `./gradlew verifyDistNegative` | Breaks copies of the real JARs one rule at a time; each must be rejected (§5) |
+| `./gradlew -p spikes/multiloader :universal:client:verifyUniversalJar :universal:server:verifyUniversalJar` | The universal contracts on the R0.1 spike JARs (§4) |
+| `… :universal:client:verifyUniversalJarNegative :universal:server:verifyUniversalJarNegative` | Their negative tests |
+| `spikes/multiloader/universal/check-archives.sh` | Both of the above for the spike, then size, classes and SHA-256 |
+
+CI: the new [`dist.yml`](../../.github/workflows/dist.yml) runs
+`collectJars` (with `verifyDist`) and `verifyDistNegative`, prints the
+SHA-256 of every distributed file and uploads `dist/`. It is path-aware like
+the module workflows: it runs for the modules that ship in `dist/`, the
+shared build files and the guard itself, never for Markdown, and not for the
+NeoForge Settings adapter (not in `dist/`). `spike-multiloader.yml` runs the
+spike contracts, their negative tests and the byte-identical rebuild. No
+game is started.
+
+## 2. Design
+
+One verifier, [`gradle/verification/ArchiveVerifier.java`](../../gradle/verification/ArchiveVerifier.java),
+JDK only, run with the Java 25 source launcher; its negative tests are
+[`ArchiveVerifierTest.java`](../../gradle/verification/ArchiveVerifierTest.java)
+next to it. It is called by two separate Gradle builds (the root build and
+the multi-loader spike) and can be run by hand, so it is neither a Gradle
+plugin, a Gradle project nor a library dependency. It has no knowledge of
+Unified: every expectation is an explicit command-line contract written by
+the build that owns the artifact. The contract is derived from the real
+source sets wherever possible:
+
+- **Provenance (`--from`).** Every packaged file must exist in the main
+  source-set output (classes of every language, processed resources) of the
+  projects that build the JAR, or be packaging the contract names (the
+  manifest, expected nested JARs, `--allow`). A class from any other source
+  set (tests, game tests, `devFixtures`, `dnsprobe`, benchmarks) can
+  therefore never pass, whatever its name: legitimate production classes
+  such as `DevelopmentFeatures` or `StartupReport` pass because they are in
+  `main`, not because of a name list.
+- **Development outputs (`--forbid-from`).** The outputs of every
+  non-`main` source set and of the `tests/*` projects are also passed with
+  their names, so a leak is reported as `development or test content X
+  (from :mods:qol:devFixtures)`. They are not task inputs (nothing extra is
+  compiled); provenance is the guarantee.
+
+## 3. Rules
+
+Always checked, for every JAR:
+
+| Rule | Detail |
+| --- | --- |
+| No duplicate entry | Read from the central directory itself (`java.util.zip` hides duplicates) |
+| No platform or runtime classes | `net/minecraft`, `com/mojang`, `net/fabricmc`, `net/neoforged`, `org/bukkit`, `io/papermc`, `org/spigotmc`, `org/spongepowered`, `org/objectweb`, `kotlin`, `kotlinx` |
+| Descriptors parse | `fabric.mod.json`, `META-INF/neoforge.mods.toml`, `META-INF/jarjar/metadata.json`, `paper-plugin.yml`, when present |
+| Entry points exist | Every Fabric entrypoint class (string or `{"value"}` form, `::member` stripped); Paper `main`, `loader`, `bootstrapper`; NeoForge `@Mod` classes named by the contract carry `@Mod` |
+| Mixin metadata | Every configuration a descriptor declares exists; every declared Mixin class and config plugin exists; every packaged `*.mixins.json` is declared by some descriptor; no loader declares one twice; loader-only configurations (`--loader-only`) are declared only by that loader; server artifacts may forbid `client` Mixins (`--no-client-mixins`) |
+| Nested libraries | `META-INF/jars/` and `META-INF/jarjar/` hold exactly the expected JARs; no library nested twice (name without version); no class both nested and flattened; every `fabric.mod.json` `jars` file and JarJar `path` exists |
+| Distribution layout | `--expect` globs: exactly one file each, nothing else in the directory |
+
+Archive validity does not prove that Mixins apply at run time; the
+run-time verifier (MDA1b, ported to Java in R0.1) stays the evidence for
+that.
+
+### 3.1 Current `dist/` contract (unchanged layout)
+
+| JAR | Contract |
+| --- | --- |
+| `unified-qol-*.jar` | id `qol_unified`; from `:mods:qol` main; nests exactly Settings and Protocol; no `unified/server/`, no `paper-plugin.yml`/`plugin.yml` |
+| `unified-optimizations-*.jar` | id `unified_optimizations`; from `:mods:optimizations` main; nests exactly Settings; same client rules |
+| `unified-settings-*.jar` (inspection copy) | id `unified_settings`; from `:libs:settings:fabric` main; nests nothing; same client rules |
+| `server/unified-server-fabric-*.jar` | id `unified_server`; from `:mods:server` main; nests exactly Protocol; no Paper classes or descriptor; no `unified/qol`, `unified/optimizations`, `unified/settings`; no class references `net/minecraft/client/` or `com/mojang/blaze3d/` |
+| `server/unified-server-paper-*.jar` | `paper-plugin.yml` main `unified.server.paper.UnifiedServerPaper`; from `:plugins:paper` + `:libs:protocol` main (the protocol stays unpacked, as today); `CompanionEndpoint` present; no Fabric or NeoForge descriptor; no nested JAR; same server rules |
+
+Everything the previous `verifyDist` checked is still checked: exactly one
+JAR per prefix, nothing else, the Fabric server's id and nested protocol,
+no Paper classes in it, the Paper plugin's main class and bundled protocol,
+no API classes, no development packages, no server classes in client JARs.
+
+### 3.2 Weaknesses of the previous guard (found in R1a)
+
+- Development content was found by three package prefixes, only in the
+  server JARs; a `devFixtures`, `gametest`, `dnsprobe` or test class in a
+  client JAR would have passed.
+- No check of entry points, Mixin configurations, Mixin classes, nested-JAR
+  references or the set of nested JARs; a development entrypoint (e.g.
+  `qol_unified:dev_features`) or Mixin configuration would have passed.
+- Duplicate entries were invisible (`ZipFile` keeps one).
+- No check for a bundled Kotlin runtime.
+- **No CI workflow ran `collectJars` or `verifyDist`**; the guard only ran
+  on a local root build.
+
+## 4. Universal artifact contracts (spike)
+
+Applied to the R0.1 spike JARs by `spikes/multiloader/universal/{client,server}/build.gradle.kts`:
+
+| Universal client | Universal server (three-platform candidate) |
+| --- | --- |
+| `fabric.mod.json`, `META-INF/neoforge.mods.toml`, JarJar metadata required | Same, plus `paper-plugin.yml` with the expected `main` and `loader` |
+| Fabric entry class present, NeoForge `@Mod` class present | Fabric entry class present, NeoForge `@Mod` class present, Paper main and loader present |
+| Loader-only Mixin configurations declared only by their loader; shared one by both | No `client` Mixins |
+| No `paper-plugin.yml` / `plugin.yml`; no `unified/uspike/server/` (dedicated-server code) | No `unified/uspike/client/`; no reference to `net/minecraft/client/` or `com/mojang/blaze3d/` |
+| Exactly one nested shared library; JarJar `path` = Fabric `jars` file | Same |
+| Provenance: shared, Fabric and NeoForge main outputs + generated descriptors | Same with the Paper adapter |
+
+A separate Paper JAR (fallback of Q-U2) would simply get its own `--jar`
+contract; nothing in the verifier assumes three descriptors.
+
+## 5. Negative tests (2026-12-08)
+
+Each scenario copies the directory, breaks one rule and must be rejected
+with a specific message; the originals are hashed before and after
+(unchanged) and the work directory is deleted (verified by the test).
+Numbers follow the R1a brief.
+
+| # | Scenario | Artifact | Rejected with |
+| --- | --- | --- | --- |
+| 1 | Development fixture class | QoL | `development or test content unified/qol/dev/DevFixtures.class (from :mods:qol:devFixtures)` |
+| 2 | Benchmark class; test class | Fabric server; Optimizations | `… is not produced by the production source sets` |
+| 3 | Synthetic development provider registered as entrypoint `qol_unified:dev_features` | QoL | `Fabric entrypoint qol_unified:dev_features class unified.qol.dev.DevFixtures is missing` |
+| 4 | Unexpected Mixin configuration | QoL; universal client | `… is not declared by any descriptor` |
+| 5 | Missing referenced Mixin configuration | QoL | `missing Mixin configuration qol_unified.mixins.json` |
+| 6 | Missing declared Mixin class | QoL | `qol_unified.mixins.json declares missing Mixin class unified.qol.mixin.BaseSpawnerAccessor` |
+| 7 | Unexpected nested JAR (`kotlin-stdlib`); bundled `kotlin/Unit.class` | Optimizations | `unexpected nested JAR …`; `bundles platform or runtime class kotlin/Unit.class` |
+| 8 | Duplicate archive entry | QoL; universal client | `duplicate entry …` |
+| 9 | Unexpected file; second copy of a JAR; missing JAR | `dist/` | `unexpected distribution file notes.txt`; `exactly one unified-qol-*.jar`; `exactly one server/unified-server-paper-*.jar` |
+| 10 | Missing NeoForge / Fabric / Paper descriptor; Paper descriptor in the client | Universal client and server | `missing required META-INF/neoforge.mods.toml`, `missing required fabric.mod.json`, `missing paper-plugin.yml`, `contains forbidden paper-plugin.yml` |
+| 11 | Missing NeoForge, Fabric or Paper entry point | Universal client and server | `missing NeoForge mod class …`, `Fabric entrypoint client class … is missing`, `paper-plugin.yml main class … is missing` |
+| 12 | Fabric-only configuration declared by NeoForge; configuration declared twice | Universal client | `… is fabric-only but declared by neoforge`; `neoforge declares unified_uspike.mixins.json twice` |
+| 13 | Shared library nested twice; flattened and nested | QoL, universal client and server | `shared library … nested twice`; `… is both flattened and nested` |
+| 14 | Client class in a server artifact; server class in a client mod; client Mixins or a client-UI reference in the server; platform API class in Paper | Fabric server, Optimizations, Paper, universal client and server | `contains forbidden …`, `declares client Mixins in a server artifact`, `references net/minecraft/client/*`, `bundles platform or runtime class org/bukkit/Bukkit.class` |
+| 15 | Nested-library reference to a missing entry | Optimizations (`jars`), universal client and server (JarJar `path`) | `fabric.mod.json references missing nested JAR …`, `JarJar metadata references missing nested JAR …` |
+| 16 | Wrong Paper main class | Paper | `paper-plugin.yml main class unified.server.paper.Missing is missing` |
+
+Totals: `dist` 20 scenarios, universal client 13, universal server 9; all
+rejected as expected.
+
+## 6. Deterministic packaging
+
+| Property | Universal spike (R0.1 assembly) | Current production JARs |
+| --- | --- | --- |
+| Entry order | `isReproducibleFileOrder = true` | Loom and Paper JARs: fixed order (same SHA-256 after re-running `jar`) |
+| Timestamps | `isPreserveFileTimestamps = false` | Constant 1980 dates in every JAR |
+| Duplicates | `DuplicatesStrategy.FAIL` | Gradle fails on a duplicate without a strategy; Paper sets `FAIL`; the guard re-checks |
+| Resource merging | None: each descriptor and configuration has one owner | None |
+| Shared library | Nested once, referenced by both loaders | Loom `include` (Fabric), unpacked into Paper |
+| Manifest | Written once by the assembly | Loom writes tool versions (Gradle, Loom, Mixin, Loader): a tool update changes the SHA-256 by design |
+| SHA-256 | Identical over repeated `--rerun-tasks` builds and between desktop and CI (R0.1) | Recorded by `dist.yml`; re-running every `jar` task gave the same five values |
+
+Verified 2026-12-08: spike client `0016411b02d0ca537ae6f3004702add354f0b2a76b3d555f8bce36c2312b53eb`
+and server `166cc6c6d5f3f0cbbe41f44f3d1b7d8415d4fdf5af2e1fcbdee7fb983a1686d3`,
+unchanged since R0.1 after the R1a changes and a `--rerun-tasks` rebuild.
+Production JARs before and after re-running their `jar` tasks:
+
+| File | SHA-256 |
+| --- | --- |
+| `unified-qol-26.3.0-alpha.1-SNAPSHOT.jar` | `c93e217715c6108b53fdea166cab2a020937c5dbf6c32b903f3068aa1711f49d` |
+| `unified-optimizations-26.3.0-alpha.1-SNAPSHOT.jar` | `da8815b6645b29059e7c6d5fc5ed11581f2507014304261676fa91a274033cdf` |
+| `unified-settings-1.3.0.jar` | `c7877be90d44f4afe2b7f193277d37fd9cee0b8d780b6213bac69f2e21bbd4a0` |
+| `server/unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` | `f011745d9616ebc7553b5ab63dbddf7e037c4efef3a2e9606edc4adf9135418d` |
+| `server/unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` | `1ca015d35e140005f534480c78b25bd3508aa5c747cc734537d9c685c369de9a` |
+
+Not verified for production: byte-identical recompilation across machines
+(Kotlin and Java compilers on desktop vs CI). **For R1:** the consolidated
+client assembly uses the R0.1 settings explicitly, and CI compares its
+SHA-256 with a rebuild (as the spike workflow does).
+
+## 7. Kotlin transition (until R2)
+
+Allowed now: classes compiled from Kotlin sources in `main` (they come from
+the main output), `META-INF/*.kotlin_module`, the
+`fabric-language-kotlin` dependency in `fabric.mod.json`. Rejected now: any
+`kotlin/` or `kotlinx/` class and any nested JAR not in the contract (so a
+bundled `kotlin-stdlib`). Kotlin versions and plugins are unchanged.
+
+**Added in R2** (consolidation discovery §8.4): no `META-INF/*.kotlin_module`;
+no class whose constant pool contains `Lkotlin/Metadata;`; no
+`fabric-language-kotlin` or `kotlinforforge` dependency in a descriptor.
+
+## 8. For R3 (build profiles), not implemented
+
+The verifier already takes the source sets as input, so R3 adds contracts,
+not mechanisms: production `--from` stays `main` only, and the `preview` and
+`dev` outputs become `--forbid-from`; a preview contract adds `preview`.
+Still to add then: preview artifact naming (`-preview` classifier,
+`+preview` version), the generated `BuildProfile` value, profile-specific
+resources (`unified_preview` assets), native binaries (expected OS set and
+hashes from a manifest), development-only diagnostics, and per-profile
+Mixin configurations and entry points.
+
+## 9. Limitations
+
+- Static: archive validity proves neither Mixin application nor loader
+  behaviour; the runtime verifier and packaged runs remain the evidence.
+- Nested JARs are checked by name, uniqueness and references; their own
+  contents are verified only where they are also a `dist/` artifact
+  (Settings), not for the nested Protocol copy.
+- The class-reference check is a byte search of the constant pool for a
+  name prefix: it can only produce false positives, never hide a reference.
+- No production artifact has NeoForge metadata yet; the NeoForge and
+  universal rules are exercised only by the spike until R1/R4.
+- The universal server stays **unverified on dedicated servers**
+  (Minecraft EULA, Q-U4); the guard is static evidence only.

@@ -829,7 +829,7 @@ parallel. Each milestone ends with a PO go/no-go.
 | **Q-MDA3 [Approved 2026-12-08]** (Loom; MDA1b brief, §20.1) | Common compilation through ModDevGradle (NeoForm mode) or Fabric Loom; decided by MDA1a measurements? | Loom (§19.7) |
 | **Q-MDA4 [Approved 2026-12-08]** (Kotlin for Forge preferred, subject to compatibility; compatible per §19.5; Q-MDA15) | Kotlin on NeoForge: depend on Kotlin for Forge (as Fabric depends on Fabric Language Kotlin)? | Yes, mirror Fabric |
 | **Q-MDA5 [Open]** | Release policy when one loader lags behind a Minecraft update: ship the other alone? | Yes, per module |
-| **Q-MDA6 [Open]** | `dist/` layout and artifact names per loader (e.g. `unified-qol-fabric-…`, `unified-qol-neoforge-…`)? | Per-loader names, same version |
+| **Q-MDA6 [Open]** | `dist/` layout and artifact names per loader (e.g. `unified-qol-fabric-…`, `unified-qol-neoforge-…`)? | Per-loader names, same version. *Superseded 2026-12-08 by Q-U3 (flat universal `dist/`, [R0.1](universal-jar-feasibility.md#20-product-owner-decisions)).* |
 | **Q-MDA7 [Open]** | Adopt principles P1–P12 (§6.1) as formal decisions? | Yes |
 | **Q-MDA8 [Open]** | Native packaging: embedded natives + verified cache (§14); signing later? | Yes |
 | **Q-MDA9 [Approved 2026-12-08]** (user-local; installed, §19.9) | Install a Rust toolchain on the desktop now (to compile and test the spike's Rust crate) or at MDA2? | Now, user-local `rustup` |

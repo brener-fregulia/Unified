@@ -14,6 +14,7 @@ itself, in its changelog entry and in the feature catalog.
 | Rules for contributors and coding agents | [AGENTS.md](../AGENTS.md) |
 | Linux / WSL development environment | [linux-setup.md](development/linux-setup.md) ([CachyOS audit](development/cachyos-environment-audit.md)) |
 | Versions, tags, changelog policy | [versioning.md](development/versioning.md) |
+| Production and universal packaging guard (`verifyDist`, R1a) | [packaging-guard.md](development/packaging-guard.md) |
 | Latest repository documentation audit | [repository-audit-2026-12.md](development/repository-audit-2026-12.md) |
 
 ## Architecture (project-wide)

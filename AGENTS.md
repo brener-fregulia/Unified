@@ -60,6 +60,7 @@ commit message or the document.
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
 | `docs/development/technical-backlog.md` | Pending work that is not yet specified or implemented (bugs, UX, architecture, research) |
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
+| `docs/development/packaging-guard.md` | `verifyDist` contracts, universal-artifact checks, negative tests (R1a) |
 | `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
 | `docs/development/linux-setup.md` | Linux / WSL development setup |
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
@@ -106,6 +107,11 @@ commit message or the document.
   library loaded at run time without an approved specification and benchmark
   ([Rust feasibility](docs/discovery/rust-native-aot-feasibility.md), Q-RN1).
   QoL and Unified Settings never require a native toolchain.
+- **Packaging.** Every distributed JAR must pass `verifyDist`, whose
+  explicit contracts live in the root `build.gradle.kts`
+  ([packaging guard](docs/development/packaging-guard.md)). A change that
+  adds an artifact, a nested library, an entry point or a Mixin
+  configuration updates the contract in the same commit.
 - **Startup performance.** Keep startup cost minimal: no work in initializers
   beyond what is needed, no eager loading of feature classes or data, no
   Mixins unless the feature requires them. Do not add startup optimizations

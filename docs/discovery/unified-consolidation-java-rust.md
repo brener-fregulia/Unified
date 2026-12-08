@@ -296,7 +296,13 @@ protocol library keeps its own SemVer; it is not a user download.
 
 ### 5.3 Distribution layout [Proposed; PO decision Q-R3]
 
-> **R0.1 (2026-12-08) adds an alternative, not yet a decision.** One
+> **Superseded 2026-12-08 by Q-U3 [Approved]:** the target `dist/` is
+> `unified-client-<v>.jar` and `unified-server-<v>.jar`
+> ([universal JAR discovery §18](universal-jar-feasibility.md#18-recommended-final-artifact-layout));
+> the per-loader layout below is kept as the record and as the fallback
+> should the universal server fail (Q-U2). The current production `dist/`
+> is unchanged until R1. Earlier note: **R0.1 (2026-12-08) adds an
+> alternative, not yet a decision.** One
 > universal client JAR (Fabric + NeoForge) was verified in packaged installs
 > with the same SHA-256, and a universal server JAR (Fabric + NeoForge +
 > Paper) was built but its dedicated runs are blocked by the EULA
@@ -641,6 +647,10 @@ maturity label (additive). Today **no feature is INTERNAL or PREVIEW**
 
 ### 11.3 Minimal guard before consolidation [Proposed, R1a]
 
+> **Implemented 2026-12-08 (R1a):** source-set provenance, Mixin,
+> entry-point and nested-library checks for all five `dist/` JARs, with
+> negative tests and a `dist.yml` workflow ([packaging guard](../development/packaging-guard.md)).
+
 Today's leaks are already prevented by source sets (`devFixtures`,
 `gametest`, `dnsprobe`, `benchmark`); `verifyDist` only checks the server
 JARs for development packages. A small extension of `verifyDist` for the
@@ -799,12 +809,12 @@ results. No flaky mandatory graphical test.
 
 ## 17. Ordered migration milestones
 
-### 17.1 Sequence [Proposed; Q-R5]
+### 17.1 Sequence [Approved 2026-12-08; Q-R5]
 
 | Milestone | Scope | Exit criteria (Fabric runnable at every step) |
 | --- | --- | --- |
 | **MDA-R0** | This discovery | PO decisions §19 |
-| **R1a** Packaging guard | Extend `verifyDist` to the current client JARs (§11.3) | `collectJars` + `verifyDist` green; no production change |
+| **R1a** Packaging guard | Extend `verifyDist` to the current client JARs (§11.3) | `collectJars` + `verifyDist` green; no production change. **Done 2026-12-08** ([packaging guard](../development/packaging-guard.md)) |
 | **R1** Client consolidation on Fabric | `client/common` + `client/fabric` from `mods/qol`, `mods/optimizations`, `libs/settings` (`git mv`); one entry point and `ClientBootstrap`; explicit Settings registration; `breaks`; new `dist/` layout (if approved); CI `client.yml`; `client/neoforge` interim (§12) | Same features and behavior; all unit and game tests; packaged tests: fresh install, upgrade from the 3-JAR configuration, old JAR present → loader error; FLK still required |
 | **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK |
 | **R3** Build profiles | `preview`/`dev` source sets, `previewJar`, `BuildProfile`, maturity INTERNAL/PREVIEW, `verifyDist`/`verifyPreview` (§9–§11) | Production JAR byte-identical in content to R2's apart from `BuildProfile`; a synthetic preview feature absent from production |
@@ -868,7 +878,7 @@ links here.
 | Q-MDA3 (Loom common) | **Still valid** | |
 | Q-MDA4, Q-MDA15 (Kotlin for Forge on NeoForge) | **Superseded** | Interim only if a Kotlin NeoForge artifact were distributed (not planned) |
 | Q-MDA5 (release when a loader lags) | **Open implementation detail** | Per product |
-| Q-MDA6 (`dist/` per loader) | **Open**, proposal §5.3 (Q-R3); universal alternative in [R0.1](universal-jar-feasibility.md) (Q-U3) | |
+| Q-MDA6 (`dist/` per loader) | **Superseded 2026-12-08** by Q-U3 (flat universal `dist/`, [R0.1](universal-jar-feasibility.md)) | |
 | Q-MDA7 (P1–P12) | **Requires revision** | P3 superseded (§14); others unchanged and still [Open] |
 | Q-MDA8, Q-MDA11, Q-MDA12, Q-MDA13 | **Still valid / Open** | |
 | Q-MDA9, Q-MDA14, Q-MDA16, Q-MDA17, Q-MDA18 | **Still valid** | |
@@ -888,21 +898,28 @@ links here.
 
 ## 19. Product Owner decisions required
 
+> **Decided 2026-12-08** (R1a brief): Q-R1 to Q-R13 are approved as below,
+> with Q-R3 replaced by the universal distribution decisions Q-U1 to Q-U6
+> of the [universal JAR discovery](universal-jar-feasibility.md#20-product-owner-decisions).
+> These are architectural approvals; each later milestone (R1, R2, R3, R4,
+> MDA2a) still starts only with its own brief. Only the R1a packaging guard
+> is implemented ([packaging guard](../development/packaging-guard.md)).
+
 | ID | Decision | Recommendation |
 | --- | --- | --- |
-| **Q-R1 [Open]** | Client mod id and display name | `unified_client`, "Unified" (§6.1) |
-| **Q-R2 [Open]** | Approve the repository layout `client/`, `server/` (incl. moving `plugins/paper` to `server/paper`), components as packages | Yes (§4.1) |
-| **Q-R3 [Open]** (with Q-MDA6) | `dist/` layout `dist/fabric`, `dist/neoforge`, `dist/paper`; drop the Settings inspection copy | Yes (§5.3), unless the universal layout of [R0.1](universal-jar-feasibility.md#18-recommended-final-artifact-layout) (Q-U3) is approved |
-| **Q-R4 [Open]** | One client version for both loaders, one server version for all platforms; tags `client/v…`, `server/v…`; new product changelogs, old ones kept as history | Yes (§5.4) |
-| **Q-R5 [Open]** | Milestone order R1a → R1 → R2 → R3 → R4 → MDA2a | Yes (§17.2) |
-| **Q-R6 [Open]** | Maturity states INTERNAL/PREVIEW/EXPERIMENTAL/STABLE; PREVIEW behind the experimental gate in preview builds | Yes (§10.1) |
-| **Q-R7 [Open]** (with Q-MDA20) | NeoForge payload ownership: spike option b first, fallback a | Yes (§13.2) |
-| **Q-R8 [Open]** | Keep all configuration files, key names, translation namespaces and Settings component ids unchanged; defer any configuration consolidation | Yes (§6.2–§6.3) |
-| **Q-R9 [Open]** | Legacy-artifact guard (`breaks` / `incompatible`) for one or two releases | Yes (§6.4) |
-| **Q-R10 [Open]** | Preview artifacts: separate `previewJar` task (no profile property), `-preview` classifier, `+preview` version metadata, `build/preview/` | Yes (§9.2) |
-| **Q-R11 [Open]** | Nullability contracts in Java: `Optional`/Javadoc, or annotations (JSpecify, if already on Minecraft's class path) | Javadoc + `Optional`; revisit if annotations come free |
-| **Q-R12 [Open]** | Optional, non-blocking Xvfb smoke job in CI | Try it for the Fabric client after R1 |
-| **Q-R13 [Open]** | Interim `client/neoforge` that starts only Settings during R1–R3, keeping the NeoForge smoke test | Yes (§12) |
+| **Q-R1 [Approved 2026-12-08]** | Client mod id and display name | `unified_client`, "Unified" (§6.1) |
+| **Q-R2 [Approved 2026-12-08]** | Consolidated `client/` and `server/` architecture (incl. moving `plugins/paper` to `server/paper`), internal components organized primarily as packages | §4.1; per-loader subprojects plus an assembly project each (Q-U5) |
+| **Q-R3 [Superseded 2026-12-08 by Q-U3]** (with Q-MDA6) | `dist/` layout `dist/fabric`, `dist/neoforge`, `dist/paper`; drop the Settings inspection copy | Replaced by the flat universal layout ([R0.1 §18](universal-jar-feasibility.md#18-recommended-final-artifact-layout)); the per-loader layout of §5.3 remains only as the fallback of Q-U2 |
+| **Q-R4 [Approved 2026-12-08]** | Independent client and server product versions; product-specific changelogs and release tags (`client/v…`, `server/v…`) | §5.4 |
+| **Q-R5 [Approved 2026-12-08]** | Milestone order R1a → R1 → R2 → R3 → R4 → MDA2a | §17.2 |
+| **Q-R6 [Approved 2026-12-08]** | Maturity states INTERNAL/PREVIEW/EXPERIMENTAL/STABLE; PREVIEW behind the experimental gate in preview builds | §10.1 |
+| **Q-R7 [Approved 2026-12-08]** (with Q-MDA20) | Investigate shared NeoForge payload ownership without introducing an additional mod first | §13.2 (option b first) |
+| **Q-R8 [Approved 2026-12-08]** | Preserve existing configuration files, identifiers, translation namespaces and preferences; defer any configuration consolidation | §6.2–§6.3 |
+| **Q-R9 [Approved 2026-12-08]** | Legacy-artifact incompatibility guard (`breaks` / `incompatible`) for the initial consolidated releases | §6.4 |
+| **Q-R10 [Approved 2026-12-08]** | Preview artifacts: separate build task, `-preview` classifier, `+preview` version metadata, own output directory | §9.2 |
+| **Q-R11 [Approved 2026-12-08]** | Nullability in Java: Javadoc and `Optional` where appropriate; avoid unnecessary allocations and dependencies | §8.2 |
+| **Q-R12 [Approved 2026-12-08]** | Optional, initially non-blocking Xvfb smoke validation after R1 | §15 |
+| **Q-R13 [Approved 2026-12-08]** | Retain interim NeoForge Settings smoke coverage until the consolidated client replaces it | §12 |
 
 Still open from earlier work and unaffected: Q-MDA5, Q-MDA8, Q-MDA11,
 Q-MDA12, Q-MDA13, Q-MDA21, Q-MDA23, Q-MDA24, Q-MDA25 (license), Q-EX1,

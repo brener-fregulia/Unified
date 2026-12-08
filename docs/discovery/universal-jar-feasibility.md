@@ -42,6 +42,7 @@ Fabric API 0.166.2+26.3, ModDevGradle 2.0.149, NeoForge 26.3.0.119
 18. [Recommended final artifact layout](#18-recommended-final-artifact-layout)
 19. [Required changes to R1a, R1 and R4](#19-required-changes-to-r1a-r1-and-r4)
 20. [Product Owner decisions](#20-product-owner-decisions)
+21. [R1a follow-up](#21-r1a-follow-up-2026-12-08)
 
 ## 1. Objective
 
@@ -536,12 +537,29 @@ All **Proposed**, conditional on Q-U1 and Q-U2:
 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
-| **Q-U1 [Open]** | Ship one universal client JAR for Fabric and NeoForge | Yes (§9 verified) |
-| **Q-U2 [Open]** | Ship one universal server JAR for Fabric, NeoForge and Paper, or fallback 1 (separate Paper JAR) | Decide after the dedicated runs of §10.1; fallback 1 if Paper fails |
-| **Q-U3 [Open]** (revisits Q-R3 and Q-MDA6) | Flat `dist/` with `unified-client-<v>.jar` and `unified-server-<v>.jar` instead of per-loader folders | Yes, if Q-U1 is approved; Q-R3/Q-MDA6 stay open until then |
-| **Q-U4 [Open]** | PO accepts the EULA in the spike-only server directories (§10.1) so the dedicated runs can be done | Needed to close U1/U2 |
-| **Q-U5 [Open]** | Build strategy B (separately compiled adapters, plain Gradle assembly) and Mixin option C as conventions | Yes (§7, §8) |
-| **Q-U6 [Open]** | Paper extracts the nested protocol library to its data folder at start (vs flattening, which breaks Fabric/NeoForge dedup) | Yes, if Q-U2 keeps Paper in the JAR |
+| **Q-U1 [Approved 2026-12-08]** | One physical Unified Client JAR for Fabric and NeoForge is the target production distribution | Production feature compatibility still needs its own validation (R1, R4) |
+| **Q-U2 [Approved 2026-12-08, conditional]** | Universal server for Fabric, NeoForge and Paper as the architectural goal, conditional on dedicated-server validation | If Paper cannot reliably coexist: universal Fabric/NeoForge server + separate Paper JAR; never a reason to drop the universal client |
+| **Q-U3 [Approved 2026-12-08]** (supersedes Q-R3 and Q-MDA6) | Flat `dist/` with `unified-client-<v>.jar` and `unified-server-<v>.jar` | Server file name and layout follow the dedicated-server outcome; current `dist/` unchanged until R1 |
+| **Q-U4 [Approved 2026-12-08]** | EULA acceptance stays a manual PO action, never automated | Dedicated universal-server runs, the Fabric/Paper network tests and the in-server Paper benchmark stay blocked where it is missing; client consolidation is not blocked |
+| **Q-U5 [Approved 2026-12-08]** | Separate compilation of common code and adapters with each platform's own dependencies; deterministic assembly rejecting duplicates; one copy of shared code and resources; common and loader-specific Mixin configurations; each loader's metadata; no external packaging framework without demonstrated need | Enforced for the spike by the [packaging guard](../development/packaging-guard.md) |
+| **Q-U6 [Approved 2026-12-08, conditional]** | Paper nested-library loading | Before production: integrity validation, safe extraction paths, reuse of valid extracted files, recovery from corrupted caches, class-loader isolation, clean start and stop, no extraction on later starts; also evaluate flattening the protocol classes for all three platforms. Not implemented in R1a |
 
 Unchanged and still separate: Q-MDA20 / Q-R7 (NeoForge payload
 ownership), MDA2a (native access), Q-R1 (mod id), Q-R4 (versions).
+
+## 21. R1a follow-up (2026-12-08)
+
+Recorded, without changing the results above:
+
+- **Decisions.** Q-U1 to Q-U6 are decided as in §20; Q-R3 and Q-MDA6 are
+  superseded by Q-U3. The production `dist/` stays as it is until R1.
+- **Packaging guard.** The archive checks of §15 are implemented by the
+  repository [packaging guard](../development/packaging-guard.md) and applied
+  to both spike JARs (`verifyUniversalJar`), with 13 client and 9 server
+  negative scenarios rejected as expected (its §5). `check-archives.sh` now
+  runs them.
+- **Reproducibility.** After the R1a changes and a `--rerun-tasks` rebuild
+  the spike JARs still hash to `0016411b…53eb` (client) and `166cc6c6…86d3`
+  (server).
+- **Still unverified.** The universal server on Fabric, NeoForge and Paper
+  dedicated servers (§10.1; Q-U4). Static checks are not runtime evidence.

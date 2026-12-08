@@ -5,10 +5,11 @@ All rules in this document are **[Approved]** (M0.1.1) unless marked otherwise.
 
 ## Independent module versions [Approved 2026-11-26]
 
-> **Under revision (MDA-R0, 2026-12-08):** with one client product and one
-> server product, the proposal is one version per product and tags
-> `client/v…`, `server/v…` (Q-R4, [consolidation discovery §5.4](../discovery/unified-consolidation-java-rust.md#54-versions-proposed-q-r4)).
-> Until the PO decides, the rules below apply unchanged. No tag exists yet.
+> **Target decided (Q-R4 [Approved 2026-12-08]):** with one client product
+> and one server product, each has its own version, changelog and tags
+> `client/v…`, `server/v…` ([consolidation discovery §5.4](../discovery/unified-consolidation-java-rust.md#54-versions-proposed-q-r4)).
+> It takes effect with the consolidated products (R1 onward); until then
+> the rules below apply unchanged. No tag exists yet.
 
 Project Unified holds several independent mods ([monorepo](../architecture/monorepo.md)).
 The rules below apply to **each mod separately**:
