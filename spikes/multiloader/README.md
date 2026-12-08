@@ -20,7 +20,7 @@ builds it when this directory changes; no game runs in CI.
 | `neoforge` | NeoForge adapter: `@Mod` and `@Mod(dist = CLIENT)`, `NeoForgePlatform`, `neoforge.mods.toml`; Kotlin for Forge |
 | `settings-probe` | Read-only: compiles the production Unified Settings sources that do not reach a Fabric API against vanilla 26.3 |
 | `settings-seams` | MDA1b: generates a copy of every production Settings source except `UnifiedSettingsClient`, replaces the two Fabric calls with `SettingsPlatform` (fails if the production text changes), compiles it with Loom and adds `SettingsSeamDemo`; only the NeoForge adapter packages it (`NeoForgeSettingsPlatform`) |
-| `packaged/` | MDA1b: `run.sh` installs real loaders into `packaged/run/<loader>/` and starts the packaged JARs; `mclaunch.py` is a minimal offline launcher (standard library only) |
+| `packaged/` | MDA1b: `run.sh` installs real loaders into `packaged/run/<loader>/` and starts the packaged JARs; the minimal offline launcher it uses (standard library only) moved to [`tests/packaged/mclaunch.py`](../../tests/packaged/mclaunch.py) in MDA1c |
 
 Both adapters consume the class directories of the chosen common project
 (`spike_common=loom|mdg` in `gradle.properties` or `-Pspike_common=…`;
@@ -64,7 +64,7 @@ or a launcher profile). It downloads only pinned files and checks their
 SHA-1: the official NeoForge 26.3.0.119 and Fabric 1.1.2 installers, Kotlin
 for Forge 6.5.0, Fabric API 0.166.2+26.3 and Fabric Language Kotlin. The
 client needs no EULA; nothing asks for a licence or for elevated
-privileges. `mclaunch.py` starts the installed version offline (no account,
+privileges. `tests/packaged/mclaunch.py` starts the installed version offline (no account,
 no token).
 
 ```sh

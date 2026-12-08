@@ -12,6 +12,9 @@ it adds the development-only [`spikes/multiloader/`](../../spikes/multiloader/RE
 and compiles the Rust crate. **MDA1b** (production-style NeoForge
 validation, same day, from `65a11ef`) is recorded in
 [§20](#20-mda1b-production-style-neoforge-validation-2026-12-08).
+**MDA1c** (Unified Settings, the first production module on both loaders,
+same day, from `deb0eee`) is recorded in
+[§21](#21-mda1c-settings-multi-loader-foundation-2026-12-08).
 
 Evidence labels, as in the
 [vanilla world compatibility](../architecture/vanilla-world-compatibility.md)
@@ -1443,12 +1446,114 @@ behavior before adding NeoForge.
 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
-| **Q-MDA19 [Open]** | NeoForge Settings provider discovery through `[modproperties.<modid>] unified_settings_provider` (metadata) rather than an explicit registration call? | Yes (§20.6) |
+| **Q-MDA19 [Approved 2026-12-08]** (MDA1c brief, §21.1) | NeoForge Settings provider discovery through `[modproperties.<modid>] unified_settings_provider` (metadata) rather than an explicit registration call? | Yes (§20.6) |
 | **Q-MDA20 [Open]** | Who owns the `unified:companion` payload registration on NeoForge (one registrar per game, handlers for client and server)? | A small shared NeoForge glue nested once with `jarJar` |
 | **Q-MDA21 [Open]** | Adopt the Mixin verifier (config plugin + call-site check) for production Mixins in each loader's game tests? | Yes (§20.5) |
-| **Q-MDA22 [Open]** | Keep Kotlin at 2.4.21 until Kotlin for Forge ships a newer runtime, and require FLK `>=1.14.2+kotlin.2.4.21` on Fabric? | Yes |
-| **Q-MDA23 [Open]** | `EnvType` warning in Loom common: drop `-Werror` for common Java, or add `fabric-loader` annotations compile-only? | Decide during the split |
+| **Q-MDA22 [Approved 2026-12-08]** (MDA1c brief, §21.1) | Keep Kotlin at 2.4.21 until Kotlin for Forge ships a newer runtime, and require FLK `>=1.14.2+kotlin.2.4.21` on Fabric? | Yes |
+| **Q-MDA23 [Open]**; resolved for client-only modules (§21.3) | `EnvType` warning in Loom common: drop `-Werror` for common Java, or add `fabric-loader` annotations compile-only? | Decide during the split |
 | **Q-MDA24 [Open]** | NeoForge client test path for production features (NeoForge GameTest, a custom client harness, or manual QA)? | Investigate first in MDA1 |
+
+## 21. MDA1c: Settings multi-loader foundation (2026-12-08)
+
+Brief "MDA1c: Settings Multi-Loader Foundation", started at `deb0eee`. The
+first **production** migration: Unified Settings only. QoL, Optimizations
+and the server companion are unchanged; no native code. Details of the
+result: [integration §24](../architecture/unified-settings-integration.md#24-multi-loader-foundation-mda1c-implemented-2026-12-08)
+and [`libs/settings/README.md`](../../libs/settings/README.md).
+
+### 21.1 Decisions recorded with the MDA1c brief
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| Q-MDA19 | NeoForge provider discovery through loader metadata (`modproperties`) | **[Approved 2026-12-08]** (brief: "the approved loader-specific metadata approach, including `modproperties`") |
+| Q-MDA22 | Kotlin 2.4.21 stays the common target | **[Approved 2026-12-08]** |
+| — | No Architectury and no Sinytra Connector runtime dependency; Fabric Language Kotlin on Fabric, Kotlin for Forge on NeoForge; runtime Mixin verification is part of the test strategy; configuration compatibility is mandatory | **[Approved 2026-12-08]** |
+
+### 21.2 Result (Verified 2026-12-08)
+
+| Acceptance criterion | Result |
+| --- | --- |
+| Fabric Settings unchanged | Same JAR name, mod id, version 1.3.0, metadata, keys, file and schema; the JAR only gains `platform/*` and `ui/SettingsEntry`. Runtime: `:tests:settings-runtime` QoL only, Optimizations only, Both; QoL `settings` and `settingsrestart` game tests; QoL 429 and Optimizations 24 unit tests, all passed |
+| Shared logic without Fabric assumptions | `:libs:settings:common` compiles against the client-only vanilla JAR with no loader on the class path; javac `-Xlint:all -Werror`; 30 unit tests |
+| NeoForge Settings in a packaged client | Passed in a real NeoForge 26.3.0.119 install (official installer, Kotlin for Forge 6.5.0, Settings nested in a test mod with `jarJar`) |
+| Discovery and registration on both loaders | Fabric: `unified-settings` entrypoints (QoL, Optimizations); NeoForge: `modproperties` (test mod) |
+| Existing configuration compatible | Both loaders read a `config.json` written in today's format (opening behavior, remembered feature, experimental gate) and kept every value and an unknown key on write; the workspace reopened the remembered feature (QoL zoom on Fabric, the test feature on NeoForge) |
+| Kotlin dependencies | Kotlin from KFF (`kotlin-stdlib-2.4.21.jar`, NeoForge) and FLK (Fabric); no `kotlin/` class in either Settings JAR; without the runtime mod both loaders refuse with a message naming it |
+| Settings UI paths | Options button (one, no overlap, replaced after re-init), workspace, session callbacks, cancel, experimental gate, title-screen key: automated on both loaders; key in a world and GUI scales automated on Fabric only |
+| Directly affected consumers | QoL and Optimizations build, unit tests and Settings game tests passed; `collectJars` and `verifyDist` passed with the same three client JARs |
+
+Two stale expectations in the Fabric runtime test predated MDA1c (library
+1.2.0 instead of 1.3.0; a first feature selected instead of Home since
+integration §22); fixed first (`992d20f`), so the baseline was green before
+the split. The packaged Fabric run also showed the test assumed a fresh
+configuration; it now expects what the preferences ask for.
+
+### 21.3 Findings
+
+- **Initialization order is not a seam problem any more.** NeoForge
+  constructs mods on parallel `modloading-worker` threads (observed:
+  `modloading-worker-1`), and on Fabric another mod's client entrypoint may
+  run before Settings'. An "install the platform in the entry point" design
+  would race (another mod reading `ExperimentalFeatures` first), so
+  `SettingsPlatform.current()` loads the adapter's one class
+  `unified.settings.platform.LoaderSettingsPlatform` on first use through
+  JVM class initialization: no order, no lock of our own, no thread
+  assumption. This is one fixed-name `Class.forName`, not discovery
+  (**[Proposed]**, Q-MDA26).
+- **`EnvType.CLIENT` warning resolved for client-only code.** Loom's client-only
+  Minecraft JAR (`loom { clientOnlyMinecraftJar() }`) is not merged with the
+  server JAR, so it carries no Fabric `@Environment` annotations; javac has
+  nothing to warn about and `-Werror` holds. A common module that must also
+  run on a dedicated server (the server companion) still needs another answer
+  (Q-MDA23 stays [Open] for it).
+- **Compilation model.** The Fabric JAR compiles the common sources together
+  with the adapter (one Loom compilation, the JAR consumers have always
+  nested); the NeoForge JAR packages the classes `:common` compiled (Q-MDA3).
+  `:common` also compiles them alone, which is what proves them loader-free.
+  Cost: the two projects share a source directory, which IDEs may flag (not
+  measured).
+- **JarJar identity.** ModDevGradle names a nested project
+  `<group>:<project name>`; every adapter project is called `neoforge`, so
+  the Settings adapter has its own group
+  (`io.github.brener_fregulia.unified_settings`).
+- **One copy.** With the nested copy and a standalone copy in `mods/`,
+  NeoForge loaded one `unified_settings` (the standalone file) and passed.
+- **License field.** `neoforge.mods.toml` requires `license`; with no
+  project decision, the field says so (Q-MDA25).
+- **No Mixins in Settings**, so the MDA1b verifier is not needed here.
+- **Sizes:** `unified-settings-1.3.0.jar` 140 721 bytes (133 416 before;
+  the shared entry points and platform classes), `unified-settings-neoforge-1.3.0.jar`
+  138 114 bytes, test mod with the nested library 144 781 bytes.
+
+### 21.4 Remaining limitations
+
+- The NeoForge runtime test is a smoke test from client ticks: the key in a
+  world, GUI scales, window sizes and a real module's draft/apply run on
+  Fabric only (manual cases SET-ML-01 to SET-ML-04).
+- No CI job starts a game (as for every module); CI compiles and unit-tests
+  the three Settings projects and compiles the NeoForge test mod
+  (Q-MDA27 for an xvfb smoke job).
+- Windows: not run for NeoForge Settings (Linux only).
+- `dist/` is unchanged; no NeoForge artifact is distributed.
+
+### 21.5 Next migration [Proposed]
+
+**Unified: Optimizations** next: 16 source files, 5 Mixins, 3 Fabric API
+imports, already a Settings provider. It is the smallest real module with
+Mixins, so it is where the MDA1b Mixin verifier first runs on production
+Mixins. QoL (204 files, 26 Mixins) after it; the server companion waits for
+Q-MDA20 (payload ownership).
+
+### 21.6 Decisions requiring the Product Owner
+
+| ID | Decision | Recommendation |
+| --- | --- | --- |
+| **Q-MDA23 [Open]** (resolved for client-only modules) | `EnvType` warning for a common module that must also load on a dedicated server | Decide with the server companion |
+| **Q-MDA24 [Open]** | NeoForge client test path for production features: extend the tick-driven harness, or something else | Extend the harness per module, keep Fabric game tests as the reference |
+| **Q-MDA25 [Open]** | The `license` text in `neoforge.mods.toml` (and any license metadata) | PO decision |
+| **Q-MDA26 [Proposed]** | Platform resolution by one fixed class name per adapter (§21.3) | Keep |
+| **Q-MDA27 [Open]** | An xvfb NeoForge smoke job in CI | Try for Settings first |
+| **Q-MDA28 [Open]** | Approve migrating Unified: Optimizations next | Yes (§21.5) |
 
 ## Sources
 

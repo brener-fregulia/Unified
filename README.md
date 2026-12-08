@@ -25,7 +25,8 @@ companion.
 | **Unified: Graphics** | — | — | Visual and rendering features | Planned; not created ([discovery](docs/discovery/unified-graphics-rust-vulkan.md)) |
 
 Development-only modules, never distributed: `tests/settings-runtime`
-(installation scenarios with the real client JARs) and
+(installation scenarios with the real client JARs),
+`tests/settings-neoforge-runtime` (Unified Settings smoke test on NeoForge) and
 `tests/server-runtime` (QoL ↔ companion scenarios). `spikes/` holds
 disposable experiments outside the main build.
 
@@ -105,7 +106,7 @@ its `gradle.properties`. On Windows use `.\gradlew.bat`.
 | Goal | Command |
 | --- | --- |
 | Build and unit-test everything, then fill `dist/` | `./gradlew build` |
-| One module | `./gradlew :mods:qol:build` (also `:mods:optimizations`, `:mods:server`, `:plugins:paper`, `:libs:settings`, `:libs:protocol`) |
+| One module | `./gradlew :mods:qol:build` (also `:mods:optimizations`, `:mods:server`, `:plugins:paper`, `:libs:settings` (common, Fabric and NeoForge), `:libs:protocol`) |
 | Refresh `dist/` only | `./gradlew collectJars` (runs `verifyDist` afterwards) |
 | Development client | `./gradlew :mods:qol:runClient` (or `:mods:optimizations:runClient`) |
 
@@ -139,6 +140,7 @@ companions.
 | QoL client game tests | `./gradlew :mods:qol:runGameTest<Scenario>` (e.g. `Zoom`, `Targetinfo`, `Inventorytabs`) | Open a real game window; disposable folders under `mods/qol/build/run-gametest*` |
 | Optimizations game tests | `./gradlew :mods:optimizations:runGameTestFastquit` (also `Fastipping`) | Real window |
 | Settings installation scenarios | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) | Real window, production JARs |
+| Settings on NeoForge (development only) | `./gradlew :tests:settings-neoforge-runtime:runClient`; packaged installs: `tests/packaged/settings.sh` ([Settings README](libs/settings/README.md#build-and-test)) | Real window; no NeoForge artifact is distributed yet |
 | Fabric companion server game tests | `./gradlew :mods:server:runGameTestServer` | Headless; also run by CI |
 | Companion runtime scenarios | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`) | Singleplayer part runs; the dedicated-server part needs the EULA (below) |
 | Paper adapter benchmark | `./gradlew :plugins:paper:runAdapterBenchmark` | Offline: no server, no TPS figures |

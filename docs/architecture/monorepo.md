@@ -12,17 +12,20 @@ brief).
 | Unified: Optimizations | `unified_optimizations` | `:mods:optimizations` | Fast IP Ping and FastQuit implemented |
 | Unified: Graphics | not chosen | not created | Future; discovery in [unified-graphics-rust-vulkan.md](../discovery/unified-graphics-rust-vulkan.md) |
 
-All Gradle modules (`settings.gradle.kts`, verified 2026-12-05):
+All Gradle modules (`settings.gradle.kts`, verified 2026-12-08):
 
 | Module | Artifact | Runtime | Language | Main dependencies | Distributed |
 | --- | --- | --- | --- | --- | --- |
 | `:mods:qol` | `unified-qol-<v>.jar`, Fabric mod `qol_unified` | Client | Java + Kotlin | Fabric API, Fabric Language Kotlin; nests `:libs:settings`, `:libs:protocol` | `dist/` |
 | `:mods:optimizations` | `unified-optimizations-<v>.jar`, Fabric mod `unified_optimizations` | Client | Java + Kotlin | Fabric lifecycle events, Fabric Language Kotlin; nests `:libs:settings` | `dist/` |
-| `:libs:settings` | `unified-settings-<v>.jar`, Fabric mod `unified_settings` | Client | Kotlin | Fabric key-mapping, screen and lifecycle APIs, Fabric Language Kotlin | Nested; inspection copy in `dist/` |
+| `:libs:settings:common` | none (sources and classes for the adapters) | Client | Kotlin | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
+| `:libs:settings:fabric` | `unified-settings-<v>.jar`, Fabric mod `unified_settings` | Client | Kotlin | Fabric key-mapping, screen and lifecycle APIs, Fabric Language Kotlin | Nested; inspection copy in `dist/` |
+| `:libs:settings:neoforge` | `unified-settings-neoforge-<v>.jar`, NeoForge mod `unified_settings` | Client | Java + the common Kotlin classes | NeoForge (ModDevGradle), Kotlin for Forge | Not yet (MDA1c; nested by a future NeoForge mod) |
 | `:libs:protocol` | `unified-protocol-<v>.jar`, plain JAR | Any JVM | Java | JDK only | Never on its own (nested or bundled) |
 | `:mods:server` | `unified-server-fabric-<v>.jar`, Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
 | `:plugins:paper` | `unified-server-paper-<v>.jar`, Paper plugin `UnifiedServer` | Paper server | Java | `paper-api` (compile-only); bundles `:libs:protocol` classes | `dist/server/` |
 | `:tests:settings-runtime` | none | Development client | Java | Fabric client game-test API; the real client JARs | Never |
+| `:tests:settings-neoforge-runtime` | none (test mod nesting the NeoForge Settings JAR) | NeoForge development or packaged client | Java | NeoForge, Kotlin for Forge | Never |
 | `:tests:server-runtime` | none | Development client (+ a downloaded Paper server for the Paper scenarios) | Java | Fabric client game-test API; QoL, Fabric companion and Paper plugin JARs | Never |
 
 Unified: QoL keeps the mod id, packages, configuration file, keybindings and
@@ -39,10 +42,12 @@ Unified/
 ├── plugins/
 │   └── paper/            Unified Server Paper, optional server companion as a Paper plugin (src/main, src/test; dev-only src/benchmark, src/adapterBenchmark)
 ├── libs/
-│   ├── settings/         Unified Settings (Library), nested into each mod (src/main, src/test)
+│   ├── settings/         Unified Settings (Library), nested into each mod: common/, fabric/, neoforge/ (README.md)
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
 ├── tests/
 │   ├── settings-runtime/ development-only runtime game tests with the real JARs
+│   ├── settings-neoforge-runtime/ development-only NeoForge Settings smoke test mod
+│   ├── packaged/         local packaged-install runners (real loader installers, offline launcher)
 │   └── server-runtime/   development-only companion runtime tests (QoL and server JARs)
 ├── spikes/               disposable experiments, separate Gradle builds
 ├── docs/
@@ -148,7 +153,8 @@ Unified/
 | QoL unit tests only | `./gradlew :mods:qol:test` |
 | A QoL game test | `./gradlew :mods:qol:runGameTestZoom` (any `runGameTest<Scenario>`) |
 | Development client | `./gradlew :mods:qol:runClient`, `./gradlew :mods:optimizations:runClient` |
-| Unified Settings library | `./gradlew :libs:settings:build` |
+| Unified Settings library | `./gradlew :libs:settings:build` (common, Fabric and NeoForge projects) |
+| Unified Settings on NeoForge | `./gradlew :tests:settings-neoforge-runtime:runClient` (development client); `tests/packaged/settings.sh` (real installs, [README](../../libs/settings/README.md#build-and-test)) |
 | Unified Protocol library | `./gradlew :libs:protocol:build` |
 | Installation-scenario runtime tests | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) |
 | Unified Server Fabric | `./gradlew :mods:server:build`, server game tests `./gradlew :mods:server:runGameTestServer` |
@@ -168,7 +174,8 @@ uploads only test reports: the protocol library is not a deliverable on its
 own. `server.yml` also runs the companion's headless server game tests (no
 display needed). `paper.yml` (SC4) builds and unit-tests the Paper plugin and
 compiles its development-only benchmarks. `settings.yml` builds the settings
-library and compiles `tests/settings-runtime`. No workflow runs a test that
+library (common, Fabric, NeoForge), compiles `tests/settings-runtime` and
+builds the NeoForge test mod. No workflow runs a test that
 needs the Minecraft EULA.
 
 ### Triggers (2026-12-07)
@@ -178,9 +185,9 @@ Every module workflow runs on `push` to `main`, on `pull_request` and on
 
 | Workflow | Own paths | Library and runtime-test paths |
 | --- | --- | --- |
-| `qol.yml` | `mods/qol/**` | `libs/settings/**`, `libs/protocol/**`, `tests/settings-runtime/**`, `tests/server-runtime/**` |
-| `optimizations.yml` | `mods/optimizations/**` | `libs/settings/**`, `tests/settings-runtime/**` |
-| `settings.yml` | `libs/settings/**` | `tests/settings-runtime/**` |
+| `qol.yml` | `mods/qol/**` | `libs/settings/**` except `libs/settings/neoforge/**`, `libs/protocol/**`, `tests/settings-runtime/**`, `tests/server-runtime/**` |
+| `optimizations.yml` | `mods/optimizations/**` | `libs/settings/**` except `libs/settings/neoforge/**`, `tests/settings-runtime/**` |
+| `settings.yml` | `libs/settings/**` | `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**` |
 | `protocol.yml` | `libs/protocol/**` | none |
 | `server.yml` | `mods/server/**` | `libs/protocol/**`, `tests/server-runtime/**` |
 | `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `tests/server-runtime/**` |
@@ -211,7 +218,8 @@ own file. The list ends with `'!**/*.md'`.
   configurations, test fixtures and module `gradle.properties` are not
   Markdown and keep triggering their module.
 - **Not watched by module workflows:** `spikes/` (separate builds that are not
-  part of the root build), `.gitignore`, `.gitattributes`.
+  part of the root build), `tests/packaged/` (local packaged-install runners
+  that need a desktop session), `.gitignore`, `.gitattributes`.
 - **Spike workflows (MDA1a, 2026-12-08).** Two development-only spikes have
   narrow workflows of their own, triggered only by their own directory and
   workflow file (Markdown excluded), never by root build files:

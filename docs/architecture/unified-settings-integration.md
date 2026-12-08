@@ -984,3 +984,88 @@ rewritten), `settingsrestart` (gate read before Inventory Tabs starts),
   default individually OFF, the gate never enables one by itself, stored
   choices are kept, and promotion never overwrites a stored choice. Not
   implemented; the rules of §23.5 still describe the current build.
+
+## 24. Multi-loader foundation (MDA1c, implemented 2026-12-08)
+
+First production module of the multi-loader architecture
+([multiloader-native-architecture.md](multiloader-native-architecture.md),
+[discovery §21](../discovery/multiloader-rust-first.md#21-mda1c-settings-multi-loader-foundation-2026-12-08)).
+Directions followed, as approved by the PO (MDA1a–MDA1c briefs): common code
+compiled with Loom, Fabric adapter with Loom, NeoForge adapter with
+ModDevGradle, thin loader interfaces, Kotlin 2.4.21, Kotlin for Forge on
+NeoForge and Fabric Language Kotlin on Fabric, no Architectury or Sinytra
+Connector runtime dependency, no native code, unchanged Fabric behavior and
+mandatory configuration compatibility.
+
+### 24.1 Layout
+
+| Project | Contents |
+| --- | --- |
+| `:libs:settings` (`libs/settings/`) | Version and name only (`gradle.properties`), an aggregate `build` |
+| `:libs:settings:common` | Everything loader-independent: contract (`api/`), `WorkspacePreferences`, `ProviderRegistry`, workspace UI, `SettingsEntry`, `SettingsPlatform`, translations, unit tests |
+| `:libs:settings:fabric` | `UnifiedSettingsClient`, Fabric `LoaderSettingsPlatform`, `fabric.mod.json`; compiles the common sources with them into `unified-settings-<v>.jar` |
+| `:libs:settings:neoforge` | `UnifiedSettingsNeoForge`, NeoForge `LoaderSettingsPlatform`, `neoforge.mods.toml`; packages the common classes into `unified-settings-neoforge-<v>.jar` |
+
+Moved without change: every file of `api/`, `config/`, `registry/`, `ui/`,
+the translations and the unit tests. Changed: `WorkspacePreferences` (the
+configuration directory) and `ProviderRegistry` (provider discovery) call
+`SettingsPlatform`; `UnifiedSettingsClient` delegates to `SettingsEntry`
+and keeps its public API (`KEY_OPEN`, `OPTIONS_BUTTON`, `MOD_ID`,
+`getOpenKey()`, `isOptionsButton`), which Unified: QoL's key migration uses.
+
+### 24.2 What stays identical on Fabric (Verified)
+
+Mod id `unified_settings`, version 1.3.0, JAR name `unified-settings-1.3.0.jar`,
+Kotlin module name, `fabric.mod.json`, translation keys, the `unified-settings`
+entrypoint, the key (`key.unified_settings.open`, default U, category
+`unified_settings:unified`), the Options button and its placement, the file
+`config/unified_settings/config.json` and its schema 1, contract 1.2. The
+Fabric JAR differs only by the new classes `platform/*` and
+`ui/SettingsEntry`. Q-EX1 and Q-EX2 and the Inventory Tabs default are not
+touched.
+
+### 24.3 NeoForge
+
+- **Providers** [Approved 2026-12-08, Q-MDA19, MDA1c brief]:
+  `[modproperties.<modid>] unified_settings_provider = "<class>"` (or a list)
+  in the providing mod's `neoforge.mods.toml`; metadata only, no scanning.
+  Fabric metadata is never read on NeoForge.
+- **Entry points:** `RegisterKeyMappingsEvent` (key and category),
+  `ClientTickEvent.Post`, `ScreenEvent.Init.Post` (Options button, replaced
+  after a re-init), `ScreenEvent.KeyPressed.Post` (title-screen key).
+- **Threads:** the mod constructor runs on a `modloading-worker` thread and
+  only adds listeners; the key mapping is created inside its registration
+  event; ticks, screens and keys run on the render thread; providers and
+  preferences load lazily under the existing locks, and `SettingsPlatform`
+  resolves through JVM class initialization, so no initialization order or
+  thread is assumed.
+- **Client only:** `@Mod(dist = CLIENT)` and client-side dependencies.
+- **Packaging:** a NeoForge Unified mod will nest the JAR with `jarJar`;
+  the JarJar identifier is `io.github.brener_fregulia.unified_settings:neoforge`
+  so it never collides with another project named `neoforge`. NeoForge loads
+  one copy when several are present (Verified with a nested and a standalone
+  copy).
+
+### 24.4 Tests
+
+| Test | Fabric | NeoForge |
+| --- | --- | --- |
+| Unit tests (common) | 30, run by CI | same classes |
+| Runtime, development client | `:tests:settings-runtime` QoL only, Optimizations only, Both; QoL `settings`, `settingsrestart` | `:tests:settings-neoforge-runtime:runClient` |
+| Runtime, packaged install | `tests/packaged/settings.sh start fabric both` | `… start neoforge nested`, `duplicate` |
+| Missing Kotlin runtime | `… fabric no-kotlin` | `… neoforge no-kotlin` |
+
+The NeoForge smoke test (no client game-test API exists on NeoForge) drives
+the client from ticks and checks: one `unified_settings` of the built
+version, Kotlin from Kotlin for Forge, one key with default U, provider
+discovery from `modproperties`, the existing file read (status, opening
+behavior, remembered feature, experimental gate), one Options button before
+and after a re-init that overlaps nothing, the button opening the workspace
+on the remembered feature, the session callbacks (attach, opened, panel,
+closed once on cancel), the experimental gate off and on with listeners and
+with every other value and an unknown key kept, the key opening the
+workspace from the title screen (a posted key event, not physical input),
+return paths, no world, clean shutdown. Not exercised on NeoForge: the key in
+a world (needs a world), GUI scales and window sizes, a real module's
+draft/apply (no NeoForge Unified module exists yet). Manual checks:
+[pending manual tests](../qa/pending-manual-tests.md).

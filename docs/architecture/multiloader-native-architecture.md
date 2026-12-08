@@ -1,6 +1,10 @@
 # Multi-loader and native architecture (proposal)
 
-**Status: [Proposed] (2026-12-08). Nothing here is implemented.** The
+**Status: [Proposed] (2026-12-08).** Implemented so far: **Unified Settings
+only** (MDA1c, 2026-12-08: `libs/settings/{common,fabric,neoforge}`,
+[integration §24](unified-settings-integration.md#24-multi-loader-foundation-mda1c-implemented-2026-12-08),
+[discovery §21](../discovery/multiloader-rust-first.md#21-mda1c-settings-multi-loader-foundation-2026-12-08));
+every other module is still Fabric-only. The
 direction "common source + thin loader adapters" is **[Approved 2026-12-08]**
 by the PO (MDA1a brief); so are, since the MDA1b brief, Loom-compiled common
 code, thin adapters with ModDevGradle for NeoForge, Kotlin for Forge 6.5.0+
@@ -46,10 +50,10 @@ entry changes.
 Unified/
   libs/
     protocol/          plain Java, unchanged; shared by Fabric, NeoForge and Paper
-    settings/
-      common/          Kotlin: registry, preferences, screen model
-      fabric/          unified_settings for Fabric (fabric.mod.json, hooks)
-      neoforge/        unified_settings for NeoForge (neoforge.mods.toml, hooks)
+    settings/          implemented (MDA1c); gradle.properties holds the shared version
+      common/          Kotlin: contract, registry, preferences, workspace UI, SettingsEntry, SettingsPlatform
+      fabric/          unified_settings for Fabric (fabric.mod.json, hooks); compiles common sources with it
+      neoforge/        unified_settings for NeoForge (neoforge.mods.toml, hooks); packages common classes
     native-bridge/     plain Java FFM loader and ABI checks (only after MDA2 approval)
   mods/
     qol/{common,fabric,neoforge}/
@@ -116,12 +120,16 @@ prototype needed two interfaces (28 lines) and adapters of 39 (Fabric) and 55
 (NeoForge) lines for entry points, directories, mod presence, client tick and
 shutdown ([§19.8](../discovery/multiloader-rust-first.md#198-loader-api-seam)).
 Unified Settings additionally needs a configuration-directory seam and a
-provider-discovery seam (NeoForge has no entrypoints). MDA1b prototyped both
-as `SettingsPlatform` (`configDir()`, `providerCandidates()`): two production
-expressions change; NeoForge discovers providers from
-`[modproperties.<modid>] unified_settings_provider` [Proposed, Q-MDA19]; the
-existing `config/unified_settings/config.json` stays compatible
-([§20.6](../discovery/multiloader-rust-first.md#206-settings-seams-verified-on-neoforge-prototype)).
+provider-discovery seam (NeoForge has no entrypoints): implemented in MDA1c
+as `SettingsPlatform` (`configDir()`, `providerCandidates()`), resolved
+lazily from the one class `unified.settings.platform.LoaderSettingsPlatform`
+each adapter JAR contains, so mod construction order never matters
+[Proposed, Q-MDA26]. NeoForge discovers providers from
+`[modproperties.<modid>] unified_settings_provider` [Approved 2026-12-08,
+Q-MDA19]; `config/unified_settings/config.json` is shared by both loaders
+([integration §24](unified-settings-integration.md#24-multi-loader-foundation-mda1c-implemented-2026-12-08)).
+Shared client entry behavior (key, Options button, title-screen key, tick)
+lives in common (`SettingsEntry`); adapters only wire it to loader events.
 
 Networking: NeoForge refuses a second registration of the same payload type
 and registers type and handlers together, so `unified:companion` needs one
@@ -147,7 +155,14 @@ owner per game on NeoForge [Open, Q-MDA20]; payloads are registered
   worker threads, Fabric on the render thread (§19.8; confirmed in packaged
   installs, §20.4).
 - Kotlin stays 2.4.21 while Kotlin for Forge 6.5.0 ships it, although Fabric
-  Language Kotlin 1.14.4 ships 2.5.0 [Proposed, Q-MDA22].
+  Language Kotlin 1.14.4 ships 2.5.0 [Approved 2026-12-08, Q-MDA22].
+- A client-only common module compiles against Loom's client-only Minecraft
+  JAR (`clientOnlyMinecraftJar()`): no Fabric `@Environment` annotations, so
+  javac `-Werror` holds without a Fabric dependency (MDA1c; Q-MDA23 stays
+  open for common code that must load on a dedicated server).
+- A NeoForge adapter project that other mods nest gets its own Maven group:
+  JarJar identifies nested JARs by group and project name, and every adapter
+  project is named `neoforge`.
 - Every Mixin config declares the verifying config plugin; each loader's game
   test fails on a declared Mixin that is not applied or has an injector with
   no call site (per-loader validation [Approved 2026-12-08, Q-MDA17];
@@ -187,5 +202,7 @@ Q-MDA1 to Q-MDA13 in
 [discovery §18](../discovery/multiloader-rust-first.md#18-product-owner-decisions-required),
 Q-MDA14 to Q-MDA18 (approved with the MDA1b brief) in
 [§19.13](../discovery/multiloader-rust-first.md#1913-decisions-required-for-mda1),
-and Q-MDA19 to Q-MDA24 in
-[§20.12](../discovery/multiloader-rust-first.md#2012-risks-prerequisites-for-mda1-and-decisions).
+Q-MDA19 to Q-MDA24 in
+[§20.12](../discovery/multiloader-rust-first.md#2012-risks-prerequisites-for-mda1-and-decisions)
+(Q-MDA19 and Q-MDA22 approved with the MDA1c brief), and Q-MDA25 to Q-MDA28 in
+[§21.6](../discovery/multiloader-rust-first.md#216-decisions-requiring-the-product-owner).

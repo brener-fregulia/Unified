@@ -25,7 +25,7 @@ itself, in its changelog entry and in the feature catalog.
 | [unified-server-companion.md](architecture/unified-server-companion.md) | Optional server companions (Fabric and Paper): boundaries, configuration, SC2–SC4.1 records and validation status |
 | [vanilla-world-compatibility.md](architecture/vanilla-world-compatibility.md) | Removing any Unified module never breaks a world |
 | [unified-config-portability.md](architecture/unified-config-portability.md) | Configuration persistence audit; future export/import ([Proposed]) |
-| [multiloader-native-architecture.md](architecture/multiloader-native-architecture.md) | Fabric + NeoForge modules around a common source set; native bridge contract (direction [Approved 2026-12-08], details [Proposed]; MDA0, MDA1a, MDA1b) |
+| [multiloader-native-architecture.md](architecture/multiloader-native-architecture.md) | Fabric + NeoForge modules around a common source set; native bridge contract (direction [Approved 2026-12-08], details [Proposed]; MDA0, MDA1a, MDA1b; Settings implemented in MDA1c) |
 
 ## Specifications
 
@@ -63,7 +63,7 @@ at the top says what was implemented or superseded later.
   [GUI themes](discovery/unified-gui-themes.md),
   [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
   [optional server companion](discovery/unified-server-companion.md),
-  [multi-loader and Rust-First (MDA0, MDA1a spike results in §19, MDA1b packaged installs in §20)](discovery/multiloader-rust-first.md)
+  [multi-loader and Rust-First (MDA0, MDA1a spike results in §19, MDA1b packaged installs in §20, MDA1c Settings migration in §21)](discovery/multiloader-rust-first.md)
 - Unified: QoL ([`qol/discovery/`](qol/discovery/)):
   [startup performance](qol/discovery/startup-performance-minecraft-26.3.md)
 

@@ -50,6 +50,7 @@ Case template:
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
+| Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 4 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -503,6 +504,37 @@ directory, `tests/server-runtime/build/run-paper/eula.txt`).
     lag phase; companion time per tick below 0.5 ms outside the stress
     phases; the server log shows no errors. Results are recorded in
     [the SC4.1 benchmark](../benchmarks/unified-server-paper-sc4-1.md).
+  - Observations / evidence:
+
+## Unified Settings (Library)
+
+### Multi-loader foundation (MDA1c) — High priority
+
+Automated runs passed on 2026-12-08 (integration §24.4); these are the checks
+only a person can make. NeoForge cases use a disposable NeoForge 26.3.0.119
+test instance with Kotlin for Forge 6.5.0 and the development test mod
+(`tests/packaged/settings.sh install neoforge`, then add the JARs by hand),
+because no NeoForge Unified mod exists yet.
+
+- [ ] **SET-ML-01 — Fabric: nothing changed for players** · High · Status: Pending
+  - Preconditions: the usual Fabric test instance with QoL and Optimizations built after `bdeedaa`, and an existing `config/unified_settings/config.json` with a remembered feature and the experimental gate on.
+  - Steps: open Options → Unified Settings…; press U in a world and on the title screen; change and cancel a QoL setting; turn experimental features off and on.
+  - Expected: the same button, key, screen, remembered feature, gate and saved values as before the split; no reset of any choice.
+  - Observations / evidence:
+- [ ] **SET-ML-02 — NeoForge: Options button and workspace look** · High · Status: Pending
+  - Preconditions: NeoForge test instance as above.
+  - Steps: open Options at GUI scales 1–4 and in a small and a large window; press Unified Settings…; navigate Home, the test module and back.
+  - Expected: one button that overlaps nothing at every scale; the workspace looks as on Fabric.
+  - Observations / evidence:
+- [ ] **SET-ML-03 — NeoForge: key in a world and in Controls** · Medium · Status: Pending
+  - Preconditions: NeoForge test instance; a disposable world.
+  - Steps: Controls lists "Open Unified Settings" under "Unified"; rebind it; press it in the world, then on the title screen.
+  - Expected: the workspace opens in both places with the rebound key; the binding survives a restart.
+  - Observations / evidence:
+- [ ] **SET-ML-04 — NeoForge: missing Kotlin for Forge** · Medium · Status: Pending
+  - Preconditions: NeoForge test instance without Kotlin for Forge.
+  - Steps: start the game.
+  - Expected: NeoForge's error screen says that `unified_settings` requires `kotlinforforge` 6.5.0 or above.
   - Observations / evidence:
 
 ## Known issues

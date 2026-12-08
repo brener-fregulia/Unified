@@ -7,7 +7,19 @@ Nothing has been released yet.
 
 ## [Unreleased]
 
+### Changed
+
+- Internal restructuring for Fabric and NeoForge (MDA1c): the
+  loader-independent code is in `common/`, the Fabric adapter in `fabric/`.
+  The Fabric JAR keeps its name, mod id, version 1.3.0, contract 1.2,
+  configuration file and behavior; no user-visible change.
+
 ### Added
+
+- NeoForge adapter (`neoforge/`, `unified-settings-neoforge`): providers
+  declared through `modproperties`, the same key, Options button and
+  configuration file. Development only: not distributed until a NeoForge
+  Unified mod nests it.
 
 - 1.0.0: provider contract `unified.settings.api` (contract 1.0), discovery
   through the `unified-settings` entrypoint with deterministic order and

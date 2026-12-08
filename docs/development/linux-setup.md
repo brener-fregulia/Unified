@@ -68,6 +68,14 @@ folder: `mods/qol/build/libs/unified-qol-<version>.jar` and
 client-only; neither contains development fixtures. Build one module with
 `./gradlew :mods:qol:build` or `./gradlew :mods:optimizations:build`.
 
+Since MDA1c the build also compiles Unified Settings for NeoForge
+(`libs/settings/neoforge`, ModDevGradle). The first build downloads NeoForge
+26.3.0.119 and prepares its Minecraft artifacts (a few minutes and several
+hundred MB under `~/.gradle`, once); it runs that tooling on Java 25, so no
+other JDK is needed. Kotlin for Forge comes from its own Maven repository
+(`thedarkcolour.github.io/KotlinForForge`). Nothing NeoForge goes into
+`dist/` ([Settings README](../../libs/settings/README.md)).
+
 ## 3. Development client and game tests
 
 ```sh
