@@ -1,0 +1,77 @@
+name: client
+
+# Unified Client (R1): builds and unit-tests the consolidated client (client/common, client/fabric with QoL,
+# Optimizations and Settings, the interim client/neoforge Settings adapter) and compiles the runtime-test projects that
+# load the client JAR. Replaces the former qol, optimizations and settings workflows with the same coverage: QoL 429,
+# Optimizations and Settings unit tests, the development source sets (fixtures, game tests, DNS probe) and both
+# Settings runtime-test mods. Graphical game tests are not run here (Q-R12: no Xvfb job yet). Runs for client sources,
+# the protocol it nests, those test projects, shared build files or this file; Markdown never triggers it.
+# Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'libs/protocol/**'
+      - 'tests/settings-runtime/**'
+      - 'tests/settings-neoforge-runtime/**'
+      - 'tests/server-runtime/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/client.yml'
+      - '!**/*.md'
+  pull_request:
+    paths:
+      - 'client/**'
+      - 'libs/protocol/**'
+      - 'tests/settings-runtime/**'
+      - 'tests/settings-neoforge-runtime/**'
+      - 'tests/server-runtime/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/client.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and unit-test Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
+        run: >-
+          ./gradlew :client:common:build :client:fabric:build :client:neoforge:build
+          :tests:settings-runtime:compileJava :tests:settings-neoforge-runtime:jar
+      - name: Upload client JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-client-jar
+          path: |
+            client/fabric/build/libs/*.jar
+            client/neoforge/build/libs/*.jar
+          if-no-files-found: error
+      - name: Upload client test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-client-test-reports
+          path: |
+            client/*/build/reports/tests/
+            client/*/build/test-results/
+          if-no-files-found: ignore
