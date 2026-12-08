@@ -73,7 +73,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         LOGGER.info("[optimizations-test] {} passed", scenario);
     }
 
-    // ---- Shared settings (Optimizations-only workspace) ----
+    // ---- Shared settings (the client workspace: QoL, then Optimizations; R1) ----
 
     private void settings() {
         ctx.setScreen(() -> new UnifiedSettingsScreen(new TitleScreen()));
@@ -81,16 +81,19 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
             var screen = (UnifiedSettingsScreen) mc.gui.screen();
-            var categories = screen.navRows().stream().filter(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY)
+            var categories = screen.navRows().stream().filter(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY
+                            && r.getModuleId().equals("unified_optimizations"))
                     .map(WorkspaceNavigation.Row::getCategoryId).toList();
             check(categories.equals(java.util.List.of("network", "performance")), "categories " + categories);
-            check(screen.navRows().stream().noneMatch(r -> r.getKind() == WorkspaceNavigation.Kind.MODULE),
-                    "one module: no module row");
+            var modules = screen.navRows().stream().filter(r -> r.getKind() == WorkspaceNavigation.Kind.MODULE)
+                    .map(WorkspaceNavigation.Row::getModuleId).toList();
+            check(modules.equals(java.util.List.of("qol_unified", "unified_optimizations")),
+                    "both components, QoL first: " + modules);
             check(screen.navigation().isHome() && screen.homeList() != null, "opens on Home");
             check(screen.navRows().getFirst().getKind() == WorkspaceNavigation.Kind.HOME, "Home row first");
             var texts = screen.homeList().texts().stream().map(c -> c.getString()).toList();
             check(texts.stream().anyMatch(t -> t.contains("Unified: Optimizations")), "lists Optimizations: " + texts);
-            check(texts.stream().noneMatch(t -> t.contains("Unified: QoL")), "only installed modules: " + texts);
+            check(texts.stream().anyMatch(t -> t.contains("Unified: QoL")), "lists QoL: " + texts);
         });
         ctx.takeScreenshot("optimizations-settings-home");
         ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).openModule("unified_optimizations"));

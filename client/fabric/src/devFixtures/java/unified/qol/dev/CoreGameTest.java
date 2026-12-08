@@ -1,6 +1,7 @@
 package unified.qol.dev;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FailureRecord;
 import unified.qol.core.FeatureState;
@@ -74,10 +75,13 @@ public final class CoreGameTest implements FabricClientGameTest {
     private void foodHud() {
         new FoodHudGameTest(ctx).run();
         ctx.waitForScreen(TitleScreen.class);
-        // Food HUD is the first feature: the workspace opens on its panel with all seven settings inline.
+        // The workspace opens on Home; opening QoL from Home selects its first feature, Food HUD, whose panel shows
+        // all seven settings inline.
         open();
         // Leaving a world leaves the cursor grabbed for a moment; let it settle before clicking.
         ctx.waitTicks(10);
+        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).openModule(QolUnifiedClient.MOD_ID));
+        ctx.waitTicks(2);
         check(ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation().selected())
                 .equals("food_hud"), "Food HUD selected first");
         shot("food-hud-settings");

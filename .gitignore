@@ -34,3 +34,4 @@ replay_*.log
 
 # Collected production JARs (./gradlew build)
 dist/
+__pycache__/
