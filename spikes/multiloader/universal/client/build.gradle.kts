@@ -55,6 +55,51 @@ val universalJar by tasks.registering(Jar::class) {
 
 tasks.assemble { dependsOn(universalJar) }
 
+// ---- R1a packaging guard (gradle/verification/ArchiveVerifier.java at the repository root) ----
+
+val verifierDir = rootDir.resolve("../../gradle/verification").canonicalFile
+val verifierJava = project(":universal:client-common").extensions.getByType<JavaToolchainService>()
+    .launcherFor { languageVersion = JavaLanguageVersion.of(25) }.map { it.executablePath.asFile.path }
+val libsDir = layout.buildDirectory.dir("libs").get().asFile.path
+
+/** The universal client contract: everything packaged is produced by the parts' main source sets or is packaging. */
+val universalContract: List<String> = buildList {
+    addAll(listOf("--dir", libsDir, "--expect", "unified-uspike-client-*.jar", "--jar", "unified-uspike-client-*.jar"))
+    (listOf(common, fabric, neoforge).flatMap { mainOf(it).output.classesDirs.files } +
+        listOfNotNull(mainOf(common).output.resourcesDir) + descriptors.get().destinationDir)
+        .forEach { addAll(listOf("--from", it.path)) }
+    // Both loaders' descriptors and entry points, loader-only Mixin configurations, one nested library, no server.
+    addAll(listOf("--mod-id", "unified_uspike", "--require", "fabric.mod.json", "--require", "META-INF/neoforge.mods.toml",
+        "--require", "META-INF/jarjar/metadata.json", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml",
+        "--neoforge-mod", "unified.uspike.client.neoforge.UniversalClientNeoForge",
+        "--require", "unified/uspike/client/fabric/UniversalClientFabric.class",
+        "--loader-only", "fabric=unified_uspike.fabric.mixins.json",
+        "--loader-only", "neoforge=unified_uspike.neoforge.mixins.json",
+        "--nested", "uspike-shared-*.jar", "--forbid-prefix", "unified/uspike/server/"))
+}
+
+val verifyUniversalJar by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Checks the universal client JAR against its packaging contract."
+    dependsOn(universalJar)
+    inputs.dir(verifierDir)
+    outputs.upToDateWhen { false }
+    executable = verifierJava.get()
+    args(listOf(verifierDir.resolve("ArchiveVerifier.java").path) + universalContract)
+    doLast { logger.lifecycle("universal client JAR verified") }
+}
+
+/** Breaks copies of the JAR one rule at a time; each copy must be rejected (build/libs is never modified). */
+val verifyUniversalJarNegative by tasks.registering(Exec::class) {
+    group = "verification"
+    dependsOn(verifyUniversalJar)
+    inputs.dir(verifierDir)
+    outputs.upToDateWhen { false }
+    executable = verifierJava.get()
+    args(listOf(verifierDir.resolve("ArchiveVerifierTest.java").path, "universal-client",
+        layout.buildDirectory.dir("tmp/verifyUniversalJarNegative").get().asFile.path) + universalContract)
+}
+
 // Comparison only (§17 of the R0.1 discovery): the same content split per loader, as MDA-R0 proposed, to measure what
 // the universal JAR costs. Never a deliverable.
 fun singleLoaderJar(name: String, adapter: Project, drop: List<String>) = tasks.registering(Jar::class) {

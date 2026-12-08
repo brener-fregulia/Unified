@@ -32,8 +32,17 @@ From the repository root:
 
 ```bash
 ./gradlew -p spikes/multiloader :universal:client:universalJar :universal:server:universalJar
-spikes/multiloader/universal/check-archives.sh   # entries, duplicates, foreign classes, SHA-256
+spikes/multiloader/universal/check-archives.sh   # packaging guard + negative tests, size, SHA-256
 ```
+
+Since R1a the archive checks are the repository
+[packaging guard](../../../docs/development/packaging-guard.md): the
+`verifyUniversalJar` task of `client` and `server` passes each JAR's
+universal contract (descriptors, entry points, loader-only Mixin
+configurations, one nested library, no server code in the client, no
+client code or client Mixins in the server, provenance from the parts'
+main outputs) to `gradle/verification/ArchiveVerifier.java`, and
+`verifyUniversalJarNegative` checks that broken copies are rejected.
 
 Game runs reuse the packaged installs of `../packaged/run.sh` (run
 `../packaged/run.sh install fabric|neoforge` once):
