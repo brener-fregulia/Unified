@@ -20,7 +20,8 @@ Nothing listed here is implemented unless its row says so.
   features), `TH` (themes), `CP` (configuration portability), `G` (Unified:
   Graphics research), `TI` (Target Info), `SC` (server companion
   validation, added 2026-12-05), `DOC` (documentation, added 2026-12-05),
-  `MDA` (multi-loader and Rust-First architecture, added 2026-12-08).
+  `MDA` (multi-loader and Rust-First architecture, added 2026-12-08), `R`
+  (consolidated client/server and Java migration, MDA-R0, added 2026-12-08).
 - **Type:** Bug, UX, Architecture, Feature, Research.
 - **State:** Pending (not started), Specified (a spec exists, not
   implemented), Done (implemented and validated; keep the row).
@@ -80,6 +81,12 @@ Nothing listed here is implemented unless its row says so.
 | BL-MDA13 | Architecture | `neoforge.mods.toml` requires a `license` value; the project has no license decision, so the Settings adapter states that | [Open] (Q-MDA25) | Pending a PO decision |
 | BL-MDA14 | Architecture | CI starts no game: an xvfb NeoForge Settings smoke job (`runClient`) would catch NeoForge runtime regressions | [Open] (Q-MDA27) | Pending |
 | BL-MDA15 | Architecture | Fabric and common Settings projects share `common/src/main` (one compiles it with the Fabric adapter, one alone); IDE import not measured | [Proposed] | Watch during the next migration |
+| BL-R1 | Architecture | One Unified client JAR per loader: QoL, Optimizations, Graphics as internal components, Settings as an internal system; one mod id (Q-R1); legacy-artifact guard | Direction [Approved 2026-12-08] (MDA-R0); design [Proposed] (Q-R1, Q-R2, Q-R8, Q-R9) | Pending (R1a guard, then R1 on Fabric) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R2 | Architecture | Remove production Kotlin (39 main + 10 test files, 4,613 lines) and the FLK / KFF runtime dependencies; Java 25 only | Language policy [Approved 2026-12-08]; order and checks [Proposed] (Q-R5, Q-R11) | Pending (R2, after R1) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R3 | Architecture | Development / Preview / Production build profiles with physical exclusion and packaging verification; maturity INTERNAL / PREVIEW / EXPERIMENTAL / STABLE | Explicit profiles [Approved 2026-12-08]; design [Proposed] (Q-R6, Q-R10) | Pending (R3; before any unfinished feature lands in `main`) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R4 | Architecture | `dist/` per loader (`dist/fabric`, `dist/neoforge`, `dist/paper`) and one version per product | [Proposed] (Q-R3 with Q-MDA6, Q-R4) | Pending a PO decision | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R5 | Architecture | Server product: `server/common` + Fabric, NeoForge, Paper adapters; NeoForge payload ownership (Q-MDA20, option b spike first) | One optional server JAR per platform [Approved 2026-12-08]; structure [Proposed] (Q-R7) | Pending (R4) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-R6 | Architecture | CI per product (`client.yml`, `server.yml`, `protocol.yml`, later `native.yml`) with path filters kept; optional non-blocking Xvfb smoke job | [Proposed] (Q-R12, replaces Q-MDA27) | Pending (with R1) | [§A10](#a10-consolidation-java-and-build-profiles) |
 
 ## A1. Inventory Tabs layout
 
@@ -419,3 +426,34 @@ Windows and Linux; future Vulkan and FSR. Implementation choices are
 
 No production code, module layout, version or `dist/` entry changes for these
 items until the PO approves a milestone.
+
+**MDA-R0 (2026-12-08):** the per-mod migration path of BL-MDA1 (Optimizations
+next, Q-MDA28) is superseded by BL-R1 to BL-R5; BL-MDA10 is reframed as
+client vs server companion (BL-R5); BL-MDA12 ends with BL-R2; BL-MDA14 is
+replaced by BL-R6. Every Q-MDA decision is reclassified in the
+[consolidation discovery §18](../discovery/unified-consolidation-java-rust.md#18-superseded-and-affected-decisions).
+
+## A10. Consolidation, Java and build profiles
+
+Source: [MDA-R0 discovery](../discovery/unified-consolidation-java-rust.md)
+(2026-12-08). Directions [Approved 2026-12-08]: one client JAR per loader,
+one optional server JAR per platform, Fabric and NeoForge (Paper kept),
+Rust-First, Java 25 as the only long-term JVM language, explicit
+development / preview / production builds, CachyOS first with Windows
+supported. Everything else is [Proposed] until the PO answers Q-R1 to
+Q-R13 (discovery §19).
+
+- **BL-R1:** discovery §4–§7; configuration files, keys, translation
+  namespaces and feature ids unchanged; old mod ids declared incompatible.
+- **BL-R2:** discovery §2 and §8; order Optimizations → QoL leaves →
+  Settings → remove Kotlin; acceptance checks in §8.4.
+- **BL-R3:** discovery §9–§11; separate `previewJar` task, no profile
+  property, verification by source-set output.
+- **BL-R4:** discovery §5.3–§5.4.
+- **BL-R5:** discovery §13; protocol unchanged; EULA-blocked real-network
+  gaps (BL-SC1, BL-SC2) unchanged.
+- **BL-R6:** discovery §15.
+
+Order proposed (discovery §17): R1a packaging guard → R1 client
+consolidation on Fabric → R2 Java → R3 build profiles → R4 NeoForge client
+and server → MDA2a. Windows checkpoints in discovery §17.3.
