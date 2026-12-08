@@ -1,0 +1,7 @@
+name: UnifiedUServerSpike
+version: '${version}'
+description: R0.1 universal-JAR spike. Not a Unified product; never distributed.
+main: unified.uspike.server.paper.UniversalServerPaper
+loader: unified.uspike.server.paper.UniversalServerPaperLoader
+api-version: '26.3'
+load: POSTWORLD

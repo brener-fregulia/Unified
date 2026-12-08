@@ -1,0 +1,16 @@
+{
+  "jars": [
+    {
+      "identifier": {
+        "group": "unified.spike",
+        "artifact": "uspike-shared"
+      },
+      "version": {
+        "range": "[${shared_version},)",
+        "artifactVersion": "${shared_version}"
+      },
+      "path": "${nested}",
+      "isObfuscated": false
+    }
+  ]
+}

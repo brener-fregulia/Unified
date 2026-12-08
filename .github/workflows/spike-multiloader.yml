@@ -1,7 +1,8 @@
 name: spike-multiloader
 
 # MDA1a/MDA1b development-only spike (spikes/multiloader, a separate Gradle build): compiles the shared code with both
-# common variants and the Fabric and NeoForge adapters, runs its unit tests and the static dedicated-server check. No
+# common variants and the Fabric and NeoForge adapters, runs its unit tests and the static dedicated-server check; also
+# builds the R0.1 universal client and server JARs (universal/), checks their contents and that a rebuild is identical. No
 # game is started (game runs, including the packaged installs, are local: spikes/multiloader/README.md). Runs only when the spike itself changes;
 # Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
@@ -37,3 +38,9 @@ jobs:
         run: ./gradlew -p spikes/multiloader -Pspike_common=mdg :fabric:jar :neoforge:jar
       - name: Static dedicated-server check
         run: spikes/multiloader/check-server-safe.sh
+      - name: Universal JAR spike (R0.1) - archive checks and byte-for-byte reproducibility
+        run: |
+          spikes/multiloader/universal/check-archives.sh
+          sha256sum spikes/multiloader/universal/client/build/libs/*.jar spikes/multiloader/universal/server/build/libs/*.jar > "$RUNNER_TEMP/universal.sha256"
+          ./gradlew -p spikes/multiloader :universal:client:universalJar :universal:server:universalJar --rerun-tasks
+          sha256sum -c "$RUNNER_TEMP/universal.sha256"

@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Not distributed (development-only spike)"
+
+[[mods]]
+modId = "unified_userver"
+version = "${version}"
+displayName = "Unified universal server spike (development only)"
+description = "R0.1 universal-JAR spike. Not a Unified product; never distributed."
+
+[[mixins]]
+config = "unified_userver.mixins.json"
+
+[[dependencies.unified_userver]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.unified_userver]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},26.4)"
+ordering = "NONE"
+side = "BOTH"

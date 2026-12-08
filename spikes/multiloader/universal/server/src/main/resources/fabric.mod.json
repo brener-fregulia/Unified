@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_userver",
+  "version": "${version}",
+  "name": "Unified universal server spike (development only)",
+  "description": "R0.1 universal-JAR spike. Not a Unified product; never distributed.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["unified.uspike.server.fabric.UniversalServerFabric"]
+  },
+  "mixins": ["unified_userver.mixins.json"],
+  "jars": [{"file": "${nested}"}],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
