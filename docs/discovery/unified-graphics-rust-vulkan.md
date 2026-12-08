@@ -366,6 +366,35 @@ milestone.
 Answered 2026-12-02 (read-only research) in
 [minecraft-rendering-temporal-data](minecraft-rendering-temporal-data.md).
 
+## 14. Product Owner direction for future discovery (2026-12-08, R1 brief)
+
+Recorded as **direction**, not as approval of any rendering design or
+implementation. Nothing here is implemented; R1 created no Graphics code,
+project, package, abstraction or settings group, and Minecraft stays at 26.3.
+
+- **Vulkan-First**, with **Rust-First + Java** implementation (Java 25 for
+  Minecraft integration, Rust for native rendering work; MDA-R0).
+- **Hybrid graphics integration:** keep vanilla rendering semantics for
+  nearby geometry, entities, custom models and resource packs; Unified adds
+  to the pipeline instead of replacing it wholesale.
+- **Native-resolution HUD composition**: the HUD and GUI are composed at the
+  display resolution, independent of the 3D render resolution.
+- **Integrated spatial and temporal upscaling** (this document §4–§7, §13).
+- **A dedicated distant-terrain LOD renderer.** Study Voxy, Distant Horizons
+  and Kernix as references (behavior and architecture only; no copied code,
+  per AGENTS.md). Kernix is not modified.
+- **Vibrant Visuals:** prefer integrating with Mojang's future Vibrant
+  Visuals over building a competing shader-pack system.
+- **FSR, XeSS and DLSS** to be investigated according to actual platform,
+  SDK and licensing support; none is assumed available.
+- **Compatibility and safe fallback** to vanilla rendering at all times.
+- **Measurable comparative benchmarks** before any performance claim.
+
+Before selecting integration points, a renderer discovery must inspect the
+actual **Minecraft 26.4+** implementation (the rendering backend may change
+between releases); the findings of §1–§13 against 26.3 are to be re-verified
+then.
+
 ## Sources
 
 - Local, Verified: `~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar`
