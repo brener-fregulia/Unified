@@ -24,7 +24,7 @@ abstract class ServerStatusPingerMixin {
             + "Ljava/util/Optional;"))
     private Optional<ResolvedServerAddress> unifiedOptimizations$fastResolve(ServerNameResolver resolver,
             ServerAddress address, Operation<Optional<ResolvedServerAddress>> original) {
-        if (Optimizations.isActive(OptimizationFeatures.FAST_IP_PING.getId())) {
+        if (Optimizations.isActive(OptimizationFeatures.FAST_IP_PING.id())) {
             Optional<ResolvedServerAddress> fast = FastIpPing.resolve(address,
                     ((ServerNameResolverAccessor) resolver).unifiedOptimizations$addressCheck());
             if (fast != null) {

@@ -37,7 +37,6 @@ public final class UnifiedOptimizationsClient implements ClientComponent {
         PendingSaves.Rendering.setRenderer(minecraft -> {
             RenderSystem.pumpEvents(((MinecraftAccessor) minecraft).unifiedOptimizations$sdlEventHandler());
             ((MinecraftAccessor) minecraft).unifiedOptimizations$renderFrame(false);
-            return kotlin.Unit.INSTANCE;
         });
         ClientTickEvents.END_CLIENT_TICK.register(PendingSaves::tick);
         LOGGER.info(StartupReport.message(platform.configDir(), Optimizations.activeCount()));

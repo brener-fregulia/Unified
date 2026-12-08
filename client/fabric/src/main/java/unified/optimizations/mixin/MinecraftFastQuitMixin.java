@@ -24,7 +24,7 @@ abstract class MinecraftFastQuitMixin {
     @WrapOperation(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/server/IntegratedServer;isShutdown()Z"))
     private boolean unifiedOptimizations$trackShutdown(IntegratedServer server, Operation<Boolean> original) {
-        if (Optimizations.isActive(OptimizationFeatures.FAST_QUIT.getId())
+        if (Optimizations.isActive(OptimizationFeatures.FAST_QUIT.id())
                 && PendingSaves.track((Minecraft) (Object) this, server)) {
             return true;
         }

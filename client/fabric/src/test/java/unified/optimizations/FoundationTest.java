@@ -23,7 +23,7 @@ class FoundationTest {
     }
 
     @Test
-    void javaCallsTheKotlinStartupReport() {
+    void startupReportNamesTheConfigurationDirectory() {
         String message = StartupReport.message(Path.of("config"));
         assertTrue(message.endsWith(OptimizationsPaths.configDirectory(Path.of("config")).toString()));
     }
@@ -44,8 +44,8 @@ class FoundationTest {
         assertEquals(en, pt);
         assertTrue(en.contains("modmenu.nameTranslation.unified_optimizations"));
         for (var feature : unified.optimizations.core.OptimizationFeatures.ALL) {
-            assertTrue(en.contains(feature.getNameKey()) && en.contains(feature.getDescriptionKey()), feature.getId());
-            assertTrue(en.contains(feature.getCategory().getNameKey()), feature.getId());
+            assertTrue(en.contains(feature.nameKey()) && en.contains(feature.descriptionKey()), feature.id());
+            assertTrue(en.contains(feature.category().nameKey()), feature.id());
         }
     }
 }
