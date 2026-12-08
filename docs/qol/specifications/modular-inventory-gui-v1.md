@@ -323,8 +323,11 @@ Inventory Tabs and Inventory Search are unchanged (MG2, MG3 pending).
 
 ### 16.1 Code
 
-`client/fabric/src/main/kotlin/unified/qol/core/gui/InventoryLayout.kt`: pure
-Kotlin, no Minecraft classes, no screen hooks, no Mixins, no configuration.
+`client/fabric/src/main/java/unified/qol/core/gui/` (`GuiRect`, `GuiAlign`,
+`GuiContribution`, `GuiLayoutInput`, `GuiSlotState`, `GuiAllocation`,
+`GuiLayout`, `InventoryLayoutCoordinator`; Kotlin `InventoryLayout.kt` until
+R2.2, 2026-12-08, same behavior): pure Java, no Minecraft classes, no screen
+hooks, no Mixins, no configuration.
 
 | Type | Role |
 | --- | --- |

@@ -472,7 +472,13 @@ themes exist (BL-TH1, not implemented). No UI change in R1.
 > (Verified 2026-12-08: in the vanilla `libraries/org/jspecify`, and on the
 > Loom compile class path), so its annotations would add no dependency.
 > R2.1 does **not** use them, because Q-R11 approved Javadoc contracts;
-> adopting `org.jspecify.annotations.Nullable` is **[Proposed]** (Q-R14, §21.8).
+> adopting `org.jspecify.annotations.Nullable` was proposed as Q-R14 (§21.8).
+>
+> **Q-R14 [Approved 2026-12-08, R2.2 brief]:** JSpecify nullability
+> annotations are used where they are available through existing
+> dependencies (no new runtime dependency), consistently in migrated code;
+> no annotation-only refactoring of unrelated code. R2.2 applies them
+> (§22.4); Javadoc and `Optional` stay as Q-R11 describes.
 
 Kotlin's nullable types become documented contracts: `Optional` for
 return values where absence is normal, `Objects.requireNonNull` at public
@@ -822,7 +828,7 @@ results. No flaky mandatory graphical test.
 | **MDA-R0** | This discovery | PO decisions §19 |
 | **R1a** Packaging guard | Extend `verifyDist` to the current client JARs (§11.3) | `collectJars` + `verifyDist` green; no production change. **Done 2026-12-08** ([packaging guard](../development/packaging-guard.md)) |
 | **R1** Client consolidation on Fabric | `client/common` + `client/fabric` from `mods/qol`, `mods/optimizations`, `libs/settings` (`git mv`); one entry point and `ClientBootstrap`; explicit Settings registration; `breaks`; new `dist/` layout (if approved); CI `client.yml`; `client/neoforge` interim (§12) | Same features and behavior; all unit and game tests; packaged tests: fresh install, upgrade from the 3-JAR configuration, old JAR present → loader error; FLK still required. **Done 2026-12-08 (§20)** |
-| **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK. **R2.1 done 2026-12-08 (§21)**; R2.2 waits for PO approval |
+| **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK. **R2.1 done 2026-12-08 (§21); R2.2 done 2026-12-08 (§22)**; R2.3 waits for PO approval |
 | **R3** Build profiles | `preview`/`dev` source sets, `previewJar`, `BuildProfile`, maturity INTERNAL/PREVIEW, `verifyDist`/`verifyPreview` (§9–§11) | Production JAR byte-identical in content to R2's apart from `BuildProfile`; a synthetic preview feature absent from production |
 | **R4** Multi-loader foundation | NeoForge client (Java, no KFF; QoL hooks behind `ClientPlatform`; 31 Mixins verified); `server/common` + `server/neoforge`; Paper moved; Q-MDA20 spike | NeoForge packaged client passes the harness (Q-MDA24); Fabric unchanged |
 | **MDA2a** | NeoForge native access (unchanged scope) | Evidence for Q-MDA11 |
@@ -1162,9 +1168,180 @@ same tests). It is the first step that changes call sites inside QoL's
 Java code, and QoL has no Kotlin tests of its own, so its game tests are
 the main evidence.
 
-- **Q-R14 [Proposed]:** use JSpecify `@Nullable` (already on Minecraft's
-  class path) for nullability in the remaining migration, alongside
-  Javadoc, instead of Javadoc alone.
-- **Q-R15 [Proposed]:** in R2.3, give `FeatureSwitch` a Java functional
-  callback (for example `Consumer<Boolean>`) so the `kotlin.Unit` reference
-  in `OptimizationsWorkspace` disappears with the Settings translation.
+- **Q-R14 [Approved 2026-12-08]:** use JSpecify `@Nullable` (already on
+  Minecraft's class path) for nullability in the remaining migration,
+  alongside Javadoc, instead of Javadoc alone (§8.2, §22.4).
+- **Q-R15 [Approved 2026-12-08, for R2.3]:** in R2.3, replace the
+  Kotlin-specific Settings callbacks with Java functional interfaces (for
+  example `FeatureSwitch` taking a `Consumer<Boolean>`), so the
+  `kotlin.Unit` reference in `OptimizationsWorkspace` disappears with the
+  Settings translation. Until then the existing Optimizations → Settings
+  Kotlin interop stays.
+
+## 22. R2.2 implementation record: QoL in Java
+
+Brief "R2.2: QoL Java Migration", started at `f7233f3` (= `origin/main`),
+carried out 2026-12-08 on CachyOS with the R1 tool versions (none changed).
+R2.3 was **not** started; no Settings production code was translated.
+
+### 22.1 Product Owner decisions recorded (R2.2 brief, 2026-12-08)
+
+- R2.1 is **[Approved]**; R2.2 is authorised.
+- **Q-R14 [Approved]:** JSpecify nullability annotations where available
+  through existing dependencies, used consistently in migrated code; no
+  unrelated annotation-only refactoring, no new runtime dependency (§8.2).
+- **Q-R15 [Approved, for R2.3]:** Kotlin-specific Settings callbacks become
+  Java functional interfaces during R2.3; the existing Optimizations →
+  Settings Kotlin interop may remain until then (§21.8).
+- Component ids and configuration namespaces are preserved; the version
+  stays `26.3.0-alpha.1-SNAPSHOT`.
+- **Development resource limits [Approved 2026-12-08]**, given during R2.2
+  and applied to it at once (§22.7, [AGENTS.md](../../AGENTS.md#development-resource-limits-approved-2026-12-08)).
+
+### 22.2 Inventory (Verified)
+
+QoL's core (registry, lifecycle, configuration, compatibility, companion
+client) and every Mixin were already Java; QoL had no Kotlin tests.
+
+| Kotlin file (removed) | Lines | Responsibility | Java now |
+| --- | --- | --- | --- |
+| `search/SearchText.kt`, `SearchableText.kt`, `SearchQuery.kt` | 137 | Shared search core: folding, prepared fields, AND-of-words query | same three classes |
+| `ui/DescriptorTranslations.kt` | 30 | Translation keys a feature descriptor needs (tests, diagnostics) | `DescriptorTranslations` |
+| `core/gui/InventoryLayout.kt` | 156 | MG1 layout coordinator and its value types | `GuiRect`, `GuiAlign`, `GuiContribution`, `GuiLayoutInput`, `GuiSlotState`, `GuiAllocation`, `GuiLayout`, `InventoryLayoutCoordinator` |
+| `inventorysearch/SearchFieldLayout.kt` | 90 | Search row contribution and fallbacks (icon, on request) | `SearchFieldLayout` (nested `Kind`, `Placement`, `Box`) |
+| `inventorysearch/SlotSearchIndex.kt` | 126 | Per-screen prepared slot texts and cached matches | `SlotSearchIndex`, `SlotMatches` |
+| `inventorytabs/TabsLogic.kt` | 152 | Tab row geometry and paging, tab order, refusals | `TabLayout` (nested `Side`, `Placement`), `TabOrder`, `Refusal` |
+| `enhancedstats/ItemRowRules.kt`, `StatFormat.kt`, `StatRows.kt`, `StatsData.kt`, `StatsPrefs.kt`, `StatsView.kt` | 471 | Enhanced Statistics model, formatting, remembered views, filtering and sorting | `ItemRowRules`, `StatUnit`, `StatFormat`, `ItemColumn`, `GeneralStat`, `ItemStat`, `MobStat`, `StatTotal`, `StatsData`, `TabView`, `StatsPrefs`, `SortKey`, `StatsTab`, `UnitGroup`, `GeneralSection`, `StatsView` |
+| **14 files** | **1,162** | | **34 files, 1,911 lines**; package and class names unchanged |
+
+Java consumers (all in `:client:fabric`, none in `client/common` or
+`tests/`): 21 main classes of `core/gui`, `enhancedstats`,
+`inventorysearch`, `inventorytabs`, `keyboardmap` and `soundcontrol`; 11
+unit-test classes; the Enhanced Statistics, Inventory Search and Inventory
+Tabs game tests. Call sites changed only where an accessor name changed (6
+main, 5 test and game-test files); no Mixin changed. Hot paths: the slot
+index and matches (render thread, once per tick and per frame), the layout
+snapshot (once per tick per open container) and the statistics lists (on
+data, search or view change, never per frame). All render-thread only.
+
+Order (§8.3): search core and descriptor checks first (no QoL
+dependencies), then the layout coordinator (used by Search and Tabs), then
+Search and Tabs geometry together with their sessions' call sites, then
+Enhanced Statistics as one group (its files reference each other). Each
+step compiled before the next.
+
+### 22.3 Language-difference audit
+
+| Area | Kotlin | Java | Effect |
+| --- | --- | --- | --- |
+| Data classes | `GuiRect`, `GuiContribution`, `GuiAllocation`, `GuiLayout`, `GuiLayoutInput`, `Box`, `Placement`, `TabView` | records; accessors `x()`, `width()`, … (Kotlin gave `getX()` to Java unless `@JvmName` was set) | Same equality, hash and `toString` shape; callers updated (§8.1) |
+| Plain classes with value meaning | `ItemRowRules.Plan`, `StatTotal`, `GeneralSection` (identity equality) | records | Value equality; nothing compared them by identity |
+| Row classes with derived fields | `GeneralStat`, `ItemStat`, `MobStat`, `StatsData`, `StatsPrefs` | final classes, same accessors | Identity equality kept (`StatsPrefs` keeps its own `equals`/`hashCode`, `List.of(tab, hideZeros, views)`) |
+| `@JvmOverloads` defaults | `GuiContribution(…, align = START, visible = true, inset = 0)` | three explicit constructors | Same defaults (tested) |
+| `require` | `IllegalArgumentException` with the same messages; `ItemStat` without message | same messages; `ItemStat` keeps `"Failed requirement."` | Same (tested) |
+| `object` / `companion` | singletons, `@JvmStatic`, `@JvmField` | final classes with private constructors and static members; no initialisation order change (constants only) | Same |
+| Function types | `(T, T) -> Boolean`, `(T) -> T`, `(T) -> X`, `(String, String) -> String` | `BiPredicate`, `UnaryOperator`, `Function`, `IntFunction`, `BiFunction`, `ToIntFunction` | Callers' lambdas and method references unchanged |
+| Collections | `toList()` copies (nulls allowed), `filter`/`sortedWith` (mutable lists), `associate` (`LinkedHashMap`) | `List.copyOf` (rejects nulls; no caller passes one), loops plus `List.sort` (stable, as `sortedWith`), `viewSetting()` still nested `LinkedHashMap`s in the same key order (tested) | Same order and stability; configuration JSON unchanged |
+| Enum `entries` | `ItemColumn.entries` (no copy) | `ItemColumn.ENTRIES = List.of(values())` (no copy while drawing) | Same |
+| `as?` casts | lenient reading of the `view` map | pattern `instanceof` | Wrong types fall back to defaults (tested) |
+| `internal` | `sortName`, `SlotMatches` constructor and version | package-private | Same visibility in practice |
+| Null checks | `Intrinsics.checkNotNull*` on public parameters | none; JSpecify `@Nullable` marks every nullable type (§22.4) | No caller passes null where Kotlin would have thrown |
+| Defensive copies | `GuiLayoutInput.obstacles` not copied | not copied (built every tick; documented) | Same allocation profile |
+| Kotlin-generated classes | `$Companion`, `$WhenMappings`, lambda classes | none | Fewer JAR entries |
+
+`TabOrder.POSITION` uses lambdas instead of method references (javac cannot
+infer the chain with `BlockPos::getX`); the comparison is the same.
+
+### 22.4 JSpecify (Q-R14)
+
+`org.jspecify.annotations.Nullable` (JSpecify 1.0.0, on Minecraft 26.3's
+library list and the compile class path; no dependency added) marks every
+nullable parameter, return value, field, list element and local in the
+migrated files: 34 annotations in 18 of the 34 files. Everything else is
+non-null by convention. No annotation was added to code R2.2 did not
+migrate. The annotations have class retention and are not read at run time.
+
+### 22.5 Validation (all **Verified** 2026-12-08)
+
+Baseline in a worktree at `f7233f3` (after the resource limits, §22.7).
+
+| Check | Before (baseline) | After |
+| --- | --- | --- |
+| `:client:fabric` unit tests | QoL 429, Optimizations 23, client 9: pass | QoL 437 (429 unchanged in content apart from accessor names, plus 8 in `JavaMigrationTest`), Optimizations 23, client 9: pass; `:client:common` (Settings) 36: pass |
+| Client game tests (20 scenarios: Main, Restart, Newer, Corrupt, Foodhud, Chatheads, Keyboardmap, Targetinfo, Soundcontrol, Soundcontrolrestart, Shulkerpreview, Settings, Settingsrestart, Zoom, Mousetweaks, Inventorysearch, Inventorytabs, Enhancedstats, Fastipping, Fastquit) | 20 pass, one sequential run (12 min 4 s with the Settings and companion tests) | 19 pass in the full run; Inventorysearch failed once at `keysWhileFocused` "and put it back" (a vanilla slot click, BL-T1), then passed 3 of 3 reruns |
+| `:tests:settings-runtime:runGameTestClient` | pass | pass |
+| `:tests:server-runtime:runGameTestCompanion`, `QolOnly` (integrated and in-process dedicated server) | pass | pass |
+| Mixins | applied, no error | applied, no error; no Mixin source changed |
+| Packaged Fabric `client` (fresh) / `upgrade` (former QoL, Optimizations and Settings files with non-default choices and unknown keys) | pass (R1, R2.1) | pass / pass: "11 of 11" fresh; upgrade "Configuration LOADED; 9 of 11 features active" and "1 optimizations active" as R1's three-JAR reference, unknown key kept, Settings opened on its remembered feature, clean stop |
+| javac `-Xlint:all` on the migrated files | — | no warning |
+| `verifyDist`, `verifyDistNegative` | pass, 29 | pass, 29 |
+| Production JAR | 936,343 B, `d4fb9ad0…` (R2.1) | 880,926 B, SHA-256 `dd87fdffd4c93ef4ead05e18a54ebd0c6de90212a3b3bde6ac9d0a7dbacfd9c4`, identical after `--rerun-tasks`; mod `unified_client` `26.3.0-alpha.1-SNAPSHOT`; 340 QoL classes, none with `Lkotlin/Metadata;` or any `kotlin/` reference; server JARs byte-identical (`f011745d…`, `1ca015d3…`) |
+
+Configuration: no schema bump; the upgrade run reads and keeps pre-R2.2
+files; `StatsPrefs.viewSetting()` writes the same map in the same order
+(tested); all 11 features, their ids and Inventory Tabs' experimental gate
+are unchanged (Q-EX1, Q-EX2 still open). Target Info and the companion
+client were not modified.
+
+### 22.6 Remaining Kotlin (input for R2.3)
+
+Production Kotlin: Settings only, 13 files in `client/common`
+(`unified.settings.api` 3, `config` 1, `registry` 1, `ui` 8); tests: 4
+Settings files. Kotlin runtime references from Java, by caller:
+
+| Caller | Kotlin-specific dependency | R2.3 change |
+| --- | --- | --- |
+| `OptimizationsWorkspace` | `FeatureSwitch(Component, Boolean, Function1)` and `return kotlin.Unit.INSTANCE` | Q-R15: a Java functional callback |
+| `QolWorkspace`, `OptimizationsWorkspace` | Kotlin property getters of `PanelArea` (`getX`, `getY`, `getWidth`, `getHeight`, `getFont`, `getScreen`, `getRevealSetting`), `WorkspaceHost` members, `WorkspaceFeature`/`WorkspaceSetting` constructors | If those become records, callers switch to `x()`, … in the same commit |
+| `LegacyKeyMigration` | `SettingsEntry.getOpenKey()` | same rule |
+| `QolWorkspace`, `QolSettingsProvider`, `OptimizationsWorkspace`, `OptimizationsSettingsProvider` | implement Kotlin interfaces `SettingsWorkspace`, `UnifiedSettingsProvider`, whose default methods compile with `access$…$jd` bridges | Java interfaces with `default` methods; implementations unchanged |
+| `FabricClientPlatform`, `ClientBootstrap` | `SettingsEntry`, `ProviderRegistry` (`Supplier`), `SettingsSystem` | names kept |
+
+No QoL class references `kotlin.Unit` or a Kotlin function type. Fabric
+Language Kotlin stays required (Settings), and Kotlin for Forge stays for
+the interim NeoForge target, until R2.4.
+
+### 22.7 Development resource limits (applied during R2.2)
+
+The PO's rules of 2026-12-08 were committed before the migration
+(`build: enforce development test resource limits`) and govern every run
+in §22.5:
+
+- The uncapped baseline run in progress was stopped before continuing; no
+  orphaned test process remained; the PO's instance was not running and
+  nothing outside the marked test processes was touched.
+- Root `build.gradle.kts`: every Loom and ModDevGradle run task and the
+  Paper benchmark share a build service (one game at a time per build) and
+  a launch gate (machine-wide count of marked test JVMs, at most 3, waits;
+  orphans stopped with SIGTERM, then forced after 20 s); clients get
+  `maxFps:30` in their run directory's `options.txt` (read from the run
+  configuration, because the tasks set their working directory only at
+  execution); automated runs time out after 30 minutes.
+  `tests/packaged/mclaunch.py` applies the same gate and cap.
+- Verified: a fake orphan carrying the marker was stopped by the gate; a
+  sampled two-task build never ran more than one instance; the game saved
+  `maxFps:30` back on exit (Fabric's game-test option reset keeps the value
+  read from `options.txt`), including after a project's own seed rewrote the
+  file; the packaged runs carried the marker and the cap.
+- Side effect: the first, unserialised baseline had failed the three
+  `*restart` scenarios because Gradle ran them in parallel with the
+  scenario that seeds their shared directory; serialised, all pass.
+
+### 22.8 Performance
+
+No speed claim. Packaged component start 56–58 ms (R2.1: 56–70 ms). The
+game-test passes run at 30 FPS and one at a time, so their wall time is not
+comparable with earlier milestones; the machine's load average was 3.7–5.6
+during the runs. The migrated hot paths allocate no more than the Kotlin
+code: loops instead of streams, no per-frame copies (`ItemColumn.ENTRIES`),
+and the cached `SlotMatches` is reused exactly as before.
+
+### 22.9 Limitations and readiness for R2.3
+
+- BL-T1: the intermittent Inventory Search game-test click (not R2.2 code).
+- The PO's own instance was not touched: manual cases R22-01 to R22-03.
+- No NeoForge QoL hooks (R4); Windows not exercised.
+- R2.3 can follow the same procedure. It changes a public API that
+  Optimizations and QoL implement (§22.6), so the Java callers change in the
+  same commits, and Settings has its own Kotlin tests to translate.
+  **Settings migration needs PO approval.**

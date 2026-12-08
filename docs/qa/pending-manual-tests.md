@@ -53,6 +53,7 @@ Case template:
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 4 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
 | Client | Unified Client consolidation (R1, 2026-12-08): one JAR replaces the three in the PO's own instance | High | 5 | 0 | 0 | [client README](../../client/README.md#upgrading-from-the-separate-unified-mods), [integration](../architecture/unified-settings-integration.md) §26 |
 | Client | Optimizations in Java (R2.1, 2026-12-08): Fast IP Ping and FastQuit unchanged in daily use | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#21-r21-implementation-record-optimizations-in-java) §21 |
+| Client | QoL in Java (R2.2, 2026-12-08): inventory layout, Inventory Search, Inventory Tabs (experimental) and Enhanced Statistics unchanged in daily use | Medium | 3 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) §22 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -597,6 +598,32 @@ build; these two checks confirm the Java build in normal use.
   - Preconditions: same build; a LAN or Tailscale server entered by IP in the server list.
   - Steps: refresh the server list; open Unified Settings → Optimizations; turn each feature off and on.
   - Expected: the server shows its ping as before; the panel shows the same texts, status and switch; choices are saved to `config/unified_optimizations/config.json`.
+  - Observations / evidence:
+
+### QoL in Java (R2.2) — Medium priority
+
+R2.2 rewrote QoL's remaining Kotlin (search core, shared inventory layout,
+Inventory Search and Inventory Tabs geometry, Enhanced Statistics model and
+views, settings-descriptor checks) in Java with the same behavior.
+Automated evidence (2026-12-08): the 429 QoL unit tests plus a migration
+regression test, every client game test, the Settings and companion game
+tests and packaged installs with a pre-R2.2 configuration. These checks
+confirm the Java build in normal use, in the PO's own instance.
+
+- [ ] **R22-01 — Inventory Search and the shared layout with the Java build** · Medium · Status: Pending
+  - Preconditions: a client JAR built at or after the R2.2 commit; an existing configuration from an earlier build.
+  - Steps: open a chest, a double chest, a furnace and the player inventory (with and without the recipe book) at GUI scales 2 and 4; type a query, use Ctrl+F, clear it.
+  - Expected: the search field (or its icon) sits where it did before, never over another widget; matching slots stay bright and others dim exactly as before; the configuration file is unchanged apart from choices you make.
+  - Observations / evidence:
+- [ ] **R22-02 — Inventory Tabs (experimental) with the Java build** · Medium · Status: Pending
+  - Preconditions: same build; experimental features enabled in Unified Settings, Inventory Tabs on; several containers in reach.
+  - Steps: open a container; switch tabs; page with Previous and Next at a narrow GUI; try a switch with an item on the cursor and while sneaking.
+  - Expected: same tab order, rows and paging as before; the refusal messages appear as before; with experimental features off the tabs do not appear at all.
+  - Observations / evidence:
+- [ ] **R22-03 — Enhanced Statistics with the Java build** · Medium · Status: Pending
+  - Preconditions: same build; a world with statistics; a configuration where the statistics screen was used before R2.2.
+  - Steps: open Statistics; check each tab's remembered sort, direction, group and hide-zeros; change them, close and reopen the game; search by name and id.
+  - Expected: the remembered views from the older build are read as before; totals, units, number formats (en_us and pt_br) and sort orders are unchanged; the new choices are remembered.
   - Observations / evidence:
 
 ## Known issues

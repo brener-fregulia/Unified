@@ -86,9 +86,10 @@ Unified/
 > and Settings is an internal system, not a nested library. The Kotlin rules
 > stay until R2.
 >
-> **R2 approved (2026-12-08); R2.1 done:** the Optimizations component is
-> Java only. QoL (R2.2) and Settings (R2.3) are still partly Kotlin, so Fabric
-> Language Kotlin stays required until R2.4. Do not add new Kotlin.
+> **R2 approved (2026-12-08); R2.1 and R2.2 done:** the Optimizations and
+> QoL components are Java only. Settings (R2.3) is still Kotlin (the only
+> Kotlin left in `:client:common`), so Fabric Language Kotlin stays required
+> until R2.4. Do not add new Kotlin.
 
 - **Independence.** No mod depends on another mod at build time or runtime.
   Each has its own `fabric.mod.json`, entrypoint, Mixin configuration,
@@ -184,6 +185,13 @@ Unified/
 
 JARs: `<module>/build/libs/`; production JARs are collected in `dist/` and
 `dist/server/` by `./gradlew build` or `collectJars` ([README](../../README.md#dist)).
+
+Every game run above obeys the development resource limits
+([AGENTS.md](../../AGENTS.md#development-resource-limits-approved-2026-12-08)):
+one game at a time per build (`-Punified.test.maxInstances=2|3` for more),
+at most 3 test instances on the machine (the launch waits), 30 FPS for
+clients, orphaned test instances stopped before a launch, and automated runs
+time out after 30 minutes (`-Punified.test.timeoutMinutes=N`).
 
 ## CI
 

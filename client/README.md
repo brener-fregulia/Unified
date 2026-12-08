@@ -32,8 +32,10 @@ Components are packages of one mod, not separate mods
 | `unified.qol` | Unified: QoL | Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Inventory Tabs (experimental), Enhanced Statistics |
 | `unified.optimizations` | Unified: Optimizations | Fast IP Ping, FastQuit |
 
-Languages: new code is Java 25. Optimizations is Java only since R2.1;
-QoL and Settings still contain Kotlin, migrated in R2.2 and R2.3
+Languages: new code is Java 25. Optimizations (R2.1) and QoL (R2.2) are
+Java only; Settings still contains Kotlin, migrated in R2.3. Migrated code
+marks nullable types with JSpecify `@Nullable` (Q-R14; already on
+Minecraft's class path)
 ([consolidation discovery §8](../docs/discovery/unified-consolidation-java-rust.md#8-java-migration-strategy)).
 
 Start sequence (one owner, no discovery): the loader adapter calls
@@ -71,6 +73,10 @@ Requires **JDK 25** on `PATH` or in `JAVA_HOME`; the Gradle Wrapper does the res
 | Settings with the production JAR | `./gradlew :tests:settings-runtime:runGameTestClient` |
 | Settings on NeoForge (interim) | `./gradlew :tests:settings-neoforge-runtime:runClient` |
 | Packaged installs (fresh, upgrade, legacy JAR, missing dependency) | [`tests/packaged/settings.sh`](../tests/packaged/settings.sh) |
+
+Game runs obey the development resource limits (one at a time per build,
+at most 3 test instances on the machine, 30 FPS, orphans stopped, automated
+runs time out; [AGENTS.md](../AGENTS.md#development-resource-limits-approved-2026-12-08)).
 
 Optional comparison runs with other mods are unchanged:
 `-PappleSkinJar=…`, `-PjadeJar=…`, `-PchatHeadsJar=…`, `-PcontrollingJars=…`.

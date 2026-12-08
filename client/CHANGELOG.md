@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   setting is unchanged; Inventory Tabs stays experimental and off unless experimental features are enabled.
 - **Unified: Optimizations is now written in Java** (R2.1). No behavior, setting or file changes; Fabric Language
   Kotlin is still required.
+- **Unified: QoL is now written in Java** (R2.2). No behavior, setting or file changes; all 11 features, their
+  identifiers and the configuration files are unchanged, and Inventory Tabs stays experimental. Fabric Language
+  Kotlin is still required (Unified Settings).
 - **Fabric only, as before.** The client runs on Fabric with Fabric API and Fabric Language Kotlin. NeoForge is not
   supported yet.
 
