@@ -1,0 +1,22 @@
+[package]
+name = "unified-native-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Development-only MDA0 spike: the abi/unified_spike.h contract implemented in Rust."
+
+[lib]
+name = "unified_native_spike"
+# cdylib for the Java FFM caller; rlib so `cargo test` can call the functions directly.
+crate-type = ["cdylib", "rlib"]
+
+# No dependencies on purpose.
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# unwind + catch_unwind at every exported function: a panic becomes UNIFIED_SPIKE_ERR_PANIC.
+# A panic that escaped an `extern "C"` function would abort the process (Rust >= 1.81).
+panic = "unwind"
+debug = "line-tables-only"
