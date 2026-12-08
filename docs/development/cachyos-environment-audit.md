@@ -6,6 +6,10 @@ the checkout up to the monorepo layout. Evidence labels: **Verified**,
 [vanilla world compatibility](../architecture/vanilla-world-compatibility.md)).
 Nothing was installed and no system configuration was changed.
 
+> **2026-12-08:** development moved to a CachyOS desktop (Ryzen 7 5700X,
+> RX 9070, no Rust toolchain yet); its inspection is in
+> [MDA0 discovery §12](../discovery/multiloader-rust-first.md#12-cachyos-tooling-findings).
+
 General setup instructions remain in [linux-setup.md](linux-setup.md).
 
 ## 1. Summary

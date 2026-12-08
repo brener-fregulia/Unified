@@ -9,6 +9,10 @@ mod id or version yet. Evidence labels: **Verified**, **Inferred**,
 Third-party claims that could not be checked first-hand are marked
 "**Inferred (reported)**".
 
+> **2026-12-08:** see the [MDA0 discovery](multiloader-rust-first.md) §9–§10
+> for NeoForge render hooks, OpenGL↔Vulkan interop on the new desktop
+> (RX 9070) and the FSR feasibility update.
+
 Related: [Rust/AOT feasibility](rust-native-aot-feasibility.md) (bindings,
 packaging, failure policy), [vanilla world compatibility](../architecture/vanilla-world-compatibility.md).
 

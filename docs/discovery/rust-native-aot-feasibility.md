@@ -7,6 +7,11 @@ here is implemented or approved** unless marked so; every recommendation is
 **Open** (defined in
 [vanilla world compatibility](../architecture/vanilla-world-compatibility.md)).
 
+> **2026-12-08:** extended by the [MDA0 discovery](multiloader-rust-first.md)
+> (multi-loader, Rust-First principles, a committed FFM spike in
+> `spikes/native-ffm`, and a NeoForge native-access finding that adds to
+> Q-RN2). Q-RN4 (N1 spike) is superseded there by MDA2a.
+
 Companion documents:
 [vanilla world compatibility](../architecture/vanilla-world-compatibility.md),
 [Unified: Graphics, Rust and Vulkan](unified-graphics-rust-vulkan.md),
