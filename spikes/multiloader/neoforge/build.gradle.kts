@@ -6,8 +6,11 @@ plugins {
 val commonPath = ":common-" + providers.gradleProperty("spike_common").get()
 evaluationDependsOn(commonPath)
 evaluationDependsOn(":plain")
+evaluationDependsOn(":settings-seams")
 val commonMain = project(commonPath).the<SourceSetContainer>()["main"]
 val plainMain = project(":plain").the<SourceSetContainer>()["main"]
+// MDA1b: production Unified Settings sources through two loader seams, demonstrated on NeoForge only.
+val settingsMain = project(":settings-seams").the<SourceSetContainer>()["main"]
 
 neoForge {
     version = property("neoforge_version") as String
@@ -17,6 +20,7 @@ neoForge {
             sourceSet(sourceSets.main.get())
             sourceSet(commonMain)
             sourceSet(plainMain)
+            sourceSet(settingsMain)
         }
     }
     runs {
@@ -37,11 +41,13 @@ dependencies {
     implementation("thedarkcolour:kotlinforforge-neoforge:${property("kotlinforforge_version")}")
     implementation(commonMain.output)
     implementation(plainMain.output)
+    implementation(settingsMain.output)
 }
 
 tasks.jar {
     from(commonMain.output)
     from(plainMain.output)
+    from(settingsMain.output)
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

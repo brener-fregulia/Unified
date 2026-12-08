@@ -8,8 +8,16 @@ version = "${version}"
 displayName = "Unified multi-loader spike (development only)"
 description = "MDA1a feasibility spike. Not a Unified product; never distributed."
 
+# MDA1b Unified Settings seam: provider discovery from mod metadata (NeoForge has no entrypoints).
+[modproperties.unified_mlspike]
+unified_settings_provider = "unified.settings.platform.demo.SpikeSettingsProvider"
+
 [[mixins]]
 config = "unified_mlspike.mixins.json"
+
+# Deliberately broken Mixins for the verifier's self-test; skipped unless -Dunified_mlspike.mixinSelfTest=true.
+[[mixins]]
+config = "unified_mlspike.selftest.mixins.json"
 
 [[dependencies.unified_mlspike]]
 modId = "neoforge"

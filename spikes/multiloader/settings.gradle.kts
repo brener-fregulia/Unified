@@ -16,4 +16,4 @@ pluginManagement {
 }
 
 rootProject.name = "unified-multiloader-spike"
-include("plain", "common-mdg", "common-loom", "fabric", "neoforge", "settings-probe")
+include("plain", "common-mdg", "common-loom", "fabric", "neoforge", "settings-probe", "settings-seams")
