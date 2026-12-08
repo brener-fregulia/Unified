@@ -1,5 +1,13 @@
 # Unified Settings Integration (M2.0.3 discovery)
 
+> **MDA-R0 (2026-12-08):** Settings becomes an internal system of the one
+> Unified client [Approved 2026-12-08]. Provider discovery (Fabric
+> entrypoints, NeoForge `modproperties`), the fixed-name platform class, the
+> nested `unified_settings` mod and its independent version are proposed for
+> removal; the workspace, preferences file, experimental gate, key and
+> Options button stay ([consolidation discovery §7](../discovery/unified-consolidation-java-rust.md#7-settings-simplification)).
+> Nothing below changed yet; it describes the current build.
+
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 The product direction in §1 was approved by the Product Owner on 2026-11-26.
 Everything else is **[Proposed]** unless §17 records a decision. Nothing

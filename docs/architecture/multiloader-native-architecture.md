@@ -1,5 +1,18 @@
 # Multi-loader and native architecture (proposal)
 
+> **Revised by MDA-R0 (2026-12-08).** The PO approved one Unified client JAR
+> per loader, one optional server JAR per platform, and Java 25 instead of
+> Kotlin ([consolidation discovery §0](../discovery/unified-consolidation-java-rust.md#0-approved-product-direction-approved-2026-12-08)).
+> The per-mod layout of §2–§3, Settings as a nested library mod with
+> provider discovery (§4), Kotlin for Forge (§5) and `libs/native-bridge`
+> (§2) are superseded or under revision; the proposed replacement is in
+> [§4 of that discovery](../discovery/unified-consolidation-java-rust.md#4-proposed-simplified-architecture)
+> and the decision status in its
+> [§18](../discovery/unified-consolidation-java-rust.md#18-superseded-and-affected-decisions).
+> Common + thin adapters (Q-MDA1), Loom common (Q-MDA3), ModDevGradle,
+> per-loader Mixin validation and the native bridge contract (§6) still
+> hold. The text below is kept as the MDA0–MDA1c record.
+
 **Status: [Proposed] (2026-12-08).** Implemented so far: **Unified Settings
 only** (MDA1c, 2026-12-08: `libs/settings/{common,fabric,neoforge}`,
 [integration §24](unified-settings-integration.md#24-multi-loader-foundation-mda1c-implemented-2026-12-08),

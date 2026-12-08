@@ -1,0 +1,903 @@
+# Discovery MDA-R0: consolidated Unified client and server, Java 25 and Rust
+
+Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
+Discovery of 2026-12-08 (brief "MDA-R0: Architecture Simplification &
+Java/Rust Consolidation"), started at `1347388` (= `origin/main`).
+**Discovery and planning only**: no production module, build file, mod id,
+`dist/` entry, version, tag or release changed. No spike was needed; two
+small static checks of cached loader JARs are recorded in §6.4.
+
+Evidence labels as in the [MDA0 discovery](multiloader-rust-first.md):
+**Verified** (checked first-hand here, with the date), **Inferred**
+(reasoned from verified facts, not run), **Unverified**.
+
+This document revises, and does not repeat, the
+[MDA0–MDA1c discovery](multiloader-rust-first.md) and the
+[multi-loader/native proposal](../architecture/multiloader-native-architecture.md).
+Those stay as historical records; §18 says which of their decisions still
+hold.
+
+## Contents
+
+0. [Approved product direction](#0-approved-product-direction-approved-2026-12-08)
+1. [Current module inventory](#1-current-module-inventory)
+2. [Kotlin inventory](#2-kotlin-inventory)
+3. [Runtime dependency inventory](#3-runtime-dependency-inventory)
+4. [Proposed simplified architecture](#4-proposed-simplified-architecture)
+5. [Client and server artifact strategy](#5-client-and-server-artifact-strategy)
+6. [Mod identity migration](#6-mod-identity-migration)
+7. [Settings simplification](#7-settings-simplification)
+8. [Java migration strategy](#8-java-migration-strategy)
+9. [Build-profile design](#9-build-profile-design)
+10. [Feature maturity policy](#10-feature-maturity-policy)
+11. [Production exclusion strategy](#11-production-exclusion-strategy)
+12. [NeoForge implications](#12-neoforge-implications)
+13. [Server implications](#13-server-implications)
+14. [Native, graphics and FSR implications](#14-native-graphics-and-fsr-implications)
+15. [CI simplification](#15-ci-simplification)
+16. [Risks and rollback](#16-risks-and-rollback)
+17. [Ordered migration milestones](#17-ordered-migration-milestones)
+18. [Superseded and affected decisions](#18-superseded-and-affected-decisions)
+19. [Product Owner decisions required](#19-product-owner-decisions-required)
+
+## 0. Approved product direction [Approved 2026-12-08]
+
+Recorded as stated in the MDA-R0 brief; not inferred. It supersedes the
+strategy of separate QoL, Optimizations and Settings artifacts each migrated
+to NeoForge on its own (MDA1, [§21.5](multiloader-rust-first.md#215-next-migration-proposed)).
+
+| Area | Decision |
+| --- | --- |
+| Distribution | One Unified **client** JAR per mod loader (Fabric, NeoForge); one optional Unified **server** JAR per server platform (Fabric, NeoForge, Paper). QoL, Optimizations and Graphics are internal client components; Settings is an internal client system; Protocol stays internal; server companions stay optional. Internal architecture must permit a future split if genuinely necessary. |
+| Languages | Rust-First, not Rust-only. **Java 25 is the only long-term JVM implementation language**; Kotlin is legacy migration work. Native code is not mandatory for any feature. Gradle Kotlin DSL scripts may stay. Shader languages and other necessary DSLs are allowed. |
+| Development | CachyOS is the primary environment; Windows stays supported, with regression checks at later checkpoints; no virtualization for hypothetical testing. All existing features and user preferences are preserved. |
+| Priorities | The PO is the primary user: practical installation, maintainability, low overhead and development simplicity over hypothetical external consumers. Explicit development, preview and production builds. |
+
+Immediate consequence: **new JVM code is written in Java** from now on;
+existing Kotlin is not touched until its migration step (§8).
+
+## 1. Current module inventory
+
+Verified at `1347388` (2026-12-08), from `settings.gradle.kts` and the
+build scripts. No git tag exists, so **no artifact has ever been released**;
+the only installs are the PO's own (Verified, `git tag` empty).
+
+| Gradle project | Artifact / mod id | Side | Loader | Distributed |
+| --- | --- | --- | --- | --- |
+| `:mods:qol` | `unified-qol-<v>.jar`, `qol_unified` | Client | Fabric | `dist/`; nests Settings and Protocol |
+| `:mods:optimizations` | `unified-optimizations-<v>.jar`, `unified_optimizations` | Client | Fabric | `dist/`; nests Settings |
+| `:libs:settings:common` | none (classes for the adapters) | Client | none (Loom, client-only vanilla JAR) | no |
+| `:libs:settings:fabric` | `unified-settings-1.3.0.jar`, `unified_settings` | Client | Fabric | nested; inspection copy in `dist/` |
+| `:libs:settings:neoforge` | `unified-settings-neoforge-1.3.0.jar`, `unified_settings` | Client | NeoForge | no (MDA1c) |
+| `:libs:protocol` | `unified-protocol-0.1.0-SNAPSHOT.jar` | any JVM | none | nested / bundled only |
+| `:mods:server` | `unified-server-fabric-<v>.jar`, `unified_server` | Server + integrated | Fabric | `dist/server/` |
+| `:plugins:paper` | `unified-server-paper-<v>.jar`, plugin `UnifiedServer` | Server | Paper | `dist/server/` |
+| `:tests:settings-runtime`, `:tests:settings-neoforge-runtime`, `:tests:server-runtime` | none | dev clients | Fabric / NeoForge | never |
+| `spikes/multiloader`, `spikes/native-ffm`, `spikes/unified-settings-nesting` | separate builds | — | — | never |
+
+Eleven leaf projects in the root build (plus five container projects), three
+client JARs, two server JARs, two nested libraries, nine CI workflows.
+Entry points and loader coupling are unchanged since
+[MDA0 §2](multiloader-rust-first.md#2-current-architecture-inventory):
+QoL 18 files touch Fabric API, 26 client Mixins; Optimizations 5 Mixins;
+server 1 accessor Mixin; Settings loader code only in its two adapters.
+
+## 2. Kotlin inventory
+
+Verified 2026-12-08 by counting `src/<set>/kotlin` and `src/<set>/java`
+files and lines (`wc -l`, comments and blank lines included).
+
+### 2.1 Source counts per component
+
+| Component | Kotlin main | Kotlin test | Java main | Java other source sets |
+| --- | ---: | ---: | ---: | --- |
+| QoL (`mods/qol`) | 14 files / 1,162 lines | 0 | 190 / 16,663 | test 60 / 7,198; devFixtures 17 / 8,194 |
+| Optimizations (`mods/optimizations`) | 9 / 616 | 6 / 401 | 7 / 186 | test 1 / 67; gametest 1 / 320; dnsprobe 1 / 50 |
+| Settings common (`libs/settings/common`) | 14 / 1,921 | 4 / 436 | 0 | test 1 / 47 |
+| Settings Fabric adapter | 2 / 77 | 0 | 0 | — |
+| Settings NeoForge adapter | 0 | 0 | 2 / 163 | — |
+| Protocol, server Fabric, Paper | 0 | 0 | 53 / 3,454 | tests, game tests, benchmarks, runtime tests: all Java |
+| **Production total** | **39 / 3,776** | **10 / 837** | **252 / 20,466** | |
+| Spikes (`spikes/multiloader`) | 5 files | — | — | separate build, not production |
+
+Production Kotlin is **about 16 % of production JVM lines**, concentrated in
+Settings (53 % of all Kotlin main lines). Every Mixin, every loader
+entry point except Settings' Fabric adapter, the protocol and both server
+companions are already Java.
+
+### 2.2 Kotlin language features used (production main)
+
+Counted with `grep`; "≈" marks regex counts that may include a few false
+positives.
+
+| Feature | Settings | QoL | Optimizations | Java 25 equivalent |
+| --- | ---: | ---: | ---: | --- |
+| Coroutines | 0 | 0 | 0 | — |
+| kotlinx.serialization | 0 | 0 | 0 | — (JSON is Gson, from Minecraft) |
+| Extension functions declared | 0 | 0 | 0 | — |
+| Delegated properties | 1 (`by lazy`) | 0 | 0 | holder idiom or direct init |
+| `lateinit` | 0 | 0 | 1 | field + explicit state check |
+| Data classes | 9 | 8 | 1 | records |
+| Sealed types | 0 | 1 (private `sealed interface`) | 0 | sealed interface + records + `switch` patterns |
+| Enum classes | 4 | 11 | 2 | enums |
+| `object` / `companion object` | ≈18 | ≈19 | ≈9 | final classes with static members; holder idiom where lazy |
+| `@JvmStatic` / `@JvmField` / `@JvmOverloads` | 21 | 38 | 24 | already static from Java: call sites unchanged |
+| `internal` | 0 | 5 | 0 | package-private |
+| `fun interface` | 1 | 0 | 0 | `@FunctionalInterface` |
+| Interface members with defaults (provider contract) | yes | — | — | default methods |
+| `inline` / `reified` / `typealias` / value classes | 0 | 0 | 0 | — |
+| Stdlib idioms (`listOf`, `let`, `also`, `check`, `require`, `use`, `Pair`) | common | common | common | `List.of`, plain code, explicit exceptions, try-with-resources, small records |
+
+**No Kotlin-only runtime dependency** beyond `kotlin-stdlib` (no
+coroutines, no serialization, no reflection). Everything translates
+directly; nothing needs a design change except nullability contracts
+(§8.2).
+
+### 2.3 Java-facing surface and interop
+
+- Settings API (`unified.settings.api`): implemented by QoL's Java
+  `QolSettingsProvider` (`getModuleId()` style, through Kotlin properties)
+  and Optimizations' Kotlin provider; referenced by 15 Java files (QoL 5
+  main + 4 devFixtures, Optimizations game test 1, NeoForge adapter 2, the
+  two runtime tests 3).
+- QoL Kotlin types (GUI layout coordinator, search text, Enhanced
+  Statistics model, Inventory Tabs logic) are called by about 30 Java main
+  files; the `@Jvm*` annotations already give Java static call sites.
+- Optimizations Kotlin (`Optimizations`, `OptimizationsConfig`, features)
+  is called by its 5 Java main files (Mixins and entry point).
+- Interop issues found: none beyond the known ones: Kotlin module names
+  must be set explicitly when a source set is compiled by two projects
+  (`moduleName` in both Settings projects), and `internal` mangling depends
+  on that name (MDA1a §19.7).
+
+## 3. Runtime dependency inventory
+
+What a player installs today besides Minecraft and the loader (Verified from
+`fabric.mod.json`, `neoforge.mods.toml` and build scripts):
+
+| Artifact | Required runtime mods | Nested / bundled | Can be eliminated? |
+| --- | --- | --- | --- |
+| QoL (Fabric) | Fabric API, Fabric Language Kotlin ≥ 1.14.2+kotlin.2.4.21 | `unified_settings` mod, protocol JAR | FLK (after §8); nested Settings mod (§7) |
+| Optimizations (Fabric) | Fabric lifecycle events (Fabric API), FLK | `unified_settings` mod | FLK; nested Settings; the separate JAR itself |
+| Settings (NeoForge, not distributed) | NeoForge, Kotlin for Forge ≥ 6.5.0 | — | KFF (after §8); the separate mod |
+| Unified Server Fabric | Fabric networking + lifecycle (Fabric API) | protocol JAR | nothing; stays as is |
+| Unified Server Paper | Paper API (provided) | protocol classes | nothing; stays as is |
+
+Development-only: Kotlin Gradle plugin 2.4.21 in four production projects
+(QoL, Optimizations, Settings common and Fabric); `fabric_kotlin_version`,
+`kotlinforforge_version`, `kotlin_version` in the root
+`gradle.properties`; JUnit (all Java/Kotlin tests).
+
+**After consolidation and the Java migration** a Fabric player installs
+Fabric API and one Unified client JAR; a NeoForge player installs one
+Unified client JAR. Removed: FLK (8.1 MB, MDA1b §20.11), KFF (7.3 MB), the
+nested `unified_settings` mod and its version range, the separate
+Optimizations download.
+
+## 4. Proposed simplified architecture
+
+### 4.1 Layout [Proposed]
+
+Minimum change: one client product and one server product, each a
+`common` source plus thin loader adapters (the approved Q-MDA1/Q-MDA3
+pattern), components as packages, not projects.
+
+```text
+Unified/
+  client/
+    common/      Loom, client-only vanilla JAR: core, Settings, QoL, Optimizations, (Graphics), Mixins
+    fabric/      fabric.mod.json, Fabric hooks; compiles common sources with the adapter (MDA1c model)
+    neoforge/    neoforge.mods.toml, NeoForge hooks; packages common classes (R4)
+  server/
+    common/      Loom, server-safe vanilla JAR: payload, CompanionServer, providers, accessor Mixin
+    fabric/      today's mods/server adapter part
+    neoforge/    new (R4)
+    paper/       today's plugins/paper, unchanged code
+  libs/protocol/ plain Java, unchanged (shared by client, server, Paper)
+  native/        Cargo workspace, only with MDA2b
+  tests/         client-runtime (Fabric, NeoForge), server-runtime, packaged/
+  spikes/        unchanged until retired (Q-MDA16)
+  docs/  dist/
+```
+
+| Criterion | Today | Proposed |
+| --- | --- | --- |
+| Leaf Gradle projects | 11 | 11 at R4 (client 3, server 4, protocol 1, tests 3); 9 after R1 |
+| Distributed JARs | 3 client + 2 server (+ inspection copy) | 2 client + 3 server |
+| Mod ids on a client | up to 4 (`qol_unified`, `unified_optimizations`, `unified_settings`, `unified_server`) | 1 (+ `unified_server` when the optional companion is installed) |
+| Shared code | Settings library mod, protocol library | packages inside `client/common`; protocol library |
+| Loader adapters | per mod (Settings only so far) | one per product per loader |
+| Minecraft dependency | Loom per mod | Loom `minecraft`-only for each `common`; Loom/MDG per adapter (unchanged rule) |
+| Classloading boundaries | client-only vs server JARs per mod | client `common` on the client-only vanilla JAR; server `common` on the server-only JAR (no client class can leak into a dedicated server) |
+| IDE | 11 projects, shared source dir for Settings (BL-MDA15) | same pattern, fewer independent modules |
+| Native | `libs/native-bridge` planned | a package in `client/common` (§14); no extra project |
+
+**Not proposed:** one Gradle project per feature or per component, one
+Rust crate per feature, a `build-logic` convention plugin (still not
+justified for two products), a dependency-injection or plugin framework.
+
+**Why packages, not projects, for components:** QoL, Optimizations,
+Settings and Graphics ship in one JAR with one Mixin environment and one
+loader entry point; physical project isolation would only enforce import
+direction, which a small source check can do (§4.3). Separate projects
+would multiply Loom configurations and runs for no runtime benefit, and a
+future split stays possible because packages and configuration stay
+separate.
+
+### 4.2 Module graph [Proposed]
+
+```mermaid
+graph TD
+  protocol["libs/protocol (Java)"]
+  cc["client/common: core, settings, qol, optimizations, graphics"]
+  cf["client/fabric"] --> cc
+  cn["client/neoforge"] --> cc
+  cc --> protocol
+  sc["server/common"] --> protocol
+  sf["server/fabric"] --> sc
+  sn["server/neoforge"] --> sc
+  sp["server/paper"] --> protocol
+  rust["native/ (Rust cdylib, MDA2b)"] -.loaded at run time by.-> cc
+```
+
+### 4.3 Unified Client internals [Proposed]
+
+```mermaid
+graph LR
+  adapter["loader adapter (fabric / neoforge)"] --> boot["unified.client: ClientBootstrap, ClientPlatform, BuildProfile"]
+  boot --> settings["unified.settings (system)"]
+  boot --> qol["unified.qol"]
+  boot --> opt["unified.optimizations"]
+  boot -.later.-> gfx["unified.graphics"]
+  qol --> settings
+  opt --> settings
+  gfx -.-> settings
+  qol --> proto["libs/protocol (companion client)"]
+```
+
+| Concern | Design |
+| --- | --- |
+| Client Core | New small package `unified.client`: `ClientBootstrap` (the one start sequence), `ClientPlatform` (loader seam: config dir, `isModLoaded`, dev flag, tick, screens, keys, HUD, tooltip, payloads; MDA0 §4 list), `BuildProfile` (generated constant, §9). Nothing else moves in R1. |
+| Lifecycle ownership | The adapter calls `ClientBootstrap.start(platform)` once on the client thread: Settings system, then components in fixed order (Optimizations, QoL, later Graphics), then Settings providers. Shutdown in reverse. One owner, no event bus. |
+| Feature registration | Explicit lists, as today: QoL `Features.createRegistry`, Optimizations `OptimizationFeatures.ALL`; the bootstrap lists components explicitly. No discovery, no reflection, no ServiceLoader. |
+| Feature identifiers | Unchanged: `food_hud`, `inventory_tabs`, `fast_quit`, … Component ids stay the old mod ids (`qol_unified`, `unified_optimizations`) because Settings stores them (`last_module`) and qualifies search results by them; they are internal and never shown. |
+| Configuration ownership | Unchanged files: `config/qol_unified/config.json` (QoL), `config/unified_optimizations/config.json`, `config/unified_settings/config.json` (workspace preferences, experimental gate). A component never reads another's file. |
+| Dependency direction | adapter → core → settings ← components; components never import each other; Settings never imports a component (it receives providers). Enforced by a source-scanning unit test (no new library). |
+| Runtime eligibility | §10.3: build inclusion, maturity gate, player choice, conflicts, lifecycle. QoL keeps `CoreRuntime`; Optimizations keeps its runtime; unifying them is not needed for consolidation (Q-US8 revision, §18). |
+| Error isolation | Each component's start is wrapped: a failure is logged with the component and feature id and disables that component only. Mixins of a failed component stay applied, so their hooks keep checking "active" state (already true: `Optimizations.isActive`, QoL lifecycle). |
+| Loader integration | Only adapters import loader APIs; QoL's per-feature `*Hooks` call `ClientPlatform` instead of Fabric API in R4 (MDA0 §2.2). |
+| Testability | Common unit tests unchanged (QoL 429, Optimizations 24, Settings 30; MDA1c §21.2); Fabric client game tests unchanged (dev source set); the Settings "QoL only / Optimizations only / Both" runtime scenarios collapse into one product scenario plus the legacy-artifact scenario (§6.4). |
+| Protocol client | Stays in QoL (`unified.qol.core.companion`): Target Info is its only consumer. Moves to `unified.client` only when a second component needs it. |
+| Compatibility | QoL's `core/compat` (conflict detection) stays in QoL; Optimizations keeps its own conflict list. Shared only when a third user appears. |
+| Native Bridge (future) | `unified.client.nativebridge`, loaded on first use, never at startup (MDA0 §7–§8). |
+
+## 5. Client and server artifact strategy
+
+### 5.1 Client JAR options
+
+| Option | What it is | Assessment |
+| --- | --- | --- |
+| A. Flattened packages and resources under one mod descriptor | One `fabric.mod.json` / `neoforge.mods.toml`, one mod id, every component's classes, assets and Mixin configs in one JAR | **Recommended.** One product identity; no version ranges between internal parts; no JarJar identity issues (MDA1c); smallest metadata. Resource namespaces and Mixin config names can stay as they are (§6). |
+| B. Nested libraries | Components as plain JARs inside the client JAR | Nothing gained: a component registers Mixins, keys and screens, which plain nested JARs cannot do on their own; class sharing is already given by A. |
+| C. Nested mods | Today's QoL/Optimizations/Settings mods nested in a shell mod | Rejected by the product direction (several identities); keeps version ranges, provider discovery and duplicate-install problems. |
+| D. Minimal combination | A for all Unified client code **plus the protocol library nested as today** | **Recommended in practice** (§5.2). |
+
+### 5.2 Why the protocol stays a nested library
+
+On Fabric all mods share one class loader (Knot), and on NeoForge mods are
+modules in one layer: if the client JAR and Unified Server Fabric/NeoForge
+both **flattened** `unified.protocol.*`, an integrated server with both
+installed would see two copies of the same packages (undefined winner on
+Fabric, a split-package failure on NeoForge, **Inferred**). Nested
+(Fabric `include`, NeoForge `jarJar`) it is deduplicated to one copy by the
+loader, as verified for Settings (Fabric §18 spike; NeoForge MDA1c). Paper
+keeps bundling its private copy (isolated plugin class loader). The
+protocol library keeps its own SemVer; it is not a user download.
+
+### 5.3 Distribution layout [Proposed; PO decision Q-R3]
+
+```text
+dist/
+  fabric/    unified-client-fabric-<v>.jar    unified-server-fabric-<v>.jar
+  neoforge/  unified-client-neoforge-<v>.jar  unified-server-neoforge-<v>.jar
+  paper/     unified-server-paper-<v>.jar
+```
+
+The brief's layout is recommended as is: an installer of a loader copies
+from one folder; the `client`/`server` word in the file name prevents
+mixing them up (today that is done by `dist/server/`). The Settings
+inspection copy disappears. `verifyDist` checks per folder: exactly the
+expected JARs, production profile only (§11.4), one mod id per JAR, protocol
+nested once, no development classes. Changing `dist/` is a contract change
+(Q-MDA6), so it happens in R1 only with approval; NeoForge entries appear
+in R4.
+
+### 5.4 Versions [Proposed; Q-R4]
+
+One version for the client product (same number on both loaders) and one
+for the server product (all three platforms), in the existing scheme
+`MC_MAJOR.MC_MINOR.MOD_REVISION[-PRERELEASE]`. Tags `client/v…` and
+`server/v…`; protocol keeps `protocol/v…` SemVer. The old `qol/`,
+`optimizations/`, `settings/`, `server-fabric/`, `server-paper/` tag
+namespaces were never used (no tags exist). A loader that lags a Minecraft
+update ships later under the same version line (Q-MDA5).
+
+## 6. Mod identity migration
+
+### 6.1 The client mod id [Proposed; Q-R1]
+
+| Candidate | For | Against |
+| --- | --- | --- |
+| `unified_client` | Symmetric with `unified_server` (both can be loaded in one singleplayer client); explicit; low collision risk | Longer |
+| `unified` | Short | Generic; collision with another mod's id not checked (Unverified); both loaders refuse duplicate ids |
+| keep `qol_unified` | No metadata change | Misleading: the product is more than QoL; Optimizations' id would still vanish |
+
+Recommendation: **`unified_client`**, display name "Unified" (PO decision).
+
+### 6.2 What keeps its identifier (no migration needed)
+
+| Item | Current value | After consolidation |
+| --- | --- | --- |
+| Configuration files | `config/qol_unified/config.json`, `config/unified_optimizations/config.json`, `config/unified_settings/config.json` | **Unchanged paths and schemas** (QoL schema 1, Settings schema 1, Optimizations as today) |
+| Settings stored ids | `last_module` = `qol_unified` / `unified_optimizations`, `last_feature` | Unchanged (component ids = old mod ids, §4.3) |
+| Experimental gate | `experimental_features_enabled` in the Settings file | Unchanged; Inventory Tabs' stored choice and default untouched |
+| Key mappings (stored in `options.txt` by name) | `key.unified_settings.open` (U), `key.qol_unified.open_keyboard_map`, `qol_unified.key.zoom`; category `unified_settings:unified` | Unchanged names, so bindings survive; `LegacyKeyMigration` (old QoL settings key) kept until R2 and then reviewed |
+| Translation keys and asset namespaces | `assets/qol_unified/`, `assets/unified_optimizations/`, `assets/unified_settings/` | Unchanged; a mod JAR may carry any namespace (**Inferred** for both loaders; covered by existing game tests that load QoL textures) |
+| Mixin configuration names | `qol_unified.mixins.json`, `unified_optimizations.mixins.json` | Kept (a mod may declare several configs; keeping them also keeps per-component Mixin ownership); packages unchanged |
+| Feature ids | 11 QoL, 2 Optimizations | Unchanged |
+| Logger names | `qol_unified`, `unified_optimizations`, `unified_settings` | Kept (log greps and docs); cosmetic |
+| Conflict lists | other mods' ids (`jade`, `appleskin`, `fastquit`, …) | Unchanged; none references a Unified id |
+| Server companion | `unified_server`, `config/unified-server.json`, `plugins/UnifiedServer/config.json` | Unchanged; the protocol negotiates by version, never by mod id |
+
+What changes: the mod id and name in metadata, the JAR names, the
+entrypoint classes, `fabric.mod.json` dependencies (no `unified_settings`,
+later no FLK), the Settings contract version range. Package names stay
+(`unified.qol`, `unified.optimizations`, `unified.settings`); the monorepo
+rule already says packages can change without a configuration migration.
+
+### 6.3 Migration path for existing installs [Proposed]
+
+1. The PO removes `unified-qol-*.jar` and `unified-optimizations-*.jar` and
+   adds the client JAR. Nothing is converted: every file and key is read
+   where it already is. Downgrading back to the old JARs also works (same
+   files; unknown keys are already preserved by all three writers).
+2. No setting is reset, no experimental choice changes (the gate and each
+   stored choice are read unchanged; §10 adds nothing to stored data).
+3. Any future configuration consolidation (e.g. one `config/unified/`
+   directory) is a separate, explicit migration with its own spec
+   ([Deferred], linked to BL-CP1 portability).
+
+### 6.4 Legacy artifacts installed by mistake [Proposed]
+
+A leftover old JAR next to the client would initialize QoL or
+Optimizations twice (two copies of the same packages, two Mixin
+applications). The client metadata declares them incompatible so the
+loader stops **before** any Unified code runs, with a message:
+
+- Fabric: `"breaks": {"qol_unified": "*", "unified_optimizations": "*", "unified_settings": "*"}`.
+  Fabric Loader 0.20.1 reports "Incompatible mods found!" with "… is
+  incompatible with …" (**Verified** 2026-12-08 in the cached
+  `fabric-loader-0.20.1.jar` `Messages.properties`; behavior in a packaged
+  install to verify in R1).
+- NeoForge: `type = "incompatible"` dependencies on the same ids. FML
+  12.0.17 defines `REQUIRED`, `OPTIONAL`, `INCOMPATIBLE`, `DISCOURAGED`
+  (**Verified** with `javap` on `IModInfo$DependencyType` from the cached
+  loader JAR). No legacy NeoForge artifact was ever distributed, so this is
+  a cheap guard only.
+- `provides` aliases are **not** recommended: they would let the loader
+  pick one of two "same" mods silently.
+- These entries are temporary: removed after one or two client releases
+  (the PO is the only user with old installs).
+
+## 7. Settings simplification
+
+### 7.1 What exists only because modules were installed separately
+
+| Mechanism | Current consumers (Verified) | Proposal |
+| --- | --- | --- |
+| Fabric `unified-settings` entrypoint discovery (`ProviderRegistry` + platform) | QoL, Optimizations, `tests/settings-runtime` | **Remove**: the bootstrap passes `[QoL provider, Optimizations provider]` explicitly |
+| NeoForge `[modproperties] unified_settings_provider` discovery (Q-MDA19) | only the `tests/settings-neoforge-runtime` test mod | **Remove** (never reached a player) |
+| Reflective adapter resolution (`Class.forName(LoaderSettingsPlatform)`, Q-MDA26) | both Settings adapters | **Remove**: it solved construction-order races between several Unified mods; with one mod the bootstrap constructs the platform and hands it over |
+| Nested Settings mod metadata (`fabric.mod.json`, `neoforge.mods.toml` of `unified_settings`) | QoL and Optimizations `include`, NeoForge test mod `jarJar` | **Remove**; `unified_settings` becomes a `breaks` target (§6.4) |
+| Independent SemVer 1.3.0, contract 1.2, `settings_range`, `settings/v` tags, own changelog | both mods' builds | **Remove**; history kept in `libs/settings/CHANGELOG.md` |
+| Separate JarJar Maven group for the NeoForge adapter | NeoForge nesting | **Remove** with nesting |
+
+No third-party consumer exists: the library was "never installed on its
+own", never released, and its API was used only by the two Unified mods and
+tests. Removing these extension points loses no user.
+
+### 7.2 What stays
+
+- `UnifiedSettingsProvider` / `SettingsWorkspace` / `WorkspaceHost` as
+  **internal interfaces** between the Settings system and components: they
+  are the seam that keeps QoL and Optimizations from reaching into the UI,
+  and they carry the per-provider failure isolation and unit tests. Default
+  members stay; contract version numbers go.
+- `WorkspacePreferences` (file, schema, atomic writes, unknown-key
+  preservation), `ExperimentalFeatures`, the key, the Options button, Home,
+  search, `FeatureSwitch`.
+- `SettingsPlatform` shrinks to `configDir()` as a constructor argument.
+
+### 7.3 Configuration UI [Proposed; no redesign]
+
+One workspace, as today: Home (general preferences and the experimental
+gate), then component groups in the approved order QoL, Optimizations,
+Graphics (Q-US5). Q-US6 (hide the module layer when one module is
+installed) no longer happens in practice: both components are always
+present. Rule for the future: **a component with no feature visible in the
+current build profile is not listed**, so Graphics appears only when it has
+a production feature, and no empty "Appearance" group appears before
+themes exist (BL-TH1, not implemented). No UI change in R1.
+
+## 8. Java migration strategy
+
+### 8.1 Translation rules
+
+- `data class` → `record` (accessors become `x()`; in-repo Java callers of
+  `getX()` change in the same commit); `copy` uses → explicit `with…`
+  methods only where used.
+- `object` / companion → `final` class with a private constructor and
+  static members; lazy singletons use the holder idiom. `@JvmStatic` call
+  sites in Java stay as they are.
+- `sealed interface` → Java `sealed interface` + records + pattern-matching
+  `switch`.
+- Kotlin properties in the Settings contract → interface methods; defaults
+  → `default` methods.
+- `lateinit` / `by lazy` / `@Volatile` / `synchronized` → explicit fields,
+  holder idiom, `volatile`, `synchronized`.
+- Collections: `List.of`/`Map.of` (immutable; they reject `null`, so check
+  call sites); hot paths (slot search, inventory layout, tab logic run per
+  frame or per screen) use loops, not streams, to avoid new allocations.
+- Use: records, sealed interfaces, pattern matching, switch expressions,
+  immutable collections, text blocks. **No preview language features.**
+
+### 8.2 Nullability [Open, Q-R11]
+
+Kotlin's nullable types become documented contracts: `Optional` for
+return values where absence is normal, `Objects.requireNonNull` at public
+boundaries, Javadoc otherwise. Annotations (e.g. JSpecify) would be a new
+dependency unless Minecraft's own class path already provides them
+(Unverified); decide before R2.
+
+### 8.3 Order [Proposed]
+
+Smallest blast radius first; the shared API last, after R1 has deleted
+the code that consolidation makes obsolete (no translating dead code).
+
+| Step | Scope | Kotlin lines | Why here |
+| --- | --- | ---: | --- |
+| R2.1 | Optimizations (9 main, 6 test files) | 616 + 401 | Leaf; only consumes the Settings API; has unit and game tests |
+| R2.2 | QoL leaves: `search` (3), `core/gui/InventoryLayout`, `inventorysearch` (2), `enhancedstats` (7), `inventorytabs/TabsLogic`, `ui/DescriptorTranslations` | 1,162 | Leaf utilities with unit tests; ordered by their own dependencies (search text first) |
+| R2.3 | Settings (remaining ~1,900 lines after R1, 4 test files) | ≈1,900 + 436 | The shared API; one series updating QoL and Optimizations call sites |
+| R2.4 | Remove Kotlin from the production build | — | Drop the Kotlin plugin from production projects, `fabric-language-kotlin` / `kotlinforforge` dependencies and metadata entries, the three root properties; keep Gradle Kotlin DSL |
+
+Each step is behavior-neutral: same unit tests (translated tests run
+against the translated code; the old tests' assertions are kept), the
+affected game tests, and a packaged Fabric start.
+
+### 8.4 Kotlin removal: prerequisites and acceptance checks
+
+Before removing **FLK / KFF / kotlin-stdlib / the Kotlin plugin** from a
+production project: no `.kt` file left in its source sets (tests
+included), no Kotlin class referenced by Java, no Kotlin-only library
+(none exists, §2.2).
+
+Acceptance checks for the Java-only runtime (to add to `verifyDist` and
+the packaged tests):
+
+| Check | Method |
+| --- | --- |
+| No class needs the Kotlin runtime | no JAR entry under `kotlin/`, no `META-INF/*.kotlin_module`, no class whose constant pool contains `Lkotlin/Metadata;` (byte search per entry) |
+| No declared Kotlin loader dependency | `fabric.mod.json` has no `fabric-language-kotlin`; `neoforge.mods.toml` has no `kotlinforforge` |
+| No bundled or nested stdlib | no `META-INF/jars/*kotlin*`, no JarJar entry for Kotlin |
+| No accidental transitive Kotlin | `runtimeClasspath` of each production project contains no `org.jetbrains.kotlin` artifact (Gradle dependency report) |
+| Packaged Fabric start without FLK | `tests/packaged` scenario: loader + Fabric API + client JAR only (today's `no-kotlin` scenario becomes the expected success) |
+| Packaged NeoForge start without KFF | same for NeoForge (R4) |
+| Functionality intact | unit tests, all QoL/Optimizations game tests, manual QA backlog unchanged |
+
+Kotlin spikes (`spikes/multiloader`, 5 files) are separate builds and may
+stay until retired (Q-MDA16); they are not a blocker.
+
+## 9. Build-profile design
+
+### 9.1 Profiles [Proposed]
+
+| Profile | Purpose | Contains | Never contains |
+| --- | --- | --- | --- |
+| **Development** | Feature work | Everything: INTERNAL, PREVIEW, EXPERIMENTAL, STABLE features; fixtures, game tests, diagnostics commands, benchmark instrumentation, dev-only Mixins, synthetic providers, developer screens | — (never packaged for players) |
+| **Preview** | The PO's compiled test JARs | STABLE, EXPERIMENTAL, approved PREVIEW features; optional diagnostics approved for preview | test fixtures, INTERNAL work, benchmark harnesses |
+| **Production** | Normal play and distribution | STABLE and approved EXPERIMENTAL features | everything else |
+
+Profiles are independent of version labels: a production JAR may be
+`26.3.0-alpha.2`.
+
+### 9.2 Mechanics [Proposed]
+
+- **Source sets, not a global switch.** `main` = production; `preview`
+  (new, depends on `main`) = preview-only features, their Mixin config and
+  resources; `dev` = today's `devFixtures` / `gametest` / `dnsprobe` /
+  `benchmark` sets.
+- **Separate JAR tasks, no profile property.** `jar` always builds
+  production; `previewJar` builds `main + preview`. Development runs use
+  source sets directly and never produce a JAR. Because no `-Pprofile=`
+  property exists, a forgotten or stale property cannot publish unfinished
+  work: **the default is always production**.
+- **Distinguishable artifacts.** Preview: `unified-client-fabric-<v>-preview.jar`
+  (classifier), mod version `<v>+preview` (SemVer build metadata, ignored
+  in precedence), generated constant `BuildProfile.PREVIEW`, one start-up
+  log line. Production: no classifier, no build metadata,
+  `BuildProfile.PRODUCTION`.
+- **Locations.** Production → `dist/<loader>/`. Preview →
+  `build/preview/<loader>/` (git-ignored, outside `dist/`). Development
+  artifacts are never collected.
+
+### 9.3 Commands [Proposed; names are not contracts yet]
+
+| Command | Does |
+| --- | --- |
+| `./gradlew runClientFabric` | `:client:fabric:runClient` with every dev source set |
+| `./gradlew runClientNeoForge` | `:client:neoforge:runClient` (R4) |
+| `./gradlew assemblePreview` | `previewJar` of client and server for every loader → `build/preview/` |
+| `./gradlew assembleProduction` | production JARs (same as `build` without tests) |
+| `./gradlew collectDist` | today's `collectJars`: production JARs → `dist/<loader>/`, then `verifyDist` |
+| `./gradlew verifyDist` | §11.4 checks on `dist/` |
+
+Root aliases cost a few lines in the aggregator build; module tasks keep
+working.
+
+## 10. Feature maturity policy
+
+### 10.1 States [Proposed; Q-R6]
+
+| State | Meaning | Builds | Gate | Who decides |
+| --- | --- | --- | --- | --- |
+| **INTERNAL** | Unfinished; not approved for anyone but developers | development only (physically absent elsewhere) | irrelevant | developer |
+| **PREVIEW** | Approved by the PO for preview testing; not approved for production | development, preview | proposed: behind the experimental gate in preview builds, labeled "Preview" | PO |
+| **EXPERIMENTAL** | Approved for production, not yet stable (QA incomplete, compatibility unvalidated) | all | experimental gate + own choice (integration §23) | PO |
+| **STABLE** | Finished and validated | all | none | PO after QA |
+
+Promotion moves a feature's code to the source set of its new state
+(INTERNAL → PREVIEW → `main`) and changes its declared maturity in the same
+commit; a unit test checks that features registered from each source set
+declare a matching maturity. Promotion to STABLE never overwrites a stored
+choice (Q-EX2 / BL-EX2). New EXPERIMENTAL features default individually
+OFF (BL-EX1 direction). **Inventory Tabs keeps its current EXPERIMENTAL
+classification and default ON; Q-EX1 and Q-EX2 stay open** — this
+document does not resolve them.
+
+### 10.2 Concepts kept apart
+
+| Concept | Where it lives | Example |
+| --- | --- | --- |
+| Feature maturity | Declared in code (`Feature.maturity()`; Optimizations gains the same field) | `inventory_tabs` = EXPERIMENTAL |
+| Build-profile inclusion | Source set membership; checked at packaging | a PREVIEW feature is absent from the production JAR |
+| Default enabled state | Feature descriptor default | FastQuit default ON |
+| User configuration | Stored choice in the component's file | `inventory_tabs: false` |
+| Experimental gate | Settings preference `experimental_features_enabled` | default `false` |
+| Runtime compatibility | Conflict detection, loader or platform support (e.g. native library unavailable) | Fast IP Ping inactive with `fastipping` installed |
+| Actual availability | Computed at run time from all of the above | "Active" / "Unavailable: …" in the panel |
+
+### 10.3 Availability (extends integration §23.4)
+
+A feature runs only if: it is **in this build** → its maturity allows it
+(EXPERIMENTAL/PREVIEW: gate ON) → the player's choice or its default is ON
+→ no detected conflict forbids it (CMP rules) → it is supported on this
+loader/platform → its lifecycle succeeds. The gate can never reach an
+INTERNAL or (in production) a PREVIEW feature, because their classes are
+not in the JAR.
+
+Current code support: QoL `FeatureMaturity` (STABLE, EXPERIMENTAL) and
+`CoreRuntime` already implement the gate and choice rules; R3 adds
+`INTERNAL` and `PREVIEW` values, Optimizations a maturity field, and the
+Settings `SettingsWorkspace.experimental(featureId)` label generalizes to a
+maturity label (additive). Today **no feature is INTERNAL or PREVIEW**
+(Verified: development features live only in `devFixtures`).
+
+## 11. Production exclusion strategy
+
+### 11.1 Options
+
+| Option | Excludes Mixins and static initializers? | Cost | Assessment |
+| --- | --- | --- | --- |
+| A. Runtime registration guards only | No: classes, Mixin configs and static initializers ship and run | none | Insufficient alone (brief) |
+| B. Profile source sets | Yes: classes absent | moderate (one more source set, one more JAR task per adapter) | **Core of the proposal** |
+| C. Generated feature manifests/registries | Indirectly | codegen per profile | Only a one-constant `BuildProfile` class is worth generating |
+| D. Separate resources and Mixin configs per profile | Yes, for Mixins and strings | small | **Needed with B** |
+| E. Combination | — | — | **Recommended: B + D + a generated `BuildProfile` + packaging verification**, with A kept as defense in depth |
+
+### 11.2 Wiring [Proposed]
+
+- **Feature lists.** `main` registers STABLE and EXPERIMENTAL features
+  explicitly (today's lists). The preview and development source sets each
+  contribute one class with a fixed name (e.g.
+  `unified.client.profile.ProfileFeatures`) that the bootstrap looks up
+  **only when `BuildProfile` is not PRODUCTION** — the same single
+  fixed-name pattern as Q-MDA26, never a scan. In production the lookup is
+  skipped entirely, so a stray class on the class path cannot activate.
+  (Today's `qol_unified:dev_features` Fabric entrypoint works the same way
+  for development and becomes this hook.)
+- **Mixins.** Production metadata lists only production Mixin configs.
+  `unified_client.preview.mixins.json` lives in the preview source set's
+  resources and is listed only in the preview JAR's metadata (a separate
+  resource-processing task for `previewJar`; Fabric fails on a listed but
+  missing config, so production metadata must never name it).
+  Development-only Mixins (e.g. the MDA1b verifier plugin) live in the dev
+  source set.
+- **Strings and assets.** Preview strings go in a separate namespace
+  (`assets/unified_preview/lang/…`); vanilla merges translations from all
+  namespaces, so they are absent from production without merging files.
+- **Static initializers.** A production class must not reference a preview
+  or dev class; this is guaranteed by compilation (`main` cannot see
+  `preview`).
+
+### 11.3 Minimal guard before consolidation [Proposed, R1a]
+
+Today's leaks are already prevented by source sets (`devFixtures`,
+`gametest`, `dnsprobe`, `benchmark`); `verifyDist` only checks the server
+JARs for development packages. A small extension of `verifyDist` for the
+three client JARs — no development or test class, no Kotlin runtime entry,
+exactly the expected Mixin configs and entrypoints, no
+`qol_unified:dev_features` implementation — protects the move in R1 and
+is the base for §11.4.
+
+### 11.4 Packaging verification [Proposed]
+
+`verifyDist` (production) fails when a JAR: contains any class or resource
+produced by a `preview` or `dev` source set (compared by entry name with
+those source sets' outputs, not by package convention); lists a Mixin
+config other than the production ones; contains `unified_preview` assets;
+has `BuildProfile` ≠ PRODUCTION or a `+preview` version; contains
+`kotlin/` (after R2); nests anything but the protocol library; or contains
+server classes (client) / client classes (server). A matching
+`verifyPreview` checks the preview JARs' classifier, version and constant.
+
+## 12. NeoForge implications
+
+- **Simpler than the MDA1 plan.** One client mod: no Settings JarJar, no
+  JarJar group workaround, no `modproperties` discovery, no race between
+  Unified mods constructed on parallel worker threads (only the bootstrap
+  reads Unified state).
+- **Java first means no Kotlin for Forge.** If R2 completes before the
+  NeoForge client (R4), NeoForge players never need KFF and Q-MDA15/Q-MDA22
+  become moot.
+- **Still valid from MDA1a–MDA1c:** Loom common compilation (Q-MDA3);
+  ModDevGradle adapters; the NeoForge Settings adapter's entry-point code
+  (`RegisterKeyMappingsEvent`, `ClientTickEvent.Post`, `ScreenEvent.Init.Post`,
+  title-screen key) is reused as part of `client/neoforge`; per-loader Mixin
+  verification for the 31 client Mixins (Q-MDA17, Q-MDA21); payloads
+  `.optional()` + `hasChannel` (MDA1b §20.8); the client test path
+  (Q-MDA24); the native-access restriction (Q-MDA11).
+- **Interim (R1–R3):** `client/neoforge` exists but is not distributed and
+  starts only the Settings system (today's MDA1c scope), so the NeoForge
+  smoke test keeps running; it uses a dev-only synthetic provider instead
+  of `modproperties`. While Settings is Kotlin it still needs KFF in
+  development (R2.3 removes that).
+- **Legacy guard:** `incompatible` on the three old ids (§6.4), cheap.
+
+## 13. Server implications
+
+### 13.1 Structure [Proposed]
+
+| Part | Content | Note |
+| --- | --- | --- |
+| `server/common` | `CompanionPayload` codec, `CompanionServer`, target checks, `TrialSpawnerProvider`, the accessor Mixin | Compiled against Loom's server-only vanilla JAR (no client class can leak); the client-only JAR carried no Fabric `@Environment` annotations (MDA1c), so the server-only JAR probably avoids the `EnvType` warning too (**Inferred**; Q-MDA23 checks it) |
+| `server/fabric` | today's lifecycle, networking and config wiring (`UnifiedServerFabric`) | behavior unchanged |
+| `server/neoforge` | `ServerStartingEvent` / `ServerStoppedEvent`, `PlayerLoggedOutEvent`, payload registrar (MDA1b §20.8) | new |
+| `server/paper` | today's `plugins/paper`, moved without code change | shares only `libs/protocol` (Bukkit API, not vanilla classes) |
+
+Preserved without change: protocol V1 and its validation, early admission
+and `BUSY`, session lifecycle, rate limits, read-only world access, no
+chunk loading, conditional revisions, no work for vanilla clients, the
+policy files, and the EULA-blocked real-network gaps (BL-SC1, BL-SC2;
+Paper included). The protocol is **not** changed for packaging.
+
+### 13.2 Q-MDA20: one payload owner on NeoForge [Open]
+
+Situation: the client JAR (Target Info client) and the server companion
+(installed in the same singleplayer client) both need `unified:companion`.
+Fabric tolerates a second registration (QoL catches it today); NeoForge
+refuses a duplicate and registers type and handlers together.
+
+| Option | How | For | Against |
+| --- | --- | --- | --- |
+| a. Shared NeoForge transport mod | Tiny `unified_transport` library mod, JarJar-nested in both JARs; registers the payload once and dispatches to client/server handlers set by each product | Clean single owner (MDA1b recommendation) | A third mod id and a version range on NeoForge: the nested-library problem consolidation removes elsewhere |
+| b. First-claimer registration through the shared protocol copy | A byte-level, Minecraft-free handler slot in `libs/protocol` (one copy, nested); whichever product registers first installs forwarding handlers, the other only fills its slot. The payload already carries raw frames read through `FrameCarrier` (today's Fabric behavior) | No new mod; no wire change; mirrors Fabric | Needs care with channel announcement when only the client is installed (an integrated server would announce the channel and drop frames: a timeout, then client-only); in-process API in the protocol library |
+
+Recommendation: try **b** in a development-only spike in R4; fall back to
+**a**. Not implemented.
+
+## 14. Native, graphics and FSR implications
+
+Still valid (unchanged by the Java decision): FFM over JNI; the spike
+results (58/58 Rust FFM tests on JDK 25 and 27, 6/6 crate tests; ~12 ns
+per downcall, ~50–60 ms first load, gains only for batched data-parallel
+work); the versioned C ABI, ownership and panic rules; integrity-checked
+embedded natives with a verified cache; optional fallback; the NeoForge
+module-layer native-access restriction (Q-MDA11, MDA2a); pinned toolchain
+and Clippy (Q-MDA18); P1, P2, P4–P12 of
+[MDA0 §6.1](multiloader-rust-first.md#61-what-rust-first-means-here-proposed).
+
+Changes:
+
+- **P3 is superseded:** "Kotlin for new JVM code" becomes "Java for all JVM
+  code, including the FFM boundary".
+- **Native bridge location:** a package in `client/common`
+  (`unified.client.nativebridge`), not a `libs/native-bridge` project: only
+  the client is expected to load native code (P9, P12). A plain-Java
+  library is created only if the server ever needs it.
+- **Crates:** one Cargo workspace `native/`; a small number of
+  responsibility-based crates (e.g. an ABI/runtime crate and, later, a
+  graphics crate), linked into **one `cdylib` per OS/architecture**
+  (`natives/linux-x86_64/`, `natives/windows-x86_64/`), not one library
+  per feature. Vendor SDK binaries (FSR) stay separate files because of
+  licensing and size (Q-MDA13, Q-G4).
+- **Graphics** becomes the internal component `unified.graphics`; Q-G1's
+  "Graphics mod id" question is superseded. Findings kept: Minecraft 26.3's
+  Vulkan backend, goal A/B over a Unified renderer (G §2, MDA0 §9),
+  temporal upscaling needing motion vectors and jitter that vanilla does not
+  produce ([temporal data](minecraft-rendering-temporal-data.md)), FSR only
+  through vanilla's own Vulkan device, Windows/Linux SDK limits (MDA0 §10).
+  Nothing is implemented in MDA-R0.
+
+## 15. CI simplification
+
+Today: nine workflows (six module workflows, two spike workflows,
+`ci-triggers`), path-filtered, Markdown excluded, checked by
+`check_workflow_triggers.py` (Verified: all 55 matrix rows pass on
+`1347388`).
+
+### 15.1 Proposal [Proposed]
+
+| Workflow | Triggers (plus root build files, workflow file; `!**/*.md`) | Jobs |
+| --- | --- | --- |
+| `client.yml` | `client/**`, `libs/protocol/**`, `tests/client-*/**` | `fabric`: build, unit tests, production `verifyDist` for the client; `neoforge` (from R4): build, unit tests; `smoke` (optional, below) |
+| `server.yml` | `server/**`, `libs/protocol/**`, `tests/server-runtime/**` | `fabric` (with today's headless server game tests), `neoforge` (R4), `paper` |
+| `protocol.yml` | `libs/protocol/**` | unchanged (fast, plain Java) |
+| `native.yml` | `native/**` | from MDA2b (Clippy, tests, Linux old-glibc and Windows MSVC builds) |
+| `ci-triggers.yml`, `spike-*.yml` | unchanged | spikes deleted when retired (Q-MDA16) |
+
+Nine workflows become five or six, with **no lost coverage**: jobs inside a
+product workflow replace per-mod workflows whose code now shares one
+Gradle project anyway. GitHub path filters are per workflow; per-job
+filters would need a third-party action (a dependency needing approval),
+so focus comes from the product split, and a QoL-only change re-runs all
+client unit tests (QoL, Optimizations, Settings; their CI time is not
+measured). Documentation-only changes still trigger nothing; the trigger
+matrix is updated in the same commit as each workflow.
+
+### 15.2 Xvfb smoke tests [Open, Q-R12 replaces Q-MDA27]
+
+A client start under Xvfb with Mesa's software OpenGL could run the
+existing Fabric client game tests and the NeoForge tick harness in CI
+(**Unverified**: GPU-less rendering on GitHub runners was never tried
+here). Proposal: an optional `smoke` job (manual and scheduled,
+`continue-on-error`), promoted to required only after a run of green
+results. No flaky mandatory graphical test.
+
+## 16. Risks and rollback
+
+| Risk | Impact | Mitigation | Rollback |
+| --- | --- | --- | --- |
+| Duplicate initialization with an old JAR left in `mods/` | Double Mixins, corrupted behavior | `breaks`/`incompatible` (§6.4); packaged test with an old JAR | — |
+| Preferences lost in the move | PO's settings reset | Paths, schemas, key names and ids unchanged (§6.2); packaged upgrade test from a seeded 3-JAR config | Old JARs read the same files |
+| Behavior change hidden in a large move | Regressions | R1 is `git mv` + new entry point, no logic edits; game tests before and after | `git revert` of the milestone; old JARs remain buildable from history |
+| Kotlin→Java translation bugs | Regressions in Settings UI, search, stats | Translate with tests unchanged; small steps; hot paths without streams | Revert one step |
+| Preview code leaking into production | Unfinished features exposed | Separate JAR task, no profile property, `verifyDist` by source-set output | — |
+| Main branch broken for long | Blocks the PO's play builds | Each step ends with a runnable Fabric client and green CI | Revert |
+| NeoForge payload ownership (Q-MDA20) | Server companion unusable in NeoForge singleplayer | Spike option b, fallback a | Ship NeoForge client without the companion feature until solved |
+| Single native library | One native fault disables all native features | P7/P8 per-feature fallback | JVM paths |
+| Shared source directories confuse IDEs (BL-MDA15) | Developer friction | Measure in R1 | Separate source directories |
+
+## 17. Ordered migration milestones
+
+### 17.1 Sequence [Proposed; Q-R5]
+
+| Milestone | Scope | Exit criteria (Fabric runnable at every step) |
+| --- | --- | --- |
+| **MDA-R0** | This discovery | PO decisions §19 |
+| **R1a** Packaging guard | Extend `verifyDist` to the current client JARs (§11.3) | `collectJars` + `verifyDist` green; no production change |
+| **R1** Client consolidation on Fabric | `client/common` + `client/fabric` from `mods/qol`, `mods/optimizations`, `libs/settings` (`git mv`); one entry point and `ClientBootstrap`; explicit Settings registration; `breaks`; new `dist/` layout (if approved); CI `client.yml`; `client/neoforge` interim (§12) | Same features and behavior; all unit and game tests; packaged tests: fresh install, upgrade from the 3-JAR configuration, old JAR present → loader error; FLK still required |
+| **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK |
+| **R3** Build profiles | `preview`/`dev` source sets, `previewJar`, `BuildProfile`, maturity INTERNAL/PREVIEW, `verifyDist`/`verifyPreview` (§9–§11) | Production JAR byte-identical in content to R2's apart from `BuildProfile`; a synthetic preview feature absent from production |
+| **R4** Multi-loader foundation | NeoForge client (Java, no KFF; QoL hooks behind `ClientPlatform`; 31 Mixins verified); `server/common` + `server/neoforge`; Paper moved; Q-MDA20 spike | NeoForge packaged client passes the harness (Q-MDA24); Fabric unchanged |
+| **MDA2a** | NeoForge native access (unchanged scope) | Evidence for Q-MDA11 |
+| **MDA2b** | Native bridge package + `native/` workspace + CI | As MDA0 §17 |
+| **MDA3+ / G1–G6** | Selective Rust adoption; Graphics as an internal component | Benchmarks; G milestones |
+
+### 17.2 Why this order
+
+- **R1 before R2:** R1 is a move, not a rewrite, and deletes roughly 100 lines of
+  Kotlin (discovery, platform resolution, contract versioning) that R2
+  would otherwise translate; the Settings API then changes once (R2.3),
+  not twice. R2.1 and R2.2 are order-independent and could even run before
+  R1 if the PO prefers smaller steps first.
+- **Guard (R1a) before any consolidation:** cheap, and it proves the move
+  ships nothing unintended.
+- **R2 before R4:** the NeoForge client never needs Kotlin for Forge.
+- **R3 after R2, but before any unfinished feature lands in `main`:** no
+  feature is INTERNAL or PREVIEW today, so profiles protect nothing yet;
+  building them once on the final Java project is cheaper. Graphics work
+  must wait for R3.
+- **No independent Optimizations or QoL NeoForge migration** (supersedes
+  Q-MDA28).
+
+### 17.3 Windows checkpoints [Proposed]
+
+| Checkpoint | When | How |
+| --- | --- | --- |
+| Consolidated Fabric client starts, settings preserved | end of R1 | PO on real Windows hardware (manual QA case) |
+| Java-only client starts without FLK | end of R2 | same; optional `windows-2025` CI job building and unit-testing the client |
+| NeoForge client and server companion | end of R4 | real hardware (manual) |
+| Native library loading | MDA2b | `windows-2025` CI (FFM tests) + real hardware in-game |
+| Vulkan, FSR | G milestones | real hardware only; no claim from Linux runs |
+
+No QEMU/KVM or Windows installation in this milestone (BL-MDA6 stays
+[Deferred] for a VM).
+
+## 18. Superseded and affected decisions
+
+Historical records are kept where they are; each affected document now
+links here.
+
+| Decision | Classification | Note |
+| --- | --- | --- |
+| Monorepo "Independence" rule [Approved 2026-11-26] | **Superseded** for client components | Still applies between client and server products |
+| Monorepo languages rule [Approved 2026-11-26, M2.0.2] ("Kotlin preferred") | **Superseded** | Java 25 for all new JVM code (§0) |
+| Monorepo Kotlin runtime rule (FLK required) | **Requires revision** | True until R2.4 |
+| Q-US1 (shared nested Settings library) | **Superseded** | Settings is an internal system |
+| Q-US2, Q-US3, Q-US4, Q-US5 | **Still valid** | Key U, legacy key migration, Options button, order QoL/Optimizations/Graphics |
+| Q-US6 (hide module layer with one mod) | **Requires revision** | §7.3 rule: hide components with no visible feature |
+| Q-US7 (library name, independent versioning) | **Superseded** | |
+| Q-US8 (Optimizations owns its config, no dependency on QoL's Core) | Config ownership **still valid**; "no Core dependency" **requires revision** | A shared Client Core is now allowed; not required |
+| Q-EX1, Q-EX2, BL-EX1–BL-EX4 | **Still valid** (open items stay open) | Inventory Tabs default untouched |
+| Vision targets "Fabric Loader", "Windows 11 primary development environment" | **Superseded** | Fabric + NeoForge; CachyOS primary |
+| Vision "One client-side JAR" | **Still valid**, now per loader | |
+| Q-SC1–Q-SC13 (server companion) | **Still valid**, except Q-SC8 artifact versioning → **requires revision** (one server version, §5.4) and `dist/server/` → **requires revision** (§5.3) | |
+| Versioning "independent module versions" [Approved 2026-11-26] | **Requires revision** | Per product (Q-R4) |
+| Q-MDA1 (common + thin adapters) | **Still valid** | Per product instead of per mod |
+| Q-MDA2 (NeoForge versions of QoL, Optimizations, Server, Settings) | **Superseded** | NeoForge versions of the client and server products |
+| Q-MDA3 (Loom common) | **Still valid** | |
+| Q-MDA4, Q-MDA15 (Kotlin for Forge on NeoForge) | **Superseded** | Interim only if a Kotlin NeoForge artifact were distributed (not planned) |
+| Q-MDA5 (release when a loader lags) | **Open implementation detail** | Per product |
+| Q-MDA6 (`dist/` per loader) | **Open**, proposal §5.3 (Q-R3) | |
+| Q-MDA7 (P1–P12) | **Requires revision** | P3 superseded (§14); others unchanged and still [Open] |
+| Q-MDA8, Q-MDA11, Q-MDA12, Q-MDA13 | **Still valid / Open** | |
+| Q-MDA9, Q-MDA14, Q-MDA16, Q-MDA17, Q-MDA18 | **Still valid** | |
+| Q-MDA10 (MDA2a next) | **Deferred** | MDA2a after R4 (§17) |
+| Q-MDA19 (NeoForge `modproperties` discovery) | **Superseded** | Explicit registration (§7.1) |
+| Q-MDA20 (payload owner) | **Open** | Reframed client vs server companion (§13.2) |
+| Q-MDA21, Q-MDA23, Q-MDA24, Q-MDA25 | **Open** | Unchanged |
+| Q-MDA22 (Kotlin 2.4.21) | **Still valid** until R2.4, then moot | |
+| Q-MDA26 (fixed-name platform class) | **Superseded** for Settings | The pattern is reused for the profile hook (§11.2) |
+| Q-MDA27 (xvfb NeoForge smoke) | **Superseded** by Q-R12 | |
+| Q-MDA28 (migrate Optimizations next) | **Superseded** | No independent migration |
+| Q-RN1 (language policy, "no migration") | Language part **superseded** (Java + Rust); "no migration without benefit" **still valid** | |
+| Q-RN2–Q-RN5 | **Still valid / Open** | |
+| Q-G1 (Graphics mod id) | **Superseded** | Internal component |
+| Q-G2–Q-G7 | **Still valid / Open** | |
+| Settings standalone distribution, QoL and Optimizations standalone distribution, existing `dist/` contract | **Superseded** as direction; **current contract stays** until R1 is approved | |
+
+## 19. Product Owner decisions required
+
+| ID | Decision | Recommendation |
+| --- | --- | --- |
+| **Q-R1 [Open]** | Client mod id and display name | `unified_client`, "Unified" (§6.1) |
+| **Q-R2 [Open]** | Approve the repository layout `client/`, `server/` (incl. moving `plugins/paper` to `server/paper`), components as packages | Yes (§4.1) |
+| **Q-R3 [Open]** (with Q-MDA6) | `dist/` layout `dist/fabric`, `dist/neoforge`, `dist/paper`; drop the Settings inspection copy | Yes (§5.3) |
+| **Q-R4 [Open]** | One client version for both loaders, one server version for all platforms; tags `client/v…`, `server/v…`; new product changelogs, old ones kept as history | Yes (§5.4) |
+| **Q-R5 [Open]** | Milestone order R1a → R1 → R2 → R3 → R4 → MDA2a | Yes (§17.2) |
+| **Q-R6 [Open]** | Maturity states INTERNAL/PREVIEW/EXPERIMENTAL/STABLE; PREVIEW behind the experimental gate in preview builds | Yes (§10.1) |
+| **Q-R7 [Open]** (with Q-MDA20) | NeoForge payload ownership: spike option b first, fallback a | Yes (§13.2) |
+| **Q-R8 [Open]** | Keep all configuration files, key names, translation namespaces and Settings component ids unchanged; defer any configuration consolidation | Yes (§6.2–§6.3) |
+| **Q-R9 [Open]** | Legacy-artifact guard (`breaks` / `incompatible`) for one or two releases | Yes (§6.4) |
+| **Q-R10 [Open]** | Preview artifacts: separate `previewJar` task (no profile property), `-preview` classifier, `+preview` version metadata, `build/preview/` | Yes (§9.2) |
+| **Q-R11 [Open]** | Nullability contracts in Java: `Optional`/Javadoc, or annotations (JSpecify, if already on Minecraft's class path) | Javadoc + `Optional`; revisit if annotations come free |
+| **Q-R12 [Open]** | Optional, non-blocking Xvfb smoke job in CI | Try it for the Fabric client after R1 |
+| **Q-R13 [Open]** | Interim `client/neoforge` that starts only Settings during R1–R3, keeping the NeoForge smoke test | Yes (§12) |
+
+Still open from earlier work and unaffected: Q-MDA5, Q-MDA8, Q-MDA11,
+Q-MDA12, Q-MDA13, Q-MDA21, Q-MDA23, Q-MDA24, Q-MDA25 (license), Q-EX1,
+Q-EX2, Q-RN2–Q-RN5, Q-G2–Q-G7, Q-V1–Q-V3.
+
+**Nothing in this document authorizes implementation.** R1a and later
+milestones each need their own brief.

@@ -1,5 +1,12 @@
 # Discovery MDA0: multi-loader and Rust-First architecture
 
+> **Revised by MDA-R0 (2026-12-08):** separate QoL, Optimizations and
+> Settings artifacts migrated one by one to NeoForge (§17, §19.12, §21.5)
+> and Kotlin as a JVM language are superseded by one client JAR per loader
+> and Java 25. Every Q-MDA decision is reclassified in
+> [unified-consolidation-java-rust.md §18](unified-consolidation-java-rust.md#18-superseded-and-affected-decisions);
+> measurements and findings below stay valid as recorded.
+
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 Discovery of 2026-12-08 (brief "MDA0: Multi-Loader & Rust-First
 Architecture Discovery"), started at `8b5f3c3`. **Architecture discovery

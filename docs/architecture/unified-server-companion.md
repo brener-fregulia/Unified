@@ -24,6 +24,12 @@ in-server Paper benchmark and the real-network test are ready and
 **[Proposed]** detail for SC5–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
+> **MDA-R0 (2026-12-08):** the server companion stays an optional product,
+> now planned as one server JAR per platform (Fabric, NeoForge, Paper) around
+> a shared `server/common`; protocol, security and lifecycle rules here are
+> unchanged. NeoForge payload ownership (Q-MDA20) is reframed in
+> [consolidation discovery §13](../discovery/unified-consolidation-java-rust.md#13-server-implications).
+
 ## 1. Principles
 
 1. **Optional everywhere.** No player, server or world ever needs the

@@ -70,6 +70,15 @@ Unified/
 
 ## Rules [Approved 2026-11-26]
 
+> **Direction changed by MDA-R0 [Approved 2026-12-08]:** one Unified client
+> JAR per loader (QoL, Optimizations, Graphics as internal components,
+> Settings as an internal system) and one optional server JAR per platform;
+> **Java 25 is the only long-term JVM language** and new JVM code is written
+> in Java; existing Kotlin is legacy migration work. The rules below still
+> describe the current build until each migration step is approved
+> ([consolidation discovery](../discovery/unified-consolidation-java-rust.md),
+> affected rules in its §18).
+
 - **Independence.** No mod depends on another mod at build time or runtime.
   Each has its own `fabric.mod.json`, entrypoint, Mixin configuration,
   resources, configuration directory, tests and JAR. A common need is

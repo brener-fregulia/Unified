@@ -23,6 +23,16 @@ mod whose features can be enabled, disabled and configured individually.
 | Shared behavior specs and compatible data formats with Horizon, where practical | Cross-edition strategy | [Approved] |
 | Shared executable code between Java and Rust | Not required | [Approved] |
 
+Revised by MDA-R0 [Approved 2026-12-08]: Unified: QoL becomes an internal
+component of one **Unified client** JAR per loader (Fabric and NeoForge),
+with Optimizations, Graphics and Settings; optional server JARs per platform
+(Fabric, NeoForge, Paper); Java 25 as the only long-term JVM language,
+Rust-First (not Rust-only) for native code; CachyOS is the primary
+development environment and Windows stays supported. The "Fabric Loader"
+and "Windows 11" rows above are superseded by this; "One client-side JAR"
+now means one per loader
+([consolidation discovery](../../discovery/unified-consolidation-java-rust.md)).
+
 Specific versions of Fabric Loader, Fabric Loom, mappings and any library are
 not yet chosen; they are verified at build bootstrap. **[Open]**
 
