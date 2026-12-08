@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "unified.mlspike.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ScreenInitMixin",
+    "TitleScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

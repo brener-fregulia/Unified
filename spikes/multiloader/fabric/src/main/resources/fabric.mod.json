@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_mlspike",
+  "version": "${version}",
+  "name": "Unified multi-loader spike (development only)",
+  "description": "MDA1a feasibility spike. Not a Unified product; never distributed.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["unified.mlspike.fabric.MlSpikeFabric"],
+    "client": ["unified.mlspike.fabric.MlSpikeFabricClient"]
+  },
+  "mixins": ["unified_mlspike.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-language-kotlin": ">=${fabric_kotlin_version}",
+    "fabric-api": "*"
+  }
+}

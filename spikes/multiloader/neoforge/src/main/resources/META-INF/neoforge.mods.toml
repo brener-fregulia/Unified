@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Not distributed (development-only spike)"
+
+[[mods]]
+modId = "unified_mlspike"
+version = "${version}"
+displayName = "Unified multi-loader spike (development only)"
+description = "MDA1a feasibility spike. Not a Unified product; never distributed."
+
+[[mixins]]
+config = "unified_mlspike.mixins.json"
+
+[[dependencies.unified_mlspike]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.unified_mlspike]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},26.4)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.unified_mlspike]]
+modId = "kotlinforforge"
+type = "required"
+versionRange = "[${kotlinforforge_version},)"
+ordering = "NONE"
+side = "BOTH"
