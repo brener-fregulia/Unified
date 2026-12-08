@@ -1,6 +1,11 @@
 # Multi-loader and native architecture (proposal)
 
-**Status: [Proposed] (2026-12-08). Nothing here is approved or implemented.**
+**Status: [Proposed] (2026-12-08). Nothing here is implemented.** The
+direction "common source + thin loader adapters" is **[Approved 2026-12-08]**
+by the PO (MDA1a brief); the build details below stay [Proposed]. The MDA1a
+feasibility spike ([discovery §19](../discovery/multiloader-rust-first.md#19-mda1a-neoforge-build-and-runtime-feasibility-2026-12-08),
+[`spikes/multiloader`](../../spikes/multiloader/README.md)) ran this layout in
+development clients of both loaders.
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 Evidence and alternatives: [MDA0 discovery](../discovery/multiloader-rust-first.md).
 The product directions it serves are [Approved] (2026-12-08): Fabric and
@@ -99,14 +104,29 @@ the few things the loaders do differently (discovery
 - server lifecycle and player join/leave (server companion).
 
 No event bus, no reflection-based discovery, no service loader beyond what each
-loader requires for its entry point (AGENTS.md "Keep it simple").
+loader requires for its entry point (AGENTS.md "Keep it simple"). The MDA1a
+prototype needed two interfaces (28 lines) and adapters of 39 (Fabric) and 55
+(NeoForge) lines for entry points, directories, mod presence, client tick and
+shutdown ([§19.8](../discovery/multiloader-rust-first.md#198-loader-api-seam)).
+Unified Settings additionally needs a configuration-directory seam and a
+provider-discovery seam (NeoForge has no entrypoints).
 
 ## 5. Build
 
 - Fabric projects: Fabric Loom (as today).
 - NeoForge projects: ModDevGradle.
-- `common`: compiled against vanilla Minecraft with one of the two plugins;
-  choice made by the MDA1a build spike (Q-MDA3).
+- `common`: compiled against vanilla Minecraft by **Fabric Loom with only the
+  `minecraft` dependency** [Proposed, MDA1a evidence §19.7; Q-MDA3], with
+  compile-only sponge-mixin 0.17.5, MixinExtras 0.5.5 and the Kotlin stdlib.
+  The MDA1a spike showed identical Java bytecode from ModDevGradle's
+  NeoForm-only mode, which stays the fallback. The Kotlin `moduleName` is set
+  explicitly per mod.
+- Adapters take the `common` **class directories** (not its dependencies),
+  group them into the mod for development runs and copy them into their JAR.
+  The Kotlin runtime is never bundled: Fabric Language Kotlin on Fabric,
+  Kotlin for Forge (6.5.0+, Kotlin 2.4.21) on NeoForge.
+- Shared initialization is thread-safe: NeoForge constructs mods on parallel
+  worker threads, Fabric on the render thread (§19.8).
 - Rust: a separate Cargo workspace in `native/`, never invoked by the default
   Gradle `build`; consuming projects take prebuilt libraries from a property
   or from CI artifacts (RN §13).
@@ -126,7 +146,7 @@ Proven in the [`spikes/native-ffm`](../../spikes/native-ffm/README.md) spike
 | Panics | `panic = "unwind"`, `catch_unwind` in every export |
 | Threads | Owner-thread confinement; no native threads outliving a call; no upcalls |
 | Loading | First use only; from the mod JAR via a verified, versioned cache; absolute path; `Unavailable(reason)` instead of exceptions |
-| Access | Fabric: launcher flag (`ALL-UNNAMED`); NeoForge: unresolved (discovery §7.4, Q-MDA11) |
+| Access | Fabric: launcher flag (`ALL-UNNAMED`); NeoForge: unresolved (discovery §7.4, Q-MDA11). Observed in a NeoForge 26.3.0.119 dev client (MDA1a): the mod module has no native access despite `ALL-UNNAMED` |
 | Shutdown | `close()` on client stop; never during a save |
 
 ## 7. What does not change
@@ -139,4 +159,6 @@ Proven in the [`spikes/native-ffm`](../../spikes/native-ffm/README.md) spike
 ## 8. Open decisions
 
 Q-MDA1 to Q-MDA13 in
-[discovery §18](../discovery/multiloader-rust-first.md#18-product-owner-decisions-required).
+[discovery §18](../discovery/multiloader-rust-first.md#18-product-owner-decisions-required)
+and Q-MDA14 to Q-MDA18 in
+[§19.13](../discovery/multiloader-rust-first.md#1913-decisions-required-for-mda1).

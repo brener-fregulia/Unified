@@ -7,8 +7,11 @@ the checkout up to the monorepo layout. Evidence labels: **Verified**,
 Nothing was installed and no system configuration was changed.
 
 > **2026-12-08:** development moved to a CachyOS desktop (Ryzen 7 5700X,
-> RX 9070, no Rust toolchain yet); its inspection is in
+> RX 9070); its inspection is in
 > [MDA0 discovery §12](../discovery/multiloader-rust-first.md#12-cachyos-tooling-findings).
+> MDA1a (same day) installed a user-local Rust toolchain there (rustup 1.29.3,
+> stable 1.100.1, profile minimal, `~/.rustup` and `~/.cargo`, no shell
+> profile change; [§19.9](../discovery/multiloader-rust-first.md#199-rust-ffm-results)).
 
 General setup instructions remain in [linux-setup.md](linux-setup.md).
 

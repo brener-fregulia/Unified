@@ -65,12 +65,15 @@ Nothing listed here is implemented unless its row says so.
 | BL-DOC1 | Documentation | Apply the 2026-12-06 documentation decisions: separate Q-EX2 promotion preservation from the Inventory Tabs stable default; normalize EULA-blocked QA statuses; review TI-01–TI-05 for non-destructive consolidation | PO direction recorded 2026-12-06; QA/spec edits still pending | Pending | [audit §12](repository-audit-2026-12.md#12-remaining-gaps) |
 | BL-DOC2 | Architecture | Optional lightweight documentation check in CI (relative Markdown links, duplicate `BL-`/QA ids), no Gradle, triggered only by `**/*.md` | [Proposed] 2026-12-07 while making module workflows skip Markdown-only changes; not implemented | Pending | [monorepo CI](../architecture/monorepo.md#ci) |
 | BL-G1 | Research | Minecraft 26.3 depth, motion vectors and temporal jitter feasibility | Research item [Approved 2026-12-01] | **Researched 2026-12-02** (read-only); experiments E-G1 to E-G4 pending approval | [§A7](#a7-future-graphics-research) |
-| BL-MDA1 | Architecture | Multi-loader foundation: common source set plus Fabric and NeoForge adapters for QoL, Optimizations, Server and Settings (NeoForge 26.3.0.119 available) | Goal [Approved 2026-12-08]; option C [Proposed] (Q-MDA1 to Q-MDA6) | Researched 2026-12-08 (MDA0); MDA1a build spike and MDA1b migration pending approval | [§A9](#a9-multi-loader-and-rust-first-architecture) |
-| BL-MDA2 | Research | NeoForge native-access gate: FML 12 loads mods as named modules in a child `ModuleLayer`, which `--enable-native-access=ALL-UNNAMED` does not cover | Mechanism Verified 2026-12-08 (spike); NeoForge in-game check [Proposed] (MDA2a, Q-MDA11) | Pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
-| BL-MDA3 | Architecture | Native bridge: versioned C ABI, Java FFM loader, Rust `native/` workspace, Linux (old glibc) + Windows CI, embedded natives with verified cache | Rust-First goal [Approved 2026-12-08]; contract and packaging [Proposed] (Q-MDA7, Q-MDA8) | FFM spike done 2026-12-08 (C reference); Rust crate written, not compiled (no toolchain, Q-MDA9); MDA2b pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
+| BL-MDA1 | Architecture | Multi-loader foundation: common source set plus Fabric and NeoForge adapters for QoL, Optimizations, Server and Settings (NeoForge 26.3.0.119 available) | Goal and common + thin adapters direction [Approved 2026-12-08]; Loom-compiled common and other build details [Proposed] (Q-MDA3, Q-MDA5, Q-MDA6, Q-MDA14 to Q-MDA17) | MDA1a spike done 2026-12-08: both loaders' dev clients run shared code and Mixins; MDA1b migration pending approval | [§A9](#a9-multi-loader-and-rust-first-architecture) |
+| BL-MDA2 | Research | NeoForge native-access gate: FML 12 loads mods as named modules in a child `ModuleLayer`, which `--enable-native-access=ALL-UNNAMED` does not cover | Mechanism Verified 2026-12-08 (spike); observed in a NeoForge dev client (MDA1a: `isNativeAccessEnabled() == false`); options [Open] (MDA2a, Q-MDA11) | Pending MDA2a approval | [§A9](#a9-multi-loader-and-rust-first-architecture) |
+| BL-MDA3 | Architecture | Native bridge: versioned C ABI, Java FFM loader, Rust `native/` workspace, Linux (old glibc) + Windows CI, embedded natives with verified cache | Rust-First goal [Approved 2026-12-08]; contract and packaging [Proposed] (Q-MDA7, Q-MDA8) | FFM spike done 2026-12-08; Rust crate compiled and tested in MDA1a (58/58, one eager-allocation defect fixed); MDA2b pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
 | BL-MDA4 | Research | First native migration candidate: none justified by a bottleneck; health probe first, Inventory Search kernel only as a pipeline vehicle | [Proposed] (Q-MDA12) | Pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
-| BL-MDA5 | Research | Rust toolchain, Vulkan validation layers and build tools on the CachyOS desktop (RX 9070) | [Proposed]; install only on approval (Q-MDA9) | Pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
-| BL-MDA6 | Research | Windows native validation: CI matrix, then real Windows 11 hardware for the in-game probe and GPU work; QEMU/KVM deferred | Windows support [Approved 2026-12-08] as a goal; strategy [Proposed]; VM [Deferred] | Pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
+| BL-MDA5 | Research | Rust toolchain, Vulkan validation layers and build tools on the CachyOS desktop (RX 9070) | Rust user-local [Approved 2026-12-08] (Q-MDA9); the rest [Proposed], install only on approval | Rust stable 1.100.1 installed 2026-12-08 (rustup, minimal); Vulkan layers, CMake pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
+| BL-MDA6 | Research | Windows native validation: CI matrix, then real Windows 11 hardware for the in-game probe and GPU work; QEMU/KVM deferred | Windows support [Approved 2026-12-08] as a goal; strategy [Proposed]; VM [Deferred] | Spike crate tests on `windows-2025` MSVC in CI since MDA1a; Java FFM on Windows pending | [§A9](#a9-multi-loader-and-rust-first-architecture) |
+| BL-MDA7 | Architecture | Production-style NeoForge launch: official installer profile in a disposable directory, Kotlin for Forge and the mod JAR from `mods/`, Kotlin from KFF's JarJar, Settings/Protocol nested with JarJar | [Proposed] (Q-MDA14) | Pending; MDA1a ran development clients only |
+| BL-MDA8 | Architecture | Loom 1.19.4 deprecates `RunConfigSettings` (`runDir`, `property`, `ideConfigGenerated`, `vmArg`), which production build scripts use; migrate to the `RunConfiguration` API | [Proposed] | Pending; warnings only today |
+| BL-MDA9 | Architecture | Per-loader "every Mixin applied" check: neither compiler validates Mixin targets (MDA1a: a missing target compiled and only failed at NeoForge load) | [Proposed] (Q-MDA17) | Pending |
 
 ## A1. Inventory Tabs layout
 
@@ -385,8 +388,11 @@ Windows and Linux; future Vulkan and FSR. Implementation choices are
 [Proposed].
 
 - **BL-MDA1:** common + thin adapters, Unified-owned platform interface, no
-  Architectury runtime dependency (option C). Next step, if approved: MDA1a,
-  a development-only build spike with one tiny mod for both loaders.
+  Architectury runtime dependency (option C; direction [Approved 2026-12-08]).
+  MDA1a (2026-12-08, [discovery §19](../discovery/multiloader-rust-first.md#19-mda1a-neoforge-build-and-runtime-feasibility-2026-12-08))
+  ran one shared code base in Fabric and NeoForge development clients and
+  recommends Loom-compiled common code. Next step, if approved: MDA1b,
+  starting with `libs/settings`.
 - **BL-MDA2:** the NeoForge native-access question decides whether native
   features can work on NeoForge (LWJGL routing, upstream request, or JVM-only
   there). Next step, if approved: MDA2a, a development-only health-probe mod
@@ -396,8 +402,10 @@ Windows and Linux; future Vulkan and FSR. Implementation choices are
 - **BL-MDA4:** no QoL or Optimizations feature has a measured CPU bottleneck;
   the matrix is in discovery §11. Graphics SDK work (FSR) is the first native
   code expected to stay.
-- **BL-MDA5:** packages listed in discovery §12; nothing installed.
+- **BL-MDA5:** packages listed in discovery §12; only the user-local Rust
+  toolchain is installed (MDA1a).
 - **BL-MDA6:** checkpoints in discovery §13.
+- **BL-MDA7 to BL-MDA9:** gaps MDA1a found ([§19.11](../discovery/multiloader-rust-first.md#1911-remaining-neoforge-limitations)).
 
 No production code, module layout, version or `dist/` entry changes for these
 items until the PO approves a milestone.
