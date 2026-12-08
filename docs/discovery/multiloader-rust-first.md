@@ -1521,6 +1521,10 @@ configuration; it now expects what the preferences ask for.
 - **License field.** `neoforge.mods.toml` requires `license`; with no
   project decision, the field says so (Q-MDA25).
 - **No Mixins in Settings**, so the MDA1b verifier is not needed here.
+- **Spike prototypes retired** (Q-MDA16): `spikes/multiloader/settings-probe`,
+  `settings-seams` and the spike's NeoForge Settings demo read the old
+  `libs/settings/src` and are replaced by the validated production projects;
+  the rest of the spike stays.
 - **Sizes:** `unified-settings-1.3.0.jar` 140 721 bytes (133 416 before;
   the shared entry points and platform classes), `unified-settings-neoforge-1.3.0.jar`
   138 114 bytes, test mod with the nested library 144 781 bytes.

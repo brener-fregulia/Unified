@@ -16,4 +16,6 @@ pluginManagement {
 }
 
 rootProject.name = "unified-multiloader-spike"
-include("plain", "common-mdg", "common-loom", "fabric", "neoforge", "settings-probe", "settings-seams")
+// settings-probe and settings-seams (MDA1a/MDA1b Settings prototypes) were retired in MDA1c: libs/settings now has
+// the common, Fabric and NeoForge projects they prototyped (Q-MDA16).
+include("plain", "common-mdg", "common-loom", "fabric", "neoforge")

@@ -69,11 +69,6 @@ start() {
       version="neoforge-$NEOFORGE"
       cp "$spike"/neoforge/build/libs/neoforge-*.jar "$dir/mods/"
       [ "$scenario" = no-kotlin ] || cp "$(get "$KFF")" "$dir/mods/"
-      # Unified Settings seam demo: a preferences file in today's (Fabric) format, plus a key from a future version
-      # that must survive a write.
-      mkdir -p "$dir/config/unified_settings"
-      printf '{\n  "schemaVersion": 1,\n  "opening_behavior": "last_feature",\n  "last_module": "qol_unified",\n  "last_feature": "zoom",\n  "experimental_features_enabled": true,\n  "x_future_key": "kept"\n}\n' \
-        > "$dir/config/unified_settings/config.json"
       ;;
     fabric)
       version="fabric-loader-$FABRIC_LOADER-26.3"

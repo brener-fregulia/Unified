@@ -18,9 +18,12 @@ builds it when this directory changes; no game runs in CI.
 | `plain` | Loader-independent Kotlin (`FeatureFlags`), no Minecraft: the `libs/protocol` style; unit tests |
 | `fabric` | Fabric adapter: `ModInitializer`, `ClientModInitializer`, `FabricPlatform`, `fabric.mod.json` |
 | `neoforge` | NeoForge adapter: `@Mod` and `@Mod(dist = CLIENT)`, `NeoForgePlatform`, `neoforge.mods.toml`; Kotlin for Forge |
-| `settings-probe` | Read-only: compiles the production Unified Settings sources that do not reach a Fabric API against vanilla 26.3 |
-| `settings-seams` | MDA1b: generates a copy of every production Settings source except `UnifiedSettingsClient`, replaces the two Fabric calls with `SettingsPlatform` (fails if the production text changes), compiles it with Loom and adds `SettingsSeamDemo`; only the NeoForge adapter packages it (`NeoForgeSettingsPlatform`) |
 | `packaged/` | MDA1b: `run.sh` installs real loaders into `packaged/run/<loader>/` and starts the packaged JARs; the minimal offline launcher it uses (standard library only) moved to [`tests/packaged/mclaunch.py`](../../tests/packaged/mclaunch.py) in MDA1c |
+
+The MDA1a/MDA1b Settings prototypes (`settings-probe`, `settings-seams` and
+the NeoForge Settings demo) were retired in MDA1c: `libs/settings` now has
+the common, Fabric and NeoForge projects they prototyped, validated in
+packaged installs ([discovery §21](../../docs/discovery/multiloader-rust-first.md#21-mda1c-settings-multi-loader-foundation-2026-12-08)).
 
 Both adapters consume the class directories of the chosen common project
 (`spike_common=loom|mdg` in `gradle.properties` or `-Pspike_common=…`;
@@ -79,9 +82,7 @@ spikes/multiloader/packaged/run.sh start fabric [normal|selftest|no-kotlin|flk-l
 `shutdown=clean`; `selftest` must also list the three broken Mixins under
 `mixin.verify.selftest.detected`; `no-kotlin` leaves the Kotlin runtime mod
 out and must stop at the loader's missing-dependency screen (closed by the
-90-second timeout, `exit 124`). The NeoForge run also seeds
-`config/unified_settings/config.json` in today's format for the Settings
-seam demo. On KDE Plasma (Wayland) the game window is sent to the output in
+90-second timeout, `exit 124`). On KDE Plasma (Wayland) the game window is sent to the output in
 `GAME_OUTPUT` (default `HDMI-A-1`) through a temporary KWin script and does
 not take focus; elsewhere it opens normally. Logs: `packaged/run/<loader>/launch.log`
 and `logs/latest.log`; report: `unified_mlspike-report.txt`.
