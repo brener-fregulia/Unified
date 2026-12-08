@@ -64,7 +64,8 @@ at the top says what was implemented or superseded later.
   [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
   [optional server companion](discovery/unified-server-companion.md),
   [multi-loader and Rust-First (MDA0, MDA1a spike results in §19, MDA1b packaged installs in §20, MDA1c Settings migration in §21)](discovery/multiloader-rust-first.md),
-  [consolidated client/server, Java 25 and Rust (MDA-R0; revises MDA0–MDA1c)](discovery/unified-consolidation-java-rust.md)
+  [consolidated client/server, Java 25 and Rust (MDA-R0; revises MDA0–MDA1c)](discovery/unified-consolidation-java-rust.md),
+  [universal client and server JARs (R0.1)](discovery/universal-jar-feasibility.md)
 - Unified: QoL ([`qol/discovery/`](qol/discovery/)):
   [startup performance](qol/discovery/startup-performance-minecraft-26.3.md)
 

@@ -296,6 +296,15 @@ protocol library keeps its own SemVer; it is not a user download.
 
 ### 5.3 Distribution layout [Proposed; PO decision Q-R3]
 
+> **R0.1 (2026-12-08) adds an alternative, not yet a decision.** One
+> universal client JAR (Fabric + NeoForge) was verified in packaged installs
+> with the same SHA-256, and a universal server JAR (Fabric + NeoForge +
+> Paper) was built but its dedicated runs are blocked by the EULA
+> ([universal JAR discovery](universal-jar-feasibility.md), Q-U1 to Q-U6).
+> If the PO approves it, `dist/` becomes `unified-client-<v>.jar` and
+> `unified-server-<v>.jar` (Q-U3). The per-loader layout below stays the
+> current proposal and the fallback; Q-R3 and Q-MDA6 stay open.
+
 ```text
 dist/
   fabric/    unified-client-fabric-<v>.jar    unified-server-fabric-<v>.jar
@@ -859,7 +868,7 @@ links here.
 | Q-MDA3 (Loom common) | **Still valid** | |
 | Q-MDA4, Q-MDA15 (Kotlin for Forge on NeoForge) | **Superseded** | Interim only if a Kotlin NeoForge artifact were distributed (not planned) |
 | Q-MDA5 (release when a loader lags) | **Open implementation detail** | Per product |
-| Q-MDA6 (`dist/` per loader) | **Open**, proposal §5.3 (Q-R3) | |
+| Q-MDA6 (`dist/` per loader) | **Open**, proposal §5.3 (Q-R3); universal alternative in [R0.1](universal-jar-feasibility.md) (Q-U3) | |
 | Q-MDA7 (P1–P12) | **Requires revision** | P3 superseded (§14); others unchanged and still [Open] |
 | Q-MDA8, Q-MDA11, Q-MDA12, Q-MDA13 | **Still valid / Open** | |
 | Q-MDA9, Q-MDA14, Q-MDA16, Q-MDA17, Q-MDA18 | **Still valid** | |
@@ -883,7 +892,7 @@ links here.
 | --- | --- | --- |
 | **Q-R1 [Open]** | Client mod id and display name | `unified_client`, "Unified" (§6.1) |
 | **Q-R2 [Open]** | Approve the repository layout `client/`, `server/` (incl. moving `plugins/paper` to `server/paper`), components as packages | Yes (§4.1) |
-| **Q-R3 [Open]** (with Q-MDA6) | `dist/` layout `dist/fabric`, `dist/neoforge`, `dist/paper`; drop the Settings inspection copy | Yes (§5.3) |
+| **Q-R3 [Open]** (with Q-MDA6) | `dist/` layout `dist/fabric`, `dist/neoforge`, `dist/paper`; drop the Settings inspection copy | Yes (§5.3), unless the universal layout of [R0.1](universal-jar-feasibility.md#18-recommended-final-artifact-layout) (Q-U3) is approved |
 | **Q-R4 [Open]** | One client version for both loaders, one server version for all platforms; tags `client/v…`, `server/v…`; new product changelogs, old ones kept as history | Yes (§5.4) |
 | **Q-R5 [Open]** | Milestone order R1a → R1 → R2 → R3 → R4 → MDA2a | Yes (§17.2) |
 | **Q-R6 [Open]** | Maturity states INTERNAL/PREVIEW/EXPERIMENTAL/STABLE; PREVIEW behind the experimental gate in preview builds | Yes (§10.1) |

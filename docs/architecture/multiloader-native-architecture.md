@@ -12,6 +12,12 @@
 > Common + thin adapters (Q-MDA1), Loom common (Q-MDA3), ModDevGradle,
 > per-loader Mixin validation and the native bridge contract (§6) still
 > hold. The text below is kept as the MDA0–MDA1c record.
+>
+> **R0.1 (2026-12-08):** one universal client JAR for Fabric and NeoForge
+> (separately compiled adapters assembled into one archive, shared library
+> nested once) was verified in packaged installs; a universal server JAR is
+> built but not run on dedicated servers (EULA). Proposal and PO questions
+> Q-U1 to Q-U6 in the [universal JAR discovery](../discovery/universal-jar-feasibility.md).
 
 **Status: [Proposed] (2026-12-08).** Implemented so far: **Unified Settings
 only** (MDA1c, 2026-12-08: `libs/settings/{common,fabric,neoforge}`,
@@ -207,7 +213,8 @@ Proven in the [`spikes/native-ffm`](../../spikes/native-ffm/README.md) spike
 - `libs/protocol` and `plugins/paper` (wire format, Paper plugin).
 - Vanilla world compatibility, client-side-only rule, configuration files and
   their migrations.
-- `dist/` until the PO approves the per-loader layout (Q-MDA6).
+- `dist/` until the PO approves the per-loader layout (Q-MDA6) or the
+  universal layout of R0.1 (Q-U3).
 
 ## 8. Open decisions
 
