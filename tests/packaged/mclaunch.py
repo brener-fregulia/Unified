@@ -16,6 +16,12 @@ loaded for the duration of the run: it moves only the windows of this game proce
 secondary monitor) and hands keyboard focus straight back to whatever window was active, so a test run does not
 interrupt work on the main screen. The script is unloaded afterwards; no KWin or Plasma setting is changed.
 
+Development resource limits (AGENTS.md; the same rules as gradle/test-limits.gradle.kts): the game carries the
+-Dunified.test.instance marker; before launching, orphaned test instances (marked, launcher gone) are stopped and the
+launch waits while 3 test instances already run on this machine; the instance's options.txt gets maxFps:30
+(--uncapped-fps only for an explicitly authorised graphical benchmark). The game is stopped on timeout and on any
+interruption of this launcher.
+
 The game's output goes to DIR/launch.log; the exit code is the game's (or 124 on timeout).
 Standard library only. Not a product, not a general launcher: no accounts, no auth, no updates.
 """
@@ -27,6 +33,7 @@ import os
 import pathlib
 import platform
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -34,6 +41,85 @@ import urllib.request
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 USER_AGENT = "unified-mlspike-launcher"
+MAX_INSTANCES = 3
+MAX_FPS = 30
+MARKER = "-Dunified.test.instance="
+MARKERS = (MARKER, "-Dfabric.client.gametest")
+LAUNCHERS = ("GradleDaemon", "GradleWorkerMain", "mclaunch.py") + MARKERS
+
+
+def cmdline(pid):
+    try:
+        return pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+    except OSError:
+        return None
+
+
+def parent_of(pid):
+    try:
+        stat = pathlib.Path(f"/proc/{pid}/stat").read_text()
+        ppid = int(stat[stat.rindex(")") + 2:].split(" ")[1])
+        return ppid if ppid > 1 else None
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def test_instances():
+    """This user's running test instances: marked JVMs only, never anything of Prism Launcher."""
+    out = []
+    for entry in pathlib.Path("/proc").iterdir():
+        if not entry.name.isdigit() or int(entry.name) == os.getpid():
+            continue
+        try:
+            if entry.stat().st_uid != os.getuid():
+                continue
+        except OSError:
+            continue
+        cmd = cmdline(entry.name)
+        if cmd and any(m in cmd for m in MARKERS) and "prismlauncher" not in cmd.lower():
+            out.append(int(entry.name))
+    return out
+
+
+def stop_orphans():
+    for pid in test_instances():
+        parent = parent_of(pid)
+        launcher = (cmdline(parent) if parent else None) or ""
+        if any(l in launcher for l in LAUNCHERS):
+            continue
+        print(f"stopping orphaned test instance {pid} (launcher {parent or 'gone'})", flush=True)
+        try:
+            os.kill(pid, signal.SIGTERM)
+            for _ in range(40):
+                time.sleep(0.5)
+                os.kill(pid, 0)
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def acquire_slot(timeout=3600):
+    """Stops orphans, then waits until one more instance keeps the machine at MAX_INSTANCES or fewer."""
+    if not pathlib.Path("/proc").is_dir():
+        print("no /proc: machine-wide test instance limit not checked", flush=True)
+        return
+    stop_orphans()
+    deadline = time.monotonic() + timeout
+    announced = False
+    while len(test_instances()) + 1 > MAX_INSTANCES:
+        if not announced:
+            print(f"{len(test_instances())} test instance(s) running (limit {MAX_INSTANCES}); waiting", flush=True)
+            announced = True
+        if time.monotonic() > deadline:
+            raise SystemExit("no test instance slot freed in 60 minutes")
+        time.sleep(5)
+
+
+def cap_fps(instance):
+    options = instance / "options.txt"
+    lines = options.read_text().splitlines() if options.is_file() else []
+    lines = [l for l in lines if not l.startswith("maxFps:")] + [f"maxFps:{MAX_FPS}"]
+    options.write_text("\n".join(lines) + "\n")
 
 
 def fetch(url, dest, sha1=None):
@@ -247,6 +333,8 @@ def main():
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--username", default="MlSpike")
     p.add_argument("--kwin-output", help="KDE Wayland output name to keep the game window on, without focus")
+    p.add_argument("--uncapped-fps", action="store_true",
+                   help="no 30 FPS cap: only for an explicitly authorised graphical performance benchmark")
     a = p.parse_args()
 
     instance = pathlib.Path(a.instance).resolve()
@@ -268,10 +356,13 @@ def main():
         "classpath": os.pathsep.join(classpath), "classpath_separator": os.pathsep,
         "library_directory": str(instance / "libraries"),
     }
-    command = [a.java] + a.jvm_arg + expand(version["jvm"], values) + [version["mainClass"]] + expand(version["game"], values)
+    command = [a.java, MARKER + "packaged"] + a.jvm_arg + expand(version["jvm"], values) + [version["mainClass"]] + expand(version["game"], values)
     (instance / "launch-command.txt").write_text("\n".join(command) + "\n")
     print(f"launching {a.version}: {len(classpath)} class-path entries, assets {asset_index} "
           f"({linked} linked, {downloaded} downloaded)", flush=True)
+    if not a.uncapped_fps:
+        cap_fps(instance)
+    acquire_slot()
     start = time.monotonic()
     with open(instance / "launch.log", "w") as log:
         proc = subprocess.Popen(command, cwd=instance, stdout=log, stderr=subprocess.STDOUT)
@@ -288,6 +379,12 @@ def main():
                 proc.kill()
             code = 124
         finally:
+            if proc.poll() is None:  # interrupted: never leave the game running
+                proc.terminate()
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
             if placement:
                 placement.close()
     print(f"exit {code} after {time.monotonic() - start:.1f} s", flush=True)

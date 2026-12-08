@@ -1,11 +1,181 @@
 // Project Unified: Unified Client, the optional Unified Server companions and their shared protocol
 // (docs/architecture/monorepo.md).
+
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.Duration
+
 // Loom is declared once here so all modules share one plugin classloader; each module applies it itself.
 plugins {
     base
     id("net.fabricmc.fabric-loom") apply false
     id("org.jetbrains.kotlin.jvm") apply false
     id("net.neoforged.moddev") apply false
+}
+
+// ---- Development resource limits ----
+
+// Development resource limits (AGENTS.md "Development resource limits", Product Owner 2026-12-08), enforced for
+// every Minecraft instance this build launches: Loom and ModDevGradle game runs in every subproject and the Paper
+// processes of :tests:server-runtime. Configured before the subprojects are evaluated, so its actions run
+// after each project's own launch preparation (for example the seeds that write options.txt).
+//
+// - At most 3 test instances at once on the machine, dedicated and Paper servers included. Inside one build a
+//   shared build service runs game tasks one at a time (-Punified.test.maxInstances=2 or 3 allows more); before each
+//   launch, a gate counts this user's running test instances machine-wide and waits while the limit would be
+//   exceeded, so separate builds and the packaged tests (tests/packaged/mclaunch.py, same rules) share it.
+// - Every launched JVM carries -Dunified.test.instance=<task>, which is how the gate recognises its own processes;
+//   Fabric game tests without it (older checkouts) are counted too. Nothing without one of these markers is ever
+//   counted or touched, so the Product Owner's own instances and Prism Launcher are out of scope by construction.
+// - Orphans (a marked process whose launcher, the Gradle daemon or mclaunch.py, is gone) are stopped before a launch:
+//   SIGTERM first (the game's shutdown hook runs), then a forced stop after 20 s.
+// - Client runs get maxFps:30 in their options.txt before launch (not VSync). Only these development game
+//   directories are written; production code and personal instances are never changed. The one exception, an
+//   explicitly authorised graphical performance benchmark, passes -Punified.test.uncappedFps=true.
+// - Automated runs time out (default 30 min, -Punified.test.timeoutMinutes=N); Gradle then stops the game process.
+//   Interactive runs (runClient, runServer, runFixtureClient) have no timeout.
+
+/** Serializes game launches inside one build (maxParallelUsages). Holds no state. */
+abstract class TestInstanceSlots : BuildService<BuildServiceParameters.None>
+
+/** Adds the marker the launch gate recognises. */
+class TestInstanceMarker(@get:Input val id: String) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> = listOf("-Dunified.test.instance=$id")
+}
+
+/**
+ * Runs just before a game process starts: stops orphaned test instances, waits until [needed] more instances keep
+ * the machine at 3 or fewer, and caps a client's frame rate in [clientGameDir]/options.txt (null: a server). The run
+ * tasks set their working directory only when they execute, so the game directory comes from the run configuration.
+ */
+class BeforeTestLaunch(
+    private val clientGameDir: File?,
+    private val capFps: Boolean,
+    private val needed: Int,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        val log = task.logger
+        if (Path.of("/proc").toFile().isDirectory) {
+            stopOrphans(log)
+            val deadline = System.nanoTime() + Duration.ofMinutes(60).toNanos()
+            var announced = false
+            while (true) {
+                val running = testInstances().size
+                if (running + needed <= MAX_INSTANCES) break
+                if (!announced) {
+                    log.lifecycle("${task.path}: $running test instance(s) running (limit $MAX_INSTANCES); waiting")
+                    announced = true
+                }
+                if (System.nanoTime() > deadline) {
+                    throw GradleException("${task.path}: no test instance slot freed in 60 minutes")
+                }
+                Thread.sleep(5_000)
+            }
+        } else {
+            log.warn("${task.path}: no /proc; machine-wide test instance limit not checked")
+        }
+        val gameDir = clientGameDir
+        if (gameDir != null && capFps) {
+            gameDir.mkdirs()
+            val options = gameDir.resolve("options.txt")
+            val kept = if (options.isFile) options.readLines().filterNot { it.startsWith("maxFps:") } else emptyList()
+            options.writeText((kept + "maxFps:$MAX_FPS").joinToString("\n", postfix = "\n"))
+            log.info("${task.path}: frame rate capped at $MAX_FPS FPS in $options")
+        }
+    }
+
+    private fun stopOrphans(log: Logger) {
+        for (pid in testInstances()) {
+            val parent = parentOf(pid)
+            val launcher = parent?.let { cmdline(it) } ?: ""
+            if (LAUNCHERS.any { it in launcher }) continue
+            val handle = ProcessHandle.of(pid).orElse(null) ?: continue
+            log.warn("Stopping orphaned test instance $pid (launcher ${parent ?: "gone"})")
+            handle.destroy()
+            try {
+                handle.onExit().get(20, java.util.concurrent.TimeUnit.SECONDS)
+            } catch (e: java.util.concurrent.TimeoutException) {
+                handle.destroyForcibly()
+            }
+        }
+    }
+
+    companion object {
+        const val MAX_INSTANCES = 3
+        const val MAX_FPS = 30
+        private val MARKERS = listOf("-Dunified.test.instance=", "-Dfabric.client.gametest")
+        private val LAUNCHERS = listOf("GradleDaemon", "GradleWorkerMain", "mclaunch.py", "-Dunified.test.instance=",
+            "-Dfabric.client.gametest")
+        private val user = System.getProperty("user.name")
+
+        /** This user's running test instances (marked JVMs), never anything of Prism Launcher. */
+        fun testInstances(): List<Long> {
+            val self = ProcessHandle.current().pid()
+            val out = ArrayList<Long>()
+            val entries = Path.of("/proc").toFile().listFiles() ?: return out
+            for (entry in entries) {
+                val pid = entry.name.toLongOrNull() ?: continue
+                if (pid == self) continue
+                val owner = try { Files.getOwner(entry.toPath()).name } catch (e: Exception) { continue }
+                if (owner != user) continue
+                val cmd = cmdline(pid) ?: continue
+                if (MARKERS.any { it in cmd } && "prismlauncher" !in cmd.lowercase()) out.add(pid)
+            }
+            return out
+        }
+
+        fun cmdline(pid: Long): String? = try {
+            String(Files.readAllBytes(Path.of("/proc/$pid/cmdline"))).replace('\u0000', ' ')
+        } catch (e: Exception) {
+            null
+        }
+
+        /** The parent pid from /proc/<pid>/stat (the field after the parenthesised command name). */
+        fun parentOf(pid: Long): Long? = try {
+            val stat = Files.readString(Path.of("/proc/$pid/stat"))
+            stat.substring(stat.lastIndexOf(')') + 2).split(' ')[1].toLong().takeIf { it > 1 }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+val requested = providers.gradleProperty("unified.test.maxInstances").map { it.toInt() }.getOrElse(1)
+val slots = gradle.sharedServices.registerIfAbsent("unifiedTestInstances", TestInstanceSlots::class) {
+    maxParallelUsages = requested.coerceIn(1, BeforeTestLaunch.MAX_INSTANCES)
+}
+val capFps = !providers.gradleProperty("unified.test.uncappedFps").map { it.toBoolean() }.getOrElse(false)
+val timeoutMinutes = providers.gradleProperty("unified.test.timeoutMinutes").map { it.toLong() }.getOrElse(30L)
+// Started by hand and closed by a person: no timeout. (:tests:settings-neoforge-runtime:runClient is automated.)
+val interactive = setOf("runClient", "runServer", "runFixtureClient")
+
+/** A client run's game directory, or null for a server run. */
+fun Project.clientGameDir(task: Task): File? {
+    if (task is net.neoforged.moddevgradle.internal.RunGameTask) {
+        return if (task.name == "runServer") null else task.gameDirectory.get().asFile
+    }
+    val loom = extensions.findByType(net.fabricmc.loom.api.LoomGradleExtensionAPI::class.java) ?: return null
+    val run = loom.runConfigs.firstOrNull { "run" + it.name.replaceFirstChar(Char::uppercase) == task.name }
+        ?: throw GradleException("${task.path}: no Loom run configuration")
+    return if (run.environment == "server") null else file(run.runDir)
+}
+
+subprojects {
+    // Loom's and ModDevGradle's run tasks (both named RunGameTask, both JavaExec).
+    tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
+        usesService(slots)
+        jvmArgumentProviders.add(TestInstanceMarker(path))
+        // A Paper scenario's client starts a Paper server process: two instances.
+        val needed = if (name.startsWith("runGameTestPaper")) 2 else 1
+        doFirst(BeforeTestLaunch(project.clientGameDir(this), capFps, needed))
+        if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
+            timeout = Duration.ofMinutes(timeoutMinutes)
+        }
+    }
+    tasks.matching { it.name == "runPaperBenchmark" }.configureEach {
+        usesService(slots)
+        doFirst(BeforeTestLaunch(null, capFps, 1))
+    }
 }
 
 // ---- dist/: the production JARs of every module, collected by the root build ----

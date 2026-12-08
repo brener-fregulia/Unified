@@ -122,6 +122,42 @@ commit message or the document.
   telemetry, embedded write tokens or automatic public issue creation (see
   [diagnostics](docs/qol/architecture/diagnostics.md)).
 
+## Development resource limits [Approved 2026-12-08]
+
+Permanent rules for every milestone (graphical, native, LOD and upscaling work
+included). The Product Owner's desktop responsiveness takes priority over test
+speed.
+
+- **At most 3 Minecraft test instances at once** on the development machine,
+  across Fabric, NeoForge, Paper, game tests, packaged tests and background
+  runs; dedicated and Paper servers count. Prefer sequential runs; with three
+  running, wait for one to end. Background runs are not exempt.
+- **30 FPS cap** on every graphical test instance, configured before launch
+  (`maxFps:30` in the test game directory's `options.txt`, not VSync). Only an
+  explicitly authorised graphical performance benchmark may lift it. Never
+  apply it to the Product Owner's personal instances or to production mod
+  behaviour.
+- **Process management.** Track every test process you launch; completed,
+  failed, interrupted or timed-out tests must not leave a game running. Check
+  for orphans before launching more; prefer graceful shutdown. Never stop or
+  modify the Product Owner's personal Minecraft, Prism Launcher or unrelated
+  processes.
+- **Enforcement** is central, not only documented:
+  - Gradle (root `build.gradle.kts`, every Loom and ModDevGradle run task and
+    the Paper benchmark): game tasks run one at a time inside a build
+    (`-Punified.test.maxInstances=2|3` allows more). Before each launch a gate
+    counts this user's running test instances machine-wide, waits while the
+    limit would be exceeded, and stops orphans. Clients get `maxFps:30`;
+    automated runs time out (default 30 minutes,
+    `-Punified.test.timeoutMinutes=N`).
+  - `tests/packaged/mclaunch.py` applies the same gate and cap, and stops the
+    game on timeout or interruption.
+  - Test JVMs carry `-Dunified.test.instance=<task>`; nothing without that
+    marker (or Fabric's `-Dfabric.client.gametest`) is counted or touched, and
+    Prism Launcher processes never are.
+  - `-Punified.test.uncappedFps=true` / `--uncapped-fps` exist only for an
+    authorised graphical benchmark.
+
 ## Git workflow
 
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`,

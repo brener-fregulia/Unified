@@ -70,7 +70,8 @@ final class PaperServer implements AutoCloseable {
             }
         }
         String java = ProcessHandle.current().info().command().orElse("java");
-        Process process = new ProcessBuilder(java, "-Xms1G", "-Xmx1G", "-jar", paperJar.toAbsolutePath().toString(),
+        Process process = new ProcessBuilder(java, "-Xms1G", "-Xmx1G",
+                "-Dunified.test.instance=paper", "-jar", paperJar.toAbsolutePath().toString(),
                 "--nogui").directory(dir.toFile()).redirectErrorStream(true).start();
         PaperServer server = new PaperServer(process, port);
         server.awaitLine(l -> l.contains("Done ("), 300);

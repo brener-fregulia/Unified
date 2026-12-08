@@ -150,7 +150,8 @@ val runPaperBenchmark by tasks.registering {
         Files.copy(pluginJar, plugins.resolve(pluginJar.fileName))
         val target = report.get().asFile
         target.parentFile.mkdirs()
-        val process = ProcessBuilder(javaExe.get(), "-Xms2G", "-Xmx2G", "-Dunified.bench.report=${target.absolutePath}",
+        val process = ProcessBuilder(javaExe.get(), "-Xms2G", "-Xmx2G",
+            "-Dunified.test.instance=:tests:server-runtime:runPaperBenchmark", "-Dunified.bench.report=${target.absolutePath}",
             "-jar", server.get().asFile.absolutePath, "--nogui")
             .directory(root.toFile()).redirectErrorStream(true)
             .redirectOutput(serverLog.get().asFile).start()
