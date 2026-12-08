@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "unified.uspike.client.fabric.mixin",
+  "plugin": "unified.uspike.client.mixinplugin.ClientMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FabricOnlyTitleMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

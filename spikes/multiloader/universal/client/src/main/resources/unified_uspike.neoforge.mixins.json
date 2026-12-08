@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "unified.uspike.client.neoforge.mixin",
+  "plugin": "unified.uspike.client.mixinplugin.ClientMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "NeoForgeOnlyTitleMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

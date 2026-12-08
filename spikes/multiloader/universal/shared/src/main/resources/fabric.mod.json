@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "id": "uspike_shared",
+  "version": "${version}",
+  "name": "Universal spike shared library (development only)"
+}

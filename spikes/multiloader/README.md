@@ -18,6 +18,7 @@ builds it when this directory changes; no game runs in CI.
 | `plain` | Loader-independent Kotlin (`FeatureFlags`), no Minecraft: the `libs/protocol` style; unit tests |
 | `fabric` | Fabric adapter: `ModInitializer`, `ClientModInitializer`, `FabricPlatform`, `fabric.mod.json` |
 | `neoforge` | NeoForge adapter: `@Mod` and `@Mod(dist = CLIENT)`, `NeoForgePlatform`, `neoforge.mods.toml`; Kotlin for Forge |
+| `universal/` | R0.1: one universal client JAR (Fabric + NeoForge) and one universal server JAR (Fabric + NeoForge + Paper), Java only, assembled from separately compiled adapters; own [README](universal/README.md) |
 | `packaged/` | MDA1b: `run.sh` installs real loaders into `packaged/run/<loader>/` and starts the packaged JARs; the minimal offline launcher it uses (standard library only) moved to [`tests/packaged/mclaunch.py`](../../tests/packaged/mclaunch.py) in MDA1c |
 
 The MDA1a/MDA1b Settings prototypes (`settings-probe`, `settings-seams` and
