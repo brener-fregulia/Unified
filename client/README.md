@@ -12,7 +12,7 @@ exact Trial Spawner cooldowns to Target Info, and the client never needs it.
 | Artifact | `dist/unified-client-<version>.jar` (`./gradlew collectJars`) |
 | Version | [`client/gradle.properties`](gradle.properties) (Q-R4: one client version; tags `client/v…`) |
 | Game / Java | Minecraft Java Edition 26.3, Java 25 |
-| Loader support today | **Fabric** (Fabric Loader, Fabric API, Fabric Language Kotlin until R2) |
+| Loader support today | **Fabric** (Fabric Loader, Fabric API, Fabric Language Kotlin until R2.4) |
 | NeoForge | **Not supported yet.** An interim adapter starts the settings workspace only, for development tests; it is not distributed (R4 brings the universal Fabric + NeoForge JAR) |
 | Languages | English, Brazilian Portuguese |
 
@@ -31,6 +31,10 @@ Components are packages of one mod, not separate mods
 | `unified.settings` | Settings system: workspace, Home, search, experimental gate, key and Options button | — |
 | `unified.qol` | Unified: QoL | Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Inventory Tabs (experimental), Enhanced Statistics |
 | `unified.optimizations` | Unified: Optimizations | Fast IP Ping, FastQuit |
+
+Languages: new code is Java 25. Optimizations is Java only since R2.1;
+QoL and Settings still contain Kotlin, migrated in R2.2 and R2.3
+([consolidation discovery §8](../docs/discovery/unified-consolidation-java-rust.md#8-java-migration-strategy)).
 
 Start sequence (one owner, no discovery): the loader adapter calls
 `ClientBootstrap.start(platform, [Optimizations, QoL])` once. The bootstrap

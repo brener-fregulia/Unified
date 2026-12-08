@@ -52,6 +52,7 @@ Case template:
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 4 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
 | Client | Unified Client consolidation (R1, 2026-12-08): one JAR replaces the three in the PO's own instance | High | 5 | 0 | 0 | [client README](../../client/README.md#upgrading-from-the-separate-unified-mods), [integration](../architecture/unified-settings-integration.md) §26 |
+| Client | Optimizations in Java (R2.1, 2026-12-08): Fast IP Ping and FastQuit unchanged in daily use | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#21-r21-implementation-record-optimizations-in-java) §21 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -577,6 +578,25 @@ test touched.
   - Preconditions: a Fabric server with Unified Server Fabric (or Paper with Unified Server Paper) whose Minecraft EULA the PO accepted; a Trial Spawner in cooldown. Blocked until then, like SC3/SC4.
   - Steps: join with the client and look at the spawner.
   - Expected: Target Info shows the exact cooldown, as with the former QoL JAR (the protocol is unchanged).
+  - Observations / evidence:
+
+### Optimizations in Java (R2.1) — Medium priority
+
+R2.1 rewrote Fast IP Ping, FastQuit and the Optimizations settings panel in
+Java with the same behavior. Automated evidence (2026-12-08): the translated
+unit tests, the `fastipping` and `fastquit` game tests, the Settings game test
+and packaged installs. The existing FQ and FIP cases passed on the Kotlin
+build; these two checks confirm the Java build in normal use.
+
+- [ ] **R21-01 — FastQuit with the Java build** · Medium · Status: Pending
+  - Preconditions: a client JAR built at or after the R2.1 commit; a disposable singleplayer world.
+  - Steps: leave the world; reopen it immediately; leave again and close the game at once.
+  - Expected: the menu returns at once with the "saving" toast and then "saved"; reopening waits for the save; closing the game waits for it; the world opens intact afterwards.
+  - Observations / evidence:
+- [ ] **R21-02 — Fast IP Ping and the settings panel with the Java build** · Medium · Status: Pending
+  - Preconditions: same build; a LAN or Tailscale server entered by IP in the server list.
+  - Steps: refresh the server list; open Unified Settings → Optimizations; turn each feature off and on.
+  - Expected: the server shows its ping as before; the panel shows the same texts, status and switch; choices are saved to `config/unified_optimizations/config.json`.
   - Observations / evidence:
 
 ## Known issues

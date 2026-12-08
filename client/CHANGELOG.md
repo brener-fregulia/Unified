@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   (`unified_client`), in one JAR, `unified-client-<version>.jar`. It replaces `unified-qol-*.jar`,
   `unified-optimizations-*.jar` and the standalone `unified-settings-*.jar`. Every feature, default and experimental
   setting is unchanged; Inventory Tabs stays experimental and off unless experimental features are enabled.
+- **Unified: Optimizations is now written in Java** (R2.1). No behavior, setting or file changes; Fabric Language
+  Kotlin is still required.
 - **Fabric only, as before.** The client runs on Fabric with Fabric API and Fabric Language Kotlin. NeoForge is not
   supported yet.
 

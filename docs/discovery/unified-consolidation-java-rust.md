@@ -466,7 +466,13 @@ themes exist (BL-TH1, not implemented). No UI change in R1.
 - Use: records, sealed interfaces, pattern matching, switch expressions,
   immutable collections, text blocks. **No preview language features.**
 
-### 8.2 Nullability [Open, Q-R11]
+### 8.2 Nullability (Q-R11 [Approved 2026-12-08]: Javadoc and `Optional` where appropriate)
+
+> **R2.1 finding:** JSpecify 1.0.0 is on Minecraft 26.3's own library list
+> (Verified 2026-12-08: in the vanilla `libraries/org/jspecify`, and on the
+> Loom compile class path), so its annotations would add no dependency.
+> R2.1 does **not** use them, because Q-R11 approved Javadoc contracts;
+> adopting `org.jspecify.annotations.Nullable` is **[Proposed]** (Q-R14, §21.8).
 
 Kotlin's nullable types become documented contracts: `Optional` for
 return values where absence is normal, `Objects.requireNonNull` at public
@@ -474,14 +480,14 @@ boundaries, Javadoc otherwise. Annotations (e.g. JSpecify) would be a new
 dependency unless Minecraft's own class path already provides them
 (Unverified); decide before R2.
 
-### 8.3 Order [Proposed]
+### 8.3 Order [Approved 2026-12-08, R2.1 brief]
 
 Smallest blast radius first; the shared API last, after R1 has deleted
 the code that consolidation makes obsolete (no translating dead code).
 
 | Step | Scope | Kotlin lines | Why here |
 | --- | --- | ---: | --- |
-| R2.1 | Optimizations (9 main, 6 test files) | 616 + 401 | Leaf; only consumes the Settings API; has unit and game tests |
+| R2.1 | Optimizations (9 main, 6 test files) | 616 + 401 | Leaf; only consumes the Settings API; has unit and game tests. **Done 2026-12-08 (§21)** |
 | R2.2 | QoL leaves: `search` (3), `core/gui/InventoryLayout`, `inventorysearch` (2), `enhancedstats` (7), `inventorytabs/TabsLogic`, `ui/DescriptorTranslations` | 1,162 | Leaf utilities with unit tests; ordered by their own dependencies (search text first) |
 | R2.3 | Settings (remaining ~1,900 lines after R1, 4 test files) | ≈1,900 + 436 | The shared API; one series updating QoL and Optimizations call sites |
 | R2.4 | Remove Kotlin from the production build | — | Drop the Kotlin plugin from production projects, `fabric-language-kotlin` / `kotlinforforge` dependencies and metadata entries, the three root properties; keep Gradle Kotlin DSL |
@@ -816,7 +822,7 @@ results. No flaky mandatory graphical test.
 | **MDA-R0** | This discovery | PO decisions §19 |
 | **R1a** Packaging guard | Extend `verifyDist` to the current client JARs (§11.3) | `collectJars` + `verifyDist` green; no production change. **Done 2026-12-08** ([packaging guard](../development/packaging-guard.md)) |
 | **R1** Client consolidation on Fabric | `client/common` + `client/fabric` from `mods/qol`, `mods/optimizations`, `libs/settings` (`git mv`); one entry point and `ClientBootstrap`; explicit Settings registration; `breaks`; new `dist/` layout (if approved); CI `client.yml`; `client/neoforge` interim (§12) | Same features and behavior; all unit and game tests; packaged tests: fresh install, upgrade from the 3-JAR configuration, old JAR present → loader error; FLK still required. **Done 2026-12-08 (§20)** |
-| **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK |
+| **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK. **R2.1 done 2026-12-08 (§21)**; R2.2 waits for PO approval |
 | **R3** Build profiles | `preview`/`dev` source sets, `previewJar`, `BuildProfile`, maturity INTERNAL/PREVIEW, `verifyDist`/`verifyPreview` (§9–§11) | Production JAR byte-identical in content to R2's apart from `BuildProfile`; a synthetic preview feature absent from production |
 | **R4** Multi-loader foundation | NeoForge client (Java, no KFF; QoL hooks behind `ClientPlatform`; 31 Mixins verified); `server/common` + `server/neoforge`; Paper moved; Q-MDA20 spike | NeoForge packaged client passes the harness (Q-MDA24); Fabric unchanged |
 | **MDA2a** | NeoForge native access (unchanged scope) | Evidence for Q-MDA11 |
@@ -1047,3 +1053,118 @@ llvmpipe reliability on `ubuntu-24.04` runners (BL-R6).
   client version for the first release (`26.3.0-alpha.1` or another
   value); whether to keep the `qol_unified` / `unified_optimizations`
   component ids long-term (they keep configuration paths stable).
+
+## 21. R2.1 implementation record: Optimizations in Java
+
+Brief "R2.1: Optimizations Java Migration", started at `18eb924`
+(= `origin/main`, clean tree), carried out 2026-12-08 on CachyOS with the
+R1 tool versions (none changed). R2.2 was **not** started.
+
+### 21.1 Product Owner decisions recorded (R2.1 brief, 2026-12-08)
+
+- R1 is **[Approved]**.
+- R2 is **[Approved]** as the next phase, in the order R2.1 Optimizations →
+  R2.2 QoL → R2.3 Settings → R2.4 removal of the Kotlin runtime and
+  production build dependencies (§8.3).
+- Version stays `26.3.0-alpha.1-SNAPSHOT`; the first release version is
+  **[Deferred]**.
+- Legacy component ids and configuration namespaces are kept; configuration
+  files are not consolidated or renamed (Q-R8).
+- Ignored legacy development directories (`mods/qol`, `mods/optimizations`,
+  `libs/settings` build and run folders) are not removed without inspection
+  and separate approval.
+- Rust-First stays approved; R2 is a JVM language migration only.
+
+### 21.2 Inventory (Verified)
+
+| | Before (Kotlin) | After (Java) |
+| --- | --- | --- |
+| Production | 9 files, 616 lines: `OptimizationsSettingsProvider`, `OptimizationsWorkspace`, `StartupReport`, `core/OptimizationFeature` (with `OptimizationFeatures`), `core/Optimizations`, `core/OptimizationsConfig`, `fastipping/FastIpPing`, `fastipping/IpLiteral`, `fastquit/PendingSaves` | 10 files, 864 lines (`OptimizationFeatures` is its own file); with the 7 Java files that were already Java (entry component, paths, 5 Mixins) the component is 17 files, 1,060 lines, **no Kotlin** |
+| Tests | 6 files, 401 lines (`StartupReportTest`, `OptimizationsConfigTest`, `CountingResolverProvider`, `FastIpPingTest`, `IpLiteralTest`, `PendingSavesTest`) | 6 files, 476 lines, same names and packages (the `CountingResolverProvider` service entry is unchanged); `FoundationTest` (already Java) updated |
+| Client total | main 36 Kotlin files, 3,671 lines; tests 10 | main 27 Kotlin files, 3,055 lines (QoL 14, Settings 13); tests 4 (Settings) |
+
+Package and class names are unchanged. Translation choices (§8.1):
+`OptimizationFeature` is a `record` (defensive `List.copyOf`) with a
+nested `Category` enum; the `object`s are `final` classes with static
+members; `Optimizations.start` takes a `Predicate<String>` instead of a
+Kotlin function type; `PendingSaves.Rendering` takes a
+`Consumer<Minecraft>`; the pending shutdown is a private record held in a
+`volatile` field and replaced as a whole; loops instead of streams on the
+pinger and per-frame paths (`Optimizations.isActive`, `IpLiteral`).
+`OptimizationsConfig.status` became the accessor `status()`, record
+accessors are `id()`, `nameKey()`, … (callers: two Mixins,
+`FoundationTest`). `PendingSaves.getTrackedCount()` keeps its name for the
+game test. No preview feature, reflection, new dependency or new
+abstraction; nullability is documented in Javadoc (Q-R11).
+
+### 21.3 Language-difference audit
+
+| Area | Kotlin | Java | Effect |
+| --- | --- | --- | --- |
+| Null checks | Compiler `Intrinsics.checkNotNull*` on every public parameter | None; contracts in Javadoc | No caller passes null (Mixin and Minecraft values are non-null); `PendingSaves.begin/awaitAll(null)` stays the documented test path |
+| Exceptions | `OptimizationsConfig.save` unchecked | `throws IOException`; `setEnabled` still turns any `IOException`/`RuntimeException` into the returned error | Same |
+| `FastIpPing` | `catch (Exception)` around `InetAddress.getByAddress` | `catch (UnknownHostException \| RuntimeException)` | Same set: no other checked exception is possible |
+| `IpLiteral` | `Regex.matches`, `split('.')`, `Char.isLetterOrDigit` | `Pattern.matcher().matches()`, `split("\\.")`, `Character.isLetterOrDigit` | Same (the pattern guarantees four non-empty ASCII parts; Unicode digits still rejected by `InetAddress.ofLiteral`, tested) |
+| Collections | `filter` returned a mutable `ArrayList` | `Stream.toList()` (unmodifiable) | Only read |
+| Locks / visibility | `@Synchronized` on the object, `@Volatile` fields | `static synchronized` (class lock), `volatile` fields | Same: the hook flag is the only locked state |
+| Settings interop | Kotlin lambda for `FeatureSwitch` | `on -> { …; return kotlin.Unit.INSTANCE; }`, because the Settings `FeatureSwitch` (Kotlin until R2.3) takes `(Boolean) -> Unit` | The only Kotlin reference left in Optimizations (one class in the JAR). **No Settings API change** |
+| Kotlin-generated classes | `$Companion` ×2, inlined `sortedBy` comparator | None | JAR −3 entries |
+
+### 21.4 Validation (all **Verified** 2026-12-08)
+
+| Check | Before (baseline at `18eb924`) | After |
+| --- | --- | --- |
+| Optimizations unit tests | 23 pass (Foundation 3, StartupReport 1, Config 8, FastIpPing 4, IpLiteral 3, PendingSaves 4) | 23 pass, same classes and assertions (now Java); the rest of `:client:fabric` (QoL 429, client 9) unchanged and passing |
+| `runGameTestFastipping` (Fast IP Ping, Optimizations settings panel and switch) | pass | pass (twice) |
+| `runGameTestFastquit` (background save, second leave, disabled path, disposable worlds) | pass | pass (four runs) |
+| `:tests:settings-runtime:runGameTestClient` (production JAR, both modules) | pass | pass |
+| Mixins | 5 applied | 5 applied, no Mixin error in the logs; targets, injection points and accessors untouched (only `getId()` → `id()` in two Mixin bodies) |
+| Packaged Fabric `client` / `upgrade` | pass (R1) | pass; upgrade reads the R1-seeded `unified_optimizations/config.json` (FastQuit off → "1 optimizations active") and leaves it byte-identical; clean stop logged |
+| javac `-Xlint:all` on the new files | — | no warning |
+| `verifyDist`, `verifyDistNegative` | pass, 29 | pass, 29 |
+| Production JAR | 950,021 B, `52ff09d2…77e2` | 936,343 B, SHA-256 `d4fb9ad0e17b2f56f270fc5aa30404b732fa3e3b9f550bfb2923f910eb3f7e01`, identical after `--rerun-tasks`; mod `unified_client` `26.3.0-alpha.1-SNAPSHOT`; 21 Optimizations classes, none with `Lkotlin/Metadata;`; server JARs unchanged |
+
+Configuration semantics are covered by the translated `OptimizationsConfigTest`
+(defaults, explicit off kept, unknown keys kept, invalid values ignored,
+unreadable file moved aside on the next save, newer schema never
+rewritten, conflicting mods) and by the packaged upgrade.
+
+### 21.5 Performance
+
+No speed claim. Component start (`Unified initialized … in N ms`, packaged):
+56–70 ms after vs 59–78 ms in R1. Packaged start-up, R1 JAR and R2.1 JAR
+alternated in one session: 8.66, 8.49, 8.70 s vs 9.06, 8.80, 8.52 s
+(ranges overlap; the machine was also running an unrelated Minecraft
+instance, load average about 7, so the absolute values are higher than
+R1's 7.9 s). FastQuit background saves in the game test ranged 216–850 ms
+after vs 237–726 ms before; that time is the integrated server's own save,
+which Optimizations does not execute. The hot paths (`isActive` on the
+pinger threads, `IpLiteral`) allocate no more than before.
+
+### 21.6 Remaining Kotlin dependencies
+
+Unchanged by design (R2.4): Fabric Language Kotlin is still required by
+`unified_client` (QoL and Settings Kotlin, and the `FeatureSwitch`
+interop above); Kotlin for Forge stays for the interim NeoForge Settings
+target; the Kotlin Gradle plugins and versions are unchanged.
+
+### 21.7 Limitations
+
+- No NeoForge Mixin compatibility is claimed (R4).
+- The packaged start-up comparison was taken under unrelated load; a quiet
+  re-measurement is optional.
+- The PO's own instance was not touched: manual cases R21-01 and R21-02.
+
+### 21.8 Readiness for R2.2 and open questions
+
+R2.2 can follow the same procedure (baseline, translate, delete Kotlin,
+same tests). It is the first step that changes call sites inside QoL's
+Java code, and QoL has no Kotlin tests of its own, so its game tests are
+the main evidence.
+
+- **Q-R14 [Proposed]:** use JSpecify `@Nullable` (already on Minecraft's
+  class path) for nullability in the remaining migration, alongside
+  Javadoc, instead of Javadoc alone.
+- **Q-R15 [Proposed]:** in R2.3, give `FeatureSwitch` a Java functional
+  callback (for example `Consumer<Boolean>`) so the `kotlin.Unit` reference
+  in `OptimizationsWorkspace` disappears with the Settings translation.

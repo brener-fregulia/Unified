@@ -85,6 +85,10 @@ Unified/
 > one mod (their import direction is enforced by `ComponentBoundariesTest`),
 > and Settings is an internal system, not a nested library. The Kotlin rules
 > stay until R2.
+>
+> **R2 approved (2026-12-08); R2.1 done:** the Optimizations component is
+> Java only. QoL (R2.2) and Settings (R2.3) are still partly Kotlin, so Fabric
+> Language Kotlin stays required until R2.4. Do not add new Kotlin.
 
 - **Independence.** No mod depends on another mod at build time or runtime.
   Each has its own `fabric.mod.json`, entrypoint, Mixin configuration,

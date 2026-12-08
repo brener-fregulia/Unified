@@ -7,7 +7,7 @@ Client-side performance and network optimizations for Minecraft Java 26.3
 a component of **Unified Client** (mod `unified_client`, package
 `unified.optimizations` in `:client:fabric`); its component id stays
 `unified_optimizations` (configuration directory, translations, Mixin
-configuration). Changelog: [client/CHANGELOG.md](../../client/CHANGELOG.md)
+configuration). Implemented in Java only since R2.1 (2026-12-08). Changelog: [client/CHANGELOG.md](../../client/CHANGELOG.md)
 (earlier entries in [client/history](../../client/history/optimizations-CHANGELOG.md)).
 
 ## Principles [Approved 2026-11-26]
