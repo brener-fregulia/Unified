@@ -20,17 +20,18 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import unified.settings.UnifiedSettingsClient;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
+import unified.settings.ui.SettingsEntry;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceNavigation;
 
 /**
- * Runtime checks for M2.1.1–M2.1.2 with the real production JARs (docs/architecture/unified-settings-integration.md §19):
- * one library copy, one U key, one Options button at every GUI scale, module order, navigation and return paths.
- * Scenario from the {@code unified_settings.test.scenario} property: QolOnly, OptimizationsOnly or Both.
+ * Runtime checks of the Settings system with the real production client JAR (docs/architecture/unified-settings-integration.md
+ * §19; R1): one unified_client and no legacy mod, one U key, one Options button at every GUI scale, module order,
+ * navigation and return paths. Scenario {@code Client} (the consolidated JAR, QoL and Optimizations both inside); the
+ * former QolOnly, OptimizationsOnly and Both scenarios of the separate mods no longer exist.
  */
 public final class SettingsRuntimeGameTest implements FabricClientGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_settings_runtime_test");
@@ -45,8 +46,8 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         ctx = context;
         String scenario = System.getProperty("unified_settings.test.scenario", "?");
-        qol = !scenario.equals("OptimizationsOnly");
-        optimizations = !scenario.equals("QolOnly");
+        qol = true;
+        optimizations = true;
         ctx.waitForScreen(TitleScreen.class);
         loadedMods();
         keyMappings();
@@ -57,22 +58,20 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         LOGGER.info("[settings-runtime] {} passed", scenario);
     }
 
-    /** Exactly one unified_settings, of the built library version, nested in an installed Unified mod; only the expected mods. */
+    /** Exactly one unified_client, of the built version, from the production JAR; no legacy Unified mod. */
     private void loadedMods() {
         ctx.runOnClient(mc -> {
-            List<ModContainer> libs = FabricLoader.getInstance().getAllMods().stream()
-                    .filter(m -> m.getMetadata().getId().equals("unified_settings")).toList();
-            check(libs.size() == 1, "one unified_settings, found " + libs.size());
-            ModContainer lib = libs.getFirst();
-            String expected = System.getProperty("unified_settings.test.libraryVersion", "?");
-            String actual = lib.getMetadata().getVersion().getFriendlyString();
-            check(actual.equals(expected), "library " + expected + ", was " + actual);
-            String parent = lib.getContainingMod().map(m -> m.getMetadata().getId()).orElse("-");
-            check(parent.equals(QOL) || parent.equals(OPTIMIZATIONS), "nested in a Unified mod, was " + parent);
-            check(FabricLoader.getInstance().isModLoaded(QOL) == qol, "QoL installed: " + qol);
-            check(FabricLoader.getInstance().isModLoaded(OPTIMIZATIONS) == optimizations,
-                    "Optimizations installed: " + optimizations);
-            log("library nested in", parent);
+            List<ModContainer> clients = FabricLoader.getInstance().getAllMods().stream()
+                    .filter(m -> m.getMetadata().getId().equals("unified_client")).toList();
+            check(clients.size() == 1, "one unified_client, found " + clients.size());
+            String expected = System.getProperty("unified_client.test.version", "?");
+            String actual = clients.getFirst().getMetadata().getVersion().getFriendlyString();
+            check(actual.equals(expected), "client " + expected + ", was " + actual);
+            check(clients.getFirst().getContainingMod().isEmpty(), "not nested in another mod");
+            for (String legacy : List.of(QOL, OPTIMIZATIONS, "unified_settings")) {
+                check(!FabricLoader.getInstance().isModLoaded(legacy), "no legacy mod " + legacy);
+            }
+            log("client", actual);
         });
     }
 
@@ -80,8 +79,8 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
     private void keyMappings() {
         ctx.runOnClient(mc -> {
             KeyMapping[] keys = mc.options.keyMappings;
-            check(count(keys, UnifiedSettingsClient.KEY_OPEN) == 1, "one key.unified_settings.open");
-            KeyMapping open = UnifiedSettingsClient.getOpenKey();
+            check(count(keys, SettingsEntry.KEY_OPEN) == 1, "one key.unified_settings.open");
+            KeyMapping open = SettingsEntry.getOpenKey();
             check(open != null && open.getDefaultKey().getValue() == InputConstants.KEY_U, "default physical U");
             check(count(keys, "key.qol_unified.open_settings") == 0, "legacy QoL key no longer registered");
             long uDefaults = Arrays.stream(keys).filter(k -> k.getDefaultKey().getValue() == InputConstants.KEY_U)
@@ -113,7 +112,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                 ctx.runOnClient(mc -> {
                     Screen screen = mc.gui.screen();
                     List<AbstractWidget> widgets = Screens.getWidgets(screen);
-                    List<AbstractWidget> ours = widgets.stream().filter(UnifiedSettingsClient::isOptionsButton)
+                    List<AbstractWidget> ours = widgets.stream().filter(SettingsEntry::isOptionsButton)
                             .toList();
                     check(ours.size() == 1, "one Options button at scale " + s + ", found " + ours.size());
                     AbstractWidget button = ours.getFirst();
@@ -165,7 +164,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
      */
     private void navigation(String scenario) {
         openOptions();
-        click(UnifiedSettingsClient::isOptionsButton);
+        click(SettingsEntry::isOptionsButton);
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
@@ -302,8 +301,8 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         // The harness restores default bindings without rebuilding Minecraft's key lookup; rebuild it as a rebind would.
         int key = ctx.computeOnClient(mc -> {
             KeyMapping.resetMapping();
-            log("in-memory shared key", UnifiedSettingsClient.getOpenKey().saveString());
-            return InputConstants.getKey(UnifiedSettingsClient.getOpenKey().saveString()).getValue();
+            log("in-memory shared key", SettingsEntry.getOpenKey().saveString());
+            return InputConstants.getKey(SettingsEntry.getOpenKey().saveString()).getValue();
         });
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();

@@ -1,4 +1,5 @@
-// Project Unified: an aggregator for independent Fabric mods (docs/architecture/monorepo.md).
+// Project Unified: Unified Client, the optional Unified Server companions and their shared protocol
+// (docs/architecture/monorepo.md).
 // Loom is declared once here so all modules share one plugin classloader; each module applies it itself.
 plugins {
     base
@@ -28,26 +29,24 @@ fun Configuration.productionJars() {
 
 val distJars: Configuration by configurations.creating { productionJars() }
 
-/** Server-side companions: collected apart, in dist/server/, so they are never mistaken for client mods. */
+/** Server-side companions: collected apart, in dist/server/, so they are never mistaken for the client. */
 val distServerJars: Configuration by configurations.creating { productionJars() }
 
 dependencies {
-    distJars(project(":mods:qol"))
-    distJars(project(":mods:optimizations"))
-    // The library also travels nested inside each mod; this copy is for inspection, not for installing.
-    distJars(project(":libs:settings:fabric"))
+    // Unified Client (R1): the one client JAR. Fabric only for now; the interim NeoForge adapter is not distributed.
+    distJars(project(":client:fabric"))
     // Unified Server Fabric and Unified Server Paper; the protocol library travels inside each (no separate download).
     distServerJars(project(":mods:server"))
     distServerJars(project(":plugins:paper"))
 }
 
 /**
- * Copies the JARs unchanged into dist/ (client mods and the library) and dist/server/ (server companions); Sync
- * removes anything else in both, e.g. JARs of older versions.
+ * Copies the JARs unchanged into dist/ (the client) and dist/server/ (server companions); Sync removes anything else in
+ * both, e.g. JARs of older versions or the former per-mod client JARs.
  */
 val collectJars by tasks.registering(Sync::class) {
     group = "build"
-    description = "Collects the production JARs of all Unified modules into dist/ and dist/server/."
+    description = "Collects the production JARs into dist/ (Unified Client) and dist/server/ (server companions)."
     from(distJars)
     from(distServerJars) {
         into("server")
@@ -86,26 +85,37 @@ val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.fin
             .flatMap { s -> s.outputDirs().map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
     }.flatten()
 
-/** The production contract of dist/ (current per-mod layout; the universal layout of Q-U3 comes with R1). */
+/**
+ * The production contract of dist/ (R1: one client JAR; the server layout stays transitional until server
+ * consolidation and dedicated-server validation, Q-U2/Q-U3).
+ */
 val distContract: List<String> = buildList {
     addAll(listOf("--dir", layout.projectDirectory.dir("dist").asFile.path))
-    listOf("unified-qol-*.jar", "unified-optimizations-*.jar", "unified-settings-*.jar",
-        "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar").forEach { addAll(listOf("--expect", it)) }
+    listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar")
+        .forEach { addAll(listOf("--expect", it)) }
     addAll(developmentOutputArgs)
     val clientOnly = listOf("--forbid-prefix", "unified/server/", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml")
     val serverOnly = listOf("--forbid-reference", "net/minecraft/client/", "--forbid-reference", "com/mojang/blaze3d/",
         "--forbid-prefix", "unified/qol/", "--forbid-prefix", "unified/optimizations/", "--forbid-prefix", "unified/settings/")
-    // Client mods. Kotlin-compiled classes are production classes until R2; the Kotlin runtime itself never is.
-    addAll(listOf("--jar", "unified-qol-*.jar", "--mod-id", "qol_unified",
-        "--nested", "unified-settings-*.jar", "--nested", "unified-protocol-*.jar") + fromArgs(":mods:qol") + clientOnly)
-    addAll(listOf("--jar", "unified-optimizations-*.jar", "--mod-id", "unified_optimizations",
-        "--nested", "unified-settings-*.jar") + fromArgs(":mods:optimizations") + clientOnly)
-    // The standalone Settings copy (inspection only).
-    addAll(listOf("--jar", "unified-settings-*.jar", "--mod-id", "unified_settings") +
-        fromArgs(":libs:settings:fabric") + clientOnly)
+    val protocolDirs = project(":libs:protocol").sourceSets()["main"].outputDirs()
+    // Unified Client: one mod (unified_client), one entry point, QoL and Optimizations Mixin configurations, only the
+    // protocol nested (whose own files come from :libs:protocol), no former nested Settings mod and no NeoForge part.
+    // Kotlin-compiled classes are production classes until R2; the Kotlin runtime itself never is.
+    addAll(listOf("--jar", "unified-client-*.jar", "--mod-id", "unified_client",
+        "--require", "unified/client/fabric/UnifiedClientFabric.class",
+        "--require", "unified/client/ClientBootstrap.class",
+        "--require", "qol_unified.mixins.json", "--require", "unified_optimizations.mixins.json",
+        "--require", "assets/qol_unified/lang/en_us.json", "--require", "assets/unified_optimizations/lang/en_us.json",
+        "--require", "assets/unified_settings/lang/en_us.json",
+        "--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/",
+        "--forbid-prefix", "unified/settings/platform/",
+        "--nested", "unified-protocol-*.jar") +
+        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } +
+        fromArgs(":client:fabric") + clientOnly)
     // Server companions: the Fabric mod nests the protocol; the Paper plugin bundles it unpacked.
     addAll(listOf("--jar", "server/unified-server-fabric-*.jar", "--mod-id", "unified_server",
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml") +
+        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } +
         fromArgs(":mods:server") + serverOnly)
     addAll(listOf("--jar", "server/unified-server-paper-*.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
@@ -125,8 +135,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":mods:qol", ":mods:optimizations", ":libs:settings:fabric", ":mods:server",
-        ":plugins:paper", ":libs:protocol"))
+    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol"))
     inputs.dir(verifierDir)
     inputs.dir(layout.projectDirectory.dir("dist"))
     outputs.upToDateWhen { false }

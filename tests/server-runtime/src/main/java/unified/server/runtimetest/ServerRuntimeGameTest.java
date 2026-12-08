@@ -36,7 +36,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         ctx = context;
         String scenario = System.getProperty("unified_server.test.scenario", "?");
-        qol = FabricLoader.getInstance().isModLoaded("qol_unified");
+        qol = FabricLoader.getInstance().isModLoaded("unified_client");
         companion = FabricLoader.getInstance().isModLoaded("unified_server");
         if (scenario.startsWith("Paper")) {
             // SC4: a real Paper server in its own process; the client has no Fabric server companion.

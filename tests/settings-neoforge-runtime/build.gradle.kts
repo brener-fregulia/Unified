@@ -2,10 +2,10 @@ plugins {
     id("net.neoforged.moddev")
 }
 
-// Development-only NeoForge runtime smoke test for Unified Settings (MDA1c; never published, no version of its own).
-// The test mod nests the real unified-settings-neoforge JAR with jarJar, as a NeoForge Unified mod will, and is run
-// two ways: `runClient` (ModDevGradle development client) and as a packaged install
-// (tests/packaged/settings.sh). See SettingsNeoForgeRuntimeTest for the checks.
+// Development-only NeoForge runtime smoke test of the Unified Client Settings system (MDA1c; interim NeoForge adapter
+// since R1; never published, no version of its own). It runs next to the interim unified_client NeoForge mod
+// (:client:neoforge, not distributed) two ways: `runClient` (ModDevGradle development client) and as a packaged
+// install of the two JARs (tests/packaged/settings.sh). See SettingsNeoForgeRuntimeTest for the checks.
 version = "0.0.0"
 
 repositories {
@@ -15,11 +15,11 @@ repositories {
     }
 }
 
-evaluationDependsOn(":libs:settings:neoforge")
-evaluationDependsOn(":libs:settings:common")
-val settingsVersion = project(":libs:settings").property("mod_version") as String
-val settingsMain = project(":libs:settings:neoforge").the<SourceSetContainer>()["main"]
-val commonMain = project(":libs:settings:common").the<SourceSetContainer>()["main"]
+evaluationDependsOn(":client:neoforge")
+evaluationDependsOn(":client:common")
+val clientVersion = project(":client").property("mod_version") as String
+val clientMain = project(":client:neoforge").the<SourceSetContainer>()["main"]
+val commonMain = project(":client:common").the<SourceSetContainer>()["main"]
 
 neoForge {
     version = providers.gradleProperty("neoforge_version").get()
@@ -27,9 +27,9 @@ neoForge {
         create("unified_settings_neoforge_test") {
             sourceSet(sourceSets.main.get())
         }
-        // The library as one mod in the development client: its adapter and the common classes it packages.
-        create("unified_settings") {
-            sourceSet(settingsMain)
+        // The interim client as one mod in the development client: its adapter and the common classes it packages.
+        create("unified_client") {
+            sourceSet(clientMain)
             sourceSet(commonMain)
         }
     }
@@ -37,7 +37,7 @@ neoForge {
         create("client") {
             client()
             gameDirectory = file("run")
-            systemProperty("unified_settings.test.libraryVersion", settingsVersion)
+            systemProperty("unified_client.test.version", clientVersion)
             // Kotlin for Forge 6.5.0 declares `logoFile`; NeoForge shows a warning screen for it in development only.
             systemProperty("neoforge.warnings.logofile.hide", "true")
             ideName = ""
@@ -47,12 +47,10 @@ neoForge {
 
 dependencies {
     implementation("thedarkcolour:kotlinforforge-neoforge:${providers.gradleProperty("kotlinforforge_version").get()}")
-    // Development client: the library's class directories, grouped as one mod above. The packaged test mod nests
-    // the built JAR instead.
-    implementation(settingsMain.output)
+    // Development client: the interim client's class directories, grouped as one mod above. The packaged test
+    // installs the built unified-client-neoforge JAR next to this one instead.
+    implementation(clientMain.output)
     implementation(commonMain.output)
-    // Nested as a NeoForge Unified mod will nest it; NeoForge's JarJar picks one copy (the newest) per game.
-    jarJar(project(":libs:settings:neoforge"))
 }
 
 java {
@@ -72,7 +70,7 @@ tasks.withType<net.neoforged.nfrtgradle.NeoFormRuntimeTask>().configureEach {
 }
 
 tasks.processResources {
-    val props = mapOf("settings_version" to settingsVersion)
+    val props = mapOf("client_version" to clientVersion)
     inputs.properties(props)
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
 }

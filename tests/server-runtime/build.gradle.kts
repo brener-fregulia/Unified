@@ -21,7 +21,7 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
     implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
     compileOnly(project(":libs:protocol"))
-    compileOnly(project(":mods:qol"))
+    compileOnly(project(":client:fabric"))
     compileOnly(project(":mods:server"))
 }
 
@@ -34,7 +34,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
-val qolJar = project(":mods:qol").tasks.named<Jar>("jar")
+val qolJar = project(":client:fabric").tasks.named<Jar>("jar")  // the Unified Client JAR (QoL inside)
 val serverJar = project(":mods:server").tasks.named<Jar>("jar")
 val paperPluginJar = project(":plugins:paper").tasks.named<Jar>("jar")
 val scenarios = mapOf(

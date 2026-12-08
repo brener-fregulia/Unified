@@ -1,0 +1,59 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+# NeoForge requires this field. The project has no license decision yet (AGENTS.md: agents make none); this text
+# states that, and changes when the Product Owner decides (Q-MDA25).
+license = "Not specified yet (pending a Product Owner decision)"
+
+# Interim NeoForge adapter of Unified Client (R1-R3): Settings only, development and test use, never distributed.
+[[mods]]
+modId = "unified_client"
+version = "${version}"
+displayName = "Unified (NeoForge Settings preview, development only)"
+description = "Interim NeoForge build of Unified: only the settings workspace. Not distributed; full NeoForge support comes with R4."
+authors = "Brener Fregulia"
+
+[[dependencies.unified_client]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_client]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},26.4)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_client]]
+modId = "kotlinforforge"
+type = "required"
+versionRange = "[${kotlinforforge_version},)"
+ordering = "NONE"
+side = "CLIENT"
+
+# Legacy Unified artifacts (Q-R9): the former separate mods must not run next to the client.
+[[dependencies.unified_client]]
+modId = "qol_unified"
+type = "incompatible"
+reason = "Unified: QoL is now part of Unified. Remove the old Unified: QoL JAR."
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_client]]
+modId = "unified_optimizations"
+type = "incompatible"
+reason = "Unified: Optimizations is now part of Unified. Remove the old Unified: Optimizations JAR."
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_client]]
+modId = "unified_settings"
+type = "incompatible"
+reason = "Unified Settings is now part of Unified. Remove the old Unified Settings JAR."
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"

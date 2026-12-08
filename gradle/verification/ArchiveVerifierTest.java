@@ -96,64 +96,99 @@ public final class ArchiveVerifierTest {
 
     // ---- scenarios ----
 
-    static final String QOL = "unified-qol-*.jar";
-    static final String OPT = "unified-optimizations-*.jar";
+    static final String CLIENT = "unified-client-*.jar";
     static final String SERVER = "server/unified-server-fabric-*.jar";
     static final String PAPER = "server/unified-server-paper-*.jar";
     static final String NOT_PRODUCED = "is not produced by the production source sets";
 
+    /**
+     * dist/ since R1: one Unified Client JAR and the two server companions. Scenarios 1-16 are the R1a ones, moved
+     * from the former QoL and Optimizations JARs to the client JAR (same rule each); 17-23 cover what consolidation
+     * added: no legacy nested Settings mod or descriptor, no NeoForge part, the client identity and entry point, the
+     * nested Protocol's own contents, and a stale per-mod JAR left in dist/.
+     */
     static List<Scenario> dist() {
         return List.of(
-                Scenario.jar("1 development fixture class in QoL", QOL,
+                Scenario.jar("1 development fixture class in the client", CLIENT,
                         e -> e.add("unified/qol/dev/DevFixtures.class", "dev"),
                         "development or test content unified/qol/dev/DevFixtures.class|DevFixtures.class " + NOT_PRODUCED),
                 Scenario.jar("2a benchmark class in the Fabric server", SERVER,
                         e -> e.add("unified/server/benchmark/ServerBenchmark.class", "bench"),
                         "ServerBenchmark.class (" + NOT_PRODUCED + "|\\(from )"),
-                Scenario.jar("2b test class in Optimizations", OPT,
+                Scenario.jar("2b test class in the client", CLIENT,
                         e -> e.add("unified/optimizations/core/ResultTest.class", "test"),
                         "ResultTest.class (" + NOT_PRODUCED + "|\\(from )"),
-                Scenario.jar("3 synthetic development provider registered as an entrypoint", QOL,
+                Scenario.jar("3 synthetic development provider registered as an entrypoint", CLIENT,
                         e -> e.replaceAll("fabric.mod.json", "\"entrypoints\"\\s*:\\s*\\{",
                                 "\"entrypoints\":{\"qol_unified:dev_features\":[\"unified.qol.dev.DevFixtures\"],"),
                         "Fabric entrypoint qol_unified:dev_features class unified.qol.dev.DevFixtures is missing"),
-                Scenario.jar("4 unexpected (development) Mixin configuration", QOL,
+                Scenario.jar("4 unexpected (development) Mixin configuration", CLIENT,
                         e -> e.add("qol_unified_dev.mixins.json", "{\"package\":\"unified.qol.dev\",\"client\":[]}"),
                         "qol_unified_dev.mixins.json is not declared by any descriptor"),
-                Scenario.jar("5 missing referenced Mixin configuration", QOL,
-                        e -> e.remove("qol_unified.mixins.json"), "missing Mixin configuration qol_unified.mixins.json"),
-                Scenario.jar("6 missing declared Mixin class", QOL, ArchiveVerifierTest::removeFirstDeclaredMixin,
+                Scenario.jar("5 missing referenced Mixin configuration", CLIENT,
+                        e -> e.remove("unified_optimizations.mixins.json"),
+                        "missing Mixin configuration unified_optimizations.mixins.json"),
+                Scenario.jar("6 missing declared Mixin class", CLIENT, ArchiveVerifierTest::removeFirstDeclaredMixin,
                         "qol_unified.mixins.json declares missing Mixin class"),
-                Scenario.jar("7 unexpected nested JAR (Kotlin runtime)", OPT,
+                Scenario.jar("7 unexpected nested JAR (Kotlin runtime)", CLIENT,
                         e -> e.add("META-INF/jars/kotlin-stdlib-2.4.21.jar", emptyJar()),
                         "unexpected nested JAR META-INF/jars/kotlin-stdlib-2.4.21.jar"),
-                Scenario.jar("7b bundled Kotlin runtime class", OPT, e -> e.add("kotlin/Unit.class", "k"),
+                Scenario.jar("7b bundled Kotlin runtime class", CLIENT, e -> e.add("kotlin/Unit.class", "k"),
                         "bundles platform or runtime class kotlin/Unit.class"),
-                Scenario.jar("8 duplicate archive entry", QOL, e -> e.duplicate("fabric.mod.json"),
+                Scenario.jar("8 duplicate archive entry", CLIENT, e -> e.duplicate("fabric.mod.json"),
                         "duplicate entry fabric.mod.json"),
                 Scenario.dir("9a unexpected distribution file", d -> write(d.resolve("notes.txt"), "x"),
                         "unexpected distribution file notes.txt"),
-                Scenario.dir("9b second copy of a distributed JAR", d -> copyFile(single(d, QOL),
-                        d.resolve("unified-qol-0.0.0-old.jar")), "exactly one unified-qol-\\*.jar"),
+                Scenario.dir("9b second copy of a distributed JAR", d -> copyFile(single(d, CLIENT),
+                        d.resolve("unified-client-0.0.0-old.jar")), "exactly one unified-client-\\*.jar"),
                 Scenario.dir("9c missing distributed JAR", d -> delete(single(d, PAPER)),
                         "exactly one server/unified-server-paper-\\*.jar"),
-                Scenario.jar("13 shared library nested twice", QOL,
+                Scenario.jar("13 shared library nested twice", CLIENT,
                         e -> e.add("META-INF/jars/unified-protocol-9.9.9.jar", e.get(e.first("META-INF/jars/unified-protocol-"))),
                         "shared library unified-protocol nested twice"),
-                Scenario.jar("13b shared library flattened and nested", QOL,
+                Scenario.jar("13b shared library flattened and nested", CLIENT,
                         e -> e.add("unified/protocol/Target.class", "x"), "unified/protocol/Target.class is both flattened and nested"),
                 Scenario.jar("14a client class in the Fabric server", SERVER,
                         e -> e.add("unified/qol/QolUnifiedClient.class", "client"), "contains forbidden unified/qol/QolUnifiedClient.class"),
                 Scenario.jar("14b platform API class in the Paper plugin", PAPER,
                         e -> e.add("org/bukkit/Bukkit.class", "api"), "bundles platform or runtime class org/bukkit/Bukkit.class"),
-                Scenario.jar("14c server class in a client mod", OPT,
+                Scenario.jar("14c server class in the client", CLIENT,
                         e -> e.add("unified/server/CompanionServer.class", "s"), "contains forbidden unified/server/CompanionServer.class"),
-                Scenario.jar("15 nested-library reference to a missing entry", OPT,
-                        e -> e.replaceAll("fabric.mod.json", "META-INF/jars/unified-settings-", "META-INF/jars/unified-settingz-"),
-                        "fabric.mod.json references missing nested JAR META-INF/jars/unified-settingz-"),
+                Scenario.jar("15 nested-library reference to a missing entry", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json", "META-INF/jars/unified-protocol-", "META-INF/jars/unified-protocolz-"),
+                        "fabric.mod.json references missing nested JAR META-INF/jars/unified-protocolz-"),
                 Scenario.jar("16 wrong Paper main class", PAPER,
                         e -> e.replaceAll("paper-plugin.yml", "main: unified.server.paper.UnifiedServerPaper",
-                                "main: unified.server.paper.Missing"), "main class unified.server.paper.Missing is missing"));
+                                "main: unified.server.paper.Missing"), "main class unified.server.paper.Missing is missing"),
+                Scenario.jar("17 obsolete nested Settings mod in the client", CLIENT,
+                        e -> e.add("META-INF/jars/unified-settings-1.3.0.jar", emptyJar()),
+                        "unexpected nested JAR META-INF/jars/unified-settings-1.3.0.jar"),
+                Scenario.jar("17b obsolete reflective Settings platform class", CLIENT,
+                        e -> e.add("unified/settings/platform/LoaderSettingsPlatform.class", "x"),
+                        "contains forbidden unified/settings/platform/LoaderSettingsPlatform.class"),
+                Scenario.jar("18 NeoForge descriptor in the Fabric-only client", CLIENT,
+                        e -> e.add("META-INF/neoforge.mods.toml", "modLoader = \"javafml\"\n"),
+                        "contains forbidden META-INF/neoforge.mods.toml"),
+                Scenario.jar("19 wrong client mod id", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json", "\"id\"\\s*:\\s*\"unified_client\"", "\"id\": \"qol_unified\""),
+                        "mod id qol_unified, expected unified_client"),
+                Scenario.jar("20 missing client entry point", CLIENT,
+                        e -> e.remove("unified/client/fabric/UnifiedClientFabric.class"),
+                        "Fabric entrypoint client class unified.client.fabric.UnifiedClientFabric is missing"),
+                Scenario.jar("21 foreign class inside the nested Protocol", CLIENT,
+                        e -> e.edit(e.first("META-INF/jars/unified-protocol-"),
+                                inner -> inner.add("unified/protocol/Injected.class", "x")),
+                        "contains unified/protocol/Injected.class, not produced by its production source sets"),
+                Scenario.jar("21b platform class inside the nested Protocol", SERVER,
+                        e -> e.edit(e.first("META-INF/jars/unified-protocol-"),
+                                inner -> inner.add("net/minecraft/server/MinecraftServer.class", "x")),
+                        "bundles platform or runtime class net/minecraft/server/MinecraftServer.class"),
+                Scenario.dir("22 stale per-mod JAR left in dist/", d -> copyFile(single(d, CLIENT),
+                        d.resolve("unified-qol-26.3.0-alpha.1-SNAPSHOT.jar")),
+                        "unexpected distribution file unified-qol-26.3.0-alpha.1-SNAPSHOT.jar"),
+                Scenario.jar("23 Optimizations Mixin configuration dropped from the descriptor", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json", ",\\s*\"unified_optimizations.mixins.json\"", ""),
+                        "unified_optimizations.mixins.json is not declared by any descriptor"));
     }
 
     static List<Scenario> universalClient() {
@@ -291,7 +326,29 @@ public final class ArchiveVerifierTest {
             write(jar, list);
         }
 
+        /** Rewrites the nested JAR {@code name} through {@code change}. */
+        void edit(String name, java.util.function.Consumer<Entries> change) {
+            Entries inner = new Entries();
+            try {
+                ArchiveVerifier.read(get(name)).forEach((k, v) -> inner.list.add(new SimpleEntry<>(k, v)));
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+            change.accept(inner);
+            for (Map.Entry<String, byte[]> x : list) {
+                if (x.getKey().equals(name)) x.setValue(bytes(inner.list));
+            }
+        }
+
         static void write(Path jar, List<Map.Entry<String, byte[]>> entries) {
+            try {
+                Files.write(jar, bytes(entries));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        static byte[] bytes(List<Map.Entry<String, byte[]>> entries) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             ByteArrayOutputStream central = new ByteArrayOutputStream();
             for (Map.Entry<String, byte[]> entry : entries) {
@@ -310,11 +367,7 @@ public final class ArchiveVerifierTest {
             end.putInt(0x06054b50).putShort((short) 0).putShort((short) 0).putShort((short) entries.size())
                     .putShort((short) entries.size()).putInt(central.size()).putInt(centralOffset).putShort((short) 0);
             out.writeBytes(end.array());
-            try {
-                Files.write(jar, out.toByteArray());
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+            return out.toByteArray();
         }
 
         private static byte[] header(int signature, int size, byte[] name, int length, int crc, int offset) {

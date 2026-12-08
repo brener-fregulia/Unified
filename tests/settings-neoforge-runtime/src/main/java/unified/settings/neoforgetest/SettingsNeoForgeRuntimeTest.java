@@ -40,9 +40,11 @@ import unified.settings.ui.SettingsEntry;
 import unified.settings.ui.UnifiedSettingsScreen;
 
 /**
- * Automated smoke test of Unified Settings on NeoForge (MDA1c), for development and packaged clients. There is no
- * NeoForge counterpart of Fabric's client game-test API, so this client-only test mod drives the game from client
- * ticks: on the title screen it checks loading, the key mapping, provider discovery and the existing configuration
+ * Automated smoke test of the Unified Client Settings system on NeoForge (MDA1c; interim adapter since R1), for
+ * development and packaged clients. There is no NeoForge counterpart of Fabric's client game-test API, so this
+ * client-only test mod drives the game from client ticks. Its constructor registers a synthetic provider explicitly
+ * (development only; the production client registers its components the same way, in ClientBootstrap). On the
+ * title screen it checks loading, the key mapping, the registered provider and the existing configuration
  * file, then opens Options, presses the Unified Settings button, checks the workspace session and the experimental
  * gate, closes it, opens the workspace with the key from the title screen, writes a report and stops the game.
  * It never opens a world. Report: {@code <game dir>/unified_settings_neoforge_test-report.txt}, ending in
@@ -67,6 +69,8 @@ public final class SettingsNeoForgeRuntimeTest {
 
     public SettingsNeoForgeRuntimeTest() {
         report.put("construct.thread", Thread.currentThread().getName());
+        // Registration stays open until the workspace first opens, so mod construction order does not matter.
+        ProviderRegistry.register(MOD_ID, TestSettingsProvider::new);
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> append("shutdown=clean"));
     }
@@ -168,13 +172,16 @@ public final class SettingsNeoForgeRuntimeTest {
 
     private void loading() {
         ModList mods = ModList.get();
-        IModInfo settings = mods.getModContainerById("unified_settings").orElseThrow().getModInfo();
-        String expected = System.getProperty("unified_settings.test.libraryVersion", "?");
-        report.put("settings.version", settings.getVersion().toString());
-        report.put("settings.file", settings.getOwningFile().getFile().getFileName());
-        check(settings.getVersion().toString().equals(expected), "Settings version " + expected);
-        long copies = mods.getMods().stream().filter(m -> m.getModId().equals("unified_settings")).count();
-        check(copies == 1, "one unified_settings, found " + copies);
+        IModInfo client = mods.getModContainerById("unified_client").orElseThrow().getModInfo();
+        String expected = System.getProperty("unified_client.test.version", "?");
+        report.put("client.version", client.getVersion().toString());
+        report.put("client.file", client.getOwningFile().getFile().getFileName());
+        check(client.getVersion().toString().equals(expected), "client version " + expected);
+        long copies = mods.getMods().stream().filter(m -> m.getModId().equals("unified_client")).count();
+        check(copies == 1, "one unified_client, found " + copies);
+        for (String legacy : List.of("qol_unified", "unified_optimizations", "unified_settings")) {
+            check(!mods.isLoaded(legacy), "no legacy " + legacy);
+        }
         report.put("kff.loaded", String.valueOf(mods.isLoaded("kotlinforforge")));
         check(mods.isLoaded("kotlinforforge"), "Kotlin for Forge loaded");
         report.put("kotlin.code_source", String.valueOf(kotlin.Unit.class.getProtectionDomain().getCodeSource()
@@ -208,7 +215,7 @@ public final class SettingsNeoForgeRuntimeTest {
     private void providers() {
         List<String> ids = ProviderRegistry.modules().stream().map(ModuleEntry::getModId).toList();
         report.put("providers", String.join(",", ids));
-        check(ids.equals(List.of(MOD_ID)), "provider discovered from modproperties");
+        check(ids.equals(List.of(MOD_ID)), "the explicitly registered provider, and only it");
         check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::getAvailable), "no failed provider");
     }
 

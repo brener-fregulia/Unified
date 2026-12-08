@@ -1,0 +1,66 @@
+package unified.client.fabric;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** The one Fabric descriptor of Unified Client (R1): identity, entry point, Mixins, dependencies, legacy guard. */
+class ClientDescriptorTest {
+    private static JsonObject json(String resource) throws Exception {
+        try (InputStream in = ClientDescriptorTest.class.getResourceAsStream(resource)) {
+            assertNotNull(in, resource);
+            return new Gson().fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8), JsonObject.class);
+        }
+    }
+
+    @Test
+    void oneClientIdentity() throws Exception {
+        JsonObject mod = json("/fabric.mod.json");
+        assertEquals("unified_client", mod.get("id").getAsString());
+        assertEquals("Unified", mod.get("name").getAsString());
+        assertEquals("client", mod.get("environment").getAsString());
+        assertFalse(mod.get("version").getAsString().contains("$"), "the build expands the client version");
+    }
+
+    @Test
+    void oneEntryPointAndNoProviderDiscovery() throws Exception {
+        JsonObject entrypoints = json("/fabric.mod.json").getAsJsonObject("entrypoints");
+        assertEquals(List.of("client"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
+        assertEquals(1, entrypoints.getAsJsonArray("client").size());
+        assertEquals(UnifiedClientFabric.class.getName(), entrypoints.getAsJsonArray("client").get(0).getAsString());
+    }
+
+    @Test
+    void bothComponentMixinConfigurationsOnce() throws Exception {
+        List<String> mixins = json("/fabric.mod.json").getAsJsonArray("mixins").asList().stream()
+                .map(e -> e.getAsString()).toList();
+        assertEquals(List.of("qol_unified.mixins.json", "unified_optimizations.mixins.json"), mixins);
+        for (String config : mixins) {
+            assertTrue(json("/" + config).get("required").getAsBoolean(), config);
+        }
+    }
+
+    @Test
+    void dependenciesHaveNoNestedSettingsMod() throws Exception {
+        JsonObject depends = json("/fabric.mod.json").getAsJsonObject("depends");
+        assertEquals(List.of("fabricloader", "minecraft", "java", "fabric-language-kotlin", "fabric-api"),
+                List.copyOf(depends.keySet()));
+        assertFalse(depends.get("fabric-language-kotlin").getAsString().contains("$"));
+        assertFalse(json("/fabric.mod.json").has("jars"), "nothing nested in the sources; Loom adds the protocol");
+    }
+
+    @Test
+    void legacyArtifactsBreakTheClient() throws Exception {
+        JsonObject breaks = json("/fabric.mod.json").getAsJsonObject("breaks");
+        assertEquals(List.of("qol_unified", "unified_optimizations", "unified_settings"), List.copyOf(breaks.keySet()));
+        breaks.keySet().forEach(id -> assertEquals("*", breaks.get(id).getAsString(), id));
+    }
+}

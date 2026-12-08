@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_client",
+  "version": "${version}",
+  "name": "Unified",
+  "description": "Project Unified's client: quality-of-life features, optimizations and one settings workspace.",
+  "authors": ["Brener Fregulia"],
+  "contact": {
+    "sources": "https://github.com/brener-fregulia/Unified"
+  },
+  "environment": "client",
+  "entrypoints": {
+    "client": ["unified.client.fabric.UnifiedClientFabric"]
+  },
+  "mixins": ["qol_unified.mixins.json", "unified_optimizations.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-language-kotlin": ">=${fabric_kotlin_version}",
+    "fabric-api": "*"
+  },
+  "breaks": {
+    "qol_unified": "*",
+    "unified_optimizations": "*",
+    "unified_settings": "*"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "qol_unified_dev",
+  "version": "0.0.0-dev",
+  "name": "Unified: QoL Development Fixtures",
+  "description": "Development-only sample features and client game tests. Not distributed.",
+  "environment": "client",
+  "entrypoints": {
+    "qol_unified:dev_features": [
+      "unified.qol.dev.DevFixtures"
+    ],
+    "fabric-client-gametest": [
+      "unified.qol.dev.CoreGameTest"
+    ],
+    "client": [
+      "unified.qol.dev.DevKeyMappings"
+    ],
+    "main": [
+      "unified.qol.dev.DevStats"
+    ]
+  },
+  "depends": {
+    "unified_client": "*"
+  }
+}

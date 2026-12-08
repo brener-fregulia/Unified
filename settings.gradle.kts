@@ -13,24 +13,24 @@ pluginManagement {
 
 rootProject.name = "Unified"
 
-// Independent Fabric mods. None depends on another; each builds its own JAR with its own version.
-include(":mods:qol")
-include(":mods:optimizations")
+// Unified Client (R1): one client product, mod id unified_client (client/README.md). :common is loader-independent
+// (bootstrap, Settings); :fabric is the production client JAR (QoL, Optimizations, Fabric adapter); :neoforge is the
+// interim NeoForge adapter (Settings only, not distributed, until R4). Version: client/gradle.properties.
+include(":client:common")
+include(":client:fabric")
+include(":client:neoforge")
+
+// Unified Server Fabric: the optional server companion for Fabric (unchanged until server consolidation).
 include(":mods:server")
 
 // Optional server companion for Paper (SC4): an ordinary Paper plugin, plain Java, no Loom.
 include(":plugins:paper")
 
-// Unified Settings (Library): nested into each mod; never installed on its own.
-// Unified Settings (Library), split for the multi-loader architecture (MDA1c): :libs:settings holds only the shared
-// version (libs/settings/gradle.properties); :common is loader-independent, :fabric is the unified-settings JAR the
-// Fabric mods nest, :neoforge the NeoForge adapter (not distributed yet).
-include(":libs:settings:common")
-include(":libs:settings:fabric")
-include(":libs:settings:neoforge")
+// Unified Protocol (Library): plain Java, shared by the client and both server companions.
 include(":libs:protocol")
 
-// Development-only runtime tests (installation scenarios) for Unified Settings; never published.
+// Development-only runtime tests of the client's Settings system: the production client JAR on Fabric, and the
+// interim NeoForge adapter; never published.
 include(":tests:settings-runtime")
 include(":tests:settings-neoforge-runtime")
 // Development-only runtime tests for the optional server companion (SC2); never published.

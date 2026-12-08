@@ -43,6 +43,9 @@ import java.util.zip.ZipInputStream;
  * <li>{@code --forbid-reference PREFIX}: no class may reference a class name starting with PREFIX (e.g. client
  * classes in a server JAR).</li>
  * <li>{@code --nested GLOB}: the nested JARs ({@code META-INF/jars/}, {@code META-INF/jarjar/}) are exactly these.</li>
+ * <li>{@code --nested-from GLOB=DIR} (repeatable): every file of a nested JAR matching GLOB comes from DIR (the
+ * library's production output), apart from its manifest and Loom's generated {@code fabric.mod.json}; it bundles no
+ * platform or runtime class either.</li>
  * <li>{@code --mod-id ID}: every mod descriptor present declares this id.</li>
  * <li>{@code --neoforge-mod CLASS}: the class exists and carries {@code @Mod}.</li>
  * <li>{@code --paper-main CLASS}, {@code --paper-loader CLASS}: {@code paper-plugin.yml} names these and they exist.</li>
@@ -80,6 +83,7 @@ public final class ArchiveVerifier {
         final List<String> forbidPrefix = new ArrayList<>();
         final List<String> forbidReference = new ArrayList<>();
         final List<String> nested = new ArrayList<>();
+        final List<Map.Entry<String, Path>> nestedFrom = new ArrayList<>();
         final List<String> neoforgeMods = new ArrayList<>();
         final Map<String, String> loaderOnly = new LinkedHashMap<>();
         String modId;
@@ -124,6 +128,11 @@ public final class ArchiveVerifier {
                 case "--forbid-prefix" -> current(jar, option).forbidPrefix.add(value);
                 case "--forbid-reference" -> current(jar, option).forbidReference.add(value);
                 case "--nested" -> current(jar, option).nested.add(value);
+                case "--nested-from" -> {
+                    int eq = value.indexOf('=');
+                    if (eq <= 0) throw new IllegalArgumentException("--nested-from needs GLOB=DIR: " + value);
+                    current(jar, option).nestedFrom.add(Map.entry(value.substring(0, eq), Path.of(value.substring(eq + 1))));
+                }
                 case "--mod-id" -> current(jar, option).modId = value;
                 case "--neoforge-mod" -> current(jar, option).neoforgeMods.add(value);
                 case "--paper-main" -> current(jar, option).paperMain = value;
@@ -253,10 +262,30 @@ public final class ArchiveVerifier {
                 problems.add(name + ": shared library " + library + " nested twice (" + previous + ", " + n + ")");
             }
             try {
-                for (String inner : read(content.get(n)).keySet()) {
+                Set<String> innerFiles = read(content.get(n)).keySet();
+                for (String inner : innerFiles) {
                     if (inner.endsWith(".class") && files.contains(inner)) {
                         problems.add(name + ": " + inner + " is both flattened and nested in " + n);
                         break;
+                    }
+                }
+                String nestedFile = n.substring(n.lastIndexOf('/') + 1);
+                List<Path> sources = c.nestedFrom.stream().filter(e -> glob(e.getKey()).matcher(nestedFile).matches())
+                        .map(Map.Entry::getValue).toList();
+                if (!sources.isEmpty()) {
+                    for (String inner : innerFiles) {
+                        if (inner.endsWith("/") || inner.equals("META-INF/MANIFEST.MF") || inner.equals("fabric.mod.json")) {
+                            continue;
+                        }
+                        for (String prefix : PLATFORM_PREFIXES) {
+                            if (inner.startsWith(prefix)) {
+                                problems.add(name + ": nested " + n + " bundles platform or runtime class " + inner);
+                            }
+                        }
+                        if (sources.stream().noneMatch(d -> Files.isRegularFile(d.resolve(inner)))) {
+                            problems.add(name + ": nested " + n + " contains " + inner
+                                    + ", not produced by its production source sets");
+                        }
                     }
                 }
             } catch (IOException e) {

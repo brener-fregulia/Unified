@@ -14,7 +14,7 @@ import unified.settings.api.WorkspaceFeature;
 import unified.settings.api.WorkspaceHost;
 
 /**
- * The test mod's Unified Settings provider, declared in its neoforge.mods.toml ({@code modproperties}). Its workspace
+ * The test mod's synthetic Settings provider, registered explicitly by the test mod (development only). Its workspace
  * has one feature, "alpha", and counts the session callbacks the library makes (attach, opened, panel, closed), which
  * is how a module's draft is opened and dropped on cancel.
  */

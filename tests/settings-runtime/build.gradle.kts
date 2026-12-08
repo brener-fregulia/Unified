@@ -2,9 +2,9 @@ plugins {
     id("net.fabricmc.fabric-loom")
 }
 
-// Development-only runtime tests for Unified Settings (never published, no version of its own). The mods under test
-// are the real production JARs, nested library included, added with fabric.addMods; the library is compile-only here
-// so the copy that runs is the one Fabric resolves from those JARs.
+// Development-only runtime tests of the client's Settings system (never published, no version of its own). The mod
+// under test is the real production client JAR, added with fabric.addMods; the client is compile-only here so the
+// copy that runs is the one Fabric loads from that JAR.
 version = "0.0.0"
 
 dependencies {
@@ -12,7 +12,7 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
     implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
     implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
-    compileOnly(project(":libs:settings:fabric"))
+    compileOnly(project(":client:fabric"))
 }
 
 java {
@@ -24,12 +24,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
-val qolJar = project(":mods:qol").tasks.named<Jar>("jar")
-val optimizationsJar = project(":mods:optimizations").tasks.named<Jar>("jar")
+val clientJar = project(":client:fabric").tasks.named<Jar>("jar")
 val scenarios = mapOf(
-    "QolOnly" to listOf(qolJar),
-    "OptimizationsOnly" to listOf(optimizationsJar),
-    "Both" to listOf(qolJar, optimizationsJar),
+    "Client" to listOf(clientJar),
 )
 
 loom {
@@ -42,8 +39,7 @@ loom {
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_settings_runtime_test")
                 property("unified_settings.test.scenario", name)
-                property("unified_settings.test.libraryVersion",
-                    project(":libs:settings").property("mod_version") as String)
+                property("unified_client.test.version", project(":client").property("mod_version") as String)
                 property("fabric.addMods", jars.joinToString(File.pathSeparator) {
                     it.get().archiveFile.get().asFile.absolutePath
                 })

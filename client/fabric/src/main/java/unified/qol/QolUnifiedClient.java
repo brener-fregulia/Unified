@@ -1,0 +1,91 @@
+package unified.qol;
+
+import unified.qol.core.CoreRuntime;
+import unified.qol.feature.keyboardmap.KeyboardMapHooks;
+import unified.qol.core.FeatureRegistry;
+import unified.qol.core.config.ConfigurationService;
+import unified.qol.core.Feature;
+import java.nio.file.Path;
+import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import unified.client.ClientComponent;
+import unified.client.ClientPlatform;
+import unified.qol.ui.screen.QolSettingsProvider;
+import unified.settings.api.UnifiedSettingsProvider;
+
+/**
+ * Unified: QoL as a component of Unified Client (R1): started once by {@code ClientBootstrap}, after Settings. Its
+ * component id stays {@value #MOD_ID}, the former mod id, which names its configuration directory, translation keys,
+ * asset namespace and Mixin configuration.
+ */
+public final class QolUnifiedClient implements ClientComponent {
+    public static final String MOD_ID = "qol_unified";
+    private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    private static CoreRuntime core;
+
+    /** The running Core; available after client initialization. */
+    public static CoreRuntime core() {
+        if (core == null) {
+            throw new IllegalStateException("Unified: QoL is not initialized");
+        }
+        return core;
+    }
+
+    @Override
+    public String id() {
+        return MOD_ID;
+    }
+
+    @Override
+    public UnifiedSettingsProvider createSettingsProvider() {
+        return new QolSettingsProvider();
+    }
+
+    @Override
+    public void start(ClientPlatform platform) {
+        // 0. The optional server companion channel (Target Info §22) must be registered before any feature starts
+        // (Target Info installs its receiver when enabled) and before any connection. Registration only; no traffic.
+        unified.qol.core.companion.CompanionClient.registerPayloadTypes();
+        // 1. Features are registered explicitly in Features. Sample features exist only in development.
+        // Development fixtures are a separate development-only mod; they are never in the distributed JAR.
+        List<Feature> development = platform.isDevelopmentEnvironment()
+                ? FabricLoader.getInstance().getEntrypoints(DevelopmentFeatures.ENTRYPOINT, DevelopmentFeatures.class).stream()
+                        .flatMap(source -> source.features().stream()).toList()
+                : List.of();
+        if (!development.isEmpty()) {
+            LOGGER.warn("Development environment: registering {} sample features", development.size());
+        }
+        FeatureRegistry registry = Features.createRegistry(development);
+        // 2–6. Load configuration, detect installed conflicts, resolve choices, initialize the lifecycle
+        // and start enabled features.
+        Path configFile = platform.configDir().resolve(MOD_ID).resolve("config.json");
+        // Fabric calls client initializers on the client (render) thread; it becomes the Core's owner thread.
+        // The global experimental gate (Unified Settings Home) is read before any feature starts, and only when an
+        // experimental feature exists; a change on Home starts or stops experimental features at once.
+        core = CoreRuntime.start(registry, new ConfigurationService(configFile, registry), platform::isModLoaded,
+                Thread.currentThread(), unified.settings.api.ExperimentalFeatures::enabled);
+        unified.settings.api.ExperimentalFeatures.addListener(() -> core.refreshExperimentalGate());
+        // The shared Unified Settings key opens the workspace; a custom binding of the former QoL key moves to it.
+        unified.qol.ui.screen.LegacyKeyMigration.register();
+        // Fabric only accepts key mappings during client start, so this one exists even while the feature is off;
+        // it opens nothing then.
+        KeyboardMapHooks.registerKeyMapping();
+        unified.qol.feature.zoom.ZoomHooks.register();
+        unified.qol.feature.mousetweaks.MouseTweaksHooks.register();
+        unified.qol.feature.inventorysearch.InventorySearchHooks.register();
+        // Both register their row with the shared inventory layout (modular-inventory-gui-v1.md §18); order is free.
+        unified.qol.feature.inventorytabs.InventoryTabsHooks.register();
+        // Settings comparisons (settings-ux-v1.md §8): small drawers, shown in the settings even while a feature is
+        // off; their rendering classes load only when the settings panel draws them.
+        unified.qol.feature.foodhud.FoodHudComparison.register();
+        unified.qol.feature.shulkerpreview.ShulkerComparison.register();
+        unified.qol.feature.targetinfo.TargetInfoComparison.register();
+        unified.qol.feature.inventorytabs.InventoryTabsComparison.register();
+        KeyboardMapHooks.registerAction();
+        unified.qol.feature.soundcontrol.SoundControlHooks.registerAction();
+        LOGGER.info("Unified: QoL initialized successfully ({} features).", registry.features().size());
+    }
+}
