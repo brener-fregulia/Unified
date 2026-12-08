@@ -1,7 +1,7 @@
 name: settings
 
 # Builds and unit-tests the Unified Settings library (common, Fabric and NeoForge adapters) and compiles its Fabric
-# runtime tests; the game runs themselves are local. Both Fabric mods nest the
+# and NeoForge runtime tests; the game runs themselves are local (libs/settings/README.md). Both Fabric mods nest the
 # library, so their own workflows also run for library changes, except NeoForge-adapter-only changes. Markdown files never trigger it on their own.
 # Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
@@ -10,6 +10,7 @@ on:
     paths:
       - 'libs/settings/**'
       - 'tests/settings-runtime/**'
+      - 'tests/settings-neoforge-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -22,6 +23,7 @@ on:
     paths:
       - 'libs/settings/**'
       - 'tests/settings-runtime/**'
+      - 'tests/settings-neoforge-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -48,7 +50,7 @@ jobs:
       - name: Build and unit-test Unified Settings (common, Fabric, NeoForge)
         run: >-
           ./gradlew :libs:settings:common:build :libs:settings:fabric:build :libs:settings:neoforge:build
-          :tests:settings-runtime:compileJava
+          :tests:settings-runtime:compileJava :tests:settings-neoforge-runtime:jar
       - name: Upload settings JAR
         uses: actions/upload-artifact@v4
         with:

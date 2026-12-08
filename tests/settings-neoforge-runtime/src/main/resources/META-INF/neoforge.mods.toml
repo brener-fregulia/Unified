@@ -1,0 +1,20 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Not distributed (development-only test mod)"
+
+[[mods]]
+modId = "unified_settings_neoforge_test"
+version = "0.0.0"
+displayName = "Unified Settings NeoForge runtime test (development only)"
+description = "Automated smoke test of Unified Settings on NeoForge. Never distributed."
+
+# How a NeoForge Unified mod declares its Unified Settings provider (no entrypoints on NeoForge; Q-MDA19).
+[modproperties.unified_settings_neoforge_test]
+unified_settings_provider = "unified.settings.neoforgetest.TestSettingsProvider"
+
+[[dependencies.unified_settings_neoforge_test]]
+modId = "unified_settings"
+type = "required"
+versionRange = "[${settings_version},)"
+ordering = "NONE"
+side = "CLIENT"

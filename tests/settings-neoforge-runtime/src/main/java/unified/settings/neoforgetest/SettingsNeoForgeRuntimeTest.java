@@ -1,0 +1,307 @@
+package unified.settings.neoforgetest;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.GameShuttingDownEvent;
+import net.neoforged.neoforgespi.language.IModInfo;
+import unified.settings.api.ExperimentalFeatures;
+import unified.settings.config.OpeningBehavior;
+import unified.settings.config.WorkspacePreferences;
+import unified.settings.registry.ModuleEntry;
+import unified.settings.registry.ProviderRegistry;
+import unified.settings.ui.SettingsEntry;
+import unified.settings.ui.UnifiedSettingsScreen;
+
+/**
+ * Automated smoke test of Unified Settings on NeoForge (MDA1c), for development and packaged clients. There is no
+ * NeoForge counterpart of Fabric's client game-test API, so this client-only test mod drives the game from client
+ * ticks: on the title screen it checks loading, the key mapping, provider discovery and the existing configuration
+ * file, then opens Options, presses the Unified Settings button, checks the workspace session and the experimental
+ * gate, closes it, opens the workspace with the key from the title screen, writes a report and stops the game.
+ * It never opens a world. Report: {@code <game dir>/unified_settings_neoforge_test-report.txt}, ending in
+ * {@code verdict=PASS} or {@code verdict=FAIL}; {@code shutdown=clean} is appended when the game stops normally.
+ *
+ * <p>The seed configuration (written by the runner before the start) must hold opening_behavior "last_feature",
+ * last_module this mod, last_feature "alpha", experimental_features_enabled true and an unknown key x_future_key.
+ */
+@Mod(value = SettingsNeoForgeRuntimeTest.MOD_ID, dist = Dist.CLIENT)
+public final class SettingsNeoForgeRuntimeTest {
+    static final String MOD_ID = "unified_settings_neoforge_test";
+    private static final int TIMEOUT_TICKS = 20 * 60;
+
+    private final Map<String, String> report = new LinkedHashMap<>();
+    private final List<String> failures = new ArrayList<>();
+    private final AtomicInteger listenerCalls = new AtomicInteger();
+    private int step;
+    private int ticks;
+    private int wait;
+    private TitleScreen title;
+    private boolean done;
+
+    public SettingsNeoForgeRuntimeTest() {
+        report.put("construct.thread", Thread.currentThread().getName());
+        NeoForge.EVENT_BUS.addListener(this::tick);
+        NeoForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> append("shutdown=clean"));
+    }
+
+    private void tick(ClientTickEvent.Post event) {
+        if (done) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (++ticks > TIMEOUT_TICKS) {
+            fail("timeout in step " + step);
+            finish(mc);
+            return;
+        }
+        if (wait > 0) {
+            wait--;
+            return;
+        }
+        try {
+            run(mc);
+        } catch (Throwable t) {
+            fail("step " + step + " threw " + t);
+            finish(mc);
+        }
+    }
+
+    private void run(Minecraft mc) {
+        Screen screen = mc.gui.screen();
+        switch (step) {
+            case 0 -> {
+                if (screen instanceof TitleScreen t) {
+                    title = t;
+                    report.put("tick.thread", Thread.currentThread().getName());
+                    loading();
+                    keyMapping(mc);
+                    configurationRead();
+                    providers();
+                    mc.gui.setScreen(new OptionsScreen(t, mc.options));
+                    next(2);
+                }
+            }
+            case 1 -> {
+                optionsButton(screen, "first init");
+                screen.resize(screen.width, screen.height); // re-init: the button is replaced, not duplicated
+                optionsButton(screen, "after resize");
+                // Press it as the keyboard does (Enter on the focused button).
+                ((Button) buttons(screen).getFirst()).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                next(2);
+            }
+            case 2 -> {
+                check(screen instanceof UnifiedSettingsScreen, "the Options button opens the workspace");
+                UnifiedSettingsScreen workspace = (UnifiedSettingsScreen) screen;
+                report.put("workspace.selected", String.valueOf(workspace.navigation().selected()));
+                check(TestSettingsProvider.FEATURE.equals(workspace.navigation().selected()),
+                        "opening behavior last_feature restores alpha from the existing file");
+                check(workspace.workspace(MOD_ID) != null, "test workspace attached");
+                report.put("workspace.session", "attach=" + TestSettingsProvider.ATTACHED.get() + " opened="
+                        + TestSettingsProvider.OPENED.get() + " panels=" + TestSettingsProvider.PANELS.get());
+                check(TestSettingsProvider.ATTACHED.get() == 1, "attached once");
+                check(TestSettingsProvider.OPENED.get() >= 1 && TestSettingsProvider.PANELS.get() >= 1,
+                        "opened and panel shown");
+                experimentalGate();
+                workspace.onClose();
+                next(2);
+            }
+            case 3 -> {
+                check(screen instanceof OptionsScreen, "closing the workspace returns to Options");
+                report.put("workspace.closed", String.valueOf(TestSettingsProvider.CLOSED.get()));
+                check(TestSettingsProvider.CLOSED.get() == 1, "workspace told to drop its draft once (cancel)");
+                mc.gui.setScreen(title);
+                next(2);
+            }
+            case 4 -> {
+                check(screen instanceof TitleScreen, "back on the title screen");
+                KeyMapping key = SettingsEntry.getOpenKey();
+                InputConstants.Key bound = InputConstants.getKey(key.saveString());
+                NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(screen, new KeyEvent(bound.getValue(), 0, 0)));
+                next(2);
+            }
+            case 5 -> {
+                check(screen instanceof UnifiedSettingsScreen, "the key opens the workspace from the title screen");
+                screen.onClose();
+                next(2);
+            }
+            case 6 -> {
+                check(screen instanceof TitleScreen, "Escape returns to the title screen");
+                report.put("world.loaded", String.valueOf(mc.level != null));
+                check(mc.level == null, "no world opened");
+                finish(mc);
+            }
+            default -> throw new IllegalStateException("step " + step);
+        }
+    }
+
+    private void next(int waitTicks) {
+        step++;
+        wait = waitTicks;
+    }
+
+    private void loading() {
+        ModList mods = ModList.get();
+        IModInfo settings = mods.getModContainerById("unified_settings").orElseThrow().getModInfo();
+        String expected = System.getProperty("unified_settings.test.libraryVersion", "?");
+        report.put("settings.version", settings.getVersion().toString());
+        report.put("settings.file", settings.getOwningFile().getFile().getFileName());
+        check(settings.getVersion().toString().equals(expected), "Settings version " + expected);
+        long copies = mods.getMods().stream().filter(m -> m.getModId().equals("unified_settings")).count();
+        check(copies == 1, "one unified_settings, found " + copies);
+        report.put("kff.loaded", String.valueOf(mods.isLoaded("kotlinforforge")));
+        check(mods.isLoaded("kotlinforforge"), "Kotlin for Forge loaded");
+        report.put("kotlin.code_source", String.valueOf(kotlin.Unit.class.getProtectionDomain().getCodeSource()
+                .getLocation()).replaceAll(".*/", ""));
+        report.put("settings.module", String.valueOf(SettingsEntry.class.getModule().getName()));
+        report.put("settings.classloader", SettingsEntry.class.getClassLoader().getName());
+    }
+
+    private void keyMapping(Minecraft mc) {
+        KeyMapping[] keys = mc.options.keyMappings;
+        long count = Arrays.stream(keys).filter(k -> k.getName().equals(SettingsEntry.KEY_OPEN)).count();
+        check(count == 1, "one " + SettingsEntry.KEY_OPEN + ", found " + count);
+        KeyMapping open = SettingsEntry.getOpenKey();
+        check(open != null && open.getDefaultKey().getValue() == InputConstants.KEY_U, "default physical U");
+        report.put("key.open", open == null ? "<none>" : open.saveString());
+    }
+
+    private void configurationRead() {
+        WorkspacePreferences prefs = WorkspacePreferences.shared();
+        report.put("config.status", prefs.getStatus().name());
+        report.put("config.opening_behavior", prefs.getOpeningBehavior().getId());
+        report.put("config.last", prefs.getLastModule() + "/" + prefs.getLastFeature());
+        report.put("config.experimental", String.valueOf(prefs.getExperimentalFeaturesEnabled()));
+        check(prefs.getStatus() == WorkspacePreferences.LoadStatus.LOADED, "existing config.json loaded");
+        check(prefs.getOpeningBehavior() == OpeningBehavior.LAST_FEATURE, "explicit opening behavior kept");
+        check(MOD_ID.equals(prefs.getLastModule()) && TestSettingsProvider.FEATURE.equals(prefs.getLastFeature()),
+                "remembered feature kept");
+        check(ExperimentalFeatures.enabled(), "experimental gate read as enabled");
+    }
+
+    private void providers() {
+        List<String> ids = ProviderRegistry.modules().stream().map(ModuleEntry::getModId).toList();
+        report.put("providers", String.join(",", ids));
+        check(ids.equals(List.of(MOD_ID)), "provider discovered from modproperties");
+        check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::getAvailable), "no failed provider");
+    }
+
+    private List<AbstractWidget> buttons(Screen screen) {
+        return screen.children().stream().filter(SettingsEntry::isOptionsButton).map(AbstractWidget.class::cast)
+                .toList();
+    }
+
+    private void optionsButton(Screen screen, String when) {
+        check(screen instanceof OptionsScreen, "Options screen (" + when + ")");
+        List<AbstractWidget> ours = buttons(screen);
+        check(ours.size() == 1, "one Options button " + when + ", found " + ours.size());
+        if (ours.size() != 1) {
+            throw new IllegalStateException("no single Options button");
+        }
+        AbstractWidget button = ours.getFirst();
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget other && other != button) {
+                boolean overlap = button.getX() < other.getRight() && other.getX() < button.getRight()
+                        && button.getY() < other.getBottom() && other.getY() < button.getBottom();
+                check(!overlap, "button overlaps " + other.getMessage().getString() + " " + when);
+            }
+        }
+        check(button.getX() >= 0 && button.getRight() <= screen.width && button.getY() >= 0
+                && button.getBottom() <= screen.height, "button inside the screen " + when);
+        report.put("options.button." + when.replace(' ', '_'), button.getX() + "," + button.getY() + " "
+                + button.getWidth() + "x" + button.getHeight() + " in " + screen.width + "x" + screen.height);
+    }
+
+    /** Turns the gate off and on through the API: listeners run, the file keeps every other value and unknown key. */
+    private void experimentalGate() {
+        ExperimentalFeatures.addListener(listenerCalls::incrementAndGet);
+        try {
+            ExperimentalFeatures.setEnabled(false);
+            check(!ExperimentalFeatures.enabled(), "gate off");
+            JsonObject off = config();
+            check(!off.get("experimental_features_enabled").getAsBoolean(), "gate off written");
+            check("kept".equals(off.get("x_future_key").getAsString()), "unknown key kept on write");
+            check("last_feature".equals(off.get("opening_behavior").getAsString()), "opening behavior kept on write");
+            ExperimentalFeatures.setEnabled(true);
+            check(ExperimentalFeatures.enabled() && config().get("experimental_features_enabled").getAsBoolean(),
+                    "gate back on");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        report.put("experimental.listener_calls", String.valueOf(listenerCalls.get()));
+        check(listenerCalls.get() == 2, "listener ran for each change");
+        report.put("config.after_write", config().toString());
+    }
+
+    private static JsonObject config() {
+        try {
+            Path file = FMLPaths.CONFIGDIR.get().resolve("unified_settings").resolve("config.json");
+            return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private void check(boolean condition, String message) {
+        if (!condition) {
+            fail(message);
+        }
+    }
+
+    private void fail(String message) {
+        failures.add(message);
+    }
+
+    private void finish(Minecraft mc) {
+        done = true;
+        report.put("failures", failures.isEmpty() ? "<none>" : String.join(" | ", failures));
+        report.put("verdict", failures.isEmpty() ? "PASS" : "FAIL");
+        StringBuilder text = new StringBuilder();
+        report.forEach((k, v) -> text.append(k).append('=').append(v).append('\n'));
+        try {
+            Files.writeString(reportFile(), text, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        mc.stop();
+    }
+
+    private static void append(String line) {
+        try {
+            Files.writeString(reportFile(), line + "\n", StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static Path reportFile() {
+        return FMLPaths.GAMEDIR.get().resolve(MOD_ID + "-report.txt");
+    }
+}

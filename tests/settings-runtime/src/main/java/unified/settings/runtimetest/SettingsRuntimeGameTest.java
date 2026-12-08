@@ -21,6 +21,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.settings.UnifiedSettingsClient;
+import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
 import unified.settings.ui.UnifiedSettingsScreen;
@@ -137,6 +138,22 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.waitTicks(1);
     }
 
+    /**
+     * Library 1.2+: the workspace opens on Home unless the preferences ask for the last feature (integration §22). A
+     * development run starts without a preferences file (Home); the packaged run (tests/packaged/settings.sh) starts
+     * from an existing file that asks for QoL's zoom, which must be restored.
+     */
+    private static void checkOpening(UnifiedSettingsScreen screen) {
+        var selection = WorkspacePreferences.shared().openingSelection();
+        if (selection == null) {
+            check(screen.navigation().isHome(), "opens on Home");
+        } else {
+            check(selection.getSecond().equals(screen.navigation().selected()),
+                    "opens the remembered feature " + selection + ", was " + screen.navigation().selected());
+        }
+        log("opened on", screen.navigation().isHome() ? "Home" : screen.navigation().selected());
+    }
+
     private static boolean overlaps(AbstractWidget a, AbstractWidget b) {
         return a.getX() < b.getRight() && b.getX() < a.getRight() && a.getY() < b.getBottom()
                 && b.getY() < a.getBottom();
@@ -169,13 +186,12 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             check(moduleRows.equals(qol && optimizations ? List.of(QOL, OPTIMIZATIONS) : List.of()),
                     "module rows " + moduleRows);
             if (qol) {
-                // Library 1.2+: without a remembered feature the workspace opens on Home (integration §22).
-                check(screen.navigation().isHome(), "opens on Home");
+                checkOpening(screen);
                 check(screen.workspace(QOL) != null, "QoL workspace attached");
                 check(rows.stream().anyMatch(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY),
                         "QoL categories shown");
             } else {
-                check(screen.navigation().isHome(), "opens on Home");
+                checkOpening(screen);
                 check(classMissing("unified.qol.ui.screen.QolWorkspace"), "no QoL classes");
             }
             if (optimizations) {
