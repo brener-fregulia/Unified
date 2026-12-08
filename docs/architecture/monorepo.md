@@ -210,8 +210,17 @@ own file. The list ends with `'!**/*.md'`.
   build either. Resources, translations, `fabric.mod.json`, Mixin
   configurations, test fixtures and module `gradle.properties` are not
   Markdown and keep triggering their module.
-- **Not watched:** `spikes/` (a separate Gradle build that is not part of the
-  root build), `.gitignore`, `.gitattributes`.
+- **Not watched by module workflows:** `spikes/` (separate builds that are not
+  part of the root build), `.gitignore`, `.gitattributes`.
+- **Spike workflows (MDA1a, 2026-12-08).** Two development-only spikes have
+  narrow workflows of their own, triggered only by their own directory and
+  workflow file (Markdown excluded), never by root build files:
+  `spike-multiloader.yml` (`spikes/multiloader/**`: compiles both common
+  variants and both loader adapters, unit tests, static dedicated-server
+  check; no game run) and `spike-native-ffm.yml` (`spikes/native-ffm/**`:
+  Rust crate tests on Linux and Windows MSVC, Java 25 FFM tests against the
+  Rust and C libraries on Linux). `spikes/unified-settings-nesting` stays
+  unwatched.
 - **`ci-triggers.yml`** runs `python3 .github/scripts/check_workflow_triggers.py`
   (standard library only, seconds, no Gradle) when anything in
   `.github/workflows/` or `.github/scripts/` changes. The script reads the

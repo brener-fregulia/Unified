@@ -1,0 +1,47 @@
+name: spike-native-ffm
+
+# MDA0/MDA1a development-only native bridge spike (spikes/native-ffm, outside Gradle): the Rust crate's own tests on
+# Linux and Windows (MSVC), and the Java 25 FFM tests against the Rust and C libraries on Linux. Uses the runners'
+# preinstalled rustup; no third-party action. Runs only when the spike itself changes; Markdown never triggers it.
+# Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'spikes/native-ffm/**'
+      - '.github/workflows/spike-native-ffm.yml'
+      - '!**/*.md'
+  pull_request:
+    paths:
+      - 'spikes/native-ffm/**'
+      - '.github/workflows/spike-native-ffm.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Rust toolchain (stable, minimal)
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc -vV
+      - name: Rust crate tests and Java FFM tests (Rust library)
+        run: spikes/native-ffm/run.sh test rust
+      - name: Java FFM tests (C reference library)
+        run: CC=clang spikes/native-ffm/run.sh test c
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain (stable, minimal)
+        run: rustup toolchain install stable --profile minimal; rustup default stable; rustc -vV
+      - name: Rust crate tests and release build (MSVC)
+        working-directory: spikes/native-ffm/rust
+        run: cargo test --release; if ($LASTEXITCODE -ne 0) { exit 1 }; cargo build --release

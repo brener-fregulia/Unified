@@ -1,0 +1,39 @@
+name: spike-multiloader
+
+# MDA1a development-only spike (spikes/multiloader, a separate Gradle build): compiles the shared code with both
+# common variants, the Fabric and NeoForge adapters, runs its unit tests and the static dedicated-server check. No
+# game is started (game runs are local: spikes/multiloader/README.md). Runs only when the spike itself changes;
+# Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'spikes/multiloader/**'
+      - '.github/workflows/spike-multiloader.yml'
+      - '!**/*.md'
+  pull_request:
+    paths:
+      - 'spikes/multiloader/**'
+      - '.github/workflows/spike-multiloader.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the spike (common-mdg and common-loom, Fabric and NeoForge adapters, Settings probe)
+        run: ./gradlew -p spikes/multiloader build
+      - name: Build the adapters against the Loom-compiled common classes
+        run: ./gradlew -p spikes/multiloader -Pspike_common=loom :fabric:jar :neoforge:jar
+      - name: Static dedicated-server check
+        run: spikes/multiloader/check-server-safe.sh

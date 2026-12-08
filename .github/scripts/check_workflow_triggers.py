@@ -36,7 +36,9 @@ MODULE_OWNERS = {
 }
 
 BUILD = {"qol", "optimizations", "settings", "protocol", "server", "paper"}
-ALL = BUILD | {"ci-triggers"}
+# Development-only spikes with their own narrow workflows (MDA1a); never triggered by root build files.
+SPIKES = {"spike-multiloader", "spike-native-ffm"}
+ALL = BUILD | SPIKES | {"ci-triggers"}
 
 # (description, changed files, workflows expected to run). Paths are real repository paths.
 MATRIX = [
@@ -54,6 +56,16 @@ MATRIX = [
     ("spike README", ["spikes/unified-settings-nesting/README.md"], set()),
     ("spike (separate Gradle build, not in the root build)", ["spikes/unified-settings-nesting/build.gradle.kts"],
      set()),
+    ("multi-loader spike source", ["spikes/multiloader/common/src/main/kotlin/unified/mlspike/SpikeCommon.kt"],
+     {"spike-multiloader"}),
+    ("multi-loader spike build script", ["spikes/multiloader/neoforge/build.gradle.kts"], {"spike-multiloader"}),
+    ("multi-loader spike README", ["spikes/multiloader/README.md"], set()),
+    ("native spike Rust source", ["spikes/native-ffm/rust/src/lib.rs"], {"spike-native-ffm"}),
+    ("native spike C reference and runner", ["spikes/native-ffm/c/unified_spike.c", "spikes/native-ffm/run.sh"],
+     {"spike-native-ffm"}),
+    ("native spike README", ["spikes/native-ffm/README.md"], set()),
+    ("spike-multiloader.yml", [".github/workflows/spike-multiloader.yml"], {"spike-multiloader", "ci-triggers"}),
+    ("spike-native-ffm.yml", [".github/workflows/spike-native-ffm.yml"], {"spike-native-ffm", "ci-triggers"}),
     ("QoL source", ["mods/qol/src/main/java/unified/qol/QolUnifiedClient.java"], {"qol"}),
     ("QoL source + docs + changelog", ["mods/qol/src/main/java/unified/qol/QolUnifiedClient.java", "docs/README.md",
                                        "mods/qol/CHANGELOG.md"], {"qol"}),
