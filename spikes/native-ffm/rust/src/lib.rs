@@ -169,7 +169,8 @@ pub unsafe extern "C" fn unified_spike_add_checked(ctx: *mut Context, a: i32, b:
         if out.is_null() {
             return Err(null("out"));
         }
-        let sum = a.checked_add(b).ok_or((ERR_OVERFLOW, "int32 overflow".to_owned()))?;
+        // ok_or_else, not ok_or: an eager ok_or allocated the message on every call, success included (MDA1a finding).
+        let sum = a.checked_add(b).ok_or_else(|| (ERR_OVERFLOW, "int32 overflow".to_owned()))?;
         unsafe { out.write(sum) };
         ctx.operations += 1;
         Ok(())

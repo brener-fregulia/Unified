@@ -2,8 +2,11 @@
 
 A disposable, development-only experiment for the
 [MDA0 discovery](../../docs/discovery/multiloader-rust-first.md#8-native-bridge-spike-results).
-It is not part of `settings.gradle.kts`, CI, any production JAR or `dist/`,
-needs no Minecraft, Fabric or NeoForge, and adds no dependency.
+It is not part of `settings.gradle.kts`, any production JAR or `dist/`,
+needs no Minecraft, Fabric or NeoForge, and adds no dependency. Since MDA1a
+its own narrow workflow, `.github/workflows/spike-native-ffm.yml`, runs the
+Rust tests on Linux and Windows (MSVC) and the Java tests on Linux when this
+directory changes.
 
 | Path | Content |
 | --- | --- |
@@ -18,9 +21,12 @@ needs no Minecraft, Fabric or NeoForge, and adds no dependency.
 
 - JDK 25 (default `JAVA_HOME=/usr/lib/jvm/java-25-openjdk`; any JDK ≥ 22
   works, e.g. `JAVA_HOME=/usr/lib/jvm/java-27-temurin`).
-- For `rust`: a Rust toolchain (`cargo`) — **not installed on the
-  development desktop as of 2026-12-08**, so the Rust crate has not been
-  compiled yet (discovery Q-MDA9).
+- For `rust`: a Rust toolchain (`cargo`). On the development desktop it is
+  installed per user since MDA1a (2026-12-08: rustup 1.29.3, stable
+  `rustc 1.100.1`, host `x86_64-unknown-linux-gnu`, profile `minimal`, in
+  `~/.rustup` and `~/.cargo`; no shell profile was changed, so prefix
+  commands with `PATH="$HOME/.cargo/bin:$PATH"`). `rust/Cargo.lock` is
+  committed (no dependencies; it pins nothing but the crate itself).
 - For `c`: `clang` (or `CC=gcc`).
 
 ## Commands
@@ -36,4 +42,7 @@ spikes/native-ffm/run.sh layers c      # native access of a module in a child Mo
 with `--illegal-native-access=deny` (the bridge must report `Unavailable`), and
 without any flag (the JDK warning must appear and everything still works).
 
-Results and conclusions are recorded in the discovery, not here.
+Results and conclusions are recorded in the discovery
+([§8](../../docs/discovery/multiloader-rust-first.md#8-native-bridge-spike-results),
+MDA1a Rust results in
+[§19.9](../../docs/discovery/multiloader-rust-first.md#199-rust-ffm-results)), not here.
