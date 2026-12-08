@@ -2,10 +2,17 @@
 
 **Status: [Proposed] (2026-12-08). Nothing here is implemented.** The
 direction "common source + thin loader adapters" is **[Approved 2026-12-08]**
-by the PO (MDA1a brief); the build details below stay [Proposed]. The MDA1a
-feasibility spike ([discovery §19](../discovery/multiloader-rust-first.md#19-mda1a-neoforge-build-and-runtime-feasibility-2026-12-08),
+by the PO (MDA1a brief); so are, since the MDA1b brief, Loom-compiled common
+code, thin adapters with ModDevGradle for NeoForge, Kotlin for Forge 6.5.0+
+for Kotlin on NeoForge and per-loader Mixin validation (**[Approved
+2026-12-08]**, Q-MDA3, Q-MDA15, Q-MDA17; not an authorization to migrate).
+Other details stay [Proposed]. The MDA1a spike
+([discovery §19](../discovery/multiloader-rust-first.md#19-mda1a-neoforge-build-and-runtime-feasibility-2026-12-08),
 [`spikes/multiloader`](../../spikes/multiloader/README.md)) ran this layout in
-development clients of both loaders.
+development clients of both loaders; MDA1b
+([§20](../discovery/multiloader-rust-first.md#20-mda1b-production-style-neoforge-validation-2026-12-08))
+ran the packaged JARs in real NeoForge 26.3.0.119 and Fabric 0.20.1
+installs.
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 Evidence and alternatives: [MDA0 discovery](../discovery/multiloader-rust-first.md).
 The product directions it serves are [Approved] (2026-12-08): Fabric and
@@ -109,14 +116,25 @@ prototype needed two interfaces (28 lines) and adapters of 39 (Fabric) and 55
 (NeoForge) lines for entry points, directories, mod presence, client tick and
 shutdown ([§19.8](../discovery/multiloader-rust-first.md#198-loader-api-seam)).
 Unified Settings additionally needs a configuration-directory seam and a
-provider-discovery seam (NeoForge has no entrypoints).
+provider-discovery seam (NeoForge has no entrypoints). MDA1b prototyped both
+as `SettingsPlatform` (`configDir()`, `providerCandidates()`): two production
+expressions change; NeoForge discovers providers from
+`[modproperties.<modid>] unified_settings_provider` [Proposed, Q-MDA19]; the
+existing `config/unified_settings/config.json` stays compatible
+([§20.6](../discovery/multiloader-rust-first.md#206-settings-seams-verified-on-neoforge-prototype)).
+
+Networking: NeoForge refuses a second registration of the same payload type
+and registers type and handlers together, so `unified:companion` needs one
+owner per game on NeoForge [Open, Q-MDA20]; payloads are registered
+`.optional()` and sent only after `hasChannel`
+([§20.8](../discovery/multiloader-rust-first.md#208-neoforge-networking-implications-static-verified-class-names)).
 
 ## 5. Build
 
 - Fabric projects: Fabric Loom (as today).
 - NeoForge projects: ModDevGradle.
 - `common`: compiled against vanilla Minecraft by **Fabric Loom with only the
-  `minecraft` dependency** [Proposed, MDA1a evidence §19.7; Q-MDA3], with
+  `minecraft` dependency** [Approved 2026-12-08, Q-MDA3; MDA1a evidence §19.7], with
   compile-only sponge-mixin 0.17.5, MixinExtras 0.5.5 and the Kotlin stdlib.
   The MDA1a spike showed identical Java bytecode from ModDevGradle's
   NeoForm-only mode, which stays the fallback. The Kotlin `moduleName` is set
@@ -126,7 +144,14 @@ provider-discovery seam (NeoForge has no entrypoints).
   The Kotlin runtime is never bundled: Fabric Language Kotlin on Fabric,
   Kotlin for Forge (6.5.0+, Kotlin 2.4.21) on NeoForge.
 - Shared initialization is thread-safe: NeoForge constructs mods on parallel
-  worker threads, Fabric on the render thread (§19.8).
+  worker threads, Fabric on the render thread (§19.8; confirmed in packaged
+  installs, §20.4).
+- Kotlin stays 2.4.21 while Kotlin for Forge 6.5.0 ships it, although Fabric
+  Language Kotlin 1.14.4 ships 2.5.0 [Proposed, Q-MDA22].
+- Every Mixin config declares the verifying config plugin; each loader's game
+  test fails on a declared Mixin that is not applied or has an injector with
+  no call site (per-loader validation [Approved 2026-12-08, Q-MDA17];
+  mechanism [Proposed, Q-MDA21], §20.5).
 - Rust: a separate Cargo workspace in `native/`, never invoked by the default
   Gradle `build`; consuming projects take prebuilt libraries from a property
   or from CI artifacts (RN §13).
@@ -159,6 +184,8 @@ Proven in the [`spikes/native-ffm`](../../spikes/native-ffm/README.md) spike
 ## 8. Open decisions
 
 Q-MDA1 to Q-MDA13 in
-[discovery §18](../discovery/multiloader-rust-first.md#18-product-owner-decisions-required)
-and Q-MDA14 to Q-MDA18 in
-[§19.13](../discovery/multiloader-rust-first.md#1913-decisions-required-for-mda1).
+[discovery §18](../discovery/multiloader-rust-first.md#18-product-owner-decisions-required),
+Q-MDA14 to Q-MDA18 (approved with the MDA1b brief) in
+[§19.13](../discovery/multiloader-rust-first.md#1913-decisions-required-for-mda1),
+and Q-MDA19 to Q-MDA24 in
+[§20.12](../discovery/multiloader-rust-first.md#2012-risks-prerequisites-for-mda1-and-decisions).

@@ -217,7 +217,8 @@ own file. The list ends with `'!**/*.md'`.
   workflow file (Markdown excluded), never by root build files:
   `spike-multiloader.yml` (`spikes/multiloader/**`: compiles both common
   variants and both loader adapters, unit tests, static dedicated-server
-  check; no game run) and `spike-native-ffm.yml` (`spikes/native-ffm/**`:
+  check, Settings seam prototype reading `libs/settings`; no game run, the
+  MDA1b packaged installs are local only) and `spike-native-ffm.yml` (`spikes/native-ffm/**`:
   Rust crate tests on Linux and Windows MSVC, Java 25 FFM tests against the
   Rust and C libraries on Linux). `spikes/unified-settings-nesting` stays
   unwatched.

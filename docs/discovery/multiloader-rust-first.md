@@ -9,7 +9,9 @@ only code is a development-only spike in
 (NeoForge build and runtime feasibility, same day, from `0db608e`) is
 recorded in [§19](#19-mda1a-neoforge-build-and-runtime-feasibility-2026-12-08);
 it adds the development-only [`spikes/multiloader/`](../../spikes/multiloader/README.md)
-and compiles the Rust crate.
+and compiles the Rust crate. **MDA1b** (production-style NeoForge
+validation, same day, from `65a11ef`) is recorded in
+[§20](#20-mda1b-production-style-neoforge-validation-2026-12-08).
 
 Evidence labels, as in the
 [vanilla world compatibility](../architecture/vanilla-world-compatibility.md)
@@ -814,7 +816,7 @@ parallel. Each milestone ends with a PO go/no-go.
 | --- | --- | --- |
 | **Q-MDA1 [Approved 2026-12-08]** (direction; MDA1a brief) | Approve option C (common + thin adapters, Unified-owned platform interface, no Architectury runtime dependency)? | Yes |
 | **Q-MDA2 [Approved 2026-12-08]** (QoL, Optimizations, server companion; Settings and Protocol stay shared libraries) | Which modules get NeoForge versions: QoL, Optimizations, Server, Settings (all)? Paper and Protocol stay as they are. | All four |
-| **Q-MDA3 [Open]** | Common compilation through ModDevGradle (NeoForm mode) or Fabric Loom; decided by MDA1a measurements? | Loom (§19.7) |
+| **Q-MDA3 [Approved 2026-12-08]** (Loom; MDA1b brief, §20.1) | Common compilation through ModDevGradle (NeoForm mode) or Fabric Loom; decided by MDA1a measurements? | Loom (§19.7) |
 | **Q-MDA4 [Approved 2026-12-08]** (Kotlin for Forge preferred, subject to compatibility; compatible per §19.5; Q-MDA15) | Kotlin on NeoForge: depend on Kotlin for Forge (as Fabric depends on Fabric Language Kotlin)? | Yes, mirror Fabric |
 | **Q-MDA5 [Open]** | Release policy when one loader lags behind a Minecraft update: ship the other alone? | Yes, per module |
 | **Q-MDA6 [Open]** | `dist/` layout and artifact names per loader (e.g. `unified-qol-fabric-…`, `unified-qol-neoforge-…`)? | Per-loader names, same version |
@@ -1124,7 +1126,8 @@ MDA1b and later:
    `unified_mlspike` in a child layer with `isNativeAccessEnabled() == false`,
    although the JVM had `--enable-native-access=ALL-UNNAMED`. This is the
    §7.4 mechanism observed in-game. Not worked around (MDA2a).
-2. **Production-style launch untested:** installer profile, KFF and the mod
+2. **Production-style launch untested** (done in MDA1b, §20.2–§20.4, except
+   Settings/Protocol nesting with JarJar): installer profile, KFF and the mod
    JAR from `mods/`, Kotlin loaded from KFF's JarJar (§19.5), Settings and
    Protocol nested through NeoForge JarJar ("one copy" behavior, §4.3).
 3. **Dedicated server** not started (EULA); static check only.
@@ -1160,15 +1163,292 @@ probe), `mods/server`, `mods/optimizations`, `mods/qol`; each split first
 
 | ID | Decision | Recommendation |
 | --- | --- | --- |
-| **Q-MDA3 [Open]** | Common compilation: Loom `minecraft`-only project (B) or ModDevGradle NeoForm-only (A)? | **B** (§19.7) |
-| **Q-MDA14 [Open]** | Make a production-style NeoForge launch (official installer into a disposable directory, KFF and the spike from `mods/`, no EULA needed for a client) the first MDA1b gate? | Yes |
-| **Q-MDA15 [Open]** | Require Kotlin for Forge 6.5.0+ as a NeoForge dependency (players install it, as FLK on Fabric), accepting its dev-only `logoFile` warning? | Yes |
-| **Q-MDA16 [Open]** | Keep `spikes/multiloader`, `spikes/native-ffm` and their two CI workflows until MDA1b/MDA2b replace them, then delete them? | Yes |
-| **Q-MDA17 [Open]** | Add a per-loader "all Mixins applied" check to MDA1b's acceptance criteria (compile time does not catch missing targets, §19.6)? | Yes |
-| **Q-MDA18 [Open]** | Pin the Rust toolchain (`rust-toolchain.toml`) and require Clippy in native CI from MDA2b? | Yes |
+| **Q-MDA3 [Approved 2026-12-08]** (§20.1) | Common compilation: Loom `minecraft`-only project (B) or ModDevGradle NeoForm-only (A)? | **B** (§19.7) |
+| **Q-MDA14 [Approved 2026-12-08]** (§20.1) | Make a production-style NeoForge launch (official installer into a disposable directory, KFF and the spike from `mods/`, no EULA needed for a client) the first MDA1b gate? | Yes |
+| **Q-MDA15 [Approved 2026-12-08]** (§20.1) | Require Kotlin for Forge 6.5.0+ as a NeoForge dependency (players install it, as FLK on Fabric), accepting its dev-only `logoFile` warning? | Yes |
+| **Q-MDA16 [Approved 2026-12-08]** (§20.1) | Keep `spikes/multiloader`, `spikes/native-ffm` and their two CI workflows until MDA1b/MDA2b replace them, then delete them? | Yes |
+| **Q-MDA17 [Approved 2026-12-08]** (§20.1) | Add a per-loader "all Mixins applied" check to MDA1b's acceptance criteria (compile time does not catch missing targets, §19.6)? | Yes |
+| **Q-MDA18 [Approved 2026-12-08]** (§20.1) | Pin the Rust toolchain (`rust-toolchain.toml`) and require Clippy in native CI from MDA2b? | Yes |
 
-Still open from §18: Q-MDA5 (release when one loader lags), Q-MDA6 (`dist/`
+Approved with the MDA1b brief (§20.1). Still open from §18: Q-MDA5 (release when one loader lags), Q-MDA6 (`dist/`
 layout per loader), Q-MDA7, Q-MDA8, Q-MDA11 (MDA2a), Q-MDA12, Q-MDA13.
+
+## 20. MDA1b: production-style NeoForge validation (2026-12-08)
+
+Brief "MDA1b: Production-Style NeoForge Validation", started at `65a11ef`.
+Still a **development-only feasibility milestone**: no production module,
+build file, mod id, version, `dist/` entry or Fabric/Paper behavior changed;
+`libs/settings` is only read. Code: [`spikes/multiloader/`](../../spikes/multiloader/README.md)
+(`packaged/`, `settings-seams/`, the Mixin verifier). Every game run used a
+disposable directory under `spikes/multiloader/packaged/run/`, in the
+background on the secondary display; nothing was installed into the PO's
+launcher profiles or `~/.minecraft`.
+
+### 20.1 Decisions approved by the Product Owner with the MDA1b brief
+
+Recorded as stated in the brief (2026-12-08), not inferred. They are **not**
+an authorization to migrate production modules.
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| Q-MDA3 | Shared JVM common code compiled with Fabric Loom (`minecraft` dependency only) | **[Approved 2026-12-08]** |
+| Q-MDA14 | A production-style NeoForge launch is the first MDA1b gate | **[Approved 2026-12-08]** |
+| Q-MDA15 | NeoForge artifacts that use Kotlin require Kotlin for Forge 6.5.0 or a demonstrably compatible successor | **[Approved 2026-12-08]** |
+| Q-MDA16 | Keep the development spikes (and their CI) until their replacements are validated | **[Approved 2026-12-08]** |
+| Q-MDA17 | Per-loader Mixin application validation is required | **[Approved 2026-12-08]** |
+| Q-MDA18 | Pin Rust and add Clippy when native integration becomes production-facing | **[Approved 2026-12-08]** |
+| (with Q-MDA3) | Thin Fabric and NeoForge adapters, ModDevGradle for NeoForge | **[Approved 2026-12-08]** |
+
+Q-MDA5 to Q-MDA8 and Q-MDA11 to Q-MDA13 stay [Open]; new questions in §20.12.
+
+### 20.2 Installations (Verified 2026-12-08)
+
+`packaged/run.sh` downloads only pinned files, checks each SHA-1, installs
+with the official installers' command-line modes into `packaged/run/<loader>/`
+and starts the result with `packaged/mclaunch.py` (standard-library Python:
+resolves the installed version JSON and its parent, downloads the vanilla
+client, libraries and assets with SHA-1 checks, launches offline with no
+account or token). **No licence prompt and no elevated privilege** appeared:
+a client needs no EULA, and both installers ran as the user.
+
+| Item | NeoForge | Fabric |
+| --- | --- | --- |
+| Installer | `neoforge-26.3.0.119-installer.jar`, `--install-client <dir>` (needs an existing `launcher_profiles.json`; defaults to `~/.minecraft` without a directory, so the directory is always passed), 5 s | `fabric-installer-1.1.2.jar client -dir <dir> -mcversion 26.3 -loader 0.20.1 -noprofile`, about 1 s |
+| Installed version | `neoforge-26.3.0.119` (FML 12.0.17) | `fabric-loader-0.20.1-26.3` |
+| Libraries after first start | 130 MB | 84 MB |
+| Kotlin runtime mod | `kotlinforforge-6.5.0-all.jar` (7.3 MB, Modrinth) | `fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar` (8.1 MB) and Fabric API 0.166.2+26.3 (1.8 MB) |
+| Spike JAR | `neoforge-0.0.0-mda1a.jar`, 165 507 bytes (includes the Settings seam demo, 65 entries) | `fabric-0.0.0-mda1a.jar`, 34 543 bytes |
+| Java | OpenJDK 25.0.5.1 (`/usr/lib/jvm/java-25-openjdk`) | same |
+
+### 20.3 Packaged runs (Verified 2026-12-08)
+
+The nine checks of the brief, on the **packaged** NeoForge install, with the
+Fabric parity result:
+
+| # | Check | NeoForge 26.3.0.119 | Fabric 0.20.1 |
+| --- | --- | --- | --- |
+| 1 | Loader loads | **Passed** | **Passed** |
+| 2 | Kotlin runtime mod discovered | **Passed**: KFF 6.5.0; its JarJar contributes `kotlin-stdlib-2.4.21`, kotlinx coroutines 1.11.0 and serialization 1.12.0, `kfflang-neoforge` | **Passed**: FLK 1.14.2 |
+| 3 | Spike mod discovered | **Passed** (`unified_mlspike`) | **Passed** |
+| 4 | Shared Java/Kotlin classes initialize | **Passed** | **Passed** |
+| 5 | Both Mixins apply | **Passed**: verifier PASS, one injection call site each; behavior counters equal (`title_screen_calls=2`, `screen_init_calls=6`) | **Passed**, same counters |
+| 6 | Configuration readable | **Passed**: `config/unified_mlspike.properties` (`label=default`, `title_hook=true`) and the Settings file (§20.6) | **Passed** (spike file) |
+| 7 | Title screen | **Passed** | **Passed** |
+| 8 | Clean shutdown | **Passed**: `shutdown=clean`, exit 0 | **Passed** |
+| 9 | No world or save modification | **Passed**: `client.world_loaded=false`, `saves/` empty | **Passed** |
+| | Mixin self-test (§20.5) | **Passed**: 3/3 broken Mixins detected, no crash | **Passed**, 3/3 |
+| | Kotlin runtime mod missing | **Passed**: FML refuses to load with "Mod unified_mlspike requires kotlinforforge 6.5.0 or above / Currently, kotlinforforge is not installed" on its error screen | **Passed**: "Install fabric-language-kotlin, version 1.14.2+kotlin.2.4.21 or later." |
+| | Newer Kotlin runtime | not available (KFF 6.5.0 is the newest) | **Passed** with FLK 1.14.4+kotlin.2.5.0 (Kotlin 2.5.0 runtime, spike compiled with 2.4.21) |
+| | Mixin warnings or errors in the log | 0 | 0 |
+| | KFF `logoFile` warning screen (MDA1a dev-only) | **Not shown** in production, as predicted | n/a |
+
+The missing-runtime scenarios end at the loader's error screen; the
+launcher's 90-second timeout closes them (`exit 124`, expected).
+
+### 20.4 Loader differences observed in packaged installs (Verified)
+
+| Aspect | NeoForge | Fabric |
+| --- | --- | --- |
+| Construction thread | `modloading-worker-0` (common and client init 1–2 ms apart) | `Render thread` |
+| Title screen, shutdown hook | `Render thread` | `Render thread` |
+| Mod code | named module `unified_mlspike`, child layer, `TRANSFORMER` class loader, `isNativeAccessEnabled() == false` | unnamed module, Knot class loader, native access true |
+| Kotlin stdlib | unnamed module in the `FML Plugins` loader (from KFF's JarJar) | Knot, from FLK's nested JAR |
+| Dependency message | `ModSorter`: mod id, requester, expected range, "[MISSING]" | resolver explanation plus a one-line fix |
+| Logging | SLF4J through Log4j; `logs/latest.log` | same |
+| Configuration directory | `FMLPaths.CONFIGDIR` = `<game>/config` | `FabricLoader.getConfigDir()` = `<game>/config` |
+
+Shared initialization must therefore stay thread-safe and must not assume
+the render thread (as §19.8 predicted from development clients).
+
+### 20.5 Mixin application verification
+
+**Mechanism (Verified on both loaders):** a Mixin config plugin
+(`SpikeMixinPlugin`, declared in each config) records accepted targets and
+every applied Mixin, and for each injector handler counts the **call sites
+to the merged handler in the transformed target class** (`postApply`). The
+records live in a JDK map in the system properties, so they cross the
+loaders' class-loader boundaries. On the first title screen,
+`MixinVerifier` force-loads every accepted target (applying pending
+Mixins), parses the declared configs and reports PASS only if every
+declared Mixin was applied **and** each of its injectors has at least one
+call site. It costs 2.4–2.6 ms on NeoForge and 12.5–17.4 ms on Fabric
+(not investigated; once per session, development only).
+
+A Mixin counts only when applied; "applied" alone is not enough, because an
+injector with `require = 0` whose method or injection point is missing is
+applied with zero call sites. The self-test config
+(`unified_mlspike.selftest.mixins.json`, `defaultRequire: 0`, applied only
+with `-Dunified_mlspike.mixinSelfTest=true`) proves each failure class:
+
+| Failure class | Self-test Mixin | Detected by | NeoForge | Fabric |
+| --- | --- | --- | --- | --- |
+| Target class missing | `MissingClassMixin` | never applied | detected | detected |
+| Method signature changed | `WrongSignatureMixin` (`init(I)V`) | 0 call sites | detected | detected |
+| Injection point no longer exists | `MissingInjectionPointMixin` | 0 call sites | detected | detected |
+| Fails at run time although the source compiles | all three compile | the run-time check | detected | detected |
+| Behavior differs between loaders | — | per-loader behavior counters in the report | equal | equal |
+
+Finding: with the usual `require`/`defaultRequire: 1`, the same broken
+injectors are **fatal** (`InjectionError`, the client stops before any
+check); `"required": false` on a config does not make injector failures
+non-fatal. Production configs should keep failing hard; the zero-call-site
+check covers configs or injectors that deliberately use `require = 0`.
+
+**Extending to the 32 production Mixins [Proposed]:** add the plugin (or a
+shared variant) to each production Mixin config; in each loader's game
+test, run the verifier after the title screen and fail the test on any
+declared Mixin that is not applied or has an injector with no call sites;
+accessor/invoker Mixins are checked as "applied" (Mixin fails them hard on
+a missing member). Call-site presence is not behavior: each feature keeps
+its own game test on both loaders. **The 32 production Mixins are not
+validated on NeoForge**; none of them has run there.
+
+### 20.6 Settings seams (Verified on NeoForge, prototype)
+
+`settings-seams` copies every production Settings source except
+`UnifiedSettingsClient` (the Fabric adapter) and replaces exactly two
+expressions; the build fails if the production text changes:
+
+| File | Change |
+| --- | --- |
+| `config/WorkspacePreferences.kt` | `FabricLoader.getInstance().configDir` → `SettingsPlatform.current().configDir()` (1 line + import) |
+| `registry/ProviderRegistry.kt` | Fabric entrypoint lookup (3 lines) → `SettingsPlatform.current().providerCandidates()` (1 line) + import |
+| new `SettingsPlatform.kt` | 29 lines: `configDir()`, `providerCandidates()`, `install`/`current` |
+| new `NeoForgeSettingsPlatform.java` | 51 lines: `FMLPaths.CONFIGDIR`; providers from `[modproperties.<modid>] unified_settings_provider = "<class>"` in `neoforge.mods.toml` (metadata, no scanning; Kotlin `object` via `INSTANCE`) |
+
+Result in the packaged NeoForge client: the 12 adapted files compiled
+unchanged otherwise (56 classes); the spike's provider was discovered
+(`unified_mlspike:ok`); a `config/unified_settings/config.json` written in
+today's Fabric format was read (`opening_behavior=last_feature`, last
+selection `qol_unified/zoom`, experimental gate `true`), and a write kept
+every existing value and an unknown future key (`x_future_key`). The file
+path and schema can stay identical, so existing user settings and explicit
+choices survive a loader switch. Demo cost 6–8 ms (first Gson and file use).
+
+Not prototyped: the NeoForge client adapter (key mapping, client tick,
+Options button, title-screen key: the 90 lines of `UnifiedSettingsClient`)
+and the Fabric `SettingsPlatform` (about 20 lines). One copy per game:
+Settings must be its own JarJar-nested mod on NeoForge whose adapter
+installs the platform, as `include` gives one copy on Fabric.
+
+### 20.7 Kotlin and dependency packaging (Verified)
+
+- Neither spike JAR contains `kotlin/` classes or nested JARs; the Kotlin
+  runtime comes from KFF (NeoForge) or FLK (Fabric). Shared Kotlin classes
+  resolved on both loaders.
+- Version enforcement: `neoforge.mods.toml` requires `kotlinforforge
+  [6.5.0,)`, `fabric.mod.json` requires FLK `>=1.14.2+kotlin.2.4.21`; both
+  loaders refuse to start without the runtime with an understandable
+  message (§20.3).
+- The packaged JARs ran with only the loader, the runtime mods and Fabric
+  API: no development-only classpath entry.
+- Divergence: FLK 1.14.4 ships Kotlin 2.5.0 (2026-12-02), KFF 6.5.0 is the
+  newest and ships 2.4.21. Code compiled with 2.4.21 ran on 2.5.0. Kotlin
+  stays 2.4.21 (no upgrade without evidence); compiling with a newer Kotlin
+  than KFF provides would break NeoForge.
+- FLK difference: KFF is a language provider plus a library bundle loaded
+  by `FML Plugins`; FLK is an ordinary Fabric mod with nested JARs.
+
+### 20.8 NeoForge networking implications (static, Verified class names)
+
+No networking spike was run (no world, no EULA-blocked server). From
+NeoForge 26.3.0.119 bytecode and the current Fabric companion:
+
+| Concern | Fabric companion today | NeoForge equivalent | Status |
+| --- | --- | --- | --- |
+| Protocol packaging | `libs/protocol` (plain Java, no Minecraft) nested with `include` | same JAR nested with `jarJar`; unchanged | [Proposed] |
+| Payload registration | `PayloadTypeRegistry` per direction; duplicates from another Unified mod tolerated (try/catch) | `RegisterPayloadHandlersEvent.registrar(...)`, `playBidirectional`/`playToServer`, `.optional()`, `.versioned()`; **"Cannot register payload … as it is already registered"** and type and handlers are registered together | design needed: one owner of `unified:companion` per game (Q-MDA20) |
+| Capability discovery | HELLO frame in V1 | unchanged (wire format is loader-independent) | [Proposed] |
+| Optional client support | `ServerPlayNetworking.canSend` | `.optional()` registration plus `ICommonPacketListener.hasChannel(...)` before `PacketDistributor.sendToPlayer` | [Proposed]; NeoForge disconnects on payloads for unaccepted channels, so sending must check first |
+| Handler thread | Fabric networking thread / server thread per API | `IPayloadContext.enqueueWork`, `PayloadRegistrar.executesOn` | [Proposed] |
+| Dedicated and integrated server lifecycle | `ServerLifecycleEvents.SERVER_STARTING/STOPPED` | `ServerStartingEvent`, `ServerStoppedEvent` (both server kinds) | [Proposed] |
+| Session end | `ServerPlayConnectionEvents.DISCONNECT` | `PlayerEvent.PlayerLoggedOutEvent` | [Proposed] |
+| Validation and rate limiting | `libs/protocol` (`CompanionEndpoint`, HELLO limit) | reused unchanged through `CompanionEndpoint.Platform` | [Proposed] |
+| Vanilla or Paper server, NeoForge client | — | behavior of `.optional()` payloads over a non-NeoForge connection | **[Open]**, needs a real network test |
+
+Paper's real-network validation stays unresolved (EULA), as recorded in the
+[server companion architecture](../architecture/unified-server-companion.md).
+
+### 20.9 Build architecture (Verified)
+
+Loom common (`common-loom`, `minecraft` only) + Loom Fabric adapter + MDG
+NeoForge adapter is now the spike default (`spike_common=loom`); the MDG
+NeoForm-only variant still builds (CI keeps both).
+
+| Aspect | Result |
+| --- | --- |
+| Runtime compatibility | the same common classes ran on both packaged loaders |
+| Source sharing | class directories, not dependencies; Kotlin `moduleName` per project, distinct `META-INF/*.kotlin_module` |
+| Kotlin compilation | one compilation for both loaders; Kotlin 2.4.21 |
+| Resources and Mixin metadata | Mixin JSONs and the plugin shared; only `fabric.mod.json` / `neoforge.mods.toml` differ |
+| Dependency embedding | none in the spike; production nests Settings/Protocol (Fabric `include`, NeoForge `jarJar`; not exercised) |
+| Duplicates | no duplicate ZIP entries in either JAR, no Gradle duplicate warnings |
+| Compiler warning | Loom's merged Minecraft JAR keeps Fabric `@Environment(EnvType.CLIENT)` annotations without `fabric-loader` on the classpath: javac warns "unknown enum constant EnvType.CLIENT"; this would fail a `-Werror` build (§20.12) |
+| Build time (spike, warm Gradle daemon) | no-op `build` 0.5 s; `build --rerun-tasks` 4.5 s; after `--stop` (cold daemon, warm caches) 12 s |
+| IDE | not measured |
+
+**Minimum production restructuring [Proposed]:** per mod
+`mods/<mod>/{common,fabric,neoforge}` as §19.12, with: the Mixin plugin and
+verifier in common; Settings as `libs/settings/{common,fabric,neoforge}`
+with `SettingsPlatform` (two seams) and the NeoForge mod nested once by
+`jarJar`; a NeoForge payload owner for `unified:companion`; Kotlin pinned at
+2.4.21. Split first with Fabric only (behavior and game tests identical),
+then add NeoForge.
+
+### 20.10 Rust toolchain follow-up
+
+User-local, unchanged since MDA1a: rustup 1.29.3, `stable-x86_64-unknown-linux-gnu`
+rustc and cargo 1.100.1, **minimal profile** (no Clippy, no rustfmt), in
+`~/.rustup` and `~/.cargo`; `~/.cargo/bin` is not on the login shell's
+`PATH` (commands prefix it). The native spike and its tests are unchanged.
+
+Recommendation [Proposed, per Q-MDA18 when native work becomes
+production-facing]: a `rust-toolchain.toml` in the future `native/`
+workspace with `channel = "1.100.1"`, `components = ["clippy", "rustfmt"]`,
+`profile = "minimal"`; CI reads the same file. Not added now.
+
+### 20.11 Performance (spike only; no FPS or TPS claims)
+
+Packaged runs on the desktop (RX 9070, Wayland, Java 25). "First" is the
+first start of the instance after its install; "warm" are repeats with the
+OS file cache populated.
+
+| Measure | NeoForge | Fabric |
+| --- | --- | --- |
+| First start of a fresh instance, including downloads | 25.8 s wall | not separately timed |
+| JVM start → title screen, first | 6.36 s | 6.75 s |
+| JVM start → title screen, warm (3 runs) | 6.11 / 6.18 / 6.20 s | 6.39 / 6.43 / 6.44 s |
+| Shared common init | 7.9–8.1 ms | 13.5–17.8 ms |
+| Shared client init | 1.6–1.9 ms | 1.6–2.0 ms |
+| Mixin verification | 2.4–2.6 ms | 12.5–17.4 ms |
+| Mixin application errors | 0 | 0 |
+| Extra loader dependencies | KFF 7.3 MB | FLK 8.1 MB + Fabric API 1.8 MB |
+
+The difference to the title screen is mostly the loaders and vanilla;
+the spike's own code costs milliseconds.
+
+### 20.12 Risks, prerequisites for MDA1 and decisions
+
+**Known risks:** Kotlin runtimes diverge (FLK 2.5.0 vs KFF 2.4.21); the
+duplicate-payload refusal on NeoForge (§20.8); the `EnvType` compiler
+warning under `-Werror`; production client game tests use Fabric's client
+game-test API, which NeoForge does not have, so NeoForge needs another
+client-test path; the NeoForge native-access restriction (Q-MDA11, MDA2a);
+vanilla/Paper networking for NeoForge clients untested.
+
+**Prerequisites for MDA1 (production migration):** approval of the
+migration itself; Q-MDA5 and Q-MDA6; the questions below; a NeoForge
+client-test strategy; a Fabric-only split of each module with unchanged
+behavior before adding NeoForge.
+
+| ID | Decision | Recommendation |
+| --- | --- | --- |
+| **Q-MDA19 [Open]** | NeoForge Settings provider discovery through `[modproperties.<modid>] unified_settings_provider` (metadata) rather than an explicit registration call? | Yes (§20.6) |
+| **Q-MDA20 [Open]** | Who owns the `unified:companion` payload registration on NeoForge (one registrar per game, handlers for client and server)? | A small shared NeoForge glue nested once with `jarJar` |
+| **Q-MDA21 [Open]** | Adopt the Mixin verifier (config plugin + call-site check) for production Mixins in each loader's game tests? | Yes (§20.5) |
+| **Q-MDA22 [Open]** | Keep Kotlin at 2.4.21 until Kotlin for Forge ships a newer runtime, and require FLK `>=1.14.2+kotlin.2.4.21` on Fabric? | Yes |
+| **Q-MDA23 [Open]** | `EnvType` warning in Loom common: drop `-Werror` for common Java, or add `fabric-loader` annotations compile-only? | Decide during the split |
+| **Q-MDA24 [Open]** | NeoForge client test path for production features (NeoForge GameTest, a custom client harness, or manual QA)? | Investigate first in MDA1 |
 
 ## Sources
 
