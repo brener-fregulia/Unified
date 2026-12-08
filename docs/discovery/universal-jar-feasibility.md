@@ -125,7 +125,7 @@ How each concern was handled:
 
 ## 4. Server archive design
 
-Built and checked statically (`unified-uspike-server-0.0.0-r01.jar`, 25,632
+Built and checked statically (`unified-uspike-server-0.0.0-r01.jar`, 26,116
 bytes):
 
 ```text
@@ -347,12 +347,16 @@ creates nor solves that issue; it stays a separate decision.
 | --- | --- | --- | --- |
 | `unified-uspike-client-0.0.0-r01.jar` | 26,954 | `0016411b02d0ca537ae6f3004702add354f0b2a76b3d555f8bce36c2312b53eb` | Fabric and NeoForge packaged, scenarios `client` (×4 each) and `both` (×2 each) |
 | `unified-uspike-server-0.0.0-r01.jar` (first build) | 25,632 | `d2196a4c11b4693f1e1d7d24b206186de887c5665636415dad5dca5769e6bb65` | `both`, Fabric and NeoForge |
-| `unified-uspike-server-0.0.0-r01.jar` (final, adds `adapters.initialized`) | 25,632 | `166cc6c6d5f3f0cbbe41f44f3d1b7d8415d4fdf5af2e1fcbdee7fb983a1686d3` | `both`, Fabric and NeoForge |
+| `unified-uspike-server-0.0.0-r01.jar` (final, adds `adapters.initialized`) | 26,116 | `166cc6c6d5f3f0cbbe41f44f3d1b7d8415d4fdf5af2e1fcbdee7fb983a1686d3` | `both`, Fabric and NeoForge |
 | nested `uspike-shared-0.0.0-r01.jar` | — | `5cda262644f279a9e45419fa62eec607b5e9b84b8ed57796cadb28e5f15cb169` | NeoForge's JiJ cache directory carries this name |
 
 Reproducibility: rebuilding with `--rerun-tasks` gives the same SHA-256
-(client: 5 builds; server: 2 builds of the first version, 3 of the final). A different JDK build may change
-`javac` output; CI therefore compares within one run (§16).
+(client: 5 builds; server: 2 builds of the first version, 3 of the final).
+The `spike-multiloader` CI run for `5ed44b6` (Temurin 25, Ubuntu 24.04)
+produced the same two SHA-256 values as this machine, and its rebuild
+matched as well, so the archives are reproducible across machines for
+this JDK major (**Verified**). A different JDK release could still change `javac` output, so CI
+compares within one run (§16).
 
 ## 12. Dependency isolation
 
@@ -383,7 +387,7 @@ cache, game on the secondary screen; not production numbers):
 | Universal client | 26,954 | 9 |
 | Fabric-only client (same content split) | 23,132 | 7 |
 | NeoForge-only client | 23,664 | 7 |
-| Universal server | 25,632 | 7 |
+| Universal server | 26,116 | 7 |
 
 The universal client is the sum of the loader-only extras (one adapter, one
 Mixin, one config, one descriptor each), ~3.3 KiB; in a production-size JAR
