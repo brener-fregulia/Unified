@@ -4,66 +4,66 @@ Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 Structure approved by the Product Owner on 2026-11-26 (monorepo foundation
 brief).
 
-## Mods [Approved 2026-11-26]
+## Products
 
-| Public name | Mod id | Gradle module | State |
+Since R1 (2026-12-08; [consolidation discovery](../discovery/unified-consolidation-java-rust.md)
+Q-R1, Q-R2) the client is **one product**. The former mods are its components;
+the per-mod table approved on 2026-11-26 is superseded and kept in Git history.
+
+| Product | Mod / plugin id | Gradle projects | State |
 | --- | --- | --- | --- |
-| Unified: QoL | `qol_unified` | `:mods:qol` | Eleven features implemented (Inventory Tabs experimental) |
-| Unified: Optimizations | `unified_optimizations` | `:mods:optimizations` | Fast IP Ping and FastQuit implemented |
-| Unified: Graphics | not chosen | not created | Future; discovery in [unified-graphics-rust-vulkan.md](../discovery/unified-graphics-rust-vulkan.md) |
+| **Unified** (Unified Client) | `unified_client` | `:client:common`, `:client:fabric`, `:client:neoforge` (interim) | Fabric production JAR; components QoL (11 features, Inventory Tabs experimental), Optimizations (Fast IP Ping, FastQuit), Settings |
+| Unified Server Fabric | `unified_server` | `:mods:server` | Optional companion; unchanged until server consolidation |
+| Unified Server Paper | `UnifiedServer` | `:plugins:paper` | Optional companion; unchanged |
+| Unified: Graphics | — | not created | Future component of the client; [discovery](../discovery/unified-graphics-rust-vulkan.md) |
 
-All Gradle modules (`settings.gradle.kts`, verified 2026-12-08):
+All Gradle projects (`settings.gradle.kts`, 2026-12-08, after R1: 9 leaf projects, was 11):
 
-| Module | Artifact | Runtime | Language | Main dependencies | Distributed |
+| Project | Artifact | Runtime | Language | Main dependencies | Distributed |
 | --- | --- | --- | --- | --- | --- |
-| `:mods:qol` | `unified-qol-<v>.jar`, Fabric mod `qol_unified` | Client | Java + Kotlin | Fabric API, Fabric Language Kotlin; nests `:libs:settings`, `:libs:protocol` | `dist/` |
-| `:mods:optimizations` | `unified-optimizations-<v>.jar`, Fabric mod `unified_optimizations` | Client | Java + Kotlin | Fabric lifecycle events, Fabric Language Kotlin; nests `:libs:settings` | `dist/` |
-| `:libs:settings:common` | none (sources and classes for the adapters) | Client | Kotlin | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
-| `:libs:settings:fabric` | `unified-settings-<v>.jar`, Fabric mod `unified_settings` | Client | Kotlin | Fabric key-mapping, screen and lifecycle APIs, Fabric Language Kotlin | Nested; inspection copy in `dist/` |
-| `:libs:settings:neoforge` | `unified-settings-neoforge-<v>.jar`, NeoForge mod `unified_settings` | Client | Java + the common Kotlin classes | NeoForge (ModDevGradle), Kotlin for Forge | Not yet (MDA1c; nested by a future NeoForge mod) |
+| `:client:common` | none (sources and classes for the adapters) | Client | Java + Kotlin | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
+| `:client:fabric` | `unified-client-<v>.jar`, Fabric mod `unified_client` | Client | Java + Kotlin | Fabric API, Fabric Language Kotlin; compiles `:client:common` sources; nests `:libs:protocol` | `dist/` |
+| `:client:neoforge` | `unified-client-neoforge-<v>.jar`, NeoForge mod `unified_client` (Settings only) | Client | Java + the common classes | NeoForge (ModDevGradle), Kotlin for Forge | Never (interim, R1–R3) |
 | `:libs:protocol` | `unified-protocol-<v>.jar`, plain JAR | Any JVM | Java | JDK only | Never on its own (nested or bundled) |
 | `:mods:server` | `unified-server-fabric-<v>.jar`, Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
 | `:plugins:paper` | `unified-server-paper-<v>.jar`, Paper plugin `UnifiedServer` | Paper server | Java | `paper-api` (compile-only); bundles `:libs:protocol` classes | `dist/server/` |
-| `:tests:settings-runtime` | none | Development client | Java | Fabric client game-test API; the real client JARs | Never |
-| `:tests:settings-neoforge-runtime` | none (test mod nesting the NeoForge Settings JAR) | NeoForge development or packaged client | Java | NeoForge, Kotlin for Forge | Never |
-| `:tests:server-runtime` | none | Development client (+ a downloaded Paper server for the Paper scenarios) | Java | Fabric client game-test API; QoL, Fabric companion and Paper plugin JARs | Never |
+| `:tests:settings-runtime` | none | Development client | Java | Fabric client game-test API; the real client JAR | Never |
+| `:tests:settings-neoforge-runtime` | none (test mod with a synthetic Settings provider) | NeoForge development or packaged client | Java | NeoForge, Kotlin for Forge, `:client:neoforge` | Never |
+| `:tests:server-runtime` | none | Development client (+ a downloaded Paper server for the Paper scenarios) | Java | Fabric client game-test API; client, Fabric companion and Paper plugin JARs | Never |
 
-Unified: QoL keeps the mod id, packages, configuration file, keybindings and
-feature ids it had as "QoL: Unified", so existing configurations keep working.
+The client components keep their former mod ids as **component ids**
+(`qol_unified`, `unified_optimizations`), and with them their configuration
+directories, translation keys, asset namespaces, Mixin configuration names
+and key-binding names, so no preference changes
+([client README](../../client/README.md#upgrading-from-the-separate-unified-mods)).
 
 ## Layout
 
 ```text
 Unified/
+├── client/               Unified Client (README.md, CHANGELOG.md, gradle.properties: the client version)
+│   ├── common/           bootstrap (unified.client) and Settings (unified.settings); no loader API
+│   ├── fabric/           production JAR: Fabric adapter, QoL, Optimizations (src/main, src/test, src/devFixtures, src/gametest, src/dnsprobe)
+│   ├── neoforge/         interim NeoForge adapter (Settings only, not distributed)
+│   └── history/          frozen QoL, Optimizations and Settings changelogs
 ├── mods/
-│   ├── qol/              Unified: QoL (src/main, src/test, src/devFixtures)
-│   ├── optimizations/    Unified: Optimizations (src/main, src/test)
 │   └── server/           Unified Server Fabric, optional server companion (src/main, src/test, src/gametest)
 ├── plugins/
 │   └── paper/            Unified Server Paper, optional server companion as a Paper plugin (src/main, src/test; dev-only src/benchmark, src/adapterBenchmark)
 ├── libs/
-│   ├── settings/         Unified Settings (Library), nested into each mod: common/, fabric/, neoforge/ (README.md)
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
 ├── tests/
-│   ├── settings-runtime/ development-only runtime game tests with the real JARs
+│   ├── settings-runtime/ development-only Settings game test with the real client JAR
 │   ├── settings-neoforge-runtime/ development-only NeoForge Settings smoke test mod
 │   ├── packaged/         local packaged-install runners (real loader installers, offline launcher)
-│   └── server-runtime/   development-only companion runtime tests (QoL and server JARs)
+│   └── server-runtime/   development-only companion runtime tests (client and server JARs)
 ├── spikes/               disposable experiments, separate Gradle builds
-├── docs/
-│   ├── README.md         documentation index
-│   ├── architecture/     project-wide architecture (this file)
-│   ├── specifications/   project-wide specifications (server protocol V1)
-│   ├── development/      shared setup, versioning, technical backlog, audits
-│   ├── discovery/        project-wide discoveries (Rust/AOT, Graphics, GUI, Target Info, server companion)
-│   ├── qa/               pending manual QA for every module
-│   ├── benchmarks/       measured benchmark campaigns
-│   ├── qol/              Unified: QoL product, architecture, design, specs
-│   └── optimizations/    Unified: Optimizations catalog and specs
-├── .github/workflows/    one workflow per module, plus ci-triggers (path-filter check)
+├── docs/                 documentation (index: docs/README.md)
+├── gradle/verification/  packaging guard (ArchiveVerifier, negative tests)
+├── .github/workflows/    client, protocol, server, paper, dist, spikes, ci-triggers
 ├── .github/scripts/      check_workflow_triggers.py (trigger matrix, standard-library Python)
-├── settings.gradle.kts   includes the modules
-├── build.gradle.kts      aggregator only: declares Loom once
+├── settings.gradle.kts   includes the projects
+├── build.gradle.kts      declares the plugins once; collects and verifies dist/
 ├── gradle.properties     shared Minecraft, Loader, Loom, Fabric API, JUnit versions
 └── gradlew, gradle/      the single Gradle wrapper
 ```
@@ -78,6 +78,13 @@ Unified/
 > describe the current build until each migration step is approved
 > ([consolidation discovery](../discovery/unified-consolidation-java-rust.md),
 > affected rules in its §18).
+>
+> **R1 implemented (2026-12-08):** the client part is done: one client mod,
+> `unified_client`. The **Independence** and **One shared library** rules
+> below no longer apply to the client: QoL and Optimizations are packages of
+> one mod (their import direction is enforced by `ComponentBoundariesTest`),
+> and Settings is an internal system, not a nested library. The Kotlin rules
+> stay until R2.
 
 - **Independence.** No mod depends on another mod at build time or runtime.
   Each has its own `fabric.mod.json`, entrypoint, Mixin configuration,
@@ -110,9 +117,10 @@ Unified/
   Unified Server Paper (`:plugins:paper`, SC4) is a plain Java Paper
   plugin (no Loom): `paper-api` compile-only (Q-SC12), the protocol library
   bundled unchanged, its JAR in `dist/server/` too.
-- **Versions.** Each module's `gradle.properties` sets its own `mod_version`
-  and `archives_base_name`. The root has no mod version. Tags are namespaced
-  (`qol/v…`, `optimizations/v…`); see [versioning](../development/versioning.md).
+- **Versions.** Each product's `gradle.properties` sets its own `mod_version`
+  and `archives_base_name` (`client/gradle.properties` for the client). The
+  root has no mod version. Tags are namespaced (`client/v…`, `server/v…`,
+  Q-R4); see [versioning](../development/versioning.md).
 - **Build conventions.** The small amount of shared build setup (Java 25,
   UTF-8, resource expansion) is repeated in each module's
   `build.gradle.kts`. A `build-logic` convention plugin was judged not
@@ -158,14 +166,13 @@ Unified/
 | Goal | Command |
 | --- | --- |
 | Build and unit-test everything | `./gradlew build` |
-| One module | `./gradlew :mods:qol:build`, `./gradlew :mods:optimizations:build` |
-| QoL unit tests only | `./gradlew :mods:qol:test` |
-| A QoL game test | `./gradlew :mods:qol:runGameTestZoom` (any `runGameTest<Scenario>`) |
-| Development client | `./gradlew :mods:qol:runClient`, `./gradlew :mods:optimizations:runClient` |
-| Unified Settings library | `./gradlew :libs:settings:build` (common, Fabric and NeoForge projects) |
-| Unified Settings on NeoForge | `./gradlew :tests:settings-neoforge-runtime:runClient` (development client); `tests/packaged/settings.sh` (real installs, [README](../../libs/settings/README.md#build-and-test)) |
+| The client | `./gradlew :client:common:build :client:fabric:build :client:neoforge:build` |
+| Client unit tests only | `./gradlew :client:common:test :client:fabric:test` |
+| A client game test | `./gradlew :client:fabric:runGameTestZoom` (any `runGameTest<Scenario>`, also `Fastquit`, `Fastipping`) |
+| Development client | `./gradlew :client:fabric:runClient` |
+| Settings on NeoForge (interim) | `./gradlew :tests:settings-neoforge-runtime:runClient` (development client); `tests/packaged/settings.sh` (real installs) |
 | Unified Protocol library | `./gradlew :libs:protocol:build` |
-| Installation-scenario runtime tests | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) |
+| Settings with the production client JAR | `./gradlew :tests:settings-runtime:runGameTestClient` |
 | Unified Server Fabric | `./gradlew :mods:server:build`, server game tests `./gradlew :mods:server:runGameTestServer` |
 | Unified Server Paper | `./gradlew :plugins:paper:build` |
 | Unified Server Paper benchmarks (SC4.1, development only) | `./gradlew :plugins:paper:runAdapterBenchmark` (offline, no server); `./gradlew :tests:server-runtime:runPaperBenchmark` (real Paper server, only where a person accepted the EULA in `tests/server-runtime/build/run-paper/`) |
@@ -176,54 +183,54 @@ JARs: `<module>/build/libs/`; production JARs are collected in `dist/` and
 
 ## CI
 
-One workflow per module. Each runs only its module's `build` (compile and
-unit tests), uploads that module's JAR and test reports, and never publishes.
+One workflow per product or library. Each runs only its projects' `build`
+(compile and unit tests), uploads the JAR and test reports, and never publishes.
 Game tests need a desktop session and run locally, as before. `protocol.yml`
 uploads only test reports: the protocol library is not a deliverable on its
 own. `server.yml` also runs the companion's headless server game tests (no
 display needed). `paper.yml` (SC4) builds and unit-tests the Paper plugin and
-compiles its development-only benchmarks. `settings.yml` builds the settings
-library (common, Fabric, NeoForge), compiles `tests/settings-runtime` and
-builds the NeoForge test mod. No workflow runs a test that
-needs the Minecraft EULA.
+compiles its development-only benchmarks. `client.yml` (R1, replacing
+`qol.yml`, `optimizations.yml` and `settings.yml` with the same coverage)
+builds and unit-tests `:client:common`, `:client:fabric` (including its
+development source sets) and `:client:neoforge`, compiles
+`tests/settings-runtime` and builds the NeoForge test mod. No workflow runs a
+test that needs the Minecraft EULA, and none opens a game window: an optional
+Xvfb smoke job (Q-R12) was evaluated in R1 and not added (see the
+[consolidation discovery](../discovery/unified-consolidation-java-rust.md#20-r1-implementation-record)).
 
-### Triggers (2026-12-07)
+### Triggers (2026-12-08, R1)
 
 Every module workflow runs on `push` to `main`, on `pull_request` and on
 `workflow_dispatch`, with the same positive `paths` list for both events:
 
 | Workflow | Own paths | Library and runtime-test paths |
 | --- | --- | --- |
-| `qol.yml` | `mods/qol/**` | `libs/settings/**` except `libs/settings/neoforge/**`, `libs/protocol/**`, `tests/settings-runtime/**`, `tests/server-runtime/**` |
-| `optimizations.yml` | `mods/optimizations/**` | `libs/settings/**` except `libs/settings/neoforge/**`, `tests/settings-runtime/**` |
-| `settings.yml` | `libs/settings/**` | `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**` |
+| `client.yml` | `client/**` | `libs/protocol/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
 | `protocol.yml` | `libs/protocol/**` | none |
 | `server.yml` | `mods/server/**` | `libs/protocol/**`, `tests/server-runtime/**` |
 | `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `tests/server-runtime/**` |
 
 Each list also contains the shared build files (`settings.gradle.kts`, root
 `build.gradle.kts`, root `gradle.properties`, `gradle/**`, `gradlew`,
-`gradlew.bat`), so a change to any of them runs all six, and the workflow's
+`gradlew.bat`), so a change to any of them runs all four, and the workflow's
 own file. The list ends with `'!**/*.md'`.
 
 `dist.yml` (R1a, 2026-12-08) is not a module workflow: it collects and
 verifies `dist/` with the [packaging guard](../development/packaging-guard.md)
 and runs its negative tests. It watches every module that ships in `dist/`
-(`mods/qol`, `mods/optimizations`, `mods/server`, `plugins/paper`,
-`libs/settings` except `libs/settings/neoforge`, `libs/protocol`), the
+(`client` except `client/neoforge`, `mods/server`, `plugins/paper`,
+`libs/protocol`), the
 shared build files (including the guard in `gradle/verification/`) and its
 own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
 `gradle/verification/**`, because the universal spike reuses the guard.
 
-- **Why libraries propagate.** The lists follow the Gradle declarations: QoL
-  nests Unified Settings and Unified Protocol (`include`), Optimizations
-  nests Unified Settings, Unified Server Fabric nests and Unified Server Paper
-  bundles Unified Protocol, and both mods read `libs/settings/gradle.properties`
-  for their dependency range. A library change can break a consumer's
-  compilation or tests, so it runs the library's workflow and every
-  consumer's. `tests/settings-runtime` exercises the QoL and Optimizations
-  JARs; `tests/server-runtime` exercises QoL, Unified Server Fabric and
-  Unified Server Paper. Both are configured by every build, so their changes
+- **Why libraries propagate.** The lists follow the Gradle declarations: the
+  client and Unified Server Fabric nest, and Unified Server Paper bundles,
+  Unified Protocol. A library change can break a consumer's compilation or
+  tests, so it runs the library's workflow and every consumer's; a
+  server-only change never builds the client. `tests/settings-runtime`
+  exercises the client JAR; `tests/server-runtime` exercises the client,
+  Unified Server Fabric and Unified Server Paper. Both are configured by every build, so their changes
   run the workflows of the modules they exercise.
 - **Why Markdown is skipped.** GitHub applies path patterns in order and the
   last match decides, so the final `'!**/*.md'` removes every Markdown file
@@ -258,7 +265,7 @@ own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
   triggers its module). Run it locally after editing a trigger and extend its
   `MATRIX` when adding a module or a path.
 - **Manual runs.** Every workflow keeps `workflow_dispatch`: Actions tab,
-  choose the workflow, *Run workflow*, or `gh workflow run qol.yml --ref main`
+  choose the workflow, *Run workflow*, or `gh workflow run client.yml --ref main`
   (likewise for the others). Path filters do not apply to manual runs.
 
 ### GitHub Actions behavior and limitations
@@ -302,3 +309,7 @@ Until 2026-11-26 the repository was `brener-fregulia/qol-unified` with a single
 Gradle project. It was renamed to `brener-fregulia/Unified` (GitHub keeps
 redirects), and the sources moved into `mods/qol` with their history (`git log
 --follow`).
+
+On 2026-12-08 (R1) `mods/qol`, `mods/optimizations` and `libs/settings` moved
+into `client/` (one product, `unified_client`) with their history: the
+sources with `git mv`, so `git log --follow` still finds them.

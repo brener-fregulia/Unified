@@ -3,16 +3,20 @@
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 
 Client-side performance and network optimizations for Minecraft Java 26.3
-(Fabric), part of [Project Unified](../../README.md). Mod id
-`unified_optimizations`, module `:mods:optimizations`, changelog
-[mods/optimizations/CHANGELOG.md](../../mods/optimizations/CHANGELOG.md).
+(Fabric), part of [Project Unified](../../README.md). Since R1 (2026-12-08)
+a component of **Unified Client** (mod `unified_client`, package
+`unified.optimizations` in `:client:fabric`); its component id stays
+`unified_optimizations` (configuration directory, translations, Mixin
+configuration). Changelog: [client/CHANGELOG.md](../../client/CHANGELOG.md)
+(earlier entries in [client/history](../../client/history/optimizations-CHANGELOG.md)).
 
 ## Principles [Approved 2026-11-26]
 
-- **Independent:** installs and runs without Unified: QoL or any other Unified
-  mod. Its only shared runtime code is the nested Unified Settings library
-  (the approved exception, Q-US1); when QoL is also installed Fabric loads
-  one copy of it for both.
+- **Independent:** never depends on Unified: QoL's code. Since R1 it ships
+  in the same mod as QoL and Settings but stays a separate package: it never
+  imports `unified.qol` (enforced by `ComponentBoundariesTest`) and keeps its
+  own configuration file. *(Until R1: installable without QoL, with the
+  nested Unified Settings library as the only shared code.)*
 - **Client-only:** no server component, custom packets or protocol changes.
 - **Verified problems only:** an optimization is specified only for a problem
   confirmed in the current Minecraft code, and no speed claim is made without

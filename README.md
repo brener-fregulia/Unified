@@ -1,14 +1,13 @@
 # Project Unified
 
-A family of independent mods for Minecraft Java Edition **26.3**, developed
-in one repository: two client-side Fabric mods, a shared settings library
-they carry inside them, and two **optional** server companions (one for
-Fabric servers, one for Paper servers). Install only the parts you want;
-no client mod requires another, and no client ever requires a server
-companion.
+Mods for Minecraft Java Edition **26.3**, developed in one repository: one
+client mod, **Unified** (Unified Client: quality-of-life features,
+optimizations and one settings workspace), and two **optional** server
+companions (one for Fabric servers, one for Paper servers). No client ever
+requires a server companion.
 
-> **Status:** pre-release. Every module is `26.3.0-alpha.1-SNAPSHOT` (the
-> settings library is `1.3.0`, the protocol library `0.1.0-SNAPSHOT`).
+> **Status:** pre-release. The client and both companions are
+> `26.3.0-alpha.1-SNAPSHOT` (the protocol library `0.1.0-SNAPSHOT`).
 > **Nothing has been released**, and several features still have pending
 > manual QA ([backlog](docs/qa/pending-manual-tests.md)).
 
@@ -16,18 +15,20 @@ companion.
 
 | Module | Who installs it | Where | What it does | State |
 | --- | --- | --- | --- | --- |
-| **Unified: QoL** (`mods/qol`, mod id `qol_unified`) | Players | Client `mods/` folder | Quality-of-life features: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Enhanced Statistics and Inventory Tabs (**experimental**, see below) | 11 features implemented; manual QA partly pending ([catalog](docs/qol/product/feature-catalog.md)) |
-| **Unified: Optimizations** (`mods/optimizations`, `unified_optimizations`) | Players | Client `mods/` folder | Client-side optimizations: Fast IP Ping, FastQuit | 2 features implemented; manual QA passed on Windows 11 (one FastQuit conflict case blocked) ([catalog](docs/optimizations/README.md)) |
-| **Unified Settings (Library)** (`libs/settings`, `unified_settings`) | Nobody directly | Nested inside QoL and Optimizations | One shared **Unified Settings** screen (`U` key, or **Options → Unified Settings…**) for whichever Unified mods are installed; the global "Enable experimental features" switch | Implemented, version `1.3.0` |
-| **Unified Protocol (Library)** (`libs/protocol`) | Nobody directly | Nested in QoL and Unified Server Fabric; bundled in Unified Server Paper | Plain-Java wire contract between QoL and a server companion ([protocol V1](docs/specifications/unified-server-protocol-v1.md)) | Implemented; not a download |
+| **Unified** — Unified Client (`client/`, mod id `unified_client`) | Players | Client `mods/` folder (Fabric) | One JAR with two components and the settings workspace (R1, 2026-12-08; [client README](client/README.md)). **Unified: QoL** (package `unified.qol`): quality-of-life features: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Enhanced Statistics and Inventory Tabs (**experimental**, see below) . **Unified: Optimizations** (`unified.optimizations`): Fast IP Ping, FastQuit. **Settings** (`unified.settings`): the **Unified Settings** workspace (`U` key, or **Options → Unified Settings…**) and the global "Enable experimental features" switch | QoL: 11 features, manual QA partly pending ([catalog](docs/qol/product/feature-catalog.md)); Optimizations: 2 features ([catalog](docs/optimizations/README.md)). Fabric only; NeoForge comes with R4 |
+| **Unified Protocol (Library)** (`libs/protocol`) | Nobody directly | Nested in the client and Unified Server Fabric; bundled in Unified Server Paper | Plain-Java wire contract between the client and a server companion ([protocol V1](docs/specifications/unified-server-protocol-v1.md)) | Implemented; not a download |
 | **Unified Server Fabric** (`mods/server`, `unified_server`) | Server administrators (optional) | Fabric server `mods/` folder, or a singleplayer client profile | Answers Target Info questions a vanilla client cannot see. Today one capability: the exact Trial Spawner cooldown | Implemented, **experimental**; tested on a game-test server and over the in-memory singleplayer connection, **not yet over a real network** |
 | **Unified Server Paper** (`plugins/paper`, plugin `UnifiedServer`) | Server administrators (optional) | Paper server `plugins/` folder | Same capability and protocol as Unified Server Fabric, as an ordinary Paper plugin | Implemented, **experimental**; unit-tested and benchmarked offline. **Real Fabric client ↔ Paper networking is unverified** |
 | **Unified: Graphics** | — | — | Visual and rendering features | Planned; not created ([discovery](docs/discovery/unified-graphics-rust-vulkan.md)) |
 
-Development-only modules, never distributed: `tests/settings-runtime`
-(installation scenarios with the real client JARs),
-`tests/settings-neoforge-runtime` (Unified Settings smoke test on NeoForge) and
-`tests/server-runtime` (QoL ↔ companion scenarios). `spikes/` holds
+Until R1 the client was three modules (Unified: QoL `qol_unified`, Unified:
+Optimizations `unified_optimizations`, and the nested Unified Settings library
+`unified_settings`); [upgrading](client/README.md#upgrading-from-the-separate-unified-mods)
+keeps every preference. Development-only modules, never distributed:
+`client/neoforge` (interim NeoForge adapter, Settings only),
+`tests/settings-runtime` (Settings with the real client JAR),
+`tests/settings-neoforge-runtime` (Settings smoke test on NeoForge) and
+`tests/server-runtime` (client ↔ companion scenarios). `spikes/` holds
 disposable experiments outside the main build.
 
 ### Experimental features
@@ -57,14 +58,14 @@ Loader `0.20.1` or newer:
 
 | JAR | Required? |
 | --- | --- |
-| [Fabric API](https://modrinth.com/mod/fabric-api) (built against `0.166.2+26.3`) | Required by every Unified mod |
-| [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) `1.14.2+kotlin.2.4.21` or newer | Required by every Unified client mod |
-| `unified-qol-<version>.jar` | Optional: install for the QoL features |
-| `unified-optimizations-<version>.jar` | Optional: install for the optimizations |
+| [Fabric API](https://modrinth.com/mod/fabric-api) (built against `0.166.2+26.3`) | Required |
+| [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) `1.14.2+kotlin.2.4.21` or newer | Required (until the Java migration, R2) |
+| `unified-client-<version>.jar` | The client: QoL features, optimizations and settings |
 
-Each Unified client mod carries Unified Settings and (QoL) the protocol
-library inside its JAR; never install `unified-settings-<version>.jar`
-yourself. Java 25 is required by the game version.
+The client carries the protocol library inside its JAR. Remove any older
+`unified-qol-*`, `unified-optimizations-*` or `unified-settings-*` JAR: the
+game refuses to start next to them ([upgrading](client/README.md#upgrading-from-the-separate-unified-mods)).
+Java 25 is required by the game version.
 
 ### Fabric server administrators (optional)
 
@@ -106,9 +107,9 @@ its `gradle.properties`. On Windows use `.\gradlew.bat`.
 | Goal | Command |
 | --- | --- |
 | Build and unit-test everything, then fill `dist/` | `./gradlew build` |
-| One module | `./gradlew :mods:qol:build` (also `:mods:optimizations`, `:mods:server`, `:plugins:paper`, `:libs:settings` (common, Fabric and NeoForge), `:libs:protocol`) |
+| One module | `./gradlew :client:fabric:build` (also `:client:common`, `:client:neoforge`, `:mods:server`, `:plugins:paper`, `:libs:protocol`) |
 | Refresh `dist/` only | `./gradlew collectJars` (runs `verifyDist` afterwards) |
-| Development client | `./gradlew :mods:qol:runClient` (or `:mods:optimizations:runClient`) |
+| Development client | `./gradlew :client:fabric:runClient` |
 
 Module JARs are written to `<module>/build/libs/`. Building a single module
 does not touch `dist/`.
@@ -121,16 +122,16 @@ holds exactly the current production JARs; older versions are removed and
 
 ```text
 dist/
-├── unified-qol-<version>.jar             client: install
-├── unified-optimizations-<version>.jar   client: install
-├── unified-settings-<version>.jar        do not install: inspection copy of the nested library
+├── unified-client-<version>.jar          client (Fabric): install
 └── server/
     ├── unified-server-fabric-<version>.jar   Fabric server mods/ (optional)
     └── unified-server-paper-<version>.jar    Paper server plugins/ (optional)
 ```
 
-The protocol library is never in `dist/`: it travels inside QoL and both
-companions.
+The protocol library is never in `dist/`: it travels inside the client and
+both companions. The server layout is transitional: the flat
+`dist/unified-server-<version>.jar` (Q-U3) waits for server consolidation and
+dedicated-server validation (Q-U2).
 
 `verifyDist` checks every JAR against an explicit contract: each file comes
 from the module's production source sets (no test, game-test, fixture or
@@ -138,18 +139,17 @@ benchmark class), entry points, Mixin configurations and nested libraries
 are consistent, and no platform or Kotlin runtime class is bundled.
 `./gradlew verifyDistNegative` proves it rejects broken copies; the
 `dist.yml` workflow runs both ([packaging guard](docs/development/packaging-guard.md)).
-The approved target layout is `dist/unified-client-<version>.jar` and
-`dist/unified-server-<version>.jar` (Q-U3); it arrives with R1, not before.
 
 ## Testing
 
 | Kind | Command | Notes |
 | --- | --- | --- |
-| Unit tests | `./gradlew :<module>:test` | Run by CI, one workflow per module (`.github/workflows/`) |
-| QoL client game tests | `./gradlew :mods:qol:runGameTest<Scenario>` (e.g. `Zoom`, `Targetinfo`, `Inventorytabs`) | Open a real game window; disposable folders under `mods/qol/build/run-gametest*` |
-| Optimizations game tests | `./gradlew :mods:optimizations:runGameTestFastquit` (also `Fastipping`) | Real window |
-| Settings installation scenarios | `./gradlew :tests:settings-runtime:runGameTestQolOnly` (also `OptimizationsOnly`, `Both`) | Real window, production JARs |
-| Settings on NeoForge (development only) | `./gradlew :tests:settings-neoforge-runtime:runClient`; packaged installs: `tests/packaged/settings.sh` ([Settings README](libs/settings/README.md#build-and-test)) | Real window; no NeoForge artifact is distributed yet |
+| Unit tests | `./gradlew :<module>:test` | Run by CI (`.github/workflows/`: one `client` workflow, plus `protocol`, `server`, `paper`, `dist`) |
+| QoL client game tests | `./gradlew :client:fabric:runGameTest<Scenario>` (e.g. `Zoom`, `Targetinfo`, `Inventorytabs`) | Open a real game window; disposable folders under `client/fabric/build/run-gametest*` |
+| Optimizations game tests | `./gradlew :client:fabric:runGameTestFastquit` (also `Fastipping`) | Real window |
+| Settings with the production client JAR | `./gradlew :tests:settings-runtime:runGameTestClient` | Real window |
+| Packaged installs (fresh, upgrade, legacy JAR, missing dependency; Fabric and the interim NeoForge adapter) | `tests/packaged/settings.sh` ([client README](client/README.md#building-and-testing)) | Real window; disposable instances |
+| Settings on NeoForge (development only) | `./gradlew :tests:settings-neoforge-runtime:runClient` | Real window; no NeoForge artifact is distributed |
 | Fabric companion server game tests | `./gradlew :mods:server:runGameTestServer` | Headless; also run by CI |
 | Companion runtime scenarios | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`) | Singleplayer part runs; the dedicated-server part needs the EULA (below) |
 | Paper adapter benchmark | `./gradlew :plugins:paper:runAdapterBenchmark` | Offline: no server, no TPS figures |

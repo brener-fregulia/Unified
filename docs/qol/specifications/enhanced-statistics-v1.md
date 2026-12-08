@@ -650,7 +650,7 @@ strings.
   - **Feature off:** vanilla's own screen opens. Switching back on works
     without a restart.
 - **Screenshots.** They were inspected in
-  `mods/qol/build/run-gametest-enhancedstats/screenshots/`. At 427 px wide
+  `client/fabric/build/run-gametest-enhancedstats/screenshots/`. At 427 px wide
   the toolbar wraps to two rows. Names are shown on Items when the row is
   wide enough.
 

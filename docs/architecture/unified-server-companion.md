@@ -73,7 +73,7 @@ Unified/
 | `:libs:protocol` | JDK only (`java.nio`, `java.util`); JUnit for tests. Verified: empty runtime classpath | Minecraft, Fabric, Paper, Netty, Kotlin, `unified_settings` |
 | `:mods:server` | `:libs:protocol` (nested), Fabric Loader, `fabric-networking-api-v1`, `fabric-lifecycle-events-v1`, Minecraft (common classes) | client classes, `unified_settings`, QoL, Paper |
 | `:plugins:paper` | `:libs:protocol` (bundled unchanged, isolated by the `paper-plugin.yml` class loader; §11.1), `paper-api` 26.3 (`compileOnly`) | Fabric, Minecraft internals (unless a provider proves NMS necessary and the PO approves it) |
-| `:mods:qol` | adds `:libs:protocol` (nested) | `:mods:server`, Paper |
+| `:client:fabric` (Unified Client; `:mods:qol` until R1) | adds `:libs:protocol` (nested) | `:mods:server`, Paper |
 
 Notes:
 
@@ -159,7 +159,7 @@ for all environments.
 
 Server policy belongs to the companion, not to Unified Settings:
 
-- `libs/settings` is client-only today (`environment: "client"`, depends on
+- Settings (in Unified Client since R1; `libs/settings` before) is client-only (`environment: "client"`, depends on
   `fabric-screen-api-v1` and imports `net.minecraft.client.*`), so a
   dedicated server must not load it.
 - JSON on both platforms (Q-SC11): Fabric `config/unified-server.json`,

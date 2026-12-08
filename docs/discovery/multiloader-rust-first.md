@@ -1466,7 +1466,7 @@ Brief "MDA1c: Settings Multi-Loader Foundation", started at `deb0eee`. The
 first **production** migration: Unified Settings only. QoL, Optimizations
 and the server companion are unchanged; no native code. Details of the
 result: [integration §24](../architecture/unified-settings-integration.md#24-multi-loader-foundation-mda1c-implemented-2026-12-08)
-and [`libs/settings/README.md`](../../libs/settings/README.md).
+and [`libs/settings/README.md`](../../client/history/settings-README.md).
 
 ### 21.1 Decisions recorded with the MDA1c brief
 

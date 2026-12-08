@@ -1,8 +1,10 @@
 # Agent Guide
 
 Instructions for coding agents (and humans) contributing to Project Unified:
-Unified: QoL, Unified: Optimizations and, later, Unified: Graphics. Each is
-an independent mod in this monorepo ([architecture](docs/architecture/monorepo.md)).
+**Unified Client** (mod `unified_client`, display name "Unified": the QoL,
+Optimizations and Settings components, later Graphics; since R1, 2026-12-08)
+and the optional **Unified Server** companions, in this monorepo
+([architecture](docs/architecture/monorepo.md)).
 Read this file before making any change.
 
 ## Roles
@@ -71,7 +73,7 @@ commit message or the document.
 | `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature |
 | `docs/optimizations/README.md` | Unified: Optimizations principles and catalog |
 | `docs/optimizations/specifications/` | Unified: Optimizations specs |
-| `mods/<mod>/CHANGELOG.md` | Each mod's user-relevant changes (QoL, Optimizations, Unified Server Fabric in `mods/server`); Unified Server Paper in `plugins/paper/CHANGELOG.md`; Unified Settings in `libs/settings/CHANGELOG.md` |
+| `client/CHANGELOG.md` | Unified Client's user-relevant changes (earlier QoL, Optimizations and Settings histories in `client/history/`); Unified Server Fabric in `mods/server/CHANGELOG.md`; Unified Server Paper in `plugins/paper/CHANGELOG.md` |
 
 ## Engineering rules
 
@@ -137,14 +139,15 @@ commit message or the document.
 
 Full policy: [docs/development/versioning.md](docs/development/versioning.md).
 
-- Versions are `MC_MAJOR.MC_MINOR.MOD_REVISION[-PRERELEASE]`, set per module
-  in `mods/<mod>/gradle.properties`; changing one never touches another.
+- Versions are `MC_MAJOR.MC_MINOR.MOD_REVISION[-PRERELEASE]`, one per product
+  (Q-R4): the client in `client/gradle.properties`, the server companions in
+  their own `gradle.properties`; changing one never touches another.
   Published versions are immutable and never reused. Tags are namespaced:
-  `qol/v…`, `optimizations/v…`.
+  `client/v…`, `server/v…`.
 - Never create tags or releases unless the task explicitly asks.
-- Record meaningful changes under `[Unreleased]` in the affected mod's
-  changelog ([QoL](mods/qol/CHANGELOG.md),
-  [Optimizations](mods/optimizations/CHANGELOG.md)), including breaking changes, configuration
+- Record meaningful changes under `[Unreleased]` in the affected product's
+  changelog ([Unified Client](client/CHANGELOG.md),
+  [Unified Server Fabric](mods/server/CHANGELOG.md), [Unified Server Paper](plugins/paper/CHANGELOG.md)), including breaking changes, configuration
   migrations and removals. Never invent versions or dates.
 
 ## Task completion

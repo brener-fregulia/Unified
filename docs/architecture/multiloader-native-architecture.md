@@ -24,6 +24,14 @@
 > `dist/unified-server-<v>.jar` (Q-U3, superseding Q-MDA6). The current
 > per-mod `dist/` is unchanged until R1; R1a added the
 > [packaging guard](../development/packaging-guard.md).
+>
+> **R1 implemented (2026-12-08):** the client is one mod, `unified_client`,
+> in `client/common` (bootstrap, Settings; no loader API) + `client/fabric`
+> (production JAR: Fabric adapter, QoL, Optimizations) + `client/neoforge`
+> (interim, Settings only, not distributed). The `libs/settings/*` and
+> `mods/qol|optimizations/{common,fabric,neoforge}` names below are history.
+> QoL and Optimizations still call Fabric API, so they move to `client/common`
+> with R4.
 
 **Status: [Proposed] (2026-12-08).** Implemented so far: **Unified Settings
 only** (MDA1c, 2026-12-08: `libs/settings/{common,fabric,neoforge}`,

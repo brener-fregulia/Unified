@@ -1,5 +1,8 @@
 # Changelog: Unified: QoL
 
+> **Frozen history (R1, 2026-12-08).** This module is now part of Unified Client; new changes go to
+> [client/CHANGELOG.md](../CHANGELOG.md). Paths in this file refer to the former module layout.
+
 All notable changes to Unified: QoL (formerly "QoL: Unified") are documented in this file. Tags use `qol/v<version>`.
 
 The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).

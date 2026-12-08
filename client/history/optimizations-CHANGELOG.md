@@ -1,5 +1,8 @@
 # Changelog: Unified: Optimizations
 
+> **Frozen history (R1, 2026-12-08).** This module is now part of Unified Client; new changes go to
+> [client/CHANGELOG.md](../CHANGELOG.md). Paths in this file refer to the former module layout.
+
 All notable changes to Unified: Optimizations are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project's [versioning policy](../../docs/development/versioning.md). Tags use

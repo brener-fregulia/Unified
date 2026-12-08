@@ -503,7 +503,7 @@ There is no per-frame text work, no thread, no packet and no file.
 - **Mouse Tweaks regression.** `runGameTestMousetweaks` passes with Inventory
   Search on, and its unit tests pass.
 - **Screenshots.** They were inspected in
-  `mods/qol/build/run-gametest-inventorysearch/screenshots/`.
+  `client/fabric/build/run-gametest-inventorysearch/screenshots/`.
 
 ### 15.6 Known limitations
 

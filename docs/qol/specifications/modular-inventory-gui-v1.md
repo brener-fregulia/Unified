@@ -323,7 +323,7 @@ Inventory Tabs and Inventory Search are unchanged (MG2, MG3 pending).
 
 ### 16.1 Code
 
-`mods/qol/src/main/kotlin/unified/qol/core/gui/InventoryLayout.kt`: pure
+`client/fabric/src/main/kotlin/unified/qol/core/gui/InventoryLayout.kt`: pure
 Kotlin, no Minecraft classes, no screen hooks, no Mixins, no configuration.
 
 | Type | Role |
@@ -365,7 +365,7 @@ double chest at 427×240 (1280×720 scale 3, 854×480 scale 2), 480×270
 `topPos` 38, 37, 34 and 33; ordering and tie-breaking; three contributions;
 hidden and absent contributions; obstacles and too-narrow rows; clipping to a
 narrow screen; recalculation after a resize; id validation. Every test checks
-non-overlap, screen bounds and the container edge. `:mods:qol:build` passes.
+non-overlap, screen bounds and the container edge. `:client:fabric:build` passes.
 
 ### 16.4 Limitations
 

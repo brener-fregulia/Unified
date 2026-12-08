@@ -815,7 +815,7 @@ results. No flaky mandatory graphical test.
 | --- | --- | --- |
 | **MDA-R0** | This discovery | PO decisions §19 |
 | **R1a** Packaging guard | Extend `verifyDist` to the current client JARs (§11.3) | `collectJars` + `verifyDist` green; no production change. **Done 2026-12-08** ([packaging guard](../development/packaging-guard.md)) |
-| **R1** Client consolidation on Fabric | `client/common` + `client/fabric` from `mods/qol`, `mods/optimizations`, `libs/settings` (`git mv`); one entry point and `ClientBootstrap`; explicit Settings registration; `breaks`; new `dist/` layout (if approved); CI `client.yml`; `client/neoforge` interim (§12) | Same features and behavior; all unit and game tests; packaged tests: fresh install, upgrade from the 3-JAR configuration, old JAR present → loader error; FLK still required |
+| **R1** Client consolidation on Fabric | `client/common` + `client/fabric` from `mods/qol`, `mods/optimizations`, `libs/settings` (`git mv`); one entry point and `ClientBootstrap`; explicit Settings registration; `breaks`; new `dist/` layout (if approved); CI `client.yml`; `client/neoforge` interim (§12) | Same features and behavior; all unit and game tests; packaged tests: fresh install, upgrade from the 3-JAR configuration, old JAR present → loader error; FLK still required. **Done 2026-12-08 (§20)** |
 | **R2** Java migration | R2.1 Optimizations → R2.2 QoL leaves → R2.3 Settings → R2.4 remove Kotlin (§8) | §8.4 checks; packaged Fabric start without FLK |
 | **R3** Build profiles | `preview`/`dev` source sets, `previewJar`, `BuildProfile`, maturity INTERNAL/PREVIEW, `verifyDist`/`verifyPreview` (§9–§11) | Production JAR byte-identical in content to R2's apart from `BuildProfile`; a synthetic preview feature absent from production |
 | **R4** Multi-loader foundation | NeoForge client (Java, no KFF; QoL hooks behind `ClientPlatform`; 31 Mixins verified); `server/common` + `server/neoforge`; Paper moved; Q-MDA20 spike | NeoForge packaged client passes the harness (Q-MDA24); Fabric unchanged |
@@ -927,3 +927,123 @@ Q-EX2, Q-RN2–Q-RN5, Q-G2–Q-G7, Q-V1–Q-V3.
 
 **Nothing in this document authorizes implementation.** R1a and later
 milestones each need their own brief.
+
+## 20. R1 implementation record
+
+Brief "R1: Unified Client Consolidation", started at `99f0cef`, carried out
+2026-12-08 on CachyOS (Java 25, Gradle 9.9.2, Loom 1.19.4, ModDevGradle
+2.0.149, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, FLK
+1.14.2+kotlin.2.4.21, NeoForge 26.3.0.119, KFF 6.5.0; no version changed).
+Evidence labels as above. R2 (Java migration) was **not** started.
+
+### 20.1 Result
+
+| Item | Before (R1a) | After R1 |
+| --- | --- | --- |
+| Client products | Unified: QoL, Unified: Optimizations, Unified Settings (Library, nested) | **Unified Client**: mod `unified_client`, display name "Unified" |
+| Gradle projects (leaf) | 11: `:mods:qol`, `:mods:optimizations`, `:libs:settings:common/fabric/neoforge`, `:mods:server`, `:plugins:paper`, `:libs:protocol`, 3 test projects | 9: `:client:common`, `:client:fabric`, `:client:neoforge`, `:mods:server`, `:plugins:paper`, `:libs:protocol`, 3 test projects |
+| `dist/` | `unified-qol-*.jar` (899,772 B), `unified-optimizations-*.jar` (180,951 B), `unified-settings-1.3.0.jar` (inspection copy), `server/…` | `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` (950,021 B, 514 entries, SHA-256 `52ff09d2697661d4be79201a79b7d60f4986b635a256d300df1bc650003a77e2`), `server/…` unchanged (same SHA-256) |
+| Installed client footprint | 1,080,723 B in two JARs (Settings nested twice) | 950,021 B in one JAR (Protocol nested once, Settings internal) |
+| Entry points | QoL and Optimizations `client`, Settings `client` + `unified-settings` provider entrypoints | One: `unified.client.fabric.UnifiedClientFabric` → `ClientBootstrap` |
+| CI | `qol.yml`, `optimizations.yml`, `settings.yml` | `client.yml` |
+
+Version: `client/gradle.properties` keeps `26.3.0-alpha.1-SNAPSHOT` (the
+unreleased value QoL and Optimizations had); no tag.
+
+### 20.2 Structure and lifecycle
+
+- `client/common` (Loom, Minecraft client classes, **no loader API**,
+  `-Werror`): `unified.client` (`ClientBootstrap`, `ClientComponent`,
+  `ClientPlatform`) and `unified.settings` (the former library, `git mv`).
+- `client/fabric`: compiles `client/common` with the Fabric adapter
+  (`unified.client.fabric`), the QoL component (`unified.qol`) and the
+  Optimizations component (`unified.optimizations`), all moved with `git mv`.
+  QoL and Optimizations stay here because 18 QoL files and the Optimizations
+  hooks use Fabric API directly; moving them to `client/common` needs the
+  `ClientPlatform` hooks of R4. Development source sets (`devFixtures`,
+  `gametest`, `dnsprobe`) and every game-test run keep their names and run
+  directories.
+- `client/neoforge`: interim Settings-only adapter (`@Mod(unified_client)`),
+  development only, never in `dist/`.
+- Lifecycle: the loader entry point calls `ClientBootstrap.start(platform,
+  [Optimizations, QoL])` once: install the Settings config directory, wire
+  the Settings key and Options button, start the components in order
+  (a failing start is not hidden), register each component's provider, log
+  "Unified initialized: components […] in N ms" (59–78 ms in packaged
+  runs). `CLIENT_STOPPING` stops the components in reverse order, once
+  ("Unified stopped"). Component ids are the former mod ids, so
+  configuration directories, translation namespaces, Mixin configuration
+  names and key names are unchanged.
+
+Removed: the Settings `unified-settings` entrypoint and NeoForge
+`modproperties` discovery, `SettingsPlatform` and both
+`LoaderSettingsPlatform` classes (reflective lookup), `UnifiedSettingsClient`
+(its wiring moved to `FabricClientPlatform`), `UnifiedSettingsProvider.ENTRYPOINT`
+and `ContractVersion`, the nested `unified_settings` mod and its
+`settings_range` dependency, the per-mod `fabric.mod.json` files, three CI
+workflows. Details: [Settings integration §26](../architecture/unified-settings-integration.md#26-internal-settings-system-r1-implemented-2026-12-08).
+
+### 20.3 Validation (all **Verified** 2026-12-08)
+
+| Check | Result |
+| --- | --- |
+| Unit tests | `:client:common` 36 (Settings 30, bootstrap 6), `:client:fabric` 461 (QoL 429, Optimizations 23, client descriptor and component boundaries 9): all pass |
+| Fabric client game tests (development) | All 20 `:client:fabric` runs (18 QoL scenarios, `fastipping`, `fastquit`) and `:tests:settings-runtime:runGameTestClient` with the production JAR: pass. Two tests needed updating for the two-module workspace: `fastipping` asserted an Optimizations-only workspace; QoL `foodhud` expected the workspace to open on Food HUD, but it opens on Home (since 2026-11-30) when no feature is remembered, which the unchanged navigation code also does with QoL alone, so that assertion most likely failed before R1 as well (Inferred; not re-run at `99f0cef`). Both now open the module from Home |
+| Server companion, integrated server | `:tests:server-runtime` `Companion` and `QolOnly`: pass (protocol unchanged); dedicated-server and Paper scenarios not run (EULA) |
+| NeoForge interim (development) | `:tests:settings-neoforge-runtime:runClient`: `verdict=PASS`, `shutdown=clean`, one `unified_client`, explicit provider registration |
+| Packaged Fabric | `client` (fresh): pass ×3; `upgrade` (former QoL/Optimizations/Settings files with non-default choices and unknown keys): pass, same "9 of 11 features active" and "1 optimizations active" as the `old` three-JAR reference, files and unknown keys kept; `legacy` (old QoL JAR added): Fabric refuses, naming QoL and its nested Settings (`breaks`), no file changed; `no-kotlin`, `no-fabric-api`: Fabric refuses with the dependency message; clean stop logged |
+| Packaged NeoForge | `client`: PASS; `legacy` (old Settings JAR): refused with "Unified Settings is now part of Unified. Remove the old Unified Settings JAR."; `no-kotlin`: refused, `requires kotlinforforge 6.5.0 or above` |
+| Packaging guard | `verifyDist` green; `verifyDistNegative` 29 `dist` scenarios (9 new for R1) plus universal 13 + 9: all rejected as expected ([packaging guard](../development/packaging-guard.md)) |
+| Reproducibility | Same SHA-256 after `--rerun-tasks` |
+
+### 20.4 Performance (packaged Fabric, loader start → first test-mod line, 3 runs each)
+
+| Configuration | Three JARs (`99f0cef`) | One client JAR |
+| --- | --- | --- |
+| Default configuration | 7.96, 7.91, 7.92 s | 7.90, 7.95, 7.91 s |
+| With the seeded upgrade configuration | 8.45, 8.65, 8.67 s | 8.72, 8.79, 8.69 s |
+
+No difference beyond run-to-run spread is shown; the seeded runs differ by
+about 0.1 s in median with three samples each, which is not a demonstrated
+regression. Build (warm daemon, `--rerun-tasks`, jar tasks only): three
+projects 2.69–2.94 s (built in parallel), one client project 3.08–3.21 s.
+
+### 20.5 Mixins
+
+31 client Mixins in two configurations, unchanged and still owned by their
+component: `qol_unified.mixins.json` (26, package `unified.qol.mixin`) and
+`unified_optimizations.mixins.json` (5, `unified.optimizations.mixin`),
+both declared by the one `fabric.mod.json`. The guard checks that each is
+present, declared once and complete; every game test and packaged run
+applied them without a Mixin error.
+
+### 20.6 Kotlin
+
+Kotlin is unchanged (no translation, Q-R11): main 36 files, 3,671 lines
+(`client/common` 13 files, 1,893 lines; `client/fabric` 23 files, 1,778
+lines; the deleted `SettingsPlatform`, `UnifiedSettingsClient` and both
+`LoaderSettingsPlatform` were the rest of the R0 count), tests 10 files,
+837 lines. Runtime dependencies stay Fabric Language Kotlin
+1.14.2+kotlin.2.4.21 (Fabric) and Kotlin for Forge 6.5.0 (NeoForge interim).
+R2 removes them only after Product Owner approval.
+
+### 20.7 Q-R12 (Xvfb smoke job): evaluated, not added
+
+A CI client start needs an X server plus a software OpenGL driver
+(Mesa llvmpipe) on the runner, a downloaded Minecraft client, and a timeout
+policy for a non-blocking job. It was not tried on the desktop (Xvfb is not
+installed and system packages were not installed for this). The packaged
+harness and game tests stay local; adding the job needs a separate trial of
+llvmpipe reliability on `ubuntu-24.04` runners (BL-R6).
+
+### 20.8 Limitations and decisions before R2
+
+- The production JAR is **Fabric only**; the NeoForge descriptor joins it
+  in R4 (BL-R7). The NeoForge adapter does not register QoL or
+  Optimizations.
+- The Product Owner's own instance was not touched: manual cases R1-01 to
+  R1-05 in [pending manual tests](../qa/pending-manual-tests.md#one-client-jar-r1--high-priority).
+- Before R2: approval of the Java migration (Q-R11 order) and of the
+  client version for the first release (`26.3.0-alpha.1` or another
+  value); whether to keep the `qol_unified` / `unified_optimizations`
+  component ids long-term (they keep configuration paths stable).

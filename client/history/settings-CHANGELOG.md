@@ -1,5 +1,8 @@
 # Changelog: Unified Settings (Library)
 
+> **Frozen history (R1, 2026-12-08).** This module is now part of Unified Client; new changes go to
+> [client/CHANGELOG.md](../CHANGELOG.md). Paths in this file refer to the former module layout.
+
 Changes to `unified_settings`, the library nested into every Unified mod. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Tags
 use `settings/v<version>` ([versioning](../../docs/development/versioning.md)).

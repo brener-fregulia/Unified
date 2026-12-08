@@ -51,6 +51,7 @@ Case template:
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 4 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
+| Client | Unified Client consolidation (R1, 2026-12-08): one JAR replaces the three in the PO's own instance | High | 5 | 0 | 0 | [client README](../../client/README.md#upgrading-from-the-separate-unified-mods), [integration](../architecture/unified-settings-integration.md) §26 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -517,6 +518,7 @@ test instance with Kotlin for Forge 6.5.0 and the development test mod
 because no NeoForge Unified mod exists yet.
 
 - [ ] **SET-ML-01 — Fabric: nothing changed for players** · High · Status: Pending
+  - Since R1 this is covered by R1-02 when run with the client JAR; kept for the record.
   - Preconditions: the usual Fabric test instance with QoL and Optimizations built after `bdeedaa`, and an existing `config/unified_settings/config.json` with a remembered feature and the experimental gate on.
   - Steps: open Options → Unified Settings…; press U in a world and on the title screen; change and cancel a QoL setting; turn experimental features off and on.
   - Expected: the same button, key, screen, remembered feature, gate and saved values as before the split; no reset of any choice.
@@ -534,7 +536,47 @@ because no NeoForge Unified mod exists yet.
 - [ ] **SET-ML-04 — NeoForge: missing Kotlin for Forge** · Medium · Status: Pending
   - Preconditions: NeoForge test instance without Kotlin for Forge.
   - Steps: start the game.
-  - Expected: NeoForge's error screen says that `unified_settings` requires `kotlinforforge` 6.5.0 or above.
+  - Expected: NeoForge's error screen says that `unified_settings` requires `kotlinforforge` 6.5.0 or above (since R1 the interim adapter's mod id is `unified_client`, so the message names it instead).
+  - Observations / evidence:
+
+## Unified Client (consolidation)
+
+### One client JAR (R1) — High priority
+
+R1 replaced `unified-qol-*.jar`, `unified-optimizations-*.jar` and the nested
+Unified Settings library with `unified-client-*.jar` (mod `unified_client`).
+Automated evidence (2026-12-08, CachyOS, disposable instances only): unit
+tests, the Fabric client game tests, the Settings game test with the
+production JAR, and packaged installs (fresh, upgrade from three-JAR
+configuration files, old JAR left installed, missing Fabric API or Kotlin);
+see the [consolidation discovery §20](../discovery/unified-consolidation-java-rust.md#20-r1-implementation-record).
+What only a person can check is the PO's own long-lived instance, which no
+test touched.
+
+- [ ] **R1-01 — Upgrade the PO's own instance** · High · Status: Pending
+  - Preconditions: the PO's usual Fabric instance (Windows 11 and/or CachyOS) with the former QoL and Optimizations JARs and existing choices; a backup of its `config/` folder and `options.txt`.
+  - Steps: close the game; remove `unified-qol-*.jar` and `unified-optimizations-*.jar`; add `dist/unified-client-<version>.jar`; keep Fabric API and Fabric Language Kotlin; start the game.
+  - Expected: the game starts; the mod list (Mod Menu, if installed) shows one mod "Unified" and no "Unified: QoL", "Unified: Optimizations" or "Unified Settings (Library)".
+  - Observations / evidence:
+- [ ] **R1-02 — Every choice kept** · High · Status: Pending
+  - Preconditions: R1-01 done.
+  - Steps: open Unified Settings with `U` and with Options → Unified Settings…; walk every QoL and Optimizations feature; check Home (opening behavior, experimental features); check Controls for the Unified keys.
+  - Expected: every switch, setting, experimental choice and key binding is exactly as before the upgrade; the remembered feature opens if the opening behavior was "last feature".
+  - Observations / evidence:
+- [ ] **R1-03 — Daily features unchanged** · High · Status: Pending
+  - Preconditions: R1-01 done; a disposable world or server.
+  - Steps: use the features used day to day (for example Zoom, Food HUD, Target Info, Inventory Search, Chat Heads, FastQuit when leaving a world).
+  - Expected: the same behavior as with the three JARs; no new warning in `logs/latest.log`.
+  - Observations / evidence:
+- [ ] **R1-04 — Old JAR left installed** · Medium · Status: Pending
+  - Preconditions: a **dedicated test instance** (not the PO's real one), set up as in R1-01.
+  - Steps: copy an old `unified-qol-*.jar` next to the client JAR; start the game; then remove it and start again.
+  - Expected: Fabric's "Incompatible mods found" screen names Unified: QoL and the game does not load; no file is deleted or changed; after removing the old JAR the game starts normally.
+  - Observations / evidence:
+- [ ] **R1-05 — Server companion with the new client** · Medium · Status: Pending
+  - Preconditions: a Fabric server with Unified Server Fabric (or Paper with Unified Server Paper) whose Minecraft EULA the PO accepted; a Trial Spawner in cooldown. Blocked until then, like SC3/SC4.
+  - Steps: join with the client and look at the spawner.
+  - Expected: Target Info shows the exact cooldown, as with the former QoL JAR (the protocol is unchanged).
   - Observations / evidence:
 
 ## Known issues

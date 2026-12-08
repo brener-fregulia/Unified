@@ -1,0 +1,38 @@
+# Changelog: Unified (Unified Client)
+
+All notable changes to Unified Client (mod id `unified_client`) are documented in this file. Tags use
+`client/v<version>`. Earlier, the client was three separate modules; their histories are kept unchanged in
+[history/](history/): [Unified: QoL](history/qol-CHANGELOG.md), [Unified: Optimizations](history/optimizations-CHANGELOG.md)
+and [Unified Settings](history/settings-CHANGELOG.md). Their `[Unreleased]` entries describe the features this client
+now contains.
+
+The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versions follow the
+[versioning policy](../docs/development/versioning.md). No version has been released yet.
+
+## [Unreleased]
+
+### Changed
+
+- **One client mod (R1).** Unified: QoL, Unified: Optimizations and Unified Settings are now one mod, **Unified**
+  (`unified_client`), in one JAR, `unified-client-<version>.jar`. It replaces `unified-qol-*.jar`,
+  `unified-optimizations-*.jar` and the standalone `unified-settings-*.jar`. Every feature, default and experimental
+  setting is unchanged; Inventory Tabs stays experimental and off unless experimental features are enabled.
+- **Fabric only, as before.** The client runs on Fabric with Fabric API and Fabric Language Kotlin. NeoForge is not
+  supported yet.
+
+### Migration
+
+- No conversion is needed: the client reads `config/qol_unified/config.json`,
+  `config/unified_optimizations/config.json`, `config/unified_settings/config.json` and the key bindings in
+  `options.txt` exactly where the separate mods kept them, unknown keys included. Remove the old Unified JARs and add
+  the new one ([client README](README.md#upgrading-from-the-separate-unified-mods)).
+
+### Removed
+
+- The separately installable Unified Settings library and its `unified-settings` entry point for other mods: Settings
+  is now internal to the client.
+
+### Fixed
+
+- An old Unified JAR left next to the client no longer risks two copies of the same features: the game stops before
+  loading with Fabric's "Incompatible mods found" message naming the old mod.

@@ -563,3 +563,16 @@ Recorded, without changing the results above:
   (server).
 - **Still unverified.** The universal server on Fabric, NeoForge and Paper
   dedicated servers (§10.1; Q-U4). Static checks are not runtime evidence.
+
+## 22. R1 follow-up (2026-12-08)
+
+R1 produced the first production artifact with the approved name,
+`dist/unified-client-<version>.jar` (mod `unified_client`), built with the
+§12 conventions (deterministic options set explicitly, duplicates fail, one
+nested Protocol, per-component Mixin configurations). It is **Fabric only**:
+QoL and Optimizations still call Fabric API, and a production JAR must not
+load a partial NeoForge client, so the verifier forbids NeoForge metadata in
+it. The interim `client/neoforge` adapter (Settings only) is built and
+tested but not distributed. Adding the NeoForge descriptor and adapter to
+this same archive, as the spike did, is R4. Server layout and dedicated-server
+validation (Q-U2, BL-R8) are unchanged and still blocked on the EULA.

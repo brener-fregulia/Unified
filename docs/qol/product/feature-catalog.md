@@ -2,6 +2,13 @@
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 
+> **R1 (2026-12-08):** Unified: QoL is now a component of **Unified Client**
+> (mod `unified_client`, display name "Unified"), shipped in one JAR with
+> Unified: Optimizations and the settings workspace. Feature identifiers,
+> defaults, maturity (Inventory Tabs experimental) and configuration
+> (`config/qol_unified/config.json`) are unchanged. Optimizations features:
+> [Optimizations catalog](../../optimizations/README.md).
+
 The feature list and categories below are **[Approved]**. Feature identifiers,
 milestone assignments and the restart notes are **[Proposed]** unless marked
 otherwise. "Inspired by" names describe behavior only; no third-party code or

@@ -62,31 +62,31 @@ cd Unified
 ([`.gitattributes`](../../.gitattributes)). If a copy lost the bit, run
 `chmod +x gradlew`.
 
-The build runs every module's unit tests and writes each mod to its own
-folder: `mods/qol/build/libs/unified-qol-<version>.jar` and
-`mods/optimizations/build/libs/unified-optimizations-<version>.jar`. Both are
-client-only; neither contains development fixtures. Build one module with
-`./gradlew :mods:qol:build` or `./gradlew :mods:optimizations:build`.
+The build runs every project's unit tests and writes the client to
+`client/fabric/build/libs/unified-client-<version>.jar` (also collected and
+verified in `dist/`). It is client-only and contains no development fixtures.
+Build only the client with
+`./gradlew :client:common:build :client:fabric:build :client:neoforge:build`.
 
-Since MDA1c the build also compiles Unified Settings for NeoForge
-(`libs/settings/neoforge`, ModDevGradle). The first build downloads NeoForge
+The build also compiles the interim NeoForge adapter of the client
+(`client/neoforge`, ModDevGradle; Settings only, since MDA1c/R1). The first build downloads NeoForge
 26.3.0.119 and prepares its Minecraft artifacts (a few minutes and several
 hundred MB under `~/.gradle`, once); it runs that tooling on Java 25, so no
 other JDK is needed. Kotlin for Forge comes from its own Maven repository
 (`thedarkcolour.github.io/KotlinForForge`). Nothing NeoForge goes into
-`dist/` ([Settings README](../../libs/settings/README.md)).
+`dist/` ([client README](../../client/README.md)).
 
 ## 3. Development client and game tests
 
 ```sh
-./gradlew :mods:qol:runClient                # Minecraft with Unified: QoL, files in mods/qol/run/
-./gradlew :mods:qol:runGameTestTargetinfo    # one automated client game test
+./gradlew :client:fabric:runClient                # Minecraft with Unified, files in client/fabric/run/
+./gradlew :client:fabric:runGameTestTargetinfo    # one automated client game test
 ```
 
 Game tests open a real window, so they need a desktop session. They use only
-disposable folders under `mods/qol/build/run-gametest*` and save screenshots there.
+disposable folders under `client/fabric/build/run-gametest*` and save screenshots there.
 The task list and optional comparison runs are described in the
-[README](../../mods/qol/README.md#development-fixtures).
+[client README](../../client/README.md#building-and-testing).
 
 ## 4. Testing a build in Prism Launcher
 
@@ -97,9 +97,9 @@ The task list and optional comparison runs are described in the
 3. **Edit instance → Mods → Download mods:** add Fabric API, matching
    `fabric_api_version` or newer for the same Minecraft version, and
    **Fabric Language Kotlin**, matching `fabric_kotlin_version` or newer
-   (every Unified mod requires it).
-4. **Mods → Add file:** choose `mods/qol/build/libs/unified-qol-<version>.jar`
-   (and, if wanted, `mods/optimizations/build/libs/unified-optimizations-<version>.jar`).
+   (the client requires it until R2).
+4. **Mods → Add file:** choose `dist/unified-client-<version>.jar` (remove any
+   older `unified-qol-*`, `unified-optimizations-*` or `unified-settings-*` JAR).
    Alternatively use **Folder** on the instance to open its `mods`
    folder; Prism opens the right path, so it never needs to be typed or
    hardcoded.

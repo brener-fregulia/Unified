@@ -8,30 +8,30 @@ All rules in this document are **[Approved]** (M0.1.1) unless marked otherwise.
 > **Target decided (Q-R4 [Approved 2026-12-08]):** with one client product
 > and one server product, each has its own version, changelog and tags
 > `client/v…`, `server/v…` ([consolidation discovery §5.4](../discovery/unified-consolidation-java-rust.md#54-versions-proposed-q-r4)).
-> It takes effect with the consolidated products (R1 onward); until then
-> the rules below apply unchanged. No tag exists yet.
+> **In effect for the client since R1 (2026-12-08).** The server companions
+> keep their own versions until server consolidation. No tag exists yet.
 
-Project Unified holds several independent mods ([monorepo](../architecture/monorepo.md)).
-The rules below apply to **each mod separately**:
+Project Unified holds a few independently versioned products
+([monorepo](../architecture/monorepo.md)). The rules below apply to **each
+product separately**:
 
-- Each module declares its own `mod_version` and `archives_base_name` in its
-  own `gradle.properties` (`mods/qol/gradle.properties`,
-  `mods/optimizations/gradle.properties`). The root project is an aggregator
-  with no publishable version, and no module inherits a version from it.
-- Changing one module's version never changes another module's metadata,
-  JAR name or release artifacts.
-- Each module keeps its own changelog: [Unified: QoL](../../mods/qol/CHANGELOG.md),
-  [Unified: Optimizations](../../mods/optimizations/CHANGELOG.md).
-- Release tags are namespaced by module: `qol/v26.3.0`,
-  `optimizations/v26.3.0`, later `graphics/v26.3.0`.
-- **Unified Settings (Library)** (`libs/settings/gradle.properties`) uses
-  plain SemVer, starting at `1.0.0`, because its major version is the
-  provider contract's compatibility line: within a major version only
-  additions with defaults. Its tags are `settings/v1.0.0`. It is never
-  published on its own; each mod nests the version it was built with.
+- **Unified Client** declares `mod_version` and `archives_base_name` in
+  [`client/gradle.properties`](../../client/gradle.properties), shared by
+  `:client:common`, `:client:fabric` and `:client:neoforge`. R1 kept the
+  value QoL and Optimizations both had, `26.3.0-alpha.1-SNAPSHOT` (nothing was
+  released, so no version was skipped or reused). Changelog:
+  [client/CHANGELOG.md](../../client/CHANGELOG.md); tags `client/v…`. The
+  former tags `qol/v…`, `optimizations/v…` and `settings/v…` were never
+  created and are retired; the former histories are in `client/history/`.
+- The root project is an aggregator with no publishable version, and no
+  project inherits a version from it. Changing one product's version never
+  changes another's metadata, JAR name or release artifacts.
+- **Unified Settings** no longer has a version or contract line of its own
+  (it was `1.3.0`, contract `1.2`): since R1 it is an internal part of the
+  client.
 - **Unified Protocol (Library)** (`libs/protocol/gradle.properties`) uses
   plain SemVer and starts at `0.1.0-SNAPSHOT` (SC1, 2026-12-03): it is not
-  released or tagged; since SC2 QoL and Unified Server Fabric nest it, and
+  released or tagged; since SC2 the client (formerly QoL) and Unified Server Fabric nest it, and
   since SC4 Unified Server Paper bundles it. Its version is independent of the wire
   protocol number it speaks (protocol V1 §10), which is negotiated at run
   time. Tags, when released, would be `protocol/v…`.
@@ -116,8 +116,9 @@ a local build version when one becomes necessary. It is never published.
 
 ## Changelog maintenance [Approved]
 
-Each module's changelog ([QoL](../../mods/qol/CHANGELOG.md),
-[Optimizations](../../mods/optimizations/CHANGELOG.md)) follows
+Each product's changelog ([Unified Client](../../client/CHANGELOG.md),
+[Unified Server Fabric](../../mods/server/CHANGELOG.md),
+[Unified Server Paper](../../plugins/paper/CHANGELOG.md)) follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 - Record meaningful changes under `[Unreleased]`, not every commit.

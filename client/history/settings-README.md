@@ -1,11 +1,14 @@
 # Unified Settings (Library)
 
+> **Frozen history (R1, 2026-12-08).** This module is now part of Unified Client; new changes go to
+> [client/CHANGELOG.md](../CHANGELOG.md). Paths in this file refer to the former module layout.
+
 The shared settings workspace of the Unified mods: one "Unified Settings…"
 button in Options, one key (default U), one screen in which each installed
 Unified mod shows its features. Players never install it: every Unified mod
 nests it, and the loader keeps one copy. Architecture and contract:
 [unified-settings-integration.md](../../docs/architecture/unified-settings-integration.md)
-(multi-loader layout in §24). Changes: [CHANGELOG.md](CHANGELOG.md).
+(multi-loader layout in §24). Changes: [CHANGELOG.md](settings-CHANGELOG.md).
 
 ## Layout (since MDA1c, 2026-12-08)
 

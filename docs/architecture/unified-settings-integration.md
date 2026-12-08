@@ -6,7 +6,8 @@
 > nested `unified_settings` mod and its independent version are proposed for
 > removal; the workspace, preferences file, experimental gate, key and
 > Options button stay ([consolidation discovery §7](../discovery/unified-consolidation-java-rust.md#7-settings-simplification)).
-> Nothing below changed yet; it describes the current build.
+> **Implemented in R1 (2026-12-08): see [§26](#26-internal-settings-system-r1-implemented-2026-12-08).**
+> §1–§25 are the history of the separately installed library.
 
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 The product direction in §1 was approved by the Product Owner on 2026-11-26.
@@ -1077,3 +1078,43 @@ return paths, no world, clean shutdown. Not exercised on NeoForge: the key in
 a world (needs a world), GUI scales and window sizes, a real module's
 draft/apply (no NeoForge Unified module exists yet). Manual checks:
 [pending manual tests](../qa/pending-manual-tests.md).
+
+## 26. Internal Settings system (R1, implemented 2026-12-08)
+
+Settings is part of Unified Client (`unified_client`); its code lives in
+`client/common` (`unified.settings`) and ships inside the client JAR.
+
+| Before (library 1.3.0, contract 1.2) | Since R1 |
+| --- | --- |
+| Nested Fabric mod `unified_settings`, own version, `settings_range` dependency, `settings/v…` tags | Internal package; the client version only. `unified_settings` is now a `breaks` (Fabric) / `incompatible` (NeoForge) target, so an old JAR stops the game before loading |
+| Providers found through the Fabric `unified-settings` entrypoint or NeoForge `[modproperties] unified_settings_provider` | `ClientBootstrap` registers each component's provider explicitly: `ProviderRegistry.register(componentId, supplier)`. Registration closes when the workspace first resolves its modules (a later one is logged and ignored); providers are still created lazily and isolated on failure |
+| `SettingsPlatform` found by class name (`LoaderSettingsPlatform`, `Class.forName`), each adapter shipping one | `SettingsSystem.install(configDir)`, called by the bootstrap before any component starts; no reflection |
+| Fabric entry point `UnifiedSettingsClient` (key, tick, Options button, title-screen key) | The same wiring in `FabricClientPlatform.registerSettingsEntry()`, called once by the bootstrap; NeoForge: `NeoForgeClientPlatform` |
+| Provider contract versions (1.0–1.2, `ContractVersion`) | Internal interfaces `UnifiedSettingsProvider`, `SettingsWorkspace`, `WorkspaceHost`, unchanged apart from dropping the entrypoint constant and contract version |
+
+Unchanged: the workspace and its navigation, Home, search, `FeatureSwitch`,
+draft/apply/cancel, the experimental gate, `WorkspacePreferences` (file
+`config/unified_settings/config.json`, schema 1, atomic writes, unknown keys
+kept, newer schema never overwritten), the key `key.unified_settings.open`
+(default U) in category `unified_settings:unified`, the Options button,
+translation keys and the `assets/unified_settings/` namespace. Stored
+module ids stay the component ids `qol_unified` and `unified_optimizations`.
+Two module groups (QoL, then Optimizations) are always present, so Q-US6
+(hiding the module layer for one module) no longer happens; no Graphics
+group appears.
+
+### 26.1 Tests
+
+| Test | Fabric | NeoForge (interim adapter) |
+| --- | --- | --- |
+| Unit tests | `:client:common` 36 (Settings 30, bootstrap 6) | same classes |
+| Runtime, development client | `:tests:settings-runtime:runGameTestClient` (production client JAR); QoL `settings`, `settingsrestart` | `:tests:settings-neoforge-runtime:runClient` |
+| Runtime, packaged install | `tests/packaged/settings.sh start fabric client`, `upgrade` (and `old` as the reference) | `… start neoforge client` |
+| Legacy artifact | `… fabric legacy` (old QoL JAR next to the client) | `… neoforge legacy` (old Settings JAR) |
+| Missing dependency | `… fabric no-kotlin`, `no-fabric-api` | `… neoforge no-kotlin` |
+
+The NeoForge smoke test now runs next to the interim `unified_client`
+NeoForge mod (Settings only, never distributed) and registers its synthetic
+provider explicitly from its constructor; it checks one `unified_client` of
+the built version and no legacy mod, then the §24.4 checks. The former
+QoL-only and Optimizations-only installation scenarios no longer exist.
