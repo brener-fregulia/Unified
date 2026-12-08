@@ -10,6 +10,7 @@ on:
     paths:
       - 'mods/qol/**'
       - 'libs/settings/**'
+      - '!libs/settings/neoforge/**'
       - 'libs/protocol/**'
       - 'tests/settings-runtime/**'
       - 'tests/server-runtime/**'
@@ -25,6 +26,7 @@ on:
     paths:
       - 'mods/qol/**'
       - 'libs/settings/**'
+      - '!libs/settings/neoforge/**'
       - 'libs/protocol/**'
       - 'tests/settings-runtime/**'
       - 'tests/server-runtime/**'

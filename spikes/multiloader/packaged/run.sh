@@ -97,7 +97,7 @@ start() {
   if [ "$output" != none ] && command -v qdbus6 >/dev/null && [ -n "${WAYLAND_DISPLAY:-}" ]; then
     args+=(--kwin-output "$output")
   fi
-  python3 -I "$here/mclaunch.py" --instance "$dir" --version "$version" --java "$java" \
+  python3 -I "$here/../../../tests/packaged/mclaunch.py" --instance "$dir" --version "$version" --java "$java" \
     --asset-cache "$asset_cache" --timeout "$timeout" "${args[@]}" || true
   echo "--- $loader/$scenario: mods: $(ls "$dir/mods" | tr '\n' ' ')"
   if [ -f "$dir/unified_mlspike-report.txt" ]; then cat "$dir/unified_mlspike-report.txt"; else echo "(no spike report)"; fi

@@ -4,6 +4,7 @@ plugins {
     base
     id("net.fabricmc.fabric-loom") apply false
     id("org.jetbrains.kotlin.jvm") apply false
+    id("net.neoforged.moddev") apply false
 }
 
 // ---- dist/: the production JARs of every module, collected by the root build ----

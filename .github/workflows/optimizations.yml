@@ -10,6 +10,7 @@ on:
     paths:
       - 'mods/optimizations/**'
       - 'libs/settings/**'
+      - '!libs/settings/neoforge/**'
       - 'tests/settings-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -23,6 +24,7 @@ on:
     paths:
       - 'mods/optimizations/**'
       - 'libs/settings/**'
+      - '!libs/settings/neoforge/**'
       - 'tests/settings-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'

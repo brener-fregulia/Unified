@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+# NeoForge requires this field. The project has no license decision yet (AGENTS.md: agents make none); this text
+# states that, and changes when the Product Owner decides (Q-MDA25).
+license = "Not specified yet (pending a Product Owner decision)"
+
+[[mods]]
+modId = "unified_settings"
+version = "${version}"
+displayName = "Unified Settings (Library)"
+description = "Shared settings entry point for the installed Unified mods. Nested inside each Unified mod; never installed on its own."
+authors = "Brener Fregulia"
+
+[[dependencies.unified_settings]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_settings]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},26.4)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_settings]]
+modId = "kotlinforforge"
+type = "required"
+versionRange = "[${kotlinforforge_version},)"
+ordering = "NONE"
+side = "CLIENT"
