@@ -58,90 +58,97 @@ val collectJars by tasks.registering(Sync::class) {
     finalizedBy(verifyDist)
 }
 
+// ---- R1a packaging guard: gradle/verification/ArchiveVerifier.java checks dist/ against explicit contracts ----
+
+// The contracts below read the subprojects' source sets, so evaluate them first.
+subprojects.forEach { evaluationDependsOn(it.path) }
+
+fun Project.sourceSets() = extensions.getByType<SourceSetContainer>()
+
+/** A source set's output directories (classes of every language, processed resources). */
+fun SourceSet.outputDirs(): List<File> = output.classesDirs.files.toList() + listOfNotNull(output.resourcesDir)
+
+/** Main output of the listed projects: what a production JAR may contain. */
+fun mainOutputs(vararg paths: String): FileCollection =
+    files(paths.map { project(it).sourceSets()["main"].output })
+
+fun fromArgs(vararg paths: String): List<String> =
+    paths.flatMap { project(it).sourceSets()["main"].outputDirs() }.flatMap { listOf("--from", it.path) }
+
 /**
- * Checks what collectJars produced: the expected JARs and nothing else, the server companion only under server/ with
- * its protocol library nested, the Paper plugin with the library bundled and no API classes, and no development or test
- * classes in any JAR.
+ * Output directories of every non-production source set (tests, game tests, fixtures, benchmarks, probes) and of the
+ * runtime-test projects. Not task inputs, so nothing extra is compiled: when they exist, a class from them is reported
+ * as development content by name; the guarantee itself is the provenance rule (`--from`).
  */
-val verifyDist by tasks.registering {
+val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.findByType<SourceSetContainer>() != null }
+    .flatMap { p ->
+        p.sourceSets().filter { it.name != "main" || p.path.startsWith(":tests:") }
+            .flatMap { s -> s.outputDirs().map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
+    }.flatten()
+
+/** The production contract of dist/ (current per-mod layout; the universal layout of Q-U3 comes with R1). */
+val distContract: List<String> = buildList {
+    addAll(listOf("--dir", layout.projectDirectory.dir("dist").asFile.path))
+    listOf("unified-qol-*.jar", "unified-optimizations-*.jar", "unified-settings-*.jar",
+        "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar").forEach { addAll(listOf("--expect", it)) }
+    addAll(developmentOutputArgs)
+    val clientOnly = listOf("--forbid-prefix", "unified/server/", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml")
+    val serverOnly = listOf("--forbid-reference", "net/minecraft/client/", "--forbid-reference", "com/mojang/blaze3d/",
+        "--forbid-prefix", "unified/qol/", "--forbid-prefix", "unified/optimizations/", "--forbid-prefix", "unified/settings/")
+    // Client mods. Kotlin-compiled classes are production classes until R2; the Kotlin runtime itself never is.
+    addAll(listOf("--jar", "unified-qol-*.jar", "--mod-id", "qol_unified",
+        "--nested", "unified-settings-*.jar", "--nested", "unified-protocol-*.jar") + fromArgs(":mods:qol") + clientOnly)
+    addAll(listOf("--jar", "unified-optimizations-*.jar", "--mod-id", "unified_optimizations",
+        "--nested", "unified-settings-*.jar") + fromArgs(":mods:optimizations") + clientOnly)
+    // The standalone Settings copy (inspection only).
+    addAll(listOf("--jar", "unified-settings-*.jar", "--mod-id", "unified_settings") +
+        fromArgs(":libs:settings:fabric") + clientOnly)
+    // Server companions: the Fabric mod nests the protocol; the Paper plugin bundles it unpacked.
+    addAll(listOf("--jar", "server/unified-server-fabric-*.jar", "--mod-id", "unified_server",
+        "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml") +
+        fromArgs(":mods:server") + serverOnly)
+    addAll(listOf("--jar", "server/unified-server-paper-*.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
+        "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
+        "--forbid", "META-INF/neoforge.mods.toml") + fromArgs(":plugins:paper", ":libs:protocol") + serverOnly)
+}
+
+val verifierDir = layout.projectDirectory.dir("gradle/verification")
+val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainService>()
+    .launcherFor { languageVersion = JavaLanguageVersion.of(25) }.map { it.executablePath.asFile.path }
+
+/**
+ * Checks what collectJars produced against [distContract]: exactly the expected JARs, every file of each JAR produced
+ * by its production source sets (so no test, game-test, fixture, benchmark or probe class or Mixin configuration),
+ * descriptors, entry points, Mixin configurations and classes, nested libraries, no platform or Kotlin runtime classes,
+ * no duplicate entries, server JARs free of client code. Rules: docs/development/packaging-guard.md.
+ */
+val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    val dist = layout.projectDirectory.dir("dist").asFile
-    doLast {
-        fun names(dir: java.io.File) = dir.listFiles().orEmpty().map { it.name }.sorted()
-        val root = names(dist)
-        val clientJars = listOf("unified-qol-", "unified-optimizations-", "unified-settings-")
-        val problems = mutableListOf<String>()
-        clientJars.forEach { prefix ->
-            if (root.count { it.startsWith(prefix) && it.endsWith(".jar") } != 1) {
-                problems += "dist/ must hold exactly one $prefix*.jar: $root"
-            }
-        }
-        val unexpected = root - "server" - root.filter { n -> clientJars.any { n.startsWith(it) } }.toSet()
-        if (unexpected.isNotEmpty()) {
-            problems += "unexpected files in dist/: $unexpected"
-        }
-        val server = names(dist.resolve("server"))
-        val serverPrefixes = listOf("unified-server-fabric-", "unified-server-paper-")
-        serverPrefixes.forEach { prefix ->
-            if (server.count { it.startsWith(prefix) && it.endsWith(".jar") } != 1) {
-                problems += "dist/server/ must hold exactly one $prefix*.jar: $server"
-            }
-        }
-        if (server.any { n -> serverPrefixes.none { n.startsWith(it) } }) {
-            problems += "unexpected files in dist/server/: $server"
-        }
-        val forbidden = listOf("unified/server/gametest/", "unified/server/benchmark/", "unified/server/runtimetest/")
-        (root.filter { it.endsWith(".jar") }.map { dist.resolve(it) } +
-            server.map { dist.resolve("server").resolve(it) }).forEach { jar ->
-            java.util.zip.ZipFile(jar).use { zip ->
-                val entries = zip.entries().asSequence().map { it.name }.toList()
-                entries.filter { e -> forbidden.any { e.startsWith(it) } }.forEach {
-                    problems += "${jar.name} contains development class $it"
-                }
-                if (jar.name.startsWith("unified-server-fabric-")) {
-                    val mod = zip.getInputStream(zip.getEntry("fabric.mod.json")).readBytes().decodeToString()
-                    if (!Regex(""""id"\s*:\s*"unified_server"""").containsMatchIn(mod)) {
-                        problems += "${jar.name} is not the unified_server mod"
-                    }
-                    if (entries.none { it.startsWith("META-INF/jars/") && it.contains("protocol") }) {
-                        problems += "${jar.name} does not nest the protocol library"
-                    }
-                    if (entries.any { it.startsWith("unified/server/paper/") }) {
-                        problems += "${jar.name} contains Paper classes"
-                    }
-                } else if (jar.name.startsWith("unified-server-paper-")) {
-                    // An ordinary Paper plugin: its descriptor, its classes and the protocol library unpacked (the
-                    // isolated paper-plugin class loader keeps that copy private); nothing from Fabric, Minecraft,
-                    // the Paper API, tests or the client.
-                    val plugin = zip.getEntry("paper-plugin.yml")?.let {
-                        zip.getInputStream(it).readBytes().decodeToString()
-                    }
-                    if (plugin == null || !plugin.contains("main: unified.server.paper.UnifiedServerPaper")) {
-                        problems += "${jar.name} has no paper-plugin.yml for unified.server.paper.UnifiedServerPaper"
-                    }
-                    if (entries.none { it == "unified/protocol/server/CompanionEndpoint.class" }) {
-                        problems += "${jar.name} does not bundle the protocol library"
-                    }
-                    val allowed = listOf("META-INF/", "paper-plugin.yml", "unified/", "unified/server/")
-                    val allowedPrefixes = listOf("META-INF/MANIFEST.MF", "unified/server/paper/", "unified/protocol/")
-                    entries.filter { e -> e !in allowed && allowedPrefixes.none { e.startsWith(it) } }
-                        .forEach { problems += "${jar.name} contains unexpected $it" }
-                    if (entries.any { it.startsWith("META-INF/jars/") || it == "fabric.mod.json" ||
-                            it.startsWith("org/bukkit/") || it.startsWith("io/papermc/") ||
-                            it.startsWith("net/minecraft/") || it.startsWith("net/fabricmc/") }) {
-                        problems += "${jar.name} bundles Fabric, Minecraft or Paper API classes"
-                    }
-                } else if (entries.any { it.startsWith("unified/server/") }) {
-                    problems += "client JAR ${jar.name} contains server companion classes"
-                }
-            }
-        }
-        if (problems.isNotEmpty()) {
-            throw GradleException("dist/ is not as expected: " + problems.joinToString("; "))
-        }
-        logger.lifecycle("dist/ verified: $root, server/$server")
-    }
+    inputs.files(mainOutputs(":mods:qol", ":mods:optimizations", ":libs:settings:fabric", ":mods:server",
+        ":plugins:paper", ":libs:protocol"))
+    inputs.dir(verifierDir)
+    inputs.dir(layout.projectDirectory.dir("dist"))
+    outputs.upToDateWhen { false }
+    executable = verifierJava.get()
+    args(listOf(verifierDir.file("ArchiveVerifier.java").asFile.path) + distContract)
+    doLast { logger.lifecycle("dist/ verified") }
+}
+
+/**
+ * Negative tests of the guard: copies dist/ to a temporary directory, breaks one rule at a time (development class,
+ * stray Mixin configuration, duplicate entry, unexpected file, ...) and requires verifyDist's contract to reject each
+ * copy; dist/ itself is never touched and the copies are deleted afterwards.
+ */
+val verifyDistNegative by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Checks that the dist/ contract rejects broken copies of the real artifacts."
+    dependsOn(verifyDist)
+    inputs.dir(verifierDir)
+    outputs.upToDateWhen { false }
+    executable = verifierJava.get()
+    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, "dist",
+        layout.buildDirectory.dir("tmp/verifyDistNegative").get().asFile.path) + distContract)
 }
 
 tasks.build {

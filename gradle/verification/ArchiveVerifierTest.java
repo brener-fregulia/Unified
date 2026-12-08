@@ -1,0 +1,413 @@
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.AbstractMap.SimpleEntry;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import java.util.zip.CRC32;
+
+/**
+ * Negative tests of {@link ArchiveVerifier} on disposable copies of real artifacts (R1a). Usage:
+ * {@code java gradle/verification/ArchiveVerifierTest.java SUITE WORK_DIR CONTRACT...} where SUITE is {@code dist},
+ * {@code universal-client} or {@code universal-server} and CONTRACT is the verifier's own argument list (with
+ * {@code --dir}). The unmodified directory must pass; each scenario copies it into WORK_DIR, breaks one rule and must
+ * be rejected with the expected message. The original directory is hashed before and after and must be unchanged;
+ * WORK_DIR is deleted at the end.
+ */
+public final class ArchiveVerifierTest {
+    record Scenario(String name, String jar, Consumer<Entries> change, Consumer<Path> dirChange, String expected) {
+        static Scenario jar(String name, String jar, Consumer<Entries> change, String expected) {
+            return new Scenario(name, jar, change, null, expected);
+        }
+
+        static Scenario dir(String name, Consumer<Path> change, String expected) {
+            return new Scenario(name, null, null, change, expected);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        String suite = args[0];
+        Path work = Path.of(args[1]);
+        String[] contract = Arrays.copyOfRange(args, 2, args.length);
+        int dirIndex = Arrays.asList(contract).indexOf("--dir") + 1;
+        Path source = Path.of(contract[dirIndex]);
+        Map<String, String> before = hashes(source);
+
+        List<String> failures = new ArrayList<>();
+        List<String> baseline = ArchiveVerifier.verify(contract);
+        if (!baseline.isEmpty()) {
+            failures.add("baseline must pass: " + baseline);
+        }
+        List<Scenario> scenarios = switch (suite) {
+            case "dist" -> dist();
+            case "universal-client" -> universalClient();
+            case "universal-server" -> universalServer();
+            default -> throw new IllegalArgumentException("unknown suite " + suite);
+        };
+        deleteTree(work);
+        int n = 0;
+        for (Scenario s : scenarios) {
+            Path copy = work.resolve(String.format("%02d", ++n));
+            copyTree(source, copy);
+            if (s.jar() != null) {
+                Path jar = single(copy, s.jar());
+                Entries entries = Entries.read(jar);
+                s.change().accept(entries);
+                entries.write(jar);
+            } else {
+                s.dirChange().accept(copy);
+            }
+            String[] mutated = contract.clone();
+            mutated[dirIndex] = copy.toString();
+            List<String> problems = ArchiveVerifier.verify(mutated);
+            Pattern expected = Pattern.compile(s.expected());
+            String hit = problems.stream().filter(p -> expected.matcher(p).find()).findFirst().orElse(null);
+            if (hit == null) {
+                failures.add(s.name() + ": not rejected as expected (" + s.expected() + "); problems: " + problems);
+                System.out.println("FAIL " + s.name());
+            } else {
+                System.out.println("ok   " + s.name() + " -> " + hit);
+            }
+        }
+        deleteTree(work);
+        if (Files.exists(work)) failures.add("work directory " + work + " was not removed");
+        if (!before.equals(hashes(source))) failures.add("the original directory " + source + " changed");
+        System.out.println(scenarios.size() + " scenarios; originals unchanged: " + before.equals(hashes(source))
+                + "; work directory removed: " + !Files.exists(work));
+        if (!failures.isEmpty()) {
+            failures.forEach(f -> System.err.println("error: " + f));
+            System.exit(1);
+        }
+    }
+
+    // ---- scenarios ----
+
+    static final String QOL = "unified-qol-*.jar";
+    static final String OPT = "unified-optimizations-*.jar";
+    static final String SERVER = "server/unified-server-fabric-*.jar";
+    static final String PAPER = "server/unified-server-paper-*.jar";
+    static final String NOT_PRODUCED = "is not produced by the production source sets";
+
+    static List<Scenario> dist() {
+        return List.of(
+                Scenario.jar("1 development fixture class in QoL", QOL,
+                        e -> e.add("unified/qol/dev/DevFixtures.class", "dev"),
+                        "development or test content unified/qol/dev/DevFixtures.class|DevFixtures.class " + NOT_PRODUCED),
+                Scenario.jar("2a benchmark class in the Fabric server", SERVER,
+                        e -> e.add("unified/server/benchmark/ServerBenchmark.class", "bench"),
+                        "ServerBenchmark.class (" + NOT_PRODUCED + "|\\(from )"),
+                Scenario.jar("2b test class in Optimizations", OPT,
+                        e -> e.add("unified/optimizations/core/ResultTest.class", "test"),
+                        "ResultTest.class (" + NOT_PRODUCED + "|\\(from )"),
+                Scenario.jar("3 synthetic development provider registered as an entrypoint", QOL,
+                        e -> e.replaceAll("fabric.mod.json", "\"entrypoints\"\\s*:\\s*\\{",
+                                "\"entrypoints\":{\"qol_unified:dev_features\":[\"unified.qol.dev.DevFixtures\"],"),
+                        "Fabric entrypoint qol_unified:dev_features class unified.qol.dev.DevFixtures is missing"),
+                Scenario.jar("4 unexpected (development) Mixin configuration", QOL,
+                        e -> e.add("qol_unified_dev.mixins.json", "{\"package\":\"unified.qol.dev\",\"client\":[]}"),
+                        "qol_unified_dev.mixins.json is not declared by any descriptor"),
+                Scenario.jar("5 missing referenced Mixin configuration", QOL,
+                        e -> e.remove("qol_unified.mixins.json"), "missing Mixin configuration qol_unified.mixins.json"),
+                Scenario.jar("6 missing declared Mixin class", QOL, ArchiveVerifierTest::removeFirstDeclaredMixin,
+                        "qol_unified.mixins.json declares missing Mixin class"),
+                Scenario.jar("7 unexpected nested JAR (Kotlin runtime)", OPT,
+                        e -> e.add("META-INF/jars/kotlin-stdlib-2.4.21.jar", emptyJar()),
+                        "unexpected nested JAR META-INF/jars/kotlin-stdlib-2.4.21.jar"),
+                Scenario.jar("7b bundled Kotlin runtime class", OPT, e -> e.add("kotlin/Unit.class", "k"),
+                        "bundles platform or runtime class kotlin/Unit.class"),
+                Scenario.jar("8 duplicate archive entry", QOL, e -> e.duplicate("fabric.mod.json"),
+                        "duplicate entry fabric.mod.json"),
+                Scenario.dir("9a unexpected distribution file", d -> write(d.resolve("notes.txt"), "x"),
+                        "unexpected distribution file notes.txt"),
+                Scenario.dir("9b second copy of a distributed JAR", d -> copyFile(single(d, QOL),
+                        d.resolve("unified-qol-0.0.0-old.jar")), "exactly one unified-qol-\\*.jar"),
+                Scenario.dir("9c missing distributed JAR", d -> delete(single(d, PAPER)),
+                        "exactly one server/unified-server-paper-\\*.jar"),
+                Scenario.jar("13 shared library nested twice", QOL,
+                        e -> e.add("META-INF/jars/unified-protocol-9.9.9.jar", e.get(e.first("META-INF/jars/unified-protocol-"))),
+                        "shared library unified-protocol nested twice"),
+                Scenario.jar("13b shared library flattened and nested", QOL,
+                        e -> e.add("unified/protocol/Target.class", "x"), "unified/protocol/Target.class is both flattened and nested"),
+                Scenario.jar("14a client class in the Fabric server", SERVER,
+                        e -> e.add("unified/qol/QolUnifiedClient.class", "client"), "contains forbidden unified/qol/QolUnifiedClient.class"),
+                Scenario.jar("14b platform API class in the Paper plugin", PAPER,
+                        e -> e.add("org/bukkit/Bukkit.class", "api"), "bundles platform or runtime class org/bukkit/Bukkit.class"),
+                Scenario.jar("14c server class in a client mod", OPT,
+                        e -> e.add("unified/server/CompanionServer.class", "s"), "contains forbidden unified/server/CompanionServer.class"),
+                Scenario.jar("15 nested-library reference to a missing entry", OPT,
+                        e -> e.replaceAll("fabric.mod.json", "META-INF/jars/unified-settings-", "META-INF/jars/unified-settingz-"),
+                        "fabric.mod.json references missing nested JAR META-INF/jars/unified-settingz-"),
+                Scenario.jar("16 wrong Paper main class", PAPER,
+                        e -> e.replaceAll("paper-plugin.yml", "main: unified.server.paper.UnifiedServerPaper",
+                                "main: unified.server.paper.Missing"), "main class unified.server.paper.Missing is missing"));
+    }
+
+    static List<Scenario> universalClient() {
+        String jar = "unified-uspike-client-*.jar";
+        return List.of(
+                Scenario.jar("1 unexpected development class", jar,
+                        e -> e.add("unified/uspike/client/DevProbe.class", "x"), "DevProbe.class " + NOT_PRODUCED),
+                Scenario.jar("4 unexpected Mixin configuration", jar,
+                        e -> e.add("unified_uspike.dev.mixins.json", "{\"package\":\"x\"}"), "is not declared by any descriptor"),
+                Scenario.jar("8 duplicate archive entry", jar, e -> e.duplicate("unified_uspike.mixins.json"),
+                        "duplicate entry unified_uspike.mixins.json"),
+                Scenario.jar("10 missing NeoForge descriptor", jar, e -> e.remove("META-INF/neoforge.mods.toml"),
+                        "missing required META-INF/neoforge.mods.toml"),
+                Scenario.jar("10b missing Fabric descriptor", jar, e -> e.remove("fabric.mod.json"),
+                        "missing required fabric.mod.json"),
+                Scenario.jar("10c Paper descriptor in the client", jar, e -> e.add("paper-plugin.yml", "main: x"),
+                        "contains forbidden paper-plugin.yml"),
+                Scenario.jar("11a missing NeoForge entry point", jar,
+                        e -> e.remove("unified/uspike/client/neoforge/UniversalClientNeoForge.class"),
+                        "missing NeoForge mod class unified.uspike.client.neoforge.UniversalClientNeoForge"),
+                Scenario.jar("11b missing Fabric entry point", jar,
+                        e -> e.remove("unified/uspike/client/fabric/UniversalClientFabric.class"),
+                        "Fabric entrypoint client class unified.uspike.client.fabric.UniversalClientFabric is missing"),
+                Scenario.jar("12 Fabric-only Mixin configuration declared by NeoForge", jar,
+                        e -> e.append("META-INF/neoforge.mods.toml", "\n[[mixins]]\nconfig = \"unified_uspike.fabric.mixins.json\"\n"),
+                        "unified_uspike.fabric.mixins.json is fabric-only but declared by neoforge"),
+                Scenario.jar("12b a loader declares a configuration twice", jar,
+                        e -> e.append("META-INF/neoforge.mods.toml", "\n[[mixins]]\nconfig = \"unified_uspike.mixins.json\"\n"),
+                        "neoforge declares unified_uspike.mixins.json twice"),
+                Scenario.jar("13 shared library nested twice", jar,
+                        e -> e.add("META-INF/jars/uspike-shared-0.0.0-r02.jar", e.get(e.first("META-INF/jars/uspike-shared-"))),
+                        "shared library uspike-shared nested twice"),
+                Scenario.jar("14 dedicated-server implementation in the client", jar,
+                        e -> e.add("unified/uspike/server/ServerCore.class", "s"), "contains forbidden unified/uspike/server/ServerCore.class"),
+                Scenario.jar("15 JarJar path to a missing entry", jar,
+                        e -> e.replaceAll("META-INF/jarjar/metadata.json", "META-INF/jars/uspike-shared-", "META-INF/jars/missing-"),
+                        "JarJar metadata references missing nested JAR META-INF/jars/missing-"));
+    }
+
+    static List<Scenario> universalServer() {
+        String jar = "unified-uspike-server-*.jar";
+        return List.of(
+                Scenario.jar("10 missing Paper descriptor", jar, e -> e.remove("paper-plugin.yml"), "missing paper-plugin.yml"),
+                Scenario.jar("10b missing NeoForge descriptor", jar, e -> e.remove("META-INF/neoforge.mods.toml"),
+                        "missing required META-INF/neoforge.mods.toml"),
+                Scenario.jar("11 missing Paper entry point", jar,
+                        e -> e.remove("unified/uspike/server/paper/UniversalServerPaper.class"),
+                        "paper-plugin.yml main class unified.uspike.server.paper.UniversalServerPaper is missing"),
+                Scenario.jar("11b missing NeoForge entry point", jar,
+                        e -> e.remove("unified/uspike/server/neoforge/UniversalServerNeoForge.class"),
+                        "missing NeoForge mod class"),
+                Scenario.jar("14a client feature class in the server", jar,
+                        e -> e.add("unified/uspike/client/UniversalClient.class", "c"),
+                        "contains forbidden unified/uspike/client/UniversalClient.class"),
+                Scenario.jar("14b class referencing client UI", jar,
+                        e -> e.add("unified/uspike/server/Leak.class", "Lnet/minecraft/client/gui/screens/Screen;"),
+                        "Leak.class references net/minecraft/client/"),
+                Scenario.jar("14c client Mixins in the server configuration", jar,
+                        e -> e.replaceAll("unified_userver.mixins.json", "\"mixins\"\\s*:", "\"client\": [\"MinecraftServerStopMixin\"], \"mixins\":"),
+                        "declares client Mixins in a server artifact"),
+                Scenario.jar("13 shared library nested twice", jar,
+                        e -> e.add("META-INF/jars/uspike-shared-0.0.0-r02.jar", e.get(e.first("META-INF/jars/uspike-shared-"))),
+                        "shared library uspike-shared nested twice"),
+                Scenario.jar("15 JarJar path to a missing entry", jar,
+                        e -> e.replaceAll("META-INF/jarjar/metadata.json", "META-INF/jars/uspike-shared-", "META-INF/jars/missing-"),
+                        "JarJar metadata references missing nested JAR"));
+    }
+
+    static void removeFirstDeclaredMixin(Entries e) {
+        String config = new String(e.get("qol_unified.mixins.json"), StandardCharsets.UTF_8);
+        String pkg = config.replaceAll("(?s).*\"package\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+        String name = config.replaceAll("(?s).*\"(client|mixins)\"\\s*:\\s*\\[\\s*\"([^\"]+)\".*", "$2");
+        e.remove(ArchiveVerifier.classEntry(pkg + "." + name));
+    }
+
+    // ---- archive editing ----
+
+    /** The entries of a JAR in order; written back as a STORED zip (duplicates allowed, unlike java.util.zip). */
+    static final class Entries {
+        final List<Map.Entry<String, byte[]>> list = new ArrayList<>();
+
+        static Entries read(Path jar) {
+            try {
+                Entries out = new Entries();
+                ArchiveVerifier.read(Files.readAllBytes(jar)).forEach((k, v) -> out.list.add(new SimpleEntry<>(k, v)));
+                return out;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        byte[] get(String name) {
+            return list.stream().filter(x -> x.getKey().equals(name)).findFirst().orElseThrow(
+                    () -> new IllegalStateException("no entry " + name)).getValue();
+        }
+
+        String first(String prefix) {
+            return list.stream().map(Map.Entry::getKey).filter(k -> k.startsWith(prefix)).findFirst().orElseThrow();
+        }
+
+        void add(String name, String text) {
+            add(name, text.getBytes(StandardCharsets.UTF_8));
+        }
+
+        void add(String name, byte[] bytes) {
+            list.add(new SimpleEntry<>(name, bytes));
+        }
+
+        void remove(String name) {
+            if (!list.removeIf(x -> x.getKey().equals(name))) throw new IllegalStateException("no entry " + name);
+        }
+
+        void duplicate(String name) {
+            add(name, get(name));
+        }
+
+        void replaceAll(String name, String regex, String replacement) {
+            String text = new String(get(name), StandardCharsets.UTF_8);
+            String changed = text.replaceAll(regex, java.util.regex.Matcher.quoteReplacement(replacement));
+            if (changed.equals(text)) throw new IllegalStateException("no match for " + regex + " in " + name);
+            set(name, changed);
+        }
+
+        void append(String name, String text) {
+            set(name, new String(get(name), StandardCharsets.UTF_8) + text);
+        }
+
+        private void set(String name, String text) {
+            for (Map.Entry<String, byte[]> x : list) {
+                if (x.getKey().equals(name)) x.setValue(text.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+
+        void write(Path jar) {
+            write(jar, list);
+        }
+
+        static void write(Path jar, List<Map.Entry<String, byte[]>> entries) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ByteArrayOutputStream central = new ByteArrayOutputStream();
+            for (Map.Entry<String, byte[]> entry : entries) {
+                byte[] name = entry.getKey().getBytes(StandardCharsets.UTF_8);
+                byte[] data = entry.getValue();
+                CRC32 crc = new CRC32();
+                crc.update(data);
+                int offset = out.size();
+                out.writeBytes(header(0x04034b50, 30, name, data.length, (int) crc.getValue(), 0));
+                out.writeBytes(data);
+                central.writeBytes(header(0x02014b50, 46, name, data.length, (int) crc.getValue(), offset));
+            }
+            int centralOffset = out.size();
+            out.writeBytes(central.toByteArray());
+            ByteBuffer end = ByteBuffer.allocate(22).order(ByteOrder.LITTLE_ENDIAN);
+            end.putInt(0x06054b50).putShort((short) 0).putShort((short) 0).putShort((short) entries.size())
+                    .putShort((short) entries.size()).putInt(central.size()).putInt(centralOffset).putShort((short) 0);
+            out.writeBytes(end.array());
+            try {
+                Files.write(jar, out.toByteArray());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        private static byte[] header(int signature, int size, byte[] name, int length, int crc, int offset) {
+            ByteBuffer b = ByteBuffer.allocate(size + name.length).order(ByteOrder.LITTLE_ENDIAN);
+            b.putInt(signature);
+            if (signature == 0x02014b50) b.putShort((short) 20); // version made by
+            b.putShort((short) 20).putShort((short) 0).putShort((short) 0).putShort((short) 0).putShort((short) 0)
+                    .putInt(crc).putInt(length).putInt(length).putShort((short) name.length).putShort((short) 0);
+            if (signature == 0x02014b50) {
+                b.putShort((short) 0).putShort((short) 0).putShort((short) 0).putInt(0).putInt(offset);
+            }
+            b.put(name);
+            return b.array();
+        }
+    }
+
+    static byte[] emptyJar() {
+        try {
+            Path tmp = Files.createTempFile("empty", ".jar");
+            Entries.write(tmp, List.of(new SimpleEntry<>("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n".getBytes())));
+            byte[] bytes = Files.readAllBytes(tmp);
+            Files.delete(tmp);
+            return bytes;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // ---- files ----
+
+    static Path single(Path dir, String glob) {
+        Pattern p = ArchiveVerifier.glob(glob);
+        try (Stream<Path> walk = Files.walk(dir)) {
+            List<Path> hits = walk.filter(Files::isRegularFile)
+                    .filter(f -> p.matcher(dir.relativize(f).toString().replace('\\', '/')).matches()).toList();
+            if (hits.size() != 1) throw new IllegalStateException(glob + " matches " + hits);
+            return hits.get(0);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static Map<String, String> hashes(Path dir) throws Exception {
+        Map<String, String> out = new TreeMap<>();
+        try (Stream<Path> walk = Files.walk(dir)) {
+            for (Path f : walk.filter(Files::isRegularFile).toList()) {
+                out.put(dir.relativize(f).toString(), HexFormat.of().formatHex(
+                        MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f))));
+            }
+        }
+        return out;
+    }
+
+    static void copyTree(Path from, Path to) {
+        try (Stream<Path> walk = Files.walk(from)) {
+            for (Path f : walk.toList()) {
+                Path target = to.resolve(from.relativize(f).toString());
+                if (Files.isDirectory(f)) Files.createDirectories(target);
+                else Files.copy(f, target);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void copyFile(Path from, Path to) {
+        try {
+            Files.copy(from, to);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void write(Path file, String text) {
+        try {
+            Files.writeString(file, text);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void delete(Path file) {
+        try {
+            Files.delete(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static void deleteTree(Path dir) throws IOException {
+        if (!Files.exists(dir)) return;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            for (Path p : walk.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
+        }
+    }
+}

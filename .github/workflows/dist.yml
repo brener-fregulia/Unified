@@ -1,0 +1,70 @@
+name: dist
+
+# R1a packaging guard: builds every production JAR (no tests), collects them into dist/ and dist/server/ exactly as a
+# local `./gradlew collectJars` does, verifies them against the explicit contracts of the root build.gradle.kts
+# (gradle/verification/ArchiveVerifier.java) and runs the guard's negative tests on disposable copies. Runs when a
+# module that ships in dist/, the shared build files or the guard itself change; the NeoForge Settings adapter is not in
+# dist/ and Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mods/qol/**'
+      - 'mods/optimizations/**'
+      - 'mods/server/**'
+      - 'plugins/paper/**'
+      - 'libs/settings/**'
+      - '!libs/settings/neoforge/**'
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/dist.yml'
+      - '!**/*.md'
+  pull_request:
+    paths:
+      - 'mods/qol/**'
+      - 'mods/optimizations/**'
+      - 'mods/server/**'
+      - 'plugins/paper/**'
+      - 'libs/settings/**'
+      - '!libs/settings/neoforge/**'
+      - 'libs/protocol/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/dist.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Collect and verify dist/ (collectJars is finalized by verifyDist)
+        run: ./gradlew collectJars
+      - name: Negative tests of the packaging guard (broken copies of the real JARs must be rejected)
+        run: ./gradlew verifyDistNegative
+      - name: Record the SHA-256 of every distributed file
+        run: (cd dist && find . -type f | sort | xargs sha256sum) | tee "$RUNNER_TEMP/dist.sha256"
+      - name: Upload dist/
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-dist
+          path: dist/
+          if-no-files-found: error
