@@ -156,7 +156,7 @@ rejected as expected.
 | Resource merging | None: each descriptor and configuration has one owner | None |
 | Shared library | Nested once, referenced by both loaders | Loom `include` (Fabric), unpacked into Paper |
 | Manifest | Written once by the assembly | Loom writes tool versions (Gradle, Loom, Mixin, Loader): a tool update changes the SHA-256 by design |
-| SHA-256 | Identical over repeated `--rerun-tasks` builds and between desktop and CI (R0.1) | Recorded by `dist.yml`; re-running every `jar` task gave the same five values |
+| SHA-256 | Identical over repeated `--rerun-tasks` builds and between desktop and CI (R0.1) | Recorded by `dist.yml`; identical after re-running every `jar` task and between desktop and CI |
 
 Verified 2026-12-08: spike client `0016411b02d0ca537ae6f3004702add354f0b2a76b3d555f8bce36c2312b53eb`
 and server `166cc6c6d5f3f0cbbe41f44f3d1b7d8415d4fdf5af2e1fcbdee7fb983a1686d3`,
@@ -171,10 +171,14 @@ Production JARs before and after re-running their `jar` tasks:
 | `server/unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` | `f011745d9616ebc7553b5ab63dbddf7e037c4efef3a2e9606edc4adf9135418d` |
 | `server/unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` | `1ca015d35e140005f534480c78b25bd3508aa5c747cc734537d9c685c369de9a` |
 
-Not verified for production: byte-identical recompilation across machines
-(Kotlin and Java compilers on desktop vs CI). **For R1:** the consolidated
-client assembly uses the R0.1 settings explicitly, and CI compares its
-SHA-256 with a rebuild (as the spike workflow does).
+The first `dist.yml` run (commit `0b0628e`, Temurin 25 on Ubuntu 24.04)
+produced the same five SHA-256 values as the desktop build, so the current
+production JARs, Kotlin and Java compilation included, are reproducible
+across these two machines (**Verified**). Not guaranteed for other JDK
+builds or tool versions (Loom writes its versions into the manifest).
+**For R1:** the consolidated client assembly sets the R0.1 options
+explicitly, and CI compares its SHA-256 with a rebuild, as the spike
+workflow does.
 
 ## 7. Kotlin transition (until R2)
 
