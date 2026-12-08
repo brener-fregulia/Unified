@@ -25,7 +25,7 @@ val dnsprobe: SourceSet by sourceSets.creating
 loom {
     mods {
         register("unified_settings") {
-            sourceSet("main", ":libs:settings")
+            sourceSet("main", ":libs:settings:fabric")
         }
         register("unified_optimizations") {
             sourceSet(sourceSets.main.get())
@@ -68,8 +68,8 @@ dependencies {
 
     // Unified Settings (Library): compiled against and nested (jar-in-jar) as its own mod, never merged into this JAR.
     // Fabric loads one copy for all Unified mods (docs/architecture/unified-settings-integration.md §18).
-    implementation(project(":libs:settings"))
-    include(project(":libs:settings"))
+    implementation(project(":libs:settings:fabric"))
+    include(project(":libs:settings:fabric"))
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")

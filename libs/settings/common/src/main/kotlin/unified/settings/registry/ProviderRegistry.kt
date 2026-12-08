@@ -1,8 +1,8 @@
 package unified.settings.registry
 
-import net.fabricmc.loader.api.FabricLoader
 import org.slf4j.LoggerFactory
 import unified.settings.api.UnifiedSettingsProvider
+import unified.settings.platform.SettingsPlatform
 
 /** One installed module: its provider, or why it could not be created. */
 data class ModuleEntry(val modId: String, val provider: UnifiedSettingsProvider?, val failure: Throwable?) {
@@ -10,7 +10,8 @@ data class ModuleEntry(val modId: String, val provider: UnifiedSettingsProvider?
 }
 
 /**
- * The installed modules, discovered once from Fabric entrypoint metadata (no classpath scanning) and cached for the
+ * The installed modules, discovered once from loader metadata (no classpath scanning: Fabric entrypoints, NeoForge
+ * mod properties; [SettingsPlatform.providerCandidates]) and cached for the
  * session. A provider that fails to load or to answer is isolated: it is logged with its mod id and shown as failed;
  * the others work. Order: [UnifiedSettingsProvider.order], then mod id, so it never depends on load order.
  */
@@ -23,9 +24,7 @@ object ProviderRegistry {
     /** The installed modules in display order; resolved on first use. */
     @JvmStatic
     fun modules(): List<ModuleEntry> = cached ?: synchronized(this) {
-        cached ?: resolve(FabricLoader.getInstance()
-            .getEntrypointContainers(UnifiedSettingsProvider.ENTRYPOINT, UnifiedSettingsProvider::class.java)
-            .map { container -> Candidate(container.provider.metadata.id) { container.entrypoint } })
+        cached ?: resolve(SettingsPlatform.current().providerCandidates())
             .also { cached = it }
     }
 

@@ -22,7 +22,7 @@ val devFixtures: SourceSet by sourceSets.creating {
 loom {
     mods {
         register("unified_settings") {
-            sourceSet("main", ":libs:settings")
+            sourceSet("main", ":libs:settings:fabric")
         }
         register("qol_unified") {
             sourceSet(sourceSets.main.get())
@@ -146,8 +146,8 @@ dependencies {
 
     // Unified Settings (Library): compiled against and nested (jar-in-jar) as its own mod, never merged into this JAR.
     // Fabric loads one copy for all Unified mods (docs/architecture/unified-settings-integration.md §18).
-    implementation(project(":libs:settings"))
-    include(project(":libs:settings"))
+    implementation(project(":libs:settings:fabric"))
+    include(project(":libs:settings:fabric"))
     // Unified Protocol (Library): plain Java, nested (jar-in-jar); Fabric loads one copy for QoL and Unified Server
     // Fabric when both are installed (docs/architecture/unified-server-companion.md). Used only when a server answers.
     implementation(project(":libs:protocol"))

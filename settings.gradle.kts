@@ -20,7 +20,11 @@ include(":mods:server")
 include(":plugins:paper")
 
 // Unified Settings (Library): nested into each mod; never installed on its own.
-include(":libs:settings")
+// Unified Settings (Library), split for the multi-loader architecture (MDA1c): :libs:settings holds only the shared
+// version (libs/settings/gradle.properties); :common is loader-independent, :fabric is the unified-settings JAR the
+// Fabric mods nest.
+include(":libs:settings:common")
+include(":libs:settings:fabric")
 include(":libs:protocol")
 
 // Development-only runtime tests (installation scenarios) for Unified Settings; never published.

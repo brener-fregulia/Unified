@@ -34,7 +34,7 @@ dependencies {
     distJars(project(":mods:qol"))
     distJars(project(":mods:optimizations"))
     // The library also travels nested inside each mod; this copy is for inspection, not for installing.
-    distJars(project(":libs:settings"))
+    distJars(project(":libs:settings:fabric"))
     // Unified Server Fabric and Unified Server Paper; the protocol library travels inside each (no separate download).
     distServerJars(project(":mods:server"))
     distServerJars(project(":plugins:paper"))

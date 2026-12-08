@@ -3,12 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
 }
 
-// The library's own version and artifact name, from libs/settings/gradle.properties.
+// Unified Settings (Library) for Fabric: the unified-settings JAR every Unified Fabric mod nests, unchanged in name,
+// mod id and contents since before the multi-loader split (MDA1c). It compiles the loader-independent sources of
+// ../common together with the Fabric adapter (UnifiedSettingsClient, LoaderSettingsPlatform), so the Fabric
+// artifact is one Loom compilation as before; ../common compiles the same sources alone against vanilla Minecraft to
+// prove they need no loader. Version and name: ../gradle.properties.
 version = property("mod_version") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
     archivesName = property("archives_base_name") as String
+}
+
+sourceSets.main {
+    resources.srcDir("../common/src/main/resources")
 }
 
 loom {
@@ -24,17 +32,6 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
     implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
     implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
-
-    testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-}
-
-tasks.test {
-    useJUnitPlatform()
-    val testRunDir = layout.buildDirectory.dir("test-run")
-    workingDir(testRunDir)
-    doFirst { testRunDir.get().asFile.mkdirs() }
 }
 
 java {
@@ -43,8 +40,10 @@ java {
 
 kotlin {
     jvmToolchain(25)
+    sourceSets.main { kotlin.srcDir("../common/src/main/kotlin") }
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+        moduleName = "io.github.brener_fregulia_unified-settings"
     }
 }
 

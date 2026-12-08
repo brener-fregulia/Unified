@@ -10,8 +10,8 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import net.fabricmc.loader.api.FabricLoader
 import org.slf4j.LoggerFactory
+import unified.settings.platform.SettingsPlatform
 
 /** What the workspace shows when it opens without a contextual feature (unified-settings-integration.md §22). */
 enum class OpeningBehavior(val id: String) {
@@ -182,7 +182,7 @@ class WorkspacePreferences(private val file: Path) {
         @JvmStatic
         fun shared(): WorkspacePreferences = shared ?: synchronized(this) {
             shared ?: WorkspacePreferences(
-                FabricLoader.getInstance().configDir.resolve("unified_settings").resolve("config.json"))
+                SettingsPlatform.current().configDir().resolve("unified_settings").resolve("config.json"))
                 .also { shared = it }
         }
 
