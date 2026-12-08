@@ -34,33 +34,33 @@ class InventoryTabsLogicTest {
     void aRowAboveWhenThereIsRoom() {
         // A single chest at 1080p, GUI scale 2 (960 × 540): left 392, topPos 186.
         var p = alone(960, 540, 168, 5);
-        assertEquals(TabLayout.Side.ABOVE, p.getSide());
-        assertEquals(186 - 2 - TabLayout.TAB, p.getY(), "the row the coordinator allocated, 2 px above the container");
-        assertEquals(TabLayout.TAB, p.getHeight());
+        assertEquals(TabLayout.Side.ABOVE, p.side());
+        assertEquals(186 - 2 - TabLayout.TAB, p.y(), "the row the coordinator allocated, 2 px above the container");
+        assertEquals(TabLayout.TAB, p.height());
         assertEquals(392, p.slotX(0));
         assertEquals(392 + TabLayout.STEP, p.slotX(1));
-        assertEquals(7, p.getCapacity(), "(176 + 2) / 24");
+        assertEquals(7, p.capacity(), "(176 + 2) / 24");
     }
 
     @Test
     void theContributionReservesNothingWhenNotVisible() {
         var c = TabLayout.contribution(W, 8, false);
-        assertEquals(TabLayout.ID, c.getId());
-        assertFalse(c.getVisible());
+        assertEquals(TabLayout.ID, c.id());
+        assertFalse(c.visible());
         var input = new GuiLayoutInput(960, 540, 392, 186, W, List.of());
         var a = InventoryLayoutCoordinator.layout(input, List.of(c)).of(TabLayout.ID);
-        assertEquals(GuiSlotState.HIDDEN, a.getState());
-        assertEquals(TabLayout.Side.HIDDEN, TabLayout.inRow(a, 8).getSide());
-        assertEquals(TabLayout.Side.HIDDEN, TabLayout.inRow(null, 8).getSide(), "no allocation: hidden");
+        assertEquals(GuiSlotState.HIDDEN, a.state());
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.inRow(a, 8).side());
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.inRow(null, 8).side(), "no allocation: hidden");
     }
 
     @Test
     void theContributionNeedsTwoSlotsOrAPagedRow() {
-        assertEquals(TabLayout.width(2), TabLayout.contribution(W, 2, true).getMinWidth(), "two tabs fit in two slots");
-        assertEquals(TabLayout.width(3), TabLayout.contribution(W, 9, true).getMinWidth(), "Previous, a tab, Next");
-        assertEquals(W, TabLayout.contribution(W, 9, true).getPreferredWidth(), "the container's width");
-        assertEquals(TabLayout.TAB, TabLayout.contribution(W, 9, true).getPreferredHeight());
-        assertEquals(TabLayout.COMPACT, TabLayout.contribution(W, 9, true).getCompactHeight());
+        assertEquals(TabLayout.width(2), TabLayout.contribution(W, 2, true).minWidth(), "two tabs fit in two slots");
+        assertEquals(TabLayout.width(3), TabLayout.contribution(W, 9, true).minWidth(), "Previous, a tab, Next");
+        assertEquals(W, TabLayout.contribution(W, 9, true).preferredWidth(), "the container's width");
+        assertEquals(TabLayout.TAB, TabLayout.contribution(W, 9, true).preferredHeight());
+        assertEquals(TabLayout.COMPACT, TabLayout.contribution(W, 9, true).compactHeight());
     }
 
     @Test
@@ -69,22 +69,22 @@ class InventoryTabsLogicTest {
         var input = new GuiLayoutInput(427, 240, 125, 20, W, List.of());
         var a = InventoryLayoutCoordinator.layout(input, List.of(TabLayout.contribution(W, 4, true))).of(TabLayout.ID);
         var compact = TabLayout.inRow(a, 4);
-        assertEquals(GuiSlotState.COMPACT, a.getState());
-        assertEquals(TabLayout.COMPACT, compact.getHeight());
-        assertEquals(20 - 2 - TabLayout.COMPACT, compact.getY());
+        assertEquals(GuiSlotState.COMPACT, a.state());
+        assertEquals(TabLayout.COMPACT, compact.height());
+        assertEquals(20 - 2 - TabLayout.COMPACT, compact.y());
         // 1280 × 720 at GUI scale 3 → 427 × 240: a double chest (222 px) has topPos 9: collapsed, hidden.
-        assertEquals(TabLayout.Side.HIDDEN, alone(427, 240, 222, 4).getSide());
+        assertEquals(TabLayout.Side.HIDDEN, alone(427, 240, 222, 4).side());
     }
 
     @Test
     void anObstacleShortensTheRowAndTooFewSlotsHidesIt() {
         // A widget another mod registered at the right of the row on a 960 × 540 chest (topPos 186).
         var p = alone(960, 540, 168, 8, new GuiRect(392 + 80, 186 - 20, 20, 12));
-        assertEquals(TabLayout.Side.ABOVE, p.getSide());
-        assertEquals(3, p.getCapacity(), "80 − 2 px left: (78 + 2) / 24");
+        assertEquals(TabLayout.Side.ABOVE, p.side());
+        assertEquals(3, p.capacity(), "80 − 2 px left: (78 + 2) / 24");
         assertTrue(p.slotX(2) + TabLayout.TAB <= 392 + 80 - 2, "ends before the widget");
         // Room for only 1 slot: hidden rather than an unusable bar.
-        assertEquals(TabLayout.Side.HIDDEN, alone(960, 540, 168, 5, new GuiRect(392 + 40, 186 - 20, 100, 12)).getSide());
+        assertEquals(TabLayout.Side.HIDDEN, alone(960, 540, 168, 5, new GuiRect(392 + 40, 186 - 20, 100, 12)).side());
     }
 
     @Test

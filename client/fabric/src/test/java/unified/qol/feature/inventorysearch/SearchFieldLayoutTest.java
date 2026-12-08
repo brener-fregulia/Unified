@@ -32,16 +32,16 @@ class SearchFieldLayoutTest {
         var allocation = InventoryLayoutCoordinator.layout(input, List.of(SearchFieldLayout.CONTRIBUTION))
                 .of(SearchFieldLayout.ID);
         Box b = SearchFieldLayout.plan(allocation, left, top, W, obstacles, 8, titleWidth);
-        if (b.getPlacement() == Placement.ROW) {
-            assertTrue(b.getY() >= 0 && b.getY() + b.getHeight() + 2 <= top, "above the container: " + b);
-            assertTrue(b.getX() >= left + 7 && b.getX() + b.getWidth() <= left + W - 7, "within the slot columns");
-        } else if (b.getPlacement() == Placement.ICON) {
-            assertTrue(b.getY() >= top && b.getY() + b.getHeight() <= top + SLOT_TOP, "title row, above the slots");
-            assertTrue(b.getX() >= left + 8 + titleWidth, "after the title");
+        if (b.placement() == Placement.ROW) {
+            assertTrue(b.y() >= 0 && b.y() + b.height() + 2 <= top, "above the container: " + b);
+            assertTrue(b.x() >= left + 7 && b.x() + b.width() <= left + W - 7, "within the slot columns");
+        } else if (b.placement() == Placement.ICON) {
+            assertTrue(b.y() >= top && b.y() + b.height() <= top + SLOT_TOP, "title row, above the slots");
+            assertTrue(b.x() >= left + 8 + titleWidth, "after the title");
         }
         for (GuiRect o : obstacles) {
-            if (b.getPlacement() != Placement.NONE) {
-                assertFalse(new GuiRect(b.getX(), b.getY(), b.getWidth(), b.getHeight()).intersects(o), "covers " + o);
+            if (b.placement() != Placement.NONE) {
+                assertFalse(new GuiRect(b.x(), b.y(), b.width(), b.height()).intersects(o), "covers " + o);
             }
         }
         return b;
@@ -58,34 +58,34 @@ class SearchFieldLayoutTest {
             for (int h : new int[] {166, 168, 167, 133}) {
                 Box b = plan(size[0], size[1], h);
                 int top = (size[1] - h) / 2;
-                assertEquals(Placement.ROW, b.getPlacement(), size[1] + "/" + h);
-                assertEquals(top - 2 - 12, b.getY(), "directly above the container");
-                assertEquals((size[0] - W) / 2 + W - 7, b.getX() + b.getWidth(), "right-aligned with the slots");
-                assertEquals(88, b.getWidth());
+                assertEquals(Placement.ROW, b.placement(), size[1] + "/" + h);
+                assertEquals(top - 2 - 12, b.y(), "directly above the container");
+                assertEquals((size[0] - W) / 2 + W - 7, b.x() + b.width(), "right-aligned with the slots");
+                assertEquals(88, b.width());
             }
         }
     }
 
     @Test
     void doubleChestWithRoomAndAtGuiScale4() {
-        assertEquals(Placement.ROW, plan(640, 360, 222).getPlacement()); // topPos 69
-        assertEquals(Placement.ROW, plan(480, 270, 222).getPlacement()); // 1920×1080 scale 4, topPos 24
+        assertEquals(Placement.ROW, plan(640, 360, 222).placement()); // topPos 69
+        assertEquals(Placement.ROW, plan(480, 270, 222).placement()); // 1920×1080 scale 4, topPos 24
     }
 
     @Test
     void doubleChestAtTheSmallestSizeCollapsesToTheIconWhenTheTitleRowIsFree() {
         Box b = plan(427, 240, 222); // topPos 9
-        assertEquals(Placement.ICON, b.getPlacement());
-        assertEquals(GuiSlotState.COLLAPSED, b.getState());
+        assertEquals(Placement.ICON, b.placement());
+        assertEquals(GuiSlotState.COLLAPSED, b.state());
     }
 
     @Test
     void noIconOverALongTitleOrADetectedWidget() {
-        assertEquals(Placement.NONE, plan(427, 240, 222, List.of(), 150).getPlacement(), "long title");
+        assertEquals(Placement.NONE, plan(427, 240, 222, List.of(), 150).placement(), "long title");
         // A button another mod registered at the right end of the title row (the KI-IS1 shape).
         int left = (427 - W) / 2;
         GuiRect button = new GuiRect(left + W - 20, 9 + 3, 14, 14);
-        assertEquals(Placement.NONE, plan(427, 240, 222, List.of(button), 40).getPlacement());
+        assertEquals(Placement.NONE, plan(427, 240, 222, List.of(button), 40).placement());
         assertNull(SearchFieldLayout.expanded(left, 9, W, List.of(button)), "no field on request over it either");
         assertNotNull(SearchFieldLayout.expanded(left, 9, W, List.of()));
     }
@@ -95,9 +95,9 @@ class SearchFieldLayoutTest {
         int left = (640 - W) / 2;
         GuiRect right = new GuiRect(left + W - 30, 96 - 14, 20, 12);
         Box b = plan(640, 360, 168, List.of(right), 40);
-        assertEquals(right.getX() - 2, b.getX() + b.getWidth(), "ends before the other widget");
+        assertEquals(right.x() - 2, b.x() + b.width(), "ends before the other widget");
         GuiRect wide = new GuiRect(left + 7, 96 - 14, W - 50, 12);
-        assertEquals(Placement.ICON, plan(640, 360, 168, List.of(wide), 40).getPlacement());
+        assertEquals(Placement.ICON, plan(640, 360, 168, List.of(wide), 40).placement());
     }
 
     @Test
@@ -105,8 +105,8 @@ class SearchFieldLayoutTest {
         var input = new GuiLayoutInput(640, 360, (640 - W) / 2, 96, W, List.of());
         var a = InventoryLayoutCoordinator.layout(input, List.of(SearchFieldLayout.contribution(false)))
                 .of(SearchFieldLayout.ID);
-        assertEquals(GuiSlotState.HIDDEN, a.getState());
-        assertNull(a.getRect());
+        assertEquals(GuiSlotState.HIDDEN, a.state());
+        assertNull(a.rect());
     }
 
     @Test

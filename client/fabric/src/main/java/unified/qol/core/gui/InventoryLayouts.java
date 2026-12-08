@@ -40,7 +40,7 @@ public final class InventoryLayouts {
 
         /** Visible widgets that are not Unified contributions (other mods, vanilla), in screen GUI pixels. */
         public List<GuiRect> obstacles() {
-            return input.getObstacles();
+            return input.obstacles();
         }
     }
 

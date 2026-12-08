@@ -122,15 +122,15 @@ public final class InventorySearchSession {
         int titleWidth = kind == SearchFieldLayout.Kind.CONTAINER ? Screens.getFont(screen).width(screen.getTitle()) : 0;
         var box = SearchFieldLayout.plan(snapshot.of(SearchFieldLayout.ID), left, top, width, obstacles,
                 holder.qolUnified$titleLabelX(), titleWidth);
-        placement = box.getPlacement();
+        placement = box.placement();
         boolean inRow = placement == SearchFieldLayout.Placement.ROW;
         GuiRect onRequest = inRow || !open ? null : SearchFieldLayout.expanded(left, top, width, obstacles);
         if (inRow) {
-            field.setRectangle(box.getWidth(), box.getHeight(), box.getX(), box.getY());
+            field.setRectangle(box.width(), box.height(), box.x(), box.y());
         } else if (onRequest != null) {
-            field.setRectangle(onRequest.getWidth(), onRequest.getHeight(), onRequest.getX(), onRequest.getY());
+            field.setRectangle(onRequest.width(), onRequest.height(), onRequest.x(), onRequest.y());
         }
-        toggle.setPosition(box.getX(), box.getY());
+        toggle.setPosition(box.x(), box.y());
         fieldShown = shown && (inRow || onRequest != null);
         toggleShown = shown && !fieldShown && placement == SearchFieldLayout.Placement.ICON;
         field.visible = fieldShown;

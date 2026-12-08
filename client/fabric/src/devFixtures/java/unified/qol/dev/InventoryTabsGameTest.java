@@ -143,7 +143,7 @@ final class InventoryTabsGameTest {
         }
         check(!keys.contains(FAR), "a chest beyond reach has no tab");
         check(keys.size() == 8, "player + 7 containers, was " + keys);
-        check(s.placement().getSide() == TabLayout.Side.ABOVE, "a row above at GUI scale 2");
+        check(s.placement().side() == TabLayout.Side.ABOVE, "a row above at GUI scale 2");
         check(s.nextButton().visible && s.previousButton().visible, "8 tabs on a 7-slot row: Previous and Next");
         check(!s.previousButton().active || s.page() > 0, "Previous is inactive on the first page");
         order = keys;
@@ -163,7 +163,7 @@ final class InventoryTabsGameTest {
     private void sameOrderAbove(String what) {
         InventoryTabsSession s = session();
         check(keys(s).equals(order), what + ": order changed\nfirst " + order + "\nnow   " + keys(s));
-        check(s.placement().getSide() == TabLayout.Side.ABOVE, what + ": tabs above, was " + s.placement().getSide());
+        check(s.placement().side() == TabLayout.Side.ABOVE, what + ": tabs above, was " + s.placement().side());
         outsideContainer();
         TabButton active = ctx.computeOnClient(mc -> {
             InventoryTabsSession now = session(mc);
@@ -273,7 +273,7 @@ final class InventoryTabsGameTest {
         InventoryTabsSession s = session();
         check(s != null && s.shown(), "tabs on the player inventory");
         check(button(null).isSelected(), "the player tab is selected");
-        check(s.placement().getSide() == TabLayout.Side.ABOVE, "player inventory: tabs above");
+        check(s.placement().side() == TabLayout.Side.ABOVE, "player inventory: tabs above");
         outsideContainer();
         shot("03-inventory-tabs");
         clickTab(CHEST);
@@ -353,8 +353,8 @@ final class InventoryTabsGameTest {
         // MG3: one shared layout; Tabs above Search above the chest, the tabs at the container's full width.
         openByHand();
         tabsOverSearch("chest");
-        check(session().placement().getCapacity() == 7, "tabs not shortened by Search: "
-                + session().placement().getCapacity());
+        check(session().placement().capacity() == 7, "tabs not shortened by Search: "
+                + session().placement().capacity());
         shot("06-search-and-tabs");
         close();
         // Mouse Tweaks: a wheel transfer with tabs on screen.
@@ -430,7 +430,7 @@ final class InventoryTabsGameTest {
         ctx.waitTicks(2);
         InventoryTabsSession s = session();
         check(s.shown(), what + ": tabs shown");
-        check(s.placement().getSide() == TabLayout.Side.ABOVE, what + ": tabs above");
+        check(s.placement().side() == TabLayout.Side.ABOVE, what + ": tabs above");
         int[] f = searchField();
         int top = top();
         check(f[1] + f[3] + 2 == top, what + ": Search directly above the container: " + (f[1] + f[3]) + " / " + top);
@@ -519,7 +519,7 @@ final class InventoryTabsGameTest {
             clickOpen(DOUBLE_L);
             InventoryTabsSession s = session();
             LOGGER.info("[inventorytabs] large chest at GUI scale {}: {} ({} slots), screen {}x{}", scale,
-                    s.placement().getSide(), s.placement().getCapacity(),
+                    s.placement().side(), s.placement().capacity(),
                     ctx.computeOnClient(mc -> mc.gui.screen().width), ctx.computeOnClient(mc -> mc.gui.screen().height));
             if (s.shown()) {
                 outsideContainer();
@@ -532,7 +532,7 @@ final class InventoryTabsGameTest {
         guiScale(3);
         openByHand();
         tabsOverSearch("chest at 427×240");
-        check(session().placement().getHeight() == TabLayout.COMPACT, "compact tabs at the smallest size");
+        check(session().placement().height() == TabLayout.COMPACT, "compact tabs at the smallest size");
         shot("04c-chest-smallest-compact");
         close();
         ctx.runOnClient(mc -> mc.getWindow().setWindowed(1920, 1080));

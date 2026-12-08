@@ -43,15 +43,15 @@ class CombinedInventoryLayoutTest {
     private static GuiLayout layout(GuiLayoutInput in, GuiContribution... cs) {
         GuiLayout l = InventoryLayoutCoordinator.layout(in, List.of(cs));
         List<GuiRect> rects = new ArrayList<>();
-        for (GuiAllocation a : l.getAllocations()) {
-            GuiRect r = a.getRect();
+        for (GuiAllocation a : l.allocations()) {
+            GuiRect r = a.rect();
             if (r == null) {
                 continue;
             }
-            assertTrue(r.getX() >= 0 && r.getY() >= 0 && r.getRight() <= in.getScreenWidth(), "on screen: " + a);
-            assertTrue(r.getBottom() + GAP <= in.getContainerTop(), "above the container: " + a);
-            assertTrue(r.getX() >= in.getContainerLeft() && r.getRight() <= in.getContainerLeft() + W, "over it: " + a);
-            for (GuiRect o : in.getObstacles()) {
+            assertTrue(r.x() >= 0 && r.y() >= 0 && r.right() <= in.screenWidth(), "on screen: " + a);
+            assertTrue(r.bottom() + GAP <= in.containerTop(), "above the container: " + a);
+            assertTrue(r.x() >= in.containerLeft() && r.right() <= in.containerLeft() + W, "over it: " + a);
+            for (GuiRect o : in.obstacles()) {
                 assertFalse(r.intersects(o), a + " covers " + o);
             }
             for (GuiRect other : rects) {
@@ -77,17 +77,17 @@ class CombinedInventoryLayoutTest {
             for (int h : new int[] {166, 168, 167, 222}) {
                 GuiLayoutInput in = screen(size[0], size[1], h);
                 GuiLayout l = layout(in, tabs(true), search(true));
-                GuiRect t = tabsOf(l).getRect();
-                GuiRect s = searchOf(l).getRect();
+                GuiRect t = tabsOf(l).rect();
+                GuiRect s = searchOf(l).rect();
                 String what = size[0] + "x" + size[1] + "/" + h;
-                assertEquals(GuiSlotState.FULL, tabsOf(l).getState(), what);
-                assertEquals(GuiSlotState.FULL, searchOf(l).getState(), what);
-                assertEquals(in.getContainerTop() - GAP, s.getBottom(), what + ": Search directly above the container");
-                assertEquals(s.getY() - GAP, t.getBottom(), what + ": Tabs directly above Search");
-                assertEquals(in.getContainerLeft(), t.getX(), what + ": tabs start at leftPos");
-                assertEquals(7, TabLayout.inRow(tabsOf(l), TABS).getCapacity(), what + ": the full container width");
-                assertEquals(in.getContainerLeft() + W - 7, s.getRight(), what + ": Search right-aligned to the slots");
-                assertEquals(88, s.getWidth());
+                assertEquals(GuiSlotState.FULL, tabsOf(l).state(), what);
+                assertEquals(GuiSlotState.FULL, searchOf(l).state(), what);
+                assertEquals(in.containerTop() - GAP, s.bottom(), what + ": Search directly above the container");
+                assertEquals(s.y() - GAP, t.bottom(), what + ": Tabs directly above Search");
+                assertEquals(in.containerLeft(), t.x(), what + ": tabs start at leftPos");
+                assertEquals(7, TabLayout.inRow(tabsOf(l), TABS).capacity(), what + ": the full container width");
+                assertEquals(in.containerLeft() + W - 7, s.right(), what + ": Search right-aligned to the slots");
+                assertEquals(88, s.width());
             }
         }
     }
@@ -96,9 +96,9 @@ class CombinedInventoryLayoutTest {
     void tabsOnlyTakeTheRowNearestTheContainer() {
         GuiLayoutInput in = screen(960, 540, 168);
         GuiLayout l = layout(in, tabs(true), search(false));
-        assertEquals(GuiSlotState.HIDDEN, searchOf(l).getState());
-        assertNull(searchOf(l).getRect(), "Search off reserves nothing");
-        assertEquals(in.getContainerTop() - GAP, tabsOf(l).getRect().getBottom(), "no gap left for Search");
+        assertEquals(GuiSlotState.HIDDEN, searchOf(l).state());
+        assertNull(searchOf(l).rect(), "Search off reserves nothing");
+        assertEquals(in.containerTop() - GAP, tabsOf(l).rect().bottom(), "no gap left for Search");
     }
 
     @Test
@@ -106,18 +106,18 @@ class CombinedInventoryLayoutTest {
         // Tabs off, the experimental gate OFF, or no other container: the same, nothing reserved for tabs.
         GuiLayoutInput in = screen(960, 540, 166);
         GuiLayout l = layout(in, tabs(false), search(true));
-        assertEquals(GuiSlotState.HIDDEN, tabsOf(l).getState());
-        assertNull(tabsOf(l).getRect());
-        assertEquals(in.getContainerTop() - GAP, searchOf(l).getRect().getBottom());
+        assertEquals(GuiSlotState.HIDDEN, tabsOf(l).state());
+        assertNull(tabsOf(l).rect());
+        assertEquals(in.containerTop() - GAP, searchOf(l).rect().bottom());
         assertEquals(searchOf(layout(in, search(true))), searchOf(l), "a hidden contribution changes nothing else");
     }
 
     @Test
     void neitherActiveLeavesTheVanillaScreen() {
         GuiLayout l = layout(screen(960, 540, 166), tabs(false), search(false));
-        for (GuiAllocation a : l.getAllocations()) {
-            assertEquals(GuiSlotState.HIDDEN, a.getState());
-            assertNull(a.getRect());
+        for (GuiAllocation a : l.allocations()) {
+            assertEquals(GuiSlotState.HIDDEN, a.state());
+            assertNull(a.rect());
         }
     }
 
@@ -126,8 +126,8 @@ class CombinedInventoryLayoutTest {
         GuiLayoutInput in = screen(960, 540, 168);
         GuiLayout on = layout(in, tabs(true), search(true));
         GuiLayout off = layout(in, tabs(false), search(true));
-        assertEquals(searchOf(on).getRect(), searchOf(off).getRect(), "Search stays where it was");
-        assertNull(tabsOf(off).getRect());
+        assertEquals(searchOf(on).rect(), searchOf(off).rect(), "Search stays where it was");
+        assertNull(tabsOf(off).rect());
         assertEquals(on, layout(in, tabs(true), search(true)), "gate ON again: the same layout");
     }
 
@@ -137,10 +137,10 @@ class CombinedInventoryLayoutTest {
         for (int h : new int[] {166, 168, 167}) {
             GuiLayoutInput in = screen(427, 240, h);
             GuiLayout l = layout(in, tabs(true), search(true));
-            assertEquals(GuiSlotState.COMPACT, tabsOf(l).getState(), "height " + h);
-            assertEquals(TabLayout.COMPACT, TabLayout.inRow(tabsOf(l), TABS).getHeight());
-            assertEquals(SearchFieldLayout.HEIGHT, searchOf(l).getRect().getHeight(), "Search's compact is its full");
-            assertEquals(searchOf(l).getRect().getY() - GAP, tabsOf(l).getRect().getBottom(), "still Tabs over Search");
+            assertEquals(GuiSlotState.COMPACT, tabsOf(l).state(), "height " + h);
+            assertEquals(TabLayout.COMPACT, TabLayout.inRow(tabsOf(l), TABS).height());
+            assertEquals(SearchFieldLayout.HEIGHT, searchOf(l).rect().height(), "Search's compact is its full");
+            assertEquals(searchOf(l).rect().y() - GAP, tabsOf(l).rect().bottom(), "still Tabs over Search");
         }
     }
 
@@ -149,13 +149,13 @@ class CombinedInventoryLayoutTest {
         // Double chest at 1920×1080 scale 4 (480×270, topPos 24): only one 22 px row fits.
         GuiLayoutInput in = screen(480, 270, 222);
         GuiLayout l = layout(in, tabs(true), search(true));
-        assertEquals(GuiSlotState.FULL, tabsOf(l).getState());
-        assertEquals(in.getContainerTop() - GAP, tabsOf(l).getRect().getBottom(), "Tabs take the row by the container");
-        assertEquals(GuiSlotState.COLLAPSED, searchOf(l).getState());
-        var box = SearchFieldLayout.plan(searchOf(l), in.getContainerLeft(), in.getContainerTop(), W, List.of(), 8, 40);
-        assertEquals(SearchFieldLayout.Placement.ICON, box.getPlacement(), "Search keeps its title-row icon");
+        assertEquals(GuiSlotState.FULL, tabsOf(l).state());
+        assertEquals(in.containerTop() - GAP, tabsOf(l).rect().bottom(), "Tabs take the row by the container");
+        assertEquals(GuiSlotState.COLLAPSED, searchOf(l).state());
+        var box = SearchFieldLayout.plan(searchOf(l), in.containerLeft(), in.containerTop(), W, List.of(), 8, 40);
+        assertEquals(SearchFieldLayout.Placement.ICON, box.placement(), "Search keeps its title-row icon");
         // Without tabs the same screen gives Search its row.
-        assertEquals(GuiSlotState.FULL, searchOf(layout(in, tabs(false), search(true))).getState());
+        assertEquals(GuiSlotState.FULL, searchOf(layout(in, tabs(false), search(true))).state());
     }
 
     @Test
@@ -163,25 +163,25 @@ class CombinedInventoryLayoutTest {
         // Double chest at 427×240 (topPos 9): tabs hidden for this geometry, never moved beside the container.
         GuiLayoutInput in = screen(427, 240, 222);
         GuiLayout l = layout(in, tabs(true), search(true));
-        assertEquals(GuiSlotState.COLLAPSED, tabsOf(l).getState());
-        assertEquals(TabLayout.Side.HIDDEN, TabLayout.inRow(tabsOf(l), TABS).getSide());
-        assertEquals(GuiSlotState.COLLAPSED, searchOf(l).getState());
+        assertEquals(GuiSlotState.COLLAPSED, tabsOf(l).state());
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.inRow(tabsOf(l), TABS).side());
+        assertEquals(GuiSlotState.COLLAPSED, searchOf(l).state());
     }
 
     @Test
     void obstaclesShortenOnlyTheRowTheyAreIn() {
         GuiLayoutInput clear = screen(960, 540, 168); // left 392, topPos 186: Search 172–184, Tabs 148–170
-        int left = clear.getContainerLeft();
+        int left = clear.containerLeft();
         // A registered widget at the right end of the Search row.
         GuiRect inSearch = new GuiRect(left + W - 30, 172, 20, 12);
         GuiLayout a = layout(screen(960, 540, 168, inSearch), tabs(true), search(true));
-        assertEquals(inSearch.getX() - GAP, searchOf(a).getRect().getRight(), "Search ends before it");
-        assertEquals(7, TabLayout.inRow(tabsOf(a), TABS).getCapacity(), "Tabs untouched");
+        assertEquals(inSearch.x() - GAP, searchOf(a).rect().right(), "Search ends before it");
+        assertEquals(7, TabLayout.inRow(tabsOf(a), TABS).capacity(), "Tabs untouched");
         // A registered widget at the right of the Tabs row.
         GuiRect inTabs = new GuiRect(left + 100, 150, 20, 12);
         GuiLayout b = layout(screen(960, 540, 168, inTabs), tabs(true), search(true));
-        assertEquals(4, TabLayout.inRow(tabsOf(b), TABS).getCapacity(), "(98 + 2) / 24");
-        assertEquals(searchOf(layout(clear, tabs(true), search(true))).getRect(), searchOf(b).getRect());
+        assertEquals(4, TabLayout.inRow(tabsOf(b), TABS).capacity(), "(98 + 2) / 24");
+        assertEquals(searchOf(layout(clear, tabs(true), search(true))).rect(), searchOf(b).rect());
     }
 
     @Test
@@ -190,7 +190,7 @@ class CombinedInventoryLayoutTest {
         int[][] sizes = {{960, 540}, {640, 360}, {480, 270}, {427, 240}};
         for (int[] size : sizes) {
             GuiLayout l = layout(screen(size[0], size[1], 168), tabs(true), search(true));
-            assertTrue(tabsOf(l).getRect().getBottom() + GAP <= searchOf(l).getRect().getY(), size[0] + "x" + size[1]);
+            assertTrue(tabsOf(l).rect().bottom() + GAP <= searchOf(l).rect().y(), size[0] + "x" + size[1]);
             assertEquals(l, layout(screen(size[0], size[1], 168), tabs(true), search(true)), "recomputed equal");
         }
     }
@@ -205,9 +205,9 @@ class CombinedInventoryLayoutTest {
     void manyTabsPageInTheAllocatedWidth() {
         GuiLayout l = layout(screen(960, 540, 166), TabLayout.contribution(W, 106, true), search(true));
         var p = TabLayout.inRow(tabsOf(l), 106);
-        assertEquals(7, p.getCapacity());
-        assertTrue(TabLayout.paged(106, p.getCapacity()));
-        assertEquals(5, TabLayout.perPage(106, p.getCapacity()), "Previous, five tabs, Next");
-        assertEquals(22, TabLayout.pages(106, p.getCapacity()));
+        assertEquals(7, p.capacity());
+        assertTrue(TabLayout.paged(106, p.capacity()));
+        assertEquals(5, TabLayout.perPage(106, p.capacity()), "Previous, five tabs, Next");
+        assertEquals(22, TabLayout.pages(106, p.capacity()));
     }
 }

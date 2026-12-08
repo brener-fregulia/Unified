@@ -121,8 +121,8 @@ public final class InventoryTabsSession {
         var snapshot = InventoryLayouts.snapshot(screen, InventoryTabsHooks.PROVIDER);
         boolean wanted = InventoryTabsFeature.isActive() && !tabs.isEmpty();
         placement = wanted ? TabLayout.inRow(snapshot.of(TabLayout.ID), tabs.size()) : TabLayout.HIDDEN_PLACEMENT;
-        shown = placement.getSide() != TabLayout.Side.HIDDEN;
-        int capacity = placement.getCapacity();
+        shown = placement.side() != TabLayout.Side.HIDDEN;
+        int capacity = placement.capacity();
         boolean paged = shown && TabLayout.paged(tabs.size(), capacity);
         int perPage = shown ? TabLayout.perPage(tabs.size(), capacity) : 0;
         int pages = shown ? TabLayout.pages(tabs.size(), capacity) : 1;
@@ -140,7 +140,7 @@ public final class InventoryTabsSession {
             rememberedPage = page;
         }
         // The selected tab joins the container only when nothing (Inventory Search's row) is between them (Q-GUI4).
-        boolean joined = shown && placement.getY() + placement.getHeight() + TabLayout.GAP
+        boolean joined = shown && placement.y() + placement.height() + TabLayout.GAP
                 == acc.qolUnified$tabsTop();
         int from = shown ? page * perPage : 0;
         int visible = shown ? Math.min(perPage, tabs.size() - from) : 0;
@@ -160,7 +160,7 @@ public final class InventoryTabsSession {
             TabTarget t = tabs.get(from + i);
             b.target = t;
             b.joined = joined;
-            b.setRectangle(TabLayout.TAB, placement.getHeight(), placement.slotX(first + i), placement.slotY(0));
+            b.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(first + i), placement.slotY(0));
             b.icon = t.isPlayer() ? new ItemStack(Items.PLAYER_HEAD) : t.icon();
             b.selected = t.isPlayer() ? inventory : t.key().equals(activeKey);
             b.busy = !t.isPlayer() && t.key().equals(TabSwitcher.pendingKey());
@@ -181,7 +181,7 @@ public final class InventoryTabsSession {
 
     private void pageButton(TabButton b, String key, Component pageText, int slot, boolean active) {
         b.joined = false;
-        b.setRectangle(TabLayout.TAB, placement.getHeight(), placement.slotX(slot), placement.slotY(0));
+        b.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(slot), placement.slotY(0));
         b.active = active;
         b.narration = Component.translatable(key).append(", ").append(pageText);
         b.setTooltip(Tooltip.create(Component.translatable(key).append("\n")
@@ -255,7 +255,7 @@ public final class InventoryTabsSession {
 
     /** Previous (-1) or Next (+1); stops at either end, never wraps, never reorders. */
     private void turnPage(int delta) {
-        int pages = TabLayout.pages(tabs.size(), placement.getCapacity());
+        int pages = TabLayout.pages(tabs.size(), placement.capacity());
         page = Math.max(0, Math.min(pages - 1, page + delta));
         rememberedPage = page;
         layout();
