@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "unified.mlspike.mixin",
+  "plugin": "unified.mlspike.mixinplugin.SpikeMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "ScreenInitMixin",

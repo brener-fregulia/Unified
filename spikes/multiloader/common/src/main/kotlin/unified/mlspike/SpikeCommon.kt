@@ -12,6 +12,7 @@ object SpikeCommon {
     internal val log = LoggerFactory.getLogger(MOD_ID)
 
     private val report = linkedMapOf<String, String>()
+    private val events = mutableListOf<String>()
     lateinit var platform: SpikePlatform
         private set
     lateinit var flags: FeatureFlags
@@ -21,6 +22,7 @@ object SpikeCommon {
     @Synchronized
     fun init(platform: SpikePlatform) {
         if (this::platform.isInitialized) return
+        val start = System.nanoTime()
         this.platform = platform
         flags = readFlags(platform)
         put("loader", platform.loaderName())
@@ -35,8 +37,29 @@ object SpikeCommon {
         describe("kotlin", Unit::class.java)
         put("jvm.native-access-args", ManagementFactory.getRuntimeMXBean().inputArguments
             .filter { it.contains("native-access") }.joinToString(" ").ifEmpty { "<none>" })
+        describeCodeSource("kotlin", Unit::class.java)
+        describeCodeSource("common", SpikeCommon::class.java)
+        put("common.init_micros", ((System.nanoTime() - start) / 1000).toString())
+        event("common-init")
         log.info("[{}] common init on {} (Kotlin {}), config label '{}'", MOD_ID, platform.loaderName(),
             KotlinVersion.CURRENT, flags.text("label", "<missing>"))
+    }
+
+    /** Milliseconds since the JVM started (RuntimeMXBean start time). */
+    @JvmStatic
+    fun millisSinceJvmStart(): Long = System.currentTimeMillis() - ManagementFactory.getRuntimeMXBean().startTime
+
+    /** Appends "name@thread+ms" to the ordered event list in the report (initialization order and thread ownership). */
+    @JvmStatic
+    @Synchronized
+    fun event(name: String) {
+        events += "$name@${Thread.currentThread().name}+${millisSinceJvmStart()}ms"
+        put("events", events.joinToString(" | "))
+    }
+
+    private fun describeCodeSource(name: String, type: Class<*>) {
+        val location = type.protectionDomain?.codeSource?.location?.toString() ?: "<none>"
+        put("$name.code_source", location.substringAfterLast('/').ifEmpty { location })
     }
 
     private fun readFlags(platform: SpikePlatform): FeatureFlags {

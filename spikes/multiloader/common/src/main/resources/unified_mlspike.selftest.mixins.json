@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "unified.mlspike.selftest",
+  "plugin": "unified.mlspike.mixinplugin.SpikeMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MissingClassMixin",
+    "MissingInjectionPointMixin",
+    "WrongSignatureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

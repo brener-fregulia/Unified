@@ -17,6 +17,8 @@ object SpikeClient {
 
     private var ticks = 0
     private var titleTick = -1
+    private var titleCount = 0
+    private var screenInitCount = 0
     private var lastScreenTick = -1
     private val screens = linkedSetOf<String>()
     private var initialized = false
@@ -25,22 +27,32 @@ object SpikeClient {
     fun init(platform: SpikePlatform, hooks: SpikeClientHooks) {
         check(!initialized) { "client already initialized" }
         initialized = true
+        val start = System.nanoTime()
         SpikeCommon.init(platform)
+        SpikeCommon.event("client-init")
         hooks.onClientTick(::tick)
         hooks.onClientStopping(::stopping)
         SpikeCommon.put("client.init", "true")
         SpikeCommon.put("client.autoExit", autoExit.toString())
+        SpikeCommon.put("client.init_micros", ((System.nanoTime() - start) / 1000).toString())
     }
 
     /** Called by the shared Mixin when the title screen initializes. */
     @JvmStatic
     fun onTitleScreen() {
         if (!SpikeCommon.flags.flag("title_hook", true)) return
+        titleCount++
+        SpikeCommon.put("mixin.behavior.title_screen_calls", titleCount.toString())
         if (titleTick < 0) {
+            SpikeCommon.event("title-screen")
+            SpikeCommon.put("timing.jvm_start_to_title_ms", SpikeCommon.millisSinceJvmStart().toString())
             titleTick = ticks
             SpikeCommon.put("mixin.title_screen", "applied")
             SpikeCommon.put("client.title_screen_tick", ticks.toString())
             SpikeCommon.log.info("[{}] title screen reached at client tick {}", SpikeCommon.MOD_ID, ticks)
+            val verifyStart = System.nanoTime()
+            MixinVerifier.report()
+            SpikeCommon.put("mixin.verify.micros", ((System.nanoTime() - verifyStart) / 1000).toString())
         }
     }
 
@@ -48,6 +60,8 @@ object SpikeClient {
     @JvmStatic
     fun onScreen(screen: Screen) {
         lastScreenTick = ticks
+        screenInitCount++
+        SpikeCommon.put("mixin.behavior.screen_init_calls", screenInitCount.toString())
         if (screens.add(screen.javaClass.simpleName)) SpikeCommon.put("client.screens", screens.joinToString(","))
     }
 
@@ -61,6 +75,7 @@ object SpikeClient {
     }
 
     private fun stopping() {
+        SpikeCommon.event("client-stopping")
         SpikeCommon.put("client.ticks", ticks.toString())
         SpikeCommon.put("shutdown", "clean")
         SpikeCommon.log.info("[{}] client stopping after {} ticks", SpikeCommon.MOD_ID, ticks)
