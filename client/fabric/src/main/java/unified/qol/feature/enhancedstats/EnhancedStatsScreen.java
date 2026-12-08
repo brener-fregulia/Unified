@@ -527,7 +527,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
 
     /** The right edge of an Items column inside a row. */
     private int columnRight(Row row, int column) {
-        return row.getContentRight() - 4 - (ItemColumn.getEntries().size() - 1 - column) * COLUMN_WIDTH;
+        return row.getContentRight() - 4 - (ItemColumn.ENTRIES.size() - 1 - column) * COLUMN_WIDTH;
     }
 
     /** The space left of the first column, for the name (0 when too narrow to show names). */
@@ -553,13 +553,13 @@ public final class EnhancedStatsScreen extends StatsScreen {
                 int x = columnRight(this, c) - 18;
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEADER_SLOT, x, getContentY() + 1, 18, 18);
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, COLUMN_SPRITES[c], x, getContentY() + 1, 18, 18);
-                if (view.sort().column() == ItemColumn.getEntries().get(c)) {
+                if (view.sort().column() == ItemColumn.ENTRIES.get(c)) {
                     graphics.blitSprite(RenderPipelines.GUI_TEXTURED, view.descending() ? SORT_DOWN : SORT_UP,
                             x - 18, getContentY() + 1, 18, 18);
                 }
                 if (mouseX >= x && mouseX < x + 18 && mouseY >= getContentY() && mouseY < getContentY() + 20) {
                     graphics.setTooltipForNextFrame(Component.translatable(KEY + "sort."
-                            + ItemColumn.getEntries().get(c).id()), mouseX, mouseY);
+                            + ItemColumn.ENTRIES.get(c).id()), mouseX, mouseY);
                 }
             }
         }
@@ -571,7 +571,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
             for (int c = 0; c < COLUMN_SPRITES.length; c++) {
                 int x = columnRight(this, c) - 18;
                 if (event.x() >= x && event.x() < x + 18) {
-                    key = SortKey.byId(ItemColumn.getEntries().get(c).id());
+                    key = SortKey.byId(ItemColumn.ENTRIES.get(c).id());
                 }
             }
             TabView view = prefs.view(StatsTab.ITEMS);
@@ -599,7 +599,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
                 graphics.text(font, font.plainSubstrByWidth(name(), nameWidth), getContentX() + 22, textY(),
                         HEADER_COLOR);
             }
-            for (ItemColumn column : ItemColumn.getEntries()) {
+            for (ItemColumn column : ItemColumn.ENTRIES) {
                 String text = total(data.itemTotal(column), StatUnit.COUNT);
                 graphics.text(font, text, columnRight(this, column.ordinal()) - font.width(text), textY(),
                         HEADER_COLOR);
@@ -645,7 +645,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
                 graphics.text(font, font.plainSubstrByWidth(stat.name(), nameWidth), x + 22, textY(),
                         stat.blockOnly() ? MUTED : color);
             }
-            for (ItemColumn column : ItemColumn.getEntries()) {
+            for (ItemColumn column : ItemColumn.ENTRIES) {
                 String text = stat.formatted(column);
                 graphics.text(font, text, columnRight(this, column.ordinal()) - font.width(text), textY(), color);
             }
@@ -662,7 +662,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
         @Override
         public Component getNarration() {
             var parts = new StringBuilder(stat.name());
-            for (ItemColumn column : ItemColumn.getEntries()) {
+            for (ItemColumn column : ItemColumn.ENTRIES) {
                 parts.append(", ").append(I18n.get(KEY + "sort." + column.id())).append(' ')
                         .append(stat.formatted(column));
             }

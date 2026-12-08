@@ -119,7 +119,7 @@ final class StatsReader {
             if (item == Items.AIR) {
                 continue;
             }
-            int[] values = new int[ItemColumn.getEntries().size()];
+            int[] values = new int[ItemColumn.ENTRIES.size()];
             values[ItemColumn.MINED.ordinal()] = item instanceof BlockItem blockItem
                     ? mined.getOrDefault(blockItem.getBlock(), 0) : NOT_APPLICABLE;
             for (int i = 0; i < ITEM_TYPES.size(); i++) {
@@ -130,7 +130,7 @@ final class StatsReader {
                     values, texts(values, count), false, stack));
         }
         for (Block block : plan.blocksOnly()) {
-            int[] values = new int[ItemColumn.getEntries().size()];
+            int[] values = new int[ItemColumn.ENTRIES.size()];
             Arrays.fill(values, NOT_APPLICABLE);
             values[ItemColumn.MINED.ordinal()] = mined.get(block);
             Item icon = block.asItem();
@@ -154,7 +154,7 @@ final class StatsReader {
         // ---- Totals (exact, §4.1) ----
         var columnTotals = new ArrayList<StatTotal>();
         StatTotal blocksMined = StatTotal.of(mined.values());
-        for (ItemColumn column : ItemColumn.getEntries()) {
+        for (ItemColumn column : ItemColumn.ENTRIES) {
             columnTotals.add(column == ItemColumn.MINED ? blocksMined
                     : StatTotal.of(items.stream().map(r -> r.value(column)).toList()));
         }
