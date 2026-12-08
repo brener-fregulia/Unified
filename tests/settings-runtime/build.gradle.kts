@@ -42,6 +42,8 @@ loom {
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_settings_runtime_test")
                 property("unified_settings.test.scenario", name)
+                property("unified_settings.test.libraryVersion",
+                    project(":libs:settings").property("mod_version") as String)
                 property("fabric.addMods", jars.joinToString(File.pathSeparator) {
                     it.get().archiveFile.get().asFile.absolutePath
                 })

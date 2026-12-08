@@ -56,14 +56,16 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         LOGGER.info("[settings-runtime] {} passed", scenario);
     }
 
-    /** Exactly one unified_settings, version 1.2.0, nested in an installed Unified mod; only the expected mods. */
+    /** Exactly one unified_settings, of the built library version, nested in an installed Unified mod; only the expected mods. */
     private void loadedMods() {
         ctx.runOnClient(mc -> {
             List<ModContainer> libs = FabricLoader.getInstance().getAllMods().stream()
                     .filter(m -> m.getMetadata().getId().equals("unified_settings")).toList();
             check(libs.size() == 1, "one unified_settings, found " + libs.size());
             ModContainer lib = libs.getFirst();
-            check(lib.getMetadata().getVersion().getFriendlyString().equals("1.2.0"), "library 1.2.0");
+            String expected = System.getProperty("unified_settings.test.libraryVersion", "?");
+            String actual = lib.getMetadata().getVersion().getFriendlyString();
+            check(actual.equals(expected), "library " + expected + ", was " + actual);
             String parent = lib.getContainingMod().map(m -> m.getMetadata().getId()).orElse("-");
             check(parent.equals(QOL) || parent.equals(OPTIMIZATIONS), "nested in a Unified mod, was " + parent);
             check(FabricLoader.getInstance().isModLoaded(QOL) == qol, "QoL installed: " + qol);
@@ -167,12 +169,13 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             check(moduleRows.equals(qol && optimizations ? List.of(QOL, OPTIMIZATIONS) : List.of()),
                     "module rows " + moduleRows);
             if (qol) {
-                check("food_hud".equals(screen.navigation().selected()), "QoL's first feature selected");
+                // Library 1.2+: without a remembered feature the workspace opens on Home (integration §22).
+                check(screen.navigation().isHome(), "opens on Home");
                 check(screen.workspace(QOL) != null, "QoL workspace attached");
                 check(rows.stream().anyMatch(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY),
                         "QoL categories shown");
             } else {
-                check("fast_ip_ping".equals(screen.navigation().selected()), "Optimizations' first feature selected");
+                check(screen.navigation().isHome(), "opens on Home");
                 check(classMissing("unified.qol.ui.screen.QolWorkspace"), "no QoL classes");
             }
             if (optimizations) {
