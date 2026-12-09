@@ -214,6 +214,12 @@ tasks.processResources {
 tasks.check {
     dependsOn(devFixtures.classesTaskName, gametest.classesTaskName, dnsprobe.classesTaskName)
 }
+// A "restart" scenario reuses the directory its seed scenario wrote, so it never runs before that scenario when both
+// are requested, whatever the concurrency settings (the launch gate serialises them but does not order them).
+for ((restart, seed) in listOf("Restart" to "Main", "Soundcontrolrestart" to "Soundcontrol",
+        "Settingsrestart" to "Settings")) {
+    tasks.matching { it.name == "runGameTest$restart" }.configureEach { mustRunAfter("runGameTest$seed") }
+}
 tasks.matching { it.name == "runGameTestFastipping" }.configureEach {
     dependsOn(dnsprobe.classesTaskName)
 }

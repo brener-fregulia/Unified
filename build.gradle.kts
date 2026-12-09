@@ -222,7 +222,7 @@ object TestLimits {
  */
 class BeforeTestLaunch(
     private val slots: Provider<TestInstanceSlots>,
-    private val clientGameDir: File?,
+    private val clientGameDir: Provider<File>,
     private val fps: Int,
     private val needed: Int,
 ) : Action<Task> {
@@ -232,7 +232,7 @@ class BeforeTestLaunch(
         } else {
             task.logger.warn("${task.path}: no /proc; machine-wide test instance limit not checked")
         }
-        clientGameDir?.let {
+        clientGameDir.orNull?.let {
             TestLimits.writeFps(it, fps)
             if (fps != TestLimits.MAX_FPS) task.logger.lifecycle("${task.path}: benchmark run, maxFps:$fps for this run")
         }
@@ -242,12 +242,13 @@ class BeforeTestLaunch(
 /** Releases the task's slots and puts the ordinary cap back after a benchmark override. */
 class AfterTestLaunch(
     private val slots: Provider<TestInstanceSlots>,
-    private val clientGameDir: File?,
+    private val clientGameDir: Provider<File>,
     private val fps: Int,
 ) : Action<Task> {
     override fun execute(task: Task) {
         slots.get().release(task.path)
-        if (clientGameDir != null && fps != TestLimits.MAX_FPS) TestLimits.writeFps(clientGameDir, TestLimits.MAX_FPS)
+        val gameDir = clientGameDir.orNull
+        if (gameDir != null && fps != TestLimits.MAX_FPS) TestLimits.writeFps(gameDir, TestLimits.MAX_FPS)
     }
 }
 
@@ -275,15 +276,20 @@ val timeoutMinutes = providers.gradleProperty("unified.test.timeoutMinutes").map
 // Started by hand and closed by a person: no timeout. (:tests:settings-neoforge-runtime:runClient is automated.)
 val interactive = setOf("runClient", "runServer", "runFixtureClient")
 
-/** A client run's game directory, or null for a server run. */
-fun Project.clientGameDir(task: Task): File? {
+/**
+ * A client run's game directory, absent for a server run. Lazy: ModDevGradle sets a run task's gameDirectory after the
+ * task is created (and configureEach runs), so it is read only when the task executes.
+ */
+fun Project.clientGameDir(task: Task): Provider<File> {
     if (task is net.neoforged.moddevgradle.internal.RunGameTask) {
-        return if (task.name == "runServer") null else task.gameDirectory.get().asFile
+        return if (task.name == "runServer") providers.provider { null } else task.gameDirectory.map { it.asFile }
     }
-    val loom = extensions.findByType(net.fabricmc.loom.api.LoomGradleExtensionAPI::class.java) ?: return null
+    val loom = extensions.findByType(net.fabricmc.loom.api.LoomGradleExtensionAPI::class.java)
+        ?: return providers.provider { null }
     val run = loom.runConfigs.firstOrNull { "run" + it.name.replaceFirstChar(Char::uppercase) == task.name }
         ?: throw GradleException("${task.path}: no Loom run configuration")
-    return if (run.environment == "server") null else file(run.runDir)
+    val dir = if (run.environment == "server") null else file(run.runDir)
+    return providers.provider { dir }
 }
 
 subprojects {
@@ -306,8 +312,9 @@ subprojects {
     }
     tasks.matching { it.name == "runPaperBenchmark" }.configureEach {
         usesService(slots)
-        doFirst(BeforeTestLaunch(slots, null, gameFps, if (benchmarkFps != null) TestLimits.MAX_INSTANCES else 1))
-        doLast(AfterTestLaunch(slots, null, gameFps))
+        val noGameDir = providers.provider<File> { null }
+        doFirst(BeforeTestLaunch(slots, noGameDir, gameFps, if (benchmarkFps != null) TestLimits.MAX_INSTANCES else 1))
+        doLast(AfterTestLaunch(slots, noGameDir, gameFps))
     }
 }
 
