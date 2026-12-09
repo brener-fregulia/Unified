@@ -1345,3 +1345,15 @@ and the cached `SlotMatches` is reused exactly as before.
   Optimizations and QoL implement (§22.6), so the Java callers change in the
   same commits, and Settings has its own Kotlin tests to translate.
   **Settings migration needs PO approval.**
+
+## 23. B0 performance baseline (2026-12-08)
+
+Before R2.3, B0 recorded a reproducible client baseline on the
+`mobile-reference` laptop ([report](../benchmarks/b0-mobile-reference-baseline.md),
+[methodology](../benchmarks/methodology.md)). Unified's incremental cost over
+the loader stack (B3 → B5) was within noise for startup (+21 ms on 12.8 s),
+rendering (≤ 0.7 % average FPS) and server ticks; RSS ≈ +30–60 MiB
+(potential). R2.3 and R2.4 re-run `world-v1` and compare with campaign
+`b0-20261208-mobile` (R2.4 removes FLK, so its reference is B2 + Unified).
+The launch gate was made atomic in the same milestone (benchmark FPS
+override, AGENTS.md).

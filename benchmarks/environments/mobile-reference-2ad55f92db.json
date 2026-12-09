@@ -1,0 +1,55 @@
+{
+  "environment_id": "mobile-reference-2ad55f92db",
+  "recorded_utc": "2026-12-08T23:46:50.839Z",
+  "machine_id": "mobile-reference",
+  "cpu": {
+    "model": "AMD Ryzen 5 5625U with Radeon Graphics",
+    "cores": 6,
+    "threads": 12,
+    "max_mhz": "4390.4141"
+  },
+  "gpu": {
+    "renderer": "AMD Radeon Graphics (radeonsi, renoir, ACO, DRM 3.64, 7.3.8-1-cachyos)",
+    "opengl": "4.6 (Core Profile) Mesa 26.3.1-arch3.5",
+    "vulkan_api": "1.4.363",
+    "vulkan_driver": "Mesa 26.3.1-arch3.5",
+    "vulkan_device": "AMD Radeon Graphics (RADV RENOIR)",
+    "dedicated_vram_mib": 512
+  },
+  "memory": {
+    "total_gib": 22.9,
+    "topology": "unavailable (needs root: dmidecode)",
+    "speed": "unavailable (needs root: dmidecode)"
+  },
+  "storage": [
+    {
+      "device": "nvme0n1",
+      "type": "ssd",
+      "transport": "nvme",
+      "model": "WD Green SN350 1TB 2G0C"
+    }
+  ],
+  "os": {
+    "name": "CachyOS",
+    "kernel": "7.3.8-1-cachyos",
+    "session": "wayland",
+    "desktop": "KDE"
+  },
+  "display": {
+    "outputs": [
+      {
+        "name": "eDP-1",
+        "mode": "1920x1080@60.01"
+      }
+    ]
+  },
+  "java": {
+    "vendor": "Eclipse Adoptium",
+    "version": "25.0.5.1+2-LTS",
+    "vm": "OpenJDK 64-Bit Server VM"
+  },
+  "tools": {
+    "mangohud": "0.8.4-1+",
+    "mesa": "26.3.1-arch3.5"
+  }
+}

@@ -1,0 +1,2 @@
+timestamp_utc,run_id,field,old_value,new_value,reason
+2026-12-08T23:55:06.683Z,20261208T235228Z-mobile-reference-B0-world-v1,status,ok,invalid,"gc.* metrics are wrong (harness 1.0.0 did not parse the decimal comma of the pt-BR JVM locale, so it reported 0 collections); other metrics unaffected; pilot run, superseded by the campaign"

@@ -21,7 +21,8 @@ Nothing listed here is implemented unless its row says so.
   Graphics research), `TI` (Target Info), `SC` (server companion
   validation, added 2026-12-05), `DOC` (documentation, added 2026-12-05),
   `MDA` (multi-loader and Rust-First architecture, added 2026-12-08), `R`
-  (consolidated client/server and Java migration, MDA-R0, added 2026-12-08).
+  (consolidated client/server and Java migration, MDA-R0, added 2026-12-08),
+  `B` (performance benchmarks, B0, added 2026-12-08).
 - **Type:** Bug, UX, Architecture, Feature, Research.
 - **State:** Pending (not started), Specified (a spec exists, not
   implemented), Done (implemented and validated; keep the row).
@@ -90,6 +91,11 @@ Nothing listed here is implemented unless its row says so.
 | BL-R8 | Architecture | Dedicated-server runs of the universal server JAR (Fabric, NeoForge, Paper); Paper extraction conditions of Q-U6 | Q-U4 [Approved 2026-12-08]: EULA acceptance stays manual | Blocked (EULA) | [§A10](#a10-consolidation-java-and-build-profiles) |
 | BL-R9 | Architecture | Packaging guard: source-set provenance, Mixin, entry-point and nested-library checks for `dist/`, universal contracts, negative tests, `dist.yml` | [Approved 2026-12-08] (R1a, Q-U5) | Done 2026-12-08 ([packaging guard](packaging-guard.md)); R1/R2/R3 additions in its §6–§8 | [§A10](#a10-consolidation-java-and-build-profiles) |
 | BL-R6 | Architecture | CI per product (`client.yml`, `server.yml`, `protocol.yml`, later `native.yml`) with path filters kept; optional non-blocking Xvfb smoke job | `client.yml` done in R1; Xvfb job (Q-R12) evaluated and not added | Partly done 2026-12-08 (R1); Xvfb smoke job deferred (needs a software-OpenGL reliability check first) | [§A10](#a10-consolidation-java-and-build-profiles) |
+| BL-B1 | Research | Profiled `world-v1` run of B5 (JFR method sampling) to attribute the `static` frame-time dip and Unified's per-frame share | [Proposed] 2026-12-08 (B0 §10); cancelled in B0 for time | Pending | [§A11](#a11-performance-benchmarks) |
+| BL-B2 | Research | CPU-bound workload variant (lower resolution or render distance) so CPU-side render overhead is not hidden by the iGPU | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
+| BL-B3 | Research | 30 FPS capped campaign (B3, B5, B6, n≥3) for CPU efficiency, memory and background work at a fixed frame target; B1/B2 with n≥3 | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
+| BL-B4 | Research | Memory attribution of the 30–60 MiB RSS difference (NMT / class statistics) | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
+| BL-B5 | Research | Feature probes still missing: Settings open/search/apply, Target Info cache, Food HUD render cost, Fast IP Ping, FastQuit; frequency/throttling trace in runs | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
 | BL-T1 | Bug (tests) | Intermittent `runGameTestInventorysearch` failure "and put it back" (`keysWhileFocused`): two real mouse clicks on one slot a few ticks apart can fall inside vanilla's 250 ms double-click window, so the second click is not a plain put-back; wall-clock dependent | Observed 2026-12-08 (R2.2): 1 failure in 5 runs, the other 4 and the baseline passed; vanilla inventory state, not R2.2 code | Pending: wait out the double-click window or synchronise the clicks in the game test | [consolidation discovery §22](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) |
 
 ## A1. Inventory Tabs layout
@@ -468,3 +474,11 @@ only: each milestone still needs its own brief. R1a (BL-R9) and R1 (BL-R1, on Fa
 Order proposed (discovery §17): R1a packaging guard → R1 client
 consolidation on Fabric → R2 Java → R3 build profiles → R4 NeoForge client
 and server → MDA2a. Windows checkpoints in discovery §17.3.
+
+## A11. Performance benchmarks
+
+Source: [B0 baseline](../benchmarks/b0-mobile-reference-baseline.md) and
+[methodology](../benchmarks/methodology.md) (2026-12-08). No confirmed Unified
+bottleneck; budgets [Proposed] in the baseline §11. Re-run `world-v1` at
+each checkpoint (R2.3, R2.4, R3, R4, MDA2, graphics work) and compare with
+campaign `b0-20261208-mobile`. Production optimizations need PO approval.
