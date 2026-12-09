@@ -3469,3 +3469,81 @@ run_id,repetition,phase,metric,value,unit,sample_count,notes
 20261209T014203Z-mobile-reference-dev-feature-probes-v1-runGameTestInventorysearch,1,operation,feature.inventory_search.unchanged_tick_refresh,9.414,us,1,game test runGameTestInventorysearch probe
 20261209T014203Z-mobile-reference-dev-feature-probes-v1-runGameTestInventorysearch,1,operation,feature.inventory_search.query_fold_match,10.96,us,1,game test runGameTestInventorysearch probe
 20261209T014303Z-mobile-reference-dev-feature-probes-v1-runGameTestInventorytabs,1,operation,feature.inventory_tabs.switch_ticks,8.4,ticks,1,game test runGameTestInventorytabs probe
+20261209T110244Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.preferences_load,13.6,us,1,game test runGameTestSettingsbench probe
+20261209T110244Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.preferences_write,129.2,us,1,game test runGameTestSettingsbench probe
+20261209T110244Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.workspace_open,533.8,us,1,game test runGameTestSettingsbench probe
+20261209T110244Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.navigation,436.7,us,1,game test runGameTestSettingsbench probe
+20261209T110244Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.search,627.5,us,1,game test runGameTestSettingsbench probe
+20261209T110244Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.apply,166.0,us,1,game test runGameTestSettingsbench probe
+20261209T110253Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.preferences_load,13.1,us,1,game test runGameTestSettingsbench probe
+20261209T110253Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.preferences_write,134.2,us,1,game test runGameTestSettingsbench probe
+20261209T110253Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.workspace_open,512.0,us,1,game test runGameTestSettingsbench probe
+20261209T110253Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.navigation,408.4,us,1,game test runGameTestSettingsbench probe
+20261209T110253Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.search,609.2,us,1,game test runGameTestSettingsbench probe
+20261209T110253Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.apply,166.8,us,1,game test runGameTestSettingsbench probe
+20261209T110303Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.preferences_load,15.1,us,1,game test runGameTestSettingsbench probe
+20261209T110303Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.preferences_write,133.3,us,1,game test runGameTestSettingsbench probe
+20261209T110303Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.workspace_open,546.8,us,1,game test runGameTestSettingsbench probe
+20261209T110303Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.navigation,422.8,us,1,game test runGameTestSettingsbench probe
+20261209T110303Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.search,590.8,us,1,game test runGameTestSettingsbench probe
+20261209T110303Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.apply,168.9,us,1,game test runGameTestSettingsbench probe
+20261209T110312Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.preferences_load,14.5,us,1,game test runGameTestSettingsbench probe
+20261209T110312Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.preferences_write,128.9,us,1,game test runGameTestSettingsbench probe
+20261209T110312Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.workspace_open,574.7,us,1,game test runGameTestSettingsbench probe
+20261209T110312Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.navigation,442.2,us,1,game test runGameTestSettingsbench probe
+20261209T110312Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.search,622.7,us,1,game test runGameTestSettingsbench probe
+20261209T110312Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.apply,167.1,us,1,game test runGameTestSettingsbench probe
+20261209T110321Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.preferences_load,12.6,us,1,game test runGameTestSettingsbench probe
+20261209T110321Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.preferences_write,127.4,us,1,game test runGameTestSettingsbench probe
+20261209T110321Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.workspace_open,538.8,us,1,game test runGameTestSettingsbench probe
+20261209T110321Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.navigation,412.2,us,1,game test runGameTestSettingsbench probe
+20261209T110321Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.search,630.2,us,1,game test runGameTestSettingsbench probe
+20261209T110321Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.apply,169.5,us,1,game test runGameTestSettingsbench probe
+20261209T110350Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.preferences_load,14.6,us,1,game test runGameTestSettingsbench probe
+20261209T110350Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.preferences_write,134.9,us,1,game test runGameTestSettingsbench probe
+20261209T110350Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.workspace_open,535.0,us,1,game test runGameTestSettingsbench probe
+20261209T110350Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.navigation,414.5,us,1,game test runGameTestSettingsbench probe
+20261209T110350Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.search,649.6,us,1,game test runGameTestSettingsbench probe
+20261209T110350Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,1,operation,feature.settings.apply,166.8,us,1,game test runGameTestSettingsbench probe
+20261209T110400Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.preferences_load,14.6,us,1,game test runGameTestSettingsbench probe
+20261209T110400Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.preferences_write,131.9,us,1,game test runGameTestSettingsbench probe
+20261209T110400Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.workspace_open,553.1,us,1,game test runGameTestSettingsbench probe
+20261209T110400Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.navigation,423.8,us,1,game test runGameTestSettingsbench probe
+20261209T110400Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.search,675.7,us,1,game test runGameTestSettingsbench probe
+20261209T110400Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,2,operation,feature.settings.apply,177.4,us,1,game test runGameTestSettingsbench probe
+20261209T110409Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.preferences_load,14.5,us,1,game test runGameTestSettingsbench probe
+20261209T110409Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.preferences_write,129.2,us,1,game test runGameTestSettingsbench probe
+20261209T110409Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.workspace_open,505.3,us,1,game test runGameTestSettingsbench probe
+20261209T110409Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.navigation,417.1,us,1,game test runGameTestSettingsbench probe
+20261209T110409Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.search,626.6,us,1,game test runGameTestSettingsbench probe
+20261209T110409Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,3,operation,feature.settings.apply,164.3,us,1,game test runGameTestSettingsbench probe
+20261209T110419Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.preferences_load,14.0,us,1,game test runGameTestSettingsbench probe
+20261209T110419Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.preferences_write,129.5,us,1,game test runGameTestSettingsbench probe
+20261209T110419Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.workspace_open,526.2,us,1,game test runGameTestSettingsbench probe
+20261209T110419Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.navigation,410.7,us,1,game test runGameTestSettingsbench probe
+20261209T110419Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.search,594.8,us,1,game test runGameTestSettingsbench probe
+20261209T110419Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,4,operation,feature.settings.apply,162.2,us,1,game test runGameTestSettingsbench probe
+20261209T110428Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.preferences_load,15.4,us,1,game test runGameTestSettingsbench probe
+20261209T110428Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.preferences_write,131.0,us,1,game test runGameTestSettingsbench probe
+20261209T110428Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.workspace_open,740.2,us,1,game test runGameTestSettingsbench probe
+20261209T110428Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.navigation,399.6,us,1,game test runGameTestSettingsbench probe
+20261209T110428Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.search,632.0,us,1,game test runGameTestSettingsbench probe
+20261209T110428Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.apply,166.1,us,1,game test runGameTestSettingsbench probe
+20261209T110746Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_start,0.6626,load,1,
+20261209T110746Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_end,0.6626,load,1,
+20261209T110746Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_start,36.375,C,1,
+20261209T110746Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_end,37.5,C,1,
+20261209T110746Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_start,34.0,C,1,
+20261209T110746Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_end,34.0,C,1,
+20261209T110806Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_start,0.542,load,1,
+20261209T110806Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_end,0.542,load,1,
+20261209T110806Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_start,36.25,C,1,
+20261209T110806Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_end,37.0,C,1,
+20261209T110806Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_start,34.0,C,1,
+20261209T110806Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_end,34.0,C,1,
+20261209T110826Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_start,0.3872,load,1,
+20261209T110826Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_end,0.3872,load,1,
+20261209T110826Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_start,31.875,C,1,
+20261209T110826Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_end,33.75,C,1,
+20261209T110826Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_start,34.0,C,1,
+20261209T110826Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_end,34.0,C,1,
