@@ -1,0 +1,34 @@
+{
+  "comment": "Known Unified client artifacts by SHA-256 (R2.4): what each build needs at run time, so benchmark rows (artifact_sha256) can be grouped by build kind without a CSV schema change. kind: kotlin-classes (some Unified classes compiled from Kotlin; Fabric Language Kotlin required), java-kotlin-declared (Java-only classes, Fabric Language Kotlin still required by fabric.mod.json), kotlin-free (no Kotlin runtime needed).",
+  "builds": {
+    "dd87fdffd4c93ef4ead05e18a54ebd0c6de90212a3b3bde6ac9d0a7dbacfd9c4": {
+      "milestone": "R2.2",
+      "commit": "ff23128",
+      "kind": "kotlin-classes",
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ],
+      "size": 880926
+    },
+    "024261ed264d4254e120ee98d6e008e3a2def93689499119d0743e013decfcb1": {
+      "milestone": "R2.3",
+      "commit": "c00e930",
+      "kind": "java-kotlin-declared",
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ],
+      "size": 834704
+    },
+    "95f2e22aee083583289c74c8c20aabe2102acd81c6298cfa796c04baccfb566e": {
+      "milestone": "R2.4",
+      "commit": "4bfa11d",
+      "kind": "kotlin-free",
+      "requires": [
+        "fabric-api"
+      ],
+      "size": 834677
+    }
+  }
+}

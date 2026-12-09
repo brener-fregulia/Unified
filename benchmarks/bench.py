@@ -5,6 +5,7 @@
     bench.py install                                    official installs for B0-B6 under benchmarks/local/instances/
     bench.py fixture [--rebuild]                        world template for workload world-v1 (needs a Gradle run)
     bench.py run --scenarios B0,B3,B5 --repeat 3 --fps unlimited|N [--cold] [--profile] [--campaign NAME]
+                 [--no-frames] [--unified-jar PATH]
     bench.py features [--repeat N] [--tasks T,...]      operation latencies from the client game tests' probes
     bench.py compare --a scenario=B3 --b scenario=B5 [--where k=v]... [--metric M] [--phase P]
     bench.py validate [--base-ref REF]                  CSV schema, references and append-only history
@@ -46,7 +47,7 @@ sys.path.insert(0, str(ROOT / "tests" / "packaged"))
 import mclaunch  # noqa: E402
 
 SCHEMA_VERSION = "1"          # CSV schema of runs.csv / measurements.csv
-HARNESS_VERSION = "1.0.0"     # this script's measurement logic
+HARNESS_VERSION = "1.1.0"     # this script's measurement logic (1.1.0, R2.4: --no-frames, --unified-jar, stacks)
 WORKLOAD = "world-v1"
 WORKLOAD_VERSION = "1"
 FEATURE_WORKLOAD = "feature-probes-v1"
@@ -291,7 +292,15 @@ def version_id(cfg, sc):
     return mc if sc["loader"] == "vanilla" else f"fabric-loader-{cfg['artifacts']['fabric_loader']['version']}-{mc}"
 
 
+UNIFIED_JAR_OVERRIDE = None  # run --unified-jar: measure that artifact instead of dist/ (e.g. a saved earlier build)
+
+
 def unified_jar():
+    if UNIFIED_JAR_OVERRIDE:
+        jar = pathlib.Path(UNIFIED_JAR_OVERRIDE)
+        if not jar.is_file() or not jar.name.startswith("unified-client-"):
+            raise SystemExit(f"--unified-jar must name a unified-client-*.jar: {jar}")
+        return jar
     jars = sorted((ROOT / "dist").glob("unified-client-*.jar"))
     if len(jars) != 1:
         raise SystemExit("expected exactly one dist/unified-client-*.jar: run ./gradlew collectJars first")
@@ -514,18 +523,21 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
     before = volatile_state()
     fps = mclaunch.benchmark_fps(opts.fps)
     mango_conf = raw / "mangohud.conf"
-    mango_conf.write_text(MANGOHUD.format(out=raw / "mangohud"))
-    (raw / "mangohud").mkdir()
+    if not opts.no_frames:
+        mango_conf.write_text(MANGOHUD.format(out=raw / "mangohud"))
+        (raw / "mangohud").mkdir()
     jvm = [f"-Xms{HEAP}", f"-Xmx{HEAP}", f"-Dlog4j.configurationFile={WORKLOADS / 'log4j2-bench.xml'}",
            f"-Xlog:gc:file={raw / 'gc.log'}:uptimemillis"]
     pid_file = raw / "game.pid"
     cmd = [sys.executable, "-I", str(ROOT / "tests/packaged/mclaunch.py"), "--instance", str(game), "--version",
            version_id(cfg, sc), "--java", opts.java, "--username", "UnifiedBench", "--timeout", str(opts.timeout),
-           "--benchmark-fps", str(opts.fps), "--wrapper", "mangohud", "--pid-file", str(pid_file),
-           "--env", f"MANGOHUD_CONFIGFILE={mango_conf}", "--env", "MANGOHUD_DLSYM=1",
+           "--benchmark-fps", str(opts.fps), "--pid-file", str(pid_file),
            "--env", f"MESA_SHADER_CACHE_DIR={game / 'shader-cache'}",
            "--game-arg=--quickPlaySingleplayer", f"--game-arg={WORLD_NAME}",
            f"--game-arg=--width", f"--game-arg={RENDER_SIZE[0]}", "--game-arg=--height", f"--game-arg={RENDER_SIZE[1]}"]
+    if not opts.no_frames:
+        cmd[cmd.index("--pid-file"):cmd.index("--pid-file")] = [
+            "--wrapper", "mangohud", "--env", f"MANGOHUD_CONFIGFILE={mango_conf}", "--env", "MANGOHUD_DLSYM=1"]
     cmd += [f"--jvm-arg={a}" for a in jvm]
     if opts.kwin_output and mclaunch.kwin_available():
         cmd += ["--kwin-output", opts.kwin_output, "--keep-above"]
@@ -535,6 +547,9 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
     events, marks, samples = {}, {}, {}
     phase_cpu, phase_rss, notes = {}, {}, []
     status, pid, tail, mango = "ok", None, None, None
+    if opts.no_frames:
+        notes.append("--no-frames: no MangoHud, so no frame-time or FPS metrics (BL-B6); startup, memory, GC and CPU "
+                     "metrics as usual")
     mile = dict(MILESTONES)
     jfr = raw / "bench.jfr"
     close_at = exit_at = None
@@ -548,7 +563,7 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
                 pid = int(pid_file.read_text())
                 start_ms = proc_start_epoch_ms(pid)
                 tail = LogTail(game / "launch.log")
-                mango = MangoControl(pid)
+                mango = None if opts.no_frames else MangoControl(pid)
             if tail is None:
                 time.sleep(0.05)
                 continue
@@ -569,19 +584,23 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
                     marks[word] = t
                     if word == "ready":
                         events["world.ready"] = t
+                        samples["jvm.classes_loaded_ready"] = loaded_classes(pid)
                         start_jfr(pid, opts, jfr)
-                        if not mango.connect():
+                        if mango and not mango.connect():
                             notes.append("MangoHud control socket unavailable: no frame data")
                     elif word.startswith("begin "):
                         ph = word[6:]
                         phase_cpu[ph] = [proc_cpu_seconds(pid)]
-                        mango.logging(True)
+                        if mango:
+                            mango.logging(True)
                     elif word.startswith("end "):
                         ph = word[4:]
-                        mango.logging(False)
+                        if mango:
+                            mango.logging(False)
                         phase_cpu.setdefault(ph, [None]).append(proc_cpu_seconds(pid))
                         phase_rss[ph] = proc_status_mib(pid, "VmRSS")
-                        collect_mangohud(raw, ph)
+                        if mango:
+                            collect_mangohud(raw, ph)
                     elif word == "done":
                         samples["process.rss_peak"] = proc_status_mib(pid, "VmHWM")
                         stop_jfr(pid, jfr)
@@ -627,7 +646,7 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
             "render_distance": RENDER_DISTANCE, "simulation_distance": SIMULATION_DISTANCE,
             "fps_cap": "unlimited" if fps == mclaunch.UNLIMITED_FPS else fps, "vsync": "off",
             "java_version": env["java"]["version"], "heap_limit_mib": 4096, "power_source": before["power_source"],
-            "status": status, "notes": "; ".join(notes), "campaign": campaign,
+            "status": status, "notes": "; ".join([f"stack={sc.get('stack', '')}"] + notes), "campaign": campaign,
             "cache_state": "cold" if cold else "warm", "mod_set": ";".join(f"{k}={v}" for k, v in sorted(mods.items())),
             "feature_config": sc["unified_config"] or "", "fixture_id": read_file(fixture_template() / "fixture_id"),
             "git_dirty": "yes" if git("status", "--porcelain", "--", "client", "libs") else "no",
@@ -652,6 +671,15 @@ def detect_backend(log):
     m = re.search(r"Backend library: (.*)", text)
     gl = re.search(r"(OpenGL|Vulkan)", m.group(1)) if m else None
     return gl.group(1).lower() if gl else ("opengl" if "GL" in (m.group(1) if m else "") else "unavailable")
+
+
+def loaded_classes(pid):
+    """HotSpot performance counters: classes currently loaded (loaded - unloaded), or None (R2.4)."""
+    text = sh(["jcmd", str(pid), "PerfCounter.print"]) or ""
+    counters = dict(re.findall(r"^(java\.cls\.(?:loaded|unloaded)Classes)=(\d+)$", text, re.M))
+    if "java.cls.loadedClasses" not in counters:
+        return None
+    return int(counters["java.cls.loadedClasses"]) - int(counters.get("java.cls.unloadedClasses", 0))
 
 
 def start_jfr(pid, opts, jfr):
@@ -790,6 +818,8 @@ def analyze(raw, start_ms, events, marks, samples, phase_cpu, phase_rss, close_a
     if close_at and exit_at:
         add("shutdown", "shutdown.close_to_exit", exit_at - close_at, "ms", note="window close to process exit")
     add("run", "process.rss_peak", samples.get("process.rss_peak"), "MiB", note="VmHWM before closing")
+    add("startup", "jvm.classes_loaded_ready", samples.get("jvm.classes_loaded_ready"), "count",
+        note="java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready")
     gcs = gc_events(raw / "gc.log", start_ms)
     jfr_ev = jfr_events(jfr)
     windows = {"startup": (start_ms, events.get("startup.client_ready") or events.get("world.ready"))}
@@ -964,6 +994,10 @@ def features(args):
                     rows.append({"run_id": run_id, "repetition": rep, "phase": "operation", "metric": metric,
                                  "value": value, "unit": unit, "sample_count": 1, "notes": f"game test {task} probe"})
             status = "ok" if proc.returncode == 0 and rows else "failed"
+            # R2.4: which Kotlin runtime the development client loaded, from Fabric's own mod list in the log.
+            flk = re.search(r"^\s+- fabric-language-kotlin (\S+)", text, re.M)
+            mod_set = "development classpath;" + (f"fabric_language_kotlin={flk.group(1)}" if flk
+                                                   else "no Kotlin runtime")
             append_csv(RESULTS / "runs.csv", RUN_FIELDS, [{
                 "run_id": run_id, "timestamp_utc": iso(started), "benchmark_schema_version": SCHEMA_VERSION,
                 "benchmark_version": HARNESS_VERSION, "machine_id": args.machine, "environment_id": env_id,
@@ -974,7 +1008,7 @@ def features(args):
                 "render_distance": "", "simulation_distance": "", "fps_cap": 30, "vsync": "",
                 "java_version": env["java"]["version"], "heap_limit_mib": "", "power_source": power_source(),
                 "status": status, "notes": f"Loom development run {task} (30 FPS cap, single run)",
-                "campaign": campaign, "cache_state": "warm", "mod_set": "development classpath",
+                "campaign": campaign, "cache_state": "warm", "mod_set": mod_set,
                 "feature_config": "game-test seed", "fixture_id": "", "git_dirty": "yes" if git(
                     "status", "--porcelain", "--", "client", "libs") else "no",
                 "power_profile": f"{volatile_state()['power_profile']}/{volatile_state()['cpu_governor']}"}])
@@ -1176,6 +1210,9 @@ def main():
     r.add_argument("--timeout", type=int, default=900)
     r.add_argument("--pause", type=float, default=20, help="seconds between runs (cool-down)")
     r.add_argument("--kwin-output", default="eDP-1", help="KDE output for the game window ('' to disable)")
+    r.add_argument("--no-frames", action="store_true",
+                   help="run without MangoHud (not installed): no frame metrics, the rest as usual (BL-B6)")
+    r.add_argument("--unified-jar", help="measure this unified-client-*.jar instead of dist/ (its SHA-256 is recorded)")
     fe = sub.add_parser("features")
     fe.add_argument("--repeat", type=int, default=3)
     fe.add_argument("--campaign")
@@ -1201,6 +1238,8 @@ def main():
     elif a.cmd == "fixture":
         fixture(a)
     elif a.cmd == "run":
+        global UNIFIED_JAR_OVERRIDE
+        UNIFIED_JAR_OVERRIDE = a.unified_jar
         run(a)
     elif a.cmd == "features":
         features(a)

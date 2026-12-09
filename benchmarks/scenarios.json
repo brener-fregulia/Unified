@@ -1,5 +1,5 @@
 {
-  "comment": "Benchmark configurations B0-B6 (docs/benchmarks/methodology.md §3). Artifact versions and SHA-1 are the ones tests/packaged/settings.sh verified on 2026-12-08; the Unified JAR comes from dist/ and is identified by its SHA-256 in every run.",
+  "comment": "Benchmark configurations (docs/benchmarks/methodology.md §3). Artifact versions and SHA-1 are the ones tests/packaged/settings.sh verified on 2026-12-08; the Unified JAR comes from dist/ (or run --unified-jar) and is identified by its SHA-256 in every run; benchmarks/unified-builds.json says what each known build needs. B0-B6 keep their B0 meaning (B3 = the stack Unified required until R2.4, with Fabric Language Kotlin). R2.4 added B2U4-B2U6 (Unified on B2, no Kotlin runtime: the reference stack is B2) and B3U5 (Unified with Fabric Language Kotlin installed anyway, as another mod could require). 'stack' names the dependency stack and is written to each run's notes.",
   "minecraft_version": "26.3",
   "artifacts": {
     "fabric_installer": {"url": "https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar", "sha1": "74685b5a0178c4dabd4be741a276d35c59b5ec96"},
@@ -8,13 +8,17 @@
     "fabric_language_kotlin": {"url": "https://maven.fabricmc.net/net/fabricmc/fabric-language-kotlin/1.14.2+kotlin.2.4.21/fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar", "sha1": "f1d4ab6ecd54d9782521333a87eb50724ecb03e0", "version": "1.14.2+kotlin.2.4.21"}
   },
   "scenarios": {
-    "B0": {"description": "Vanilla Minecraft", "loader": "vanilla", "mods": [], "unified_config": null},
-    "B1": {"description": "Fabric Loader only", "loader": "fabric", "mods": [], "unified_config": null},
-    "B2": {"description": "Fabric Loader + Fabric API", "loader": "fabric", "mods": ["fabric_api"], "unified_config": null},
-    "B3": {"description": "Fabric Loader + Fabric API + Fabric Language Kotlin", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin"], "unified_config": null},
-    "B4": {"description": "B3 + Unified, every configurable feature disabled", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "all-disabled"},
-    "B5": {"description": "B3 + Unified, default configuration (no configuration files)", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "default"},
-    "B6": {"description": "B3 + Unified, every feature explicitly enabled and the experimental gate on", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "all-enabled"}
+    "B0": {"description": "Vanilla Minecraft", "loader": "vanilla", "mods": [], "unified_config": null, "stack": "vanilla"},
+    "B1": {"description": "Fabric Loader only", "loader": "fabric", "mods": [], "unified_config": null, "stack": "fabric"},
+    "B2": {"description": "Fabric Loader + Fabric API", "loader": "fabric", "mods": ["fabric_api"], "unified_config": null, "stack": "fabric+fabric-api"},
+    "B3": {"description": "Fabric Loader + Fabric API + Fabric Language Kotlin", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin"], "unified_config": null, "stack": "fabric+fabric-api+flk"},
+    "B4": {"description": "B3 + Unified, every configurable feature disabled", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "all-disabled", "stack": "fabric+fabric-api+flk+unified"},
+    "B5": {"description": "B3 + Unified, default configuration (no configuration files)", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "default", "stack": "fabric+fabric-api+flk+unified"},
+    "B6": {"description": "B3 + Unified, every feature explicitly enabled and the experimental gate on", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "all-enabled", "stack": "fabric+fabric-api+flk+unified"},
+    "B2U4": {"description": "B2 + Unified without any Kotlin runtime (R2.4), every configurable feature disabled", "loader": "fabric", "mods": ["fabric_api", "unified"], "unified_config": "all-disabled", "stack": "fabric+fabric-api+unified"},
+    "B2U5": {"description": "B2 + Unified without any Kotlin runtime (R2.4), default configuration (no configuration files)", "loader": "fabric", "mods": ["fabric_api", "unified"], "unified_config": "default", "stack": "fabric+fabric-api+unified"},
+    "B2U6": {"description": "B2 + Unified without any Kotlin runtime (R2.4), every feature explicitly enabled and the experimental gate on", "loader": "fabric", "mods": ["fabric_api", "unified"], "unified_config": "all-enabled", "stack": "fabric+fabric-api+unified"},
+    "B3U5": {"description": "B3 + Unified, default configuration: Fabric Language Kotlin installed but not required by Unified (R2.4 coexistence)", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "default", "stack": "fabric+fabric-api+flk+unified"}
   },
   "unified_features": {
     "qol_unified": ["chat_heads", "enhanced_statistics", "food_hud", "inventory_search", "inventory_tabs", "keyboard_map", "mouse_tweaks", "shulker_preview", "sound_control", "target_info", "zoom"],
