@@ -42,6 +42,6 @@ class JavaProviderTest {
         assertTrue(p.capabilities().isEmpty());
         List<ModuleEntry> modules = ProviderRegistry.resolve(List.of(
                 new ProviderRegistry.Candidate("java_mod", JavaProvider::new)));
-        assertEquals("java_mod", modules.getFirst().getModId());
+        assertEquals("java_mod", modules.getFirst().modId());
     }
 }

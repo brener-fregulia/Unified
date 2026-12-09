@@ -34,7 +34,8 @@ neoForge {
 }
 
 dependencies {
-    // Kotlin runtime on NeoForge (the counterpart of Fabric Language Kotlin) while Settings is Kotlin (until R2).
+    // Kotlin runtime on NeoForge (the counterpart of Fabric Language Kotlin). No Unified class needs it since R2.3
+    // (Settings in Java); the declaration stays until R2.4 removes the Kotlin runtime dependencies.
     implementation("thedarkcolour:kotlinforforge-neoforge:${providers.gradleProperty("kotlinforforge_version").get()}")
     implementation(commonMain.output)
 }

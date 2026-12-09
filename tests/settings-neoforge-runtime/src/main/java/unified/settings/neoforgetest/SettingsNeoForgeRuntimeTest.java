@@ -202,9 +202,9 @@ public final class SettingsNeoForgeRuntimeTest {
     private void configurationRead() {
         WorkspacePreferences prefs = WorkspacePreferences.shared();
         report.put("config.status", prefs.getStatus().name());
-        report.put("config.opening_behavior", prefs.getOpeningBehavior().getId());
+        report.put("config.opening_behavior", prefs.getOpeningBehavior().id());
         report.put("config.last", prefs.getLastModule() + "/" + prefs.getLastFeature());
-        report.put("config.experimental", String.valueOf(prefs.getExperimentalFeaturesEnabled()));
+        report.put("config.experimental", String.valueOf(prefs.isExperimentalFeaturesEnabled()));
         check(prefs.getStatus() == WorkspacePreferences.LoadStatus.LOADED, "existing config.json loaded");
         check(prefs.getOpeningBehavior() == OpeningBehavior.LAST_FEATURE, "explicit opening behavior kept");
         check(MOD_ID.equals(prefs.getLastModule()) && TestSettingsProvider.FEATURE.equals(prefs.getLastFeature()),
@@ -213,10 +213,10 @@ public final class SettingsNeoForgeRuntimeTest {
     }
 
     private void providers() {
-        List<String> ids = ProviderRegistry.modules().stream().map(ModuleEntry::getModId).toList();
+        List<String> ids = ProviderRegistry.modules().stream().map(ModuleEntry::modId).toList();
         report.put("providers", String.join(",", ids));
         check(ids.equals(List.of(MOD_ID)), "the explicitly registered provider, and only it");
-        check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::getAvailable), "no failed provider");
+        check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::available), "no failed provider");
     }
 
     private List<AbstractWidget> buttons(Screen screen) {

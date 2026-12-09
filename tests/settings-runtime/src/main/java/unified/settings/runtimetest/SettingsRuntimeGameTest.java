@@ -147,7 +147,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         if (selection == null) {
             check(screen.navigation().isHome(), "opens on Home");
         } else {
-            check(selection.getSecond().equals(screen.navigation().selected()),
+            check(selection.featureId().equals(screen.navigation().selected()),
                     "opens the remembered feature " + selection + ", was " + screen.navigation().selected());
         }
         log("opened on", screen.navigation().isHome() ? "Home" : screen.navigation().selected());
@@ -168,7 +168,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
-            List<String> order = ProviderRegistry.modules().stream().map(ModuleEntry::getModId).toList();
+            List<String> order = ProviderRegistry.modules().stream().map(ModuleEntry::modId).toList();
             List<String> expected = new ArrayList<>();
             if (qol) {
                 expected.add(QOL);
@@ -177,17 +177,17 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                 expected.add(OPTIMIZATIONS);
             }
             check(order.equals(expected), "modules " + order + ", expected " + expected);
-            check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::getAvailable), "no failed provider");
+            check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::available), "no failed provider");
             UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
             List<WorkspaceNavigation.Row> rows = screen.navRows();
-            List<String> moduleRows = rows.stream().filter(r -> r.getKind() == WorkspaceNavigation.Kind.MODULE)
-                    .map(WorkspaceNavigation.Row::getModuleId).toList();
+            List<String> moduleRows = rows.stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.MODULE)
+                    .map(WorkspaceNavigation.Row::moduleId).toList();
             check(moduleRows.equals(qol && optimizations ? List.of(QOL, OPTIMIZATIONS) : List.of()),
                     "module rows " + moduleRows);
             if (qol) {
                 checkOpening(screen);
                 check(screen.workspace(QOL) != null, "QoL workspace attached");
-                check(rows.stream().anyMatch(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY),
+                check(rows.stream().anyMatch(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY),
                         "QoL categories shown");
             } else {
                 checkOpening(screen);
@@ -195,11 +195,11 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             }
             if (optimizations) {
                 List<String> features = screen.navigation().modules().stream()
-                        .filter(m -> m.getId().equals(OPTIMIZATIONS)).flatMap(m -> m.getFeatures().stream())
-                        .map(f -> f.getCategoryId() + "/" + f.getId()).toList();
+                        .filter(m -> m.id().equals(OPTIMIZATIONS)).flatMap(m -> m.features().stream())
+                        .map(f -> f.categoryId() + "/" + f.id()).toList();
                 check(features.equals(List.of("network/fast_ip_ping", "performance/fast_quit")),
                         "Optimizations: only implemented features, " + features);
-                check(rows.stream().noneMatch(r -> r.getKind() == WorkspaceNavigation.Kind.NOTE), "no empty note");
+                check(rows.stream().noneMatch(r -> r.kind() == WorkspaceNavigation.Kind.NOTE), "no empty note");
             }
         });
         ctx.takeScreenshot("settings-runtime-" + scenario + "-workspace");
@@ -210,8 +210,8 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                 screen.navigation().clickModule(QOL);
                 screen.resize(screen.width, screen.height); // rebuild
                 check(!screen.navigation().isModuleExpanded(QOL), "QoL group collapsed");
-                check(screen.navRows().stream().anyMatch(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY
-                        && r.getModuleId().equals(OPTIMIZATIONS)), "Optimizations categories visible");
+                check(screen.navRows().stream().anyMatch(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY
+                        && r.moduleId().equals(OPTIMIZATIONS)), "Optimizations categories visible");
             });
             ctx.waitTicks(1);
             ctx.takeScreenshot("settings-runtime-" + scenario + "-groups");
@@ -236,9 +236,9 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                 UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
                 check("zoom".equals(screen.navigation().selected()), "search selects the first match");
                 List<WorkspaceNavigation.Row> rows = screen.navRows();
-                check(rows.stream().anyMatch(r -> r.getKind() == WorkspaceNavigation.Kind.FEATURE
-                        && "zoom".equals(r.getFeatureId()) && r.getModuleId().equals(QOL)), "Zoom found under QoL");
-                check(rows.stream().noneMatch(r -> r.getModuleId().equals(OPTIMIZATIONS)),
+                check(rows.stream().anyMatch(r -> r.kind() == WorkspaceNavigation.Kind.FEATURE
+                        && "zoom".equals(r.featureId()) && r.moduleId().equals(QOL)), "Zoom found under QoL");
+                check(rows.stream().noneMatch(r -> r.moduleId().equals(OPTIMIZATIONS)),
                         "modules without matches are hidden");
             });
             ctx.takeScreenshot("settings-runtime-" + scenario + "-search");

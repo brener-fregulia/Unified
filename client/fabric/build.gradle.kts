@@ -1,6 +1,6 @@
 plugins {
     id("net.fabricmc.fabric-loom")
-    // Kotlin stays until R2 (Java 25 migration); new code is Java. Mixins are Java.
+    // Every Unified source is Java since R2.3; the Kotlin plugin and configuration stay until R2.4 removes them.
     id("org.jetbrains.kotlin.jvm")
 }
 
@@ -146,8 +146,8 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
     implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 
-    // Kotlin's standard library at runtime comes from Fabric Language Kotlin, a separate mod the player installs; it is
-    // a development and compile dependency here and is never bundled into this JAR (removed by R2).
+    // Fabric Language Kotlin, a separate mod the player installs, is still declared (fabric.mod.json) although no
+    // Unified class references Kotlin since R2.3; never bundled into this JAR. R2.4 removes the dependency.
     implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
 
     // Unified Protocol (Library): plain Java, nested (jar-in-jar); Fabric loads one copy for the client and Unified

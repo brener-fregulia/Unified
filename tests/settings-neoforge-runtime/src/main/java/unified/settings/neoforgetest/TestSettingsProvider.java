@@ -5,8 +5,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import unified.settings.api.PanelArea;
 import unified.settings.api.SettingsWorkspace;
 import unified.settings.api.UnifiedSettingsProvider;
@@ -26,12 +25,12 @@ public final class TestSettingsProvider implements UnifiedSettingsProvider {
     static final AtomicInteger CLOSED = new AtomicInteger();
 
     @Override
-    public @NotNull String getModuleId() {
+    public String getModuleId() {
         return SettingsNeoForgeRuntimeTest.MOD_ID;
     }
 
     @Override
-    public @NotNull String getNameKey() {
+    public String getNameKey() {
         return "unified_settings_neoforge_test.name";
     }
 
@@ -49,13 +48,13 @@ public final class TestSettingsProvider implements UnifiedSettingsProvider {
     public @Nullable SettingsWorkspace workspace() {
         return new SettingsWorkspace() {
             @Override
-            public @NotNull List<WorkspaceFeature> features() {
+            public List<WorkspaceFeature> features() {
                 return List.of(new WorkspaceFeature("general", "unified_settings_neoforge_test.general", FEATURE,
                         "unified_settings_neoforge_test.alpha", "Alpha", "Test feature", List.of()));
             }
 
             @Override
-            public void attach(@NotNull WorkspaceHost host) {
+            public void attach(WorkspaceHost host) {
                 ATTACHED.incrementAndGet();
             }
 
@@ -65,7 +64,7 @@ public final class TestSettingsProvider implements UnifiedSettingsProvider {
             }
 
             @Override
-            public void panel(@NotNull String featureId, @NotNull PanelArea area) {
+            public void panel(String featureId, PanelArea area) {
                 PANELS.incrementAndGet();
                 area.add(new StringWidget(area.getX(), area.getY(), area.getWidth(), 20,
                         Component.literal("Alpha panel"), area.getFont()));

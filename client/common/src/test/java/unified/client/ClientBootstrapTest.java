@@ -106,7 +106,7 @@ class ClientBootstrapTest {
         ClientBootstrap.run(platform, List.of(component("unified_optimizations", 20), component("qol_unified", 10)));
         assertEquals(List.of("configDir", "settingsEntry", "start unified_optimizations", "start qol_unified"), events);
 
-        List<String> modules = ProviderRegistry.modules().stream().map(ModuleEntry::getModId).toList();
+        List<String> modules = ProviderRegistry.modules().stream().map(ModuleEntry::modId).toList();
         assertEquals(List.of("qol_unified", "unified_optimizations"), modules, "Settings order, not start order");
         assertTrue(events.containsAll(List.of("provider qol_unified", "provider unified_optimizations")));
     }

@@ -529,7 +529,7 @@ final class SettingsWorkspaceGameTest {
                 if (child instanceof unified.settings.ui.NavList l) {
                     list = l;
                 } else if (child instanceof unified.settings.ui.NavList.RowButton b
-                        && b.getRow().getKind() == unified.settings.ui.WorkspaceNavigation.Kind.HOME) {
+                        && b.getRow().kind() == unified.settings.ui.WorkspaceNavigation.Kind.HOME) {
                     home = b;
                 }
             }
@@ -537,7 +537,7 @@ final class SettingsWorkspaceGameTest {
                 return "no sidebar or no fixed Home row";
             }
             list.setScrollAmount(Double.MAX_VALUE);
-            if (list.buttons().stream().anyMatch(b -> b.getRow().getKind()
+            if (list.buttons().stream().anyMatch(b -> b.getRow().kind()
                     == unified.settings.ui.WorkspaceNavigation.Kind.HOME)) {
                 return "Home is also a scrolling row";
             }

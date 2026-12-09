@@ -62,10 +62,7 @@ public final class OptimizationsWorkspace implements SettingsWorkspace {
         List<String> conflicts = Optimizations.conflictsOf(featureId);
         String conflictList = String.join(", ", conflicts);
         FeatureSwitch toggle = new FeatureSwitch(Component.translatable(feature.nameKey()),
-                Optimizations.isEnabled(featureId), on -> {
-                    changed(feature, featureId, on);
-                    return kotlin.Unit.INSTANCE; // FeatureSwitch (Settings, Kotlin until R2.3) takes (Boolean) -> Unit
-                });
+                Optimizations.isEnabled(featureId), on -> changed(feature, featureId, on));
         toggle.setX(area.getX() + area.getWidth() - FeatureSwitch.WIDTH - 2);
         toggle.setY(area.getY());
         if (!conflicts.isEmpty()) {

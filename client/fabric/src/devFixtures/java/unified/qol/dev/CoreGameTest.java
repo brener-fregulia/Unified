@@ -195,7 +195,7 @@ public final class CoreGameTest implements FabricClientGameTest {
         search("");
         check(ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
                 .rows((module, id) -> id.equals("dev_all_settings")).stream().anyMatch(
-                        unified.settings.ui.WorkspaceNavigation.Row::isFlagged)), "flag model");
+                        unified.settings.ui.WorkspaceNavigation.Row::flagged)), "flag model");
         search("dev_all_settings");
         setIntegerField("48");
         click(UiKeys.enumValue("dev_all_settings", "layout", "compact"));

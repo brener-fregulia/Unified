@@ -81,16 +81,16 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
             var screen = (UnifiedSettingsScreen) mc.gui.screen();
-            var categories = screen.navRows().stream().filter(r -> r.getKind() == WorkspaceNavigation.Kind.CATEGORY
-                            && r.getModuleId().equals("unified_optimizations"))
-                    .map(WorkspaceNavigation.Row::getCategoryId).toList();
+            var categories = screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY
+                            && r.moduleId().equals("unified_optimizations"))
+                    .map(WorkspaceNavigation.Row::categoryId).toList();
             check(categories.equals(java.util.List.of("network", "performance")), "categories " + categories);
-            var modules = screen.navRows().stream().filter(r -> r.getKind() == WorkspaceNavigation.Kind.MODULE)
-                    .map(WorkspaceNavigation.Row::getModuleId).toList();
+            var modules = screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.MODULE)
+                    .map(WorkspaceNavigation.Row::moduleId).toList();
             check(modules.equals(java.util.List.of("qol_unified", "unified_optimizations")),
                     "both components, QoL first: " + modules);
             check(screen.navigation().isHome() && screen.homeList() != null, "opens on Home");
-            check(screen.navRows().getFirst().getKind() == WorkspaceNavigation.Kind.HOME, "Home row first");
+            check(screen.navRows().getFirst().kind() == WorkspaceNavigation.Kind.HOME, "Home row first");
             var texts = screen.homeList().texts().stream().map(c -> c.getString()).toList();
             check(texts.stream().anyMatch(t -> t.contains("Unified: Optimizations")), "lists Optimizations: " + texts);
             check(texts.stream().anyMatch(t -> t.contains("Unified: QoL")), "lists QoL: " + texts);

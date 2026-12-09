@@ -52,6 +52,7 @@ kotlin {
 tasks.withType<JavaCompile>().configureEach {
     options.release = 25
     options.encoding = "UTF-8"
-    // Keeps the shared code free of javac warnings, including the EnvType one above.
-    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+    // Keeps the shared code free of javac warnings, including the EnvType one above. "classfile" is off: it reports
+    // annotations missing from third-party class files (Gson's errorprone annotations, R2.3), not this code.
+    options.compilerArgs.addAll(listOf("-Xlint:all,-classfile", "-Werror"))
 }
