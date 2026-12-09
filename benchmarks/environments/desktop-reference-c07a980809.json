@@ -1,0 +1,65 @@
+{
+  "environment_id": "desktop-reference-c07a980809",
+  "recorded_utc": "2026-12-09T13:54:37.700Z",
+  "machine_id": "desktop-reference",
+  "cpu": {
+    "model": "AMD Ryzen 7 5700X 8-Core Processor",
+    "cores": 8,
+    "threads": 16,
+    "max_mhz": "4866.9492"
+  },
+  "gpu": {
+    "renderer": "AMD Radeon RX 9070 (radeonsi, gfx1201, ACO, DRM 3.64, 7.3.8-1-cachyos)",
+    "opengl": "4.6 (Core Profile) Mesa 26.3.1-arch3.5",
+    "vulkan_api": "1.4.363",
+    "vulkan_driver": "Mesa 26.3.1-arch3.5",
+    "vulkan_device": "AMD Radeon RX 9070 (RADV GFX1201)",
+    "dedicated_vram_mib": 16304
+  },
+  "memory": {
+    "total_gib": 31.3,
+    "topology": "unavailable (needs root: dmidecode)",
+    "speed": "unavailable (needs root: dmidecode)"
+  },
+  "storage": [
+    {
+      "device": "sda",
+      "type": "ssd",
+      "transport": "sata",
+      "model": "WD Green 2.5 2TB"
+    },
+    {
+      "device": "nvme0n1",
+      "type": "ssd",
+      "transport": "nvme",
+      "model": "Force MP600"
+    }
+  ],
+  "os": {
+    "name": "CachyOS",
+    "kernel": "7.3.8-1-cachyos",
+    "session": "wayland",
+    "desktop": "KDE"
+  },
+  "display": {
+    "outputs": [
+      {
+        "name": "HDMI-A-1",
+        "mode": "1600x900@60.00"
+      },
+      {
+        "name": "DP-2",
+        "mode": "3440x1440@159.96"
+      }
+    ]
+  },
+  "java": {
+    "vendor": "Arch Linux",
+    "version": "25.0.5.1",
+    "vm": "OpenJDK 64-Bit Server VM"
+  },
+  "tools": {
+    "mangohud": "0.8.4-1+",
+    "mesa": "26.3.1-arch3.5"
+  }
+}

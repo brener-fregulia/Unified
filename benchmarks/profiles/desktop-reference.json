@@ -12,5 +12,5 @@
   "operating_system": "CachyOS Linux, KDE Plasma on Wayland",
   "power_policy": "Mains powered (no power-supply device reported, so power_source is 'unavailable'); CPU governor and power profile recorded per run; never changed by the harness.",
   "not_comparable_with": ["mobile-reference"],
-  "notes": "Has no world-v1 baseline yet; its results are never compared with mobile-reference as equivalent (methodology §9)."
+  "notes": "world-v1 baseline since B1 (2026-12-09, MangoHud installed by the PO): docs/benchmarks/desktop-reference-baseline.md, partial (unlimited-FPS stage cut by a power outage). At unlimited FPS world-v1 is render-thread (CPU) bound here. Never compared with mobile-reference as equivalent (methodology §9)."
 }
