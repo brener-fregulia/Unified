@@ -1,5 +1,5 @@
 {
-  "comment": "Known Unified client artifacts by SHA-256 (R2.4): what each build needs at run time, so benchmark rows (artifact_sha256) can be grouped by build kind without a CSV schema change. kind: kotlin-classes (some Unified classes compiled from Kotlin; Fabric Language Kotlin required), java-kotlin-declared (Java-only classes, Fabric Language Kotlin still required by fabric.mod.json), kotlin-free (no Kotlin runtime needed).",
+  "comment": "Known Unified client artifacts by SHA-256 (R2.4): what each build needs at run time, so benchmark rows (artifact_sha256) can be grouped by build kind without a CSV schema change. kind: kotlin-classes (some Unified classes compiled from Kotlin; Fabric Language Kotlin required), java-kotlin-declared (Java-only classes, Fabric Language Kotlin still required by fabric.mod.json), kotlin-free (no Kotlin runtime needed). commit: first commit that builds the artifact; reproduced_at: commits whose fresh checkout (no build cache) was rebuilt and gave the same SHA-256. Saved copies for SCENARIO@MILESTONE runs live in benchmarks/local/artifacts/<sha256>/ (not committed; rebuild with ./gradlew collectJars at a reproduced_at commit).",
   "builds": {
     "dd87fdffd4c93ef4ead05e18a54ebd0c6de90212a3b3bde6ac9d0a7dbacfd9c4": {
       "milestone": "R2.2",
@@ -9,7 +9,10 @@
         "fabric-api",
         "fabric-language-kotlin"
       ],
-      "size": 880926
+      "size": 880926,
+      "reproduced_at": [
+        "ff23128 (B1, 2026-12-09)"
+      ]
     },
     "024261ed264d4254e120ee98d6e008e3a2def93689499119d0743e013decfcb1": {
       "milestone": "R2.3",
@@ -19,7 +22,10 @@
         "fabric-api",
         "fabric-language-kotlin"
       ],
-      "size": 834704
+      "size": 834704,
+      "reproduced_at": [
+        "a8a395b (B1, 2026-12-09)"
+      ]
     },
     "95f2e22aee083583289c74c8c20aabe2102acd81c6298cfa796c04baccfb566e": {
       "milestone": "R2.4",
@@ -28,7 +34,11 @@
       "requires": [
         "fabric-api"
       ],
-      "size": 834677
+      "size": 834677,
+      "reproduced_at": [
+        "ec14f71 (R2.4, 2026-12-09)",
+        "9a7cf45 (R2.4 head, 2026-12-09)"
+      ]
     }
   }
 }

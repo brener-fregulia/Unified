@@ -47,7 +47,8 @@ sys.path.insert(0, str(ROOT / "tests" / "packaged"))
 import mclaunch  # noqa: E402
 
 SCHEMA_VERSION = "1"          # CSV schema of runs.csv / measurements.csv
-HARNESS_VERSION = "1.1.0"     # this script's measurement logic (1.1.0, R2.4: --no-frames, --unified-jar, stacks)
+HARNESS_VERSION = "1.2.0"     # this script's measurement logic (1.1.0, R2.4: --no-frames, --unified-jar, stacks;
+                              # 1.2.0, B1: SCENARIO@ARTIFACT, CPU frequency samples)
 WORKLOAD = "world-v1"
 WORKLOAD_VERSION = "1"
 FEATURE_WORKLOAD = "feature-probes-v1"
@@ -184,7 +185,14 @@ def volatile_state():
         "loadavg_1m": load1,
         "cpu_temp_c": hwmon("k10temp", "temp1_input"),
         "gpu_temp_c": hwmon("amdgpu", "temp1_input"),
+        "cpu_mhz": cpu_mhz(),
     }
+
+
+def cpu_mhz():
+    """Mean current frequency over all logical CPUs (/proc/cpuinfo), or None (B1)."""
+    values = [float(v) for v in re.findall(r"^cpu MHz\s*:\s*([\d.]+)", read_file("/proc/cpuinfo", "") or "", re.M)]
+    return sum(values) / len(values) if values else None
 
 
 def java_info(java):
@@ -293,6 +301,31 @@ def version_id(cfg, sc):
 
 
 UNIFIED_JAR_OVERRIDE = None  # run --unified-jar: measure that artifact instead of dist/ (e.g. a saved earlier build)
+
+
+ARTIFACTS = LOCAL / "artifacts"  # saved Unified builds: artifacts/<sha256>/unified-client-*.jar (B1; never committed)
+
+
+def load_builds():
+    return json.loads((BENCH / "unified-builds.json").read_text())["builds"]
+
+
+def resolve_artifact(ref, scenario, sc):
+    """SCENARIO@REF (B1): REF is a milestone of unified-builds.json (R2.2) or a SHA-256 prefix. The JAR comes from
+    benchmarks/local/artifacts/<sha256>/, is verified by hash, and must suit the scenario's mods."""
+    builds = load_builds()
+    hits = [h for h, b in builds.items() if b["milestone"] == ref or h.startswith(ref.lower())]
+    if len(hits) != 1:
+        raise SystemExit(f"{scenario}@{ref}: {len(hits)} registered builds match (benchmarks/unified-builds.json)")
+    digest = hits[0]
+    jars = sorted((ARTIFACTS / digest).glob("unified-client-*.jar"))
+    if len(jars) != 1 or sha256(jars[0]) != digest:
+        raise SystemExit(f"{scenario}@{ref}: no verified JAR in {ARTIFACTS / digest}")
+    if "unified" not in sc["mods"]:
+        raise SystemExit(f"{scenario}@{ref}: scenario has no Unified mod")
+    if "fabric-language-kotlin" in builds[digest]["requires"] and "fabric_language_kotlin" not in sc["mods"]:
+        raise SystemExit(f"{scenario}@{ref}: build {builds[digest]['milestone']} needs Fabric Language Kotlin")
+    return str(jars[0])
 
 
 def unified_jar():
@@ -646,7 +679,7 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
             "render_distance": RENDER_DISTANCE, "simulation_distance": SIMULATION_DISTANCE,
             "fps_cap": "unlimited" if fps == mclaunch.UNLIMITED_FPS else fps, "vsync": "off",
             "java_version": env["java"]["version"], "heap_limit_mib": 4096, "power_source": before["power_source"],
-            "status": status, "notes": "; ".join([f"stack={sc.get('stack', '')}"] + notes), "campaign": campaign,
+            "status": status, "notes": "; ".join([f"stack={sc.get('stack', '')}"] + artifact_note(unified) + notes), "campaign": campaign,
             "cache_state": "cold" if cold else "warm", "mod_set": ";".join(f"{k}={v}" for k, v in sorted(mods.items())),
             "feature_config": sc["unified_config"] or "", "fixture_id": read_file(fixture_template() / "fixture_id"),
             "git_dirty": "yes" if git("status", "--porcelain", "--", "client", "libs") else "no",
@@ -659,6 +692,15 @@ def run_one(name, cfg, opts, rep, campaign, env_id, env, cold):
                    [{"run_id": run_id, "repetition": 1, **r} for r in rows])
         print(f"  -> {status}; {len(rows)} measurements; raw files in {raw}", flush=True)
     return status
+
+
+def artifact_note(unified):
+    """Which registered Unified build a run measured (B1), e.g. 'unified=R2.2 dd87fdffd4c9 kotlin-classes'."""
+    if not unified:
+        return []
+    digest = sha256(unified_jar())
+    b = load_builds().get(digest)
+    return [f"unified={b['milestone']} {digest[:12]} {b['kind']}" if b else f"unified=unregistered {digest[:12]}"]
 
 
 def display_mode(env):
@@ -800,6 +842,8 @@ def analyze(raw, start_ms, events, marks, samples, phase_cpu, phase_rss, close_a
         rows.append({"phase": phase, "metric": metric, "value": round(value, 4) if isinstance(value, float) else value,
                      "unit": unit, "sample_count": n, "notes": note})
 
+    add("run", "env.cpu_mhz_start", before.get("cpu_mhz"), "MHz", note="mean of all logical CPUs, /proc/cpuinfo")
+    add("run", "env.cpu_mhz_end", after.get("cpu_mhz"), "MHz", note="mean of all logical CPUs, /proc/cpuinfo")
     for key in ("loadavg_1m", "cpu_temp_c", "gpu_temp_c"):
         add("run", f"env.{key.removesuffix('_c')}_start", before.get(key), "C" if key.endswith("_c") else "load")
         add("run", f"env.{key.removesuffix('_c')}_end", after.get(key), "C" if key.endswith("_c") else "load")
@@ -904,13 +948,18 @@ def load_runs():
 # ---------------------------------------------------------------------------------------------------- run campaign
 
 def run(args):
+    global UNIFIED_JAR_OVERRIDE
     cfg = load_scenarios()
     names = [s.strip() for s in args.scenarios.split(",") if s.strip()]
+    jars = {}  # B1: SCENARIO@ARTIFACT entries measure a registered saved build; the scenario id stays SCENARIO
     for n in names:
-        if n not in cfg["scenarios"]:
-            raise SystemExit(f"unknown scenario {n}")
-    if any("unified" in cfg["scenarios"][n]["mods"] for n in names):
-        unified_jar()
+        scenario, _, ref = n.partition("@")
+        if scenario not in cfg["scenarios"]:
+            raise SystemExit(f"unknown scenario {scenario}")
+        if ref:
+            jars[n] = resolve_artifact(ref, scenario, cfg["scenarios"][scenario])
+        elif "unified" in cfg["scenarios"][scenario]["mods"]:
+            jars[n] = UNIFIED_JAR_OVERRIDE or str(unified_jar())
     env_id, env = fingerprint(args.machine, args.java)
     campaign = args.campaign or f"{now_utc().strftime('%Y%m%d')}-{args.machine}-{WORKLOAD}"
     print(f"environment {env_id}; campaign {campaign}; fps cap {args.fps}", flush=True)
@@ -923,7 +972,8 @@ def run(args):
     results = []
     for i, (kind, order) in enumerate(rounds):
         for n in order:
-            results.append((n, kind, run_one(n, cfg, args, i, campaign, env_id, env, kind == "cold")))
+            UNIFIED_JAR_OVERRIDE = jars.get(n, UNIFIED_JAR_OVERRIDE)
+            results.append((n, kind, run_one(n.partition("@")[0], cfg, args, i, campaign, env_id, env, kind == "cold")))
             time.sleep(args.pause)
     print("\n".join(f"{n} {k}: {s}" for n, k, s in results))
 
