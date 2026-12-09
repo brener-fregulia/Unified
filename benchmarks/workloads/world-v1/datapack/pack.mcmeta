@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Unified benchmark workload world-v1 (disposable benchmark worlds only)",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

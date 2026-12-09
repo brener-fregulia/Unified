@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Benchmark runs only: the same messages as the game's own configuration, with millisecond epoch timestamps so
+     startup milestones and workload phase markers can be timed (benchmarks/bench.py). -->
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="Out" target="SYSTEM_OUT">
+      <PatternLayout pattern="[%d{UNIX_MILLIS}] [%t/%level] (%logger{1}) %msg{nolookups}%n"/>
+    </Console>
+  </Appenders>
+  <Loggers>
+    <Root level="info">
+      <AppenderRef ref="Out"/>
+    </Root>
+  </Loggers>
+</Configuration>

@@ -1,0 +1,17 @@
+{
+  "machine_id": "mobile-reference",
+  "description": "The Product Owner's laptop, the reference for B0 (2026-12-08). Measured environments: benchmarks/environments/mobile-reference-*.json.",
+  "class": "laptop",
+  "hardware": {
+    "model": "Acer Aspire A515-47",
+    "cpu": "AMD Ryzen 5 5625U (6 cores, 12 threads)",
+    "gpu": "Integrated AMD Radeon Graphics (Renoir / Barcelo, RADV and radeonsi)",
+    "memory": "24 GB (16 + 8 GB, as reported by the Product Owner; module speed not readable without root)",
+    "storage": "NVMe SSD (WD Green SN350 1 TB)",
+    "display": "Internal 1920x1080 at 60 Hz (eDP-1)"
+  },
+  "operating_system": "CachyOS Linux, KDE Plasma on Wayland",
+  "power_policy": "Measured as found: on AC, CPU governor and power profile recorded per run; never changed by the harness.",
+  "not_comparable_with": ["desktop-reference"],
+  "notes": "A separate profile (for example desktop-reference: Ryzen 7 5700X, Radeon RX 9070) is created only when measurements are actually taken there."
+}

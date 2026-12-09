@@ -77,7 +77,9 @@ loom {
                 "mousetweaks" to "build/run-gametest-mousetweaks",
                 "inventorysearch" to "build/run-gametest-inventorysearch",
                 "inventorytabs" to "build/run-gametest-inventorytabs",
-                "enhancedstats" to "build/run-gametest-enhancedstats")) {
+                "enhancedstats" to "build/run-gametest-enhancedstats",
+                // Creates the benchmark world fixture (docs/benchmarks/methodology.md); not a test of Unified.
+                "benchfixture" to "build/run-gametest-benchfixture")) {
             register("gameTest" + scenario.replaceFirstChar { it.uppercase() }) {
                 client()
                 name("Game Test ($scenario)")

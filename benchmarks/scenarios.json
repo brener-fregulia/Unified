@@ -1,0 +1,24 @@
+{
+  "comment": "Benchmark configurations B0-B6 (docs/benchmarks/methodology.md §3). Artifact versions and SHA-1 are the ones tests/packaged/settings.sh verified on 2026-12-08; the Unified JAR comes from dist/ and is identified by its SHA-256 in every run.",
+  "minecraft_version": "26.3",
+  "artifacts": {
+    "fabric_installer": {"url": "https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar", "sha1": "74685b5a0178c4dabd4be741a276d35c59b5ec96"},
+    "fabric_loader": {"version": "0.20.1"},
+    "fabric_api": {"url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.166.2+26.3/fabric-api-0.166.2+26.3.jar", "sha1": "65636253571429971f25f5619692e6c1a6362028", "version": "0.166.2+26.3"},
+    "fabric_language_kotlin": {"url": "https://maven.fabricmc.net/net/fabricmc/fabric-language-kotlin/1.14.2+kotlin.2.4.21/fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar", "sha1": "f1d4ab6ecd54d9782521333a87eb50724ecb03e0", "version": "1.14.2+kotlin.2.4.21"}
+  },
+  "scenarios": {
+    "B0": {"description": "Vanilla Minecraft", "loader": "vanilla", "mods": [], "unified_config": null},
+    "B1": {"description": "Fabric Loader only", "loader": "fabric", "mods": [], "unified_config": null},
+    "B2": {"description": "Fabric Loader + Fabric API", "loader": "fabric", "mods": ["fabric_api"], "unified_config": null},
+    "B3": {"description": "Fabric Loader + Fabric API + Fabric Language Kotlin", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin"], "unified_config": null},
+    "B4": {"description": "B3 + Unified, every configurable feature disabled", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "all-disabled"},
+    "B5": {"description": "B3 + Unified, default configuration (no configuration files)", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "default"},
+    "B6": {"description": "B3 + Unified, every feature explicitly enabled and the experimental gate on", "loader": "fabric", "mods": ["fabric_api", "fabric_language_kotlin", "unified"], "unified_config": "all-enabled"}
+  },
+  "unified_features": {
+    "qol_unified": ["chat_heads", "enhanced_statistics", "food_hud", "inventory_search", "inventory_tabs", "keyboard_map", "mouse_tweaks", "shulker_preview", "sound_control", "target_info", "zoom"],
+    "unified_optimizations": ["fast_ip_ping", "fast_quit"],
+    "experimental": ["inventory_tabs"]
+  }
+}

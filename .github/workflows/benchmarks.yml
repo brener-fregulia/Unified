@@ -1,0 +1,50 @@
+name: benchmarks
+
+# B0 benchmark tooling, lightweight only: the synthetic test-instance gate tests (tests/packaged/test_gate.py, tiny
+# sleeping JVMs, no Minecraft) and the result history check (benchmarks/bench.py validate: CSV schema, run_id
+# references, units, and that committed rows were only appended). Never runs a benchmark and sets no performance gate
+# (shared runners are not reference machines). Markdown never triggers it. Trigger matrix:
+# .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/**'
+      - 'tests/packaged/mclaunch.py'
+      - 'tests/packaged/test_gate.py'
+      - '.github/workflows/benchmarks.yml'
+      - '!**/*.md'
+  pull_request:
+    paths:
+      - 'benchmarks/**'
+      - 'tests/packaged/mclaunch.py'
+      - 'tests/packaged/test_gate.py'
+      - '.github/workflows/benchmarks.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test-instance gate (synthetic processes)
+        run: python3 -I tests/packaged/test_gate.py
+      - name: Benchmark history (schema, references, append-only)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 -I benchmarks/bench.py validate --base-ref "$BASE"
+          else
+            python3 -I benchmarks/bench.py validate
+          fi

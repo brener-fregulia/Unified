@@ -35,3 +35,6 @@ replay_*.log
 # Collected production JARs (./gradlew build)
 dist/
 __pycache__/
+
+# Benchmark instances, fixtures and raw diagnostic files (benchmarks/bench.py); never committed
+benchmarks/local/

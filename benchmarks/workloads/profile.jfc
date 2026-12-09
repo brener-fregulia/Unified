@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Profiled runs only (bench.py run --profile): bench.jfc plus Java method sampling every 20 ms. Results of profiled
+     runs are kept apart from normal runs (status "profiled"). -->
+<configuration version="2.0" label="Unified benchmark (profiled)" description="Sampling for bottleneck evidence">
+  <event name="minecraft.ServerTickTime"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="minecraft.ClientFps"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="jdk.CPULoad"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="jdk.ThreadAllocationStatistics"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="jdk.ExecutionSample"><setting name="enabled">true</setting><setting name="period">20 ms</setting></event>
+  <event name="jdk.ObjectAllocationSample"><setting name="enabled">true</setting><setting name="throttle">150/s</setting><setting name="stackTrace">true</setting></event>
+</configuration>

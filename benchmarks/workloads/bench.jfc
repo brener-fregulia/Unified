@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Benchmark runs only: a few periodic events, started with jcmd when the workload is ready (not at JVM start, so
+     startup timings carry no JFR cost). No execution sampling: profiled runs use profile.jfc instead. -->
+<configuration version="2.0" label="Unified benchmark" description="Minimal events for benchmarks/bench.py">
+  <event name="minecraft.ServerTickTime"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="minecraft.ClientFps"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="jdk.CPULoad"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+  <event name="jdk.ThreadAllocationStatistics"><setting name="enabled">true</setting><setting name="period">1 s</setting></event>
+</configuration>

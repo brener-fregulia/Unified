@@ -40,7 +40,9 @@ SPIKES = {"spike-multiloader", "spike-native-ffm"}
 # Packaging guard (R1a): collects and verifies dist/ when a module that ships in it, a shared build file or the guard
 # changes.
 DIST = {"dist"}
-ALL = BUILD | SPIKES | DIST | {"ci-triggers"}
+# B0 benchmark tooling: gate tests and result-history validation, no Minecraft.
+BENCHMARKS = {"benchmarks"}
+ALL = BUILD | SPIKES | DIST | BENCHMARKS | {"ci-triggers"}
 
 # (description, changed files, workflows expected to run). Paths are real repository paths.
 MATRIX = [
@@ -103,7 +105,14 @@ MATRIX = [
     ("Settings NeoForge runtime tests",
      ["tests/settings-neoforge-runtime/src/main/java/unified/settings/neoforgetest/SettingsNeoForgeRuntimeTest.java"],
      {"client"}),
-    ("packaged-install test runner (local only)", ["tests/packaged/settings.sh", "tests/packaged/mclaunch.py"], set()),
+    ("packaged-install Settings script (local only)", ["tests/packaged/settings.sh"], set()),
+    ("packaged launcher and its gate tests", ["tests/packaged/mclaunch.py", "tests/packaged/test_gate.py"],
+     {"benchmarks"}),
+    ("benchmark harness", ["benchmarks/bench.py"], {"benchmarks"}),
+    ("benchmark results (CSV) and profiles (JSON)", ["benchmarks/results/runs.csv",
+     "benchmarks/profiles/mobile-reference.json"], {"benchmarks"}),
+    ("benchmark README", ["benchmarks/README.md"], set()),
+    ("benchmarks.yml", [".github/workflows/benchmarks.yml"], {"benchmarks", "ci-triggers"}),
     ("Protocol source", ["libs/protocol/src/main/java/unified/protocol/Capabilities.java"],
      {"protocol", "client", "server", "paper", "dist"}),
     ("Protocol test vectors (.txt resource)", ["libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt"],
