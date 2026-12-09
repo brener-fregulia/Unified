@@ -79,7 +79,9 @@ loom {
                 "inventorytabs" to "build/run-gametest-inventorytabs",
                 "enhancedstats" to "build/run-gametest-enhancedstats",
                 // Creates the benchmark world fixture (docs/benchmarks/methodology.md); not a test of Unified.
-                "benchfixture" to "build/run-gametest-benchfixture")) {
+                "benchfixture" to "build/run-gametest-benchfixture",
+                // Focused Settings timings for benchmarks/bench.py features (R2.3); not a pass/fail test of behavior.
+                "settingsbench" to "build/run-gametest-settingsbench")) {
             register("gameTest" + scenario.replaceFirstChar { it.uppercase() }) {
                 client()
                 name("Game Test ($scenario)")

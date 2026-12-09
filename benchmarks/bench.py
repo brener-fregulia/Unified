@@ -5,7 +5,7 @@
     bench.py install                                    official installs for B0-B6 under benchmarks/local/instances/
     bench.py fixture [--rebuild]                        world template for workload world-v1 (needs a Gradle run)
     bench.py run --scenarios B0,B3,B5 --repeat 3 --fps unlimited|N [--cold] [--profile] [--campaign NAME]
-    bench.py features [--repeat N]                      operation latencies from the client game tests' probes
+    bench.py features [--repeat N] [--tasks T,...]      operation latencies from the client game tests' probes
     bench.py compare --a scenario=B3 --b scenario=B5 [--where k=v]... [--metric M] [--phase P]
     bench.py validate [--base-ref REF]                  CSV schema, references and append-only history
 
@@ -921,6 +921,17 @@ PROBES = {
     "runGameTestInventorytabs": [
         (re.compile(r"\[inventorytabs\] (\d+) switches, mean ([\d.]+) ticks from click to the new screen"),
          [(2, "feature.inventory_tabs.switch_ticks", "ticks")]),
+    ],    # Focused Settings probe (R2.3; BL-B5 Settings part): its own scenario, medians of repeated real operations.
+    "runGameTestSettingsbench": [
+        (re.compile(r"\[settings\] performance: preferences load median ([\d.]+) µs; preferences write median "
+                    r"([\d.]+) µs; workspace open median ([\d.]+) µs; navigation median ([\d.]+) µs; search median "
+                    r"([\d.]+) µs; apply median ([\d.]+) µs"),
+         [(1, "feature.settings.preferences_load", "us"),
+          (2, "feature.settings.preferences_write", "us"),
+          (3, "feature.settings.workspace_open", "us"),
+          (4, "feature.settings.navigation", "us"),
+          (5, "feature.settings.search", "us"),
+          (6, "feature.settings.apply", "us")]),
     ],
 }
 
@@ -928,7 +939,12 @@ PROBES = {
 def features(args):
     env_id, env = fingerprint(args.machine, args.java)
     campaign = args.campaign or f"{now_utc().strftime('%Y%m%d')}-{args.machine}-{FEATURE_WORKLOAD}"
-    for task, probes in PROBES.items():
+    tasks = args.tasks.split(",") if args.tasks else list(PROBES)
+    unknown = [t for t in tasks if t not in PROBES]
+    if unknown:
+        sys.exit(f"unknown probe task(s) {', '.join(unknown)}; known: {', '.join(PROBES)}")
+    for task in tasks:
+        probes = PROBES[task]
         for rep in range(1, args.repeat + 1):
             started = now_utc()
             run_id = f"{started.strftime('%Y%m%dT%H%M%SZ')}-{args.machine}-dev-{FEATURE_WORKLOAD}-{task}"
@@ -1163,6 +1179,7 @@ def main():
     fe = sub.add_parser("features")
     fe.add_argument("--repeat", type=int, default=3)
     fe.add_argument("--campaign")
+    fe.add_argument("--tasks", help="comma-separated probe tasks (default: all), e.g. runGameTestSettingsbench")
     c = sub.add_parser("compare")
     c.add_argument("--a", action="append", required=True, metavar="FIELD=VALUE[,VALUE]")
     c.add_argument("--b", action="append", required=True, metavar="FIELD=VALUE[,VALUE]")

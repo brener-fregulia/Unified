@@ -67,6 +67,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "inventorytabs" -> new InventoryTabsGameTest(ctx).run();
             case "enhancedstats" -> new EnhancedStatsGameTest(ctx).run();
             case "benchfixture" -> new BenchmarkFixtureGameTest(ctx).run();
+            case "settingsbench" -> new SettingsBenchmarkGameTest(ctx).run();
             default -> throw new AssertionError("Unknown scenario " + scenario);
         }
         ctx.setScreen(TitleScreen::new);

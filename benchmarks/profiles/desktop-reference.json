@@ -1,0 +1,16 @@
+{
+  "machine_id": "desktop-reference",
+  "description": "The Product Owner's CachyOS desktop, first measured in R2.3 (2026-12-09) for the focused Settings probes. Measured environments: benchmarks/environments/desktop-reference-*.json.",
+  "class": "desktop",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 5700X (8 cores, 16 threads)",
+    "gpu": "AMD Radeon RX 9070 series (Navi 48, discrete)",
+    "memory": "32 GB (31.3 GiB usable as reported by the kernel; module layout and speed not readable without root)",
+    "storage": "NVMe SSD (Corsair Force MP600) and SATA SSD (WD Green 2 TB)",
+    "display": "DP-2 3440x1440 at 160 Hz (main) and HDMI-A-1 1600x900 at 60 Hz (secondary; test windows are kept there)"
+  },
+  "operating_system": "CachyOS Linux, KDE Plasma on Wayland",
+  "power_policy": "Mains powered (no power-supply device reported, so power_source is 'unavailable'); CPU governor and power profile recorded per run; never changed by the harness.",
+  "not_comparable_with": ["mobile-reference"],
+  "notes": "Has no world-v1 baseline yet; its results are never compared with mobile-reference as equivalent (methodology §9)."
+}
