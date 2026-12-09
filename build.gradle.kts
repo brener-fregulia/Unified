@@ -410,7 +410,9 @@ val distContract: List<String> = buildList {
     val protocolDirs = project(":libs:protocol").sourceSets()["main"].outputDirs()
     // Unified Client: one mod (unified_client), one entry point, QoL and Optimizations Mixin configurations, only the
     // protocol nested (whose own files come from :libs:protocol), no former nested Settings mod and no NeoForge part.
-    // Kotlin-compiled classes are production classes until R2; the Kotlin runtime itself never is.
+    // Since R2.3 every Unified class is compiled from Java: no class may reference the Kotlin runtime (kotlin/,
+    // kotlinx/, including the Lkotlin/Metadata; annotation) and no Kotlin module file is packaged. The Kotlin runtime
+    // itself was never allowed. The fabric-language-kotlin dependency declaration remains until R2.4.
     addAll(listOf("--jar", "unified-client-*.jar", "--mod-id", "unified_client",
         "--require", "unified/client/fabric/UnifiedClientFabric.class",
         "--require", "unified/client/ClientBootstrap.class",
@@ -419,6 +421,8 @@ val distContract: List<String> = buildList {
         "--require", "assets/unified_settings/lang/en_us.json",
         "--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/",
         "--forbid-prefix", "unified/settings/platform/",
+        "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
+        "--forbid-reference", "kotlinx/",
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } +
         fromArgs(":client:fabric") + clientOnly)
