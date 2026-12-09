@@ -3577,3 +3577,1117 @@ run_id,repetition,phase,metric,value,unit,sample_count,notes
 20261209T113418Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.navigation,423.8,us,1,game test runGameTestSettingsbench probe
 20261209T113418Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.search,493.5,us,1,game test runGameTestSettingsbench probe
 20261209T113418Z-desktop-reference-dev-feature-probes-v1-runGameTestSettingsbench,5,operation,feature.settings.apply,167.9,us,1,game test runGameTestSettingsbench probe
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,env.loadavg_1m_start,1.8276,load,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,env.loadavg_1m_end,1.0063,load,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,env.cpu_temp_start,35.0,C,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,env.cpu_temp_end,56.875,C,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,env.gpu_temp_start,35.0,C,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,env.gpu_temp_end,37.0,C,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,startup.first_log,1328.0,ms,1,from process start
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,startup.mods_resolved,1438.0,ms,1,from process start
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,startup.window_created,5553.0,ms,1,from process start
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,startup.client_ready,7876.0,ms,1,from process start
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,world.ready,9922.0,ms,1,from process start
+20261209T125655Z-desktop-reference-B3-world-v1,1,world,world.load,2046,ms,1,integrated server start to player in world
+20261209T125655Z-desktop-reference-B3-world-v1,1,shutdown,shutdown.close_to_exit,1087.2703,ms,1,window close to process exit
+20261209T125655Z-desktop-reference-B3-world-v1,1,run,process.rss_peak,4758.9766,MiB,1,VmHWM before closing
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,jvm.classes_loaded_ready,34982,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,gc.count,18,count,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,gc.pause_total,164.531,ms,18,
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,gc.pause_max,27.64,ms,18,
+20261209T125655Z-desktop-reference-B3-world-v1,1,startup,heap.after_gc_max,179,MiB,18,
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,gc.count,3,count,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,gc.pause_total,47.116,ms,3,
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,gc.pause_max,32.357,ms,3,
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,heap.after_gc_max,574,MiB,3,
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,phase.duration,20024.0,ms,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,server.tps,19.976,ticks/s,1,workload ticks / wall time between markers
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,cpu.process_cores,0.3271,cores,1,(utime+stime) / wall time
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,process.rss,4430.1367,MiB,1,VmRSS at phase end
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,server.mspt_avg,2.8559,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,server.mspt_p95,4.059,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,server.mspt_max,6.1106,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,static,jvm.alloc_rate,42.171,MiB/s,53,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,gc.count,0,count,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,phase.duration,19934.0,ms,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,server.tps,20.0161,ticks/s,1,workload ticks / wall time between markers
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,cpu.process_cores,0.3557,cores,1,(utime+stime) / wall time
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,process.rss,4434.1719,MiB,1,VmRSS at phase end
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_avg,2.1105,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_p95,2.5475,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_max,2.6154,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,rotate,jvm.alloc_rate,38.7328,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,gc.count,0,count,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,phase.duration,19940.0,ms,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,server.tps,20.01,ticks/s,1,workload ticks / wall time between markers
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,cpu.process_cores,0.7091,cores,1,(utime+stime) / wall time
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,process.rss,4472.75,MiB,1,VmRSS at phase end
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,server.mspt_avg,2.6324,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,server.mspt_p95,3.8389,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,server.mspt_max,5.719,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,path,jvm.alloc_rate,98.6778,MiB/s,53,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,gc.count,2,count,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,gc.pause_total,15.577,ms,2,
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,gc.pause_max,15.548,ms,2,
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,heap.after_gc_max,1222,MiB,2,
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,phase.duration,19001.0,ms,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,server.tps,19.9989,ticks/s,1,workload ticks / wall time between markers
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,cpu.process_cores,0.251,cores,1,(utime+stime) / wall time
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,process.rss,4529.8398,MiB,1,VmRSS at phase end
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,server.mspt_avg,2.4701,ms,19,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,server.mspt_p95,3.0682,ms,19,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,server.mspt_max,3.0682,ms,19,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,entities,jvm.alloc_rate,40.0011,MiB/s,48,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,gc.pause_total,5.833,ms,2,
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,gc.pause_max,5.805,ms,2,
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,heap.after_gc_max,968,MiB,2,
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,phase.duration,19826.0,ms,1,
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,server.tps,20.1251,ticks/s,1,workload ticks / wall time between markers
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,cpu.process_cores,3.3123,cores,1,(utime+stime) / wall time
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,process.rss,4758.9648,MiB,1,VmRSS at phase end
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_avg,4.5781,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_p95,4.8946,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_max,25.1613,ms,20,JFR per-second averages
+20261209T125655Z-desktop-reference-B3-world-v1,1,newchunks,jvm.alloc_rate,447.5243,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_start,0.7197,load,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_end,3.2202,load,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_start,35.375,C,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_end,56.5,C,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_start,38.0,C,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_end,39.0,C,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,startup.first_log,1336.0,ms,1,from process start
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,startup.mods_resolved,1457.0,ms,1,from process start
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,startup.window_created,5616.0,ms,1,from process start
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,startup.client_ready,7958.0,ms,1,from process start
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,world.ready,9926.0,ms,1,from process start
+20261209T125922Z-desktop-reference-B5-world-v1,1,world,world.load,1968,ms,1,integrated server start to player in world
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,startup.unified_component_init,40.0,ms,1,self-reported by Unified
+20261209T125922Z-desktop-reference-B5-world-v1,1,shutdown,shutdown.close_to_exit,1026.0671,ms,1,window close to process exit
+20261209T125922Z-desktop-reference-B5-world-v1,1,run,process.rss_peak,4759.5312,MiB,1,VmHWM before closing
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,jvm.classes_loaded_ready,35262,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,gc.count,18,count,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,gc.pause_total,162.619,ms,18,
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,gc.pause_max,27.379,ms,18,
+20261209T125922Z-desktop-reference-B5-world-v1,1,startup,heap.after_gc_max,179,MiB,18,
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,gc.count,3,count,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,gc.pause_total,21.675,ms,3,
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,gc.pause_max,14.659,ms,3,
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,heap.after_gc_max,575,MiB,3,
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,cpu.process_cores,0.2805,cores,1,(utime+stime) / wall time
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,process.rss,4445.3359,MiB,1,VmRSS at phase end
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,server.mspt_avg,2.4581,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,server.mspt_p95,3.6229,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,server.mspt_max,3.8218,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,static,jvm.alloc_rate,41.2412,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,cpu.process_cores,0.3556,cores,1,(utime+stime) / wall time
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,process.rss,4449.7773,MiB,1,VmRSS at phase end
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_avg,1.9901,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_p95,2.2679,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_max,2.4807,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,rotate,jvm.alloc_rate,38.2938,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,gc.count,0,count,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,phase.duration,19971.0,ms,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,server.tps,19.979,ticks/s,1,workload ticks / wall time between markers
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,cpu.process_cores,0.7446,cores,1,(utime+stime) / wall time
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,process.rss,4488.1328,MiB,1,VmRSS at phase end
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,server.mspt_avg,2.3407,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,server.mspt_p95,3.4199,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,server.mspt_max,6.2117,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,path,jvm.alloc_rate,93.3633,MiB/s,55,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,gc.count,2,count,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,gc.pause_total,8.933,ms,2,
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,gc.pause_max,8.903,ms,2,
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,heap.after_gc_max,819,MiB,2,
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,phase.duration,18985.0,ms,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,server.tps,20.0158,ticks/s,1,workload ticks / wall time between markers
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,cpu.process_cores,0.206,cores,1,(utime+stime) / wall time
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,process.rss,4542.3672,MiB,1,VmRSS at phase end
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,server.mspt_avg,2.0109,ms,19,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,server.mspt_p95,2.5031,ms,19,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,server.mspt_max,2.5031,ms,19,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,entities,jvm.alloc_rate,37.3141,MiB/s,47,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,gc.pause_total,6.176,ms,2,
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,gc.pause_max,6.145,ms,2,
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,heap.after_gc_max,960,MiB,2,
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,phase.duration,19833.0,ms,1,
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,server.tps,20.118,ticks/s,1,workload ticks / wall time between markers
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,cpu.process_cores,3.3328,cores,1,(utime+stime) / wall time
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,process.rss,4759.5195,MiB,1,VmRSS at phase end
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_avg,3.981,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_p95,4.8837,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_max,14.6283,ms,20,JFR per-second averages
+20261209T125922Z-desktop-reference-B5-world-v1,1,newchunks,jvm.alloc_rate,454.8745,MiB/s,48,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,env.loadavg_1m_start,2.373,load,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,env.loadavg_1m_end,2.0962,load,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,env.cpu_temp_start,35.125,C,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,env.cpu_temp_end,57.125,C,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,env.gpu_temp_start,40.0,C,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,env.gpu_temp_end,40.0,C,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,startup.first_log,1326.0,ms,1,from process start
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,startup.mods_resolved,1406.0,ms,1,from process start
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,startup.window_created,5434.0,ms,1,from process start
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,startup.client_ready,7724.0,ms,1,from process start
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,world.ready,9713.0,ms,1,from process start
+20261209T130148Z-desktop-reference-B2-world-v1,1,world,world.load,1989,ms,1,integrated server start to player in world
+20261209T130148Z-desktop-reference-B2-world-v1,1,shutdown,shutdown.close_to_exit,1104.45,ms,1,window close to process exit
+20261209T130148Z-desktop-reference-B2-world-v1,1,run,process.rss_peak,4797.3281,MiB,1,VmHWM before closing
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,jvm.classes_loaded_ready,35010,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,gc.count,18,count,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,gc.pause_total,165.967,ms,18,
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,gc.pause_max,27.407,ms,18,
+20261209T130148Z-desktop-reference-B2-world-v1,1,startup,heap.after_gc_max,176,MiB,18,
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,gc.count,3,count,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,gc.pause_total,22.444,ms,3,
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,gc.pause_max,16.091,ms,3,
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,heap.after_gc_max,572,MiB,3,
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,cpu.process_cores,0.271,cores,1,(utime+stime) / wall time
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,process.rss,4460.3086,MiB,1,VmRSS at phase end
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,server.mspt_avg,2.1268,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,server.mspt_p95,2.7393,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,server.mspt_max,3.5876,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,static,jvm.alloc_rate,42.6749,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,gc.count,0,count,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,cpu.process_cores,0.3571,cores,1,(utime+stime) / wall time
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,process.rss,4469.7344,MiB,1,VmRSS at phase end
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_avg,1.795,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_p95,2.1692,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_max,2.4795,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,rotate,jvm.alloc_rate,38.1825,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,gc.count,0,count,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,phase.duration,19950.0,ms,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,cpu.process_cores,0.7138,cores,1,(utime+stime) / wall time
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,process.rss,4532.7852,MiB,1,VmRSS at phase end
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,server.mspt_avg,2.5041,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,server.mspt_p95,4.1195,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,server.mspt_max,6.3577,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,path,jvm.alloc_rate,98.0235,MiB/s,53,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,gc.count,2,count,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,gc.pause_total,9.047,ms,2,
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,gc.pause_max,9.019,ms,2,
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,heap.after_gc_max,889,MiB,2,
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,phase.duration,19018.0,ms,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,server.tps,19.9811,ticks/s,1,workload ticks / wall time between markers
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,cpu.process_cores,0.1977,cores,1,(utime+stime) / wall time
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,process.rss,4575.6875,MiB,1,VmRSS at phase end
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,server.mspt_avg,2.0179,ms,19,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,server.mspt_p95,3.8861,ms,19,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,server.mspt_max,3.8861,ms,19,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,entities,jvm.alloc_rate,37.4249,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,gc.pause_total,5.841,ms,2,
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,gc.pause_max,5.81,ms,2,
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,heap.after_gc_max,978,MiB,2,
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,phase.duration,19844.0,ms,1,
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,server.tps,20.1068,ticks/s,1,workload ticks / wall time between markers
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,cpu.process_cores,3.3854,cores,1,(utime+stime) / wall time
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,process.rss,4796.3125,MiB,1,VmRSS at phase end
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_avg,4.4137,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_p95,5.523,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_max,18.0785,ms,20,JFR per-second averages
+20261209T130148Z-desktop-reference-B2-world-v1,1,newchunks,jvm.alloc_rate,458.6588,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,env.loadavg_1m_start,1.5742,load,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,env.loadavg_1m_end,2.2661,load,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,env.cpu_temp_start,34.375,C,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,env.cpu_temp_end,57.0,C,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,env.gpu_temp_start,41.0,C,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,env.gpu_temp_end,41.0,C,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,startup.first_log,1326.0,ms,1,from process start
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,startup.mods_resolved,1408.0,ms,1,from process start
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,startup.window_created,5512.0,ms,1,from process start
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,startup.client_ready,7808.0,ms,1,from process start
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,world.ready,9752.0,ms,1,from process start
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,world,world.load,1944,ms,1,integrated server start to player in world
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,startup.unified_component_init,39.0,ms,1,self-reported by Unified
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,shutdown,shutdown.close_to_exit,1086.2515,ms,1,window close to process exit
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,run,process.rss_peak,4757.3086,MiB,1,VmHWM before closing
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,jvm.classes_loaded_ready,35342,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,gc.count,18,count,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,gc.pause_total,161.193,ms,18,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,gc.pause_max,27.615,ms,18,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,startup,heap.after_gc_max,177,MiB,18,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,gc.count,0,count,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,cpu.process_cores,0.2545,cores,1,(utime+stime) / wall time
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,process.rss,4446.7188,MiB,1,VmRSS at phase end
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_avg,2.3026,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_p95,2.7073,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_max,2.9018,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,static,jvm.alloc_rate,42.3101,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,phase.duration,19934.0,ms,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,server.tps,20.0161,ticks/s,1,workload ticks / wall time between markers
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,cpu.process_cores,0.3622,cores,1,(utime+stime) / wall time
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,process.rss,4449.8164,MiB,1,VmRSS at phase end
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_avg,1.8833,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_p95,2.4235,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_max,2.4495,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,rotate,jvm.alloc_rate,39.0321,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,gc.count,0,count,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,phase.duration,19951.0,ms,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,server.tps,19.999,ticks/s,1,workload ticks / wall time between markers
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,cpu.process_cores,0.7142,cores,1,(utime+stime) / wall time
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,process.rss,4479.9688,MiB,1,VmRSS at phase end
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_avg,2.3057,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_p95,3.4381,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_max,5.8718,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,path,jvm.alloc_rate,97.3099,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,gc.count,2,count,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,gc.pause_total,7.993,ms,2,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,gc.pause_max,7.961,ms,2,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,heap.after_gc_max,1078,MiB,2,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,phase.duration,19000.0,ms,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,cpu.process_cores,0.2042,cores,1,(utime+stime) / wall time
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,process.rss,4532.9414,MiB,1,VmRSS at phase end
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_avg,2.1884,ms,19,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_p95,7.0832,ms,19,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_max,7.0832,ms,19,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,entities,jvm.alloc_rate,37.9721,MiB/s,48,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.pause_total,6.027,ms,2,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.pause_max,5.997,ms,2,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,heap.after_gc_max,976,MiB,2,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,phase.duration,19814.0,ms,1,
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,server.tps,20.1373,ticks/s,1,workload ticks / wall time between markers
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,cpu.process_cores,3.4778,cores,1,(utime+stime) / wall time
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,process.rss,4757.2773,MiB,1,VmRSS at phase end
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_avg,4.0047,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_p95,5.147,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_max,13.494,ms,20,JFR per-second averages
+20261209T130414Z-desktop-reference-B2U5-world-v1,1,newchunks,jvm.alloc_rate,466.3226,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,env.loadavg_1m_start,1.6221,load,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,env.loadavg_1m_end,2.6768,load,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,env.cpu_temp_start,34.125,C,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,env.cpu_temp_end,57.375,C,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,env.gpu_temp_start,41.0,C,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,env.gpu_temp_end,41.0,C,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,startup.first_log,1328.0,ms,1,from process start
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,startup.mods_resolved,1445.0,ms,1,from process start
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,startup.window_created,5548.0,ms,1,from process start
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,startup.client_ready,7849.0,ms,1,from process start
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,world.ready,9905.0,ms,1,from process start
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,world,world.load,2056,ms,1,integrated server start to player in world
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,startup.unified_component_init,46.0,ms,1,self-reported by Unified
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,shutdown,shutdown.close_to_exit,1006.2693,ms,1,window close to process exit
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,run,process.rss_peak,4747.4961,MiB,1,VmHWM before closing
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,jvm.classes_loaded_ready,35306,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,gc.count,17,count,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,gc.pause_total,149.135,ms,17,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,gc.pause_max,27.198,ms,17,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,startup,heap.after_gc_max,182,MiB,17,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,gc.count,3,count,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,gc.pause_total,22.873,ms,3,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,gc.pause_max,15.883,ms,3,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,heap.after_gc_max,583,MiB,3,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,cpu.process_cores,0.278,cores,1,(utime+stime) / wall time
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,process.rss,4431.9414,MiB,1,VmRSS at phase end
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_avg,2.3166,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_p95,2.5734,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_max,3.2635,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,static,jvm.alloc_rate,41.8009,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,cpu.process_cores,0.325,cores,1,(utime+stime) / wall time
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,process.rss,4434.5195,MiB,1,VmRSS at phase end
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_avg,2.0208,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_p95,2.4489,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_max,2.5277,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,rotate,jvm.alloc_rate,38.1289,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,gc.count,0,count,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,phase.duration,19971.0,ms,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,server.tps,19.979,ticks/s,1,workload ticks / wall time between markers
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,cpu.process_cores,0.691,cores,1,(utime+stime) / wall time
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,process.rss,4487.5547,MiB,1,VmRSS at phase end
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_avg,2.2288,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_p95,3.4738,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_max,4.7431,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,path,jvm.alloc_rate,95.7327,MiB/s,55,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,gc.count,2,count,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,gc.pause_total,15.051,ms,2,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,gc.pause_max,15.022,ms,2,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,heap.after_gc_max,811,MiB,2,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,phase.duration,19001.0,ms,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,server.tps,19.9989,ticks/s,1,workload ticks / wall time between markers
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,cpu.process_cores,0.1958,cores,1,(utime+stime) / wall time
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,process.rss,4536.4961,MiB,1,VmRSS at phase end
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_avg,2.0635,ms,19,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_p95,2.5543,ms,19,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_max,2.5543,ms,19,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,entities,jvm.alloc_rate,39.6269,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.pause_total,5.924,ms,2,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.pause_max,5.893,ms,2,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,heap.after_gc_max,936,MiB,2,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,phase.duration,19840.0,ms,1,
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,server.tps,20.1109,ticks/s,1,workload ticks / wall time between markers
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,cpu.process_cores,3.3533,cores,1,(utime+stime) / wall time
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,process.rss,4747.4766,MiB,1,VmRSS at phase end
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_avg,4.39,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_p95,5.2473,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_max,13.2041,ms,20,JFR per-second averages
+20261209T130641Z-desktop-reference-B3U5-world-v1,1,newchunks,jvm.alloc_rate,455.2911,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,env.loadavg_1m_start,1.9165,load,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,env.loadavg_1m_end,2.6216,load,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,env.cpu_temp_start,35.25,C,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,env.cpu_temp_end,56.875,C,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,env.gpu_temp_start,41.0,C,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,startup.first_log,1321.0,ms,1,from process start
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,startup.mods_resolved,1402.0,ms,1,from process start
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,startup.window_created,5449.0,ms,1,from process start
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,startup.client_ready,7666.0,ms,1,from process start
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,world.ready,9629.0,ms,1,from process start
+20261209T130907Z-desktop-reference-B2-world-v1,1,world,world.load,1963,ms,1,integrated server start to player in world
+20261209T130907Z-desktop-reference-B2-world-v1,1,shutdown,shutdown.close_to_exit,1105.8105,ms,1,window close to process exit
+20261209T130907Z-desktop-reference-B2-world-v1,1,run,process.rss_peak,4697.3906,MiB,1,VmHWM before closing
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,jvm.classes_loaded_ready,35066,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,gc.count,18,count,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,gc.pause_total,161.632,ms,18,
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,gc.pause_max,26.791,ms,18,
+20261209T130907Z-desktop-reference-B2-world-v1,1,startup,heap.after_gc_max,177,MiB,18,
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,gc.count,0,count,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,cpu.process_cores,0.264,cores,1,(utime+stime) / wall time
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,process.rss,4364.082,MiB,1,VmRSS at phase end
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,server.mspt_avg,2.3316,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,server.mspt_p95,3.0231,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,server.mspt_max,3.5431,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,static,jvm.alloc_rate,44.2968,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,gc.count,0,count,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,phase.duration,19966.0,ms,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,server.tps,19.984,ticks/s,1,workload ticks / wall time between markers
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,cpu.process_cores,0.3621,cores,1,(utime+stime) / wall time
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,process.rss,4366.2734,MiB,1,VmRSS at phase end
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_avg,1.8103,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_p95,2.2226,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_max,2.2252,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,rotate,jvm.alloc_rate,39.4768,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,gc.count,0,count,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,phase.duration,19976.0,ms,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,server.tps,19.974,ticks/s,1,workload ticks / wall time between markers
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,cpu.process_cores,0.7389,cores,1,(utime+stime) / wall time
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,process.rss,4404.4453,MiB,1,VmRSS at phase end
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,server.mspt_avg,2.4711,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,server.mspt_p95,3.727,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,server.mspt_max,6.0583,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,path,jvm.alloc_rate,98.1376,MiB/s,55,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,gc.count,2,count,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,gc.pause_total,15.59,ms,2,
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,gc.pause_max,15.561,ms,2,
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,heap.after_gc_max,824,MiB,2,
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,phase.duration,18980.0,ms,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,server.tps,20.0211,ticks/s,1,workload ticks / wall time between markers
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,cpu.process_cores,0.2013,cores,1,(utime+stime) / wall time
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,process.rss,4468.6992,MiB,1,VmRSS at phase end
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,server.mspt_avg,1.9488,ms,19,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,server.mspt_p95,2.6709,ms,19,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,server.mspt_max,2.6709,ms,19,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,entities,jvm.alloc_rate,39.3974,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,gc.pause_total,6.092,ms,2,
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,gc.pause_max,6.062,ms,2,
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,heap.after_gc_max,965,MiB,2,
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,phase.duration,19838.0,ms,1,
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,server.tps,20.1129,ticks/s,1,workload ticks / wall time between markers
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,cpu.process_cores,3.3824,cores,1,(utime+stime) / wall time
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,process.rss,4697.3828,MiB,1,VmRSS at phase end
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_avg,4.3152,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_p95,4.7382,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_max,21.2793,ms,20,JFR per-second averages
+20261209T130907Z-desktop-reference-B2-world-v1,1,newchunks,jvm.alloc_rate,462.3132,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,env.loadavg_1m_start,1.877,load,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,env.loadavg_1m_end,0.9438,load,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,env.cpu_temp_start,34.125,C,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,env.cpu_temp_end,56.5,C,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,startup.first_log,1333.0,ms,1,from process start
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,startup.mods_resolved,1411.0,ms,1,from process start
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,startup.window_created,5437.0,ms,1,from process start
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,startup.client_ready,7595.0,ms,1,from process start
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,world.ready,9581.0,ms,1,from process start
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,world,world.load,1986,ms,1,integrated server start to player in world
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,startup.unified_component_init,37.0,ms,1,self-reported by Unified
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,shutdown,shutdown.close_to_exit,1126.0623,ms,1,window close to process exit
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,run,process.rss_peak,4670.9062,MiB,1,VmHWM before closing
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,jvm.classes_loaded_ready,35321,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,gc.count,18,count,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,gc.pause_total,163.273,ms,18,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,gc.pause_max,27.455,ms,18,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,startup,heap.after_gc_max,182,MiB,18,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,gc.count,0,count,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,cpu.process_cores,0.2495,cores,1,(utime+stime) / wall time
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,process.rss,4317.4375,MiB,1,VmRSS at phase end
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_avg,2.1412,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_p95,2.9639,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_max,3.1209,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,static,jvm.alloc_rate,40.3042,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,cpu.process_cores,0.3506,cores,1,(utime+stime) / wall time
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,process.rss,4319.4727,MiB,1,VmRSS at phase end
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_avg,1.7367,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_p95,2.1436,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_max,2.4254,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,rotate,jvm.alloc_rate,37.9182,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,gc.count,0,count,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,phase.duration,19966.0,ms,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,server.tps,19.984,ticks/s,1,workload ticks / wall time between markers
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,cpu.process_cores,0.7277,cores,1,(utime+stime) / wall time
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,process.rss,4376.6953,MiB,1,VmRSS at phase end
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_avg,2.2147,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_p95,3.3649,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_max,5.4686,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,path,jvm.alloc_rate,95.9706,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,gc.count,2,count,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,gc.pause_total,15.253,ms,2,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,gc.pause_max,15.225,ms,2,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,heap.after_gc_max,840,MiB,2,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,phase.duration,19000.0,ms,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,cpu.process_cores,0.22,cores,1,(utime+stime) / wall time
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,process.rss,4439.3281,MiB,1,VmRSS at phase end
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_avg,1.8997,ms,19,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_p95,2.4653,ms,19,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_max,2.4653,ms,19,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,entities,jvm.alloc_rate,37.1856,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.pause_total,5.857,ms,2,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.pause_max,5.828,ms,2,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,heap.after_gc_max,905,MiB,2,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,phase.duration,19842.0,ms,1,
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,server.tps,20.1089,ticks/s,1,workload ticks / wall time between markers
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,cpu.process_cores,3.3328,cores,1,(utime+stime) / wall time
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,process.rss,4670.8945,MiB,1,VmRSS at phase end
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_avg,3.9082,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_p95,4.9327,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_max,12.2184,ms,20,JFR per-second averages
+20261209T131133Z-desktop-reference-B2U5-world-v1,1,newchunks,jvm.alloc_rate,447.1638,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,env.loadavg_1m_start,0.6753,load,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,env.loadavg_1m_end,1.3823,load,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,env.cpu_temp_start,34.0,C,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,env.cpu_temp_end,56.625,C,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,startup.first_log,1332.0,ms,1,from process start
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,startup.mods_resolved,1450.0,ms,1,from process start
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,startup.window_created,5626.0,ms,1,from process start
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,startup.client_ready,7806.0,ms,1,from process start
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,world.ready,9806.0,ms,1,from process start
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,world,world.load,2000,ms,1,integrated server start to player in world
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,startup.unified_component_init,46.0,ms,1,self-reported by Unified
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,shutdown,shutdown.close_to_exit,1044.8403,ms,1,window close to process exit
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,run,process.rss_peak,4788.7148,MiB,1,VmHWM before closing
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,jvm.classes_loaded_ready,35418,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,gc.count,18,count,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,gc.pause_total,159.441,ms,18,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,gc.pause_max,27.982,ms,18,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,startup,heap.after_gc_max,178,MiB,18,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,gc.count,0,count,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,cpu.process_cores,0.2645,cores,1,(utime+stime) / wall time
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,process.rss,4400.6094,MiB,1,VmRSS at phase end
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_avg,2.2965,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_p95,2.9416,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_max,3.0245,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,static,jvm.alloc_rate,41.8597,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,cpu.process_cores,0.3441,cores,1,(utime+stime) / wall time
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,process.rss,4406.207,MiB,1,VmRSS at phase end
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_avg,1.8659,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_p95,2.0548,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_max,2.3541,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,rotate,jvm.alloc_rate,38.7801,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,gc.count,0,count,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,phase.duration,19968.0,ms,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,server.tps,19.982,ticks/s,1,workload ticks / wall time between markers
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,cpu.process_cores,0.6846,cores,1,(utime+stime) / wall time
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,process.rss,4428.9297,MiB,1,VmRSS at phase end
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_avg,2.4896,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_p95,3.6073,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_max,5.5981,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,path,jvm.alloc_rate,100.1758,MiB/s,55,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,gc.count,2,count,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,gc.pause_total,15.979,ms,2,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,gc.pause_max,15.945,ms,2,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,heap.after_gc_max,1190,MiB,2,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,phase.duration,19000.0,ms,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,cpu.process_cores,0.2211,cores,1,(utime+stime) / wall time
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,process.rss,4481.2617,MiB,1,VmRSS at phase end
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_avg,2.3077,ms,19,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_p95,5.1405,ms,19,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_max,5.1405,ms,19,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,entities,jvm.alloc_rate,38.8768,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.pause_total,5.865,ms,2,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.pause_max,5.836,ms,2,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,heap.after_gc_max,915,MiB,2,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,phase.duration,19816.0,ms,1,
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,server.tps,20.1352,ticks/s,1,workload ticks / wall time between markers
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,cpu.process_cores,3.4255,cores,1,(utime+stime) / wall time
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,process.rss,4698.6992,MiB,1,VmRSS at phase end
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_avg,4.8615,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_p95,9.6997,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_max,20.7301,ms,20,JFR per-second averages
+20261209T131359Z-desktop-reference-B3U5-world-v1,1,newchunks,jvm.alloc_rate,470.1727,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,env.loadavg_1m_start,0.9893,load,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,env.loadavg_1m_end,2.2168,load,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,env.cpu_temp_start,35.25,C,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,env.cpu_temp_end,56.875,C,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,startup.first_log,1323.0,ms,1,from process start
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,startup.mods_resolved,1442.0,ms,1,from process start
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,startup.window_created,5539.0,ms,1,from process start
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,startup.client_ready,7742.0,ms,1,from process start
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,world.ready,9710.0,ms,1,from process start
+20261209T131626Z-desktop-reference-B3-world-v1,1,world,world.load,1968,ms,1,integrated server start to player in world
+20261209T131626Z-desktop-reference-B3-world-v1,1,shutdown,shutdown.close_to_exit,1107.438,ms,1,window close to process exit
+20261209T131626Z-desktop-reference-B3-world-v1,1,run,process.rss_peak,4758.9805,MiB,1,VmHWM before closing
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,jvm.classes_loaded_ready,35059,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,gc.count,18,count,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,gc.pause_total,162.608,ms,18,
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,gc.pause_max,26.957,ms,18,
+20261209T131626Z-desktop-reference-B3-world-v1,1,startup,heap.after_gc_max,176,MiB,18,
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,gc.count,3,count,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,gc.pause_total,22.083,ms,3,
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,gc.pause_max,14.381,ms,3,
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,heap.after_gc_max,574,MiB,3,
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,phase.duration,19966.0,ms,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,server.tps,20.0341,ticks/s,1,workload ticks / wall time between markers
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,cpu.process_cores,0.2915,cores,1,(utime+stime) / wall time
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,process.rss,4409.0352,MiB,1,VmRSS at phase end
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,server.mspt_avg,2.3865,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,server.mspt_p95,3.1374,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,server.mspt_max,3.6447,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,static,jvm.alloc_rate,43.2235,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,gc.count,0,count,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,phase.duration,19933.0,ms,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,server.tps,20.0171,ticks/s,1,workload ticks / wall time between markers
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,cpu.process_cores,0.3276,cores,1,(utime+stime) / wall time
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,process.rss,4411.0742,MiB,1,VmRSS at phase end
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_avg,1.8285,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_p95,2.1466,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_max,2.6163,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,rotate,jvm.alloc_rate,38.6589,MiB/s,53,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,gc.count,0,count,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,phase.duration,19954.0,ms,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,server.tps,19.996,ticks/s,1,workload ticks / wall time between markers
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,cpu.process_cores,0.7136,cores,1,(utime+stime) / wall time
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,process.rss,4478.7344,MiB,1,VmRSS at phase end
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,server.mspt_avg,2.3989,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,server.mspt_p95,3.7355,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,server.mspt_max,5.7314,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,path,jvm.alloc_rate,97.7025,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,gc.count,2,count,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,gc.pause_total,15.406,ms,2,
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,gc.pause_max,15.38,ms,2,
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,heap.after_gc_max,825,MiB,2,
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,phase.duration,19000.0,ms,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,cpu.process_cores,0.2195,cores,1,(utime+stime) / wall time
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,process.rss,4535.7266,MiB,1,VmRSS at phase end
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,server.mspt_avg,1.9159,ms,19,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,server.mspt_p95,2.3688,ms,19,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,server.mspt_max,2.3688,ms,19,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,entities,jvm.alloc_rate,39.6196,MiB/s,47,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,gc.pause_total,5.861,ms,2,
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,gc.pause_max,5.833,ms,2,
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,heap.after_gc_max,968,MiB,2,
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,phase.duration,19833.0,ms,1,
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,server.tps,20.118,ticks/s,1,workload ticks / wall time between markers
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,cpu.process_cores,3.4069,cores,1,(utime+stime) / wall time
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,process.rss,4758.9727,MiB,1,VmRSS at phase end
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_avg,4.5272,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_p95,7.3609,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_max,17.6487,ms,20,JFR per-second averages
+20261209T131626Z-desktop-reference-B3-world-v1,1,newchunks,jvm.alloc_rate,458.0887,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_start,1.5869,load,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_end,2.3691,load,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_start,34.125,C,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_end,57.125,C,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,startup.first_log,1334.0,ms,1,from process start
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,startup.mods_resolved,1447.0,ms,1,from process start
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,startup.window_created,5518.0,ms,1,from process start
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,startup.client_ready,7739.0,ms,1,from process start
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,world.ready,9733.0,ms,1,from process start
+20261209T131852Z-desktop-reference-B5-world-v1,1,world,world.load,1994,ms,1,integrated server start to player in world
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,startup.unified_component_init,40.0,ms,1,self-reported by Unified
+20261209T131852Z-desktop-reference-B5-world-v1,1,shutdown,shutdown.close_to_exit,1106.1851,ms,1,window close to process exit
+20261209T131852Z-desktop-reference-B5-world-v1,1,run,process.rss_peak,4716.3594,MiB,1,VmHWM before closing
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,jvm.classes_loaded_ready,35296,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,gc.count,18,count,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,gc.pause_total,161.688,ms,18,
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,gc.pause_max,27.765,ms,18,
+20261209T131852Z-desktop-reference-B5-world-v1,1,startup,heap.after_gc_max,180,MiB,18,
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,gc.count,0,count,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,cpu.process_cores,0.276,cores,1,(utime+stime) / wall time
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,process.rss,4350.3867,MiB,1,VmRSS at phase end
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,server.mspt_avg,2.5704,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,server.mspt_p95,2.9863,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,server.mspt_max,3.6018,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,static,jvm.alloc_rate,42.8566,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,phase.duration,19933.0,ms,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,server.tps,20.0171,ticks/s,1,workload ticks / wall time between markers
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,cpu.process_cores,0.3376,cores,1,(utime+stime) / wall time
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,process.rss,4371.1484,MiB,1,VmRSS at phase end
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_avg,2.1138,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_p95,2.5988,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_max,2.6555,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,rotate,jvm.alloc_rate,38.0731,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,gc.count,0,count,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,phase.duration,19933.0,ms,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,server.tps,20.0171,ticks/s,1,workload ticks / wall time between markers
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,cpu.process_cores,0.7094,cores,1,(utime+stime) / wall time
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,process.rss,4415.0391,MiB,1,VmRSS at phase end
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,server.mspt_avg,2.5579,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,server.mspt_p95,4.0873,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,server.mspt_max,5.965,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,path,jvm.alloc_rate,94.6285,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,gc.count,2,count,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,gc.pause_total,15.297,ms,2,
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,gc.pause_max,15.269,ms,2,
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,heap.after_gc_max,869,MiB,2,
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,phase.duration,19008.0,ms,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,server.tps,19.9916,ticks/s,1,workload ticks / wall time between markers
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,cpu.process_cores,0.2162,cores,1,(utime+stime) / wall time
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,process.rss,4474.0938,MiB,1,VmRSS at phase end
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,server.mspt_avg,2.1849,ms,19,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,server.mspt_p95,2.7531,ms,19,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,server.mspt_max,2.7531,ms,19,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,entities,jvm.alloc_rate,37.9671,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,gc.pause_total,5.994,ms,2,
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,gc.pause_max,5.964,ms,2,
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,heap.after_gc_max,933,MiB,2,
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,phase.duration,19830.0,ms,1,
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,server.tps,20.121,ticks/s,1,workload ticks / wall time between markers
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,cpu.process_cores,3.3969,cores,1,(utime+stime) / wall time
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,process.rss,4716.3516,MiB,1,VmRSS at phase end
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_avg,4.1745,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_p95,5.0837,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_max,16.9155,ms,20,JFR per-second averages
+20261209T131852Z-desktop-reference-B5-world-v1,1,newchunks,jvm.alloc_rate,447.4996,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,env.loadavg_1m_start,1.6958,load,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,env.loadavg_1m_end,2.1899,load,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,env.cpu_temp_start,35.5,C,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,env.cpu_temp_end,56.875,C,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,startup.first_log,1328.0,ms,1,from process start
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,startup.mods_resolved,1446.0,ms,1,from process start
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,startup.window_created,5470.0,ms,1,from process start
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,startup.client_ready,7703.0,ms,1,from process start
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,world.ready,9723.0,ms,1,from process start
+20261209T132119Z-desktop-reference-B3-world-v1,1,world,world.load,2020,ms,1,integrated server start to player in world
+20261209T132119Z-desktop-reference-B3-world-v1,1,shutdown,shutdown.close_to_exit,1125.8145,ms,1,window close to process exit
+20261209T132119Z-desktop-reference-B3-world-v1,1,run,process.rss_peak,4667.4805,MiB,1,VmHWM before closing
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,jvm.classes_loaded_ready,35032,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,gc.count,18,count,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,gc.pause_total,160.159,ms,18,
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,gc.pause_max,27.86,ms,18,
+20261209T132119Z-desktop-reference-B3-world-v1,1,startup,heap.after_gc_max,178,MiB,18,
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,gc.count,0,count,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,cpu.process_cores,0.258,cores,1,(utime+stime) / wall time
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,process.rss,4360.8867,MiB,1,VmRSS at phase end
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,server.mspt_avg,2.323,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,server.mspt_p95,2.945,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,server.mspt_max,3.5084,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,static,jvm.alloc_rate,42.4513,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,gc.count,0,count,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,cpu.process_cores,0.3416,cores,1,(utime+stime) / wall time
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,process.rss,4360.957,MiB,1,VmRSS at phase end
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_avg,2.0054,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_p95,2.4655,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,server.mspt_max,2.6653,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,rotate,jvm.alloc_rate,39.2039,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,gc.count,0,count,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,phase.duration,19981.0,ms,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,server.tps,19.969,ticks/s,1,workload ticks / wall time between markers
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,cpu.process_cores,0.7172,cores,1,(utime+stime) / wall time
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,process.rss,4386.1016,MiB,1,VmRSS at phase end
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,server.mspt_avg,2.337,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,server.mspt_p95,3.5615,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,server.mspt_max,5.3874,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,path,jvm.alloc_rate,96.2982,MiB/s,56,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,gc.count,2,count,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,gc.pause_total,8.661,ms,2,
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,gc.pause_max,8.636,ms,2,
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,heap.after_gc_max,829,MiB,2,
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,phase.duration,18972.0,ms,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,server.tps,20.0295,ticks/s,1,workload ticks / wall time between markers
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,cpu.process_cores,0.2214,cores,1,(utime+stime) / wall time
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,process.rss,4433.4375,MiB,1,VmRSS at phase end
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,server.mspt_avg,2.1003,ms,19,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,server.mspt_p95,2.6536,ms,19,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,server.mspt_max,2.6536,ms,19,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,entities,jvm.alloc_rate,38.0471,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,gc.pause_total,5.79,ms,2,
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,gc.pause_max,5.747,ms,2,
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,heap.after_gc_max,916,MiB,2,
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,phase.duration,19815.0,ms,1,
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,server.tps,20.1363,ticks/s,1,workload ticks / wall time between markers
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,cpu.process_cores,3.3323,cores,1,(utime+stime) / wall time
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,process.rss,4667.4609,MiB,1,VmRSS at phase end
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_avg,3.987,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_p95,5.1389,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,server.mspt_max,12.1075,ms,20,JFR per-second averages
+20261209T132119Z-desktop-reference-B3-world-v1,1,newchunks,jvm.alloc_rate,446.1411,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_start,1.5674,load,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,env.loadavg_1m_end,0.8579,load,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_start,34.25,C,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,env.cpu_temp_end,56.75,C,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,startup.first_log,1326.0,ms,1,from process start
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,startup.mods_resolved,1439.0,ms,1,from process start
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,startup.window_created,5523.0,ms,1,from process start
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,startup.client_ready,7703.0,ms,1,from process start
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,world.ready,9721.0,ms,1,from process start
+20261209T132345Z-desktop-reference-B5-world-v1,1,world,world.load,2018,ms,1,integrated server start to player in world
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,startup.unified_component_init,47.0,ms,1,self-reported by Unified
+20261209T132345Z-desktop-reference-B5-world-v1,1,shutdown,shutdown.close_to_exit,1106.7397,ms,1,window close to process exit
+20261209T132345Z-desktop-reference-B5-world-v1,1,run,process.rss_peak,4704.4219,MiB,1,VmHWM before closing
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,jvm.classes_loaded_ready,35317,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,gc.count,18,count,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,gc.pause_total,162.472,ms,18,
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,gc.pause_max,27.245,ms,18,
+20261209T132345Z-desktop-reference-B5-world-v1,1,startup,heap.after_gc_max,179,MiB,18,
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,gc.count,0,count,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,phase.duration,20016.0,ms,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,server.tps,19.984,ticks/s,1,workload ticks / wall time between markers
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,cpu.process_cores,0.2928,cores,1,(utime+stime) / wall time
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,process.rss,4399.8789,MiB,1,VmRSS at phase end
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,server.mspt_avg,2.3086,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,server.mspt_p95,3.1052,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,server.mspt_max,3.3736,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,static,jvm.alloc_rate,44.5482,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,cpu.process_cores,0.329,cores,1,(utime+stime) / wall time
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,process.rss,4405.2656,MiB,1,VmRSS at phase end
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_avg,1.9216,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_p95,2.2039,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,server.mspt_max,2.2733,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,rotate,jvm.alloc_rate,40.2141,MiB/s,54,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,gc.count,0,count,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,phase.duration,19935.0,ms,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,server.tps,20.015,ticks/s,1,workload ticks / wall time between markers
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,cpu.process_cores,0.7023,cores,1,(utime+stime) / wall time
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,process.rss,4424.9102,MiB,1,VmRSS at phase end
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,server.mspt_avg,2.4048,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,server.mspt_p95,4.1639,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,server.mspt_max,6.2601,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,path,jvm.alloc_rate,99.9751,MiB/s,57,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,gc.count,2,count,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,gc.pause_total,15.576,ms,2,
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,gc.pause_max,15.549,ms,2,
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,heap.after_gc_max,815,MiB,2,
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,phase.duration,19000.0,ms,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,cpu.process_cores,0.2089,cores,1,(utime+stime) / wall time
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,process.rss,4481.8164,MiB,1,VmRSS at phase end
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,server.mspt_avg,1.8892,ms,19,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,server.mspt_p95,2.6164,ms,19,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,server.mspt_max,2.6164,ms,19,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,entities,jvm.alloc_rate,38.4537,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,gc.pause_total,5.895,ms,2,
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,gc.pause_max,5.864,ms,2,
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,heap.after_gc_max,916,MiB,2,
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,phase.duration,19847.0,ms,1,
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,server.tps,20.1038,ticks/s,1,workload ticks / wall time between markers
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,cpu.process_cores,3.3411,cores,1,(utime+stime) / wall time
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,process.rss,4704.4062,MiB,1,VmRSS at phase end
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_avg,4.6891,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_p95,6.9579,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,server.mspt_max,22.3277,ms,20,JFR per-second averages
+20261209T132345Z-desktop-reference-B5-world-v1,1,newchunks,jvm.alloc_rate,450.0183,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,env.loadavg_1m_start,0.6138,load,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,env.loadavg_1m_end,1.3716,load,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,env.cpu_temp_start,35.25,C,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,env.cpu_temp_end,57.0,C,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,startup.first_log,1322.0,ms,1,from process start
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,startup.mods_resolved,1402.0,ms,1,from process start
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,startup.window_created,5394.0,ms,1,from process start
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,startup.client_ready,7602.0,ms,1,from process start
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,world.ready,9604.0,ms,1,from process start
+20261209T132611Z-desktop-reference-B2-world-v1,1,world,world.load,2002,ms,1,integrated server start to player in world
+20261209T132611Z-desktop-reference-B2-world-v1,1,shutdown,shutdown.close_to_exit,1126.3811,ms,1,window close to process exit
+20261209T132611Z-desktop-reference-B2-world-v1,1,run,process.rss_peak,4724.707,MiB,1,VmHWM before closing
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,jvm.classes_loaded_ready,35024,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,gc.count,18,count,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,gc.pause_total,161.644,ms,18,
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,gc.pause_max,26.204,ms,18,
+20261209T132611Z-desktop-reference-B2-world-v1,1,startup,heap.after_gc_max,177,MiB,18,
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,gc.count,0,count,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,phase.duration,20008.0,ms,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,server.tps,19.992,ticks/s,1,workload ticks / wall time between markers
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,cpu.process_cores,0.3119,cores,1,(utime+stime) / wall time
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,process.rss,4371.6719,MiB,1,VmRSS at phase end
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,server.mspt_avg,2.3232,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,server.mspt_p95,2.716,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,server.mspt_max,3.4281,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,static,jvm.alloc_rate,43.8704,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,gc.count,0,count,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,phase.duration,19966.0,ms,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,server.tps,19.984,ticks/s,1,workload ticks / wall time between markers
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,cpu.process_cores,0.3281,cores,1,(utime+stime) / wall time
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,process.rss,4379.8164,MiB,1,VmRSS at phase end
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_avg,2.0461,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_p95,2.506,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,server.mspt_max,2.6664,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,rotate,jvm.alloc_rate,38.8871,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,gc.count,0,count,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,phase.duration,19952.0,ms,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,server.tps,19.998,ticks/s,1,workload ticks / wall time between markers
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,cpu.process_cores,0.7107,cores,1,(utime+stime) / wall time
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,process.rss,4431.9062,MiB,1,VmRSS at phase end
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,server.mspt_avg,2.4235,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,server.mspt_p95,3.681,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,server.mspt_max,5.2882,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,path,jvm.alloc_rate,96.8498,MiB/s,53,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,gc.count,2,count,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,gc.pause_total,15.049,ms,2,
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,gc.pause_max,15.023,ms,2,
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,heap.after_gc_max,831,MiB,2,
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,phase.duration,19004.0,ms,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,server.tps,19.9958,ticks/s,1,workload ticks / wall time between markers
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,cpu.process_cores,0.2215,cores,1,(utime+stime) / wall time
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,process.rss,4498.6094,MiB,1,VmRSS at phase end
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,server.mspt_avg,2.078,ms,19,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,server.mspt_p95,2.6055,ms,19,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,server.mspt_max,2.6055,ms,19,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,entities,jvm.alloc_rate,39.5898,MiB/s,48,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,gc.pause_total,5.879,ms,2,
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,gc.pause_max,5.848,ms,2,
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,heap.after_gc_max,911,MiB,2,
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,phase.duration,19818.0,ms,1,
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,server.tps,20.1332,ticks/s,1,workload ticks / wall time between markers
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,cpu.process_cores,3.3803,cores,1,(utime+stime) / wall time
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,process.rss,4724.6992,MiB,1,VmRSS at phase end
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_avg,4.3678,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_p95,5.7688,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,server.mspt_max,17.9918,ms,20,JFR per-second averages
+20261209T132611Z-desktop-reference-B2-world-v1,1,newchunks,jvm.alloc_rate,450.8204,MiB/s,51,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,env.loadavg_1m_start,0.9814,load,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,env.loadavg_1m_end,2.4067,load,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,env.cpu_temp_start,34.25,C,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,env.cpu_temp_end,56.375,C,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,startup.first_log,1336.0,ms,1,from process start
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,startup.mods_resolved,1418.0,ms,1,from process start
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,startup.window_created,5481.0,ms,1,from process start
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,startup.client_ready,7677.0,ms,1,from process start
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,world.ready,9711.0,ms,1,from process start
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,world,world.load,2034,ms,1,integrated server start to player in world
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,startup.unified_component_init,47.0,ms,1,self-reported by Unified
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,shutdown,shutdown.close_to_exit,1085.762,ms,1,window close to process exit
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,run,process.rss_peak,4742.0547,MiB,1,VmHWM before closing
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,jvm.classes_loaded_ready,35318,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,gc.count,16,count,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,gc.pause_total,122.93,ms,16,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,gc.pause_max,28.467,ms,16,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,startup,heap.after_gc_max,173,MiB,16,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,gc.count,0,count,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,phase.duration,20000.0,ms,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,cpu.process_cores,0.2505,cores,1,(utime+stime) / wall time
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,process.rss,4435.6875,MiB,1,VmRSS at phase end
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_avg,2.139,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_p95,2.5633,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,server.mspt_max,3.1432,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,static,jvm.alloc_rate,42.0022,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,cpu.process_cores,0.3451,cores,1,(utime+stime) / wall time
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,process.rss,4439.2969,MiB,1,VmRSS at phase end
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_avg,1.8205,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_p95,2.2433,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,server.mspt_max,2.3015,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,rotate,jvm.alloc_rate,38.5672,MiB/s,55,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,gc.count,0,count,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,phase.duration,19953.0,ms,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,server.tps,19.997,ticks/s,1,workload ticks / wall time between markers
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,cpu.process_cores,0.7177,cores,1,(utime+stime) / wall time
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,process.rss,4477.1211,MiB,1,VmRSS at phase end
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_avg,2.2252,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_p95,3.5469,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,server.mspt_max,6.2956,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,path,jvm.alloc_rate,97.779,MiB/s,56,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,gc.count,2,count,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,gc.pause_total,14.857,ms,2,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,gc.pause_max,14.829,ms,2,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,heap.after_gc_max,815,MiB,2,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,phase.duration,19016.0,ms,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,server.tps,19.9832,ticks/s,1,workload ticks / wall time between markers
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,cpu.process_cores,0.2209,cores,1,(utime+stime) / wall time
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,process.rss,4534.1055,MiB,1,VmRSS at phase end
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_avg,1.9419,ms,19,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_p95,2.5164,ms,19,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,server.mspt_max,2.5164,ms,19,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,entities,jvm.alloc_rate,38.7096,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.pause_total,5.765,ms,2,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,gc.pause_max,5.734,ms,2,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,heap.after_gc_max,927,MiB,2,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,phase.duration,19831.0,ms,1,
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,server.tps,20.12,ticks/s,1,workload ticks / wall time between markers
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,cpu.process_cores,3.3427,cores,1,(utime+stime) / wall time
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,process.rss,4742.0508,MiB,1,VmRSS at phase end
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_avg,3.9881,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_p95,4.7239,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,server.mspt_max,15.0422,ms,20,JFR per-second averages
+20261209T132838Z-desktop-reference-B2U5-world-v1,1,newchunks,jvm.alloc_rate,460.9104,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,env.loadavg_1m_start,1.7227,load,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,env.loadavg_1m_end,1.2446,load,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,env.cpu_temp_start,34.125,C,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,env.cpu_temp_end,56.875,C,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,env.gpu_temp_start,42.0,C,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,env.gpu_temp_end,42.0,C,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,startup.first_log,1331.0,ms,1,from process start
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,startup.mods_resolved,1443.0,ms,1,from process start
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,startup.window_created,5572.0,ms,1,from process start
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,startup.client_ready,7726.0,ms,1,from process start
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,world.ready,9741.0,ms,1,from process start
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,world,world.load,2015,ms,1,integrated server start to player in world
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,startup.unified_component_init,45.0,ms,1,self-reported by Unified
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,shutdown,shutdown.close_to_exit,1065.5256,ms,1,window close to process exit
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,run,process.rss_peak,4711.9336,MiB,1,VmHWM before closing
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,jvm.classes_loaded_ready,35381,count,1,java.cls.loadedClasses - unloadedClasses (jcmd PerfCounter.print) when the world is ready
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,gc.count,18,count,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,gc.pause_total,158.448,ms,18,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,gc.pause_max,27.145,ms,18,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,startup,heap.after_gc_max,186,MiB,18,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,gc.count,0,count,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,gc.pause_total,0,ms,0,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,phase.duration,20001.0,ms,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,server.tps,19.999,ticks/s,1,workload ticks / wall time between markers
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,cpu.process_cores,0.2625,cores,1,(utime+stime) / wall time
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,process.rss,4359.0977,MiB,1,VmRSS at phase end
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_avg,2.3596,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_p95,2.8912,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,server.mspt_max,2.9752,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,static,jvm.alloc_rate,42.1269,MiB/s,50,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,gc.count,0,count,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,gc.pause_total,0,ms,0,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,phase.duration,19967.0,ms,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,server.tps,19.983,ticks/s,1,workload ticks / wall time between markers
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,cpu.process_cores,0.3381,cores,1,(utime+stime) / wall time
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,process.rss,4362.7539,MiB,1,VmRSS at phase end
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_avg,1.9028,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_p95,2.446,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,server.mspt_max,2.4999,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,rotate,jvm.alloc_rate,38.7977,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,gc.count,0,count,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,gc.pause_total,0,ms,0,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,phase.duration,19969.0,ms,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,server.tps,19.981,ticks/s,1,workload ticks / wall time between markers
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,cpu.process_cores,0.7276,cores,1,(utime+stime) / wall time
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,process.rss,4424.1758,MiB,1,VmRSS at phase end
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_avg,2.4163,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_p95,3.8117,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,server.mspt_max,5.0633,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,path,jvm.alloc_rate,96.566,MiB/s,53,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,gc.count,2,count,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,gc.pause_total,16.338,ms,2,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,gc.pause_max,16.312,ms,2,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,heap.after_gc_max,851,MiB,2,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,phase.duration,19000.0,ms,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,server.tps,20.0,ticks/s,1,workload ticks / wall time between markers
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,cpu.process_cores,0.2205,cores,1,(utime+stime) / wall time
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,process.rss,4473.1836,MiB,1,VmRSS at phase end
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_avg,2.0939,ms,19,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_p95,2.4836,ms,19,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,server.mspt_max,2.4836,ms,19,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,entities,jvm.alloc_rate,37.4816,MiB/s,49,"JFR ThreadAllocationStatistics, threads alive across the phase"
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.count,2,count,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.pause_total,5.942,ms,2,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,gc.pause_max,5.912,ms,2,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,heap.after_gc_max,917,MiB,2,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,phase.duration,19819.0,ms,1,
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,server.tps,20.1322,ticks/s,1,workload ticks / wall time between markers
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,cpu.process_cores,3.3372,cores,1,(utime+stime) / wall time
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,process.rss,4711.8906,MiB,1,VmRSS at phase end
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_avg,3.9202,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_p95,5.3033,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,server.mspt_max,11.2336,ms,20,JFR per-second averages
+20261209T133104Z-desktop-reference-B3U5-world-v1,1,newchunks,jvm.alloc_rate,449.6306,MiB/s,52,"JFR ThreadAllocationStatistics, threads alive across the phase"
