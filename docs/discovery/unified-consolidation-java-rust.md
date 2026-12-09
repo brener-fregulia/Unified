@@ -1811,3 +1811,31 @@ B2/B2U5/B3U5 the Kotlin-free one. Means of 3 (`bench.py compare`; "noise"
   B2U4–B2U6 the Unified scenarios, ideally with frame metrics on
   `mobile-reference` or with BL-B6 resolved) and V1 (Minecraft 26.4: no
   Kotlin version to align any more) can start once the PO approves them.
+
+## 26. B1 record: Kotlin-free performance validation
+
+Brief "B1: Kotlin-Free Performance Validation", authorised by the PO on
+2026-12-09 after approving R2.4; started at `9a7cf45`. Minecraft 26.3 and
+`26.3.0-alpha.1-SNAPSHOT` unchanged; no production code changed. A power
+outage at 15:55 UTC interrupted the unlimited-FPS stage; the PO decided to
+close B1 on the surviving data (48 runs, 7,472 measurements, all `ok`).
+Results: [desktop reference baseline](../benchmarks/desktop-reference-baseline.md)
+(partial) and [B1 comparison](../benchmarks/b1-kotlin-free-comparison.md).
+
+For the R2 consolidation:
+
+- The R2.2, R2.3 and R2.4 artifacts rebuild byte-identically from their
+  commits and were measured side by side (`B5@R2.2`, `B5@R2.3`, `B2U5`).
+- R2.2 → R2.3 (Settings to Java): no measurable change; startup direction
+  favours R2.3, inconclusive at n = 3.
+- R2.3 → R2.4 (Kotlin runtime removed): `mods_resolved` −30 ms
+  (confirmed, also in the R2.4 checkpoint); about −100 ms to the world
+  (possible): the cost of Fabric Language Kotlin, which Unified no longer
+  requires. With FLK installed anyway (B3U5) that cost returns and nothing
+  else changes.
+- Current Unified on B2: about +100–140 ms startup, 38–46 ms component
+  initialisation, no measurable memory or 30 FPS efficiency cost; FPS and
+  frame-time budgets not evaluated (unlimited stage n = 1–2).
+- No result calls for Rust, a native component or a startup optimisation;
+  S0 observations are in the comparison's §8. V1 (26.4) has a 26.3
+  reference (comparison §9).

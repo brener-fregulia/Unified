@@ -9,6 +9,8 @@ under `data/`.
 | --- | --- | --- |
 | [methodology.md](methodology.md) | Client benchmark methodology: harness, workload `world-v1`, metrics, FPS override policy, CSV history, comparisons | 2026-12-08 |
 | [b0-mobile-reference-baseline.md](b0-mobile-reference-baseline.md) | B0 client baseline on the `mobile-reference` laptop: B0–B6, startup, rendering, memory, server, feature probes, budgets | 2026-12-08 |
+| [desktop-reference-baseline.md](desktop-reference-baseline.md) | Desktop baseline on `desktop-reference` (B1): startup, memory and 30 FPS complete; unlimited-FPS rendering partial (power outage) | 2026-12-09 |
+| [b1-kotlin-free-comparison.md](b1-kotlin-free-comparison.md) | B1: loader overhead, R2.2 → R2.3 → R2.4, FLK coexistence, current Unified overhead, budgets, V1 reference | 2026-12-09 |
 | [unified-server-paper-sc4-1.md](unified-server-paper-sc4-1.md) | Unified Server Paper: offline adapter benchmark, Fabric comparison, blocked in-server and real-network runs | 2026-12-04 |
 
 The R2.3 Settings probe checkpoint on `desktop-reference` (campaigns

@@ -74,7 +74,18 @@ installed mods (`mod_set`) and artifact (`artifact_sha256`), and
 `java-kotlin-declared` (R2.3: Java only, Fabric Language Kotlin still
 declared) and `kotlin-free` (R2.4). Feature-probe runs record in `mod_set`
 whether the development client loaded Fabric Language Kotlin (from Fabric's
-mod list). No CSV schema change; harness version 1.1.0. Disabling features does not
+mod list). No CSV schema change; harness version 1.1.0.
+
+Since harness 1.2.0 (B1) a scenario token may name a registered build:
+`--scenarios B5@R2.2,B5@R2.3,B2U5` measures the R2.2 and R2.3 artifacts
+(milestone or SHA-256 prefix from `unified-builds.json`) and the current
+`dist/` JAR in the same rotating rounds. The JAR comes from
+`benchmarks/local/artifacts/<sha256>/` (not committed; rebuild it with
+`./gradlew collectJars` at a commit listed in the build's `reproduced_at`),
+is checked by hash, and is refused for a scenario that lacks what it needs
+(an R2.2 or R2.3 build without Fabric Language Kotlin). The scenario id
+stays `B5`; `artifact_sha256` and the `unified=<milestone> <sha> <kind>`
+note tell the builds apart. Disabling features does not
 remove Unified's Mixins; B4 measures "installed, everything off", not "no
 hooks". Sub-settings keep their defaults in B6.
 
@@ -203,8 +214,12 @@ shell's default, or the environment record is wrong.
 Machine profiles: `mobile-reference` (B0 laptop) and, since R2.3,
 `desktop-reference` (`benchmarks/profiles/desktop-reference.json`). Values
 from different profiles are never compared with each other. `world-v1`
-needs MangoHud for its frame metrics, which is not installed on
-`desktop-reference` (installing it needs PO approval, BL-B6). Since R2.4,
+needs MangoHud for its frame metrics; the PO installed it on
+`desktop-reference` on 2026-12-09 (BL-B6 done), whose first `world-v1`
+results are the [desktop baseline](desktop-reference-baseline.md). There
+the workload at unlimited FPS is render-thread (CPU) bound, on
+`mobile-reference` it is GPU-bound: the same workload measures different
+limits on the two machines. Since R2.4,
 `run --no-frames` runs the same workload without the MangoHud wrapper:
 startup, memory, GC, JIT and CPU metrics are recorded as usual, no
 frame-time or FPS metric is written, and each run's `notes` say so. Such
@@ -212,6 +227,9 @@ runs compare with framed runs only on the metrics both have.
 Harness 1.1.0 (R2.4) also records `jvm.classes_loaded_ready`: loaded
 minus unloaded classes from HotSpot's performance counters
 (`jcmd PerfCounter.print`) when the world is ready; earlier runs lack it.
+Harness 1.2.0 (B1) adds `env.cpu_mhz_start` / `env.cpu_mhz_end`, the mean
+current frequency of all logical CPUs (`/proc/cpuinfo`) before and after
+each run (no per-phase trace).
 
 ## 7. Procedure
 
@@ -253,7 +271,8 @@ JSON: machine profiles in `benchmarks/profiles/`, environment fingerprints
 (hardware, drivers, OS, Java; no host names, serial numbers or machine ids)
 in `benchmarks/environments/<machine>-<hash>.json`.
 
-Versions are independent: CSV schema `1`, harness `1.0.0`, workload
+Versions are independent: CSV schema `1`, harness `1.0.0` (B0; `1.1.0`
+R2.4, `1.2.0` B1), workload
 `world-v1` version `1`, feature probes `feature-probes-v1` version `1`,
 plus the Unified artifact SHA-256 and the Minecraft version per run. A
 material workload change increments its version; old rows stay valid for
