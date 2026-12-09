@@ -189,7 +189,7 @@ Prism instance or Paper server is ever used.
    advancement, save (`/save-all`-equivalent and Save and Quit, with FastQuit
    on and off). Exit normally.
 4. **Snapshot B** of the same world.
-5. **Remove** every Unified JAR, Fabric Language Kotlin and Fabric API, so
+5. **Remove** every Unified JAR, Fabric API and (if installed) Fabric Language Kotlin, so
    that step 6 runs truly vanilla code.
 6. **Open in vanilla.** Start the **vanilla 26.3 dedicated server** (headless)
    on a copy of the world; it must load every dimension without errors,

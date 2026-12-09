@@ -72,8 +72,7 @@ The build also compiles the interim NeoForge adapter of the client
 (`client/neoforge`, ModDevGradle; Settings only, since MDA1c/R1). The first build downloads NeoForge
 26.3.0.119 and prepares its Minecraft artifacts (a few minutes and several
 hundred MB under `~/.gradle`, once); it runs that tooling on Java 25, so no
-other JDK is needed. Kotlin for Forge comes from its own Maven repository
-(`thedarkcolour.github.io/KotlinForForge`). Nothing NeoForge goes into
+other JDK is needed. Since R2.4 no Kotlin for Forge is needed. Nothing NeoForge goes into
 `dist/` ([client README](../../client/README.md)).
 
 ## 3. Development client and game tests
@@ -95,9 +94,9 @@ The task list and optional comparison runs are described in the
 2. **Edit instance → Settings → Java:** pick a Java 25 installation
    (Prism lists detected ones; **Auto-detect** or **Browse** if needed).
 3. **Edit instance → Mods → Download mods:** add Fabric API, matching
-   `fabric_api_version` or newer for the same Minecraft version, and
-   **Fabric Language Kotlin**, matching `fabric_kotlin_version` or newer
-   (the client requires it until R2).
+   `fabric_api_version` or newer for the same Minecraft version. Fabric
+   Language Kotlin is not needed since R2.4 (an instance may keep it for
+   other mods; Unified runs either way).
 4. **Mods → Add file:** choose `dist/unified-client-<version>.jar` (remove any
    older `unified-qol-*`, `unified-optimizations-*` or `unified-settings-*` JAR).
    Alternatively use **Folder** on the instance to open its `mods`

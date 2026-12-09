@@ -1628,3 +1628,186 @@ implementation, and R2.3 implemented none of it.
 - Windows not exercised; NeoForge remains the interim Settings-only target.
 - **Readiness for R2.4: yes, technically** (§24.8 lists the removals).
   R2.4 needs PO approval.
+
+## 25. R2.4 implementation record: no Kotlin runtime
+
+Brief "R2.4: Kotlin Runtime & Build Dependency Removal", started at
+`a8a395b` (= `origin/main`), carried out 2026-12-09 on `desktop-reference`
+(Ryzen 7 5700X, Radeon RX 9070, 31 GiB, CachyOS kernel 7.3.8; builds,
+tests, game runs and benchmarks on OpenJDK 25.0.5.1; the Gradle daemon
+itself runs on the shell's Temurin 27, which compiles nothing: every
+compile and run task uses the Java 25 toolchain). No tool version
+changed. B1, V1 and later milestones were **not** started.
+
+### 25.1 Product Owner decisions recorded (R2.4 brief, 2026-12-09)
+
+- R2.3 is **[Approved]**; R2.4 is authorised.
+- Java 25 and Rust remain the long-term implementation languages; the
+  Gradle Kotlin DSL stays permitted indefinitely.
+- Kotlin source and runtime dependencies are no longer required for
+  Unified-owned production code.
+- Version `26.3.0-alpha.1-SNAPSHOT`, configuration identities and
+  namespaces, experimental behaviour and the B0 budgets are preserved.
+- MangoHud is not required for this milestone; BL-B6 and BL-T1 stay open;
+  the EULA blockers are unchanged.
+
+### 25.2 Pre-removal inventory (Verified at `a8a395b`)
+
+| Reference | Where | Class (brief §5) | R2.4 |
+| --- | --- | --- | --- |
+| `org.jetbrains.kotlin.jvm` 2.4.21 | `settings.gradle.kts` (version), root `build.gradle.kts` (`apply false`), `:client:common`, `:client:fabric` | production build | removed |
+| `kotlin { jvmToolchain, jvmTarget, moduleName, srcDir("../common/src/main/kotlin") }` | `:client:common`, `:client:fabric` | production build | removed (the `java { toolchain }` blocks already set Java 25) |
+| `kotlin-stdlib` (plugin default) | `:client:common` compile/runtime | production build | gone with the plugin |
+| `kotlin_version`, `fabric_kotlin_version`, `kotlinforforge_version` | root `gradle.properties` | production build | removed |
+| `fabric-language-kotlin` | `fabric.mod.json` `depends`; `implementation` in `:client:fabric`, `:tests:settings-runtime`, `:tests:server-runtime` (19 Kotlin modules on their classpaths: stdlib, reflect, coroutines, serialization, datetime, io, atomicfu) | production runtime, development, test | removed |
+| `kotlinforforge` 6.5.0 | `neoforge.mods.toml` `[[dependencies]]`; repository and `implementation` in `:client:neoforge`, `:tests:settings-neoforge-runtime` (16 Kotlin modules); `neoforge.warnings.logofile.hide` | interim runtime, development, test | removed |
+| `kotlin.Unit` and the `kotlinforforge` check | `SettingsNeoForgeRuntimeTest` | test | replaced by reported presence checks |
+| `fabric-language-kotlin` expected in `depends` | `ClientDescriptorTest` | test | now expected absent from every relationship |
+| `no-kotlin` expected to fail; FLK/KFF installed by default | `tests/packaged/settings.sh` | test | inverted (§25.5) |
+| Trigger example `client/common/src/main/kotlin/…SettingsEntry.kt` | `check_workflow_triggers.py` | CI | the Java path |
+| `kotlin/`, `kotlinx/` platform prefixes; scenarios 7, 7b, 17c, 17d | `ArchiveVerifier` | packaging guard | kept (guards) |
+| Kotlin plugin, FLK, KFF, `SpikeCommon.kt` | `spikes/multiloader` (separate build, CI `spike-multiloader`), `spikes/unified-settings-nesting` | development-only experiment | kept; their Kotlin versions are now pinned in the spike builds, since the root no longer declares them |
+| `.kotlin/` | `.gitignore` | Kotlin Gradle plugin session directory (spikes) | kept |
+| Gradle Kotlin DSL (`*.gradle.kts`) | every build script | Gradle infrastructure | kept (approved) |
+| "Kotlin" in comments and test names describing former semantics | Java sources and tests | historical documentation | kept where they explain a kept behaviour; one stale test comment fixed |
+| Kotlin in `docs/discovery`, `client/history`, benchmark rows (`mod_set` with FLK) | documentation, evidence | historical | kept unchanged |
+| Kotlin dependencies of Minecraft, Fabric Loader, Fabric API, NeoForge | resolved graphs | external | none found |
+
+### 25.3 Changes
+
+- Build: no project of the root build applies a Kotlin plugin; no Kotlin
+  property, repository or dependency remains (`git grep` outside
+  `spikes/`, docs and evidence finds only guards, tests of the guards,
+  the benchmark stack metadata and comments).
+- Fabric: `fabric.mod.json` `depends` is `fabricloader`, `minecraft`,
+  `java`, `fabric-api`. Fabric Language Kotlin is neither required,
+  recommended nor declared incompatible.
+- NeoForge (interim, Settings only, not distributed): the mod was already
+  `modLoader = "javafml"` (NeoForge's Java language provider, as in the
+  MDA1a/MDA1b spikes); only the `kotlinforforge` `[[dependencies]]` entry
+  and the build dependency were removed. Its dependencies are now
+  `neoforge`, `minecraft` and the three legacy `incompatible` entries.
+- `verifyDist`: `--forbid-dependency fabric-language-kotlin` and
+  `kotlinforforge` on the client JAR ([packaging guard §7](../development/packaging-guard.md#7-kotlin-transition-r2-completed-in-r24));
+  negative scenarios 17e (required again) and 17f (declared incompatible);
+  33 scenarios.
+- Spikes: `spikes/multiloader` and `spikes/unified-settings-nesting` keep
+  Kotlin 2.4.21 / Fabric Language Kotlin 1.14.2 to stay reproducible
+  (MDA1a, MDA1b, M2.1.0 evidence); `spike-multiloader.yml` now also runs
+  when the root `gradle.properties` changes, since the spike reads it.
+  Both still build (`./gradlew -p spikes/multiloader build`, `help` for
+  the nesting spike).
+
+### 25.4 Dependency graph after R2.4 (Verified)
+
+`gradle dependencies` for every configuration of `:client:common`,
+`:client:fabric`, `:client:neoforge`, `:tests:settings-runtime`,
+`:tests:server-runtime`, `:tests:settings-neoforge-runtime`,
+`:libs:protocol`, `:mods:server` and `:plugins:paper`: **no**
+`org.jetbrains.kotlin*`, `kotlinx`, `thedarkcolour` or
+`fabric-language-kotlin` artifact (before: 19 Kotlin modules on the Fabric
+compile and runtime classpaths, 16 on NeoForge's, `kotlin-stdlib` on
+`:client:common`). The Fabric runtime classpath is Fabric Loader, Fabric
+API, `:libs:protocol`, ASM, Mixin and MixinExtras plus Minecraft's
+libraries; NeoForge's is NeoForge and Minecraft's. Runtime requirement of
+the client: Minecraft 26.3, Java 25, Fabric Loader ≥ 0.20.1, Fabric API.
+This is a statement about Unified's own dependencies: another installed
+mod may still bring Kotlin into the game process (§25.5, coexistence).
+
+### 25.5 Validation (all **Verified** 2026-12-09)
+
+Baseline at `a8a395b` (R2.3 artifact, Fabric Language Kotlin and Kotlin
+for Forge still declared) on the same machine.
+
+| Check | Before (R2.3 state) | After R2.4 |
+| --- | --- | --- |
+| Unit tests | `:client:common` 44, `:client:fabric` 469: pass | same counts: pass |
+| `verifyDist`, `verifyDistNegative` | pass, 31 | pass, 33 (17e, 17f) |
+| Clean build | — | `./gradlew clean`, then build; and a fresh `git worktree` at `ec14f71` with `--no-build-cache --no-configuration-cache`: every compile and test task executed, no Kotlin task, no `build/classes/kotlin`, same JAR SHA-256 |
+| Development classpaths | 19 Kotlin modules (FLK) on Fabric, 16 (KFF) on NeoForge | none; in the 23 Fabric game runs Fabric's mod list shows no `fabric-language-kotlin` or `org_jetbrains_kotlin*`; the former "class path entries reference missing files: build/classes/kotlin/…" warning is gone |
+| Client game tests (20 scenarios), `:tests:settings-runtime` Client, `:tests:server-runtime` Companion and QolOnly | pass (R2.3) | all 24 tasks pass in one sequential run (11 min 21 s) without any Kotlin runtime; Inventorysearch passed (BL-T1 not reproduced) |
+| `:tests:settings-neoforge-runtime:runClient` | PASS with KFF | PASS, clean shutdown, `kff.loaded=false`, `kotlin.present=false`, `maxFps:30` |
+| Packaged Fabric `client` | PASS (with FLK) | PASS, 0 Kotlin mods loaded, "11 of 11", component init 41–46 ms |
+| Packaged Fabric `upgrade` (former three-JAR QoL/Optimizations files, R1/R2.3 Settings file, non-default choices, unknown keys) | PASS | PASS without FLK: "Configuration LOADED; 9 of 11 features active", "1 optimizations active", `x_upgrade_key`/`x_future_key` kept, opened on the remembered `zoom` |
+| Packaged Fabric `no-kotlin` | PASS = refused ("requires … fabric-language-kotlin") | PASS = **starts**; no Kotlin mod and no Kotlin JAR in `mods/` |
+| Packaged Fabric `with-kotlin` (FLK installed, coexistence) | — | PASS; 13 Kotlin mod entries loaded next to Unified |
+| Packaged Fabric `no-fabric-api` | PASS = refused | PASS = refused ("requires any version of fabric-api") |
+| Packaged Fabric `legacy` (old `unified-qol` JAR) | PASS = refused | PASS = refused ("Incompatible mods found", `qol_unified`, `unified_settings`) |
+| Packaged NeoForge `client` / `no-kotlin` | PASS (KFF) / PASS = refused | PASS / PASS without KFF: report `kff.loaded=false`, `kotlin.present=false`, `client.dependencies=neoforge,minecraft,qol_unified,unified_optimizations,unified_settings`, `verdict=PASS`, `shutdown=clean` |
+| Packaged NeoForge `with-kotlin` | — | PASS; `kff.loaded=true`, `kotlin.present=true` |
+| Packaged NeoForge `legacy` (old `unified-settings-neoforge` JAR) | PASS = refused | PASS = refused (incompatible) |
+| Production JAR | 834,704 B, `024261ed…` | `dist/unified-client-26.3.0-alpha.1-SNAPSHOT.jar`, 834,677 B, SHA-256 `95f2e22aee083583289c74c8c20aabe2102acd81c6298cfa796c04baccfb566e`, identical in the fresh worktree; only `fabric.mod.json` differs from R2.3 (no `fabric-language-kotlin`), every class byte-identical; 483 classes scanned (nested protocol included): no `kotlin/`, `kotlinx/`, `Lkotlin/Metadata;`, `kotlin/Unit`, `kotlin/jvm/functions`, `.kotlin_module`, `$Companion`, `$WhenMappings` or `$DefaultImpls`; one nested JAR (`unified-protocol-0.1.0-SNAPSHOT.jar`) |
+| Server JARs | `f011745d…`, `1ca015d3…` | byte-identical |
+| Spikes | — | `./gradlew -p spikes/multiloader build` pass; nesting spike configures |
+| `check_workflow_triggers.py`, `test_gate.py`, `bench.py validate` | pass | pass (737 files, 9 workflows); 60 runs, 4,692 measurements |
+
+Configuration compatibility: no schema or path changed; the upgrade run
+reads files in the three-JAR format and the R1/R2.3 Settings format;
+component ids, feature ids, choices, unknown keys, the experimental gate,
+the remembered Settings feature, the migrated key binding and both
+languages behave as before. Resource limits: one game at a time through
+the launch gate, `maxFps:30` on every ordinary run, the benchmark
+exclusive with its explicit 30 FPS opt-in, windows on HDMI-A-1, no orphan
+process after any run; Prism Launcher (running, no game) and personal
+instances untouched; no EULA accepted; the legacy JARs were copied
+read-only from the ignored legacy build directories into a scratch
+`LEGACY_DIR`, nothing deleted.
+
+### 25.6 Performance
+
+Campaign `r24-startup-nofps-desktop`, `desktop-reference`, Java 25,
+workload `world-v1` with `--no-frames` (no MangoHud: **no FPS, frame-time
+or MSPT figure was measured**), 30 FPS cap, 3 alternating rounds (order
+flipped in round 2), 15 runs, all `ok`; CPU 33–57 °C, load average 1–2.
+Pre-R2.4 B3/B5 used the saved R2.3 artifact (`--unified-jar`), post-R2.4
+B2/B2U5/B3U5 the Kotlin-free one. Means of 3 (`bench.py compare`; "noise"
+= inconclusive):
+
+| Metric | B2 | B2U5 (R2.4) | B3 | B5 (R2.3) | B3U5 (R2.4 + FLK) |
+| --- | --- | --- | --- | --- | --- |
+| `startup.mods_resolved` (ms) | 1,403 | 1,412 | 1,442 | 1,448 | 1,446 |
+| `startup.window_created` (ms) | 5,426 | 5,477 | 5,521 | 5,552 | 5,582 |
+| `startup.client_ready` (ms) | 7,664 | 7,693 | 7,774 | 7,800 | 7,794 |
+| `world.ready` (ms) | 9,649 | 9,681 | 9,785 | 9,793 | 9,817 |
+| `startup.unified_component_init` (ms) | — | 41 | — | 42 | 46 |
+| `jvm.classes_loaded_ready` | 35,033 | 35,327 | 35,024 | 35,292 | 35,368 |
+| `heap.after_gc_max`, startup (MiB) | 177 | 177 | 178 | 179 | 182 |
+| `process.rss_peak` (MiB, 4 GiB fixed heap) | 4,740 | 4,723 | 4,728 | 4,727 | 4,749 |
+
+- R2.4 stack vs R2.3 stack (B2U5 vs B5): `mods_resolved` −35 ms
+  (*improvement*: Fabric no longer discovers Fabric Language Kotlin and
+  its 12 nested modules); `client_ready` −107 ms and `world.ready`
+  −112 ms point the same way but are inconclusive at n = 3; memory, GC
+  and class count within noise. The gain is the absent dependency, not
+  faster Unified code (the classes are identical).
+- Budgets (Unified vs its reference stack; R2.4: B2U5 vs B2): startup
+  +29 ms (≤ 200 ms), component init 41 ms (≤ 100 ms), heap after GC at
+  startup +0.7 MiB (≤ 20 MiB), RSS within noise (≤ 100 MiB), +294 loaded
+  classes (Unified's own); all inside the approved targets. Average FPS,
+  p99 frame time and MSPT budgets: **not measured** (BL-B6). R2.3 on its
+  stack (B5 vs B3) was the same: +26 ms, +267 classes.
+- Coexistence (B3U5 vs B2U5): the cost is Fabric Language Kotlin's own
+  (`mods_resolved` +34 ms, the same as B3 vs B2); Unified's component
+  init and behaviour do not change.
+- Packaged development-style runs (`settings.sh`) gave component init
+  41–55 ms before and after; not a controlled comparison.
+
+### 25.7 Limitations, manual QA and readiness for B1 and V1
+
+- Manual QA: R24-01 (PO's instance without Fabric Language Kotlin) and
+  R24-02 (next to a mod that needs it) pending; SET-ML-04 dropped
+  (expectation reversed by R2.4); R23-xx and earlier unchanged.
+- BL-T1 open (not reproduced this time); BL-B6 open: frame metrics need
+  MangoHud or another approved tool on the desktop; `--no-frames` covers
+  startup and memory only.
+- EULA: Paper scenarios, dedicated-server and real-network checks still
+  need the PO to accept the EULA manually; not attempted.
+- Windows not exercised; NeoForge stays the interim Settings-only target
+  (R4); the interim JAR's descriptor is checked by its smoke test, not by
+  `verifyDist` (it is not in `dist/`).
+- The bytecode audit is a byte search of class files (constant-pool names);
+  it does not see a class loaded by a computed name. Unified loads none.
+- **Readiness:** B1 (comparative campaign; B2 is now the reference stack,
+  B2U4–B2U6 the Unified scenarios, ideally with frame metrics on
+  `mobile-reference` or with BL-B6 resolved) and V1 (Minecraft 26.4: no
+  Kotlin version to align any more) can start once the PO approves them.

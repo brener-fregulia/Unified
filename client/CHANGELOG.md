@@ -17,16 +17,18 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   (`unified_client`), in one JAR, `unified-client-<version>.jar`. It replaces `unified-qol-*.jar`,
   `unified-optimizations-*.jar` and the standalone `unified-settings-*.jar`. Every feature, default and experimental
   setting is unchanged; Inventory Tabs stays experimental and off unless experimental features are enabled.
-- **Unified: Optimizations is now written in Java** (R2.1). No behavior, setting or file changes; Fabric Language
-  Kotlin is still required.
+- **Unified: Optimizations is now written in Java** (R2.1). No behavior, setting or file changes (Fabric Language
+  Kotlin stayed required until R2.4).
 - **Unified: QoL is now written in Java** (R2.2). No behavior, setting or file changes; all 11 features, their
-  identifiers and the configuration files are unchanged, and Inventory Tabs stays experimental. Fabric Language
-  Kotlin is still required (Unified Settings).
+  identifiers and the configuration files are unchanged, and Inventory Tabs stays experimental (Fabric Language
+  Kotlin stayed required until R2.4).
 - **Unified Settings is now written in Java** (R2.3). No behavior, setting or file changes: the workspace, Home,
   search, experimental gate, Settings key and Options button work as before, and `config/unified_settings/config.json`
-  is read and written in the same format, unknown keys included. No Unified code uses Kotlin any more; Fabric Language
-  Kotlin is still declared as a dependency until a later step removes it.
-- **Fabric only, as before.** The client runs on Fabric with Fabric API and Fabric Language Kotlin. NeoForge is not
+  is read and written in the same format, unknown keys included. No Unified code uses Kotlin any more.
+- **Fabric Language Kotlin is no longer required** (R2.4). Unified is Java only and runs with Fabric Loader and
+  Fabric API alone. You can remove Fabric Language Kotlin unless another mod needs it; Unified also works with it
+  installed. No setting, file or feature changes.
+- **Fabric only, as before.** The client runs on Fabric with Fabric API. NeoForge is not
   supported yet.
 
 ### Migration

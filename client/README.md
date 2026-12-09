@@ -12,7 +12,7 @@ exact Trial Spawner cooldowns to Target Info, and the client never needs it.
 | Artifact | `dist/unified-client-<version>.jar` (`./gradlew collectJars`) |
 | Version | [`client/gradle.properties`](gradle.properties) (Q-R4: one client version; tags `client/v…`) |
 | Game / Java | Minecraft Java Edition 26.3, Java 25 |
-| Loader support today | **Fabric** (Fabric Loader, Fabric API, Fabric Language Kotlin until R2.4) |
+| Loader support today | **Fabric** (Fabric Loader and Fabric API; no Kotlin runtime since R2.4) |
 | NeoForge | **Not supported yet.** An interim adapter starts the settings workspace only, for development tests; it is not distributed (R4 brings the universal Fabric + NeoForge JAR) |
 | Languages | English, Brazilian Portuguese |
 
@@ -33,8 +33,8 @@ Components are packages of one mod, not separate mods
 | `unified.optimizations` | Unified: Optimizations | Fast IP Ping, FastQuit |
 
 Languages: all code is Java 25: Optimizations (R2.1), QoL (R2.2) and
-Settings (R2.3). The Kotlin build configuration and the Fabric Language
-Kotlin dependency remain until R2.4 removes them. Migrated code
+Settings (R2.3). Since R2.4 the build applies no Kotlin compiler plugin and
+the client needs no Kotlin runtime (no Fabric Language Kotlin). Migrated code
 marks nullable types with JSpecify `@Nullable` (Q-R14; already on
 Minecraft's class path)
 ([consolidation discovery §8](../docs/discovery/unified-consolidation-java-rust.md#8-java-migration-strategy)).
@@ -98,8 +98,9 @@ Unified Settings nested inside) and the standalone `unified-settings-*.jar`
 are replaced by `unified-client-*.jar`:
 
 1. Close the game. Remove the old Unified JARs from `mods/`; **keep `config/`**.
-2. Copy `unified-client-<version>.jar` into `mods/`. Keep Fabric API and
-   Fabric Language Kotlin.
+2. Copy `unified-client-<version>.jar` into `mods/`. Keep Fabric API.
+   Fabric Language Kotlin is no longer needed (R2.4); remove it unless
+   another mod requires it — Unified runs with or without it.
 3. Start the game. Nothing is converted: the client reads the same files —
    `config/qol_unified/config.json`, `config/unified_optimizations/config.json`,
    `config/unified_settings/config.json` — and the same key bindings in

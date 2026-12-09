@@ -59,13 +59,13 @@ Loader `0.20.1` or newer:
 | JAR | Required? |
 | --- | --- |
 | [Fabric API](https://modrinth.com/mod/fabric-api) (built against `0.166.2+26.3`) | Required |
-| [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) `1.14.2+kotlin.2.4.21` or newer | Required (until the Java migration, R2) |
 | `unified-client-<version>.jar` | The client: QoL features, optimizations and settings |
 
 The client carries the protocol library inside its JAR. Remove any older
 `unified-qol-*`, `unified-optimizations-*` or `unified-settings-*` JAR: the
 game refuses to start next to them ([upgrading](client/README.md#upgrading-from-the-separate-unified-mods)).
-Java 25 is required by the game version.
+Java 25 is required by the game version. Fabric Language Kotlin is no longer
+needed (since R2.4, Unified is Java only); keep it only if another mod needs it.
 
 ### Fabric server administrators (optional)
 

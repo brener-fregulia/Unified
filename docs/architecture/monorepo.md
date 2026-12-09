@@ -21,14 +21,14 @@ All Gradle projects (`settings.gradle.kts`, 2026-12-08, after R1: 9 leaf project
 
 | Project | Artifact | Runtime | Language | Main dependencies | Distributed |
 | --- | --- | --- | --- | --- | --- |
-| `:client:common` | none (sources and classes for the adapters) | Client | Java (Kotlin plugin still applied until R2.4) | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
-| `:client:fabric` | `unified-client-<v>.jar`, Fabric mod `unified_client` | Client | Java (Kotlin plugin still applied until R2.4) | Fabric API, Fabric Language Kotlin; compiles `:client:common` sources; nests `:libs:protocol` | `dist/` |
-| `:client:neoforge` | `unified-client-neoforge-<v>.jar`, NeoForge mod `unified_client` (Settings only) | Client | Java + the common classes | NeoForge (ModDevGradle), Kotlin for Forge | Never (interim, R1–R3) |
+| `:client:common` | none (sources and classes for the adapters) | Client | Java | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
+| `:client:fabric` | `unified-client-<v>.jar`, Fabric mod `unified_client` | Client | Java | Fabric API; compiles `:client:common` sources; nests `:libs:protocol` | `dist/` |
+| `:client:neoforge` | `unified-client-neoforge-<v>.jar`, NeoForge mod `unified_client` (Settings only) | Client | Java + the common classes | NeoForge (ModDevGradle) | Never (interim, R1–R3) |
 | `:libs:protocol` | `unified-protocol-<v>.jar`, plain JAR | Any JVM | Java | JDK only | Never on its own (nested or bundled) |
 | `:mods:server` | `unified-server-fabric-<v>.jar`, Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
 | `:plugins:paper` | `unified-server-paper-<v>.jar`, Paper plugin `UnifiedServer` | Paper server | Java | `paper-api` (compile-only); bundles `:libs:protocol` classes | `dist/server/` |
 | `:tests:settings-runtime` | none | Development client | Java | Fabric client game-test API; the real client JAR | Never |
-| `:tests:settings-neoforge-runtime` | none (test mod with a synthetic Settings provider) | NeoForge development or packaged client | Java | NeoForge, Kotlin for Forge, `:client:neoforge` | Never |
+| `:tests:settings-neoforge-runtime` | none (test mod with a synthetic Settings provider) | NeoForge development or packaged client | Java | NeoForge, `:client:neoforge` | Never |
 | `:tests:server-runtime` | none | Development client (+ a downloaded Paper server for the Paper scenarios) | Java | Fabric client game-test API; client, Fabric companion and Paper plugin JARs | Never |
 
 The client components keep their former mod ids as **component ids**
@@ -86,13 +86,13 @@ Unified/
 > and Settings is an internal system, not a nested library. The Kotlin rules
 > stay until R2.
 >
-> **R2 approved (2026-12-08); R2.1, R2.2 and R2.3 done (2026-12-09):** every
-> Unified source is Java (Optimizations, QoL, Settings); the production
-> client JAR contains no Kotlin-compiled class, no `kotlin/` reference and
-> no Kotlin module file (enforced by `verifyDist`). The Kotlin Gradle
-> plugins, the `kotlin { }` blocks and the Fabric Language Kotlin and
-> Kotlin for Forge dependency declarations remain until R2.4. Do not add
-> new Kotlin.
+> **R2 complete (R2.1–R2.4, 2026-12-09):** every Unified source is Java
+> (Optimizations, QoL, Settings); no production project applies the Kotlin
+> Gradle plugin; the client requires neither Fabric Language Kotlin nor
+> Kotlin for Forge, and the production client JAR contains no Kotlin class,
+> reference, module file or Kotlin dependency declaration (enforced by
+> `verifyDist`). The **Languages** and **Kotlin runtime** rules below are
+> historical (superseded). Do not add Kotlin.
 
 - **Independence.** No mod depends on another mod at build time or runtime.
   Each has its own `fabric.mod.json`, entrypoint, Mixin configuration,
@@ -143,13 +143,17 @@ Unified/
   entrypoints and Mixin packages. A package is internal to its mod; mod ids,
   configuration keys and translation keys never derive from it, so packages
   can change without a configuration migration.
-- **Languages [Approved 2026-11-26, M2.0.2].** Kotlin is preferred for new
+- **Languages (superseded by MDA-R0 and R2; current policy: Java 25 and
+  Rust, Gradle Kotlin DSL for build scripts).** *Historical:* [Approved
+  2026-11-26, M2.0.2] Kotlin is preferred for new
   feature logic, configuration models and UI code. Java stays for Mixins
   (Mixin classes must be Java) and for low-level integrations where it is
   simpler. Existing Java code is not converted automatically. Both languages
   share one Java 25 toolchain and call each other freely. Sources:
   `src/<set>/java/` and `src/<set>/kotlin/` in the same packages.
-- **Kotlin runtime.** Kotlin `2.4.21` compiles the Kotlin modules (QoL,
+- **Kotlin runtime (superseded by R2.4, 2026-12-09: no Unified project
+  compiles Kotlin or needs its runtime; the historical spikes under
+  `spikes/` pin their own Kotlin).** *Historical:* Kotlin `2.4.21` compiles the Kotlin modules (QoL,
   Optimizations, Settings; the protocol library and both server companions
   are plain Java and need no Kotlin runtime). Its standard
   library at runtime comes from **Fabric Language Kotlin**

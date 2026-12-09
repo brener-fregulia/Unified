@@ -12,7 +12,8 @@ they never change production behaviour.
 ## 1. Principles
 
 - Production-style installs only: the official Fabric installer, the
-  production `dist/` JAR, Fabric API and Fabric Language Kotlin from their
+  production `dist/` JAR (or a saved earlier one, `run --unified-jar`), Fabric API and, where a
+  scenario lists it, Fabric Language Kotlin from their
   publishing repositories with SHA-1 checks, launched by
   `tests/packaged/mclaunch.py` in disposable game directories under
   `benchmarks/local/` (ignored by Git). Personal instances, worlds, Prism
@@ -58,9 +59,22 @@ workload for all):
 | B4 | B3 + Unified | every QoL and Optimizations feature `"enabled": false`, experimental gate off |
 | B5 | B3 + Unified | no configuration files (defaults) |
 | B6 | B3 + Unified | every feature `"enabled": true` (11 QoL, 2 Optimizations) and `experimental_features_enabled: true` (so Inventory Tabs, the only experimental feature, runs) |
+| B2U4, B2U5, B2U6 (R2.4) | B2 + Unified, no Kotlin runtime | as B4, B5, B6 |
+| B3U5 (R2.4) | B3 + Unified: Fabric Language Kotlin installed though Unified does not need it (coexistence) | as B5 |
 
-B3 is the baseline for Unified's incremental cost: B4–B6 differ from it only
-by the Unified JAR and its configuration. Disabling features does not
+Until R2.4, B3 is the baseline for Unified's incremental cost: B4–B6 differ
+from it only by the Unified JAR and its configuration. Since R2.4 Unified
+needs no Kotlin runtime, so its reference stack is **B2** and the Unified
+scenarios are B2U4–B2U6; B3–B6 keep their B0 meaning, so historical rows are
+never redefined. Each scenario has a `stack` id in `scenarios.json`
+(written to every new run's `notes` as `stack=…`), every run records its
+installed mods (`mod_set`) and artifact (`artifact_sha256`), and
+`benchmarks/unified-builds.json` classifies known artifacts: `kotlin-classes`
+(R2.2 and earlier: Kotlin classes, Fabric Language Kotlin required),
+`java-kotlin-declared` (R2.3: Java only, Fabric Language Kotlin still
+declared) and `kotlin-free` (R2.4). Feature-probe runs record in `mod_set`
+whether the development client loaded Fabric Language Kotlin (from Fabric's
+mod list). No CSV schema change; harness version 1.1.0. Disabling features does not
 remove Unified's Mixins; B4 measures "installed, everything off", not "no
 hooks". Sub-settings keep their defaults in B6.
 
@@ -189,9 +203,15 @@ shell's default, or the environment record is wrong.
 Machine profiles: `mobile-reference` (B0 laptop) and, since R2.3,
 `desktop-reference` (`benchmarks/profiles/desktop-reference.json`). Values
 from different profiles are never compared with each other. `world-v1`
-needs MangoHud, which is not installed on `desktop-reference` (installing it
-needs PO approval), so only feature probes and packaged runs were measured
-there.
+needs MangoHud for its frame metrics, which is not installed on
+`desktop-reference` (installing it needs PO approval, BL-B6). Since R2.4,
+`run --no-frames` runs the same workload without the MangoHud wrapper:
+startup, memory, GC, JIT and CPU metrics are recorded as usual, no
+frame-time or FPS metric is written, and each run's `notes` say so. Such
+runs compare with framed runs only on the metrics both have.
+Harness 1.1.0 (R2.4) also records `jvm.classes_loaded_ready`: loaded
+minus unloaded classes from HotSpot's performance counters
+(`jcmd PerfCounter.print`) when the world is ready; earlier runs lack it.
 
 ## 7. Procedure
 

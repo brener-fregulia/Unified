@@ -50,16 +50,17 @@ Case template:
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
-| Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 4 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
+| Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 3 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
 | Client | Unified Client consolidation (R1, 2026-12-08): one JAR replaces the three in the PO's own instance | High | 5 | 0 | 0 | [client README](../../client/README.md#upgrading-from-the-separate-unified-mods), [integration](../architecture/unified-settings-integration.md) §26 |
 | Client | Optimizations in Java (R2.1, 2026-12-08): Fast IP Ping and FastQuit unchanged in daily use | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#21-r21-implementation-record-optimizations-in-java) §21 |
 | Client | QoL in Java (R2.2, 2026-12-08): inventory layout, Inventory Search, Inventory Tabs (experimental) and Enhanced Statistics unchanged in daily use | Medium | 3 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) §22 |
 | Client | Settings in Java (R2.3, 2026-12-09): workspace, search, choices and experimental gate unchanged in daily use | Medium | 2 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §27, [consolidation discovery](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java) §24 |
+| Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
-`./gradlew build`, a dedicated Prism test instance with Fabric API and Fabric
-Language Kotlin ([setup](../development/linux-setup.md#4-testing-a-build-in-prism-launcher)),
+`./gradlew build`, a dedicated Prism test instance with Fabric API (Fabric
+Language Kotlin only for cases on builds before R2.4) ([setup](../development/linux-setup.md#4-testing-a-build-in-prism-launcher)),
 on CachyOS and, where the spec asks for it, Windows 11. Record the module
 version and commit with every result.
 
@@ -516,7 +517,7 @@ directory, `tests/server-runtime/build/run-paper/eula.txt`).
 
 Automated runs passed on 2026-12-08 (integration §24.4); these are the checks
 only a person can make. NeoForge cases use a disposable NeoForge 26.3.0.119
-test instance with Kotlin for Forge 6.5.0 and the development test mod
+test instance (Kotlin for Forge not needed since R2.4) and the development test mod
 (`tests/packaged/settings.sh install neoforge`, then add the JARs by hand),
 because no NeoForge Unified mod exists yet.
 
@@ -535,11 +536,6 @@ because no NeoForge Unified mod exists yet.
   - Preconditions: NeoForge test instance; a disposable world.
   - Steps: Controls lists "Open Unified Settings" under "Unified"; rebind it; press it in the world, then on the title screen.
   - Expected: the workspace opens in both places with the rebound key; the binding survives a restart.
-  - Observations / evidence:
-- [ ] **SET-ML-04 — NeoForge: missing Kotlin for Forge** · Medium · Status: Pending
-  - Preconditions: NeoForge test instance without Kotlin for Forge.
-  - Steps: start the game.
-  - Expected: NeoForge's error screen says that `unified_settings` requires `kotlinforforge` 6.5.0 or above (since R1 the interim adapter's mod id is `unified_client`, so the message names it instead).
   - Observations / evidence:
 
 ## Unified Client (consolidation)
@@ -647,6 +643,26 @@ These checks confirm the Java build in normal use, in the PO's own instance.
   - Expected: every choice is remembered as before; cancel discards changes; Inventory Tabs appears only with experimental features on; `config/unified_settings/config.json` keeps its layout and any unknown key.
   - Observations / evidence:
 
+### No Kotlin runtime (R2.4) — Medium priority
+
+R2.4 removed Fabric Language Kotlin and Kotlin for Forge as requirements.
+Automated evidence (2026-12-09, CachyOS, disposable instances): every client
+game test on a development classpath without Kotlin, the Settings runtime
+tests, and packaged Fabric and NeoForge installs without Kotlin, with Kotlin
+installed alongside, and with a configuration from earlier builds. What only
+a person can check is the PO's own instance.
+
+- [ ] **R24-01 — The PO's instance without Fabric Language Kotlin** · Medium · Status: Pending
+  - Preconditions: the PO's usual Fabric instance with a client JAR built at or after the R2.4 commit and existing choices; a backup of `config/` and `options.txt`; no other installed mod that needs Fabric Language Kotlin.
+  - Steps: close the game; remove Fabric Language Kotlin from `mods/`; start the game; open Unified Settings (U and the Options button); use a few features in a world; quit.
+  - Expected: the game starts without a dependency error; every choice, the remembered Settings feature, the experimental gate and key bindings are as before; the game closes cleanly.
+  - Observations / evidence:
+- [ ] **R24-02 — Next to a mod that needs Fabric Language Kotlin** · Low · Status: Pending
+  - Preconditions: a disposable Fabric instance with Unified, Fabric API, Fabric Language Kotlin and any mod that requires it.
+  - Steps: start the game; open Unified Settings; quit.
+  - Expected: both mods load; Unified behaves as without Fabric Language Kotlin.
+  - Observations / evidence:
+
 ## Known issues
 
 Problems found during manual QA that do not fail a case. Each points to where
@@ -679,6 +695,11 @@ Pending work that is not a QA case (layout, themes, experimental defaults) is
 tracked in the [technical backlog](../development/technical-backlog.md).
 
 ## Completed
+
+### Dropped cases
+
+- [ ] **SET-ML-04 — NeoForge: missing Kotlin for Forge** · Medium · Status: Dropped 2026-12-09 (R2.4)
+  - Reason: since R2.4 the interim NeoForge mod does not require Kotlin for Forge, so the expected refusal no longer applies. The opposite (start without it) is checked automatically by `tests/packaged/settings.sh start neoforge no-kotlin` ([integration §28](../architecture/unified-settings-integration.md#28-no-kotlin-runtime-r24-implemented-2026-12-09)). Never run manually; no result recorded.
 
 ### Windows 11 manual QA session (PO report, recorded 2026-11-30)
 

@@ -14,6 +14,11 @@ under `data/`.
 The R2.3 Settings probe checkpoint on `desktop-reference` (campaigns
 `r23-settings-before-desktop` and `r23-settings-after-desktop`, 2026-12-09) is recorded in
 [consolidation discovery §24.9](../discovery/unified-consolidation-java-rust.md#249-performance).
+The R2.4 Kotlin-free startup checkpoint (campaign `r24-startup-nofps-desktop`,
+2026-12-09, `--no-frames`, no FPS data) is in
+[§25.6](../discovery/unified-consolidation-java-rust.md#256-performance);
+scenario stacks and known Unified artifacts are described in
+[methodology §3](methodology.md#3-configurations) and `benchmarks/unified-builds.json`.
 
 Earlier results live in the architecture document they belong to:
 [SC3 Fabric companion §9](../architecture/unified-server-companion.md#9-sc3-validation-fabric-2026-12-03),

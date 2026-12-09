@@ -162,10 +162,12 @@ Numbers follow the R1a brief.
 | 23 | Optimizations Mixin configuration dropped from the descriptor (R1) | Client | `unified_optimizations.mixins.json is not declared by any descriptor` |
 | 17c | Kotlin-compiled class in the client (R2.3) | Client | `KotlinLeak.class references kotlin/*` |
 | 17d | Kotlin module file in the client (R2.3) | Client | `contains forbidden META-INF/unified_client.kotlin_module` |
+| 17e | Fabric Language Kotlin required again (R2.4) | Client | `fabric.mod.json depends forbidden mod fabric-language-kotlin` |
+| 17f | Fabric Language Kotlin declared incompatible (R2.4) | Client | `fabric.mod.json breaks forbidden mod fabric-language-kotlin` |
 
 Totals (R1): `dist` 29 scenarios (R1a: 20; every R1a rule kept, moved from
 the QoL and Optimizations JARs to the client JAR), universal client 13,
-universal server 9; all rejected as expected. R2.3: `dist` 31 (17c, 17d).
+universal server 9; all rejected as expected. R2.3: `dist` 31 (17c, 17d). R2.4: `dist` 33 (17e, 17f).
 
 ## 6. Deterministic packaging
 
@@ -202,7 +204,7 @@ builds or tool versions (Loom writes its versions into the manifest).
 `dist.yml` workflow records its SHA-256; the R1a per-mod client JARs above
 are superseded.
 
-## 7. Kotlin transition (until R2)
+## 7. Kotlin transition (R2, completed in R2.4)
 
 Allowed now: classes compiled from Kotlin sources in `main` (they come from
 the main output), `META-INF/*.kotlin_module`, the
@@ -217,9 +219,20 @@ no class whose constant pool contains `Lkotlin/Metadata;`; no
 **Implemented in R2.3 (2026-12-09)** for the client JAR: `--forbid
 META-INF/unified_client.kotlin_module` and `--forbid-reference` `kotlin/`
 and `kotlinx/` (which covers `Lkotlin/Metadata;`); negative scenarios 17c
-and 17d. The descriptor rule (no `fabric-language-kotlin` or
-`kotlinforforge` dependency) waits for R2.4, which removes the
-declarations.
+and 17d.
+
+**Implemented in R2.4 (2026-12-09):** `--forbid-dependency MODID` (new,
+per JAR): no descriptor may declare any relationship to that mod
+(`fabric.mod.json` `depends`, `recommends`, `suggests`, `breaks`,
+`conflicts`; a NeoForge `[[dependencies.*]]` entry). The client contract
+forbids `fabric-language-kotlin` and `kotlinforforge`, so Unified neither
+requires nor rejects them; negative scenarios 17e and 17f. Every R2 rule of
+this section is now enforced. Limits: the reference check is the byte
+search of §9 (it sees constant-pool names such as `kotlin/Unit` or
+`Lkotlin/Metadata;`, not a class loaded by a computed name), and the
+interim NeoForge JAR is not in `dist/`, so its descriptor is checked by the
+NeoForge smoke test (`unified_client` declares no `kotlinforforge`), not by
+`verifyDist`.
 
 ## 8. For R3 (build profiles), not implemented
 

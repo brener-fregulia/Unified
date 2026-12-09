@@ -1112,7 +1112,7 @@ group appears.
 | Runtime, development client | `:tests:settings-runtime:runGameTestClient` (production client JAR); QoL `settings`, `settingsrestart` | `:tests:settings-neoforge-runtime:runClient` |
 | Runtime, packaged install | `tests/packaged/settings.sh start fabric client`, `upgrade` (and `old` as the reference) | `… start neoforge client` |
 | Legacy artifact | `… fabric legacy` (old QoL JAR next to the client) | `… neoforge legacy` (old Settings JAR) |
-| Missing dependency | `… fabric no-kotlin`, `no-fabric-api` | `… neoforge no-kotlin` |
+| Missing dependency | `… fabric no-fabric-api` (before R2.4 also `no-kotlin`, which since R2.4 must start) | — (before R2.4 `no-kotlin`; see §28) |
 
 The NeoForge smoke test now runs next to the interim `unified_client`
 NeoForge mod (Settings only, never distributed) and registers its synthetic
@@ -1155,3 +1155,25 @@ defaults and equality, category order, unmodifiable provider order, a
 provider without an id, opening-behavior ids, a file written by the Kotlin
 build read and rewritten in the same layout, a new file's layout). The
 runtime, packaged and NeoForge checks of §26.1 are unchanged.
+
+## 28. No Kotlin runtime (R2.4, implemented 2026-12-09)
+
+Settings needs no Kotlin runtime on either loader: the Fabric client no
+longer declares Fabric Language Kotlin, and the interim NeoForge mod no
+longer declares Kotlin for Forge (it was already a `javafml` mod, NeoForge's
+own Java language provider; only the `kotlinforforge` dependency entry was
+removed). Behaviour, files, keys and translations are unchanged.
+
+| Packaged scenario (`tests/packaged/settings.sh`) | Since R2.4 |
+| --- | --- |
+| `fabric client`, `upgrade`, `no-fabric-api` | run without Fabric Language Kotlin |
+| `fabric no-kotlin` | must **start** (was: refused); also asserts that no Kotlin mod was loaded |
+| `fabric with-kotlin` | Fabric Language Kotlin installed as another mod could need it: must start (coexistence) |
+| `fabric old`, `legacy` | keep Fabric Language Kotlin, which the former JARs required, so the outcome stays the conflict |
+| `neoforge client`, `no-kotlin` | run without Kotlin for Forge; the report must say `kff.loaded=false`, `kotlin.present=false` |
+| `neoforge with-kotlin` | Kotlin for Forge installed: must start, report `kff.loaded=true` |
+| `neoforge legacy` | keeps Kotlin for Forge (the former Settings JAR needs it); still refused as incompatible |
+
+The NeoForge smoke test no longer requires Kotlin for Forge; it reports
+whether Kotlin for Forge and `kotlin.Unit` are present and checks that
+`unified_client` declares no `kotlinforforge` dependency.

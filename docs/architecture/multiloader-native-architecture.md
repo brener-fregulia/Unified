@@ -9,6 +9,10 @@
 > [§4 of that discovery](../discovery/unified-consolidation-java-rust.md#4-proposed-simplified-architecture)
 > and the decision status in its
 > [§18](../discovery/unified-consolidation-java-rust.md#18-superseded-and-affected-decisions).
+> **R2.4 (2026-12-09):** the Kotlin runtime rules here (Fabric Language
+> Kotlin, Kotlin for Forge, Kotlin `moduleName`, Q-MDA22) are historical:
+> no Unified project compiles Kotlin or needs its runtime; only the
+> `spikes/multiloader` experiment keeps them to stay reproducible.
 > Common + thin adapters (Q-MDA1), Loom common (Q-MDA3), ModDevGradle,
 > per-loader Mixin validation and the native bridge contract (§6) still
 > hold. The text below is kept as the MDA0–MDA1c record.
