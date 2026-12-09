@@ -18,8 +18,8 @@ import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.SettingDescriptor;
 
 /**
- * Java calling the Kotlin {@link DescriptorTranslations} (which itself reads the Java descriptor API): every
- * production feature has all of its settings texts in both languages.
+ * {@link DescriptorTranslations} (Kotlin until R2.2) lists the keys a descriptor needs: every production feature has
+ * all of its settings texts in both languages.
  */
 class DescriptorTranslationsTest {
     private Set<String> keys(String lang) throws Exception {
@@ -30,7 +30,7 @@ class DescriptorTranslationsTest {
     }
 
     @Test
-    void kotlinListsTheKeysOfAJavaDescriptor() {
+    void listsTheKeysOfADescriptor() {
         var descriptor = new FeatureDescriptor("demo", FeatureCategory.AUDIO, true, ApplyMode.LIVE,
                 List.of(new SettingDescriptor.EnumSetting("mode", "a", List.of("a", "b"), ApplyMode.LIVE)),
                 List.of());
