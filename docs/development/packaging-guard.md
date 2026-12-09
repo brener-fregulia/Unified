@@ -160,10 +160,12 @@ Numbers follow the R1a brief.
 | 21 | Foreign class or platform class inside the nested Protocol (R1) | Client; Fabric server | `nested … contains unified/protocol/Injected.class, not produced by its production source sets`; `nested … bundles platform or runtime class net/minecraft/server/MinecraftServer.class` |
 | 22 | Stale per-mod JAR left in `dist/` (R1) | `dist/` | `unexpected distribution file unified-qol-26.3.0-alpha.1-SNAPSHOT.jar` |
 | 23 | Optimizations Mixin configuration dropped from the descriptor (R1) | Client | `unified_optimizations.mixins.json is not declared by any descriptor` |
+| 17c | Kotlin-compiled class in the client (R2.3) | Client | `KotlinLeak.class references kotlin/*` |
+| 17d | Kotlin module file in the client (R2.3) | Client | `contains forbidden META-INF/unified_client.kotlin_module` |
 
 Totals (R1): `dist` 29 scenarios (R1a: 20; every R1a rule kept, moved from
 the QoL and Optimizations JARs to the client JAR), universal client 13,
-universal server 9; all rejected as expected.
+universal server 9; all rejected as expected. R2.3: `dist` 31 (17c, 17d).
 
 ## 6. Deterministic packaging
 
@@ -211,6 +213,13 @@ bundled `kotlin-stdlib`). Kotlin versions and plugins are unchanged.
 **Added in R2** (consolidation discovery §8.4): no `META-INF/*.kotlin_module`;
 no class whose constant pool contains `Lkotlin/Metadata;`; no
 `fabric-language-kotlin` or `kotlinforforge` dependency in a descriptor.
+
+**Implemented in R2.3 (2026-12-09)** for the client JAR: `--forbid
+META-INF/unified_client.kotlin_module` and `--forbid-reference` `kotlin/`
+and `kotlinx/` (which covers `Lkotlin/Metadata;`); negative scenarios 17c
+and 17d. The descriptor rule (no `fabric-language-kotlin` or
+`kotlinforforge` dependency) waits for R2.4, which removes the
+declarations.
 
 ## 8. For R3 (build profiles), not implemented
 

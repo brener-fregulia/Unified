@@ -95,7 +95,8 @@ Nothing listed here is implemented unless its row says so.
 | BL-B2 | Research | CPU-bound workload variant (lower resolution or render distance) so CPU-side render overhead is not hidden by the iGPU | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
 | BL-B3 | Research | 30 FPS capped campaign (B3, B5, B6, n≥3) for CPU efficiency, memory and background work at a fixed frame target; B1/B2 with n≥3 | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
 | BL-B4 | Research | Memory attribution of the 30–60 MiB RSS difference (NMT / class statistics) | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
-| BL-B5 | Research | Feature probes still missing: Settings open/search/apply, Target Info cache, Food HUD render cost, Fast IP Ping, FastQuit; frequency/throttling trace in runs | [Proposed] 2026-12-08 | Pending | [§A11](#a11-performance-benchmarks) |
+| BL-B5 | Research | Feature probes still missing: Target Info cache, Food HUD render cost, Fast IP Ping, FastQuit; frequency/throttling trace in runs | [Proposed] 2026-12-08 | Partly done: Settings probe (preferences load/write, open, navigation, search, apply) added in R2.3 (`runGameTestSettingsbench`); the rest pending | [§A11](#a11-performance-benchmarks) |
+| BL-B6 | Research | `world-v1` cannot run on `desktop-reference`: MangoHud is not installed there, so R2.3's B5 run at 30 FPS failed before launch (3 failed rows kept in `runs.csv`). Installing a monitoring package needs PO approval | Observed 2026-12-09 (R2.3) | Pending PO decision: install MangoHud on the desktop, or keep `world-v1` on `mobile-reference` only | [§A11](#a11-performance-benchmarks) |
 | BL-T1 | Bug (tests) | Intermittent `runGameTestInventorysearch` failure "and put it back" (`keysWhileFocused`): two real mouse clicks on one slot a few ticks apart can fall inside vanilla's 250 ms double-click window, so the second click is not a plain put-back; wall-clock dependent | Observed 2026-12-08 (R2.2): 1 failure in 5 runs, the other 4 and the baseline passed; vanilla inventory state, not R2.2 code | Pending: wait out the double-click window or synchronise the clicks in the game test | [consolidation discovery §22](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) |
 
 ## A1. Inventory Tabs layout
@@ -482,3 +483,16 @@ Source: [B0 baseline](../benchmarks/b0-mobile-reference-baseline.md) and
 bottleneck; budgets [Proposed] in the baseline §11. Re-run `world-v1` at
 each checkpoint (R2.3, R2.4, R3, R4, MDA2, graphics work) and compare with
 campaign `b0-20261208-mobile`. Production optimizations need PO approval.
+
+Budgets **[Approved 2026-12-09]** (R2.3 brief) as engineering targets, not
+release gates: startup overhead ≤ 200 ms; component initialisation
+≤ 100 ms; average FPS regression < 3 %; p99 frame time < 5 %; TPS 20;
+MSPT overhead ≤ 1 ms; RSS ≤ +100 MiB; heap after GC ≤ +20 MiB; disabled
+features ≈ no Unified.
+
+R2.3 (2026-12-09): the Settings feature probe was added and measured before
+and after the migration on `desktop-reference`
+([consolidation discovery §24](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java));
+`world-v1` was not re-run (BL-B6). The B0 launch gate failed NeoForge
+`runClient` at configuration ("gameDirectory has no value"); fixed in R2.3
+by resolving run directories lazily.

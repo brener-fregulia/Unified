@@ -176,8 +176,22 @@ performance probes (Loom development runs, 30 FPS cap, one at a time) and
 records their values as workload `feature-probes-v1`:
 Enhanced Statistics (3,000 rows: prepare, sort, search; reading the real
 counter), Inventory Search (cold index, unchanged tick, match), Inventory
-Tabs (ticks from click to the new screen). These are absolute operation
-latencies in a development environment, not comparable to vanilla.
+Tabs (ticks from click to the new screen), and since R2.3 the Settings
+system (`runGameTestSettingsbench`, scenario `settingsbench`: medians after
+10 warm-ups of preferences load ×200 and write ×50 on a probe file, workspace
+open ×30, navigation ×50, search ×50 and apply ×20 on Optimizations' Fast IP
+Ping switch; metrics `feature.settings.*` in µs). These are absolute
+operation latencies in a development environment, not comparable to vanilla.
+`--tasks` runs a subset (e.g. `--tasks runGameTestSettingsbench`). Pass
+`--java` with the Java the game runs on (the Gradle toolchain), not the
+shell's default, or the environment record is wrong.
+
+Machine profiles: `mobile-reference` (B0 laptop) and, since R2.3,
+`desktop-reference` (`benchmarks/profiles/desktop-reference.json`). Values
+from different profiles are never compared with each other. `world-v1`
+needs MangoHud, which is not installed on `desktop-reference` (installing it
+needs PO approval), so only feature probes and packaged runs were measured
+there.
 
 ## 7. Procedure
 

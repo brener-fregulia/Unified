@@ -7,6 +7,7 @@
 > removal; the workspace, preferences file, experimental gate, key and
 > Options button stay ([consolidation discovery §7](../discovery/unified-consolidation-java-rust.md#7-settings-simplification)).
 > **Implemented in R1 (2026-12-08): see [§26](#26-internal-settings-system-r1-implemented-2026-12-08).**
+> **Written in Java since R2.3 (2026-12-09): see [§27](#27-settings-in-java-r23-implemented-2026-12-09).**
 > §1–§25 are the history of the separately installed library.
 
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
@@ -1118,3 +1119,39 @@ NeoForge mod (Settings only, never distributed) and registers its synthetic
 provider explicitly from its constructor; it checks one `unified_client` of
 the built version and no legacy mod, then the §24.4 checks. The former
 QoL-only and Optimizations-only installation scenarios no longer exist.
+
+## 27. Settings in Java (R2.3, implemented 2026-12-09)
+
+The 13 Kotlin files of `unified.settings` (`api` 3, `config` 1, `registry` 1,
+`ui` 8) are now Java 25 with no preview features
+([consolidation discovery §24](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java)).
+Packages, class names, the configuration file and its format, translation
+keys, the key binding, the Options button and the registration order are
+unchanged. What a Java caller sees changed only where Kotlin had generated
+names:
+
+| Kotlin | Java (since R2.3) |
+| --- | --- |
+| `FeatureSwitch(Component, Boolean, (Boolean) -> Unit)`; Java callers returned `kotlin.Unit.INSTANCE` | `FeatureSwitch(Component, boolean, Consumer<Boolean>)` (Q-R15) |
+| `WorkspaceNavigation.rows((String, String) -> Boolean)` | `rows(BiPredicate<String, String>)` |
+| `NavList.setRows(…, (Row) -> Component, …)` | `Function<Row, Component>`; `NavList.Action` kept |
+| `WorkspacePreferences.openingSelection(): Pair<String, String>?` | `@Nullable Selection` record (`moduleId()`, `featureId()`) |
+| data classes `ModuleEntry`, `Row`, `Module`, `Feature`, `Setting`, `Rect`, `WorkspaceFeature`, `WorkspaceSetting`, `SettingsCategory` (`getX()` accessors) | records (`modId()`, `available()`, `kind()`, …); the former default arguments are overloaded constructors |
+| `getExperimentalFeaturesEnabled()`, `OpeningBehavior.getId()` | `isExperimentalFeaturesEnabled()`, `id()` |
+| `rememberFeature`, `setOpeningBehavior`, `setExperimentalFeaturesEnabled`, `ExperimentalFeatures.setEnabled` threw `IOException` undeclared | declare `throws IOException` |
+| Interfaces `UnifiedSettingsProvider`, `SettingsWorkspace`, `PanelArea`, `WorkspaceHost` | Java interfaces with the same method names (`getModuleId`, `getX`, …) and `default` methods; implementations unchanged |
+
+Kept on purpose: Kotlin's `trim()` (Unicode whitespace and space
+separators) for search queries, so a no-break space still clears a search;
+the first-feature order of categories; the stable provider sort; the
+isolated provider failures; `config.json` written with the same layout and
+key order. Nullable types carry JSpecify `@Nullable` (Q-R14).
+
+### 27.1 Tests
+
+`:client:common` has 44 unit tests (was 36): the four Kotlin test classes
+translated case by case, plus 8 for Kotlin semantics (Unicode trim, record
+defaults and equality, category order, unmodifiable provider order, a
+provider without an id, opening-behavior ids, a file written by the Kotlin
+build read and rewritten in the same layout, a new file's layout). The
+runtime, packaged and NeoForge checks of §26.1 are unchanged.

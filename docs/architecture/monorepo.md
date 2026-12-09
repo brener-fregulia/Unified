@@ -21,8 +21,8 @@ All Gradle projects (`settings.gradle.kts`, 2026-12-08, after R1: 9 leaf project
 
 | Project | Artifact | Runtime | Language | Main dependencies | Distributed |
 | --- | --- | --- | --- | --- | --- |
-| `:client:common` | none (sources and classes for the adapters) | Client | Java + Kotlin | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
-| `:client:fabric` | `unified-client-<v>.jar`, Fabric mod `unified_client` | Client | Java + Kotlin | Fabric API, Fabric Language Kotlin; compiles `:client:common` sources; nests `:libs:protocol` | `dist/` |
+| `:client:common` | none (sources and classes for the adapters) | Client | Java (Kotlin plugin still applied until R2.4) | Vanilla Minecraft only (Loom, client-only JAR) | Never on its own |
+| `:client:fabric` | `unified-client-<v>.jar`, Fabric mod `unified_client` | Client | Java (Kotlin plugin still applied until R2.4) | Fabric API, Fabric Language Kotlin; compiles `:client:common` sources; nests `:libs:protocol` | `dist/` |
 | `:client:neoforge` | `unified-client-neoforge-<v>.jar`, NeoForge mod `unified_client` (Settings only) | Client | Java + the common classes | NeoForge (ModDevGradle), Kotlin for Forge | Never (interim, R1–R3) |
 | `:libs:protocol` | `unified-protocol-<v>.jar`, plain JAR | Any JVM | Java | JDK only | Never on its own (nested or bundled) |
 | `:mods:server` | `unified-server-fabric-<v>.jar`, Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
@@ -86,10 +86,13 @@ Unified/
 > and Settings is an internal system, not a nested library. The Kotlin rules
 > stay until R2.
 >
-> **R2 approved (2026-12-08); R2.1 and R2.2 done:** the Optimizations and
-> QoL components are Java only. Settings (R2.3) is still Kotlin (the only
-> Kotlin left in `:client:common`), so Fabric Language Kotlin stays required
-> until R2.4. Do not add new Kotlin.
+> **R2 approved (2026-12-08); R2.1, R2.2 and R2.3 done (2026-12-09):** every
+> Unified source is Java (Optimizations, QoL, Settings); the production
+> client JAR contains no Kotlin-compiled class, no `kotlin/` reference and
+> no Kotlin module file (enforced by `verifyDist`). The Kotlin Gradle
+> plugins, the `kotlin { }` blocks and the Fabric Language Kotlin and
+> Kotlin for Forge dependency declarations remain until R2.4. Do not add
+> new Kotlin.
 
 - **Independence.** No mod depends on another mod at build time or runtime.
   Each has its own `fabric.mod.json`, entrypoint, Mixin configuration,

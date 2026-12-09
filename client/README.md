@@ -32,8 +32,9 @@ Components are packages of one mod, not separate mods
 | `unified.qol` | Unified: QoL | Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Inventory Tabs (experimental), Enhanced Statistics |
 | `unified.optimizations` | Unified: Optimizations | Fast IP Ping, FastQuit |
 
-Languages: new code is Java 25. Optimizations (R2.1) and QoL (R2.2) are
-Java only; Settings still contains Kotlin, migrated in R2.3. Migrated code
+Languages: all code is Java 25: Optimizations (R2.1), QoL (R2.2) and
+Settings (R2.3). The Kotlin build configuration and the Fabric Language
+Kotlin dependency remain until R2.4 removes them. Migrated code
 marks nullable types with JSpecify `@Nullable` (Q-R14; already on
 Minecraft's class path)
 ([consolidation discovery §8](../docs/discovery/unified-consolidation-java-rust.md#8-java-migration-strategy)).

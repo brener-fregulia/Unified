@@ -54,6 +54,7 @@ Case template:
 | Client | Unified Client consolidation (R1, 2026-12-08): one JAR replaces the three in the PO's own instance | High | 5 | 0 | 0 | [client README](../../client/README.md#upgrading-from-the-separate-unified-mods), [integration](../architecture/unified-settings-integration.md) §26 |
 | Client | Optimizations in Java (R2.1, 2026-12-08): Fast IP Ping and FastQuit unchanged in daily use | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#21-r21-implementation-record-optimizations-in-java) §21 |
 | Client | QoL in Java (R2.2, 2026-12-08): inventory layout, Inventory Search, Inventory Tabs (experimental) and Enhanced Statistics unchanged in daily use | Medium | 3 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) §22 |
+| Client | Settings in Java (R2.3, 2026-12-09): workspace, search, choices and experimental gate unchanged in daily use | Medium | 2 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §27, [consolidation discovery](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java) §24 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -624,6 +625,26 @@ confirm the Java build in normal use, in the PO's own instance.
   - Preconditions: same build; a world with statistics; a configuration where the statistics screen was used before R2.2.
   - Steps: open Statistics; check each tab's remembered sort, direction, group and hide-zeros; change them, close and reopen the game; search by name and id.
   - Expected: the remembered views from the older build are read as before; totals, units, number formats (en_us and pt_br) and sort orders are unchanged; the new choices are remembered.
+  - Observations / evidence:
+
+### Settings in Java (R2.3) — Medium priority
+
+R2.3 rewrote the Settings system (workspace, Home, search, experimental
+gate, preferences file, key and Options button) in Java with the same
+behavior. Automated evidence (2026-12-09): 44 Settings unit tests, every
+client game test, the Settings runtime tests on Fabric and NeoForge, and
+packaged installs with configuration files written by the Kotlin build.
+These checks confirm the Java build in normal use, in the PO's own instance.
+
+- [ ] **R23-01 — Settings workspace with the Java build** · Medium · Status: Pending
+  - Preconditions: a client JAR built at or after the R2.3 commit; an existing `config/unified_settings/config.json` from an earlier build.
+  - Steps: press U in a world and on the title screen; open Settings from Options with the button; browse Home, both modules and several categories; search with accents, with a pasted no-break space and with no match; clear the search.
+  - Expected: the workspace opens where it did before (Home, or the remembered feature if "Open on last feature" was chosen); layout, texts (en_us and pt_br), search results and the Options button position are unchanged.
+  - Observations / evidence:
+- [ ] **R23-02 — Settings choices and the experimental gate with the Java build** · Medium · Status: Pending
+  - Preconditions: same build.
+  - Steps: change the opening behavior; toggle a QoL feature and Fast IP Ping, apply and cancel; enable and disable experimental features; close and reopen the game.
+  - Expected: every choice is remembered as before; cancel discards changes; Inventory Tabs appears only with experimental features on; `config/unified_settings/config.json` keeps its layout and any unknown key.
   - Observations / evidence:
 
 ## Known issues

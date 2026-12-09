@@ -1357,3 +1357,274 @@ rendering (≤ 0.7 % average FPS) and server ticks; RSS ≈ +30–60 MiB
 `b0-20261208-mobile` (R2.4 removes FLK, so its reference is B2 + Unified).
 The launch gate was made atomic in the same milestone (benchmark FPS
 override, AGENTS.md).
+
+## 24. R2.3 implementation record: Settings in Java
+
+Brief "R2.3: Settings Java Migration", started at `860cedc` (= `origin/main`),
+carried out 2026-12-09 on the CachyOS desktop (`desktop-reference`: Ryzen 7
+5700X, Radeon RX 9070, 31 GiB, kernel 7.3.8-1-cachyos; Gradle toolchain and
+game runs on OpenJDK 25.0.5.1, the shell's default `java` is Temurin 27 and
+was not used) with the R1 tool versions (none changed). R2.4 was **not**
+started: the Kotlin Gradle plugins, the `kotlin { }` blocks, the Kotlin
+source directory configuration and the Fabric Language Kotlin and Kotlin
+for Forge declarations are untouched.
+
+### 24.1 Product Owner decisions recorded (R2.3 brief, 2026-12-09)
+
+- R2.2 and B0 are **[Approved]**; R2.3 is authorised.
+- Q-R14 (JSpecify) and Q-R15 (Kotlin Settings callbacks become Java
+  functional interfaces) apply.
+- Component ids (`qol_unified`, `unified_optimizations`), configuration
+  namespaces, feature ids, translation namespaces and the version
+  `26.3.0-alpha.1-SNAPSHOT` are preserved; Minecraft stays 26.3.
+- The B0 performance budgets are **[Approved 2026-12-09]** as engineering
+  targets ([technical backlog §A11](../development/technical-backlog.md#a11-performance-benchmarks)).
+- BL-T1 and BL-B1–BL-B5 stay open unless evidence closes them.
+- Long-term direction unchanged: Rust-First + Java. Future directions S0,
+  graphics and the post-R2.3 roadmap are recorded in §24.10 as
+  **[Proposed]** only.
+
+### 24.2 Inventory (Verified)
+
+| Kotlin file (removed) | Lines | Java now |
+| --- | --- | --- |
+| `api/ExperimentalFeatures.kt` | 50 | `ExperimentalFeatures` |
+| `api/SettingsWorkspace.kt` | 124 | `SettingsWorkspace`, `WorkspaceHost`, `PanelArea`, `WorkspaceFeature`, `WorkspaceSetting` |
+| `api/UnifiedSettingsProvider.kt` | 58 | `UnifiedSettingsProvider`, `SettingsCategory`, `ModuleOrder`, `Capabilities` |
+| `config/WorkspacePreferences.kt` | 203 | `WorkspacePreferences` (nested `Selection`, `LoadStatus`), `OpeningBehavior` |
+| `registry/ProviderRegistry.kt` | 82 | `ProviderRegistry` (nested `Candidate`), `ModuleEntry` |
+| `ui/ButtonPlacement.kt` | 39 | `ButtonPlacement`, `Rect` |
+| `ui/FeatureSwitch.kt` | 93 | `FeatureSwitch` |
+| `ui/HomeList.kt` | 89 | `HomeList` (nested `Part`, `Line`, `Row`) |
+| `ui/NavList.kt` | 176 | `NavList` |
+| `ui/SettingsEntry.kt` | 81 | `SettingsEntry` |
+| `ui/UnifiedSettingsScreen.kt` | 544 | `UnifiedSettingsScreen` |
+| `ui/WorkspaceKeys.kt` | 45 | `WorkspaceKeys` |
+| `ui/WorkspaceNavigation.kt` | 309 | `WorkspaceNavigation` |
+| **13 files** | **1,893** | **23 files, 2,757 lines** (plus the existing `SettingsSystem`); packages and class names unchanged |
+
+Tests: `ButtonPlacementTest.kt`, `ProviderRegistryTest.kt`,
+`WorkspaceNavigationTest.kt`, `WorkspacePreferencesTest.kt` (436 lines,
+removed) became Java classes of the same names with the same cases plus 8
+new ones (§24.4). `client/common/src/main/kotlin` and
+`client/common/src/test/kotlin` no longer exist.
+
+Java consumers changed only where a Kotlin-generated name changed:
+`OptimizationsWorkspace` (callback), the `:client:common` tests, the Fabric
+game tests (`OptimizationsGameTest`, devFixtures `CoreGameTest`,
+`SettingsWorkspaceGameTest`), `SettingsRuntimeGameTest`,
+`SettingsNeoForgeRuntimeTest` and `TestSettingsProvider` (JetBrains
+`@NotNull`/`@Nullable` from the Kotlin standard library replaced by
+JSpecify). `QolWorkspace`, `QolSettingsProvider`,
+`OptimizationsSettingsProvider`, `LegacyKeyMigration`, `ClientBootstrap`,
+`FabricClientPlatform` and the NeoForge adapter compile unchanged: the
+interface method names (`getModuleId`, `getX`, `getOpenKey`, …) were kept.
+
+Order (brief §8): API models and contracts, configuration, registry,
+widgets, screen and navigation, entry and lifecycle, then tests and
+interoperability references. Settings classes reference each other in a
+cycle through the screen, and the consumers implement its interfaces, so
+the translation was drafted in that order outside the source tree and
+applied as one commit; each layer was compiled with `-Xlint:all -Werror`
+before the next was added.
+
+### 24.3 Callback and interface changes (Q-R15)
+
+[Settings architecture §27](../architecture/unified-settings-integration.md#27-settings-in-java-r23-implemented-2026-12-09)
+lists every changed signature. In short: `FeatureSwitch` takes a
+`Consumer<Boolean>` (Optimizations no longer returns `kotlin.Unit`);
+`rows` takes a `BiPredicate`; `setRows` a `Function`; `openingSelection()`
+returns a `Selection` record instead of `kotlin.Pair`; data classes are
+records (`modId()`, `kind()`, …); `isExperimentalFeaturesEnabled()` and
+`OpeningBehavior.id()`; the three preference setters and
+`ExperimentalFeatures.setEnabled` declare the `IOException` Kotlin threw
+undeclared. Interfaces keep their names and default methods.
+
+### 24.4 Language-difference audit
+
+| Area | Kotlin | Java | Effect |
+| --- | --- | --- | --- |
+| `trim()` | Unicode whitespace and space separators | custom `trim` with the same predicate (`String.trim()` would keep U+00A0) | A no-break space still clears a search (tested) |
+| `Regex` | compiled on every `normalize` call | one static `Pattern` | Same result, less allocation per keystroke |
+| Data classes | `getX()` accessors, `copy`, default arguments | records, overloaded constructors, `List.copyOf` where Kotlin copied | Same equality and defaults (tested) |
+| `distinct()` | first-occurrence order | `LinkedHashSet` | Same category order (tested) |
+| `sortedWith` | stable | `List.sort` (stable) | Same provider order (tested) |
+| Returned lists | read-only `List` views | unmodifiable (`List.copyOf`, `toList()`) | Same contract; mutation fails (tested) |
+| `object`, `companion` | singletons, `@JvmStatic` | final classes, static members | No `$Companion` classes |
+| `@Volatile`, `synchronized` | on the object | `volatile` fields, class lock, double-checked `shared()` | Same thread model (render thread; file writes synchronised) |
+| `when` | `$WhenMappings` | `switch` on enums | Same branches |
+| `==` | `Intrinsics.areEqual` | `Objects.equals` | Same null handling |
+| Null checks | `Intrinsics.checkNotNullParameter` on public parameters | `Objects.requireNonNull` where a caller-supplied value is stored; JSpecify elsewhere | No caller passes null where Kotlin would have thrown |
+| Checked exceptions | `IOException` thrown undeclared | declared | Java callers must handle it; QoL, Optimizations and the game tests already did |
+| Classes | final by default | `final` on every class that was final | Same |
+| Lambdas | `$build$4`, `$panel$area$1` classes | `Area`, `Host` inner classes and lambdas | 10 fewer Settings classes in the JAR (54 → 44) |
+
+### 24.5 JSpecify (Q-R14)
+
+`org.jspecify.annotations.Nullable` (JSpecify 1.0.0, on Minecraft's class
+path, no dependency added) marks every nullable parameter, return value,
+field and type argument in the migrated files: 67 annotations in 12 of the
+23 files (type-use form, e.g. `NavList.@Nullable RowButton`). Everything
+else is non-null by convention. `TestSettingsProvider` now uses JSpecify
+instead of the JetBrains annotations. No annotation was added to code R2.3
+did not migrate.
+
+### 24.6 Configuration compatibility (Verified)
+
+`config/unified_settings/config.json` stays schema 1; no new key, no file
+consolidation. Unknown keys are kept; a newer schema is read and never
+overwritten; a broken file is set aside on the first write; the layout,
+key order and trailing newline are unchanged. Unit tests pin a file
+written by the Kotlin build (taken from the pre-migration packaged run:
+`last_feature`, `experimental_features_enabled: true`, `x_future_key`) and
+the layout of a new file. The packaged upgrade run (§24.7) reads the
+QoL, Optimizations and Settings files the Kotlin build wrote.
+
+### 24.7 Validation (all **Verified** 2026-12-09)
+
+Baseline at `860cedc`/`cd1118f` (Kotlin Settings) on the same machine.
+
+| Check | Before (Kotlin Settings) | After (Java) |
+| --- | --- | --- |
+| `:client:common` unit tests | 36 (Settings 30, bootstrap 6): pass | 44 (Settings 38, bootstrap 6): pass |
+| `:client:fabric` unit tests | QoL 437, Optimizations 23, client 9: pass | same 469: pass |
+| Client game tests, 20 scenarios (§22.5 list) | Settings, Settingsrestart, Fastipping: pass | all 20 pass in one sequential run (11 min 24 s together with the four below); Inventorysearch passed (BL-T1 not reproduced) |
+| `:tests:settings-runtime:runGameTestClient` | pass | pass |
+| `:tests:server-runtime:runGameTestCompanion`, `QolOnly` | not re-run (no Settings change expected) | pass |
+| `:tests:settings-neoforge-runtime:runClient` (interim NeoForge) | PASS, clean shutdown | PASS, clean shutdown; `maxFps:30` in `options.txt`; Kotlin for Forge still loaded (declared until R2.4) |
+| Packaged Fabric `client` ×3 (fresh QoL/Optimizations config) | PASS ×3: "11 of 11", "2 optimizations active", opened on the remembered `zoom`, `x_future_key` kept | same, PASS ×3 |
+| Packaged Fabric `upgrade` (QoL, Optimizations and Settings files with non-default choices and unknown keys) | PASS: "Configuration LOADED; 9 of 11 features active", "1 optimizations active", `x_upgrade_key`/`x_future_key` kept | same, PASS |
+| Packaged Fabric `no-kotlin` | — | PASS: Fabric still refuses to start without Fabric Language Kotlin (the declaration is R2.4's) |
+| Packaged NeoForge `client` | PASS | PASS, clean shutdown, `x_future_key` kept |
+| javac `-Xlint:all,-classfile -Werror` | — | no warning in `:client:common` |
+| `verifyDist`, `verifyDistNegative` | pass, 29 | pass, 31 (17c Kotlin reference, 17d Kotlin module file) |
+| Production JAR | 880,926 B, `dd87fdff…`; 441 entries, 54 Settings classes, `META-INF/unified_client.kotlin_module`, 53 Settings classes with `Lkotlin/Metadata;`, `OptimizationsWorkspace` referencing `kotlin/Unit` and `kotlin/jvm/functions/Function1` | 834,704 B, SHA-256 `024261ed264d4254e120ee98d6e008e3a2def93689499119d0743e013decfcb1`, identical after `--rerun-tasks`; 430 entries, 44 Settings classes; no class with any `kotlin/`, `kotlinx/` or `Lkotlin/Metadata;` bytes, no `.kotlin_module`, no `$Companion`/`$WhenMappings`/`$DefaultImpls` class |
+| Server JARs | `f011745d…`, `1ca015d3…` | byte-identical |
+| CI-equivalent `client.yml` command, `check_workflow_triggers.py`, `test_gate.py` | — | pass; no workflow changed, path filters already cover `client/**` and exclude `*.md` |
+
+Resource limits: every game ran through the launch gate, one at a time,
+at `maxFps:30`, windows on HDMI-A-1 without focus; no orphan test process
+before or after any run; the PO's Prism Launcher (running, no game) and
+personal instances were not touched; no EULA was accepted. The development
+classpath warning about `build/classes/kotlin/main` (an empty Kotlin output
+directory, alongside the existing `kotlin/devFixtures` one) is harmless and
+disappears with the Kotlin plugin in R2.4.
+
+### 24.8 Remaining Kotlin (input for R2.4)
+
+- **Java-only production implementation: yes.** No `.kt` file remains in
+  any production or test source set of `client/`; `tests/` had none.
+- **Kotlin-free production runtime: not yet.** The client JAR needs no
+  Kotlin type (no `kotlin/` or `kotlinx/` reference, no `Lkotlin/Metadata;`,
+  no `META-INF/*.kotlin_module`; now enforced by `verifyDist`, negative
+  scenarios 17c and 17d), but `fabric.mod.json` still `depends` on
+  `fabric-language-kotlin`, and the interim NeoForge mod declares
+  `kotlinforforge`, so players must still install Fabric Language Kotlin.
+- Build: the `org.jetbrains.kotlin.jvm` plugin in `:client:common` and
+  `:client:fabric` (and the root plugin declaration), their `kotlin { }`
+  blocks (`moduleName`, `jvmTarget`, `srcDir("../common/src/main/kotlin")`),
+  `kotlin_version`, `fabric_kotlin_version` and `kotlinforforge_version` in
+  `gradle.properties`, the Fabric Language Kotlin `implementation`
+  dependency (`:client:fabric`, `:tests:settings-runtime`), the Kotlin for
+  Forge repository and dependency (`:client:neoforge`,
+  `:tests:settings-neoforge-runtime`), and the runtime tests that assert
+  Kotlin for Forge is loaded (`SettingsNeoForgeRuntimeTest`) and the packaged
+  `no-kotlin` scenarios.
+- `:client:common` javac now uses `-Xlint:all,-classfile`: without kotlinc
+  in front, javac reads Gson's class files and warns about their missing
+  errorprone annotation classes (third-party, not our code).
+
+R2.4 should: remove the plugins, blocks, properties and dependencies
+above; drop `fabric-language-kotlin` from `depends` and `kotlinforforge`
+from `neoforge.mods.toml`; turn the `no-kotlin` packaged scenarios into
+"runs without Kotlin" checks; update `ClientDescriptorTest` and the
+NeoForge smoke test; re-run B1 on `mobile-reference` against
+`b0-20261208-mobile`.
+
+### 24.9 Performance
+
+Focused Settings probe `runGameTestSettingsbench` (added in R2.3,
+[methodology §6](../benchmarks/methodology.md#6-feature-probes)),
+`desktop-reference`, Loom development runs at 30 FPS, Java 25.0.5.1,
+5 runs each, medians of repeated operations inside each run; campaign
+`r23-settings-before-desktop` at `cd1118f` vs `r23-settings-after-desktop`
+(sources of `c00e930`), `bench.py compare`:
+
+| Metric (µs) | Kotlin mean ± sd | Java mean ± sd | Change | Verdict |
+| --- | --- | --- | --- | --- |
+| preferences load | 14.6 ± 0.5 | 12.0 ± 0.3 | −18 % | improvement |
+| preferences write | 131.3 ± 2.3 | 133.9 ± 2.5 | +2 % | within noise |
+| workspace open | 572 ± 96 | 467 ± 20 | −18 % | improvement |
+| navigation | 413 ± 9 | 406 ± 21 | −2 % | within noise |
+| search | 636 ± 30 | 495 ± 4 | −22 % | improvement |
+| apply (switch press) | 167.4 ± 5.9 | 166.7 ± 1.6 | 0 % | within noise |
+
+Likely causes, not profiled: the search gain matches the static `Pattern`
+(Kotlin compiled the regex on each `normalize` call); open and load have
+fewer allocations and helper classes. These are development-run operation
+latencies, far below a frame (33 ms at the cap), not a player-visible
+claim. Packaged component initialisation (`ClientBootstrap`, 3 runs):
+56/52/51 ms → 44/47/45 ms, inside the 100 ms budget; startup, FPS, MSPT,
+RSS and heap budgets were **not measured** in R2.3: `world-v1` needs
+MangoHud, which is not installed on the desktop (BL-B6; the 3 failed B5
+attempts are kept in `runs.csv`). Thermal state: CPU Tctl 40 → 58 °C, load
+average 0.7 → 3.5 during the campaign, `performance` governor and profile,
+desktop on mains. Five earlier probe runs recorded the shell's Java 27 and
+are marked `invalid` in `corrections.csv`.
+
+### 24.10 Future directions recorded (R2.3 brief §28–§30) **[Proposed]**
+
+Recorded as product direction only; nothing here is approved for
+implementation, and R2.3 implemented none of it.
+
+- **S0, Startup Architecture Discovery.** Investigate aggressive startup
+  improvements that keep the game, the loader ecosystem and mod
+  compatibility: FastBoot (critical path, initialisation dependencies,
+  waits, redundant work, ordering), LazyInit (defer what is not needed
+  without moving cost into world entry), PersistentCache (deterministic
+  results such as resource indexing and parsing, model baking, texture
+  decoding, atlases and, where safe, class transformations; any
+  implementation needs environment fingerprints, correct invalidation,
+  atomic writes, corruption detection, a vanilla fallback and mod and
+  resource-pack compatibility), ParallelInit (existing concurrency,
+  independent tasks, synchronisation, thread safety and graphics-context
+  ownership; shorten the critical path rather than add threads), NativeCore
+  (optional Rust through the future shared native runtime for batch
+  parsing, compression, image processing, cache serialisation, file
+  indexing and large buffers, only where measured), and JVM AOT cache,
+  CDS, Leyden, Fabric Loader and Mixin costs, launcher or Java Agent
+  integration where necessary, allocation and GC pressure, ModernFix,
+  DashLoader and Horizon's startup. The sub-second target is an
+  experimental ambition, not an acceptance requirement; S0 must measure the
+  critical path before any implementation is approved.
+- **Graphics (unchanged).** Vulkan-First; Rust-First + Java; hybrid
+  integration that keeps vanilla rendering semantics for nearby geometry,
+  entities and custom models; native-resolution HUD composition; spatial
+  and temporal upscaling; a dedicated distant-terrain LOD renderer (Voxy,
+  Distant Horizons and Kernix as technical references); integration with
+  future Vibrant Visuals rather than a competing shader-pack system; FSR,
+  XeSS and DLSS according to real SDK, hardware, platform and licensing
+  support; compatibility, safe fallback, benchmark-driven work. No
+  scaffolding or renderer discovery yet.
+- **Roadmap after R2.3**, each step subject to PO approval: R2.4 (remove
+  the Kotlin runtime and build dependencies), B1 (comparative benchmark
+  after Kotlin removal), V1 (Minecraft 26.3 → 26.4), B2 (26.4 baseline and
+  an OpenGL/Vulkan comparison where supported), R3 (Development, Preview
+  and Production profiles), R4 (universal client and server integration),
+  MDA2a (native access discovery), MDA2b (production Rust/FFM
+  infrastructure), S0, G0 (upscaling discovery), L0 (LOD discovery).
+  Minecraft stays 26.3 through R2.4.
+
+### 24.11 Limitations and readiness for R2.4
+
+- Manual QA R23-01 and R23-02 (the PO's own instance) are pending;
+  R22-xx and earlier cases are unchanged.
+- BL-T1 stays open: not reproduced in this run (1 Inventorysearch pass),
+  not fixed.
+- `world-v1` not re-run (BL-B6); startup, FPS and memory budgets unverified
+  for R2.3.
+- Paper scenarios and real-network checks still need the PO to accept the
+  EULA; not attempted.
+- Windows not exercised; NeoForge remains the interim Settings-only target.
+- **Readiness for R2.4: yes, technically** (§24.8 lists the removals).
+  R2.4 needs PO approval.

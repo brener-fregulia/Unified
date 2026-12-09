@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **Unified: QoL is now written in Java** (R2.2). No behavior, setting or file changes; all 11 features, their
   identifiers and the configuration files are unchanged, and Inventory Tabs stays experimental. Fabric Language
   Kotlin is still required (Unified Settings).
+- **Unified Settings is now written in Java** (R2.3). No behavior, setting or file changes: the workspace, Home,
+  search, experimental gate, Settings key and Options button work as before, and `config/unified_settings/config.json`
+  is read and written in the same format, unknown keys included. No Unified code uses Kotlin any more; Fabric Language
+  Kotlin is still declared as a dependency until a later step removes it.
 - **Fabric only, as before.** The client runs on Fabric with Fabric API and Fabric Language Kotlin. NeoForge is not
   supported yet.
 
