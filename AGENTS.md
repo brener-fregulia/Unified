@@ -128,15 +128,25 @@ Permanent rules for every milestone (graphical, native, LOD and upscaling work
 included). The Product Owner's desktop responsiveness takes priority over test
 speed.
 
-- **At most 3 Minecraft test instances at once** on the development machine,
-  across Fabric, NeoForge, Paper, game tests, packaged tests and background
-  runs; dedicated and Paper servers count. Prefer sequential runs; with three
-  running, wait for one to end. Background runs are not exempt.
+- **One Minecraft test instance by default, never more than 3 at once** on
+  the development machine, across Fabric, NeoForge, Paper, game tests,
+  packaged tests and background runs; dedicated and Paper servers count.
+  Prefer sequential runs; with three running, wait for one to end. Background
+  runs are not exempt.
 - **30 FPS cap** on every graphical test instance, configured before launch
-  (`maxFps:30` in the test game directory's `options.txt`, not VSync). Only an
-  explicitly authorised graphical performance benchmark may lift it. Never
+  (`maxFps:30` in the test game directory's `options.txt`, not VSync). Never
   apply it to the Product Owner's personal instances or to production mod
   behaviour.
+- **Benchmark exception [Approved 2026-12-08, B0].** Only an explicit
+  benchmark run may use another cap or unlimited FPS, and only by opting in on
+  that invocation (`-Punified.benchmark.fps=N|unlimited` on the Gradle command
+  line, `--benchmark-fps` for `mclaunch.py`, `--fps` for `benchmarks/bench.py`).
+  A benchmark reserves every test slot: nothing else may run during a
+  measurement, and graphical benchmark clients never run concurrently. The
+  override never affects production mod behaviour, is written for that run
+  only and is put back to `maxFps:30` afterwards; ordinary runs always write
+  `maxFps:30` first. Desktop responsiveness and safe thermal operation still
+  come first ([methodology](docs/benchmarks/methodology.md)).
 - **Process management.** Track every test process you launch; completed,
   failed, interrupted or timed-out tests must not leave a game running. Check
   for orphans before launching more; prefer graceful shutdown. Never stop or
@@ -145,18 +155,21 @@ speed.
 - **Enforcement** is central, not only documented:
   - Gradle (root `build.gradle.kts`, every Loom and ModDevGradle run task and
     the Paper benchmark): game tasks run one at a time inside a build
-    (`-Punified.test.maxInstances=2|3` allows more). Before each launch a gate
-    counts this user's running test instances machine-wide, waits while the
-    limit would be exceeded, and stops orphans. Clients get `maxFps:30`;
-    automated runs time out (default 30 minutes,
-    `-Punified.test.timeoutMinutes=N`).
-  - `tests/packaged/mclaunch.py` applies the same gate and cap, and stops the
-    game on timeout or interruption.
-  - Test JVMs carry `-Dunified.test.instance=<task>`; nothing without that
-    marker (or Fabric's `-Dfabric.client.gametest`) is counted or touched, and
-    Prism Launcher processes never are.
-  - `-Punified.test.uncappedFps=true` / `--uncapped-fps` exist only for an
-    authorised graphical benchmark.
+    (`-Punified.test.maxInstances=2|3` allows more). Before each launch the
+    gate reserves machine-wide slots: under a gate lock it locks slot files in
+    `$XDG_RUNTIME_DIR/unified-test-gate-<user>/` and holds them until the game
+    ends, so independent builds and launchers cannot overshoot together;
+    marked instances nobody reserved for still count. It waits while the limit
+    would be exceeded and stops orphans (marked Java processes re-parented to
+    init or the user's service manager; a test whose launcher is alive is
+    never one). Clients get `maxFps:30`; automated runs time out (default
+    30 minutes, `-Punified.test.timeoutMinutes=N`).
+  - `tests/packaged/mclaunch.py` applies the same gate (the same lock files),
+    cap and benchmark rules, and stops the game on timeout or interruption.
+    `tests/packaged/test_gate.py` checks the gate with synthetic processes.
+  - Test JVMs carry `-Dunified.test.instance=<task>`; only Java processes with
+    that marker (or Fabric's `-Dfabric.client.gametest`) are counted or
+    touched, and Prism Launcher processes never are.
 
 ## Git workflow
 

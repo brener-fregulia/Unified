@@ -21,76 +21,158 @@ plugins {
 // after each project's own launch preparation (for example the seeds that write options.txt).
 //
 // - At most 3 test instances at once on the machine, dedicated and Paper servers included. Inside one build a
-//   shared build service runs game tasks one at a time (-Punified.test.maxInstances=2 or 3 allows more); before each
-//   launch, a gate counts this user's running test instances machine-wide and waits while the limit would be
-//   exceeded, so separate builds and the packaged tests (tests/packaged/mclaunch.py, same rules) share it.
-// - Every launched JVM carries -Dunified.test.instance=<task>, which is how the gate recognises its own processes;
-//   Fabric game tests without it (older checkouts) are counted too. Nothing without one of these markers is ever
-//   counted or touched, so the Product Owner's own instances and Prism Launcher are out of scope by construction.
-// - Orphans (a marked process whose launcher, the Gradle daemon or mclaunch.py, is gone) are stopped before a launch:
-//   SIGTERM first (the game's shutdown hook runs), then a forced stop after 20 s.
+//   shared build service runs game tasks one at a time (-Punified.test.maxInstances=2 or 3 allows more). Across
+//   builds and launchers, a launch reserves machine-wide slots: under a gate lock it locks slot files in
+//   $XDG_RUNTIME_DIR/unified-test-gate-<user>/ (POSIX locks, the same files tests/packaged/mclaunch.py uses; the
+//   kernel releases them if the holder dies) and holds them until the game ends, so two builds deciding at the same
+//   moment cannot both take the last slot. Marked instances that no slot holder launched (older checkouts, Fabric
+//   game tests without the marker) count too. A launch waits while the limit would be exceeded.
+// - Every launched JVM carries -Dunified.test.instance=<task>, which is how the gate recognises test processes;
+//   Fabric game tests without it are counted too. Only Java processes with a marker are ever counted or touched, so
+//   the Product Owner's own instances and Prism Launcher are out of scope by construction.
+// - Orphans (a marked Java process re-parented to init or the user's service manager: its launcher is gone) are
+//   stopped before a launch: SIGTERM first (the game's shutdown hook runs), then a forced stop after 20 s. A test
+//   whose launcher is alive (another build, mclaunch.py, a person's shell) is never an orphan.
 // - Client runs get maxFps:30 in their options.txt before launch (not VSync). Only these development game
-//   directories are written; production code and personal instances are never changed. The one exception, an
-//   explicitly authorised graphical performance benchmark, passes -Punified.test.uncappedFps=true.
+//   directories are written; production code and personal instances are never changed.
+// - Benchmarks only: -Punified.benchmark.fps=N|unlimited, accepted only on the command line (a gradle.properties
+//   value fails the build), writes that cap for the run, reserves every slot (nothing else may run during a
+//   measurement) and writes maxFps:30 back when the task ends. Ordinary runs always write maxFps:30 first.
 // - Automated runs time out (default 30 min, -Punified.test.timeoutMinutes=N); Gradle then stops the game process.
 //   Interactive runs (runClient, runServer, runFixtureClient) have no timeout.
 
-/** Serializes game launches inside one build (maxParallelUsages). Holds no state. */
-abstract class TestInstanceSlots : BuildService<BuildServiceParameters.None>
+/**
+ * Serializes game launches inside one build (maxParallelUsages) and holds this build's machine-wide slot locks. One
+ * channel per lock file per JVM: POSIX locks belong to the process, so a second channel on a held file would release
+ * it when closed. Never sleeps while synchronized (a finishing task must be able to release).
+ */
+abstract class TestInstanceSlots : BuildService<BuildServiceParameters.None>, AutoCloseable {
+    private val owned = HashMap<Int, java.nio.channels.FileChannel>()
+    private val byTask = HashMap<String, List<Int>>()
+    private var gate: java.nio.channels.FileChannel? = null
+
+    /** Waits until [needed] slots are free machine-wide and holds them for [task]. */
+    fun acquire(task: String, needed: Int, log: Logger) {
+        val deadline = System.nanoTime() + Duration.ofMinutes(60).toNanos()
+        var announced = false
+        while (true) {
+            val occupied = tryReserve(task, needed, log) ?: return
+            if (!announced) {
+                log.lifecycle("$task: $occupied test instance slot(s) in use (limit ${TestLimits.MAX_INSTANCES}, " +
+                    "need $needed); waiting")
+                announced = true
+            }
+            if (System.nanoTime() > deadline) throw GradleException("$task: no test instance slot freed in 60 minutes")
+            Thread.sleep(2_000)
+        }
+    }
+
+    /** Reserves and returns null, or returns the slots in use. */
+    @Synchronized
+    private fun tryReserve(task: String, needed: Int, log: Logger): Int? {
+        val dir = TestLimits.gateDir()
+        Files.createDirectories(dir)
+        val gateChannel = gate ?: java.nio.channels.FileChannel.open(dir.resolve("gate.lock"),
+            java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE).also { gate = it }
+        gateChannel.lock().use {
+            TestLimits.stopOrphans(log)
+            val free = ArrayList<Pair<Int, java.nio.channels.FileChannel>>()
+            val holders = HashSet<Long>()
+            for (i in 0 until TestLimits.MAX_INSTANCES) {
+                if (i in owned) {
+                    holders.add(ProcessHandle.current().pid())
+                    continue
+                }
+                val file = dir.resolve("slot-$i.lock")
+                val channel = java.nio.channels.FileChannel.open(file, java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.READ, java.nio.file.StandardOpenOption.WRITE)
+                if (channel.tryLock() != null) {
+                    free.add(i to channel)
+                } else {
+                    channel.close() // this JVM holds no lock on that file, so closing releases nothing
+                    Files.readString(file).trim().toLongOrNull()?.let(holders::add)
+                }
+            }
+            val unmanaged = TestLimits.testInstances().count { !TestLimits.managedBy(it, holders) }
+            val occupied = TestLimits.MAX_INSTANCES - free.size + unmanaged
+            if (occupied + needed > TestLimits.MAX_INSTANCES) {
+                free.forEach { it.second.close() }
+                return occupied
+            }
+            val mine = free.take(needed)
+            free.drop(needed).forEach { it.second.close() }
+            for ((i, channel) in mine) {
+                channel.truncate(0)
+                channel.write(java.nio.ByteBuffer.wrap("${ProcessHandle.current().pid()}\n".toByteArray()), 0)
+                owned[i] = channel
+            }
+            byTask[task] = mine.map { it.first }
+            return null
+        }
+    }
+
+    @Synchronized
+    fun release(task: String) {
+        byTask.remove(task)?.forEach { owned.remove(it)?.close() }
+    }
+
+    @Synchronized
+    override fun close() {
+        owned.values.forEach { it.close() }
+        owned.clear()
+        byTask.clear()
+        gate?.close()
+        gate = null
+    }
+}
 
 /** Adds the marker the launch gate recognises. */
 class TestInstanceMarker(@get:Input val id: String) : CommandLineArgumentProvider {
     override fun asArguments(): Iterable<String> = listOf("-Dunified.test.instance=$id")
 }
 
-/**
- * Runs just before a game process starts: stops orphaned test instances, waits until [needed] more instances keep
- * the machine at 3 or fewer, and caps a client's frame rate in [clientGameDir]/options.txt (null: a server). The run
- * tasks set their working directory only when they execute, so the game directory comes from the run configuration.
- */
-class BeforeTestLaunch(
-    private val clientGameDir: File?,
-    private val capFps: Boolean,
-    private val needed: Int,
-) : Action<Task> {
-    override fun execute(task: Task) {
-        val log = task.logger
-        if (Path.of("/proc").toFile().isDirectory) {
-            stopOrphans(log)
-            val deadline = System.nanoTime() + Duration.ofMinutes(60).toNanos()
-            var announced = false
-            while (true) {
-                val running = testInstances().size
-                if (running + needed <= MAX_INSTANCES) break
-                if (!announced) {
-                    log.lifecycle("${task.path}: $running test instance(s) running (limit $MAX_INSTANCES); waiting")
-                    announced = true
-                }
-                if (System.nanoTime() > deadline) {
-                    throw GradleException("${task.path}: no test instance slot freed in 60 minutes")
-                }
-                Thread.sleep(5_000)
-            }
-        } else {
-            log.warn("${task.path}: no /proc; machine-wide test instance limit not checked")
+/** Process inspection shared by the gate (Linux /proc). */
+object TestLimits {
+    const val MAX_INSTANCES = 3
+    const val MAX_FPS = 30
+    const val UNLIMITED_FPS = 260 // the game's "Unlimited" step of framerateLimit (Options: 10..260)
+    private val MARKERS = listOf("-Dunified.test.instance=", "-Dfabric.client.gametest")
+    private val REAPERS = setOf("systemd", "init")
+    private val user = System.getProperty("user.name")
+
+    fun gateDir(): Path = Path.of(System.getenv("XDG_RUNTIME_DIR")?.takeIf { it.isNotBlank() } ?: "/tmp")
+        .resolve("unified-test-gate-$user")
+
+    /** This user's running test instances (marked Java processes), never anything of Prism Launcher. */
+    fun testInstances(): List<Long> {
+        val self = ProcessHandle.current().pid()
+        val out = ArrayList<Long>()
+        val entries = Path.of("/proc").toFile().listFiles() ?: return out
+        for (entry in entries) {
+            val pid = entry.name.toLongOrNull() ?: continue
+            if (pid == self) continue
+            val owner = try { Files.getOwner(entry.toPath()).name } catch (e: Exception) { continue }
+            if (owner != user) continue
+            val argv = argv(pid) ?: continue
+            val cmd = argv.joinToString(" ")
+            if (MARKERS.any { it in cmd } && "prismlauncher" !in cmd.lowercase() &&
+                argv.firstOrNull()?.substringAfterLast('/') in setOf("java", "javaw")) out.add(pid)
         }
-        val gameDir = clientGameDir
-        if (gameDir != null && capFps) {
-            gameDir.mkdirs()
-            val options = gameDir.resolve("options.txt")
-            val kept = if (options.isFile) options.readLines().filterNot { it.startsWith("maxFps:") } else emptyList()
-            options.writeText((kept + "maxFps:$MAX_FPS").joinToString("\n", postfix = "\n"))
-            log.info("${task.path}: frame rate capped at $MAX_FPS FPS in $options")
-        }
+        return out
     }
 
-    private fun stopOrphans(log: Logger) {
+    /** Re-parented to init or the user's service manager: its launcher is gone. */
+    fun isOrphan(pid: Long): Boolean {
+        val parent = parentOf(pid) ?: return true
+        val comm = try { Files.readString(Path.of("/proc/$parent/comm")).trim() } catch (e: Exception) { return true }
+        return comm in REAPERS
+    }
+
+    fun stopOrphans(log: Logger) {
         for (pid in testInstances()) {
-            val parent = parentOf(pid)
-            val launcher = parent?.let { cmdline(it) } ?: ""
-            if (LAUNCHERS.any { it in launcher }) continue
+            if (!isOrphan(pid)) continue
             val handle = ProcessHandle.of(pid).orElse(null) ?: continue
-            log.warn("Stopping orphaned test instance $pid (launcher ${parent ?: "gone"})")
+            log.warn("Stopping orphaned test instance $pid (launcher gone)")
             handle.destroy()
             try {
                 handle.onExit().get(20, java.util.concurrent.TimeUnit.SECONDS)
@@ -100,51 +182,95 @@ class BeforeTestLaunch(
         }
     }
 
-    companion object {
-        const val MAX_INSTANCES = 3
-        const val MAX_FPS = 30
-        private val MARKERS = listOf("-Dunified.test.instance=", "-Dfabric.client.gametest")
-        private val LAUNCHERS = listOf("GradleDaemon", "GradleWorkerMain", "mclaunch.py", "-Dunified.test.instance=",
-            "-Dfabric.client.gametest")
-        private val user = System.getProperty("user.name")
-
-        /** This user's running test instances (marked JVMs), never anything of Prism Launcher. */
-        fun testInstances(): List<Long> {
-            val self = ProcessHandle.current().pid()
-            val out = ArrayList<Long>()
-            val entries = Path.of("/proc").toFile().listFiles() ?: return out
-            for (entry in entries) {
-                val pid = entry.name.toLongOrNull() ?: continue
-                if (pid == self) continue
-                val owner = try { Files.getOwner(entry.toPath()).name } catch (e: Exception) { continue }
-                if (owner != user) continue
-                val cmd = cmdline(pid) ?: continue
-                if (MARKERS.any { it in cmd } && "prismlauncher" !in cmd.lowercase()) out.add(pid)
-            }
-            return out
+    /** Whether one of pid's ancestors holds a slot (then that slot already counts it). */
+    fun managedBy(pid: Long, holders: Set<Long>): Boolean {
+        var current: Long? = pid
+        var depth = 0
+        while (current != null && depth++ < 64) {
+            if (current in holders) return true
+            current = parentOf(current)
         }
+        return false
+    }
 
-        fun cmdline(pid: Long): String? = try {
-            String(Files.readAllBytes(Path.of("/proc/$pid/cmdline"))).replace('\u0000', ' ')
-        } catch (e: Exception) {
-            null
-        }
+    fun argv(pid: Long): List<String>? = try {
+        String(Files.readAllBytes(Path.of("/proc/$pid/cmdline"))).split('\u0000').filter { it.isNotEmpty() }
+    } catch (e: Exception) {
+        null
+    }
 
-        /** The parent pid from /proc/<pid>/stat (the field after the parenthesised command name). */
-        fun parentOf(pid: Long): Long? = try {
-            val stat = Files.readString(Path.of("/proc/$pid/stat"))
-            stat.substring(stat.lastIndexOf(')') + 2).split(' ')[1].toLong().takeIf { it > 1 }
-        } catch (e: Exception) {
-            null
+    /** The parent pid from /proc/<pid>/stat (the field after the parenthesised command name). */
+    fun parentOf(pid: Long): Long? = try {
+        val stat = Files.readString(Path.of("/proc/$pid/stat"))
+        stat.substring(stat.lastIndexOf(')') + 2).split(' ')[1].toLong().takeIf { it > 1 }
+    } catch (e: Exception) {
+        null
+    }
+
+    fun writeFps(gameDir: File, fps: Int) {
+        gameDir.mkdirs()
+        val options = gameDir.resolve("options.txt")
+        val kept = if (options.isFile) options.readLines().filterNot { it.startsWith("maxFps:") } else emptyList()
+        options.writeText((kept + "maxFps:$fps").joinToString("\n", postfix = "\n"))
+    }
+}
+
+/**
+ * Runs just before a game process starts: reserves [needed] machine-wide slots (stopping orphans first) and writes the
+ * frame-rate cap ([fps]) into [clientGameDir]/options.txt (null: a server). The run tasks set their working directory
+ * only when they execute, so the game directory comes from the run configuration.
+ */
+class BeforeTestLaunch(
+    private val slots: Provider<TestInstanceSlots>,
+    private val clientGameDir: File?,
+    private val fps: Int,
+    private val needed: Int,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        if (Path.of("/proc").toFile().isDirectory) {
+            slots.get().acquire(task.path, needed, task.logger)
+        } else {
+            task.logger.warn("${task.path}: no /proc; machine-wide test instance limit not checked")
         }
+        clientGameDir?.let {
+            TestLimits.writeFps(it, fps)
+            if (fps != TestLimits.MAX_FPS) task.logger.lifecycle("${task.path}: benchmark run, maxFps:$fps for this run")
+        }
+    }
+}
+
+/** Releases the task's slots and puts the ordinary cap back after a benchmark override. */
+class AfterTestLaunch(
+    private val slots: Provider<TestInstanceSlots>,
+    private val clientGameDir: File?,
+    private val fps: Int,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        slots.get().release(task.path)
+        if (clientGameDir != null && fps != TestLimits.MAX_FPS) TestLimits.writeFps(clientGameDir, TestLimits.MAX_FPS)
     }
 }
 
 val requested = providers.gradleProperty("unified.test.maxInstances").map { it.toInt() }.getOrElse(1)
 val slots = gradle.sharedServices.registerIfAbsent("unifiedTestInstances", TestInstanceSlots::class) {
-    maxParallelUsages = requested.coerceIn(1, BeforeTestLaunch.MAX_INSTANCES)
+    maxParallelUsages = requested.coerceIn(1, TestLimits.MAX_INSTANCES)
 }
-val capFps = !providers.gradleProperty("unified.test.uncappedFps").map { it.toBoolean() }.getOrElse(false)
+if (providers.gradleProperty("unified.test.uncappedFps").isPresent) {
+    throw GradleException("unified.test.uncappedFps was replaced by -Punified.benchmark.fps=N|unlimited " +
+        "(docs/benchmarks/methodology.md)")
+}
+// The benchmark override is opt-in per invocation: only a -P on the command line counts.
+val benchmarkFps: Int? = providers.gradleProperty("unified.benchmark.fps").orNull?.let { value ->
+    if ("unified.benchmark.fps" !in gradle.startParameter.projectProperties) {
+        throw GradleException("unified.benchmark.fps must be given on the command line (-P), never in gradle.properties")
+    }
+    val fps = if (value == "unlimited") TestLimits.UNLIMITED_FPS else value.toIntOrNull()
+    if (fps == null || fps !in 10..TestLimits.UNLIMITED_FPS) {
+        throw GradleException("unified.benchmark.fps must be 10..260 or 'unlimited', not '$value'")
+    }
+    fps
+}
+val gameFps = benchmarkFps ?: TestLimits.MAX_FPS
 val timeoutMinutes = providers.gradleProperty("unified.test.timeoutMinutes").map { it.toLong() }.getOrElse(30L)
 // Started by hand and closed by a person: no timeout. (:tests:settings-neoforge-runtime:runClient is automated.)
 val interactive = setOf("runClient", "runServer", "runFixtureClient")
@@ -165,16 +291,23 @@ subprojects {
     tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
         usesService(slots)
         jvmArgumentProviders.add(TestInstanceMarker(path))
-        // A Paper scenario's client starts a Paper server process: two instances.
-        val needed = if (name.startsWith("runGameTestPaper")) 2 else 1
-        doFirst(BeforeTestLaunch(project.clientGameDir(this), capFps, needed))
+        // A Paper scenario's client starts a Paper server process: two instances. A benchmark takes every slot.
+        val needed = when {
+            benchmarkFps != null -> TestLimits.MAX_INSTANCES
+            name.startsWith("runGameTestPaper") -> 2
+            else -> 1
+        }
+        val gameDir = project.clientGameDir(this)
+        doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed))
+        doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
             timeout = Duration.ofMinutes(timeoutMinutes)
         }
     }
     tasks.matching { it.name == "runPaperBenchmark" }.configureEach {
         usesService(slots)
-        doFirst(BeforeTestLaunch(null, capFps, 1))
+        doFirst(BeforeTestLaunch(slots, null, gameFps, if (benchmarkFps != null) TestLimits.MAX_INSTANCES else 1))
+        doLast(AfterTestLaunch(slots, null, gameFps))
     }
 }
 

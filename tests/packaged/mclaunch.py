@@ -9,26 +9,37 @@ Nothing outside the instance directory is written, except that asset objects may
 cache passed with --asset-cache (read only).
 
     mclaunch.py --instance DIR --version ID --java JAVA [--asset-cache DIR] [--jvm-arg=ARG]... [--timeout S]
-                [--kwin-output OUTPUT]
+                [--kwin-output OUTPUT] [--benchmark-fps N|unlimited] [--game-arg=ARG]... [--env K=V]...
+                [--wrapper CMD] [--pid-file FILE]
 
 With --kwin-output (KDE Plasma on Wayland, where a client cannot place its own window), a temporary KWin script is
 loaded for the duration of the run: it moves only the windows of this game process to the named output (e.g. a
 secondary monitor) and hands keyboard focus straight back to whatever window was active, so a test run does not
 interrupt work on the main screen. The script is unloaded afterwards; no KWin or Plasma setting is changed.
 
-Development resource limits (AGENTS.md; the same rules as gradle/test-limits.gradle.kts): the game carries the
--Dunified.test.instance marker; before launching, orphaned test instances (marked, launcher gone) are stopped and the
-launch waits while 3 test instances already run on this machine; the instance's options.txt gets maxFps:30
-(--uncapped-fps only for an explicitly authorised graphical benchmark). The game is stopped on timeout and on any
-interruption of this launcher.
+Development resource limits (AGENTS.md; the same rules and lock files as the Gradle gate in the root
+build.gradle.kts): the game carries the -Dunified.test.instance marker. Before launching, orphaned test instances
+(marked Java processes whose launcher is gone) are stopped and a machine-wide slot is reserved: slot files under
+$XDG_RUNTIME_DIR/unified-test-gate-<user>/ are locked (POSIX locks, released by the kernel when this launcher exits)
+under a gate lock, so independent launchers and Gradle builds can never exceed 3 instances together. The instance's
+options.txt gets maxFps:30.
+
+Benchmarks (docs/benchmarks/methodology.md): --benchmark-fps N|unlimited is the only way to change the cap. It reserves
+every slot (no other test instance may run during a measurement), writes that cap for this run only and puts
+maxFps:30 back when the game exits; ordinary launches always write maxFps:30 first, so an override never carries over.
+--env, --wrapper, --game-arg and --pid-file exist for the benchmark harness (benchmarks/bench.py).
+
+The game is stopped on timeout and on any interruption of this launcher.
 
 The game's output goes to DIR/launch.log; the exit code is the game's (or 124 on timeout).
 Standard library only. Not a product, not a general launcher: no accounts, no auth, no updates.
 """
 
 import argparse
+import fcntl
 import hashlib
 import json
+import getpass
 import os
 import pathlib
 import platform
@@ -43,9 +54,11 @@ MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 USER_AGENT = "unified-mlspike-launcher"
 MAX_INSTANCES = 3
 MAX_FPS = 30
+UNLIMITED_FPS = 260  # the game's "Unlimited" step of framerateLimit (Options: 10..260)
 MARKER = "-Dunified.test.instance="
 MARKERS = (MARKER, "-Dfabric.client.gametest")
-LAUNCHERS = ("GradleDaemon", "GradleWorkerMain", "mclaunch.py") + MARKERS
+REAPERS = ("systemd", "init")  # where an orphan is re-parented on this kind of system
+GATE_DIR = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / f"unified-test-gate-{getpass.getuser()}"
 
 
 def cmdline(pid):
@@ -64,8 +77,17 @@ def parent_of(pid):
         return None
 
 
+def is_java(pid):
+    """A Java process: only those are test instances (a shell or grep that mentions the marker is not)."""
+    try:
+        argv0 = pathlib.Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0", 1)[0].decode(errors="replace")
+    except OSError:
+        return False
+    return os.path.basename(argv0) in ("java", "javaw")
+
+
 def test_instances():
-    """This user's running test instances: marked JVMs only, never anything of Prism Launcher."""
+    """This user's running test instances: marked Java processes only, never anything of Prism Launcher."""
     out = []
     for entry in pathlib.Path("/proc").iterdir():
         if not entry.name.isdigit() or int(entry.name) == os.getpid():
@@ -76,18 +98,29 @@ def test_instances():
         except OSError:
             continue
         cmd = cmdline(entry.name)
-        if cmd and any(m in cmd for m in MARKERS) and "prismlauncher" not in cmd.lower():
+        if cmd and any(m in cmd for m in MARKERS) and "prismlauncher" not in cmd.lower() and is_java(entry.name):
             out.append(int(entry.name))
     return out
 
 
+def is_orphan(pid):
+    """Its launcher is gone: re-parented to init or the user's service manager. Any live parent means it is active,
+    whoever launched it (another build, another launcher, a person)."""
+    parent = parent_of(pid)
+    if parent is None:
+        return True
+    try:
+        comm = pathlib.Path(f"/proc/{parent}/comm").read_text().strip()
+    except OSError:
+        return True
+    return comm in REAPERS
+
+
 def stop_orphans():
     for pid in test_instances():
-        parent = parent_of(pid)
-        launcher = (cmdline(parent) if parent else None) or ""
-        if any(l in launcher for l in LAUNCHERS):
+        if not is_orphan(pid):
             continue
-        print(f"stopping orphaned test instance {pid} (launcher {parent or 'gone'})", flush=True)
+        print(f"stopping orphaned test instance {pid} (launcher gone)", flush=True)
         try:
             os.kill(pid, signal.SIGTERM)
             for _ in range(40):
@@ -98,28 +131,116 @@ def stop_orphans():
             pass
 
 
-def acquire_slot(timeout=3600):
-    """Stops orphans, then waits until one more instance keeps the machine at MAX_INSTANCES or fewer."""
+def managed_by(pid, holders):
+    """Whether one of pid's ancestors holds a slot (then the slot already counts it)."""
+    seen = 0
+    while pid and seen < 64:
+        if pid in holders:
+            return True
+        pid = parent_of(pid)
+        seen += 1
+    return False
+
+
+# Slots this process holds, by index. POSIX locks belong to the process: probing an owned slot again would succeed,
+# and closing that second file would drop the lock, so owned slots are never reopened.
+_OWNED = {}
+
+
+class Slots:
+    """Slot files locked by this process; the kernel releases them if it dies."""
+
+    def __init__(self, indices):
+        self.indices = indices
+
+    def release(self):
+        for i in self.indices:
+            _OWNED.pop(i).close()
+        self.indices = []
+
+
+def try_reserve(needed):
+    """One attempt under the gate lock: the held slots, plus marked instances no slot holder launched (older
+    checkouts, Fabric game tests without the marker), plus needed must stay within MAX_INSTANCES."""
+    GATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(GATE_DIR / "gate.lock", "a+") as gate:
+        fcntl.lockf(gate, fcntl.LOCK_EX)
+        stop_orphans()
+        free, holders = [], set()
+        for i in range(MAX_INSTANCES):
+            if i in _OWNED:
+                holders.add(os.getpid())
+                continue
+            f = open(GATE_DIR / f"slot-{i}.lock", "a+")
+            try:
+                fcntl.lockf(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                free.append((i, f))
+            except OSError:
+                f.seek(0)
+                text = f.read().strip()
+                if text.isdigit():
+                    holders.add(int(text))
+                f.close()
+        unmanaged = [p for p in test_instances() if not managed_by(p, holders)]
+        occupied = MAX_INSTANCES - len(free) + len(unmanaged)
+        if occupied + needed <= MAX_INSTANCES:
+            mine, rest = free[:needed], free[needed:]
+            for _, f in rest:
+                f.close()
+            for i, f in mine:
+                f.seek(0)
+                f.truncate()
+                f.write(f"{os.getpid()}\n")
+                f.flush()
+                _OWNED[i] = f
+            return Slots([i for i, _ in mine]), occupied
+        for _, f in free:
+            f.close()
+        return None, occupied
+
+
+def acquire_slot(needed=1, timeout=3600):
+    """Stops orphans, then waits until needed more instances keep the machine at MAX_INSTANCES or fewer, and holds
+    that many slots until release() or exit. needed == MAX_INSTANCES is a benchmark: nothing else may run."""
     if not pathlib.Path("/proc").is_dir():
         print("no /proc: machine-wide test instance limit not checked", flush=True)
-        return
-    stop_orphans()
+        return Slots([])
+    if not 1 <= needed <= MAX_INSTANCES:
+        raise SystemExit(f"cannot reserve {needed} test instance slots (limit {MAX_INSTANCES})")
     deadline = time.monotonic() + timeout
     announced = False
-    while len(test_instances()) + 1 > MAX_INSTANCES:
+    while True:
+        slots, occupied = try_reserve(needed)
+        if slots:
+            return slots
         if not announced:
-            print(f"{len(test_instances())} test instance(s) running (limit {MAX_INSTANCES}); waiting", flush=True)
+            print(f"{occupied} test instance slot(s) in use (limit {MAX_INSTANCES}, need {needed}); waiting", flush=True)
             announced = True
         if time.monotonic() > deadline:
-            raise SystemExit("no test instance slot freed in 60 minutes")
-        time.sleep(5)
+            raise SystemExit(f"no test instance slot freed in {timeout // 60} minutes")
+        time.sleep(2)
+
+
+def set_fps(instance, fps):
+    """Writes maxFps into the instance's options.txt (the only line changed)."""
+    options = instance / "options.txt"
+    lines = options.read_text().splitlines() if options.is_file() else []
+    lines = [l for l in lines if not l.startswith("maxFps:")] + [f"maxFps:{fps}"]
+    options.write_text("\n".join(lines) + "\n")
 
 
 def cap_fps(instance):
-    options = instance / "options.txt"
-    lines = options.read_text().splitlines() if options.is_file() else []
-    lines = [l for l in lines if not l.startswith("maxFps:")] + [f"maxFps:{MAX_FPS}"]
-    options.write_text("\n".join(lines) + "\n")
+    set_fps(instance, MAX_FPS)
+
+
+def benchmark_fps(value):
+    """--benchmark-fps: an integer 10..260 or 'unlimited' (the game's 260 step)."""
+    if value == "unlimited":
+        return UNLIMITED_FPS
+    fps = int(value)
+    if not 10 <= fps <= UNLIMITED_FPS:
+        raise argparse.ArgumentTypeError("--benchmark-fps must be 10..260 or 'unlimited'")
+    return fps
 
 
 def fetch(url, dest, sha1=None):
@@ -267,6 +388,7 @@ def assets(instance, version, cache):
 KWIN_SCRIPT = """
 var targetPid = %(pid)d;
 var outputName = %(output)s;
+var keepAbove = %(keep_above)s;
 var previous = workspace.activeWindow;
 function findOutput() {
     var outputs = workspace.screens;
@@ -279,6 +401,7 @@ function handle(w) {
     if (!isGame(w)) return;
     var output = findOutput();
     if (output) workspace.sendClientToScreen(w, output);
+    if (keepAbove) w.keepAbove = true;
     giveFocusBack();
 }
 workspace.windowAdded.connect(handle);
@@ -293,20 +416,46 @@ for (var i = 0; i < existing.length; i++) handle(existing[i]);
 class KWinPlacement:
     """Loads a per-run KWin script (D-Bus, qdbus6) that keeps the game on one output without taking focus."""
 
-    def __init__(self, instance, output, pid):
+    def __init__(self, instance, output, pid, keep_above=False):
         self.name = f"unified-mlspike-{pid}"
         self.path = instance / "kwin-placement.js"
-        self.path.write_text(KWIN_SCRIPT % {"pid": pid, "output": json.dumps(output)})
-        self.qdbus(["/Scripting", "org.kde.kwin.Scripting.unloadScript", self.name])
-        script_id = self.qdbus(["/Scripting", "org.kde.kwin.Scripting.loadScript", str(self.path), self.name]).strip()
-        self.qdbus([f"/Scripting/Script{script_id}", "org.kde.kwin.Script.run"])
-
-    @staticmethod
-    def qdbus(args):
-        return subprocess.run(["qdbus6", "org.kde.KWin"] + args, check=True, capture_output=True, text=True).stdout
+        self.path.write_text(KWIN_SCRIPT % {"pid": pid, "output": json.dumps(output),
+                                            "keep_above": json.dumps(keep_above)})
+        run_kwin_script(self.path, self.name)
 
     def close(self):
-        self.qdbus(["/Scripting", "org.kde.kwin.Scripting.unloadScript", self.name])
+        qdbus(["/Scripting", "org.kde.kwin.Scripting.unloadScript", self.name])
+
+
+def qdbus(args):
+    return subprocess.run(["qdbus6", "org.kde.KWin"] + args, check=True, capture_output=True, text=True).stdout
+
+
+def run_kwin_script(path, name):
+    qdbus(["/Scripting", "org.kde.kwin.Scripting.unloadScript", name])
+    script_id = qdbus(["/Scripting", "org.kde.kwin.Scripting.loadScript", str(path), name]).strip()
+    qdbus([f"/Scripting/Script{script_id}", "org.kde.kwin.Script.run"])
+
+
+def kwin_available():
+    return bool(shutil.which("qdbus6")) and bool(os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY"))
+
+
+def kwin_close(instance, pid):
+    """Asks KWin to close the game's windows, as a person clicking the close button would (the game then stops
+    normally and saves). Returns False when KWin scripting is unavailable."""
+    if not kwin_available():
+        return False
+    path = instance / "kwin-close.js"
+    path.write_text("var ws = workspace.windowList();\n"
+                    f"for (var i = 0; i < ws.length; i++) {{ if (ws[i].pid === {int(pid)}) ws[i].closeWindow(); }}\n")
+    name = f"unified-mlspike-close-{pid}"
+    try:
+        run_kwin_script(path, name)
+        qdbus(["/Scripting", "org.kde.kwin.Scripting.unloadScript", name])
+        return True
+    except (subprocess.CalledProcessError, OSError):
+        return False
 
 
 def expand(args, values):
@@ -333,8 +482,14 @@ def main():
     p.add_argument("--timeout", type=int, default=600)
     p.add_argument("--username", default="MlSpike")
     p.add_argument("--kwin-output", help="KDE Wayland output name to keep the game window on, without focus")
-    p.add_argument("--uncapped-fps", action="store_true",
-                   help="no 30 FPS cap: only for an explicitly authorised graphical performance benchmark")
+    p.add_argument("--benchmark-fps", type=benchmark_fps, metavar="N|unlimited",
+                   help="authorised benchmarks only: this FPS cap for this run, every test slot reserved, "
+                        "maxFps:30 restored afterwards")
+    p.add_argument("--keep-above", action="store_true", help="with --kwin-output: keep the window above others")
+    p.add_argument("--game-arg", action="append", default=[], help="extra game argument (e.g. --quickPlaySingleplayer)")
+    p.add_argument("--env", action="append", default=[], metavar="K=V", help="extra environment for the game")
+    p.add_argument("--wrapper", help="command prefix for the game (e.g. mangohud)")
+    p.add_argument("--pid-file", help="write the game's pid here once it starts")
     a = p.parse_args()
 
     instance = pathlib.Path(a.instance).resolve()
@@ -356,20 +511,30 @@ def main():
         "classpath": os.pathsep.join(classpath), "classpath_separator": os.pathsep,
         "library_directory": str(instance / "libraries"),
     }
-    command = [a.java, MARKER + "packaged"] + a.jvm_arg + expand(version["jvm"], values) + [version["mainClass"]] + expand(version["game"], values)
+    command = [a.java, MARKER + "packaged"] + a.jvm_arg + expand(version["jvm"], values) + [version["mainClass"]] + expand(version["game"], values) + a.game_arg
+    if a.wrapper:
+        command = a.wrapper.split() + command
+    env = dict(os.environ)
+    for kv in a.env:
+        key, _, value = kv.partition("=")
+        env[key] = value
     (instance / "launch-command.txt").write_text("\n".join(command) + "\n")
     print(f"launching {a.version}: {len(classpath)} class-path entries, assets {asset_index} "
           f"({linked} linked, {downloaded} downloaded)", flush=True)
-    if not a.uncapped_fps:
-        cap_fps(instance)
-    acquire_slot()
+    # A benchmark reserves every slot: no other test instance may run during a measurement.
+    slots = acquire_slot(MAX_INSTANCES if a.benchmark_fps else 1)
+    set_fps(instance, a.benchmark_fps or MAX_FPS)
+    if a.benchmark_fps:
+        print(f"benchmark run: maxFps:{a.benchmark_fps} for this run only", flush=True)
     start = time.monotonic()
     with open(instance / "launch.log", "w") as log:
-        proc = subprocess.Popen(command, cwd=instance, stdout=log, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen(command, cwd=instance, stdout=log, stderr=subprocess.STDOUT, env=env)
+        if a.pid_file:
+            pathlib.Path(a.pid_file).write_text(f"{proc.pid}\n")
         placement = None
         try:
             if a.kwin_output:
-                placement = KWinPlacement(instance, a.kwin_output, proc.pid)
+                placement = KWinPlacement(instance, a.kwin_output, proc.pid, a.keep_above)
             code = proc.wait(timeout=a.timeout)
         except subprocess.TimeoutExpired:
             proc.terminate()
@@ -387,6 +552,9 @@ def main():
                     proc.kill()
             if placement:
                 placement.close()
+            if a.benchmark_fps:
+                cap_fps(instance)  # the override never outlives the run
+            slots.release()
     print(f"exit {code} after {time.monotonic() - start:.1f} s", flush=True)
     return code
 
