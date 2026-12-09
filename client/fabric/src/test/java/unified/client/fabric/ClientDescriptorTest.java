@@ -51,9 +51,14 @@ class ClientDescriptorTest {
     @Test
     void dependenciesHaveNoNestedSettingsMod() throws Exception {
         JsonObject depends = json("/fabric.mod.json").getAsJsonObject("depends");
-        assertEquals(List.of("fabricloader", "minecraft", "java", "fabric-language-kotlin", "fabric-api"),
-                List.copyOf(depends.keySet()));
-        assertFalse(depends.get("fabric-language-kotlin").getAsString().contains("$"));
+        // R2.4: Fabric Language Kotlin is no longer required (and never declared as a conflict); Fabric API still is.
+        assertEquals(List.of("fabricloader", "minecraft", "java", "fabric-api"), List.copyOf(depends.keySet()));
+        depends.keySet().forEach(id -> assertFalse(depends.get(id).getAsString().contains("$"), id));
+        JsonObject descriptor = json("/fabric.mod.json");
+        for (String section : List.of("recommends", "suggests", "conflicts", "breaks")) {
+            assertFalse(descriptor.has(section) && descriptor.getAsJsonObject(section).has("fabric-language-kotlin"),
+                    "fabric-language-kotlin in " + section);
+        }
         assertFalse(json("/fabric.mod.json").has("jars"), "nothing nested in the sources; Loom adds the protocol");
     }
 

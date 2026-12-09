@@ -1,7 +1,5 @@
 plugins {
     id("net.fabricmc.fabric-loom")
-    // Every Unified source is Java since R2.3; the Kotlin plugin and configuration stay until R2.4 removes them.
-    id("org.jetbrains.kotlin.jvm")
 }
 
 // Unified Client for Fabric (R1): the one production client JAR, mod id unified_client. One Loom compilation of
@@ -146,10 +144,6 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
     implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 
-    // Fabric Language Kotlin, a separate mod the player installs, is still declared (fabric.mod.json) although no
-    // Unified class references Kotlin since R2.3; never bundled into this JAR. R2.4 removes the dependency.
-    implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
-
     // Unified Protocol (Library): plain Java, nested (jar-in-jar); Fabric loads one copy for the client and Unified
     // Server Fabric when both are installed (docs/architecture/unified-server-companion.md). Used only when a server
     // answers (Target Info).
@@ -176,15 +170,6 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
-kotlin {
-    jvmToolchain(25)
-    sourceSets.main { kotlin.srcDir("../common/src/main/kotlin") }
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
-        moduleName = "unified_client"
-    }
-}
-
 tasks.withType<JavaCompile>().configureEach {
     options.release = 25
     options.encoding = "UTF-8"
@@ -204,7 +189,6 @@ tasks.processResources {
         "version" to project.version,
         "minecraft_version" to providers.gradleProperty("minecraft_version").get(),
         "loader_version" to providers.gradleProperty("loader_version").get(),
-        "fabric_kotlin_version" to providers.gradleProperty("fabric_kotlin_version").get(),
     )
     inputs.properties(props)
     filesMatching("fabric.mod.json") {

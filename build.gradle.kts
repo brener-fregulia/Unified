@@ -9,7 +9,6 @@ import java.time.Duration
 plugins {
     base
     id("net.fabricmc.fabric-loom") apply false
-    id("org.jetbrains.kotlin.jvm") apply false
     id("net.neoforged.moddev") apply false
 }
 
@@ -412,7 +411,7 @@ val distContract: List<String> = buildList {
     // protocol nested (whose own files come from :libs:protocol), no former nested Settings mod and no NeoForge part.
     // Since R2.3 every Unified class is compiled from Java: no class may reference the Kotlin runtime (kotlin/,
     // kotlinx/, including the Lkotlin/Metadata; annotation) and no Kotlin module file is packaged. The Kotlin runtime
-    // itself was never allowed. The fabric-language-kotlin dependency declaration remains until R2.4.
+    // itself was never allowed. Since R2.4 no descriptor may declare Fabric Language Kotlin or Kotlin for Forge.
     addAll(listOf("--jar", "unified-client-*.jar", "--mod-id", "unified_client",
         "--require", "unified/client/fabric/UnifiedClientFabric.class",
         "--require", "unified/client/ClientBootstrap.class",
@@ -422,7 +421,8 @@ val distContract: List<String> = buildList {
         "--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/",
         "--forbid-prefix", "unified/settings/platform/",
         "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
-        "--forbid-reference", "kotlinx/",
+        "--forbid-reference", "kotlinx/", "--forbid-dependency", "fabric-language-kotlin",
+        "--forbid-dependency", "kotlinforforge",
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } +
         fromArgs(":client:fabric") + clientOnly)

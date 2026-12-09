@@ -4,8 +4,9 @@ name: spike-multiloader
 # common variants and the Fabric and NeoForge adapters, runs its unit tests and the static dedicated-server check; also
 # builds the R0.1 universal client and server JARs (universal/), checks them with the R1a packaging guard
 # (gradle/verification/, which therefore also triggers this workflow) and that a rebuild is identical. No
-# game is started (game runs, including the packaged installs, are local: spikes/multiloader/README.md). Runs only when the spike itself changes;
-# Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+# game is started (game runs, including the packaged installs, are local: spikes/multiloader/README.md). Runs when the
+# spike, the packaging guard or the root gradle.properties changes (the spike reads its Loom, Fabric and Minecraft
+# versions there); Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
@@ -13,12 +14,14 @@ on:
       - 'spikes/multiloader/**'
       - '.github/workflows/spike-multiloader.yml'
       - 'gradle/verification/**'
+      - 'gradle.properties'
       - '!**/*.md'
   pull_request:
     paths:
       - 'spikes/multiloader/**'
       - '.github/workflows/spike-multiloader.yml'
       - 'gradle/verification/**'
+      - 'gradle.properties'
       - '!**/*.md'
   workflow_dispatch:
 

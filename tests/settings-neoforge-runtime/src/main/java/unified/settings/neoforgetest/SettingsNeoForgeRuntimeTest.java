@@ -182,12 +182,24 @@ public final class SettingsNeoForgeRuntimeTest {
         for (String legacy : List.of("qol_unified", "unified_optimizations", "unified_settings")) {
             check(!mods.isLoaded(legacy), "no legacy " + legacy);
         }
+        // R2.4: the client needs no Kotlin runtime. Kotlin for Forge may still be installed for another mod
+        // (coexistence); the packaged script checks the reported values against the scenario.
+        List<String> clientDependencies = client.getDependencies().stream().map(d -> d.getModId()).toList();
+        report.put("client.dependencies", String.join(",", clientDependencies));
+        check(!clientDependencies.contains("kotlinforforge"), "unified_client does not depend on Kotlin for Forge");
         report.put("kff.loaded", String.valueOf(mods.isLoaded("kotlinforforge")));
-        check(mods.isLoaded("kotlinforforge"), "Kotlin for Forge loaded");
-        report.put("kotlin.code_source", String.valueOf(kotlin.Unit.class.getProtectionDomain().getCodeSource()
-                .getLocation()).replaceAll(".*/", ""));
+        report.put("kotlin.present", String.valueOf(classPresent("kotlin.Unit")));
         report.put("settings.module", String.valueOf(SettingsEntry.class.getModule().getName()));
         report.put("settings.classloader", SettingsEntry.class.getClassLoader().getName());
+    }
+
+    private static boolean classPresent(String name) {
+        try {
+            Class.forName(name, false, SettingsNeoForgeRuntimeTest.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 
     private void keyMapping(Minecraft mc) {

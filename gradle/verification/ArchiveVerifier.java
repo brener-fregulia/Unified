@@ -46,6 +46,9 @@ import java.util.zip.ZipInputStream;
  * <li>{@code --nested-from GLOB=DIR} (repeatable): every file of a nested JAR matching GLOB comes from DIR (the
  * library's production output), apart from its manifest and Loom's generated {@code fabric.mod.json}; it bundles no
  * platform or runtime class either.</li>
+ * <li>{@code --forbid-dependency MODID}: no descriptor declares any relationship to this mod id (Fabric
+ * {@code depends}, {@code recommends}, {@code suggests}, {@code breaks}, {@code conflicts}; a NeoForge
+ * {@code [[dependencies.*]]} entry), e.g. a language runtime the JAR no longer needs (R2.4).</li>
  * <li>{@code --mod-id ID}: every mod descriptor present declares this id.</li>
  * <li>{@code --neoforge-mod CLASS}: the class exists and carries {@code @Mod}.</li>
  * <li>{@code --paper-main CLASS}, {@code --paper-loader CLASS}: {@code paper-plugin.yml} names these and they exist.</li>
@@ -82,6 +85,7 @@ public final class ArchiveVerifier {
         final List<String> forbid = new ArrayList<>();
         final List<String> forbidPrefix = new ArrayList<>();
         final List<String> forbidReference = new ArrayList<>();
+        final List<String> forbidDependency = new ArrayList<>();
         final List<String> nested = new ArrayList<>();
         final List<Map.Entry<String, Path>> nestedFrom = new ArrayList<>();
         final List<String> neoforgeMods = new ArrayList<>();
@@ -127,6 +131,7 @@ public final class ArchiveVerifier {
                 case "--forbid" -> current(jar, option).forbid.add(value);
                 case "--forbid-prefix" -> current(jar, option).forbidPrefix.add(value);
                 case "--forbid-reference" -> current(jar, option).forbidReference.add(value);
+                case "--forbid-dependency" -> current(jar, option).forbidDependency.add(value);
                 case "--nested" -> current(jar, option).nested.add(value);
                 case "--nested-from" -> {
                     int eq = value.indexOf('=');
@@ -341,6 +346,9 @@ public final class ArchiveVerifier {
         if (content.containsKey("META-INF/neoforge.mods.toml")) {
             checkNeoForge(name, text(content, "META-INF/neoforge.mods.toml"), files, modIds, mixinsByLoader, problems);
         }
+        if (!c.forbidDependency.isEmpty()) {
+            checkForbiddenDependencies(name, content, c.forbidDependency, problems);
+        }
         if (content.containsKey("META-INF/jarjar/metadata.json")) {
             checkJarJar(name, content, files, problems);
         }
@@ -426,6 +434,44 @@ public final class ArchiveVerifier {
         for (Object j : mod.get("jars") instanceof List<?> l ? l : List.of()) {
             String file = j instanceof Map<?, ?> map ? String.valueOf(map.get("file")) : String.valueOf(j);
             if (!files.contains(file)) problems.add(jar + ": fabric.mod.json references missing nested JAR " + file);
+        }
+    }
+
+    private static final List<String> FABRIC_RELATIONS = List.of("depends", "recommends", "suggests", "breaks",
+            "conflicts");
+
+    private static void checkForbiddenDependencies(String jar, Map<String, byte[]> content, List<String> forbidden,
+            List<String> problems) {
+        if (content.containsKey("fabric.mod.json")) {
+            try {
+                if (Json.parse(text(content, "fabric.mod.json")) instanceof Map<?, ?> mod) {
+                    for (String relation : FABRIC_RELATIONS) {
+                        if (!(mod.get(relation) instanceof Map<?, ?> ids)) continue;
+                        for (String id : forbidden) {
+                            if (ids.containsKey(id)) {
+                                problems.add(jar + ": fabric.mod.json " + relation + " forbidden mod " + id);
+                            }
+                        }
+                    }
+                }
+            } catch (RuntimeException e) {
+                // Reported by checkFabric.
+            }
+        }
+        if (content.containsKey("META-INF/neoforge.mods.toml")) {
+            String table = "";
+            for (String line : text(content, "META-INF/neoforge.mods.toml").split("\n")) {
+                Matcher t = TOML_TABLE.matcher(line);
+                if (t.matches()) {
+                    table = t.group(1);
+                    continue;
+                }
+                Matcher kv = TOML_STRING.matcher(line);
+                if (table.startsWith("dependencies.") && kv.matches() && kv.group(1).equals("modId")
+                        && forbidden.contains(kv.group(2))) {
+                    problems.add(jar + ": neoforge.mods.toml declares a dependency on forbidden mod " + kv.group(2));
+                }
+            }
         }
     }
 

@@ -13,13 +13,6 @@ base {
     archivesName = (property("archives_base_name") as String) + "-neoforge"
 }
 
-repositories {
-    maven("https://thedarkcolour.github.io/KotlinForForge/") {
-        name = "KotlinForForge"
-        content { includeGroup("thedarkcolour") }
-    }
-}
-
 evaluationDependsOn(":client:common")
 val commonMain = project(":client:common").the<SourceSetContainer>()["main"]
 
@@ -34,9 +27,6 @@ neoForge {
 }
 
 dependencies {
-    // Kotlin runtime on NeoForge (the counterpart of Fabric Language Kotlin). No Unified class needs it since R2.3
-    // (Settings in Java); the declaration stays until R2.4 removes the Kotlin runtime dependencies.
-    implementation("thedarkcolour:kotlinforforge-neoforge:${providers.gradleProperty("kotlinforforge_version").get()}")
     implementation(commonMain.output)
 }
 
@@ -71,7 +61,6 @@ tasks.processResources {
         "version" to project.version.toString(),
         "neoforge_version" to providers.gradleProperty("neoforge_version").get(),
         "minecraft_version" to providers.gradleProperty("minecraft_version").get(),
-        "kotlinforforge_version" to providers.gradleProperty("kotlinforforge_version").get(),
     )
     inputs.properties(props)
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }

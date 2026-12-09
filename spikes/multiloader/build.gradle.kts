@@ -6,8 +6,14 @@ plugins {
     id("org.jetbrains.kotlin.jvm") apply false
 }
 
-// Fabric and Kotlin versions come from the monorepo's own gradle.properties, so the spike tests the real setup.
-val shared = Properties().apply { rootDir.resolve("../../gradle.properties").reader().use { load(it) } }
+// Fabric versions come from the monorepo's own gradle.properties, so the spike tests the real setup. Since R2.4 the
+// monorepo declares no Kotlin; this historical spike keeps the Kotlin it was measured with (MDA1a/MDA1b), pinned here
+// and in settings.gradle.kts.
+val shared = Properties().apply {
+    rootDir.resolve("../../gradle.properties").reader().use { load(it) }
+    putIfAbsent("kotlin_version", "2.4.21")
+    putIfAbsent("fabric_kotlin_version", "1.14.2+kotlin.2.4.21")
+}
 check(shared["loom_version"] == "1.19.4" && shared["kotlin_version"] == "2.4.21") {
     "spike plugin versions in settings.gradle.kts are out of date with ../../gradle.properties"
 }

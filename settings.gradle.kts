@@ -6,7 +6,6 @@ pluginManagement {
     }
     plugins {
         id("net.fabricmc.fabric-loom") version providers.gradleProperty("loom_version").get()
-        id("org.jetbrains.kotlin.jvm") version providers.gradleProperty("kotlin_version").get()
         id("net.neoforged.moddev") version providers.gradleProperty("moddev_version").get()
     }
 }

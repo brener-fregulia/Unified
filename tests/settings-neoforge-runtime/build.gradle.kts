@@ -8,13 +8,6 @@ plugins {
 // install of the two JARs (tests/packaged/settings.sh). See SettingsNeoForgeRuntimeTest for the checks.
 version = "0.0.0"
 
-repositories {
-    maven("https://thedarkcolour.github.io/KotlinForForge/") {
-        name = "KotlinForForge"
-        content { includeGroup("thedarkcolour") }
-    }
-}
-
 evaluationDependsOn(":client:neoforge")
 evaluationDependsOn(":client:common")
 val clientVersion = project(":client").property("mod_version") as String
@@ -38,15 +31,12 @@ neoForge {
             client()
             gameDirectory = file("run")
             systemProperty("unified_client.test.version", clientVersion)
-            // Kotlin for Forge 6.5.0 declares `logoFile`; NeoForge shows a warning screen for it in development only.
-            systemProperty("neoforge.warnings.logofile.hide", "true")
             ideName = ""
         }
     }
 }
 
 dependencies {
-    implementation("thedarkcolour:kotlinforforge-neoforge:${providers.gradleProperty("kotlinforforge_version").get()}")
     // Development client: the interim client's class directories, grouped as one mod above. The packaged test
     // installs the built unified-client-neoforge JAR next to this one instead.
     implementation(clientMain.output)

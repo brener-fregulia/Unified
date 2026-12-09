@@ -1,6 +1,5 @@
 plugins {
     id("net.fabricmc.fabric-loom")
-    id("org.jetbrains.kotlin.jvm")
 }
 
 // Unified Client, loader-independent part (multi-loader architecture §5; R1): the client bootstrap (unified.client) and
@@ -39,14 +38,6 @@ tasks.test {
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
-}
-
-kotlin {
-    jvmToolchain(25)
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
-        moduleName = "unified_client"
-    }
 }
 
 tasks.withType<JavaCompile>().configureEach {

@@ -26,13 +26,6 @@ versionRange = "[${minecraft_version},26.4)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.unified_client]]
-modId = "kotlinforforge"
-type = "required"
-versionRange = "[${kotlinforforge_version},)"
-ordering = "NONE"
-side = "CLIENT"
-
 # Legacy Unified artifacts (Q-R9): the former separate mods must not run next to the client.
 [[dependencies.unified_client]]
 modId = "qol_unified"

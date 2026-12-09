@@ -5,7 +5,11 @@ plugins {
 }
 
 // Toolchain versions come from the monorepo's own gradle.properties, so the spike tests the real setup.
-val shared = Properties().apply { rootDir.resolve("../../gradle.properties").reader().use { load(it) } }
+// Since R2.4 the monorepo declares no Kotlin; this historical spike keeps the Fabric Language Kotlin it ran with.
+val shared = Properties().apply {
+    rootDir.resolve("../../gradle.properties").reader().use { load(it) }
+    putIfAbsent("fabric_kotlin_version", "1.14.2+kotlin.2.4.21")
+}
 
 subprojects {
     apply(plugin = "net.fabricmc.fabric-loom")
