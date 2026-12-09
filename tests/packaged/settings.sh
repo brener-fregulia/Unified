@@ -2,23 +2,27 @@
 # Packaged-install runtime tests of Unified Settings (MDA1c; development only, never in CI).
 #
 #   tests/packaged/settings.sh install neoforge|fabric     official installer into tests/packaged/run/settings-<loader>/
-#   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin]
-#   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|no-fabric-api]
+#   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin|with-kotlin]
+#   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api]
 #
-# neoforge: Kotlin for Forge 6.5.0, the interim unified-client-neoforge JAR (Settings only, never distributed) and the
-#   NeoForge runtime test mod, which registers a synthetic provider; "legacy" adds the former standalone
-#   unified-settings-neoforge JAR from $LEGACY_DIR (NeoForge must refuse: incompatible); "no-kotlin" leaves Kotlin for
-#   Forge out (NeoForge must refuse with a dependency message). The test mod writes
-#   unified_settings_neoforge_test-report.txt (see SettingsNeoForgeRuntimeTest).
-# fabric: Fabric API, Fabric Language Kotlin, the production client JAR from dist/ and the Fabric runtime game test
-#   (tests/settings-runtime, scenario Client), plus the fabric-client-gametest-api-v1 module that production Fabric API
-#   does not ship (from the Gradle cache).
+# Since R2.4 Unified needs no Kotlin runtime: client, upgrade and no-fabric-api run without Fabric Language Kotlin or
+# Kotlin for Forge. no-kotlin is the same as client and also asserts that no Kotlin runtime was present; with-kotlin
+# adds FLK / KFF, as another mod could, and Unified must still start (coexistence). old and legacy keep FLK / KFF
+# because the former Unified JARs they install required it, so their outcome stays a conflict, not a missing
+# dependency.
+# neoforge: the interim unified-client-neoforge JAR (Settings only, never distributed) and the NeoForge runtime test
+#   mod, which registers a synthetic provider; "legacy" adds the former standalone unified-settings-neoforge JAR from
+#   $LEGACY_DIR (NeoForge must refuse: incompatible). The test mod writes unified_settings_neoforge_test-report.txt
+#   (see SettingsNeoForgeRuntimeTest).
+# fabric: Fabric API, the production client JAR from dist/ and the Fabric runtime game test (tests/settings-runtime,
+#   scenario Client), plus the fabric-client-gametest-api-v1 module that production Fabric API does not ship (from the
+#   Gradle cache).
 #   upgrade: also seeds QoL and Optimizations configuration files in the format the former JARs wrote, with
 #     non-default choices and unknown keys; they must be read (same "features active" counts) and kept.
 #   old: the same seed with the former three-JAR install from $LEGACY_DIR (unified-qol-*.jar,
 #     unified-optimizations-*.jar, settings-runtime-*.jar built at 99f0cef): the reference for "upgrade".
 #   legacy: the client JAR plus the former unified-qol JAR from $LEGACY_DIR; Fabric must refuse to start (breaks).
-#   no-kotlin / no-fabric-api: a required dependency left out; Fabric must stop with a dependency message.
+#   no-fabric-api: a required dependency left out; Fabric must stop with a dependency message.
 #
 # Both start from an existing config/unified_settings/config.json in today's format, with an unknown key that must
 # survive. Every instance is a separate game directory under tests/packaged/run/ (ignored by Git); nothing touches
@@ -97,7 +101,7 @@ start() {
       cp "$(one "$root/tests/settings-neoforge-runtime/build/libs/settings-neoforge-runtime-*.jar")" \
         "$(one "$root/client/neoforge/build/libs/unified-client-neoforge-*.jar")" "$dir/mods/"
       [ "$scenario" = legacy ] && cp "$(one "$legacy_dir/unified-settings-neoforge-*.jar")" "$dir/mods/"
-      [ "$scenario" = no-kotlin ] || cp "$(get "$KFF")" "$dir/mods/"
+      case "$scenario" in with-kotlin|legacy) cp "$(get "$KFF")" "$dir/mods/" ;; esac
       ;;
     fabric)
       version="fabric-loader-$FABRIC_LOADER-26.3"
@@ -126,12 +130,12 @@ start() {
       fi
       [ "$scenario" = no-fabric-api ] || cp "$(get "$FABRIC_API")" "$dir/mods/"
       cp "$(one "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-client-gametest-api-v1/*/*/fabric-client-gametest-api-v1-*[0-9a-f].jar")" "$dir/mods/"
-      [ "$scenario" = no-kotlin ] || cp "$(get "$FLK")" "$dir/mods/"
+      case "$scenario" in with-kotlin|old|legacy) cp "$(get "$FLK")" "$dir/mods/" ;; esac
       jvm+=(-Dfabric.client.gametest -Dfabric.client.gametest.modid=unified_settings_runtime_test)
       ;;
     *) echo "unknown loader $loader" >&2; exit 2 ;;
   esac
-  case "$scenario" in no-kotlin|no-fabric-api|legacy) timeout=90 ;; esac  # the loader's error screen waits
+  case "$scenario" in no-fabric-api|legacy) timeout=90 ;; esac  # the loader's error screen waits
   local args=()
   for a in "${jvm[@]}"; do args+=("--jvm-arg=$a"); done
   local output="${GAME_OUTPUT:-HDMI-A-1}"
@@ -148,10 +152,6 @@ start() {
   grep -hE 'features active|optimizations active|Unified initialized|Incompatible mods|is incompatible with|requires|Remove the old' \
     "$dir/logs/latest.log" 2>/dev/null | cut -c1-240 | head -8
   case "$loader/$scenario" in
-    */no-kotlin)
-      grep -hE 'requires (kotlinforforge|version .* of fabric-language-kotlin)|Install fabric-language-kotlin' \
-        "$dir/logs/latest.log" | head -3
-      [ "$code" = 124 ] ;;
     fabric/no-fabric-api)
       grep -hE 'fabric-api|Install fabric' "$dir/logs/latest.log" | head -3
       [ "$code" = 124 ] && grep -qE "requires .*fabric-api|Install fabric-api" "$dir/logs/latest.log" ;;
@@ -163,12 +163,20 @@ start() {
       grep -hiE 'incompatible|Remove the old' "$dir/logs/latest.log" | head -5
       [ ! -f "$dir/unified_settings_neoforge_test-report.txt" ] && grep -qi 'incompatible' "$dir/logs/latest.log" ;;
     neoforge/*)
-      cat "$dir/unified_settings_neoforge_test-report.txt" 2>/dev/null || echo "(no report)"
-      [ "$code" = 0 ] && grep -qx 'verdict=PASS' "$dir/unified_settings_neoforge_test-report.txt" \
-        && grep -qx 'shutdown=clean' "$dir/unified_settings_neoforge_test-report.txt" ;;
+      local report="$dir/unified_settings_neoforge_test-report.txt" kff=false
+      cat "$report" 2>/dev/null || echo "(no report)"
+      [ "$scenario" = with-kotlin ] && kff=true
+      [ "$code" = 0 ] && grep -qx 'verdict=PASS' "$report" && grep -qx 'shutdown=clean' "$report" \
+        && grep -qx "kff.loaded=$kff" "$report" && grep -qx "kotlin.present=$kff" "$report" ;;
     fabric/*)
       grep -h 'settings-runtime\]' "$dir/logs/latest.log" || true
-      [ "$code" = 0 ] && grep -qE '\[settings-runtime\] (Both|Client) passed' "$dir/logs/latest.log" ;;
+      local kotlin_mods; kotlin_mods="$(grep -cE '^\s+(- |\|-- )(fabric-language-kotlin|org_jetbrains_kotlin)' "$dir/logs/latest.log" || true)"
+      echo "--- Kotlin mods loaded: $kotlin_mods"
+      [ "$code" = 0 ] && grep -qE '\[settings-runtime\] (Both|Client) passed' "$dir/logs/latest.log" || return 1
+      case "$scenario" in
+        with-kotlin|old) [ "$kotlin_mods" -gt 0 ] ;;
+        *) [ "$kotlin_mods" = 0 ] && ! ls "$dir/mods" | grep -qi kotlin ;;
+      esac ;;
   esac
 }
 
