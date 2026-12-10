@@ -398,5 +398,11 @@
   "qol_unified.enhanced_statistics.unit.cm": "%s cm",
   "qol_unified.enhanced_statistics.unit.m": "%s m",
   "qol_unified.enhanced_statistics.unit.km": "%s km",
-  "qol_unified.target_info.shulker_last_seen": "Conteúdo visto por último"
+  "qol_unified.target_info.shulker_last_seen": "Conteúdo visto por último",
+  "qol_unified.feature.effect_hud.name": "HUD de Efeitos",
+  "qol_unified.feature.effect_hud.description": "Complementa os ícones de efeito do próprio jogo no canto superior direito: uma barra fina sob cada ícone mostra quanto tempo do efeito resta, e o nível do efeito (II, III...) aparece no canto. Efeitos que nunca acabam mostram uma barra cheia tracejada. O resto dos ícones continua igual.",
+  "qol_unified.feature.effect_hud.note": "Ao entrar em um mundo com um efeito já ativo, a barra começa cheia: o jogo não guarda a duração original.",
+  "qol_unified.feature.effect_hud.setting.show_duration_bar": "Mostrar barra de duração",
+  "qol_unified.feature.effect_hud.setting.show_effect_level": "Mostrar nível do efeito",
+  "qol_unified.feature.effect_hud.setting.use_roman_numerals": "Usar números romanos"
 }

@@ -3,6 +3,7 @@ package unified.qol;
 import unified.qol.core.Feature;
 import unified.qol.core.FeatureRegistry;
 import unified.qol.feature.chatheads.ChatHeadsFeature;
+import unified.qol.feature.effecthud.EffectHudFeature;
 import unified.qol.feature.enhancedstats.EnhancedStatsFeature;
 import unified.qol.feature.foodhud.FoodHudFeature;
 import unified.qol.feature.inventorysearch.InventorySearchFeature;
@@ -40,6 +41,7 @@ public final class Features {
         builder.register(new UnifiedSearchFeature());
         builder.register(new InventoryTabsFeature());
         builder.register(new EnhancedStatsFeature());
+        builder.register(new EffectHudFeature());
         developmentFeatures.forEach(builder::register);
         return builder.build();
     }

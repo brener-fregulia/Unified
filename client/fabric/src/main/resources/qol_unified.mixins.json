@@ -15,6 +15,7 @@
     "ContainerScreenTabsAccessor",
     "CreativeSearchMixin",
     "GuiStatsScreenMixin",
+    "HudEffectsMixin",
     "HudFoodMixin",
     "HudHeartsMixin",
     "ItemStackTooltipMixin",
