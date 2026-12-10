@@ -65,6 +65,7 @@ loom {
                 "foodhud" to "build/run-gametest-foodhud",
                 "effecthud" to "build/run-gametest-effecthud",
                 "armorhud" to "build/run-gametest-armorhud",
+                "itemtooltip" to "build/run-gametest-itemtooltip",
                 "chatheads" to "build/run-gametest-chatheads",
                 "keyboardmap" to "build/run-gametest-keyboardmap",
                 "targetinfo" to "build/run-gametest-targetinfo",

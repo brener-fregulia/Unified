@@ -7,6 +7,7 @@ import unified.qol.feature.chatheads.ChatHeadsFeature;
 import unified.qol.feature.effecthud.EffectHudFeature;
 import unified.qol.feature.enhancedstats.EnhancedStatsFeature;
 import unified.qol.feature.foodhud.FoodHudFeature;
+import unified.qol.feature.itemtooltip.EnhancedItemTooltipFeature;
 import unified.qol.feature.inventorysearch.InventorySearchFeature;
 import unified.qol.feature.inventorytabs.InventoryTabsFeature;
 import unified.qol.feature.keyboardmap.KeyboardMapFeature;
@@ -44,6 +45,7 @@ public final class Features {
         builder.register(new EnhancedStatsFeature());
         builder.register(new EffectHudFeature());
         builder.register(new ArmorHudFeature());
+        builder.register(new EnhancedItemTooltipFeature());
         developmentFeatures.forEach(builder::register);
         return builder.build();
     }

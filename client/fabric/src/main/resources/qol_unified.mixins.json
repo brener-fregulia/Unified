@@ -19,6 +19,7 @@
     "HudEffectsMixin",
     "HudFoodMixin",
     "HudHeartsMixin",
+    "ItemStackDurabilityMixin",
     "ItemStackTooltipMixin",
     "MultiPlayerGameModeAccessor",
     "RecipeBookSearchMixin",

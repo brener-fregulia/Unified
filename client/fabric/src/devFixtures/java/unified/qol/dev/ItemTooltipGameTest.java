@@ -1,0 +1,156 @@
+package unified.qol.dev;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TooltipFlag;
+import unified.qol.QolUnifiedClient;
+import unified.qol.core.CoreRuntime;
+import unified.qol.core.FeatureState;
+import unified.qol.core.SettingsSnapshot;
+import unified.qol.feature.itemtooltip.EnhancedItemTooltipSettings;
+
+/**
+ * Development-only client game test for Enhanced Item Tooltip (enhanced-item-tooltip-v1.md §7). A disposable
+ * singleplayer world in {@code build/run-gametest-itemtooltip}, in English; reads the real tooltip lines of real stacks
+ * (normal and F3+H flags) and takes screenshots of hovered items.
+ */
+final class ItemTooltipGameTest {
+    private static final String ID = EnhancedItemTooltipSettings.ID;
+
+    private final ClientGameTestContext ctx;
+    private TestServerContext server;
+
+    ItemTooltipGameTest(ClientGameTestContext ctx) {
+        this.ctx = ctx;
+    }
+
+    void run() {
+        on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            server.runCommand("gamemode survival @a");
+            server.runCommand("difficulty peaceful");
+            server.runCommand("time set noon");
+            ctx.runOnClient(mc -> {
+                mc.options.guiScale().set(2);
+                mc.resizeGui();
+            });
+            durability();
+        }
+    }
+
+    /** Hotbar 0–6: damaged, undamaged, Elytra, stone, unbreakable, damage hidden, nearly broken armor. */
+    private void durability() {
+        give(0, "netherite_sword[damage=1]");
+        give(1, "diamond_pickaxe");
+        give(2, "elytra[damage=100]");
+        give(3, "stone 5");
+        give(4, "diamond_pickaxe[unbreakable={}]");
+        give(5, "diamond_pickaxe[damage=10,tooltip_display={hidden_components:[\"minecraft:damage\"]}]");
+        give(6, "iron_boots[damage=194]");
+        ctx.waitTicks(5);
+        check(durabilityLines(0, false).equals(List.of("Durability: 2030 / 2031")), "damaged: " + lines(0, false));
+        check(durabilityLines(1, false).equals(List.of("Durability: 1561 / 1561")), "undamaged: " + lines(1, false));
+        check(durabilityLines(2, false).equals(List.of("Durability: 332 / 432")), "Elytra");
+        check(durabilityLines(6, false).equals(List.of("Durability: 1 / 195")), "nearly broken boots");
+        check(durabilityLines(3, false).isEmpty(), "stone: none");
+        check(durabilityLines(4, false).isEmpty(), "unbreakable: none");
+        check(durabilityLines(5, false).isEmpty(), "damage hidden: none");
+        // F3+H: vanilla's line for damaged stacks, ours for undamaged ones; never two.
+        check(durabilityLines(0, true).equals(List.of("Durability: 2030 / 2031")), "F3+H damaged: one line");
+        check(durabilityLines(1, true).equals(List.of("Durability: 1561 / 1561")), "F3+H undamaged: one line");
+        check(lines(0, true).stream().anyMatch(l -> l.equals("minecraft:netherite_sword")), "other F3+H details kept");
+        check(lines(0, false).stream().noneMatch(l -> l.startsWith("minecraft:")), "no registry id without F3+H");
+        openInventory();
+        hoverHotbar(0);
+        shot("01-durability-damaged");
+        hoverHotbar(1);
+        shot("02-durability-undamaged");
+        hoverHotbar(3);
+        shot("03-stone-none");
+        ctx.setScreen(() -> null);
+
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_DURABILITY, false));
+        check(durabilityLines(1, false).isEmpty() && durabilityLines(0, false).isEmpty(), "setting off: none");
+        check(durabilityLines(0, true).size() == 1 && durabilityLines(1, true).isEmpty(), "setting off: F3+H vanilla");
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_DURABILITY, true));
+        setEnabled(false);
+        check(durabilityLines(1, false).isEmpty(), "feature off: none");
+        check(durabilityLines(0, true).size() == 1, "feature off: F3+H vanilla line");
+        setEnabled(true);
+        check(durabilityLines(1, false).size() == 1, "on again");
+    }
+
+    // ---- Helpers ----
+
+    private void give(int hotbar, String item) {
+        server.runCommand("item replace entity @a hotbar." + hotbar + " with " + item);
+    }
+
+    List<String> lines(int hotbar, boolean advanced) {
+        return ctx.computeOnClient(mc -> mc.player.getInventory().getItem(hotbar)
+                .getTooltipLines(Item.TooltipContext.of(mc.level), mc.player,
+                        advanced ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)
+                .stream().map(Component::getString).toList());
+    }
+
+    private List<String> durabilityLines(int hotbar, boolean advanced) {
+        return lines(hotbar, advanced).stream().filter(l -> l.startsWith("Durability:")).toList();
+    }
+
+    void openInventory() {
+        ctx.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        ctx.waitForScreen(InventoryScreen.class);
+        ctx.waitTicks(2);
+    }
+
+    /** Survival inventory: 176 × 166; hotbar slot i at (8 + 18i, 142). */
+    void hoverHotbar(int index) {
+        double[] pos = ctx.computeOnClient(mc -> {
+            int w = mc.getWindow().getGuiScaledWidth();
+            int h = mc.getWindow().getGuiScaledHeight();
+            double scale = mc.getWindow().getGuiScale();
+            return new double[] {((w - 176) / 2 + 8 + 18 * index + 8) * scale, ((h - 166) / 2 + 142 + 8) * scale};
+        });
+        ctx.getInput().setCursorPos(pos[0], pos[1]);
+        ctx.waitTicks(3);
+    }
+
+    void apply(UnaryOperator<SettingsSnapshot> change) {
+        on(core -> core.saveAndApply(Map.of(ID, core.choices().get(ID).withSettings(
+                change.apply(core.choices().get(ID).settings())))));
+        ctx.waitTicks(2);
+    }
+
+    private void setEnabled(boolean enabled) {
+        on(core -> core.saveAndApply(Map.of(ID, core.choices().get(ID).withEnabled(enabled))));
+        on(core -> check(core.lifecycle().state(ID) == (enabled ? FeatureState.ACTIVE : FeatureState.INACTIVE),
+                "state after toggle"));
+        ctx.waitTicks(2);
+    }
+
+    private void on(Consumer<CoreRuntime> assertion) {
+        ctx.runOnClient((Minecraft mc) -> assertion.accept(QolUnifiedClient.core()));
+    }
+
+    void shot(String name) {
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("itemtooltip-" + name);
+    }
+
+    static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError("Check failed: " + message);
+        }
+    }
+}
