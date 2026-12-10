@@ -57,6 +57,7 @@ Case template:
 | Client | Settings in Java (R2.3, 2026-12-09): workspace, search, choices and experimental gate unchanged in daily use | Medium | 2 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §27, [consolidation discovery](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java) §24 |
 | Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
+| QoL | Unified Search (`unified_search`, planned; cases written by US0 2026-12-10, runnable after US2) | High | 0 | 6 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -664,6 +665,44 @@ a person can check is the PO's own instance.
   - Preconditions: a disposable Fabric instance with Unified, Fabric API, Fabric Language Kotlin and any mod that requires it.
   - Steps: start the game; open Unified Settings; quit.
   - Expected: both mods load; Unified behaves as without Fabric Language Kotlin.
+  - Observations / evidence:
+
+## Unified Search (`unified_search`, planned, US2)
+
+Written by US0 (2026-12-10) from the
+[specification](../qol/specifications/unified-search-v1.md) §12–§16. All
+**Blocked** until US2 is implemented. Automated corpus and game tests are
+not manual QA. Disposable worlds and test instances only.
+
+- [ ] **US-01 — Creative search in Portuguese** · High · Status: Blocked (not implemented: US2)
+  - Preconditions: creative world; language Português (Brasil); Unified Search on.
+  - Steps: search `elytra`, `elitro`, `elyrta`, `isqueiro`, `picareta diamante`, `minecraft:elytra`, `#minecraft:logs`.
+  - Expected: Élitros found by the first four plus the identifier query; Flint and Steel (Pederneira) by `isqueiro`; Diamond Pickaxe by the multi-word query; tag search shows exactly what vanilla shows; native matches listed first.
+  - Observations / evidence:
+- [ ] **US-02 — Recipe book keeps availability** · High · Status: Blocked (not implemented: US2)
+  - Preconditions: survival world with some recipes unknown; crafting table.
+  - Steps: search an English name of a known and of an unknown recipe; toggle "craftable only" with and without materials.
+  - Expected: known recipes found by English names; unknown recipes never shown; the craftable filter behaves exactly as without Unified.
+  - Observations / evidence:
+- [ ] **US-03 — Language and resource-pack changes** · Medium · Status: Blocked (not implemented: US2)
+  - Preconditions: creative world; a resource pack that renames an item in `en_us`.
+  - Steps: search in pt_BR; switch to English and back; enable the pack; search the renamed English name.
+  - Expected: results follow the current language and the pack's English name; no stale results after each reload.
+  - Observations / evidence:
+- [ ] **US-04 — Feature off equals vanilla** · High · Status: Blocked (not implemented: US2)
+  - Preconditions: as US-01.
+  - Steps: turn Unified Search off in Unified Settings; repeat US-01's queries.
+  - Expected: exactly vanilla results (for example `elytra` finds nothing in pt_BR); turning it back on restores Unified matches without reopening the game.
+  - Observations / evidence:
+- [ ] **US-05 — JEI present** · Medium · Status: Blocked (not implemented: US2; JEI for the target Minecraft version required)
+  - Preconditions: JEI for the target version installed; pt_BR.
+  - Steps: search `elytra`, `isqueiro`, `@minecraft elytra`, `-pederneira`, `"balde de"`; check an item's tooltip.
+  - Expected: English names and aliases found; JEI prefixes, negation and quotes unchanged; note whether aliases appear in tooltips.
+  - Observations / evidence:
+- [ ] **US-06 — Compatibility pass** · Medium · Status: Blocked (not implemented: US2)
+  - Preconditions: the PO's usual client mod list (disposable instance).
+  - Steps: open creative search, a recipe book and Inventory Search; type queries.
+  - Expected: no crash, no duplicated or missing native results, no log errors from Unified.
   - Observations / evidence:
 
 ## First release candidate (QA1)

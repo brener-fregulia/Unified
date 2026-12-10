@@ -53,7 +53,7 @@ them is left out rather than shipped unvalidated.
 | QoL | Inventory Mouse Tweaks | `mouse_tweaks` | [mouse-tweaks-v1](../qol/specifications/mouse-tweaks-v1.md) |
 | QoL | Inventory Search | `inventory_search` | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) |
 | QoL | Enhanced Statistics | `enhanced_statistics` | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) |
-| QoL | Unified Search, after implementation and validation | id [Proposed] `unified_search` | [product brief](../qol/product/unified-search.md) (US0 writes the spec) |
+| QoL | Unified Search, after implementation and validation | id [Proposed] `unified_search` | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) ([Proposed], US0) |
 | Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
 | Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
 | Infrastructure | Unified Settings workspace | — | [settings integration](../architecture/unified-settings-integration.md) |
@@ -342,6 +342,11 @@ feature history.
 
 ## 11. Performance work during release preparation
 
+> **Superseded in part 2026-12-10 (US0 brief):** every benchmark campaign,
+> short checkpoints included, is suspended; the authoritative rules are the
+> [benchmark policy](../benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10).
+> The points below on B1, BI1, B2, S0 and the Reference World still hold.
+
 **[Approved 2026-12-10]:**
 
 - Prefer short, focused performance checkpoints; lengthy graphical
@@ -382,7 +387,8 @@ PO decisions:
 Technical uncertainties (answered by the named milestone):
 
 - V1: availability and stability of Minecraft 26.4 toolchains (Fabric
-  Loader, Fabric API, Loom, NeoForge, Paper) at the time V1 starts.
+  Loader, Fabric API, Loom, NeoForge, Paper) at the time V1 starts. The PO
+  decided (2026-12-10) that V1 waits for a stable, supported Paper 26.4.
 - R3: whether the modular inventory GUI and Settings tolerate the physical
   absence of Inventory Tabs without code changes outside it.
 - R4: NeoForge payload ownership (Q-MDA20), Mixin verification on NeoForge
@@ -402,3 +408,5 @@ Technical uncertainties (answered by the named milestone):
 | Separate Portuguese root changelog (proposal) | **Superseded**: English-only root changelog; localized history on the website |
 | Reference World as a release prerequisite | **Superseded**: parallel work ([Reference World](../benchmarks/reference-world.md)) |
 | BL-B7/BL-B8 before further campaigns | **Kept**, now milestone BI1; not a release prerequisite |
+| RM0 release-path order RM0 → V1 → R3 → R4 → US0–US2 → RM1 → RM2 → QA1 → REL1 | **Superseded 2026-12-10 (US0 brief)**: RM0 → US0 → US1 → US2 → RM1 → RM2 → V1 → R3 → R4 → QA1 → REL1; V1 waits for a stable Paper 26.4 ([roadmap](../../ROADMAP.md)) |
+| Short, focused performance checkpoints during release preparation (§11) | **Superseded 2026-12-10**: all campaigns suspended ([benchmark policy](../benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)) |

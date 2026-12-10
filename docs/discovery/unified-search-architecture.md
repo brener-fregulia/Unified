@@ -5,6 +5,11 @@ Option C, its placement and both migrations are **[Approved 2026-11-28]**
 (Q-SA1 to Q-SA4) and implemented as Search Core V1 (§7). Findings are marked
 **Verified**, **Inferred**, **Proposed** or **Open**.
 
+> **2026-12-10 (US0):** the [Unified Search item discovery](unified-search-item-discovery.md)
+> audits Search Core V1 again for item search, finds that the fold removes
+> every Unicode mark (damaging Japanese, Hindi and Thai text; BL-US2) and
+> proposes extending Search Core rather than replacing it.
+
 This document asks whether Enhanced Statistics and Inventory Search justify a
 shared Search API. Its consumers are:
 

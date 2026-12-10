@@ -38,6 +38,9 @@ development.
 | **RW2** | Technical audit and snapshot integration (benchmark workloads, checksums, migration to later versions) | Approved; starts after RW1 with its own brief |
 | **RW3** | Incremental **Void Laboratory** (a void test world for isolated feature and performance scenarios) | Approved; starts after RW2 with its own brief |
 
+Full benchmark campaigns resume only after RW2 and explicit PO
+authorisation ([benchmark policy](README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)).
+
 ## 3. Relation to existing workloads
 
 Benchmarks today use the generated fixture world of workload `world-v1`

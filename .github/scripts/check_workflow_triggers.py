@@ -59,6 +59,8 @@ MATRIX = [
                          "client/history/settings-CHANGELOG.md", "mods/server/CHANGELOG.md",
                          "plugins/paper/CHANGELOG.md"], set()),
     ("spike README", ["spikes/unified-settings-nesting/README.md"], set()),
+    ("Unified Search US0 experiments (standalone, no Gradle)", ["spikes/unified-search-us0/FoldProbe.java",
+                                                                "spikes/unified-search-us0/extract_names.py"], set()),
     ("spike (separate Gradle build, not in the root build)", ["spikes/unified-settings-nesting/build.gradle.kts"],
      set()),
     ("multi-loader spike source", ["spikes/multiloader/common/src/main/kotlin/unified/mlspike/SpikeCommon.kt"],

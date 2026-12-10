@@ -9,7 +9,11 @@ Kotlin removal, R3 build profiles, R4 universal packaging, MDA2 Rust/FFM,
 Vulkan, upscaling, LOD) a fixed reference to compare against. They measure;
 they never change production behaviour.
 
-> **RM0 (2026-12-10):** release preparation prefers short, focused
+> **Campaigns suspended (2026-12-10):** see the
+> [benchmark policy](README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10).
+> This methodology stays valid for when campaigns resume.
+>
+> **RM0 (2026-12-10, superseded on checkpoints by the policy above):** release preparation prefers short, focused
 > checkpoints; lengthy graphical campaigns are not required for changes that
 > do not affect rendering. BL-B7 (duration profiles) and BL-B8 (resumable
 > campaigns) form milestone BI1, implemented before the next full-scale

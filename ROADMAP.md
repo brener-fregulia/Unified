@@ -63,25 +63,36 @@ upscaling or LOD.
 | R2.1–R2.4 | Java-only client; no Kotlin runtime | [consolidation discovery §21–§25](docs/discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) |
 | B0, B1 | Mobile and desktop reference baselines on Minecraft 26.3; B1 closed on reduced unlimited-FPS data (PO, 2026-12-09) | [benchmarks](docs/benchmarks/README.md) |
 | RM0 | This roadmap, the [release plan](docs/development/release-plan.md) and the [Unified Search brief](docs/qol/product/unified-search.md) | 2026-12-10 |
+| US0 | Unified Search [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) ([Proposed]; awaits PO approval) | 2026-12-10 |
 
 ## First release path [Approved 2026-12-10 as a planning baseline]
 
-Prerequisites of the first official release, in order. RM1 may progress in
-parallel where appropriate.
+Prerequisites of the first official release, in order (**revised by the PO
+on 2026-12-10, US0 brief**). RM1 may progress in parallel where appropriate.
+
+**V1 waits for a stable Paper 26.4 [Approved 2026-12-10].** Minecraft 26.4
+has been released, but the migration waits until Paper 26.4 leaves its
+experimental stage and is officially available as a stable, supported
+build. Meanwhile work continues on milestones that do not depend on 26.4.
+V1 is reconsidered once such a Paper build exists, after the milestone then
+in progress and with PO approval.
 
 | # | Milestone | Scope | Status |
 | --- | --- | --- | --- |
 | 1 | **RM0** Official roadmap and release policy | This document and the release plan | **Completed** 2026-12-10 |
-| 2 | **V1** Minecraft 26.4 migration | Move every module from 26.3 to 26.4 after verifying versions from official sources ([consolidation §25.7](docs/discovery/unified-consolidation-java-rust.md#257-limitations-manual-qa-and-readiness-for-b1-and-v1)) | **Approved** (needs its brief) |
-| 3 | **R3** Development, Preview and Production profiles | Physical exclusion of unfinished work; Inventory Tabs becomes Development-only ([release plan §4](docs/development/release-plan.md#4-build-profiles-and-maturity-r3)) | **Approved** (design [Proposed] in [consolidation §9–§11](docs/discovery/unified-consolidation-java-rust.md#9-build-profile-design)) |
-| 4 | **R4** Universal client and server distribution | One client JAR for Fabric + NeoForge; one optional server JAR for Fabric + NeoForge + Paper if validated, separate server artifacts as fallback ([universal JARs](docs/discovery/universal-jar-feasibility.md)) | **Approved** (needs its brief) |
-| 5 | **US0** Unified Search discovery and specification | [Unified Search brief](docs/qol/product/unified-search.md) | **Proposed** |
-| 6 | **US1** Unified Search core and regression corpus | Shared engine on Java 25 | **Proposed** |
-| 7 | **US2** Unified Search integrations | Vanilla creative inventory, vanilla recipe book, optional JEI | **Proposed** |
-| 8 | **RM1** Official GitHub Pages website | Svelte + Vite + TypeScript, en-US and pt-BR ([release plan §7–§8](docs/development/release-plan.md#7-official-website-rm1)) | **Approved** (needs its brief) |
-| 9 | **RM2** External documentation links | `[i]` per feature and a Changelog entry in Unified Settings, opened only on click ([release plan §10](docs/development/release-plan.md#10-external-documentation-links-rm2)) | **Approved** (needs its brief) |
+| 2 | **US0** Unified Search discovery and specification | [Discovery](docs/discovery/unified-search-item-discovery.md), [V1 specification](docs/qol/specifications/unified-search-v1.md) | **Completed** 2026-12-10; specification awaits PO approval (decisions Q-USR1–Q-USR11) |
+| 3 | **US1** Unified Search core and regression corpus | Corrected fold, matcher, fuzzy fallback, aliases, corpus ([spec §15](docs/qol/specifications/unified-search-v1.md#15-implementation-split-us1-and-us2)) | **Proposed** |
+| 4 | **US2** Unified Search integrations | Vanilla creative inventory, vanilla recipe book, optional JEI | **Proposed** |
+| 5 | **RM1** Official GitHub Pages website | Svelte + Vite + TypeScript, en-US and pt-BR ([release plan §7–§8](docs/development/release-plan.md#7-official-website-rm1)) | **Approved** (needs its brief) |
+| 6 | **RM2** External documentation links | `[i]` per feature and a Changelog entry in Unified Settings, opened only on click ([release plan §10](docs/development/release-plan.md#10-external-documentation-links-rm2)) | **Approved** (needs its brief) |
+| 7 | **V1** Minecraft 26.4 migration | Move every module from 26.3 to 26.4 after verifying versions from official sources ([consolidation §25.7](docs/discovery/unified-consolidation-java-rust.md#257-limitations-manual-qa-and-readiness-for-b1-and-v1)) | **Blocked** until a stable Paper 26.4 build exists; then needs PO approval |
+| 8 | **R3** Development, Preview and Production profiles | Physical exclusion of unfinished work; Inventory Tabs becomes Development-only ([release plan §4](docs/development/release-plan.md#4-build-profiles-and-maturity-r3)) | **Approved** (design [Proposed] in [consolidation §9–§11](docs/discovery/unified-consolidation-java-rust.md#9-build-profile-design)) |
+| 9 | **R4** Universal client and server distribution | One client JAR for Fabric + NeoForge; one optional server JAR for Fabric + NeoForge + Paper if validated, separate server artifacts as fallback ([universal JARs](docs/discovery/universal-jar-feasibility.md)) | **Approved** (needs its brief) |
 | 10 | **QA1** Release candidate validation | Every acceptance criterion of [release plan §3](docs/development/release-plan.md#3-first-release-acceptance-criteria), including Server Companion real-network and PO server QA | **Approved**; real-network parts **Blocked** (EULA, below) |
 | 11 | **REL1** First official release | Version, maturity classification and date decided by the PO at the time | **Approved** as a goal; version and classification **open** |
+
+The RM0 order of the same day (RM0 → V1 → R3 → R4 → US0 → US1 → US2 → RM1
+→ RM2 → QA1 → REL1) is **superseded** by this table.
 
 **Feature freeze [Approved 2026-12-10].** After Unified Search, no new
 feature enters scope until the first official release. Release preparation
@@ -95,6 +106,7 @@ documentation and validation.
 | Real-network validation of both server companions (BL-SC1) and the in-server Paper benchmark (BL-SC2); dedicated-server runs of the universal server JAR (BL-R8) | A person must accept the Minecraft EULA by hand in the isolated run directories; agents never do | [technical backlog](docs/development/technical-backlog.md) |
 | PO Paper server QA of the companion | Separate explicit PO authorisation; the PO installs and tests; backup and rollback first | [release plan §6](docs/development/release-plan.md#6-server-companion-release-validation) |
 | Defined project licensing | PO decision (Q-V1, Q-MDA25) | [vision](docs/qol/product/vision.md#open-questions) |
+| V1 (Minecraft 26.4) | A stable, supported Paper 26.4 build (PO decision 2026-12-10) | above |
 
 ## First release scope [Approved 2026-12-10]
 
@@ -119,8 +131,8 @@ release-critical need arises.
 | **RW1** Reference World construction | The PO builds the world (26.3 original snapshot, vanilla terrain, radius 150 chunks) | **In progress** (PO, independently) | [Reference World](docs/benchmarks/reference-world.md) |
 | **RW2** Reference World technical audit and snapshot integration | Audit, immutable snapshot, versioned migrated copies | **Approved** (after RW1) | same |
 | **RW3** Void Laboratory | Incremental void test world | **Approved** (after RW2) | same |
-| **BI1** Benchmark infrastructure | BL-B7 named duration profiles; BL-B8 resumable, interruption-resistant campaigns; before the next full campaign | **Proposed** | [technical backlog §A11](docs/development/technical-backlog.md#a11-performance-benchmarks) |
-| **B2** Full Minecraft 26.4 performance baseline | Complete campaign, OpenGL/Vulkan comparison where supported; not an automatic release blocker | **Proposed** (after V1 and BI1) | [benchmarks](docs/benchmarks/README.md) |
+| **BI1** Benchmark infrastructure | BL-B7 named duration profiles; BL-B8 resumable, interruption-resistant campaigns; before the next full campaign | **Proposed**; not implemented while campaigns are suspended | [technical backlog §A11](docs/development/technical-backlog.md#a11-performance-benchmarks) |
+| **B2** Full Minecraft 26.4 performance baseline | Complete campaign, OpenGL/Vulkan comparison where supported; not an automatic release blocker | **Deferred**: campaigns suspended 2026-12-10 ([benchmark policy](docs/benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)); resumes after V1, BI1, RW2 and PO authorisation | [benchmarks](docs/benchmarks/README.md) |
 | **S0** Fast Startup | Critical-path profiling first, then JVM AOT/CDS, loader and Mixin costs, caches, lazy and parallel initialization, optional measured Rust; the sub-second target is experimental, not a promise | **Approved** direction; not scheduled before release | [consolidation §24.10](docs/discovery/unified-consolidation-java-rust.md#2410-future-directions-recorded-r23-brief-2830-proposed) |
 | **MDA2a, MDA2b** Native Rust/FFM infrastructure | NeoForge native access, native bridge, Rust workspace, CI; only for measured needs | **Approved** direction; scheduled after the first release | [multi-loader architecture](docs/architecture/multiloader-native-architecture.md) |
 | **MG4, TH** GUI themes | Vanilla, Dark, Glass | **Proposed** (requirements approved, design proposed) | [themes spec](docs/qol/specifications/unified-gui-themes-v1.md) |
@@ -129,7 +141,7 @@ release-critical need arises.
 | **TP4, TP5** and further Target Info providers | Remaining Jade-parity items | **Proposed** | [Target Info audit](docs/discovery/target-info-jade-parity-audit.md) |
 | **SC5, SC6** Further server companion work | As recorded in the companion architecture | **Proposed** | [server companion](docs/architecture/unified-server-companion.md) |
 | Inventory Tabs development | Continues in Development builds only (BL-IT1–BL-IT4, IT QA) | **Approved** (Development-only) | [Inventory Tabs spec](docs/qol/specifications/inventory-tabs-v1.md) |
-| **US3+** Further Unified Search integrations | REI, EMI and other searchable item interfaces | **Proposed** | [Unified Search brief](docs/qol/product/unified-search.md) |
+| **US3+** Further Unified Search integrations | REI, EMI and other searchable item interfaces; fuzzy and folding inside JEI | **Proposed** | [Unified Search brief](docs/qol/product/unified-search.md) |
 | M2 and M4 feature lines | Inventory sorting, item transfer, protected slots, maps and navigation | **Approved** as product milestones; after the first release (feature freeze) | [vision](docs/qol/product/vision.md#milestones-approved) |
 | Configuration export and import | Portability contract | **Proposed** | [config portability](docs/architecture/unified-config-portability.md) |
 

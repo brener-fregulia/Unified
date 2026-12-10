@@ -5,6 +5,38 @@ environment, its method, what is real and what is simulated, and how to reproduc
 recordings (JFR, logs, worlds) are never committed; at most a small machine-readable summary
 under `data/`.
 
+## Benchmark policy: campaigns suspended [Approved 2026-12-10]
+
+Authoritative policy (PO, US0 brief, 2026-12-10); other documents link
+here instead of repeating it.
+
+- **Suspended until further notice:** performance, startup, FPS or
+  frame-time, CPU or GPU profiling and memory benchmark campaigns, short or
+  long; long-running performance workloads; B2; more B0 or B1 repetitions;
+  ad hoc performance comparisons presented as functional tests. Only an
+  explicit PO exception allows one.
+- **Continue as usual:** unit, integration and Minecraft game tests,
+  packaging verification, compatibility smoke tests, deterministic
+  functional regression tests, CI. Their run times may be reported as
+  ordinary test metadata, never as benchmark results. Functional stress
+  tests are allowed only to check correctness, termination or bounded
+  behaviour.
+- **Preserved:** the harness, `world-v1`, the CSV history and every
+  historical result (never modified, never fabricated), the approved
+  budgets, BI1, B2, the benchmark backlog items, the Reference World and Void
+  Laboratory plans, and benchmark-driven engineering. Features keep
+  documenting expected complexity and the metrics to collect later.
+- **Resuming full campaigns** requires: (1) optimization or
+  performance-oriented work that justifies measuring, (2) the Reference
+  World completed and ready for benchmark integration (RW2), and (3) explicit
+  PO authorisation. BI1 stays a prerequisite of the next full-scale
+  campaign and is not implemented meanwhile.
+
+This supersedes the RM0 guidance to prefer short performance checkpoints
+during release preparation ([release plan §11](../development/release-plan.md#11-performance-work-during-release-preparation)).
+
+## Documents
+
 | Document | Subject | Date |
 | --- | --- | --- |
 | [methodology.md](methodology.md) | Client benchmark methodology: harness, workload `world-v1`, metrics, FPS override policy, CSV history, comparisons | 2026-12-08 |
@@ -30,6 +62,7 @@ Earlier results live in the architecture document they belong to:
 Benchmark scheduling since RM0 (2026-12-10): B1 is closed and not
 restarted; BL-B7 and BL-B8 form milestone BI1 before the next full-scale
 campaign; B2 (complete 26.4 baseline) is planned but not an automatic
-release blocker ([roadmap](../../ROADMAP.md)).
+release blocker ([roadmap](../../ROADMAP.md)). Since US0 (2026-12-10) all
+campaigns are suspended (policy above).
 
 Client benchmark tooling and its append-only CSV history live in [`benchmarks/`](../../benchmarks/README.md).

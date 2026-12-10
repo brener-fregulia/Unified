@@ -36,7 +36,8 @@ itself, in its changelog entry and in the feature catalog.
 - Project-wide: [Unified server protocol V1](specifications/unified-server-protocol-v1.md)
 - Unified: QoL: [feature catalog](qol/product/feature-catalog.md),
   [vision](qol/product/vision.md),
-  [Unified Search product brief](qol/product/unified-search.md) (US0 writes the spec),
+  [Unified Search product brief](qol/product/unified-search.md) and
+  [Unified Search V1 specification](qol/specifications/unified-search-v1.md) ([Proposed], US0),
   [all QoL specifications](qol/specifications/) (one per feature or
   milestone), [architecture](qol/architecture/overview.md)
   ([configuration](qol/architecture/configuration.md),
@@ -63,7 +64,8 @@ at the top says what was implemented or superseded later.
   [Rust, native code and AOT](discovery/rust-native-aot-feasibility.md),
   [Unified: Graphics, Vulkan and Rust](discovery/unified-graphics-rust-vulkan.md) (revised direction 2026-12-10 in §15: own LOD deferred, Voxy, Distant Horizons and Iris integration preferred),
   [rendering temporal data](discovery/minecraft-rendering-temporal-data.md),
-  [search architecture](discovery/unified-search-architecture.md),
+  [search architecture](discovery/unified-search-architecture.md) (Search Core V1),
+  [Unified Search item discovery (US0: vanilla creative and recipe-book search, JEI, normalization, fuzzy matching, aliases)](discovery/unified-search-item-discovery.md),
   [modular inventory GUI](discovery/modular-inventory-gui.md),
   [GUI themes](discovery/unified-gui-themes.md),
   [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
@@ -80,7 +82,7 @@ at the top says what was implemented or superseded later.
 | --- | --- |
 | [technical-backlog.md](development/technical-backlog.md) | Pending work not yet specified or implemented (`BL-…`) |
 | [pending-manual-tests.md](qa/pending-manual-tests.md) | Manual QA cases, known issues (`KI-…`), decisions waiting for QA |
-| [benchmarks/](benchmarks/README.md) | Measured benchmark campaigns; [Reference World](benchmarks/reference-world.md) |
+| [benchmarks/](benchmarks/README.md) | Measured benchmark campaigns (**suspended** since 2026-12-10: [policy](benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)); [Reference World](benchmarks/reference-world.md) |
 
 ## Changelogs
 

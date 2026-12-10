@@ -2,8 +2,15 @@
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Recorded by RM0 from the Product Owner (PO) brief of 2026-12-10. This is a
-product brief, **not a specification**: US0 writes the specification and
-answers the open questions below. **Nothing is implemented.**
+product brief, **not a specification**. **Nothing is implemented.**
+
+> **US0 done (2026-12-10):** [discovery](../../discovery/unified-search-item-discovery.md)
+> and [Unified Search V1 specification](../specifications/unified-search-v1.md)
+> ([Proposed], awaiting PO approval). The questions of §6 are answered with
+> recommendations in the specification's §14 (Q-USR1–Q-USR11). Corrections
+> from US0: `isqueiro` **is** a verified historical pt_BR name (official in
+> 1.8.9, replaced by `Pederneira` by 1.12.2; discovery §10), and Search
+> Core's fold damages Japanese, Hindi and Thai text (discovery §9).
 
 ## 1. Identity [Approved 2026-12-10]
 
@@ -154,7 +161,7 @@ about 0.5 ms with cached folding).
 
 | Id | Scope | Exit |
 | --- | --- | --- |
-| **US0** | Discovery and specification: host interfaces on the target Minecraft version (after V1), JEI availability and API, language data access, normalization, alias data format, fuzzy-matching options, performance budget, QA cases | Spec `docs/qol/specifications/unified-search-v1.md` approved by the PO |
+| **US0** | Discovery and specification (done 2026-12-10 against Minecraft 26.3, since V1 now follows US2): host interfaces, JEI availability and API, language data access, normalization, alias data format, fuzzy-matching options, QA cases | Spec `docs/qol/specifications/unified-search-v1.md` approved by the PO |
 | **US1** | Shared search engine and regression corpus | Corpus passes; no regression in Search Core consumers |
 | **US2** | Vanilla creative and recipe-book integrations; optional JEI integration | Game tests, manual QA cases, packaging checks |
 | **US3+** | Further integrations (REI, EMI, others) and improvements | After the first release |

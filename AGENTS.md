@@ -60,8 +60,8 @@ commit message or the document.
 | `docs/specifications/` | Project-wide specifications: [Unified server protocol V1](docs/specifications/unified-server-protocol-v1.md) ([Approved 2026-12-03]; SC1 implemented in `libs/protocol`) |
 | `docs/architecture/multiloader-native-architecture.md` | Fabric + NeoForge layout and native bridge contract (direction, Loom common, ModDevGradle and KFF [Approved 2026-12-08], other details [Proposed]; [MDA0 discovery](docs/discovery/multiloader-rust-first.md), MDA1a spike results in its §19, MDA1b packaged-install results in §20, MDA1c Settings migration in §21; per-mod layout and Kotlin revised by MDA-R0) |
 | `docs/architecture/vanilla-world-compatibility.md` | Vanilla world compatibility contract (principle [Approved], rules and tests [Proposed]) |
-| `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md) (revised 2026-12-10 in §15: own LOD deferred), [search architecture](docs/discovery/unified-search-architecture.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]), [multi-loader and Rust-First (MDA0)](docs/discovery/multiloader-rust-first.md), [consolidated client/server, Java 25 and Rust (MDA-R0)](docs/discovery/unified-consolidation-java-rust.md; R2.1–R2.3 Java migration records in §21–§24, R2.4 Kotlin runtime removal in §25, B1 record in §26), [universal client and server JARs (R0.1)](docs/discovery/universal-jar-feasibility.md), [Target Info / Jade parity audit](docs/discovery/target-info-jade-parity-audit.md) |
-| `docs/benchmarks/` | [Reference World](docs/benchmarks/reference-world.md) (RW1–RW3, not a release prerequisite); measured benchmark campaigns ([index](docs/benchmarks/README.md)): [client methodology](docs/benchmarks/methodology.md), [B0 mobile baseline](docs/benchmarks/b0-mobile-reference-baseline.md), [desktop baseline](docs/benchmarks/desktop-reference-baseline.md) and [B1 Kotlin-free comparison](docs/benchmarks/b1-kotlin-free-comparison.md) (B1), [Unified Server Paper SC4.1](docs/benchmarks/unified-server-paper-sc4-1.md); tooling and CSV history in `benchmarks/` |
+| `docs/discovery/` | Project-wide discoveries: [Rust/native/AOT feasibility](docs/discovery/rust-native-aot-feasibility.md), [Unified: Graphics, Vulkan and Rust](docs/discovery/unified-graphics-rust-vulkan.md) (revised 2026-12-10 in §15: own LOD deferred), [search architecture](docs/discovery/unified-search-architecture.md), [Unified Search item discovery (US0)](docs/discovery/unified-search-item-discovery.md), [modular inventory GUI](docs/discovery/modular-inventory-gui.md), [GUI themes](docs/discovery/unified-gui-themes.md), [rendering temporal data](docs/discovery/minecraft-rendering-temporal-data.md), [optional server companion](docs/discovery/unified-server-companion.md) ([Proposed]), [multi-loader and Rust-First (MDA0)](docs/discovery/multiloader-rust-first.md), [consolidated client/server, Java 25 and Rust (MDA-R0)](docs/discovery/unified-consolidation-java-rust.md; R2.1–R2.3 Java migration records in §21–§24, R2.4 Kotlin runtime removal in §25, B1 record in §26), [universal client and server JARs (R0.1)](docs/discovery/universal-jar-feasibility.md), [Target Info / Jade parity audit](docs/discovery/target-info-jade-parity-audit.md) |
+| `docs/benchmarks/` | **Campaigns suspended** ([policy](docs/benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10), 2026-12-10); [Reference World](docs/benchmarks/reference-world.md) (RW1–RW3, not a release prerequisite); measured benchmark campaigns ([index](docs/benchmarks/README.md)): [client methodology](docs/benchmarks/methodology.md), [B0 mobile baseline](docs/benchmarks/b0-mobile-reference-baseline.md), [desktop baseline](docs/benchmarks/desktop-reference-baseline.md) and [B1 Kotlin-free comparison](docs/benchmarks/b1-kotlin-free-comparison.md) (B1), [Unified Server Paper SC4.1](docs/benchmarks/unified-server-paper-sc4-1.md); tooling and CSV history in `benchmarks/` |
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
 | `docs/development/technical-backlog.md` | Pending work that is not yet specified or implemented (bugs, UX, architecture, research) |
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
@@ -71,7 +71,7 @@ commit message or the document.
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
 | `docs/qol/product/vision.md` | Unified: QoL goals, principles, milestones |
 | `docs/qol/product/feature-catalog.md` | Unified: QoL features and identifiers |
-| `docs/qol/product/unified-search.md` | Unified Search product brief (last new feature before the first release; US0–US2 [Proposed]) |
+| `docs/qol/product/unified-search.md` | Unified Search product brief (last new feature before the first release); US0 [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) ([Proposed], 2026-12-10) |
 | `docs/qol/architecture/` | Unified: QoL overview, configuration, diagnostics |
 | `docs/qol/design/`, `docs/qol/discovery/` | UX designs and closed investigations |
 | `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature |
@@ -125,6 +125,15 @@ commit message or the document.
 - **Diagnostics.** Log feature failures with the feature id. No remote
   telemetry, embedded write tokens or automatic public issue creation (see
   [diagnostics](docs/qol/architecture/diagnostics.md)).
+
+## Benchmark campaigns suspended [Approved 2026-12-10]
+
+Do not run performance, startup, FPS, profiling or memory benchmark
+campaigns (short or long, B2 included) or performance comparisons disguised
+as functional tests, unless the PO explicitly authorises one. Unit,
+integration, game, packaging, smoke and functional regression tests continue.
+Never modify or fabricate historical results. Full policy and the conditions
+for resuming: [benchmark policy](docs/benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10).
 
 ## Development resource limits [Approved 2026-12-08]
 
