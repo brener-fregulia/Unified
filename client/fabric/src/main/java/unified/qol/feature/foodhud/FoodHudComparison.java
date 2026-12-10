@@ -1,5 +1,6 @@
 package unified.qol.feature.foodhud;
 
+import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.foodhud.FoodMath.Prediction;
 import unified.qol.ui.FeatureComparisons;
 import net.minecraft.client.gui.Font;
@@ -11,7 +12,8 @@ import net.minecraft.world.item.Items;
 /**
  * The settings comparison for Food HUD (settings-ux-v1.md §8, Q-SU4): a fixed hunger bar of 12 food points and 3
  * saturation while holding bread, drawn as vanilla does and with the Food HUD's saturation overlay and food preview.
- * Uses the Food HUD's own math and sprites; independent of any player or world.
+ * Uses the Food HUD's own math and sprites and follows the saturation overlay and food preview settings; independent
+ * of any player or world.
  */
 public final class FoodHudComparison implements FeatureComparisons.Comparison {
     private static final int FOOD = 12;
@@ -55,7 +57,11 @@ public final class FoodHudComparison implements FeatureComparisons.Comparison {
         int right = x + width();
         int barY = y + 4;
         Prediction prediction = FoodMath.afterEating(FOOD, SATURATION, BREAD_NUTRITION, BREAD_SATURATION);
-        HungerPreview.Icon[] preview = HungerPreview.icons(true, true, FOOD, prediction.food());
+        SettingsSnapshot active = FoodHudFeature.activeSettings();
+        SettingsSnapshot settings = active != null ? active : SettingsSnapshot.defaults(FoodHudSettings.DESCRIPTOR);
+        boolean saturation = settings.getBoolean(FoodHudSettings.SATURATION_OVERLAY);
+        boolean foodPreview = settings.getBoolean(FoodHudSettings.FOOD_PREVIEW);
+        HungerPreview.Icon[] preview = HungerPreview.icons(true, foodPreview, FOOD, prediction.food());
         float flash = FoodHudRenderer.flashAlpha();
         for (int icon = 0; icon < ICONS; icon++) {
             // Vanilla fills the bar from the right, like the HUD.
@@ -69,7 +75,7 @@ public final class FoodHudComparison implements FeatureComparisons.Comparison {
             if (!qol) {
                 continue;
             }
-            int current = FoodMath.saturationQuarters(SATURATION, icon);
+            int current = saturation ? FoodMath.saturationQuarters(SATURATION, icon) : 0;
             if (current > 0) {
                 FoodHudRenderer.blit(g, FoodHudRenderer.saturationSprite(current), ix, barY, 1.0f);
             }
@@ -78,7 +84,7 @@ public final class FoodHudComparison implements FeatureComparisons.Comparison {
                         ix, barY, flash);
             }
             int after = FoodMath.saturationQuarters(prediction.saturation(), icon);
-            if (after > current) {
+            if (saturation && foodPreview && after > current) {
                 FoodHudRenderer.blit(g, FoodHudRenderer.saturationSprite(after), ix, barY, flash);
             }
         }

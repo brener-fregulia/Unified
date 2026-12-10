@@ -573,8 +573,17 @@ final class SettingsWorkspaceGameTest {
         check(ctx.computeOnClient(mc -> FeatureComparisons.itemsAvailable()), "items bound in a world");
         check(ctx.computeOnClient(mc -> FeatureComparisons.find("food_hud").isPresent()
                 && FeatureComparisons.find("shulker_preview").isPresent()
-                && FeatureComparisons.find("target_info").isPresent()
-                && FeatureComparisons.find("chat_heads").isEmpty()), "comparisons for Food HUD, Shulker, Target Info");
+                && FeatureComparisons.find("target_info").isPresent()), "comparisons for Food HUD, Shulker, Target Info");
+        // FR1 audit: every feature a visual sample helps has one; the others deliberately have none.
+        for (String id : java.util.List.of("effect_hud", "armor_hud", "enhanced_item_tooltip", "inventory_search",
+                "chat_heads")) {
+            check(ctx.computeOnClient(mc -> FeatureComparisons.find(id).map(c -> c.available()).orElse(false)),
+                    "an available comparison for " + id);
+        }
+        for (String id : java.util.List.of("mouse_tweaks", "zoom", "keyboard_map", "sound_control",
+                "enhanced_statistics", "unified_search")) {
+            check(ctx.computeOnClient(mc -> FeatureComparisons.find(id).isEmpty()), "no comparison for " + id);
+        }
         open();
         shot("20-food-hud-comparison-world");
         selectFeature("shulker_preview");
@@ -586,6 +595,30 @@ final class SettingsWorkspaceGameTest {
                 "a comparison for Inventory Tabs");
         scrollPanel();
         shot("21c-inventory-tabs-comparison-world");
+        for (String id : java.util.List.of("effect_hud", "armor_hud", "enhanced_item_tooltip", "inventory_search",
+                "chat_heads")) {
+            selectFeature(id);
+            scrollPanel();
+            shot("21d-" + id + "-comparison");
+        }
+        // Samples follow the settings: Arabic levels, numeric durability, nested search off.
+        retune("effect_hud", "use_roman_numerals", false);
+        retune("armor_hud", "show_numeric_durability", true);
+        retune("enhanced_item_tooltip", "use_roman_numerals", false);
+        retune("inventory_search", "search_inside_containers", false);
+        retune("food_hud", "saturation_overlay", false);
+        for (String id : java.util.List.of("effect_hud", "armor_hud", "enhanced_item_tooltip", "inventory_search",
+                "food_hud")) {
+            selectFeature(id);
+            scrollPanel();
+            shot("21e-" + id + "-comparison-retuned");
+        }
+        retune("effect_hud", "use_roman_numerals", true);
+        retune("armor_hud", "show_numeric_durability", false);
+        retune("enhanced_item_tooltip", "use_roman_numerals", true);
+        retune("inventory_search", "search_inside_containers", true);
+        retune("food_hud", "saturation_overlay", true);
+        selectFeature("enhanced_item_tooltip");
         ctx.getInput().resizeWindow(1920, 1080);
         ctx.runOnClient(mc -> {
             mc.options.guiScale().set(4);
@@ -593,7 +626,7 @@ final class SettingsWorkspaceGameTest {
         });
         ctx.waitTicks(3);
         scrollPanel();
-        shot("22-inventory-tabs-comparison-gui4");
+        shot("22-item-tooltip-comparison-gui4");
         ctx.getInput().resizeWindow(854, 480);
         ctx.runOnClient(mc -> {
             mc.options.guiScale().set(2);
@@ -642,6 +675,19 @@ final class SettingsWorkspaceGameTest {
                 "Inventory Tabs stops at once");
         check(java.util.Arrays.equals(qolBefore, configBytes()), "the gate never rewrites QoL's config");
         back();
+    }
+
+    /**
+     * Changes one boolean setting through the Core, as the panel's switch does. The open panel keeps showing its own
+     * draft value; only the comparisons, which read the live settings, are checked here.
+     */
+    private void retune(String id, String key, boolean value) {
+        ctx.runOnClient(mc -> {
+            var core = QolUnifiedClient.core();
+            core.saveAndApply(java.util.Map.of(id, core.choices().get(id).withSettings(
+                    core.choices().get(id).settings().with(key, value))));
+        });
+        ctx.waitTicks(2);
     }
 
     /** Scrolls the feature panel down with the wheel, as a player would, to show the comparison. */

@@ -88,6 +88,11 @@ public final class QolUnifiedClient implements ClientComponent {
         unified.qol.feature.shulkerpreview.ShulkerComparison.register();
         unified.qol.feature.targetinfo.TargetInfoComparison.register();
         unified.qol.feature.inventorytabs.InventoryTabsComparison.register();
+        unified.qol.feature.effecthud.EffectHudComparison.register();
+        unified.qol.feature.armorhud.ArmorHudComparison.register();
+        unified.qol.feature.itemtooltip.EnhancedItemTooltipComparison.register();
+        unified.qol.feature.chatheads.ChatHeadsComparison.register();
+        unified.qol.feature.inventorysearch.InventorySearchComparison.register();
         KeyboardMapHooks.registerAction();
         unified.qol.feature.soundcontrol.SoundControlHooks.registerAction();
         LOGGER.info("Unified: QoL initialized successfully ({} features).", registry.features().size());

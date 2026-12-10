@@ -57,7 +57,12 @@ public final class ItemTooltipLines {
      * maximum, {@code Unbreaking III/III}, single-level ones included ({@code Mending I/I}).
      */
     public static Component enchantment(Holder<Enchantment> enchantment, int level, Component vanilla) {
-        SettingsSnapshot settings = EnhancedItemTooltipFeature.activeSettings();
+        return enchantment(enchantment, level, vanilla, EnhancedItemTooltipFeature.activeSettings());
+    }
+
+    /** As {@link #enchantment(Holder, int, Component)} with the given settings ({@code null}: vanilla). */
+    static Component enchantment(Holder<Enchantment> enchantment, int level, Component vanilla,
+            SettingsSnapshot settings) {
         if (settings == null || !settings.getBoolean(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS)) {
             return vanilla;
         }

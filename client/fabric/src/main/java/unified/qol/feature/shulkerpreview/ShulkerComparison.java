@@ -15,8 +15,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 
 /**
- * The settings comparison for Shulker Preview (settings-ux-v1.md §8, Q-SU4): three fixed sample boxes in slots, a
- * full one, a partly filled one and a mixed one, drawn plainly and with the content icon and capacity bar. The
+ * The settings comparison for Shulker Preview (settings-ux-v1.md §8, Q-SU4): four fixed sample boxes in slots, a
+ * full one, a partly filled one, a mixed one and one with every slot used but only a quarter of its items (short item
+ * bar, full slot bar; SP1.1), drawn plainly and with the content icon and both bars. The
  * samples are built once in memory; no inventory, world or real box is read or changed.
  */
 public final class ShulkerComparison implements FeatureComparisons.Comparison {
@@ -40,6 +41,7 @@ public final class ShulkerComparison implements FeatureComparisons.Comparison {
                     new ItemStack(Items.TORCH, 32), new ItemStack(Items.BREAD, 16), new ItemStack(Items.OAK_LOG, 64),
                     new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.TORCH, 64),
                     new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.OAK_LOG, 64))));
+            boxes.add(box(Items.DYED_SHULKER_BOX.lime(), Collections.nCopies(27, new ItemStack(Items.COBBLESTONE, 16))));
         }
         return boxes;
     }
@@ -57,7 +59,7 @@ public final class ShulkerComparison implements FeatureComparisons.Comparison {
 
     @Override
     public int width() {
-        return 3 * SLOT_SIZE + 2 * 4;
+        return 4 * SLOT_SIZE + 3 * 4;
     }
 
     @Override

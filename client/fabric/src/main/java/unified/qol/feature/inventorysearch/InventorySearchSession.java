@@ -336,17 +336,29 @@ public final class InventorySearchSession {
             if (!slot.isActive()) {
                 continue;
             }
-            int x = slot.x;
-            int y = slot.y;
             if (current.isDimmed(i)) {
-                graphics.fill(x, y, x + 16, y + 16, DIM);
+                mark(graphics, null, slot.x, slot.y, true, false, 0);
             } else if (current.isDirect(i)) {
-                frame(graphics, x, y, FRAME);
+                mark(graphics, null, slot.x, slot.y, false, true, 0);
             } else if (current.isMatch(i)) {
-                frame(graphics, x, y, NESTED_FRAME);
-                String depth = Integer.toString(current.nestedDepth(i));
-                graphics.text(Screens.getFont(screen), depth, x + 1, y + 1, DEPTH_TEXT, true);
+                mark(graphics, Screens.getFont(screen), slot.x, slot.y, false, false, current.nestedDepth(i));
             }
+        }
+    }
+
+    /**
+     * One slot's mark at its 16 × 16 item area: dimmed, a direct-match frame, or a nested-match frame with the depth.
+     * Also used by the settings comparison.
+     */
+    static void mark(GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font, int x, int y, boolean dimmed,
+            boolean direct, int depth) {
+        if (dimmed) {
+            graphics.fill(x, y, x + 16, y + 16, DIM);
+        } else if (direct) {
+            frame(graphics, x, y, FRAME);
+        } else {
+            frame(graphics, x, y, NESTED_FRAME);
+            graphics.text(font, Integer.toString(depth), x + 1, y + 1, DEPTH_TEXT, true);
         }
     }
 

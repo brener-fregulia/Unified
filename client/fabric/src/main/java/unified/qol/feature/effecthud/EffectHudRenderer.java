@@ -32,6 +32,8 @@ public final class EffectHudRenderer {
     static final int LEVEL_TOP = 2;
     static final int LEVEL_MAX_WIDTH = 20;
     static final int LEVEL_COLOR = 0xFFFFFFFF;
+    /** {@link #drawBar(GuiGraphicsExtractor, float, int, int)}'s marker for an infinite effect. */
+    static final float INFINITE = -1f;
 
     /** What one panel got: its level label ({@code null} if hidden) and lit bar pixels (-1 infinite, -2 no bar). */
     public record Drawn(String label, int lit) {
@@ -64,17 +66,25 @@ public final class EffectHudRenderer {
     }
 
     private static int drawBar(GuiGraphicsExtractor g, MobEffectInstance instance, int x, int y) {
+        int duration = instance.getDuration();
+        if (EffectDurationTracker.isInfinite(duration)) {
+            return drawBar(g, INFINITE, x, y);
+        }
+        return drawBar(g, EffectHudState.TRACKER.remaining(instance.getEffect(), duration, instance.getAmplifier()),
+                x, y);
+    }
+
+    /** {@code remaining} as a fraction, or {@link #INFINITE}; also used by the settings comparison. */
+    static int drawBar(GuiGraphicsExtractor g, float remaining, int x, int y) {
         int left = x + BAR_X;
         int top = y + BAR_Y;
         g.fill(left, top, left + BAR_WIDTH, top + 1, TRACK);
-        int duration = instance.getDuration();
-        if (EffectDurationTracker.isInfinite(duration)) {
+        if (remaining == INFINITE) {
             for (int i = 0; i < BAR_WIDTH; i++) {
                 g.fill(left + i, top, left + i + 1, top + 1, i % 3 == 2 ? INFINITE_DIM : REMAINING);
             }
             return -1;
         }
-        float remaining = EffectHudState.TRACKER.remaining(instance.getEffect(), duration, instance.getAmplifier());
         int lit = litWidth(remaining);
         if (lit > 0) {
             g.fill(left, top, left + lit, top + 1, REMAINING);
@@ -90,7 +100,7 @@ public final class EffectHudRenderer {
         return Math.clamp((int) Math.ceil(remaining * BAR_WIDTH), 1, BAR_WIDTH);
     }
 
-    private static void drawLevel(GuiGraphicsExtractor g, String label, int x, int y) {
+    static void drawLevel(GuiGraphicsExtractor g, String label, int x, int y) {
         Font font = Minecraft.getInstance().font;
         int width = inkWidth(font, label);
         float scale = scale(width);
