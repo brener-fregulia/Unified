@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import unified.qol.core.ApplyMode;
 import unified.qol.core.FeatureCategory;
 import unified.qol.core.FeatureMaturity;
+import unified.qol.search.item.ItemSearchResources;
 
 class UnifiedSearchSettingsTest {
     @AfterEach
@@ -33,16 +34,21 @@ class UnifiedSearchSettingsTest {
     }
 
     @Test
-    void switchIsLiveAndInvalidatesPreparedData() {
+    void switchIsLiveAndRetainsTheSharedDataWhileOn() {
         assertFalse(UnifiedSearchFeature.isActive());
         var feature = new UnifiedSearchFeature();
-        long before = UnifiedSearchResources.generation();
+        int users = ItemSearchResources.users();
+        long before = ItemSearchResources.generation();
+        feature.enable(() -> null);
         feature.enable(() -> null);
         assertTrue(UnifiedSearchFeature.isActive());
-        long enabled = UnifiedSearchResources.generation();
-        assertTrue(enabled > before, "enabling starts a new resource generation");
+        assertEquals(users + 1, ItemSearchResources.users(), "retained once, however often enabled");
+        long enabled = ItemSearchResources.generation();
+        assertTrue(enabled > before, "enabling starts a new generation");
+        feature.disable();
         feature.disable();
         assertFalse(UnifiedSearchFeature.isActive());
-        assertTrue(UnifiedSearchResources.generation() > enabled, "disabling makes every snapshot stale");
+        assertEquals(users, ItemSearchResources.users(), "released once: another feature's hold is kept");
+        assertTrue(ItemSearchResources.generation() > enabled, "disabling makes prepared data stale");
     }
 }

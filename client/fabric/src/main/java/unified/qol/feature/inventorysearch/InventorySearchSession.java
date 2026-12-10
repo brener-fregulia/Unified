@@ -1,6 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.BitSet;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.ChatFormatting;
@@ -15,10 +16,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.slf4j.LoggerFactory;
 import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
 import unified.qol.core.gui.InventoryLayouts;
-import unified.qol.search.SearchQuery;
+import unified.qol.search.item.ItemQuerySyntax;
+import unified.qol.search.item.ItemSearchResources;
 
 /**
  * Inventory Search's state for one open container screen (inventory-search-v1.md §6): the field, the query, the slot
@@ -37,11 +40,12 @@ public final class InventorySearchSession {
 
     private final AbstractContainerScreen<?> screen;
     private final SearchFieldLayout.Kind kind;
-    private final SlotSearchIndex<ItemStack> index = ItemSearchFields.newIndex();
+    private final SlotSearchIndex<ItemStack, SlotItem<ItemStack>> index = ItemSearchFields.newIndex();
+    private final SlotItemMatcher<ItemStack> matcher = ItemSearchFields.newMatcher();
     private InventorySearchBox field;
     private SpriteIconButton toggle;
     private String text = "";
-    private SearchQuery query = SearchQuery.EMPTY;
+    private InventoryQuery query = InventoryQuery.EMPTY;
     private SlotMatches matches;
     /** Opened from the collapsed icon; collapses again when focus leaves an empty field. */
     private boolean expanded;
@@ -124,7 +128,8 @@ public final class InventorySearchSession {
                 holder.qolUnified$titleLabelX(), titleWidth);
         placement = box.placement();
         boolean inRow = placement == SearchFieldLayout.Placement.ROW;
-        GuiRect onRequest = inRow || !open ? null : SearchFieldLayout.expanded(left, top, width, obstacles);
+        GuiRect onRequest = inRow || !open ? null : SearchFieldLayout.expanded(left, top, width, obstacles,
+                holder.qolUnified$titleLabelX(), titleWidth);
         if (inRow) {
             field.setRectangle(box.width(), box.height(), box.x(), box.y());
         } else if (onRequest != null) {
@@ -147,7 +152,10 @@ public final class InventorySearchSession {
 
     // ---- Index ----
 
-    /** Once per client tick: follows slot changes, the language and the feature switch. */
+    /**
+     * Once per client tick: follows slot changes, the language, resource reloads and tag updates (the shared item search
+     * generation) and the feature switch.
+     */
     void tick() {
         Minecraft mc = Screens.getMinecraft(screen);
         if (shown != InventorySearchFeature.isActive()) {
@@ -164,7 +172,8 @@ public final class InventorySearchSession {
             return;
         }
         List<Slot> slots = screen.getMenu().slots;
-        index.refresh(slots.size(), mc.getLanguageManager().getSelected(), i -> {
+        var context = new Context(mc.getLanguageManager().getSelected(), ItemSearchResources.generation());
+        index.refresh(slots.size(), context, i -> {
             ItemStack stack = slots.get(i).getItem();
             return stack.isEmpty() ? null : stack;
         });
@@ -173,7 +182,7 @@ public final class InventorySearchSession {
 
     private void onText(String value) {
         text = value;
-        SearchQuery next = SearchQuery.of(value);
+        InventoryQuery next = InventoryQuery.of(value);
         if (!next.equals(query)) {
             query = next;
             refresh(Screens.getMinecraft(screen));
@@ -181,8 +190,40 @@ public final class InventorySearchSession {
     }
 
     private void updateMatches() {
-        matches = index.matches(query);
+        try {
+            matches = index.matches(query, query.isEmpty(), matcher);
+        } catch (RuntimeException e) {
+            // A failure in the shared item data leaves V1's own rule (inventory-search-v1.md §4).
+            failed(e);
+            matches = index.matches(query, query.isEmpty(), (slots, version, q) -> wordsOnly(slots, q));
+        }
         field.setCount(matches.count(), matches.active());
+    }
+
+    /** What makes every slot's prepared data stale: the game language and the shared item search generation. */
+    private record Context(String language, long generation) {
+    }
+
+    private static BitSet wordsOnly(List<SlotItem<ItemStack>> slots, InventoryQuery q) {
+        var out = new BitSet(slots.size());
+        for (int i = 0; i < slots.size(); i++) {
+            SlotItem<ItemStack> slot = slots.get(i);
+            if (slot != null && q.syntax().kind() == ItemQuerySyntax.Kind.PLAIN
+                    && q.words().matchesAll(slot.words())) {
+                out.set(i);
+            }
+        }
+        return out;
+    }
+
+    private static boolean reported;
+
+    private static void failed(RuntimeException e) {
+        if (!reported) {
+            reported = true;
+            LoggerFactory.getLogger("qol_unified").error("Feature {}: item matching failed; using the V1 rule only "
+                    + "(logged once)", InventorySearchSettings.ID, e);
+        }
     }
 
     // ---- Input ----
@@ -315,7 +356,7 @@ public final class InventorySearchSession {
         return matches;
     }
 
-    public SlotSearchIndex<ItemStack> index() {
+    public SlotSearchIndex<ItemStack, SlotItem<ItemStack>> index() {
         return index;
     }
 }

@@ -78,7 +78,8 @@ public final class QolUnifiedClient implements ClientComponent {
         unified.qol.feature.inventorysearch.InventorySearchHooks.register();
         // Unified Search: its Mixins are always installed and act only while it is on; the reload listener only
         // advances its resource generation while it is off (unified-search-v1.md §9).
-        unified.qol.feature.unifiedsearch.UnifiedSearchResources.register();
+        unified.qol.search.item.ItemSearchResources.register();
+        unified.qol.feature.unifiedsearch.UnifiedSearchFeature.registerHooks();
         // Both register their row with the shared inventory layout (modular-inventory-gui-v1.md §18); order is free.
         unified.qol.feature.inventorytabs.InventoryTabsHooks.register();
         // Settings comparisons (settings-ux-v1.md §8): small drawers, shown in the settings even while a feature is

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class SlotSearchIndexTest {
 
     private String language = "en_us";
     private final List<Stack> slots = new ArrayList<>();
-    private final SlotSearchIndex<Stack> index = new SlotSearchIndex<>(
+    private final SlotSearchIndex<Stack, SearchableText> index = new SlotSearchIndex<>(
             (a, b) -> a.id().equals(b.id()) && a.components().equals(b.components()),
             s -> new Stack(s.id(), s.components(), 1),
             s -> SearchableText.of(NAMES.get(language).get(s.id()), s.id(), s.components()));
@@ -38,8 +39,22 @@ class SlotSearchIndexTest {
         return index.refresh(slots.size(), language, slots::get);
     }
 
+    /** V1's word rule, as the index's matcher (the real one adds Unified Search; see SlotItemMatcherTest). */
+    private SlotMatches match(String raw) {
+        SearchQuery query = SearchQuery.of(raw);
+        return index.matches(query, query.isEmpty(), (texts, version, q) -> {
+            BitSet out = new BitSet();
+            for (int i = 0; i < texts.size(); i++) {
+                if (texts.get(i) != null && q.matchesAll(texts.get(i))) {
+                    out.set(i);
+                }
+            }
+            return out;
+        });
+    }
+
     private List<Integer> matching(String query) {
-        SlotMatches m = index.matches(SearchQuery.of(query));
+        SlotMatches m = match(query);
         var out = new ArrayList<Integer>();
         for (int i = 0; i < slots.size(); i++) {
             if (m.isMatch(i)) {
@@ -73,7 +88,7 @@ class SlotSearchIndexTest {
     @Test
     void emptyQueryMarksNothing() {
         fill(new Stack("minecraft:stone", "", 1), null);
-        SlotMatches m = index.matches(SearchQuery.of("   "));
+        SlotMatches m = match("   ");
         assertFalse(m.active());
         assertEquals(0, m.count());
         assertFalse(m.isDimmed(0), "vanilla look");
@@ -84,13 +99,13 @@ class SlotSearchIndexTest {
     void dimsOnlyOccupiedNonMatchingSlotsAndCounts() {
         fill(new Stack("minecraft:stone", "", 1), null, new Stack("minecraft:diamond_sword", "", 1),
                 new Stack("minecraft:stone", "", 5));
-        SlotMatches m = index.matches(SearchQuery.of("stone"));
+        SlotMatches m = match("stone");
         assertTrue(m.active());
         assertEquals(2, m.count());
         assertTrue(m.isMatch(0) && m.isMatch(3));
         assertTrue(m.isDimmed(2));
         assertFalse(m.isDimmed(1), "an empty slot is never dimmed");
-        assertSame(m, index.matches(SearchQuery.of(" STONE ")), "cached for an equal query");
+        assertSame(m, match(" STONE "), "cached for an equal query");
     }
 
     @Test
@@ -111,12 +126,12 @@ class SlotSearchIndexTest {
     @Test
     void slotUpdatesEmptyingResizingAndReplacing() {
         fill(new Stack("minecraft:stone", "", 1), new Stack("minecraft:stone", "", 1));
-        SlotMatches before = index.matches(SearchQuery.of("stone"));
+        SlotMatches before = match("stone");
         assertEquals(2, before.count());
         slots.set(1, null);
         assertTrue(refresh(), "a slot emptied");
         assertNull(index.text(1));
-        assertEquals(1, index.matches(SearchQuery.of("stone")).count(), "matches follow the change");
+        assertEquals(1, match("stone").count(), "matches follow the change");
         slots.set(0, new Stack("minecraft:diamond_sword", "", 1));
         refresh();
         assertEquals(List.of(), matching("stone"));
@@ -146,11 +161,18 @@ class SlotSearchIndexTest {
     void snapshotsAreStoredSoInPlaceMutationIsDetected() {
         // A real stack can change in place; the index compares against its own copy, not the live object.
         var mutable = new Stack[] {new Stack("minecraft:stone", "", 1)};
-        var single = new SlotSearchIndex<Stack[]>((a, b) -> a[0].equals(b[0]), s -> new Stack[] {s[0]},
+        var single = new SlotSearchIndex<Stack[], SearchableText>((a, b) -> a[0].equals(b[0]), s -> new Stack[] {s[0]},
                 s -> SearchableText.of(s[0].id()));
         single.refresh(1, "en_us", i -> mutable);
         mutable[0] = new Stack("minecraft:diamond_sword", "", 1);
         assertTrue(single.refresh(1, "en_us", i -> mutable), "the live object changed under the same reference");
-        assertTrue(single.matches(SearchQuery.of("diamond")).isMatch(0));
+        SearchQuery diamond = SearchQuery.of("diamond");
+        assertTrue(single.matches(diamond, false, (texts, version, q) -> {
+            BitSet out = new BitSet();
+            if (q.matchesAll(texts.get(0))) {
+                out.set(0);
+            }
+            return out;
+        }).isMatch(0));
     }
 }

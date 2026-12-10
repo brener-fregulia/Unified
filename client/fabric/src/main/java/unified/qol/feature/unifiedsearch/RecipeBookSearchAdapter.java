@@ -1,5 +1,8 @@
 package unified.qol.feature.unifiedsearch;
 
+import unified.qol.search.item.SearchLanguage;
+import unified.qol.search.item.ItemSearchResources;
+import unified.qol.search.item.ItemQuerySyntax;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -26,14 +29,14 @@ public final class RecipeBookSearchAdapter {
 
     public static List<RecipeCollection> results(SessionSearchTrees trees, String rawQuery,
             List<RecipeCollection> vanilla, List<RecipeCollection> shown, boolean craftableOnly) {
-        if (!UnifiedSearchFeature.isActive() || !SearchQueries.isPlainText(rawQuery)) {
+        if (!UnifiedSearchFeature.isActive() || !ItemQuerySyntax.isPlainText(rawQuery)) {
             return vanilla;
         }
         try {
             SearchHosts hosts = ((UnifiedSearchTrees) trees).qolUnified$searchHosts();
             SearchHost<RecipeCollection, SearchLanguage> host = hosts.recipes;
-            long generation = UnifiedSearchResources.generation();
-            SearchSnapshot<RecipeCollection> snapshot = host.snapshot(generation, UnifiedSearchResources.language());
+            long generation = ItemSearchResources.generation();
+            SearchSnapshot<RecipeCollection> snapshot = host.snapshot(generation, ItemSearchResources.language());
             if (snapshot == null) {
                 return vanilla;
             }

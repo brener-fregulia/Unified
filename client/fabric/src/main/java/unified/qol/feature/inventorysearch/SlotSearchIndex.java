@@ -9,30 +9,35 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
-import unified.qol.search.SearchQuery;
-import unified.qol.search.SearchableText;
 
 /**
- * The prepared search text of one open screen's slots (inventory-search-v1.md §6). Owned by that screen's
+ * The prepared search data of one open screen's slots (inventory-search-v1.md §6). Owned by that screen's
  * {@link InventorySearchSession}; there is no global cache.
  *
  * <p>{@link #refresh} runs at most once per client tick (and when the screen opens). A slot is prepared again only
  * when its entry is no longer {@code same} as the stored snapshot (another item or other components; a count change
- * is not a change), or when the {@code context} changes (the game language, compared with {@code equals}): then every
- * slot is prepared again. Nothing is prepared per frame. {@link #matches} is cached until the query or the index
- * changes, so drawing only reads a {@link SlotMatches}.
+ * is not a change), or when the {@code context} changes (the game language and the shared item search generation,
+ * compared with {@code equals}): then every slot is prepared again. Nothing is prepared per frame. {@link #matches}
+ * is cached until the query or the index changes, so drawing only reads a {@link SlotMatches}.
  *
  * <p>Free of Minecraft types: {@code T} is an item stack in game and a plain value in unit tests. Render thread only.
  *
  * @param <T> a slot's value (non-null; an empty slot is a null entry)
+ * @param <P> a slot's prepared search data
  */
-public final class SlotSearchIndex<T> {
+public final class SlotSearchIndex<T, P> {
+    /** Which prepared slots match a query; {@code slots} has nulls for empty slots. */
+    @FunctionalInterface
+    public interface Matcher<P, Q> {
+        BitSet match(List<@Nullable P> slots, int version, Q query);
+    }
+
     private final BiPredicate<T, T> same;
     private final UnaryOperator<T> snapshot;
-    private final Function<T, SearchableText> prepare;
+    private final Function<T, P> prepare;
     private @Nullable Object context;
     private final List<@Nullable T> stored = new ArrayList<>();
-    private final List<@Nullable SearchableText> texts = new ArrayList<>();
+    private final List<@Nullable P> texts = new ArrayList<>();
     private @Nullable SlotMatches lastMatches;
     private int version;
     private long preparedCount;
@@ -40,9 +45,9 @@ public final class SlotSearchIndex<T> {
     /**
      * @param same whether a stored snapshot ({@code stored}) still describes the current value ({@code current})
      * @param snapshot the value kept for later {@code same} checks
-     * @param prepare the searchable text of a value
+     * @param prepare the prepared search data of a value
      */
-    public SlotSearchIndex(BiPredicate<T, T> same, UnaryOperator<T> snapshot, Function<T, SearchableText> prepare) {
+    public SlotSearchIndex(BiPredicate<T, T> same, UnaryOperator<T> snapshot, Function<T, P> prepare) {
         this.same = same;
         this.snapshot = snapshot;
         this.prepare = prepare;
@@ -106,30 +111,29 @@ public final class SlotSearchIndex<T> {
         return changed;
     }
 
-    /** The prepared text of slot {@code index}, or null when it is empty or not indexed. */
-    public @Nullable SearchableText text(int index) {
+    /** The prepared data of slot {@code index}, or null when it is empty or not indexed. */
+    public @Nullable P text(int index) {
         return index >= 0 && index < texts.size() ? texts.get(index) : null;
     }
 
-    /** The slots matching {@code query}; recomputed only when the query or the index changed. */
-    public SlotMatches matches(SearchQuery query) {
+    /**
+     * The slots matching {@code query} (empty: nothing marked); recomputed only when the query or the index changed.
+     * {@code matcher} sees only the prepared data and never empty slots.
+     */
+    public <Q> SlotMatches matches(Q query, boolean empty, Matcher<P, Q> matcher) {
         SlotMatches last = lastMatches;
         if (last != null && last.version == version && last.query().equals(query)) {
             return last;
         }
         BitSet occupied = new BitSet(texts.size());
-        BitSet matched = new BitSet(texts.size());
         for (int i = 0; i < texts.size(); i++) {
-            SearchableText text = texts.get(i);
-            if (text == null) {
-                continue;
-            }
-            occupied.set(i);
-            if (!query.isEmpty() && query.matchesAll(text)) {
-                matched.set(i);
+            if (texts.get(i) != null) {
+                occupied.set(i);
             }
         }
-        SlotMatches result = new SlotMatches(query, version, occupied, matched);
+        BitSet matched = empty ? new BitSet() : matcher.match(texts, version, query);
+        matched.and(occupied);
+        SlotMatches result = new SlotMatches(query, !empty, version, occupied, matched);
         lastMatches = result;
         return result;
     }

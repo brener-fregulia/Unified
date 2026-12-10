@@ -20,7 +20,15 @@ import unified.qol.core.gui.GuiSlotState;
 public final class SearchFieldLayout {
     public static final String ID = "qol.inventory_search";
     public static final int HEIGHT = 12;
-    public static final int MAX_WIDTH = 88;
+    /**
+     * The row's preferred width (US2.1): the slot columns of a vanilla 176 px container (176 − 2 × {@link #MARGIN}),
+     * so the coordinator gives the field all the free width of its row (fewer pixels where obstacles shorten it).
+     * About 25 characters of the default font, enough for {@code minecraft:diamond_pickaxe} next to a match count.
+     * Until US2.1 it was a fixed 88 px (about 13 characters).
+     */
+    public static final int MAX_WIDTH = 176 - 2 * 7;
+    /** The field opened on request in the title row is never narrower than before US2.1. */
+    public static final int EXPANDED_MIN_WIDTH = 88;
     public static final int MIN_WIDTH = 50;
     public static final int ICON_SIZE = 12;
     /** The title row's top; a box there ends at y 16, above the slot borders at y 17. */
@@ -80,11 +88,19 @@ public final class SearchFieldLayout {
 
     /**
      * The field opened on request (Ctrl+F or the icon) when the row has no room: the title row's right part, above the
-     * slots. Null when a detected widget is there, so it is never drawn over another control.
+     * slots. Since US2.1 it takes all the width right of the container title ({@code titleX}, {@code titleWidth}) up to
+     * the slot columns; with no title (0: the player inventory, whose armour slots start at the left) it keeps the
+     * former width; but never less than {@link #EXPANDED_MIN_WIDTH} (the former fixed width, which may
+     * cover the end of a long title as before). Null when a detected widget is there, so it is never drawn over another
+     * control. Text longer than the field scrolls horizontally (the edit box's own behaviour).
      */
-    public static @Nullable GuiRect expanded(int left, int top, int imageWidth, List<GuiRect> obstacles) {
+    public static @Nullable GuiRect expanded(int left, int top, int imageWidth, List<GuiRect> obstacles, int titleX,
+            int titleWidth) {
         int right = left + imageWidth - MARGIN;
-        int width = Math.min(MAX_WIDTH, imageWidth - 2 * MARGIN);
+        int columns = imageWidth - 2 * MARGIN;
+        // Without a title in that row (the player inventory: armour slots on the left) the former width is kept.
+        int besideTitle = titleWidth == 0 ? 0 : right - (left + titleX + titleWidth + GAP);
+        int width = Math.min(columns, Math.max(EXPANDED_MIN_WIDTH, besideTitle));
         GuiRect box = new GuiRect(right - width, top + ROW_Y, width, HEIGHT);
         return noneIntersect(obstacles, box) ? box : null;
     }

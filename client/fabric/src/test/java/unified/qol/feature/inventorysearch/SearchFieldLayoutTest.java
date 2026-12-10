@@ -61,7 +61,7 @@ class SearchFieldLayoutTest {
                 assertEquals(Placement.ROW, b.placement(), size[1] + "/" + h);
                 assertEquals(top - 2 - 12, b.y(), "directly above the container");
                 assertEquals((size[0] - W) / 2 + W - 7, b.x() + b.width(), "right-aligned with the slots");
-                assertEquals(88, b.width());
+                assertEquals(W - 14, b.width(), "US2.1: all the slot columns, room for minecraft:diamond_pickaxe");
             }
         }
     }
@@ -86,8 +86,8 @@ class SearchFieldLayoutTest {
         int left = (427 - W) / 2;
         GuiRect button = new GuiRect(left + W - 20, 9 + 3, 14, 14);
         assertEquals(Placement.NONE, plan(427, 240, 222, List.of(button), 40).placement());
-        assertNull(SearchFieldLayout.expanded(left, 9, W, List.of(button)), "no field on request over it either");
-        assertNotNull(SearchFieldLayout.expanded(left, 9, W, List.of()));
+        assertNull(SearchFieldLayout.expanded(left, 9, W, List.of(button), 8, 40), "no field on request over it either");
+        assertNotNull(SearchFieldLayout.expanded(left, 9, W, List.of(), 8, 40));
     }
 
     @Test
@@ -112,5 +112,30 @@ class SearchFieldLayoutTest {
     @Test
     void deterministic() {
         assertEquals(plan(427, 240, 166), plan(427, 240, 166));
+    }
+
+    /** US2.1: the field opened on request takes the width beside the title, never less than the former 88 px. */
+    @Test
+    void expandedFieldAdaptsToTheTitle() {
+        int left = (427 - W) / 2;
+        GuiRect shortTitle = SearchFieldLayout.expanded(left, 9, W, List.of(), 8, 58); // "Large Chest"
+        assertEquals(left + W - 7, shortTitle.right(), "right-aligned with the slots");
+        assertEquals(W - 7 - (8 + 58 + 4), shortTitle.width(), "from the title's end (plus the gap) to the slots");
+        GuiRect longTitle = SearchFieldLayout.expanded(left, 9, W, List.of(), 8, 150);
+        assertEquals(88, longTitle.width(), "a long title: the former width, as before");
+        GuiRect noTitle = SearchFieldLayout.expanded(left, 9, W, List.of(), 8, 0);
+        assertEquals(88, noTitle.width(), "player inventory: unchanged");
+        GuiRect tinyTitle = SearchFieldLayout.expanded(left, 9, W, List.of(), 8, 1);
+        assertTrue(tinyTitle.x() >= left + 7, "never wider than the slot columns");
+    }
+
+    @Test
+    void aShortenedRowStillScrollsItsText() {
+        // A widget in the row leaves the minimum: the field is placed, and the edit box scrolls longer text.
+        int left = (640 - W) / 2;
+        GuiRect obstacle = new GuiRect(left + 7, 96 - 14, W - 14 - 50 - 2, 12);
+        Box b = plan(640, 360, 168, List.of(obstacle), 40);
+        assertEquals(Placement.ROW, b.placement());
+        assertEquals(50, b.width());
     }
 }

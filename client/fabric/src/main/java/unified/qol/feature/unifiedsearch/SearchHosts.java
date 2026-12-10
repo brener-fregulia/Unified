@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.Level;
+import unified.qol.search.item.SearchLanguage;
 
 /**
  * The two vanilla hosts of one connection (unified-search-v1.md §9). Their changes are the calls that rebuild the
@@ -18,13 +19,13 @@ public final class SearchHosts {
 
     /** The creative search tab now holds {@code items} (an immutable copy made by vanilla). */
     public void creativeChanged(List<ItemStack> items) {
-        creative.changed(language -> ItemTerms.creative(items, language));
+        creative.changed(language -> HostEntries.creative(items, language));
     }
 
     /** The recipe book now holds {@code collections}. */
     public void recipesChanged(List<RecipeCollection> collections, Level level) {
         List<RecipeCollection> copy = List.copyOf(collections);
-        recipes.changed(language -> ItemTerms.recipes(copy, SlotDisplayContext.fromLevel(level), language));
+        recipes.changed(language -> HostEntries.recipes(copy, SlotDisplayContext.fromLevel(level), language));
     }
 
     void drop() {

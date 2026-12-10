@@ -1,4 +1,4 @@
-package unified.qol.feature.unifiedsearch;
+package unified.qol.search.item;
 
 import java.util.Objects;
 import java.util.function.Function;
@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * player head, "%s's Head"), a template containing {@code %}, a missing key without fallback or any other content
  * (score, selector, key bind, NBT) gives no English name; the entry then keeps only its active-language names.
  */
-final class EnglishNames {
+public final class EnglishNames {
     private static final int MAX_DEPTH = 8;
 
     private final Function<String, @Nullable String> lookup;
@@ -28,12 +28,12 @@ final class EnglishNames {
         this.lookup = Objects.requireNonNull(lookup, "lookup");
     }
 
-    static EnglishNames of(Language english) {
+    public static EnglishNames of(Language english) {
         return new EnglishNames(key -> english.has(key) ? english.getOrDefault(key, key) : null);
     }
 
     /** The English text of {@code name}, or null when it cannot be resolved safely. */
-    @Nullable String resolve(Component name) {
+    public @Nullable String resolve(Component name) {
         StringBuilder out = new StringBuilder();
         return append(out, name, 0) ? out.toString() : null;
     }

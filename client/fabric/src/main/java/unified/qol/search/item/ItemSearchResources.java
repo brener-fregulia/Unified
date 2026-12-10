@@ -1,4 +1,4 @@
-package unified.qol.feature.unifiedsearch;
+package unified.qol.search.item;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -9,10 +9,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.client.resources.language.LanguageManager;
 import net.minecraft.resources.Identifier;
@@ -27,76 +27,94 @@ import unified.qol.search.alias.AliasEntry;
 import unified.qol.search.alias.AliasParser;
 
 /**
- * Language data and the resource generation (unified-search-v1.md §6.2, §8, §9).
+ * The item search data shared by Unified Search and Inventory Search (unified-search-v1.md §6.2, §8, §9; US2.1): the
+ * English names and alias catalog of the active language, and the generation that makes prepared search data stale.
+ * Owned by no feature: each feature that searches items {@link #retain retains} it while enabled and
+ * {@link #release releases} it when disabled, so either works without the other.
  *
- * <p>Every client resource reload (game start, F3+T, resource pack and language changes) advances the resource
- * generation, which makes every snapshot stale, and, while the feature is on, loads the English names and the alias
- * catalog for the language just selected; switched off, nothing is loaded. If the feature is turned on later, the
- * data is loaded on the first search. Switching the feature also advances the generation and drops the data.
+ * <p>Every client resource reload (game start, F3+T, resource pack and language changes) advances the generation and,
+ * while any feature retains the data, loads the English names and the alias catalog for the language just selected;
+ * with no user nothing is loaded or kept. A retained feature that turns on later loads the data on its first search.
+ * Tags synchronised to the client (joining a world, a data-pack reload) also advance the generation, so prepared tag
+ * memberships are read again.
  *
  * <p>English names come from {@code ClientLanguage.loadFrom(resourceManager, ["en_us"], false)}: vanilla, mods and
  * resource packs in the game's own order. Aliases are bundled data, read from this mod's own JAR (class path), not
  * through the resource manager, so a resource pack cannot replace them: resource-pack alias overrides are not part of
  * V1 (§2). A file that fails validation is logged once per load with what was rejected; its valid entries are kept.
  *
- * <p>Render thread only: the reload listener applies there, as the game's own language manager does.
+ * <p>Render thread only: the reload listener applies there, as the game's own language manager does, and the client's
+ * tag event is dispatched there.
  */
-public final class UnifiedSearchResources {
+public final class ItemSearchResources {
     private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified");
-    static final Identifier RELOADER = Identifier.fromNamespaceAndPath("qol_unified", "unified_search");
+    /** Who the log lines name: the shared data serves two features. */
+    static final String OWNERS = "unified_search/inventory_search (shared item search)";
+    static final Identifier RELOADER = Identifier.fromNamespaceAndPath("qol_unified", "item_search");
     private static final String ALIASES = "/assets/qol_unified/search/aliases/";
     private static final Pattern LANGUAGE_CODE = Pattern.compile("[a-z0-9_]{1,32}");
 
     private static volatile long generation = 1;
     private static volatile @Nullable SearchLanguage language;
+    private static int users;
     private static boolean registered;
-    // Set by register(), in the game only: drops the current connection's snapshots.
-    private static @Nullable Runnable dropSnapshots;
 
-    private UnifiedSearchResources() {
+    private ItemSearchResources() {
     }
 
-    /** Registers the reload listener once, at client start; it runs after the game's language manager. */
+    /** Registers the reload listener (after the game's language manager) and the tag event once, at client start. */
     public static void register() {
         if (registered) {
             return;
         }
         registered = true;
         ResourceLoader loader = ResourceLoader.get(PackType.CLIENT_RESOURCES);
-        loader.registerReloadListener(RELOADER, (ResourceManagerReloadListener) UnifiedSearchResources::reloaded);
+        loader.registerReloadListener(RELOADER, (ResourceManagerReloadListener) ItemSearchResources::reloaded);
         loader.addListenerOrdering(ResourceReloaderKeys.Client.LANGUAGES, RELOADER);
-        dropSnapshots = () -> {
-            ClientPacketListener connection = Minecraft.getInstance().getConnection();
-            if (connection != null) {
-                ((UnifiedSearchTrees) connection.searchTrees()).qolUnified$searchHosts().drop();
+        CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
+            if (client) {
+                generation++;
             }
-        };
+        });
+    }
+
+    /** A feature that searches items was enabled: the data is kept and reloaded for it. */
+    public static synchronized void retain() {
+        users++;
+        generation++;
+    }
+
+    /** A feature that searches items was disabled; the last one to go drops the data. */
+    public static synchronized void release() {
+        if (users > 0) {
+            users--;
+        }
+        generation++;
+        if (users == 0) {
+            language = null;
+        }
+    }
+
+    /** How many enabled features use the data (tests and diagnostics). */
+    public static synchronized int users() {
+        return users;
     }
 
     private static void reloaded(ResourceManager resourceManager) {
         generation++;
         language = null;
-        if (UnifiedSearchFeature.isActive()) {
+        if (users() > 0) {
             language = load(Minecraft.getInstance(), resourceManager);
         }
     }
 
-    /** Advances the generation and drops the language data and the current connection's snapshots. */
-    static void invalidate() {
-        generation++;
-        language = null;
-        Runnable drop = dropSnapshots;
-        if (drop != null) {
-            drop.run();
-        }
-    }
-
-    static long generation() {
+    /** Prepared search data built with an older generation is stale. */
+    public static long generation() {
         return generation;
     }
 
-    /** The language data of the current generation, loaded now if the reload did not (feature turned on since). */
-    static SearchLanguage language() {
+    /** The language data of the current generation, loaded now if the reload did not (a feature turned on since). */
+    public static SearchLanguage language() {
         SearchLanguage current = language;
         if (current == null) {
             Minecraft minecraft = Minecraft.getInstance();
@@ -117,7 +135,7 @@ public final class UnifiedSearchResources {
                 english = EnglishNames.of(ClientLanguage.loadFrom(resourceManager, List.of("en_us"), false));
             } catch (RuntimeException e) {
                 LOGGER.warn("Feature {}: English names could not be loaded; searching {} names only",
-                        UnifiedSearchSettings.ID, code, e);
+                        OWNERS, code, e);
             }
         }
         return new SearchLanguage(code, english, aliases(code));
@@ -131,7 +149,7 @@ public final class UnifiedSearchResources {
                 continue;
             }
             String file = language + ".json";
-            try (InputStream in = UnifiedSearchResources.class.getResourceAsStream(ALIASES + file)) {
+            try (InputStream in = ItemSearchResources.class.getResourceAsStream(ALIASES + file)) {
                 if (in == null) {
                     continue;
                 }
@@ -139,13 +157,13 @@ public final class UnifiedSearchResources {
                     AliasParser.Result result = AliasParser.parse(file, reader);
                     if (!result.problems().isEmpty()) {
                         LOGGER.warn("Feature {}: {} alias problem(s) in {}, those entries are ignored: {}",
-                                UnifiedSearchSettings.ID, result.problems().size(), file, result.problems());
+                                OWNERS, result.problems().size(), file, result.problems());
                     }
                     entries.put(language, result.entries());
                 }
             } catch (IOException | RuntimeException e) {
                 LOGGER.warn("Feature {}: alias file {} could not be read; no aliases from it",
-                        UnifiedSearchSettings.ID, file, e);
+                        OWNERS, file, e);
             }
         }
         return AliasCatalog.of(entries);

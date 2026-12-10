@@ -1,28 +1,30 @@
 package unified.qol.feature.inventorysearch;
 
 import java.util.BitSet;
-import unified.qol.search.SearchQuery;
 
 /**
  * The result of one query over one {@link SlotSearchIndex} version. Read-only after construction; drawing reads it
  * every frame without allocating. With an empty query nothing is marked, so the screen looks exactly like vanilla.
  */
 public final class SlotMatches {
-    private final SearchQuery query;
+    private final Object query;
+    private final boolean active;
     final int version;
     private final BitSet occupied;
     private final BitSet matched;
     private final int count;
 
-    SlotMatches(SearchQuery query, int version, BitSet occupied, BitSet matched) {
+    SlotMatches(Object query, boolean active, int version, BitSet occupied, BitSet matched) {
         this.query = query;
+        this.active = active;
         this.version = version;
         this.occupied = occupied;
         this.matched = matched;
         this.count = matched.cardinality();
     }
 
-    public SearchQuery query() {
+    /** The query these matches are for (compared with {@code equals} to reuse them). */
+    public Object query() {
         return query;
     }
 
@@ -33,7 +35,7 @@ public final class SlotMatches {
 
     /** Whether a query is active, so slots are marked at all. */
     public boolean active() {
-        return !query.isEmpty();
+        return active;
     }
 
     public boolean isMatch(int index) {

@@ -87,7 +87,7 @@ class CombinedInventoryLayoutTest {
                 assertEquals(in.containerLeft(), t.x(), what + ": tabs start at leftPos");
                 assertEquals(7, TabLayout.inRow(tabsOf(l), TABS).capacity(), what + ": the full container width");
                 assertEquals(in.containerLeft() + W - 7, s.right(), what + ": Search right-aligned to the slots");
-                assertEquals(88, s.width());
+                assertEquals(W - 14, s.width(), what + ": the slot columns (US2.1)");
             }
         }
     }

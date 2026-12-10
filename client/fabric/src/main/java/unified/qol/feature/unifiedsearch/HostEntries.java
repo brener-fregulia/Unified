@@ -1,44 +1,27 @@
 package unified.qol.feature.unifiedsearch;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
-import org.jspecify.annotations.Nullable;
+import unified.qol.search.item.ItemTerms;
+import unified.qol.search.item.SearchLanguage;
 import unified.qol.search.match.SearchEntry;
 
-/**
- * Item stacks to searchable entries (unified-search-v1.md §5.1, §6.2). Local names: the name the game shows (a custom
- * name or written book title when there is one) and the item's own name when it differs. English: the item name
- * resolved in English ({@link EnglishNames}), never a custom name. Aliases: the catalog's, for the item id and the
- * active language, then neutral ones. Nothing is changed on the stack.
- */
-final class ItemTerms {
-    private ItemTerms() {
-    }
-
-    static <K> SearchEntry<K> entry(K host, ItemStack stack, SearchLanguage language) {
-        String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        Component itemName = stack.getItemName();
-        EnglishNames english = language.english();
-        String englishName = english == null ? null : english.resolve(itemName);
-        return SearchEntry.of(host, itemId, Arrays.asList(plain(stack.getHoverName()), plain(itemName)), englishName,
-                language.aliases().aliasesFor(itemId, language.code()));
+/** The two vanilla hosts' entries (unified-search-v1.md §4.1, §4.2), built with the shared {@link ItemTerms}. */
+final class HostEntries {
+    private HostEntries() {
     }
 
     /** One entry per creative search-tab stack, in tab order; the stack itself is the host entry. */
     static List<SearchEntry<ItemStack>> creative(List<ItemStack> items, SearchLanguage language) {
         List<SearchEntry<ItemStack>> out = new ArrayList<>(items.size());
         for (ItemStack stack : items) {
-            out.add(entry(stack, stack, language));
+            out.add(ItemTerms.entry(stack, stack, language));
         }
         return out;
     }
@@ -58,7 +41,7 @@ final class ItemTerms {
                     if (result.isEmpty()) {
                         continue;
                     }
-                    SearchEntry<RecipeCollection> entry = entry(collection, result, language);
+                    SearchEntry<RecipeCollection> entry = ItemTerms.entry(collection, result, language);
                     if (seen.add(entry.itemId() + '\n' + entry.fields())) {
                         out.add(entry);
                     }
@@ -68,7 +51,4 @@ final class ItemTerms {
         return out;
     }
 
-    private static @Nullable String plain(Component name) {
-        return ChatFormatting.stripFormatting(name.getString());
-    }
 }

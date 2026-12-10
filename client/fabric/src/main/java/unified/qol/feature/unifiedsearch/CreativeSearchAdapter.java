@@ -1,5 +1,8 @@
 package unified.qol.feature.unifiedsearch;
 
+import unified.qol.search.item.SearchLanguage;
+import unified.qol.search.item.ItemSearchResources;
+import unified.qol.search.item.ItemQuerySyntax;
 import java.util.List;
 import net.minecraft.client.multiplayer.SessionSearchTrees;
 import net.minecraft.world.item.ItemStack;
@@ -19,13 +22,13 @@ public final class CreativeSearchAdapter {
     }
 
     public static List<ItemStack> results(SessionSearchTrees trees, String rawQuery, List<ItemStack> vanilla) {
-        if (!UnifiedSearchFeature.isActive() || !SearchQueries.isPlainText(rawQuery)) {
+        if (!UnifiedSearchFeature.isActive() || !ItemQuerySyntax.isPlainText(rawQuery)) {
             return vanilla;
         }
         try {
             SearchHost<ItemStack, SearchLanguage> host = ((UnifiedSearchTrees) trees).qolUnified$searchHosts().creative;
-            long generation = UnifiedSearchResources.generation();
-            SearchSnapshot<ItemStack> snapshot = host.snapshot(generation, UnifiedSearchResources.language());
+            long generation = ItemSearchResources.generation();
+            SearchSnapshot<ItemStack> snapshot = host.snapshot(generation, ItemSearchResources.language());
             if (snapshot == null) {
                 return vanilla;
             }

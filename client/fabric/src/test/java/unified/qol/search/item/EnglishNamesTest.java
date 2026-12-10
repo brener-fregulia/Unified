@@ -1,4 +1,4 @@
-package unified.qol.feature.unifiedsearch;
+package unified.qol.search.item;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
