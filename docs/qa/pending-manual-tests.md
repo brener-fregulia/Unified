@@ -48,6 +48,7 @@ Case template:
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
+| QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1, 2026-12-10) | Medium | 1 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
 | QoL | Effect HUD (`effect_hud`, implemented EH1 2026-12-10; approved pre-freeze exception) | High | 8 | 0 | 0 | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) §9 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
@@ -264,6 +265,15 @@ worlds only.
   - Added 2026-12-10 ([inventory-search-v1 §15.12](../qol/specifications/inventory-search-v1.md#1512-search-inside-containers-and-the-search-category-us22-2026-12-10)); a client JAR built at or after the US2.2 commit; disposable world; Português (Brasil).
   - Steps: open Unified Settings → Unified: QoL: check the **Busca** category holds Busca no Inventário and Unified Search, and Inventário still holds Shulker Preview, Inventory Mouse Tweaks and Inventory Tabs; check **Buscar dentro de containers** is on. Fill a Shulker Box with Flint and Steel, oak planks and Elytra; a bundle with a diamond pickaxe and copper ingots; a bundle holding a bundle holding Elytra. In the player inventory, a chest and a large chest search `isqueiro`, `oak planks`, `elitros`, `picareta diamond`, `#minecraft:planks`, `minecraft:copper_ingot`, `trouxa`, `copper` (with a Hopper in the inventory) and `elyrta`. Take an item out of a box while its query is active. Turn **Buscar dentro de containers** off, then on, with a query active. Turn Shulker Preview off and search again. Restart the game and check the setting kept its value.
   - Expected: a slot whose own item matches keeps the yellow frame; a box or bundle that only holds a match gets a turquoise frame and its depth (1, or 2 for the bundle in a bundle) in the top-left corner, never over the count, a bar or Shulker Preview's icon; `trouxa` frames bundles yellow even when they hold another bundle; `copper` does not add the Hopper; the count is the number of framed slots; removing the item updates the frame at once; with the setting off only direct matches remain; Shulker Preview off changes nothing; nothing moves; the setting survives a restart.
+  - Observations / evidence:
+
+### Shulker Preview (`shulker_preview`) — Medium priority
+
+SP1 (2026-12-10, [spec §17](../qol/specifications/shulker-preview-v1.md#17-sp1-two-capacity-bars-in-the-preview-approved-2026-12-10)); a client JAR built at or after the SP1 commit; disposable world.
+
+- [ ] **SP-01 — Two capacity bars** · Medium · Status: Pending
+  - Steps: fill Shulker Boxes of different colours with: 1,640 bamboo blocks and 14 signs (27 slots); one cobblestone in each of the 27 slots; 27 swords; 9 swords, 9 stacks of 16 Ender Pearls and 9 stacks of 64 stone; three partial slots; nothing. Hover each in the inventory and a chest, then hold Shift. Try GUI scales 1 to 4 and auto in a large and a small window.
+  - Expected: in both previews the upper bar (blue, red when full) shows item capacity and the turquoise bar below it the occupied slots: bamboo and signs, upper bar almost full and turquoise full; one per slot, upper bar a sliver and turquoise full; swords and mixed limits, both full (upper bar red); three slots, both short; the empty box shows the vanilla tooltip. Counts, kinds, contents, the slot icon and the slot's own bar are unchanged; the bars never overlap text or the grid at any scale.
   - Observations / evidence:
 
 ### Effect HUD (`effect_hud`) — High priority

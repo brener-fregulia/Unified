@@ -409,3 +409,53 @@ list of slots, so Target Info's placed-box indicator
 ([target-info-v1.md §17](target-info-v1.md)) uses the same grouping and
 `ShulkerSummary.iconStack` selection. Shulker Preview's behavior and
 appearance are unchanged.
+
+## 17. SP1: two capacity bars in the preview [Approved 2026-12-10]
+
+**[Approved 2026-12-10]** The PO asked for two bars, because a box can have
+every slot occupied and still have room for more items (example: 1,640
+bamboo blocks and 14 signs fill 27 slots but not the box).
+
+### 17.1 Capacity calculation (audited, unchanged)
+
+The item capacity is `Σ min(count ÷ maxStackSize, 1) ÷ 27`, where
+`maxStackSize` is **each stack's own** limit (`ItemStack.getMaxStackSize()`,
+which follows the `max_stack_size` component): 64 for blocks, 16 for signs
+and Ender Pearls, 1 for tools and weapons. A stack with a broken limit counts
+as one full slot; oversized stacks never exceed one slot. It does not assume
+every item stacks to 64, so **no correction was needed**. It was already
+covered by `ShulkerSummaryTest.capacityUsesEachItemsMaxStackSize`. For the
+PO's example: (25 + 40/64 + 14/16) ÷ 27 = 26.5 ÷ 27 ≈ 98 %.
+
+### 17.2 Behaviour
+
+- **Placement (interpretation, for PO confirmation).** Before SP1 the only
+  capacity bar was the bundle-style bar on the inventory **slot overlay**
+  (§6.1); the compact and Shift previews had none. The brief asks for both
+  bars in both previews and forbids changing the slot overlay without
+  authorisation, so both bars were added **to the tooltip previews** and the
+  slot overlay is unchanged (still the single item-capacity bar).
+- **Item-capacity bar** (top): the slot overlay's value and colours, the
+  bundle's blue (`BundleItem.BAR_COLOR`), red when the box is full.
+- **Slot-occupancy bar** (immediately below, 1 px gap): occupied slots ÷ 27,
+  counting non-empty slots whatever they hold; turquoise `0xFF2FD6C8`.
+- Each bar is 2 px high on a black track, as wide as the preview: in the
+  compact preview under the summary line (above the Shift hint), in the full
+  preview under the 9 × 3 grid. Both use the bundle's rule at that width,
+  `min(1 + ⌊fraction × (width − 1)⌋, width)`: at least 1 px for a non-empty
+  box, the full width only at 100 %.
+- An empty box keeps the vanilla tooltip (no preview, so no bars), as before.
+- Unchanged: the item count, the slot count, the kind count, the preview
+  contents, the settings and every interaction. No new setting or text.
+
+### 17.3 Validation
+
+- Unit tests (`ShulkerSummaryTest`): empty box, a few partial slots, all 27
+  slots partial, all 27 at their own limits, mixed limits (1, 16, 64),
+  non-stackable items, the PO's example, the bar rule at any width.
+- Game test (`runGameTestShulkerpreview`, `capacityBars`): the same boxes,
+  in different colours, read from the real component; compact and Shift
+  screenshots `40-bars-*` and `41-bars-*`; GUI scales `42-bars-gui*` (the
+  854 × 480 window caps scales 3 and 4 at 2; `sizes()` covers 1920 × 1080 at
+  1–4 with both bars).
+- Manual QA SP-01 in the [backlog](../../qa/pending-manual-tests.md).
