@@ -73,7 +73,9 @@ final class SettingRows {
                     host);
             case SettingDescriptor.MapSetting ignored -> throw new IllegalStateException("handled above");
         };
-        control.active = draft.editable();
+        // A setting that requires another boolean (FeatureDescriptor.requires) is inactive while that one is off;
+        // its value is kept.
+        control.active = draft.editable() && descriptor.settingApplies(key, draft.choice(id).settings());
         return new PanelList.SettingRow(font, label, restart, PanelList.WARNING, List.of(control), dimmed, key,
                 width);
     }

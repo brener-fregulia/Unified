@@ -47,6 +47,26 @@ class FeatureDescriptorTest {
     }
 
     @Test
+    void dependentSettingsRequireABooleanOfTheSameFeature() {
+        List<SettingDescriptor> settings = List.of(new BooleanSetting("show", true, ApplyMode.LIVE),
+                new BooleanSetting("roman", true, ApplyMode.LIVE),
+                new IntegerSetting("size", 5, 1, 10, ApplyMode.LIVE));
+        FeatureDescriptor ok = new FeatureDescriptor("effect_hud", FeatureCategory.HUD_INFORMATION, true,
+                ApplyMode.LIVE, settings, List.of(), SettingsRule.NONE, Map.of("roman", "show"));
+        SettingsSnapshot values = SettingsSnapshot.defaults(ok);
+        assertTrue(ok.settingApplies("roman", values));
+        assertTrue(!ok.settingApplies("roman", values.with("show", false)));
+        assertTrue(ok.settingApplies("size", values.with("show", false)));
+        for (Map<String, String> bad : List.of(Map.of("roman", "missing"), Map.of("missing", "show"),
+                Map.of("roman", "size"), Map.of("show", "show"))) {
+            assertThrows(IllegalArgumentException.class, () -> new FeatureDescriptor("effect_hud",
+                    FeatureCategory.HUD_INFORMATION, true, ApplyMode.LIVE, settings, List.of(), SettingsRule.NONE,
+                    bad), bad.toString());
+        }
+        assertEquals(Map.of(), descriptor("food_hud", settings).requires());
+    }
+
+    @Test
     void invalidSettingDescriptorsAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> new BooleanSetting("Bad", true, ApplyMode.LIVE));
         assertThrows(IllegalArgumentException.class, () -> new IntegerSetting("size", 11, 1, 10, ApplyMode.LIVE));

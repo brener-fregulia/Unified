@@ -1,14 +1,16 @@
 package unified.qol.feature.effecthud;
 
 import java.util.List;
+import java.util.Map;
 import unified.qol.core.ApplyMode;
 import unified.qol.core.FeatureCategory;
 import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.SettingDescriptor.BooleanSetting;
+import unified.qol.core.SettingsRule;
 
 /**
  * Effect HUD descriptor and setting keys (effect-hud-v1.md §6; EH1, approved by the PO 2026-12-10). Free of Minecraft
- * types.
+ * types. "Use Roman numerals" applies only while "Show effect level" is on ({@link FeatureDescriptor#requires}).
  */
 public final class EffectHudSettings {
     public static final String ID = "effect_hud";
@@ -24,7 +26,7 @@ public final class EffectHudSettings {
                     new BooleanSetting(SHOW_DURATION_BAR, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_EFFECT_LEVEL, true, ApplyMode.LIVE),
                     new BooleanSetting(USE_ROMAN_NUMERALS, true, ApplyMode.LIVE)),
-            List.of());
+            List.of(), SettingsRule.NONE, Map.of(USE_ROMAN_NUMERALS, SHOW_EFFECT_LEVEL));
 
     private EffectHudSettings() {
     }
