@@ -46,7 +46,8 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03) | High | 18 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
-| QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10) | Medium | 2 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
+| QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
+| QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
@@ -256,6 +257,22 @@ worlds only.
   - Added 2026-12-10 ([inventory-search-v1 §15.11](../qol/specifications/inventory-search-v1.md#1511-unified-search-matching-and-adaptive-width-us21-2026-12-10)); a client JAR built at or after the US2.1 commit; disposable world; Português (Brasil).
   - Steps: carry an oak log, oak planks, Flint and Steel, Elytra and a diamond pickaxe; in the player inventory, a chest, a large chest and a Shulker Box search `tronco`, `oak log`, `isqueiro`, `picareta diamond`, `elyrta`, `minecraft:oak_log`, `minecraft:logs`, `#minecraft:logs`, `#logs`, `minecraft:diamond_pickaxe`. Move or add items while a query is active. Turn Unified Search off and repeat a few queries; then turn Inventory Search off and search `isqueiro` in the creative inventory. Try GUI scales 2, 3 and auto, a window resize, and Inventory Tabs on (experimental gate Yes).
   - Expected: names, English names, the alias and the typo are found; `minecraft:logs` finds nothing; the two tag queries mark only logs; only slots are marked, nothing moves; marks follow moved and added items; Inventory Search keeps working with Unified Search off and the creative search with Inventory Search off; `minecraft:diamond_pickaxe` is fully visible above the player inventory and chests, scrolls in the large chest's title row; the field never covers a slot, a tab or another button.
+  - Observations / evidence:
+
+- [ ] **IS-11 — Search inside containers and the Search category (US2.2)** · High · Status: Pending
+  - Added 2026-12-10 ([inventory-search-v1 §15.12](../qol/specifications/inventory-search-v1.md#1512-search-inside-containers-and-the-search-category-us22-2026-12-10)); a client JAR built at or after the US2.2 commit; disposable world; Português (Brasil).
+  - Steps: open Unified Settings → Unified: QoL: check the **Busca** category holds Busca no Inventário and Unified Search, and Inventário still holds Shulker Preview, Inventory Mouse Tweaks and Inventory Tabs; check **Buscar dentro de containers** is on. Fill a Shulker Box with Flint and Steel, oak planks and Elytra; a bundle with a diamond pickaxe and copper ingots; a bundle holding a bundle holding Elytra. In the player inventory, a chest and a large chest search `isqueiro`, `oak planks`, `elitros`, `picareta diamond`, `#minecraft:planks`, `minecraft:copper_ingot`, `trouxa`, `copper` (with a Hopper in the inventory) and `elyrta`. Take an item out of a box while its query is active. Turn **Buscar dentro de containers** off, then on, with a query active. Turn Shulker Preview off and search again. Restart the game and check the setting kept its value.
+  - Expected: a slot whose own item matches keeps the yellow frame; a box or bundle that only holds a match gets a turquoise frame and its depth (1, or 2 for the bundle in a bundle) in the top-left corner, never over the count, a bar or Shulker Preview's icon; `trouxa` frames bundles yellow even when they hold another bundle; `copper` does not add the Hopper; the count is the number of framed slots; removing the item updates the frame at once; with the setting off only direct matches remain; Shulker Preview off changes nothing; nothing moves; the setting survives a restart.
+  - Observations / evidence:
+
+### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority
+
+Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earlier checks were covered by IS-05 and the game test. Disposable worlds only.
+
+- [ ] **MT-01 — Repeated left-drag distribution (US2.2 fix)** · Medium · Status: Pending
+  - Added 2026-12-10 ([mouse-tweaks-v1 §15](../qol/specifications/mouse-tweaks-v1.md#15-us22-fix-repeated-left-drag-distribution-2026-12-10)); a client JAR built at or after the US2.2 fix; survival; on a dedicated test server too if available.
+  - Steps: open a dispenser (then a dropper and a chest); pick up 64 cobblestone and left-drag across the nine slots; put the remaining one away, pick up another 64 and drag across the same nine slots again. In a chest, repeat over a stack of 60, a different item and a small stack. Then try left-drag collection (a cursor of 10 over two stacks of 5), right-drag, Shift + drag and the wheel. Repeat the first step with Inventory Mouse Tweaks off.
+  - Expected: each round puts 7 in every slot (14 after the second) and leaves 1 on the cursor; stacks never exceed 64 and the different item is untouched; collection, right-drag, Shift + drag and wheel work as before; with the feature off the result is the same; no item is lost or duplicated after closing and reopening the container.
   - Observations / evidence:
 
 ### Inventory Tabs (`inventory_tabs`) — Medium priority
@@ -680,7 +697,7 @@ runnable since US2 (2026-12-10) with a client JAR built at or after the US2
 commit, except US-05 (JEI not integrated, Q-USR13). Automated corpus and
 game tests (`runGameTestUnifiedsearch`, packaged smoke) are not manual QA.
 Disposable worlds and test instances only; Unified Search is on by default
-(Unified Settings → Unified: QoL → Inventory → Unified Search).
+(Unified Settings → Unified: QoL → Inventory → Unified Search; Search → Unified Search since US2.2).
 
 - [ ] **US-01 — Creative search in Portuguese** · High · Status: Pending
   - Preconditions: creative world; language Português (Brasil); Unified Search on.

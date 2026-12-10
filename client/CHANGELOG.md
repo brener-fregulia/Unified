@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
-- **Unified Search** (`unified_search`, Inventory, on by default). The vanilla creative inventory search and recipe
+- **Unified Search** (`unified_search`, Search category since US2.2, on by default). The vanilla creative inventory search and recipe
   book also find items by their English names (for example `elytra` while playing in Portuguese), by verified former
   names (`isqueiro` for Flint and Steel), without accents, with words in any order and, only when nothing else
   matches, with a small typo (`elyrta`). The game's own results always come first and unchanged; `#tag` and
@@ -26,8 +26,16 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   registry ids, as in the creative inventory. Names, ids and enchantments are still found as before, and only slots
   are marked. The search field is now as wide as the slot columns (where there is room), so longer queries such as
   `minecraft:diamond_pickaxe` fit.
+- **Inventory Search looks inside Shulker Boxes and bundles** (US2.2). A box or bundle holding a matching item gets
+  a turquoise frame with how deep the item is (1 directly inside, 2 inside a bundle inside it, and so on); a slot
+  whose own item matches keeps the yellow frame. Names, English names, former names, typos, tags and ids work inside
+  them too. The count is the number of framed slots. A new setting, **Search inside containers** (on), turns it off.
+  Only what the game already shows about the item is read; nothing is moved.
 
 ### Changed
+
+- **Search category.** Inventory Search and Unified Search moved from Inventory to a new **Search** category in
+  Unified Settings. Their settings and saved choices are unchanged.
 
 - **One client mod (R1).** Unified: QoL, Unified: Optimizations and Unified Settings are now one mod, **Unified**
   (`unified_client`), in one JAR, `unified-client-<version>.jar`. It replaces `unified-qol-*.jar`,
@@ -60,6 +68,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   is now internal to the client.
 
 ### Fixed
+
+- **Inventory Mouse Tweaks:** a second left-drag with a full stack over slots that already hold the same item (for
+  example 64 cobblestone over a dispenser filled with 7 each) did nothing; it now spreads the stack evenly, as in the
+  game without the feature. Left-drag collection still works when the cursor can take the stack.
 
 - **Searching in Japanese, Hindi, Thai and similar scripts** (Settings, Keyboard Map, Sound Control, Enhanced
   Statistics, Inventory Search). Search no longer drops Japanese voicing marks or Indic and Thai vowel signs, so

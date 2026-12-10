@@ -561,7 +561,7 @@ QoL feature). Implemented in US2 (`UnifiedSearchSettings`,
 | --- | --- |
 | Id | `unified_search` |
 | Name | "Unified Search" / "Busca Unificada" |
-| Category | `inventory` |
+| Category | `inventory` (Q-USR1); **`search`** ("Search" / "Busca") since US2.2 [Approved 2026-12-10, PO brief], shared with Inventory Search; id, configuration and saved choice unchanged |
 | Default | ON |
 | Apply mode | LIVE (hooks installed once, active only while enabled; Inventory Search precedent; implemented US2) |
 | Maturity | STABLE after applicable QA. In code the feature declares `FeatureMaturity.STABLE`, the only maturity under which a default-ON feature runs (`EXPERIMENTAL` runs only behind the global experimental switch); like every QoL feature before its manual QA, its **PO homologation is pending** (US-01 to US-06) and is recorded in the documentation, not in the enum |
@@ -882,7 +882,7 @@ were not implemented in US1.
 
 | Id | Question | Approved resolution | Applies in |
 | --- | --- | --- | --- |
-| Q-USR1 | Identity | id `unified_search`, "Unified Search" / "Busca Unificada", category `inventory` | US2 |
+| Q-USR1 | Identity | id `unified_search`, "Unified Search" / "Busca Unificada", category `inventory` (moved to `search` by US2.2, 2026-12-10) | US2 |
 | Q-USR2 | Languages searched | the active Minecraft language plus English | US1 (fields), US2 (loading) |
 | Q-USR3 | Alias sources | verified historical aliases; community aliases only when the PO approves each one; no bulk import of sibling-locale names, no speculative abbreviations | US1 (catalog) |
 | Q-USR4 | Fuzzy policy | OSA, length bounds 0/1/2, fallback only (§5.3) | US1 |

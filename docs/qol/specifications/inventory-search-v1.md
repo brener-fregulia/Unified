@@ -4,8 +4,12 @@ Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 **Implemented 2026-11-28** under the PO's approved scope. §15 records what
 was built, how it differs from the proposal in §4–§9, and how it was tested;
 §1–§14 are the original discovery. **US2.1 (2026-12-10)** replaced the
-matching with Unified Search's and widened the field (§15.11). Manual QA: IS-01 to IS-08 passed before US2.1 (2026-11-30); IS-09 and
-the US2.1 case IS-10 are pending. Findings are marked
+matching with Unified Search's and widened the field (§15.11). **US2.2
+(2026-12-10)** added the search inside shulker boxes and bundles, its setting
+and the Search category (§15.12). Manual QA: IS-01 to IS-08 passed before
+US2.1 (2026-11-30); IS-09, the US2.1 case IS-10 (the PO reported testing
+US2.1 positively on 2026-12-10, without a per-case result) and the US2.2 case
+IS-11 are pending. Findings are marked
 **Verified** (Minecraft 26.3 decompiled source, the repository's code, or
 measured), **Inferred**, **Proposed** or **Open**.
 
@@ -248,9 +252,10 @@ chest does not have that at 720p or 1440p. The placement is therefore:
 
 | Key | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `enabled` | switch | **On** (Q-IS9) | Category **Inventory** (`inventory`). Live: it applies the next time a screen opens. |
+| `enabled` | switch | **On** (Q-IS9) | Category **Inventory** (`inventory`); **Search** (`search`) since US2.2. Live: it applies the next time a screen opens. |
+| `search_inside_containers` | boolean | **On** | US2.2 (§15.12): "Search inside containers" / "Buscar dentro de containers". Live. |
 
-There are no other settings in V1. The id `inventory_search` follows the
+There were no other settings in V1. The id `inventory_search` follows the
 catalog's snake_case convention and is unused.
 
 ## 8. Compatibility and world safety
@@ -353,7 +358,9 @@ per frame. Its cost must be measured before it is approved.
   (proposed), or an opt-in "all container screens" mode?
 - **Q-IS4 [Approved 2026-11-28: no contents in V1]:** Should a Shulker Box or bundle stack match when its
   contents match (from its own current component, never the Target Info
-  cache)?
+  cache)? **Revised [Approved 2026-12-10, US2.2 brief]:** yes, for shulker
+  boxes, bundles and their valid nested combinations, behind the setting
+  "Search inside containers" (default on); §15.12.
 - **Q-IS5 [Approved 2026-11-28: the query resets when the screen closes]:** Remember the last query per screen type for the session?
 - **Q-IS6 [Open]:** Prefix filters `#tag` and `@mod`, as in creative, JEI and
   REI? **`#tag` [Approved 2026-12-10, US2.1 brief]** with creative's syntax
@@ -663,3 +670,116 @@ maximum length 50). Inventory Tabs keep their own row; the
 Screenshots: `17-pt-br-tag-logs`, `18-inventory-long-identifier`,
 `19-chest-tag`, `19-shulker_box-tag`, `20-double-chest-long-query-scrolls`.
 Manual QA: IS-10.
+
+### 15.12 Search inside containers and the Search category (US2.2, 2026-12-10)
+
+Approved by the PO in the US2.2 brief (2026-12-10), revising Q-IS4.
+
+**Search category.** Inventory Search and Unified Search moved from the
+Inventory category to a new top-level QoL category **Search** / **Busca**
+(`search`), placed right after Inventory in the catalog order
+(`FeatureCategory.SEARCH`). Shulker Preview, Inventory Mouse Tweaks and
+Inventory Tabs stay in Inventory. Only the descriptors' category changed:
+feature ids, configuration keys, saved choices, Settings search and
+navigation are unchanged (the category is not part of the configuration
+file).
+
+**Scope.** Items inside **shulker boxes** and **bundles** (every bundle color)
+in any slot Inventory Search covers, nested bundles included, and any valid
+combination (a bundle in a shulker box, bundles in bundles). Contents come
+only from the stack's own components (`minecraft:container`,
+`minecraft:bundle_contents`), which the server already sends with the item.
+Contents count as unknown, never guessed, when a shulker box still has an
+unopened loot table or when the item's tooltip display hides the component,
+as vanilla's tooltip does. Nothing is requested from the server, no item is
+changed, no other inventory is inspected.
+
+**Reused code.** The visibility rule moved from Shulker Preview's
+`ShulkerContents` to the feature-neutral `unified.qol.core.item.ClientItemContents`
+(`isShulkerBox`, `shulkerBox`, `bundle`, `children`), which both features use;
+Inventory Search does not depend on Shulker Preview being enabled (game
+test). Each nested item is prepared exactly like a slot's item
+(`ItemSearchFields.prepareOne`: V1 fields with enchantments, id parts, tags)
+and matched by the same `SlotItemMatcher`, so English names, accents,
+aliases, enchantment names, mixed languages, identifiers, tags and the fuzzy
+fallback work inside containers.
+
+**Depth and traversal** (`NestedContents`, Minecraft-free, unit-tested).
+Depth 0 is the visible item, 1 an item directly inside it, 2 an item inside
+a container inside it, and so on. Contents are walked depth-first in slot
+order with an explicit stack (no recursion), within two internal limits
+chosen from the vanilla 26.3 data:
+
+| Limit | Value | Why |
+| --- | --- | --- |
+| Depth | 17 | Shulker boxes cannot go inside containers (`canFitInsideContainerItems`); a bundle weighs 1/16 plus its contents and holds a weight of 1, so the deepest survival chain is a shulker box holding a bundle with 15 bundles nested in it, whose innermost item is at depth 17 |
+| Entries per visible slot | 2048 | A full survival shulker box holds at most 27 bundles of at most 64 entries each (every entry weighs at least 1/64 of its outermost bundle): 27 + 27 × 64 = 1755 |
+
+Data beyond the limits (commands) is walked up to them and the rest
+ignored. A component that cannot be read is treated as empty and logged
+once with the feature id. The limits are not user settings.
+
+**Matching across candidates.** The candidates are every visible slot's item
+and the items inside it. A slot matches at the **smallest** depth of any
+matching candidate; its own item matching (depth 0) takes precedence. The
+fuzzy fallback stays global: it runs only when neither V1's rule nor Unified
+Search's strong matches find anything among **all** candidates, so a strong
+match inside a container suppresses fuzzy matches elsewhere, and a direct
+strong match suppresses fuzzy matches inside containers. Tag and identifier
+queries stay strict. The Unified snapshot has one entry per distinct item
+(same item, same components), so a hundred identical stacks in many boxes
+cost one entry; entries of items still present are reused when the slots
+change.
+
+**Invalidation.** A slot is prepared again when its item or components
+change: a shulker box or bundle whose contents changed has a different
+component, so it is prepared again even when its id and count are the same
+(game test). The setting is part of the index context, so switching it
+prepares the open screen's slots again on the next tick. Language, reload,
+tag and feature changes work as in §15.11. Nothing is decoded per frame.
+
+**Highlighting.**
+
+| Slot | Look |
+| --- | --- |
+| Its own item matches | Yellow 1 px frame (`0xFFFFD24A`), unchanged |
+| Matches only through its contents | Turquoise 1 px frame (`0xFF3FD7E0`) and the smallest matching depth as a digit (`0xFF8FF3F8`, shadowed) in the slot's top-left corner: clear of the stack count (bottom right), item bars (bottom, including the bundle's fullness bar and Shulker Preview's capacity bar) and Shulker Preview's content icon (top right) |
+| No match while a query is active | Dimmed, unchanged |
+
+The match count is the number of **matching visible slots**: a container
+holding several matching items counts once. Inventory contents, slot order
+and mouse interactions are unchanged; no colors or depth settings are
+exposed.
+
+**Setting.** "Search inside containers" / "Buscar dentro de containers"
+(`search_inside_containers`, boolean, default on, LIVE). Off, Inventory Search
+is US2.1's direct search exactly (contents are not even read). It does not
+affect Shulker Preview, the creative inventory or the recipe book. A
+configuration saved before US2.2 loads unchanged and gets the default
+(`InventorySearchConfigTest`).
+
+**Tests (US2.2).** Unit: `NestedContentsTest` (depth numbering, order, the
+deepest survival chain, both limits, unreadable contents),
+`SlotItemMatcherTest` (nested names, aliases, English, tags, identifiers,
+strictness, minimum depth, direct precedence, global fuzzy suppression both
+ways, one entry per distinct item), `SlotSearchIndexTest`,
+`InventorySearchSettingsTest` (descriptor, LIVE read),
+`InventorySearchConfigTest` (default, US2.1 file, persistence),
+`FeatureCategoryLayoutTest`. Game: `runGameTestInventorysearch` gained
+`nestedContainers` (player inventory with a shulker box, bundles, a bundle in
+a bundle, a shulker box with items at depths 1 and 2, and a 20-deep bundle
+chain past the limit; a bundle in a chest); `runGameTestSettings` checks the
+Search category (screenshot `settings-02b-search-category`). The
+packaged smoke test (`tests/packaged/settings.sh start fabric client`, production
+JAR) checks `#minecraft:logs` on an oak log (direct) and a shulker box holding
+a bundle holding a birch log (depth 2). Screenshots: `21-nested-depths`,
+`22-nested-direct-wins`, `23-chest-bundle`. BL-T1 reproduced twice in a row in
+`keysWhileFocused` before any US2.2 Mouse Tweaks change; the step now waits out
+vanilla's 250 ms double-click window (BL-T1 stays open). Manual QA: IS-11.
+
+**Limitations.** Only shulker boxes and bundles: other items with a
+`minecraft:container` component (for example a chest item copied with its
+contents in creative), decorated pots, beehives and modded containers are not
+searched. Contents hidden by the item's tooltip display or behind a loot
+table are not searched. Lore and full tooltips are still not searched
+(Q-IS1).

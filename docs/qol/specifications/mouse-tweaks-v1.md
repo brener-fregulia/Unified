@@ -487,7 +487,65 @@ key, recipe-book or creative-tab scrolling, configurable click pacing.
 
 ### 14.6 Known limitations
 
-- Collection skips a stack that would overflow the cursor.
+- Collection skips a stack that would overflow the cursor (since US2.2 a
+  press on such a stack is vanilla's, §15).
 - Latency and Paper rate limits are manual QA (not reproducible with the
   integrated server).
 - Modded screens with custom click handling are untested.
+
+## 15. US2.2 fix: repeated left-drag distribution (2026-12-10)
+
+**Report (PO).** In a dispenser, a left drag of 64 items over the nine empty
+slots gives 7 each and leaves 1 on the cursor; a second drag of another 64
+over the same slots did nothing.
+
+**Baseline** (game test `repeatedLeftDrag`, the same real mouse input, both
+rounds, before the fix):
+
+| | Round 1 | Round 2 |
+| --- | --- | --- |
+| Feature off (vanilla 26.3) | 7 per slot, cursor 1 | 14 per slot, cursor 1 |
+| Feature on, before the fix | 7 per slot, cursor 1 | unchanged: 7 per slot, cursor 64 |
+
+**Root cause: Unified's implementation**, not vanilla and not a compatibility
+issue. §14.2 gave a left press on a stack matching the cursor to left
+collection (Q-MT3) and kept it from vanilla. In round 2 every slot already
+holds the item, so the press started a collection; with a full cursor every
+slot would overflow it, so collection skipped them all (§14.3), and vanilla's
+quick-craft (even split) never started. Round 1 worked because its first slot
+was empty. The original Mouse Tweaks' published description (Modrinth,
+checked 2026-12-10; its README says nothing on the subject) says only that
+left-dragging with an item picks up items of the same type. It does not say
+how that combines with vanilla's even split over matching stacks or with a
+full cursor, so this behavior was not taken from it.
+
+**Fix** (`InventoryGestures.press`): a left press (without Shift) on a
+matching stack starts collection only when the cursor can take that whole
+stack, the same two-click rule collection already applies per slot
+(`fitsInCursor`: cursor + slot within the item's and the slot's maximum, and
+the slot accepts the item). Otherwise the press, drag and release stay
+vanilla's, so the left drag is vanilla's even split with its own slot
+restrictions, stack limits, components and server-authoritative
+`QUICK_CRAFT` clicks. No new clicks, no direct inventory changes, no packets
+of our own; nothing specific to dispensers. Right-drag, Shift gestures, the
+wheel and collection with a cursor that can take the first stack are
+unchanged.
+
+| Gesture after the fix | Owner |
+| --- | --- |
+| Left press on a matching stack the cursor can take whole | Ours: collection (Q-MT3), unchanged |
+| Left press on a matching stack the cursor cannot take (full cursor or overflow) | Vanilla: even split |
+
+**Tests.** `repeatedLeftDrag` in `runGameTestMousetweaks`: two rounds in a
+dispenser with the feature off and on (14 per slot, 1 on the cursor, on equal
+to off), two rounds in a chest over a stack of 60, a dirt stack, a stack of 5
+and an empty slot (on equal to off: the 60 stack stops at 64, the dirt is
+untouched), collection with a cursor that can take the stacks, and item
+totals plus client/server menu equality after each scenario (`synced`). The
+earlier scenarios (right-drag, collection with an overflow skip, even split,
+Shift gestures, wheel, furnace, cancellation, feature off, creative) pass
+unchanged. Manual QA: MT-01.
+
+**Remaining behavior to note.** With a cursor that can take the first
+stack (for example 20 items over stacks of 5), a left drag starting on a
+matching stack still collects (Q-MT3); starting on an empty slot spreads.
