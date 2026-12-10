@@ -88,6 +88,30 @@ final class ShulkerPreviewGameTest {
     private static final String NAMED = "green_shulker_box[custom_name=\"Farm drops\",lore=[\"Keep in base\"],"
             + "container=[" + entry(0, item("wheat", 64)) + "," + entry(1, item("carrot", 20)) + "]]";
 
+    // SP1 capacity bars: the PO's bamboo example, every slot partial, non-stackables, mixed limits, a few slots.
+    private static final String BAMBOO;
+    private static final String EVERY_SLOT_PARTIAL = box("light_blue", repeat(27, item("cobblestone", 1)));
+    private static final String SWORDS = box("red", repeat(27, item("diamond_sword", 1)));
+    private static final String MIXED_LIMITS;
+    private static final String FEW = box("yellow", List.of(entry(0, item("stone", 10)), entry(4, item("ender_pearl", 3)),
+            entry(8, item("iron_sword", 1))));
+
+    static {
+        List<String> bamboo = new java.util.ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            bamboo.add(entry(i, item("bamboo_block", 64)));
+        }
+        bamboo.add(entry(25, item("bamboo_block", 40)));
+        bamboo.add(entry(26, item("oak_sign", 14)));
+        BAMBOO = box("green", bamboo);
+        List<String> mixed = new java.util.ArrayList<>();
+        for (int i = 0; i < 27; i++) {
+            mixed.add(entry(i, i < 9 ? item("diamond_sword", 1) : i < 18 ? item("ender_pearl", 16)
+                    : item("stone", 64)));
+        }
+        MIXED_LIMITS = box("magenta", mixed);
+    }
+
     static {
         String[] ids = {"stone", "granite", "diorite", "andesite", "dirt", "sand", "gravel", "clay_ball", "coal",
             "iron_ingot", "gold_ingot", "redstone"};
@@ -126,6 +150,7 @@ final class ShulkerPreviewGameTest {
             ctx.waitTicks(5);
             summaries();
             iconSources();
+            capacityBars();
             tooltips();
             inventoryScreens();
             settings();
@@ -185,6 +210,63 @@ final class ShulkerPreviewGameTest {
         set(s -> s.with("slot_icon", true).with("slot_icon_source", "first_occupied"));
         check(icon(1) == Items.COBBLESTONE, "back to first occupied without restart");
         ctx.setScreen(() -> null);
+    }
+
+    // ---- Two capacity bars (SP1) ----
+
+    private void capacityBars() {
+        String[] boxes = {BAMBOO, EVERY_SLOT_PARTIAL, SWORDS, MIXED_LIMITS, FEW};
+        String[] names = {"bamboo-signs", "every-slot-partial", "non-stackable", "mixed-limits", "few-slots"};
+        for (int i = 0; i < boxes.length; i++) {
+            give("inventory." + (20 + i), boxes[i]);
+        }
+        ctx.waitTicks(3);
+        var bamboo = inv(29);
+        check(bamboo.totalItems() == 1654 && bamboo.usedSlots() == 27 && bamboo.slotFraction() == 1.0
+                && !bamboo.full() && Math.abs(bamboo.fraction() - 26.5 / 27) < 1e-9,
+                "bamboo and signs: every slot used, item capacity about 98 %");
+        var partial = inv(30);
+        check(partial.slotFraction() == 1.0 && Math.abs(partial.fraction() - 1.0 / 64) < 1e-9,
+                "every slot partial: slot bar full, item bar nearly empty");
+        check(inv(31).full() && inv(31).slotFraction() == 1.0, "27 swords: both full (max stack size 1)");
+        check(inv(32).full() && inv(32).slotFraction() == 1.0, "mixed limits at their limits: both full");
+        var few = inv(33);
+        check(few.usedSlots() == 3 && Math.abs(few.slotFraction() - 3.0 / 27) < 1e-9
+                && Math.abs(few.fraction() - (10.0 / 64 + 3.0 / 16 + 1.0) / 27) < 1e-9, "a few partial slots");
+        openInventory();
+        for (int i = 0; i < boxes.length; i++) {
+            hoverSlot(176, 166, 29 + i);
+            shot("40-bars-" + names[i] + "-compact");
+            ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+            ctx.waitTicks(2);
+            shot("41-bars-" + names[i] + "-full");
+            ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+            ctx.waitTicks(2);
+        }
+        for (int scale : new int[] {1, 3, 4}) {
+            ctx.runOnClient(mc -> {
+                mc.options.guiScale().set(scale);
+                mc.resizeGui();
+            });
+            ctx.waitTicks(2);
+            hoverSlot(176, 166, 29);
+            shot("42-bars-gui" + scale + "-compact");
+            ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
+            ctx.waitTicks(2);
+            shot("42-bars-gui" + scale + "-full");
+            ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+            ctx.waitTicks(2);
+        }
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeGui();
+        });
+        ctx.setScreen(() -> null);
+    }
+
+    /** The summary of a player inventory index (9–35 main). */
+    private ShulkerSummary<ItemStack> inv(int index) {
+        return ctx.computeOnClient(mc -> ShulkerContents.summary(mc.player.getInventory().getItem(index)));
     }
 
     private String source() {
