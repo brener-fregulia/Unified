@@ -17,11 +17,13 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
@@ -319,7 +321,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
 
     /**
      * Unified Search from the production JAR (unified-search-v1.md §16, US2): its Mixins and feature are active in a
-     * packaged install. In English, the creative search's typo "elyrta" finds nothing in vanilla; Unified's fuzzy
+     * packaged install; then Inventory Search's tag query (US2.1). In English, the creative search's typo "elyrta" finds nothing in vanilla; Unified's fuzzy
      * fallback finds the Elytra. The search tab is opened with the chat key, as a player does.
      */
     private void unifiedSearch(TestSingleplayerContext world) {
@@ -339,6 +341,41 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                 .stream().anyMatch(stack -> stack.is(Items.ELYTRA)));
         check(found, "Unified Search: 'elyrta' finds the Elytra in the packaged client");
         log("unified search", "elyrta -> elytra");
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.waitTicks(2);
+        // Inventory Search (US2.1): a tag query marks the log in the survival inventory.
+        world.getServer().runCommand("gamemode survival @a");
+        world.getServer().runCommand("clear @a");
+        world.getServer().runCommand("item replace entity @a inventory.0 with oak_log");
+        world.getServer().runCommand("item replace entity @a inventory.1 with oak_planks");
+        ctx.waitTicks(5);
+        ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        ctx.waitForScreen(InventoryScreen.class);
+        ctx.waitTicks(2);
+        // Click the field, as a player would, then type.
+        double[] at = ctx.computeOnClient(mc -> {
+            var field = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget();
+            double scale = mc.getWindow().getGuiScale();
+            return new double[] {(field.getX() + 10) * scale, (field.getY() + 6) * scale};
+        });
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(1);
+        ctx.getInput().typeChars("#minecraft:logs");
+        ctx.waitTicks(3);
+        String state = ctx.computeOnClient(mc -> {
+            var session = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
+            var m = session.matches();
+            return "text '" + session.text() + "', focused " + session.focused() + ", count "
+                    + (m == null ? "none" : m.count() + ", slot 9 " + m.isMatch(9));
+        });
+        var matches = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+                .matches());
+        check(matches != null && matches.count() == 1 && matches.isMatch(9),
+                "Inventory Search: #minecraft:logs marks the oak log only; " + state);
+        log("inventory search", "#minecraft:logs -> oak log");
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
     }

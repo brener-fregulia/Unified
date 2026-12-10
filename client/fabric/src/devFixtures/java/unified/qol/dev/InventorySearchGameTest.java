@@ -14,9 +14,11 @@ import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
 import net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
@@ -25,19 +27,22 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
+import unified.qol.dev.mixin.CreativeScreenAccess;
 import unified.qol.feature.inventorysearch.InventorySearchHolder;
+import unified.qol.feature.inventorysearch.InventoryQuery;
 import unified.qol.feature.inventorysearch.InventorySearchSession;
 import unified.qol.feature.inventorysearch.ItemSearchFields;
 import unified.qol.feature.inventorysearch.SearchFieldLayout;
 import unified.qol.feature.inventorysearch.SlotMatches;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
-import unified.qol.search.SearchQuery;
 
 /**
  * Development-only client game test for Inventory Search (inventory-search-v1.md §11), in a disposable singleplayer
@@ -85,6 +90,9 @@ final class InventorySearchGameTest {
             disabled();
             narrowScales();
             portuguese();
+            unifiedMatching();
+            independence();
+            longQueries();
         }
     }
 
@@ -277,6 +285,7 @@ final class InventorySearchGameTest {
                 index[r] = System.nanoTime() - t0;
             }
             var warm = ItemSearchFields.newIndex();
+            var matcher = ItemSearchFields.newMatcher();
             warm.refresh(slots.size(), lang, i -> slots.get(i).getItem().isEmpty() ? null : slots.get(i).getItem());
             long t1 = System.nanoTime();
             int unchanged = 300;
@@ -288,7 +297,8 @@ final class InventorySearchGameTest {
             long t2 = System.nanoTime();
             int runs = 1000;
             for (int r = 0; r < runs; r++) {
-                warm.matches(SearchQuery.of(queries[r % queries.length] + (r % 2 == 0 ? "" : " ")));
+                var query = InventoryQuery.of(queries[r % queries.length] + (r % 2 == 0 ? "" : " x"));
+                warm.matches(query, query.isEmpty(), matcher);
             }
             long match = (System.nanoTime() - t2) / runs;
             Arrays.sort(index);
@@ -540,6 +550,203 @@ final class InventorySearchGameTest {
         language("en_us");
     }
 
+    // ---- US2.1: Unified Search matching, structured queries, independence, field width ----
+
+    /**
+     * pt_br, player inventory (slot = inventory.N + 9): Unified Search's names, English, aliases and fuzzy fallback,
+     * registry identifiers and tags (inventory-search-v1.md §4, revised by US2.1), then inventory changes during an
+     * active query and the language and resource reloads.
+     */
+    private void unifiedMatching() {
+        language("pt_br");
+        close();
+        server.runCommand("clear @a");
+        String[] items = {"oak_log 4", "oak_planks 4", "flint_and_steel", "elytra", "diamond_pickaxe",
+            "stripped_oak_log 2", "copper_ingot 3", "hopper"};
+        for (int i = 0; i < items.length; i++) {
+            server.runCommand("item replace entity @a inventory." + i + " with " + items[i]);
+        }
+        ctx.waitTicks(2);
+        openInventory();
+        String before = ctx.computeOnClient(mc -> describe(menu(mc)));
+        ctrlF();
+        expect("tronco", 9, 14);
+        expect("oak log", 9, 14); // Stripped Oak Log has both words too
+        expect("isqueiro", 11);
+        expect("pederneira", 11);
+        expect("picareta diamond", 13);
+        expect("elitros", 12);
+        expect("elyrta", 12); // fuzzy: nothing matches strongly
+        expect("copper", 15); // strong: the Hopper, one edit away, is not added
+        expect("hopper", 16);
+        expect("minecraft:oak_log", 9, 14); // vanilla's identifier rule: path contains oak_log
+        expect("minecraft:logs"); // an identifier query, not a tag query
+        expect("minecraft:oak_lgo"); // strict: no fuzzy
+        expect("#minecraft:logs", 9, 14); // planks, flint and steel, copper are not in the tag
+        expect("#logs", 9, 14);
+        shot("17-pt-br-tag-logs");
+        expect("#minecraft:planks", 10);
+        expect("#minecraft:lgos");
+        check(ctx.computeOnClient(mc -> describe(menu(mc))).equals(before), "searching changed nothing in the menu");
+
+        // Changes while "#minecraft:logs" is active: a new log, a removed log, a moved item.
+        expect("#minecraft:logs", 9, 14);
+        server.runCommand("item replace entity @a inventory.9 with birch_log");
+        ctx.waitTicks(3);
+        check(matches().isMatch(18) && matches().count() == 3, "a log added during the search is marked");
+        server.runCommand("item replace entity @a inventory.0 with air");
+        ctx.waitTicks(3);
+        check(!matches().isMatch(9) && matches().count() == 2, "a removed log is no longer marked");
+        clearField();
+        type("elytra");
+        check(matches().count() == 1 && matches().isMatch(12), "Élitros by its English name");
+        server.runCommand("item replace entity @a inventory.10 from entity @a inventory.3");
+        server.runCommand("item replace entity @a inventory.3 with air");
+        ctx.waitTicks(3);
+        check(matches().count() == 1 && matches().isMatch(19), "follows the moved item");
+
+        // A resource reload (F3+T) with the query active: the slots are prepared again, nothing stale.
+        var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(3);
+        check(matches().count() == 1 && matches().isMatch(19), "after a resource reload");
+        close();
+
+        // English active: the pt_br alias and name are no longer searched; English is the game's own name.
+        language("en_us");
+        openInventory();
+        ctrlF();
+        expect("flint and steel", 11);
+        expect("isqueiro");
+        expect("pederneira");
+        expect("eltyra", 19);
+        close();
+        language("pt_br");
+        openInventory();
+        ctrlF();
+        expect("isqueiro", 11);
+        close();
+    }
+
+    /**
+     * The two features are independent (US2.1): Inventory Search keeps Unified matching with Unified Search off, and
+     * Unified Search keeps the creative search with Inventory Search off.
+     */
+    private void independence() {
+        setFeature("unified_search", false);
+        openInventory();
+        ctrlF();
+        expect("isqueiro", 11);
+        expect("oak planks", 10);
+        expect("#minecraft:planks", 10);
+        close();
+        setFeature("unified_search", true);
+        setEnabled(false);
+        server.runCommand("gamemode creative @a");
+        ctx.waitTicks(5);
+        ctx.setScreen(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            return new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
+        });
+        ctx.waitForScreen(CreativeModeInventoryScreen.class);
+        ctx.runOnClient(mc -> ((CreativeScreenAccess) mc.gui.screen()).qolDev$selectTab(CreativeModeTabs.searchTab()));
+        ctx.waitTicks(2);
+        ctx.runOnClient(mc -> {
+            CreativeScreenAccess screen = (CreativeScreenAccess) mc.gui.screen();
+            screen.qolDev$searchBox().setValue("isqueiro");
+            screen.qolDev$refreshSearchResults();
+        });
+        ctx.waitTicks(1);
+        check(ctx.computeOnClient(mc -> ((CreativeModeInventoryScreen) mc.gui.screen()).getMenu().items.stream()
+                .anyMatch(stack -> stack.is(Items.FLINT_AND_STEEL))), "Inventory Search off: creative still Unified");
+        close();
+        server.runCommand("gamemode survival @a");
+        setEnabled(true);
+        ctx.waitTicks(5);
+        openInventory();
+        ctrlF();
+        expect("isqueiro", 11);
+        close();
+    }
+
+    /** US2.1 field width: long identifier and tag queries fit; narrower places scroll; resizing keeps the rules. */
+    private void longQueries() {
+        openInventory();
+        aboveRow("player inventory, US2.1");
+        ctrlF();
+        for (String query : List.of("minecraft:oak_log", "#minecraft:logs", "minecraft:diamond_pickaxe")) {
+            clearField();
+            type(query);
+            int needed = ctx.computeOnClient(mc -> mc.font.width(query));
+            int inner = ctx.computeOnClient(mc -> ((EditBox) session().fieldWidget()).getInnerWidth());
+            check(needed <= inner, query + " fits: " + needed + " <= " + inner);
+        }
+        shot("18-inventory-long-identifier");
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.waitTicks(3);
+        aboveRow("after resizing to 1920x1080");
+        check(text().equals("minecraft:diamond_pickaxe"), "the query survives the resize");
+        ctx.getInput().resizeWindow(854, 480);
+        ctx.waitTicks(3);
+        aboveRow("after resizing back");
+        close();
+        for (String block : List.of("chest", "shulker_box")) {
+            openBlock(block, "{Items:[{Slot:0b,id:\"oak_log\",count:1}]}");
+            aboveRow(block);
+            ctrlF();
+            type("#minecraft:logs");
+            check(matches().count() >= 1 && matches().isMatch(0), block + ": tag query finds the log");
+            shot("19-" + block + "-tag");
+            close();
+        }
+        // The double chest has no room above at 854×480: the field opens in the title row, beside "Large Chest".
+        server.runCommand("setblock " + BLOCK2 + " chest[facing=north,type=right]");
+        openBlock("chest[facing=north,type=left]", "{Items:[{Slot:0b,id:\"oak_log\",count:1}]}");
+        if (ctx.computeOnClient(mc -> mc.player.containerMenu.slots.size()) != 90) {
+            close();
+            server.runCommand("setblock " + BLOCK2 + " chest[facing=north,type=left]");
+            openBlock("chest[facing=north,type=right]", "{Items:[{Slot:0b,id:\"oak_log\",count:1}]}");
+        }
+        check(ctx.computeOnClient(mc -> mc.player.containerMenu.slots.size()) == 90, "a double chest");
+        check(placement() == SearchFieldLayout.Placement.ICON, "no room above: the icon, as before");
+        ctrlF();
+        type("minecraft:diamond_pickaxe");
+        int titleEnd = ctx.computeOnClient(mc -> {
+            var holder = (InventorySearchHolder) mc.gui.screen();
+            return holder.qolUnified$leftPos() + holder.qolUnified$titleLabelX() + mc.font.width(mc.gui.screen().getTitle());
+        });
+        check(visible() && fieldX() >= titleEnd && fieldWidth() > 88,
+                "beside the title and wider than before: x " + fieldX() + " width " + fieldWidth());
+        check(text().equals("minecraft:diamond_pickaxe"), "a longer query than the field scrolls, nothing is cut off");
+        shot("20-double-chest-long-query-scrolls");
+        close();
+        server.runCommand("setblock " + BLOCK2 + " air");
+        server.runCommand("setblock " + BLOCK + " air");
+    }
+
+    private void expect(String query, int... slots) {
+        clearField();
+        type(query);
+        SlotMatches m = matches();
+        StringBuilder found = new StringBuilder();
+        for (int i = 0; i < 46; i++) {
+            if (m.isMatch(i)) {
+                found.append(i).append(' ');
+            }
+        }
+        LOGGER.info("[inventorysearch] '{}': {}", query, found.toString().strip());
+        check(m.count() == slots.length, "'" + query + "': " + slots.length + " slots expected, found " + found);
+        for (int slot : slots) {
+            check(m.isMatch(slot), "'" + query + "' marks slot " + slot + "; found " + found);
+        }
+    }
+
+    private void setFeature(String id, boolean enabled) {
+        on(core -> core.saveAndApply(Map.of(id, core.choices().get(id).withEnabled(enabled))));
+        ctx.waitTicks(1);
+        on(core -> check((core.lifecycle().state(id) == FeatureState.ACTIVE) == enabled, id + " " + enabled));
+    }
+
     // ---- Search helpers ----
 
     private InventorySearchSession session() {
@@ -599,8 +806,10 @@ final class InventorySearchGameTest {
         check(visible(), what + ": field shown");
         check(placement() == SearchFieldLayout.Placement.ROW, what + ": in the coordinator's row");
         check(y + 12 + 2 == top, what + ": directly above the container, y " + y + " top " + top);
-        int right = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$leftPos()) + 176 - 7;
-        check(fieldX() + 88 == right, what + ": right-aligned with the slot columns");
+        int left = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$leftPos());
+        check(fieldX() + fieldWidth() == left + 176 - 7, what + ": right-aligned with the slot columns");
+        // US2.1: the row's whole free width; without obstacles, the slot columns.
+        check(fieldX() == left + 7 && fieldWidth() == 162, what + ": spans the slot columns, width " + fieldWidth());
     }
 
     private void searchUnfocused(String query) {
