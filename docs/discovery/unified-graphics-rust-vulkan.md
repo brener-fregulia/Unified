@@ -9,6 +9,13 @@ mod id or version yet. Evidence labels: **Verified**, **Inferred**,
 Third-party claims that could not be checked first-hand are marked
 "**Inferred (reported)**".
 
+> **2026-12-10 (RM0):** the graphics direction was revised in
+> [§15](#15-revised-graphics-direction-2026-12-10-rm0): an own LOD renderer
+> is **deferred indefinitely** (Voxy and Distant Horizons integration
+> preferred), Iris compatibility is preferred over any own shader-pack
+> system, and upscaling stays the long-term Unified graphics feature. None of
+> it is a first-release prerequisite ([roadmap](../../ROADMAP.md)).
+>
 > **2026-12-08:** see the [MDA0 discovery](multiloader-rust-first.md) §9–§10
 > for NeoForge render hooks, OpenGL↔Vulkan interop on the new desktop
 > (RX 9070) and the FSR feasibility update.
@@ -380,9 +387,11 @@ project, package, abstraction or settings group, and Minecraft stays at 26.3.
 - **Native-resolution HUD composition**: the HUD and GUI are composed at the
   display resolution, independent of the 3D render resolution.
 - **Integrated spatial and temporal upscaling** (this document §4–§7, §13).
-- **A dedicated distant-terrain LOD renderer.** Study Voxy, Distant Horizons
+- ~~**A dedicated distant-terrain LOD renderer.** Study Voxy, Distant Horizons
   and Kernix as references (behavior and architecture only; no copied code,
-  per AGENTS.md). Kernix is not modified.
+  per AGENTS.md). Kernix is not modified.~~ **Deferred indefinitely
+  2026-12-10** ([§15](#15-revised-graphics-direction-2026-12-10-rm0)):
+  integration with Voxy and Distant Horizons is preferred.
 - **Vibrant Visuals:** prefer integrating with Mojang's future Vibrant
   Visuals over building a competing shader-pack system.
 - **FSR, XeSS and DLSS** to be investigated according to actual platform,
@@ -394,6 +403,65 @@ Before selecting integration points, a renderer discovery must inspect the
 actual **Minecraft 26.4+** implementation (the rendering backend may change
 between releases); the findings of §1–§13 against 26.3 are to be re-verified
 then.
+
+## 15. Revised graphics direction (2026-12-10, RM0)
+
+Recorded from the PO brief "Official Roadmap & First Release Scope"
+(2026-12-10). It revises §14; §1–§14 stay as the research record of their
+date. Nothing here is implemented, and no graphics work is a first-release
+prerequisite ([roadmap](../../ROADMAP.md)).
+
+### 15.1 LOD [Approved 2026-12-10; own renderer Deferred]
+
+- An **own LOD implementation is deferred indefinitely** (supersedes the LOD
+  bullet of §14 and milestone L0 of the
+  [consolidation discovery §24.10](unified-consolidation-java-rust.md#2410-future-directions-recorded-r23-brief-2830-proposed)).
+- **Official compatibility and integration with Voxy and Distant Horizons**
+  is preferred. Both remain optional; Unified never requires them.
+- Before any implementation, a discovery (GX0) investigates their actual
+  APIs, rendering architecture and platform support (loaders, Minecraft
+  versions, OpenGL/Vulkan backends).
+- An integrated LOD renderer is reconsidered only if meaningful limitations
+  are demonstrated that compatibility or integration cannot address.
+
+### 15.2 Shaders [Approved 2026-12-10]
+
+- **Official compatibility with Iris Shaders** is preferred. Unified does
+  not develop a competing shader-pack system.
+- Future Unified upscaling targets interoperability with Iris.
+- Feasibility is investigated, not promised. Known constraint (§1,
+  **Verified** 2026-11-28 for Iris 1.11.7): Iris has no Vulkan code, so
+  Iris interoperability and Vulkan-First upscaling may not combine on the
+  same backend; GX0 and G0 re-check this on the then-current versions.
+- The §14 direction to integrate with Mojang's future Vibrant Visuals rather
+  than build a competing system is not withdrawn; it is consistent with
+  this section.
+
+### 15.3 Upscaling [Approved 2026-12-10 as long-term direction]
+
+Own upscaling stays an approved long-term product direction. Its discovery
+(G0, against Minecraft 26.4+) evaluates:
+
+- spatial and temporal reconstruction;
+- FSR, XeSS and DLSS where technically and legally feasible;
+- Vulkan integration;
+- vanilla rendering;
+- native-resolution HUD composition;
+- interoperability with Voxy, Distant Horizons and Iris;
+- safe fallback behavior.
+
+No combination is guaranteed technically possible before discovery.
+Replacing third-party rendering functionality is reconsidered only when
+integration limitations are demonstrated.
+
+### 15.4 Milestones
+
+| Id | Scope | Status |
+| --- | --- | --- |
+| G0 | Upscaling discovery (§15.3), after V1 | [Approved] direction; not scheduled before the first release |
+| GX0 | Voxy, Distant Horizons and Iris compatibility discovery (§15.1–§15.2) | [Approved] direction; not scheduled before the first release |
+| L0 | Own LOD discovery | **[Deferred]** indefinitely |
+| G1–G7 (§10) | Kept as the [Proposed] research sequence, re-planned after G0 | [Proposed] |
 
 ## Sources
 
