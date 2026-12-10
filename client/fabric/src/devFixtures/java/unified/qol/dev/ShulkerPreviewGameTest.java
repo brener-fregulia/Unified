@@ -5,6 +5,7 @@ import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.shulkerpreview.ShulkerContents;
 import unified.qol.feature.shulkerpreview.ShulkerSlotDecorator;
 import unified.qol.feature.shulkerpreview.ShulkerSummary;
@@ -234,6 +235,7 @@ final class ShulkerPreviewGameTest {
         check(few.usedSlots() == 3 && Math.abs(few.slotFraction() - 3.0 / 27) < 1e-9
                 && Math.abs(few.fraction() - (10.0 / 64 + 3.0 / 16 + 1.0) / 27) < 1e-9, "a few partial slots");
         openInventory();
+        slotOverlay();
         for (int i = 0; i < boxes.length; i++) {
             hoverSlot(176, 166, 29 + i);
             shot("40-bars-" + names[i] + "-compact");
@@ -262,6 +264,75 @@ final class ShulkerPreviewGameTest {
             mc.resizeGui();
         });
         ctx.setScreen(() -> null);
+    }
+
+    /**
+     * SP1.1: the slot overlay's two bars (item capacity, occupied slots), read as the decorator draws them, at GUI
+     * scales 1–3, then under Inventory Search's direct and nested highlights. No tooltip is open.
+     */
+    private void slotOverlay() {
+        // Bamboo and signs, every slot partial, swords, mixed limits, a few slots; the half box in hotbar 5.
+        int[][] expected = {{29, 12, 13}, {30, 1, 13}, {31, 13, 13}, {32, 13, 13}, {33, 1, 2}, {5, 7, 7}};
+        for (int[] e : expected) {
+            var summary = inv(e[0]);
+            check(summary.barWidth() == e[1] && summary.slotBarWidth() == e[2], "slot " + e[0] + " bars "
+                    + summary.barWidth() + "/" + summary.slotBarWidth());
+        }
+        long builds = ctx.computeOnClient(mc -> ShulkerContents.builds());
+        for (int scale : new int[] {1, 2, 3}) {
+            ctx.runOnClient(mc -> {
+                mc.options.guiScale().set(scale);
+                mc.resizeGui();
+            });
+            ctx.getInput().setCursorPos(5, 5);
+            ctx.waitTicks(3);
+            shot("43-slot-bars-gui" + scale);
+        }
+        check(ctx.computeOnClient(mc -> ShulkerContents.builds()) == builds,
+                "drawing the bars decodes no container again");
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeGui();
+        });
+        ctx.waitTicks(2);
+        // Inventory Search: "bamboo" frames the bamboo box as nested (depth 1); "green shulker" frames it directly.
+        search("bamboo");
+        check(ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+                .matches().nestedDepth(29)) == 1, "bamboo box: nested match, depth 1");
+        shot("44-slot-bars-nested-search");
+        search("green shulker");
+        String state = ctx.computeOnClient(mc -> {
+            var session = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
+            var m = session.matches();
+            return "'" + session.text() + "', " + (m == null ? "no matches" : "count " + m.count() + ", direct "
+                    + m.isDirect(29) + ", match " + m.isMatch(29));
+        });
+        check(ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+                .matches().isDirect(29)), "green box: direct match; " + state);
+        shot("45-slot-bars-direct-search");
+        search("");
+    }
+
+    /** Clicks the Inventory Search field, clears it and types {@code text}. */
+    private void search(String text) {
+        double[] at = ctx.computeOnClient(mc -> {
+            var field = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget();
+            double scale = mc.getWindow().getGuiScale();
+            return new double[] {(field.getX() + 10) * scale, (field.getY() + 6) * scale};
+        });
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(1);
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_END));
+        for (int i = 0; i < 20; i++) {
+            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_BACKSPACE));
+        }
+        if (!text.isEmpty()) {
+            ctx.getInput().typeChars(text);
+        }
+        ctx.getInput().setCursorPos(5, 5);
+        ctx.waitTicks(4);
     }
 
     /** The summary of a player inventory index (9–35 main). */
