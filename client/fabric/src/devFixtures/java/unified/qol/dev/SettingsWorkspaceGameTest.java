@@ -215,6 +215,7 @@ final class SettingsWorkspaceGameTest {
         selectFeature("inventory_search");
         check(expanded(FeatureCategory.SEARCH), "Search category expanded for Inventory Search");
         shot("02b-search-category");
+        selectFeature("sound_control"); // the next step collapses Audio with Sound Control selected
         // Collapsing keeps the selection; contextual entry points preselect.
         click(UiKeys.category(FeatureCategory.AUDIO));
         check(selected().equals("sound_control") && !expanded(FeatureCategory.AUDIO), "collapse keeps selection");
@@ -708,11 +709,13 @@ final class SettingsWorkspaceGameTest {
             // Scroll the sidebar with the wheel towards the category, like a player would.
             ctx.getInput().setCursorPos(ctx.computeOnClient(mc -> 40.0 * mc.getWindow().getGuiScale()),
                     ctx.computeOnClient(mc -> 100.0 * mc.getWindow().getGuiScale()));
-            ctx.getInput().scroll(category.ordinal() >= FeatureCategory.values().length / 2 ? -20 : 20);
+            // Categories in the second half of the list are reached by scrolling down (US2.2 added Search, so
+            // the halves are compared without integer division: Controls stays in the first half).
+            ctx.getInput().scroll(category.ordinal() * 2 >= FeatureCategory.values().length ? -20 : 20);
             ctx.waitTicks(2);
             click(UiKeys.category(category));
         }
-        // A long category (Inventory has 6 rows since Unified Search) can leave the row below the sidebar's visible
+        // A long category can leave the row below the sidebar's visible
         // area; scroll down with the wheel, as a player would, until clicking it selects it.
         for (int attempt = 0; attempt < 6 && !id.equals(selected()); attempt++) {
             if (attempt > 0) {
