@@ -404,5 +404,8 @@
   "qol_unified.feature.effect_hud.note": "When you join a world with an effect already running, its bar starts full: the game does not keep the original duration.",
   "qol_unified.feature.effect_hud.setting.show_duration_bar": "Show duration bar",
   "qol_unified.feature.effect_hud.setting.show_effect_level": "Show effect level",
-  "qol_unified.feature.effect_hud.setting.use_roman_numerals": "Use Roman numerals"
+  "qol_unified.feature.effect_hud.setting.use_roman_numerals": "Use Roman numerals",
+  "qol_unified.feature.armor_hud.name": "Armor HUD",
+  "qol_unified.feature.armor_hud.description": "Shows the armor you are wearing (helmet, chestplate, leggings and boots, Elytra included) in four small slots beside the offhand slot, with the game's own durability bars. Each piece keeps its place when another is missing. Hidden with the rest of the hotbar (F1, spectator) and when the screen is too narrow.",
+  "qol_unified.feature.armor_hud.setting.show_numeric_durability": "Show numeric durability"
 }

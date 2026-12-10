@@ -2,6 +2,7 @@ package unified.qol;
 
 import unified.qol.core.Feature;
 import unified.qol.core.FeatureRegistry;
+import unified.qol.feature.armorhud.ArmorHudFeature;
 import unified.qol.feature.chatheads.ChatHeadsFeature;
 import unified.qol.feature.effecthud.EffectHudFeature;
 import unified.qol.feature.enhancedstats.EnhancedStatsFeature;
@@ -42,6 +43,7 @@ public final class Features {
         builder.register(new InventoryTabsFeature());
         builder.register(new EnhancedStatsFeature());
         builder.register(new EffectHudFeature());
+        builder.register(new ArmorHudFeature());
         developmentFeatures.forEach(builder::register);
         return builder.build();
     }

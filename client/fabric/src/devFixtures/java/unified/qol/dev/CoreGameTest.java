@@ -51,6 +51,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "corrupt" -> corrupt();
             case "foodhud" -> foodHud();
             case "effecthud" -> new EffectHudGameTest(ctx).run();
+            case "armorhud" -> new ArmorHudGameTest(ctx).run();
             case "appleskin" -> new FoodHudGameTest(ctx).compareWithAppleSkin();
             case "chatheads" -> new ChatHeadsGameTest(ctx).run();
             case "chatheads_reference" -> new ChatHeadsGameTest(ctx).compareWithReference();
