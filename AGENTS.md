@@ -165,6 +165,16 @@ speed.
   for orphans before launching more; prefer graceful shutdown. Never stop or
   modify the Product Owner's personal Minecraft, Prism Launcher or unrelated
   processes.
+- **Secondary monitor [Approved 2026-12-10, FR1].** On the Product Owner's
+  Linux/KWin desktop every graphical test (game tests, development clients,
+  packaged runs) opens on the secondary Dell monitor, output `HDMI-A-1`,
+  without taking focus: pass `-Punified.test.windowOutput=HDMI-A-1` to Gradle
+  run tasks (or set `UNIFIED_TEST_OUTPUT=HDMI-A-1`); `tests/packaged/settings.sh`
+  uses the same variable (default `HDMI-A-1`). Placement is a temporary per-PID
+  KWin script (`tests/packaged/kwin_place.py`, shared with `mclaunch.py`); it
+  never changes display, power, KWin or Plasma settings, keeps the 30 FPS cap
+  and the gate, and is a no-op elsewhere (no KWin, another output name, CI).
+  It is not a requirement for other contributors.
 - **Enforcement** is central, not only documented:
   - Gradle (root `build.gradle.kts`, every Loom and ModDevGradle run task and
     the Paper benchmark): game tasks run one at a time inside a build

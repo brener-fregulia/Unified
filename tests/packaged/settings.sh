@@ -27,7 +27,8 @@
 # Both start from an existing config/unified_settings/config.json in today's format, with an unknown key that must
 # survive. Every instance is a separate game directory under tests/packaged/run/ (ignored by Git); nothing touches
 # ~/.minecraft or a launcher. Installers run headless and accept no licence; clients run offline. On KDE Plasma
-# (Wayland) the window goes to GAME_OUTPUT (default HDMI-A-1) without focus; GAME_OUTPUT=none disables that.
+# (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
+# output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
 # Build first: ./gradlew collectJars :client:neoforge:jar :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 set -euo pipefail
 
@@ -138,7 +139,7 @@ start() {
   case "$scenario" in no-fabric-api|legacy) timeout=90 ;; esac  # the loader's error screen waits
   local args=()
   for a in "${jvm[@]}"; do args+=("--jvm-arg=$a"); done
-  local output="${GAME_OUTPUT:-HDMI-A-1}"
+  local output="${UNIFIED_TEST_OUTPUT:-${GAME_OUTPUT:-HDMI-A-1}}"
   if [ "$output" != none ] && command -v qdbus6 >/dev/null && [ -n "${WAYLAND_DISPLAY:-}" ]; then
     args+=(--kwin-output "$output")
   fi

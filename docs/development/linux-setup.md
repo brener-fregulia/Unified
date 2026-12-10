@@ -87,6 +87,23 @@ disposable folders under `client/fabric/build/run-gametest*` and save screenshot
 The task list and optional comparison runs are described in the
 [client README](../../client/README.md#building-and-testing).
 
+**Opening test windows on another monitor (optional, KDE Plasma).** On Wayland
+a game cannot place its own window. With `-Punified.test.windowOutput=OUTPUT`
+(or `UNIFIED_TEST_OUTPUT=OUTPUT`; list outputs with `kscreen-doctor -o`), the
+test gate starts `tests/packaged/kwin_place.py` next to each client run: a
+temporary KWin script moves only that game's windows to `OUTPUT` and hands
+focus back, and is unloaded when the game ends (log: `kwin-place.log` in the
+run directory). Nothing else on the desktop changes. Without KWin, or with an
+output name the session does not have, the window opens as usual. To make it
+permanent for your machine, put `unified.test.windowOutput=OUTPUT` in
+`~/.gradle/gradle.properties`. `tests/packaged/settings.sh` reads
+`UNIFIED_TEST_OUTPUT` too (default `HDMI-A-1`, `none` disables it).
+Check the helper with `python3 -I tests/packaged/test_kwin_place.py`.
+
+```sh
+./gradlew :client:fabric:runGameTestTargetinfo -Punified.test.windowOutput=HDMI-A-1
+```
+
 ## 4. Testing a build in Prism Launcher
 
 1. Create an instance for the Minecraft version in `gradle.properties`, with

@@ -215,6 +215,43 @@ object TestLimits {
 }
 
 /**
+ * Optional window placement for development clients (AGENTS.md, development resource limits): with
+ * -Punified.test.windowOutput=OUTPUT or UNIFIED_TEST_OUTPUT=OUTPUT (e.g. HDMI-A-1, a secondary monitor), a client run
+ * starts tests/packaged/kwin_place.py, which moves only that game's windows to OUTPUT through a temporary per-PID KWin
+ * script and gives focus back. Without KWin, or with an output the session lacks, it changes nothing. Unset (the
+ * default, CI included): no placement.
+ */
+object WindowPlacement {
+    private val placers = java.util.concurrent.ConcurrentHashMap<String, Process>()
+
+    fun start(task: Task, script: File, output: String, gameDir: File) {
+        if (output.isBlank() || output == "none" || !script.isFile) return
+        try {
+            // Ends by itself when the game exits (or none starts); a failed task's game is stopped, so does it.
+            val process = ProcessBuilder("python3", "-I", script.path, "--marker=-Dunified.test.instance=${task.path}",
+                "--output", output)
+                .redirectErrorStream(true)
+                .redirectOutput(gameDir.resolve("kwin-place.log"))
+                .start()
+            placers.put(task.path, process)?.destroy()
+            task.logger.lifecycle("${task.path}: game window placed on $output when KWin is available")
+        } catch (e: java.io.IOException) {
+            task.logger.warn("${task.path}: window placement unavailable (${e.message})")
+        }
+    }
+
+    /** Ends the placer (it also ends by itself when the game exits); its KWin script is unloaded on SIGTERM too. */
+    fun stop(task: Task) {
+        placers.remove(task.path)?.let { process ->
+            if (process.isAlive) {
+                process.destroy()
+                process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
+    }
+}
+
+/**
  * Runs just before a game process starts: reserves [needed] machine-wide slots (stopping orphans first) and writes the
  * frame-rate cap ([fps]) into [clientGameDir]/options.txt (null: a server). The run tasks set their working directory
  * only when they execute, so the game directory comes from the run configuration.
@@ -224,6 +261,8 @@ class BeforeTestLaunch(
     private val clientGameDir: Provider<File>,
     private val fps: Int,
     private val needed: Int,
+    private val windowOutput: String = "",
+    private val placer: File? = null,
 ) : Action<Task> {
     override fun execute(task: Task) {
         if (Path.of("/proc").toFile().isDirectory) {
@@ -234,6 +273,7 @@ class BeforeTestLaunch(
         clientGameDir.orNull?.let {
             TestLimits.writeFps(it, fps)
             if (fps != TestLimits.MAX_FPS) task.logger.lifecycle("${task.path}: benchmark run, maxFps:$fps for this run")
+            if (placer != null) WindowPlacement.start(task, placer, windowOutput, it)
         }
     }
 }
@@ -245,6 +285,7 @@ class AfterTestLaunch(
     private val fps: Int,
 ) : Action<Task> {
     override fun execute(task: Task) {
+        WindowPlacement.stop(task)
         slots.get().release(task.path)
         val gameDir = clientGameDir.orNull
         if (gameDir != null && fps != TestLimits.MAX_FPS) TestLimits.writeFps(gameDir, TestLimits.MAX_FPS)
@@ -271,6 +312,10 @@ val benchmarkFps: Int? = providers.gradleProperty("unified.benchmark.fps").orNul
     fps
 }
 val gameFps = benchmarkFps ?: TestLimits.MAX_FPS
+// Optional, per machine: the monitor development clients open on (see WindowPlacement). Not set by default.
+val windowOutput: String = providers.gradleProperty("unified.test.windowOutput")
+    .orElse(providers.environmentVariable("UNIFIED_TEST_OUTPUT")).getOrElse("")
+val windowPlacer = rootProject.file("tests/packaged/kwin_place.py")
 val timeoutMinutes = providers.gradleProperty("unified.test.timeoutMinutes").map { it.toLong() }.getOrElse(30L)
 // Started by hand and closed by a person: no timeout. (:tests:settings-neoforge-runtime:runClient is automated.)
 val interactive = setOf("runClient", "runServer", "runFixtureClient")
@@ -303,7 +348,7 @@ subprojects {
             else -> 1
         }
         val gameDir = project.clientGameDir(this)
-        doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed))
+        doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed, windowOutput, windowPlacer))
         doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
             timeout = Duration.ofMinutes(timeoutMinutes)
