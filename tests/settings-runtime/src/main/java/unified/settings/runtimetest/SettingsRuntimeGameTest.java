@@ -343,11 +343,15 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         log("unified search", "elyrta -> elytra");
         ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
-        // Inventory Search (US2.1): a tag query marks the log in the survival inventory.
+        // Inventory Search (US2.1): a tag query marks the log in the survival inventory; US2.2: and a shulker box
+        // holding a bundle holding a birch log, at depth 2.
         world.getServer().runCommand("gamemode survival @a");
         world.getServer().runCommand("clear @a");
         world.getServer().runCommand("item replace entity @a inventory.0 with oak_log");
         world.getServer().runCommand("item replace entity @a inventory.1 with oak_planks");
+        world.getServer().runCommand("item replace entity @a inventory.2 with shulker_box[container=[{slot:0,item:"
+                + "{id:\"minecraft:bundle\",count:1,components:{\"minecraft:bundle_contents\":[{id:\"minecraft:birch_log\","
+                + "count:1}]}}}]]");
         ctx.waitTicks(5);
         ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         ctx.waitForScreen(InventoryScreen.class);
@@ -368,13 +372,15 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             var session = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
             var m = session.matches();
             return "text '" + session.text() + "', focused " + session.focused() + ", count "
-                    + (m == null ? "none" : m.count() + ", slot 9 " + m.isMatch(9));
+                    + (m == null ? "none" : m.count() + ", slot 9 " + m.isMatch(9) + ", slot 11 depth "
+                    + m.nestedDepth(11));
         });
         var matches = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
                 .matches());
-        check(matches != null && matches.count() == 1 && matches.isMatch(9),
-                "Inventory Search: #minecraft:logs marks the oak log only; " + state);
-        log("inventory search", "#minecraft:logs -> oak log");
+        check(matches != null && matches.count() == 2 && matches.isDirect(9) && !matches.isMatch(10)
+                && !matches.isDirect(11) && matches.nestedDepth(11) == 2,
+                "Inventory Search: #minecraft:logs marks the oak log and the box at depth 2 only; " + state);
+        log("inventory search", "#minecraft:logs -> oak log (direct), shulker box (depth 2)");
         ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
