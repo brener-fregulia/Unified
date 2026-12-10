@@ -128,6 +128,30 @@ class ShulkerSummaryTest {
         assertEquals(162, ShulkerSummary.barWidth(summary.slotFraction(), 162));
     }
 
+    /** SP1.1: the slot overlay's second bar, at the vanilla item bar's 13 px. */
+    @Test
+    void slotOverlayOccupancyBar() {
+        assertEquals(0, ShulkerSummary.of(box()).slotBarWidth());
+        var few = ShulkerSummary.of(box(s("stone", 10, 64), s("pearl", 3, 16), s("sword", 1, 1)));
+        assertEquals(2, few.slotBarWidth(), "3 of 27 slots: 1 + floor(3/27 × 12)");
+        assertEquals(1, few.barWidth());
+        var everySlotPartial = ShulkerSummary.of(filled(27, s("stone", 1, 64)));
+        assertEquals(13, everySlotPartial.slotBarWidth(), "every slot used: full occupancy bar");
+        assertEquals(1, everySlotPartial.barWidth(), "items: one pixel");
+        var full = ShulkerSummary.of(filled(27, s("sword", 1, 1)));
+        assertEquals(13, full.slotBarWidth());
+        assertEquals(13, full.barWidth());
+        var half = ShulkerSummary.of(filled(14, s("stone", 64, 64)));
+        assertEquals(7, half.slotBarWidth());
+        assertEquals(half.barWidth(), half.slotBarWidth(), "full stacks: both bars agree");
+        var slots = new ArrayList<Slot<String>>(filled(25, s("bamboo_block", 64, 64)));
+        slots.add(s("bamboo_block", 40, 64));
+        slots.add(s("oak_sign", 14, 16));
+        var bamboo = ShulkerSummary.of(slots);
+        assertEquals(12, bamboo.barWidth());
+        assertEquals(13, bamboo.slotBarWidth());
+    }
+
     @Test
     void barRuleAtAnyWidth() {
         assertEquals(0, ShulkerSummary.barWidth(0.0, 162));

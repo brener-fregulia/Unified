@@ -32,7 +32,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
     static final int BARS_HEIGHT = 2 * BAR_HEIGHT + 1;
     private static final int TRACK = 0xFF000000;
     /** Slot occupancy: turquoise, distinct from the item-capacity bar's bundle blue and red. */
-    static final int SLOT_BAR = 0xFF2FD6C8;
+    static final int SLOT_BAR = ShulkerSlotDecorator.SLOT_BAR;
 
     private final ShulkerTooltip data;
 

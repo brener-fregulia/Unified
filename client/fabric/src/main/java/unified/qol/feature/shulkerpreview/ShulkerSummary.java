@@ -178,6 +178,11 @@ public final class ShulkerSummary<S> {
         return barWidth(fraction, BAR_WIDTH);
     }
 
+    /** Filled width of the slot overlay's occupied-slots bar (SP1.1): the same rule over {@link #slotFraction()}. */
+    public int slotBarWidth() {
+        return barWidth(slotFraction(), BAR_WIDTH);
+    }
+
     /**
      * The bundle's bar rule for any width: min(1 + ⌊fraction × (width − 1)⌋, width), so a non-empty box shows at least
      * one pixel and only a full one the whole width; 0 for an empty fraction (SP1).
