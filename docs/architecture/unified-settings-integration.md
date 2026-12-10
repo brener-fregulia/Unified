@@ -906,6 +906,12 @@ run at all; each feature still follows its own ON/OFF choice.
   features (FastQuit, Fast IP Ping) stay STABLE. Optimizations has no
   experimental feature, so it needs no code change; it can use the same API
   when it has one.
+- **Superseded 2026-12-10 (RM0):** Inventory Tabs becomes Internal /
+  Development in R3, physically excluded from Preview and Production
+  ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+  Until R3 lands the code and this section's runtime rules are unchanged.
+  Whether the global switch stays visible with no experimental feature is
+  Q-REL4.
 - The workspace learns the classification through
   `SettingsWorkspace.experimental(featureId)` (contract 1.2, default `false`).
   The sidebar shows such a feature as "Name (Experimental)". The default

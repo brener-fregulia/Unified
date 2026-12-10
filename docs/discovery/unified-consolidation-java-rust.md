@@ -17,6 +17,11 @@ This document revises, and does not repeat, the
 Those stay as historical records; §18 says which of their decisions still
 hold.
 
+> **2026-12-10 (RM0):** the official [roadmap](../../ROADMAP.md) and the
+> [release plan](../development/release-plan.md) supersede the post-R2.3
+> sequence of §24.10 and the Inventory Tabs classification of §10.1
+> (now Internal / Development from R3). Record in §27.
+
 ## Contents
 
 0. [Approved product direction](#0-approved-product-direction-approved-2026-12-08)
@@ -591,6 +596,11 @@ choice (Q-EX2 / BL-EX2). New EXPERIMENTAL features default individually
 OFF (BL-EX1 direction). **Inventory Tabs keeps its current EXPERIMENTAL
 classification and default ON; Q-EX1 and Q-EX2 stay open** — this
 document does not resolve them.
+
+> **Superseded 2026-12-10 (RM0):** Inventory Tabs becomes **INTERNAL**
+> (Development-only) in R3, excluded from Preview and Production
+> ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+> Q-EX1 and Q-EX2 stay open for its eventual return.
 
 ### 10.2 Concepts kept apart
 
@@ -1606,7 +1616,8 @@ implementation, and R2.3 implemented none of it.
   XeSS and DLSS according to real SDK, hardware, platform and licensing
   support; compatibility, safe fallback, benchmark-driven work. No
   scaffolding or renderer discovery yet.
-- **Roadmap after R2.3**, each step subject to PO approval: R2.4 (remove
+- **Roadmap after R2.3** (**superseded 2026-12-10** by the
+  [official roadmap](../../ROADMAP.md), §27), each step subject to PO approval: R2.4 (remove
   the Kotlin runtime and build dependencies), B1 (comparative benchmark
   after Kotlin removal), V1 (Minecraft 26.3 → 26.4), B2 (26.4 baseline and
   an OpenGL/Vulkan comparison where supported), R3 (Development, Preview
@@ -1839,3 +1850,41 @@ For the R2 consolidation:
 - No result calls for Rust, a native component or a startup optimisation;
   S0 observations are in the comparison's §8. V1 (26.4) has a 26.3
   reference (comparison §9).
+
+## 27. RM0 record: official roadmap and first release scope
+
+Brief "Official Roadmap & First Release Scope", 2026-12-10, started at
+`02a167e` (= `origin/main`, clean). Documentation and planning only: no
+production source, build file, version, tag or release changed; Minecraft
+stays 26.3; nothing was launched or benchmarked.
+
+Recorded, each **[Approved 2026-12-10]** by the PO unless marked:
+
+- The official [roadmap](../../ROADMAP.md) replaces the §24.10 sequence. The
+  first release path is RM0 → V1 → R3 → R4 → US0 → US1 → US2 → RM1 → RM2 →
+  QA1 → REL1 (a planning baseline; each milestone needs its own brief). B2,
+  MDA2a/MDA2b, S0 and G0 are no longer first-release prerequisites; L0 (own
+  LOD) is **[Deferred]**.
+- First release scope, acceptance criteria, website, internationalization,
+  public changelog and feature history, documentation links and Server
+  Companion validation: [release plan](../development/release-plan.md).
+- R3 stays a release prerequisite. Maturity model Stable / Approved
+  Experimental / Preview / Internal maps onto Q-R6. **Inventory Tabs becomes
+  Internal / Development** (supersedes §10.1's "keeps EXPERIMENTAL"):
+  physically excluded from Preview and Production, configuration preserved
+  ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+- R4's universal distribution direction (Q-U1–Q-U6) and Protocol V1 are
+  unchanged; only validated platforms are advertised.
+- Language and runtime principles unchanged: Java 25; Rust only where
+  measured; Gradle Kotlin DSL permitted. The Fast Startup direction of
+  §24.10 is kept as a long-term initiative (S0), not required for the first
+  release, with the sub-second target experimental.
+- Graphics: [graphics discovery §15](unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0)
+  (Voxy, Distant Horizons and Iris integration preferred; own LOD deferred;
+  upscaling kept).
+- Benchmarks: B1 stays closed; BL-B7 and BL-B8 become milestone BI1 (before
+  the next full campaign, not a release prerequisite); B2 is not an
+  automatic release blocker. [Reference World](../benchmarks/reference-world.md)
+  recorded, not a release prerequisite.
+- Unified Search: [product brief](../qol/product/unified-search.md),
+  milestones US0–US3+ [Proposed].

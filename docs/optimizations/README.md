@@ -10,6 +10,12 @@ a component of **Unified Client** (mod `unified_client`, package
 configuration). Implemented in Java only since R2.1 (2026-12-08). Changelog: [client/CHANGELOG.md](../../client/CHANGELOG.md)
 (earlier entries in [client/history](../../client/history/optimizations-CHANGELOG.md)).
 
+**First release (RM0, 2026-12-10):** Fast IP Ping and FastQuit are in the
+first official release scope, subject to its acceptance criteria
+([release plan](../development/release-plan.md#2-first-release-scope)).
+Fast Startup (`fast_startup`, S0) is a long-term initiative, not part of
+the first release ([roadmap](../../ROADMAP.md)).
+
 ## Principles [Approved 2026-11-26]
 
 - **Independent:** never depends on Unified: QoL's code. Since R1 it ships

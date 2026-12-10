@@ -9,6 +9,15 @@ Kotlin removal, R3 build profiles, R4 universal packaging, MDA2 Rust/FFM,
 Vulkan, upscaling, LOD) a fixed reference to compare against. They measure;
 they never change production behaviour.
 
+> **RM0 (2026-12-10):** release preparation prefers short, focused
+> checkpoints; lengthy graphical campaigns are not required for changes that
+> do not affect rendering. BL-B7 (duration profiles) and BL-B8 (resumable
+> campaigns) form milestone BI1, implemented before the next full-scale
+> campaign (B2); neither is a first-release prerequisite. Own LOD work is
+> deferred ([roadmap](../../ROADMAP.md)). The CSV history, artifact hashes,
+> environment fingerprints, workload versions, Java runtime identification
+> and separate desktop and mobile histories stay as they are.
+
 ## 1. Principles
 
 - Production-style installs only: the official Fabric installer, the

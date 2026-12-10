@@ -1,5 +1,12 @@
 # Architecture: optional Unified server companion
 
+> **First release (RM0, 2026-12-10):** the companion ships in the first
+> official release only after real-network validation and the PO's own
+> Paper server QA; the validation list, backup and rollback are in the
+> [release plan §6](../development/release-plan.md#6-server-companion-release-validation).
+> Protocol V1 is unchanged. EULA blockers stay open until a person resolves
+> them by hand.
+
 Status (2026-12-04): the direction is **[Approved 2026-12-03]** by the PO's
 decisions Q-SC1 to Q-SC12
 ([discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions)):

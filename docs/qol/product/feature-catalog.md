@@ -9,6 +9,13 @@ Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 > (`config/qol_unified/config.json`) are unchanged. Optimizations features:
 > [Optimizations catalog](../../optimizations/README.md).
 
+> **RM0 (2026-12-10):** first release scope and the feature freeze are in the
+> [release plan](../../development/release-plan.md#2-first-release-scope).
+> Every implemented feature below is in scope **except Inventory Tabs**
+> (Development-only from R3). **Unified Search** is the last new feature
+> before the first release ([product brief](unified-search.md)).
+> M2 and M4 features come after the first release.
+
 The feature list and categories below are **[Approved]**. Feature identifiers,
 milestone assignments and the restart notes are **[Proposed]** unless marked
 otherwise. "Inspired by" names describe behavior only; no third-party code or
@@ -50,8 +57,9 @@ and currently has no QoL feature.
 | Block and entity inspector (Target Info) | HUD & Information | `target_info` [Approved 2026-11-23; was `inspector`] | M1.4 [Approved 2026-11-23] | Jade, WTHIT; spec: [Target Info V1](../specifications/target-info-v1.md) [Approved 2026-11-23]; implemented. TP1–TP3 of the [Jade parity audit](../../discovery/target-info-jade-parity-audit.md) done (2026-12-02/03), TP4/TP5 pending; no full Jade parity is claimed. Exact Trial Spawner cooldown only with an optional [server companion](../../architecture/unified-server-companion.md) (SC2). Manual QA TI-01 to TI-18 pending |
 | Enhanced statistics screen | HUD & Information | `enhanced_statistics` [Approved 2026-11-29] | V1 [Approved 2026-11-29] | Search, sorting, filters, localized units and exact totals over vanilla's own counters; spec: [Enhanced Statistics V1](../specifications/enhanced-statistics-v1.md); implemented 2026-11-29, manual QA pending (ES-01 to ES-07) |
 | Inventory sorting | Inventory | `inventory_sort` | M2 [Proposed] | Must use vanilla click actions only |
+| Unified Search (multilingual, alias and fuzzy item search in vanilla creative and recipe-book search, optional JEI) | [Open] (Q-USR1) | `unified_search` [Proposed] | US0–US2 [Proposed]; name and scope [Approved 2026-12-10] | Distinct from Inventory Search; [product brief](unified-search.md); not implemented |
 | Inventory search (highlight matching slots) | Inventory | `inventory_search` [Approved 2026-11-28] | V1 [Approved 2026-11-28] | Visual only; spec: [Inventory Search V1](../specifications/inventory-search-v1.md); implemented 2026-11-28, manual QA pending (IS-01 to IS-08) |
-| Inventory tabs (switch between nearby containers) | Inventory | `inventory_tabs` [Approved 2026-11-30] | V1 [Approved 2026-11-30] | **Experimental** [Approved 2026-12-01]: runs only with "Enable experimental features" on Unified Settings Home (default off); its own switch on by default; off by default with Inventory Tabs, Inventory Tabs Next or Improved Inventory Tabs (`inventorytabs`, `inventory_tabs`); spec: [Inventory Tabs V1](../specifications/inventory-tabs-v1.md) (§21: horizontal row, world-position order); implemented 2026-11-30 (chests, barrels, Ender Chests, Shulker Boxes), manual QA pending (IT-01 to IT-13). Vanilla use-on-block packet only; the server decides |
+| Inventory tabs (switch between nearby containers) | Inventory | `inventory_tabs` [Approved 2026-11-30] | V1 [Approved 2026-11-30] | **Development-only from R3** [Approved 2026-12-10; excluded from the first release]. Until then **Experimental** [Approved 2026-12-01]: runs only with "Enable experimental features" on Unified Settings Home (default off); its own switch on by default; off by default with Inventory Tabs, Inventory Tabs Next or Improved Inventory Tabs (`inventorytabs`, `inventory_tabs`); spec: [Inventory Tabs V1](../specifications/inventory-tabs-v1.md) (§21: horizontal row, world-position order); implemented 2026-11-30 (chests, barrels, Ender Chests, Shulker Boxes), manual QA pending (IT-01 to IT-13). Vanilla use-on-block packet only; the server decides |
 | Item transfer | Inventory | `item_transfer` | M2 [Proposed] | Must use vanilla click actions only |
 | Protected slots | Inventory | `protected_slots` | M2 [Proposed] | Must not lose items on failure |
 | Shulker preview | Inventory | `shulker_preview` [Approved 2026-11-25] | M1.6 [Approved 2026-11-25] | Combined behavior of Shulker Box Tooltip and Simple Shulker Preview; spec: [Shulker Preview V1](../specifications/shulker-preview-v1.md) [Approved 2026-11-25]; implemented |

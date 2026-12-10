@@ -11,10 +11,12 @@ itself, in its changelog entry and in the feature catalog.
 | Need | Document |
 | --- | --- |
 | What the project is, installation, `dist/`, building, testing | [Root README](../README.md) |
+| Official roadmap: completed, release path, parallel, post-release and deferred work | [ROADMAP.md](../ROADMAP.md) |
+| First release scope, acceptance criteria, website, changelog and public history policy | [release-plan.md](development/release-plan.md) |
 | The client: layout, bootstrap, commands, upgrading from the separate mods (R1) | [Client README](../client/README.md) |
 | Rules for contributors and coding agents | [AGENTS.md](../AGENTS.md) |
 | Linux / WSL development environment | [linux-setup.md](development/linux-setup.md) ([CachyOS audit](development/cachyos-environment-audit.md)) |
-| Versions, tags, changelog policy | [versioning.md](development/versioning.md) |
+| Versions, tags, changelog policy | [versioning.md](development/versioning.md) ([public changelog](../CHANGELOG.md)) |
 | Production and universal packaging guard (`verifyDist`, R1a) | [packaging-guard.md](development/packaging-guard.md) |
 | Latest repository documentation audit | [repository-audit-2026-12.md](development/repository-audit-2026-12.md) |
 
@@ -34,6 +36,7 @@ itself, in its changelog entry and in the feature catalog.
 - Project-wide: [Unified server protocol V1](specifications/unified-server-protocol-v1.md)
 - Unified: QoL: [feature catalog](qol/product/feature-catalog.md),
   [vision](qol/product/vision.md),
+  [Unified Search product brief](qol/product/unified-search.md) (US0 writes the spec),
   [all QoL specifications](qol/specifications/) (one per feature or
   milestone), [architecture](qol/architecture/overview.md)
   ([configuration](qol/architecture/configuration.md),
@@ -48,7 +51,7 @@ GUI work in QoL, by status:
 | Document | Status |
 | --- | --- |
 | [modular-inventory-gui-v1](qol/specifications/modular-inventory-gui-v1.md) | Layout coordinator MG1–MG3 implemented (Tabs above Search); MG4–MG5 not implemented |
-| [inventory-tabs-v1](qol/specifications/inventory-tabs-v1.md), [inventory-search-v1](qol/specifications/inventory-search-v1.md) | Implemented; Inventory Tabs is experimental |
+| [inventory-tabs-v1](qol/specifications/inventory-tabs-v1.md), [inventory-search-v1](qol/specifications/inventory-search-v1.md) | Implemented; Inventory Tabs is experimental today and Development-only from R3 (excluded from the first release) |
 | [unified-gui-themes-v1](qol/specifications/unified-gui-themes-v1.md) | Vanilla / Dark / Glass for complete vanilla screens: requirements [Approved], design [Proposed], **nothing implemented** |
 
 ## Discovery and research
@@ -58,7 +61,7 @@ at the top says what was implemented or superseded later.
 
 - Project-wide ([`discovery/`](discovery/)):
   [Rust, native code and AOT](discovery/rust-native-aot-feasibility.md),
-  [Unified: Graphics, Vulkan and Rust](discovery/unified-graphics-rust-vulkan.md),
+  [Unified: Graphics, Vulkan and Rust](discovery/unified-graphics-rust-vulkan.md) (revised direction 2026-12-10 in §15: own LOD deferred, Voxy, Distant Horizons and Iris integration preferred),
   [rendering temporal data](discovery/minecraft-rendering-temporal-data.md),
   [search architecture](discovery/unified-search-architecture.md),
   [modular inventory GUI](discovery/modular-inventory-gui.md),
@@ -66,7 +69,7 @@ at the top says what was implemented or superseded later.
   [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
   [optional server companion](discovery/unified-server-companion.md),
   [multi-loader and Rust-First (MDA0, MDA1a spike results in §19, MDA1b packaged installs in §20, MDA1c Settings migration in §21)](discovery/multiloader-rust-first.md),
-  [consolidated client/server, Java 25 and Rust (MDA-R0; revises MDA0–MDA1c; R2.1–R2.4 records in §21–§25, B1 in §26)](discovery/unified-consolidation-java-rust.md),
+  [consolidated client/server, Java 25 and Rust (MDA-R0; revises MDA0–MDA1c; R2.1–R2.4 records in §21–§25, B1 in §26, RM0 in §27)](discovery/unified-consolidation-java-rust.md),
   [universal client and server JARs (R0.1)](discovery/universal-jar-feasibility.md)
 - Unified: QoL ([`qol/discovery/`](qol/discovery/)):
   [startup performance](qol/discovery/startup-performance-minecraft-26.3.md)
@@ -77,9 +80,12 @@ at the top says what was implemented or superseded later.
 | --- | --- |
 | [technical-backlog.md](development/technical-backlog.md) | Pending work not yet specified or implemented (`BL-…`) |
 | [pending-manual-tests.md](qa/pending-manual-tests.md) | Manual QA cases, known issues (`KI-…`), decisions waiting for QA |
-| [benchmarks/](benchmarks/README.md) | Measured benchmark campaigns |
+| [benchmarks/](benchmarks/README.md) | Measured benchmark campaigns; [Reference World](benchmarks/reference-world.md) |
 
 ## Changelogs
+
+Public: [CHANGELOG.md](../CHANGELOG.md) (English; starts with the first
+official release). Technical, per product:
 
 [Unified Client](../client/CHANGELOG.md) (earlier histories: [QoL](../client/history/qol-CHANGELOG.md),
 [Optimizations](../client/history/optimizations-CHANGELOG.md), [Settings](../client/history/settings-CHANGELOG.md)) ·

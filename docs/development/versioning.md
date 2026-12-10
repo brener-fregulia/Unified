@@ -114,6 +114,17 @@ a local build version when one becomes necessary. It is never published.
   (`fabric.mod.json`) and in the release information.
 - No automatic compatibility claims are made for future Minecraft releases.
 
+## Public changelog and feature history [Approved 2026-12-10]
+
+The root [`CHANGELOG.md`](../../CHANGELOG.md) is the **public** changelog:
+Keep a Changelog 1.1.0, **English only**, starting with the first official
+release (pre-release development is not reconstructed as releases). It
+supersedes any proposal for a separate Portuguese root changelog; localized
+(en-US, pt-BR) version history and per-feature public history are published
+on the official website. The product changelogs below stay the technical
+development records. Policy, feature history and the release-commit
+workflow: [release plan §9](release-plan.md#9-public-changelog-and-feature-history).
+
 ## Changelog maintenance [Approved]
 
 Each product's changelog ([Unified Client](../../client/CHANGELOG.md),
@@ -145,6 +156,9 @@ Each product's changelog ([Unified Client](../../client/CHANGELOG.md),
 7. Publish the release with notes from the changelog section.
 
 The commit message format in step 5 is **[Proposed]**.
+
+The first official release's version, maturity classification and date
+are undecided (Q-REL1); it is not assumed to be stable.
 
 ## Future automation [Proposed]
 

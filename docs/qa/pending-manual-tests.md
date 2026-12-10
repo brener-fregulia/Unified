@@ -47,7 +47,7 @@ Case template:
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03) | High | 18 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
-| QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
+| QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 3 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
@@ -57,6 +57,7 @@ Case template:
 | Client | Settings in Java (R2.3, 2026-12-09): workspace, search, choices and experimental gate unchanged in daily use | Medium | 2 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §27, [consolidation discovery](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java) §24 |
 | Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
+| Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
 Common preconditions, unless a case says otherwise: production JARs from
 `./gradlew build`, a dedicated Prism test instance with Fabric API (Fabric
@@ -252,6 +253,8 @@ worlds only.
     title row, never over a button. Record whether KI-IS1 still occurs.
 
 ### Inventory Tabs (`inventory_tabs`) — Medium priority
+
+**Development-only from R3 [Approved 2026-12-10]:** Inventory Tabs is excluded from the first public release, so these cases are **not release-blocking**. They stay open for its future development builds ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
 
 Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20); revised 2026-12-01 (§21: always a row above the container, world-position order, Previous/Next) and classified **experimental**: it runs only when Unified Settings Home → **Enable experimental features** is Yes (default No). Turn that on before IT-01 to IT-14. V1 supports chests (single, double, trapped, copper), barrels, Ender Chests and placed Shulker Boxes; everything else shows no tab. Disposable worlds and test servers only; never the PO's own server.
 
@@ -661,6 +664,44 @@ a person can check is the PO's own instance.
   - Preconditions: a disposable Fabric instance with Unified, Fabric API, Fabric Language Kotlin and any mod that requires it.
   - Steps: start the game; open Unified Settings; quit.
   - Expected: both mods load; Unified behaves as without Fabric Language Kotlin.
+  - Observations / evidence:
+
+## First release candidate (QA1)
+
+Planned by RM0 (2026-12-10) from the
+[release plan](../development/release-plan.md) §3 and §6. QA1 writes the
+full checklist (one case per acceptance criterion and per distributed
+feature, reusing the feature cases above); the cases below are the ones
+that need the PO's own environments. All are **Blocked** until a release
+candidate exists. Cases on the PO's personal Paper server additionally need
+a separate explicit authorisation; the PO installs and tests, after the
+backup of release plan §6.1. Agents never accept the EULA or touch that
+server.
+
+- [ ] **QA1-01 — Packaged release candidate on Linux** · High · Status: Blocked (no release candidate: V1, R3, R4, US2 pending)
+  - Preconditions: the release candidate JARs from `dist/`; a fresh disposable instance per advertised loader; an upgraded copy of the PO's configuration.
+  - Steps: install; start; open Unified Settings; exercise every distributed feature once; check that Inventory Tabs is absent and cannot be enabled (configuration edit, experimental switch); quit.
+  - Expected: every distributed feature works; preferences preserved; no Inventory Tabs entry or behavior; no errors in `latest.log`.
+  - Observations / evidence:
+- [ ] **QA1-02 — Packaged release candidate on Windows 11** · High · Status: Blocked (no release candidate)
+  - Preconditions: as QA1-01, on real Windows 11 hardware.
+  - Steps: as QA1-01.
+  - Expected: as QA1-01.
+  - Observations / evidence:
+- [ ] **QA1-03 — Companion on the PO's Paper server** · High · Status: Blocked (no release candidate; needs separate PO authorisation)
+  - Preconditions: backup and baseline of release plan §6.1 done; the release candidate server JAR; one Unified client and one vanilla client.
+  - Steps: install the plugin; start; Unified client joins and looks at a cooling Trial Spawner; vanilla client joins and plays; both disconnect and reconnect; record TPS/MSPT against the baseline; check other plugins' logs.
+  - Expected: exact cooldown shown to the Unified client; vanilla client unaffected; capability negotiation and reconnection clean; no plugin conflict; no measurable TPS/MSPT change.
+  - Observations / evidence:
+- [ ] **QA1-04 — Unified client without a companion** · High · Status: Blocked (no release candidate)
+  - Preconditions: the release candidate client; a vanilla or Paper server without the companion.
+  - Steps: join; use Target Info on a Trial Spawner and other blocks; use the other features.
+  - Expected: client-side behavior only ("Cooling down" without a time); no custom packet sent; nothing breaks.
+  - Observations / evidence:
+- [ ] **QA1-05 — Companion rollback** · Medium · Status: Blocked (as QA1-03)
+  - Preconditions: QA1-03 done.
+  - Steps: follow the rollback of release plan §6.1 (stop, remove the JAR and `plugins/UnifiedServer/`, start); join with both clients.
+  - Expected: server starts as before; worlds intact; Unified client falls back to client-side Target Info.
   - Observations / evidence:
 
 ## Known issues

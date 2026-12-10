@@ -9,7 +9,10 @@ requires a server companion.
 > **Status:** pre-release. The client and both companions are
 > `26.3.0-alpha.1-SNAPSHOT` (the protocol library `0.1.0-SNAPSHOT`).
 > **Nothing has been released**, and several features still have pending
-> manual QA ([backlog](docs/qa/pending-manual-tests.md)).
+> manual QA ([backlog](docs/qa/pending-manual-tests.md)). The path to the
+> first official release is in the **[roadmap](ROADMAP.md)** and the
+> [release plan](docs/development/release-plan.md); public changes will be
+> listed in the [changelog](CHANGELOG.md).
 
 ## What is in the project
 
@@ -19,7 +22,7 @@ requires a server companion.
 | **Unified Protocol (Library)** (`libs/protocol`) | Nobody directly | Nested in the client and Unified Server Fabric; bundled in Unified Server Paper | Plain-Java wire contract between the client and a server companion ([protocol V1](docs/specifications/unified-server-protocol-v1.md)) | Implemented; not a download |
 | **Unified Server Fabric** (`mods/server`, `unified_server`) | Server administrators (optional) | Fabric server `mods/` folder, or a singleplayer client profile | Answers Target Info questions a vanilla client cannot see. Today one capability: the exact Trial Spawner cooldown | Implemented, **experimental**; tested on a game-test server and over the in-memory singleplayer connection, **not yet over a real network** |
 | **Unified Server Paper** (`plugins/paper`, plugin `UnifiedServer`) | Server administrators (optional) | Paper server `plugins/` folder | Same capability and protocol as Unified Server Fabric, as an ordinary Paper plugin | Implemented, **experimental**; unit-tested and benchmarked offline. **Real Fabric client ↔ Paper networking is unverified** |
-| **Unified: Graphics** | — | — | Visual and rendering features | Planned; not created ([discovery](docs/discovery/unified-graphics-rust-vulkan.md)) |
+| **Unified: Graphics** | — | — | Visual and rendering features: upscaling, and compatibility with Iris, Voxy and Distant Horizons rather than own LOD or shader-pack systems | Planned after the first release; not created ([discovery §15](docs/discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0)) |
 
 Until R1 the client was three modules (Unified: QoL `qol_unified`, Unified:
 Optimizations `unified_optimizations`, and the nested Unified Settings library
@@ -33,7 +36,10 @@ disposable experiments outside the main build.
 
 ### Experimental features
 
-**Inventory Tabs** is classified experimental: it runs only after the player
+**Inventory Tabs** is excluded from the first official release: from R3 it
+becomes a Development-only feature, absent from distributed JARs (decided
+2026-12-10, [release plan](docs/development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+In current builds it is still classified experimental: it runs only after the player
 turns on **Enable experimental features** on the Unified Settings home page
 (off by default), and then only while its own switch is on. The server
 companions are also experimental: their real-network behavior has not been
@@ -170,7 +176,8 @@ Details: [server companion architecture §8.4, §11–§12](docs/architecture/un
 
 ## Documentation
 
-Start at the **[documentation index](docs/README.md)**: getting started,
+Start at the **[documentation index](docs/README.md)** and the
+**[roadmap](ROADMAP.md)**: getting started,
 architecture, specifications, research, backlogs, QA, benchmarks and
 changelogs. Contributors and agents read **[AGENTS.md](AGENTS.md)** first.
 The project follows Spec-Driven Development: behavior is specified and

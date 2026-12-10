@@ -1,0 +1,404 @@
+# First release plan
+
+Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
+Recorded by **RM0** from the Product Owner (PO) brief "Official Roadmap &
+First Release Scope" (2026-12-10). Decisions stated by the PO in that brief
+are **[Approved 2026-12-10]**; technical answers written here are
+**[Proposed]** until approved. The ordered milestones are in the
+[roadmap](../../ROADMAP.md).
+
+**No official release has happened.** This document names no release
+version, maturity classification, date or release commit; those are decided
+at REL1. Nothing here authorises implementation: R3, R4, US0–US2, RM1, RM2,
+QA1 and REL1 each start with their own brief.
+
+## Contents
+
+1. [Purpose](#1-purpose)
+2. [First release scope](#2-first-release-scope)
+3. [First release acceptance criteria](#3-first-release-acceptance-criteria)
+4. [Build profiles and maturity (R3)](#4-build-profiles-and-maturity-r3)
+5. [Universal distribution (R4)](#5-universal-distribution-r4)
+6. [Server Companion release validation](#6-server-companion-release-validation)
+7. [Official website (RM1)](#7-official-website-rm1)
+8. [Website internationalization](#8-website-internationalization)
+9. [Public changelog and feature history](#9-public-changelog-and-feature-history)
+10. [External documentation links (RM2)](#10-external-documentation-links-rm2)
+11. [Performance work during release preparation](#11-performance-work-during-release-preparation)
+12. [Open questions](#12-open-questions)
+13. [Superseded and affected decisions](#13-superseded-and-affected-decisions)
+
+## 1. Purpose
+
+The PO prioritised shipping a reliable, documented, QoL-oriented first
+release over waiting for the larger performance, native-runtime and graphics
+initiatives **[Approved 2026-12-10]**. The first release requires no
+production Rust, native acceleration, custom shaders, upscaling or LOD.
+
+## 2. First release scope
+
+**[Approved 2026-12-10].** Only functionality that passes its applicable
+acceptance criteria (§3) may be distributed; a listed feature that fails
+them is left out rather than shipped unvalidated.
+
+| Component | Feature | Id | Specification |
+| --- | --- | --- | --- |
+| QoL | Food HUD | `food_hud` | [food-hud-v1](../qol/specifications/food-hud-v1.md) |
+| QoL | Chat Heads | `chat_heads` | [chat-heads-v1](../qol/specifications/chat-heads-v1.md) |
+| QoL | Keyboard Map | `keyboard_map` | [keymap-v1](../qol/specifications/keymap-v1.md) |
+| QoL | Target Info | `target_info` | [target-info-v1](../qol/specifications/target-info-v1.md) |
+| QoL | Sound Control | `sound_control` | [sound-control-v1](../qol/specifications/sound-control-v1.md) |
+| QoL | Shulker Preview | `shulker_preview` | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) |
+| QoL | Zoom | `zoom` | [zoom-v1](../qol/specifications/zoom-v1.md) |
+| QoL | Inventory Mouse Tweaks | `mouse_tweaks` | [mouse-tweaks-v1](../qol/specifications/mouse-tweaks-v1.md) |
+| QoL | Inventory Search | `inventory_search` | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) |
+| QoL | Enhanced Statistics | `enhanced_statistics` | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) |
+| QoL | Unified Search, after implementation and validation | id [Proposed] `unified_search` | [product brief](../qol/product/unified-search.md) (US0 writes the spec) |
+| Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
+| Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
+| Infrastructure | Unified Settings workspace | — | [settings integration](../architecture/unified-settings-integration.md) |
+| Infrastructure | Optional Unified Server Companion, subject to real-network validation and PO QA (§6) | — | [server companion](../architecture/unified-server-companion.md) |
+
+**Excluded:** Inventory Tabs (`inventory_tabs`) is not part of the first
+public release and becomes Development-only (§4).
+
+**Feature freeze [Approved 2026-12-10].** Unified Search is the last new
+feature before the first official release. After it, release preparation
+accepts only fixes, compatibility work, release infrastructure,
+documentation and validation. Other planned features (M2, M4, themes,
+graphics) wait for later releases.
+
+## 3. First release acceptance criteria
+
+**[Approved 2026-12-10].** Every item must hold before REL1. QA1 checks and
+reports each one.
+
+| # | Criterion | Notes |
+| --- | --- | --- |
+| AC-1 | Validated target Minecraft version | After V1 (26.4); exact versions verified from official sources |
+| AC-2 | Validated advertised loaders | Only loaders actually validated are advertised (Fabric; NeoForge only if R4 validates it) |
+| AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
+| AC-4 | All distributed features pass applicable QA | [Manual QA backlog](../qa/pending-manual-tests.md): no `Pending`, `Failed` or `Blocked` case of a distributed feature that QA1 classifies as release-relevant |
+| AC-5 | Unified Search V1 validated within its approved final scope | US0 fixes the scope; US1–US2 validate it |
+| AC-6 | Inventory Tabs physically absent from distributed artifacts | Demonstrated by packaging verification (§4) |
+| AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
+| AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |
+| AC-9 | Configuration compatibility | Existing configuration files, ids and preferences preserved (Q-R8) |
+| AC-10 | Linux validation | Packaged install on the PO's Linux machines |
+| AC-11 | Windows validation | Packaged install on real Windows hardware ([consolidation §17.3](../discovery/unified-consolidation-java-rust.md#173-windows-checkpoints-proposed)) |
+| AC-12 | Relevant real-network validation | Companion over TCP; Fast IP Ping and FastQuit on real servers |
+| AC-13 | PO server-side QA | PO's personal Paper server, under its own authorisation (§6) |
+| AC-14 | Functional official website | RM1 (§7) |
+| AC-15 | Bilingual documentation | en-US and pt-BR for every distributed feature (§8) |
+| AC-16 | English root changelog | [CHANGELOG.md](../../CHANGELOG.md) (§9) |
+| AC-17 | Public feature history policy | §9 in effect on the website |
+| AC-18 | Defined project licensing | PO decision pending (Q-V1, Q-MDA25) |
+| AC-19 | No known release-blocking defects | Known issues reviewed in QA1 |
+
+The release version and maturity classification are **undecided**: the
+first official release is not assumed to be stable (it may be an alpha,
+beta or release candidate under the [versioning policy](versioning.md)).
+No tag or GitHub Release is created before REL1, and only when the PO asks.
+
+## 4. Build profiles and maturity (R3)
+
+R3 stays a release prerequisite **[Approved 2026-12-10]**. Profiles:
+**Development**, **Preview**, **Production**, with the physical separation
+of unfinished functionality already approved (Q-R6, Q-R10; design
+[Proposed] in [consolidation §9–§11](../discovery/unified-consolidation-java-rust.md#9-build-profile-design)).
+
+Maturity model **[Approved 2026-12-10]** (the Q-R6 states, named as the PO
+uses them):
+
+| Maturity | Code state (Q-R6) | Eligible for |
+| --- | --- | --- |
+| Stable | `STABLE` | every profile |
+| Approved Experimental | `EXPERIMENTAL` | every profile, behind the existing experimental policy (global gate plus own switch) |
+| Preview | `PREVIEW` | Preview and Development only |
+| Internal / Development | `INTERNAL` | Development only |
+
+### 4.1 Inventory Tabs becomes Development-only [Approved 2026-12-10]
+
+Replaces its EXPERIMENTAL classification of 2026-12-01
+([settings §23.2](../architecture/unified-settings-integration.md#232-classification)).
+Requirements for R3, not implemented in RM0:
+
+- Inventory Tabs is classified **Internal / Development**.
+- Its implementation and tests are preserved (Development source set).
+- Stored configuration values are preserved where practical; existing
+  preferences are never silently destroyed. The QoL configuration already
+  keeps unknown feature entries unchanged on save
+  ([configuration](../qol/architecture/configuration.md)), which is the
+  expected mechanism; R3 verifies it for `inventory_tabs`.
+- Its implementation is excluded from Production and Preview artifacts,
+  together with its feature registration, Mixins and feature-specific
+  resources where applicable (including translation keys used only by it,
+  if R3 finds that practical).
+- In non-Development artifacts it cannot be activated by editing
+  configuration or by turning on the global experimental switch.
+- Hiding it in Settings is **not** sufficient: Production packaging must
+  demonstrate physical exclusion (a `verifyDist` contract that fails if any
+  Inventory Tabs class, Mixin or resource is present).
+- Unrelated experimental behavior is not changed.
+
+Technical notes for R3 **[Proposed]**: Inventory Tabs shares the modular
+inventory GUI coordinator with Inventory Search (MG1–MG3, Tabs above
+Search); R3 must check that Inventory Search keeps its layout and behavior
+with Tabs absent. Inventory Tabs QA (IT-01 to IT-14) stays open but is not
+release-blocking. Q-EX1 and Q-EX2 stay open for its eventual return.
+
+## 5. Universal distribution (R4)
+
+The approved R4 direction is preserved
+([universal JARs §18–§20](../discovery/universal-jar-feasibility.md#18-recommended-final-artifact-layout)):
+
+- one universal client JAR for Fabric and NeoForge;
+- one optional universal server JAR for Fabric, NeoForge and Paper, if
+  validated; separate server artifacts remain the fallback (Q-U2) if
+  universal server packaging proves unsuitable;
+- Protocol V1 unchanged unless a separately approved change becomes
+  necessary.
+
+The first release advertises only loaders and server platforms actually
+validated (AC-2, AC-3); a development spike that started successfully is not
+support.
+
+## 6. Server Companion release validation
+
+**[Approved 2026-12-10].** The PO intends to test the companion on the
+personal Paper server before publication. QA1 includes:
+
+- integrated-server validation (singleplayer with the companion);
+- dedicated-server validation on every advertised platform;
+- real-network communication tests;
+- capability negotiation;
+- vanilla client coexistence and Unified client coexistence;
+- behavior without a companion;
+- Target Info server-assisted functionality;
+- Trial Spawner cooldown reporting;
+- reconnection behavior;
+- safe request handling;
+- server performance observations;
+- compatibility with relevant installed plugins.
+
+Constraints:
+
+- Deploying to the PO's personal Paper server needs **separate explicit
+  authorisation**. The PO controls the installation and the practical QA.
+  RM0 did not touch that server.
+- The Minecraft EULA is never accepted automatically. The existing EULA
+  blockers (BL-SC1, BL-SC2, BL-R8) stay open until a person resolves them by
+  hand.
+
+### 6.1 Backup and rollback procedure (draft) [Proposed]
+
+Prepared before any deployment; the PO runs it. Commands depend on the
+server's host and are filled in when the deployment is authorised.
+
+1. **Record the baseline:** Paper build, Java version, plugin list and
+   versions, `server.properties`, current TPS/MSPT (for example with
+   `/mspt` or the server's own monitoring), and the date.
+2. **Stop the server** cleanly (`stop`), so worlds are saved.
+3. **Back up** every world folder, `plugins/` and the server configuration
+   files to a location outside the server directory; verify the archive
+   opens and record its checksum.
+4. **Install** only `unified-server-paper-<version>.jar` (or the universal
+   server JAR) into `plugins/`. Nothing else changes.
+5. **Start** and check the log for the companion's start line and for
+   errors from any plugin.
+6. **Verify** the QA1 cases (§6 list); compare TPS/MSPT with the baseline.
+7. **Rollback** (any failure or doubt): stop the server, remove the JAR and
+   the `plugins/UnifiedServer/` folder, start again. The companion writes no
+   world data ([vanilla world compatibility](../architecture/vanilla-world-compatibility.md)),
+   so world restoration from step 3 is needed only if something unexpected
+   changed; restoring it is the last resort, not the default.
+
+## 7. Official website (RM1)
+
+GitHub Pages is a first-release requirement **[Approved 2026-12-10]**.
+
+| Aspect | Decision |
+| --- | --- |
+| Stack | Svelte, Vite, TypeScript [Approved] |
+| Hosting | Static GitHub Pages, deployed by GitHub Actions [Approved] |
+| Location | `website/` in this monorepo [Approved as preference] |
+| Back end | None: no server, database, mandatory account or unnecessary service [Approved] |
+| Dependencies | Minimal; each one approved under the usual dependency rule |
+| Design | Responsive and accessible; light and dark themes desirable |
+
+Initial content: home page; project overview; feature catalog; one
+documentation page per distributed feature; installation; client and server
+download information; supported Minecraft versions and loaders; version
+history; changelog access; roadmap access; credits and project information;
+links to the source repository.
+
+Stable deep links to each feature page are required (RM2 depends on them).
+
+To investigate in RM1 **[Open]**:
+
+- static routing on GitHub Pages: pre-rendered pages per route (no
+  client-side fallback needed) versus a single-page application with a
+  `404.html` fallback; pre-rendering is preferable for deep links and
+  accessibility but must be confirmed with the chosen tooling;
+- whether SvelteKit's static adapter or plain Svelte + Vite is the smaller
+  dependency set;
+- the base path (`/<repository>/` versus a custom domain);
+- a `website.yml` workflow with path filters, added to the CI trigger matrix
+  (`.github/scripts/check_workflow_triggers.py`), deploying only from
+  `main`;
+- how feature content is sourced (Markdown in `website/`, or generated from
+  the catalog) without duplicating specifications.
+
+No website code is written before RM1.
+
+## 8. Website internationalization
+
+**[Approved 2026-12-10]:**
+
+- Initial locales **en-US** and **pt-BR**; English is the default and the
+  fallback.
+- Spanish is a future candidate; the exact Spanish locale is decided later.
+- The architecture supports more locales without structural changes
+  (locale-prefixed routes and one message catalog per locale, for example).
+- No incomplete Spanish translation and no empty placeholder catalog is
+  created to advertise support.
+- Feature documentation and the public version history exist in both
+  initial languages.
+- Manual duplication is avoided where practical: shared structure and data
+  (feature ids, versions, commit links) are written once; only prose is
+  translated.
+
+Website locale codes (`en-US`, `pt-BR`) map to Minecraft language codes
+(`en_us`, `pt_br`) for RM2 links (§10).
+
+## 9. Public changelog and feature history
+
+### 9.1 Root changelog [Approved 2026-12-10]
+
+- Root [`CHANGELOG.md`](../../CHANGELOG.md) follows
+  [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), categories
+  Added, Changed, Deprecated, Removed, Fixed, Security.
+- It is written in **English only**. Any proposal for a separate Portuguese
+  root changelog is superseded; localized public history lives on the
+  website (en-US and pt-BR).
+- Public history begins with the first official release. Pre-release
+  development is not reconstructed retroactively as public releases.
+- The product changelogs ([client](../../client/CHANGELOG.md),
+  [Unified Server Fabric](../../mods/server/CHANGELOG.md),
+  [Unified Server Paper](../../plugins/paper/CHANGELOG.md),
+  [client history](../../client/history/)) stay as technical development
+  records and keep their rules in the [versioning policy](versioning.md).
+- No release version, date or commit is invented.
+
+### 9.2 Public feature history [Approved 2026-12-10]
+
+Each distributed feature's website page eventually carries a public version
+history:
+
+- **At the first official release**, every distributed feature references
+  the official release commit; its pre-release implementation history is not
+  reconstructed.
+- **After the first release**, user-relevant changes and fixes reference the
+  actual implementation or fix commits (several where necessary).
+  Test-only and documentation-only changes do not need a public entry.
+- Entries carry a short user-oriented description and, where useful, a more
+  detailed technical one.
+- Commit references link to GitHub.
+
+### 9.3 Resolving the release commit [Proposed]
+
+A commit cannot contain its own hash. Workflow for REL1 (not automated now):
+
+1. Prepare the release commit (version, changelog section) as in the
+   [versioning policy](versioning.md#preparing-a-release-manually-approved-process).
+2. Create the annotated tag on it (only when the PO asks).
+3. Resolve the hash from the tag (`git rev-list -n 1 <tag>`).
+4. Record that hash in the website's history data in a **follow-up commit**
+   (or let the website build resolve it from the tag at deploy time; RM1
+   chooses). The release commit itself never needs its hash.
+
+Feature history data then refers to the tag's commit, and the website links
+`https://github.com/<owner>/<repository>/commit/<hash>`.
+
+## 10. External documentation links (RM2)
+
+**[Approved 2026-12-10] as future functionality; not implemented.**
+
+- An information button `[i]` per supported feature in Unified Settings
+  opens that feature's page on the official website.
+- A global **Changelog** entry opens the website's version history.
+- URLs are built from stable feature identifiers and stable documentation
+  paths; the active Minecraft language is used when the website supports it,
+  English otherwise.
+- Minecraft's external-link safety conventions are kept (the vanilla
+  confirmation screen before opening a browser); links open only after an
+  explicit player action.
+
+Requirements: no background HTTP requests; no GitHub API requests at
+startup; no remote content loaded during gameplay; no embedded website; no
+bundled public release-history database; no unnecessary artifact growth. The
+production JAR does not contain the public changelog or the multilingual
+feature history.
+
+## 11. Performance work during release preparation
+
+**[Approved 2026-12-10]:**
+
+- Prefer short, focused performance checkpoints; lengthy graphical
+  campaigns are not required for changes that do not affect rendering.
+- B1 is closed on reduced unlimited-FPS data and is not restarted; the FPS
+  and frame-time budgets remain unevaluated.
+- BL-B7 (duration profiles) and BL-B8 (resumable campaigns) become
+  milestone **BI1**, not a release prerequisite unless a demonstrated
+  release-critical need arises, and implemented before another full-scale
+  campaign.
+- B2 (complete 26.4 campaign) stays planned and is not an automatic release
+  blocker.
+- Fast Startup (S0) is not required for the first release and is not
+  started without separate approval.
+- The [Reference World](../benchmarks/reference-world.md) is not a
+  first-release prerequisite.
+
+## 12. Open questions
+
+PO decisions:
+
+- **Q-REL1 [Open]** Release version and maturity classification of the
+  first official release.
+- **Q-REL2 [Open]** Project license (AC-18; same as Q-V1 and Q-MDA25).
+- **Q-REL3 [Open]** Distribution channels besides GitHub (Q-V2: Modrinth,
+  CurseForge, GitHub Releases).
+- **Q-REL4 [Open]** Whether the global "Enable experimental features"
+  switch stays visible in Production when no distributed feature is
+  experimental (after Inventory Tabs leaves, no client feature is).
+- **Q-REL5 [Open]** Whether the Server Companion ships in the first release
+  as one universal server JAR or separate artifacts (depends on R4 and
+  real-network results), and under which maturity.
+- **Q-REL6 [Open]** Which Windows hardware and which Paper server setup
+  count as the reference for AC-11 and AC-13.
+- **Q-REL7 [Open]** Website base URL (GitHub Pages default or a custom
+  domain) and the credits content.
+
+Technical uncertainties (answered by the named milestone):
+
+- V1: availability and stability of Minecraft 26.4 toolchains (Fabric
+  Loader, Fabric API, Loom, NeoForge, Paper) at the time V1 starts.
+- R3: whether the modular inventory GUI and Settings tolerate the physical
+  absence of Inventory Tabs without code changes outside it.
+- R4: NeoForge payload ownership (Q-MDA20), Mixin verification on NeoForge
+  (BL-MDA9), real dedicated-server behavior (BL-R8, EULA).
+- US2: JEI availability for the target Minecraft version and whether its
+  search can be extended through a public API.
+- RM1: routing, base path and deployment details (§7).
+
+## 13. Superseded and affected decisions
+
+| Earlier decision | Now |
+| --- | --- |
+| Inventory Tabs EXPERIMENTAL, distributed behind the global gate ([settings §23.2](../architecture/unified-settings-integration.md#232-classification), 2026-12-01; [consolidation §10.1](../discovery/unified-consolidation-java-rust.md#101-states-proposed-q-r6)) | **Superseded 2026-12-10:** Internal / Development, excluded from Preview and Production from R3. Until R3 lands, the code is unchanged and it stays EXPERIMENTAL in current builds |
+| Post-R2.3 roadmap V1 → B2 → R3 → R4 → MDA2a → MDA2b → S0 → G0 → L0 ([consolidation §24.10](../discovery/unified-consolidation-java-rust.md#2410-future-directions-recorded-r23-brief-2830-proposed)) | **Superseded 2026-12-10** by the [roadmap](../../ROADMAP.md): B2, MDA2a/b, S0 and G0 move after the first release or run in parallel; L0 deferred |
+| Dedicated distant-terrain LOD renderer ([graphics §14](../discovery/unified-graphics-rust-vulkan.md#14-product-owner-direction-for-future-discovery-2026-12-08-r1-brief)) | **Deferred indefinitely 2026-12-10**; Voxy and Distant Horizons integration preferred ([graphics §15](../discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0)) |
+| Names "Better Search", "Smart Search" for the item-search feature | **Superseded** by the official name **Unified Search** |
+| Separate Portuguese root changelog (proposal) | **Superseded**: English-only root changelog; localized history on the website |
+| Reference World as a release prerequisite | **Superseded**: parallel work ([Reference World](../benchmarks/reference-world.md)) |
+| BL-B7/BL-B8 before further campaigns | **Kept**, now milestone BI1; not a release prerequisite |

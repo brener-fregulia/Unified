@@ -21,6 +21,15 @@ Previous/Next paging, a settings comparison, and **experimental** status
 behind the global gate. §21 replaces the placement and order rules of §8.1
 and §20.4.
 
+**Development-only [Approved 2026-12-10, RM0]:** Inventory Tabs is not part
+of the first public release. From R3 it is Internal / Development:
+implementation and tests are kept, stored preferences are preserved, and its
+code, registration, Mixins and specific resources are physically excluded
+from Preview and Production artifacts
+([release plan §4.1](../../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+This supersedes the experimental distribution of §21 once R3 lands; nothing
+changed in the code yet.
+
 ## 1. Problem statement
 
 Moving items between several nearby chests means closing the screen, aiming

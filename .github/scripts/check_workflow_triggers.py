@@ -48,6 +48,7 @@ ALL = BUILD | SPIKES | DIST | BENCHMARKS | {"ci-triggers"}
 MATRIX = [
     ("README.md only", ["README.md"], set()),
     ("AGENTS.md only", ["AGENTS.md"], set()),
+    ("root roadmap and public changelog", ["ROADMAP.md", "CHANGELOG.md"], set()),
     ("docs Markdown only", ["docs/architecture/monorepo.md", "docs/qa/pending-manual-tests.md",
                             "docs/development/technical-backlog.md", "docs/benchmarks/unified-server-paper-sc4-1.md",
                             "docs/qol/specifications/target-info-v1.md", "docs/discovery/unified-server-companion.md"],
