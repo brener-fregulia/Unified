@@ -79,7 +79,7 @@ public final class DevFixtures implements DevelopmentFeatures {
                              "features":{"removed_feature":{"enabled":true,"settings":{"x":1}},
                              "dev_live_toggle":{"settings":{"unknown_setting":"kept"}}}}""");
                 }
-                case "foodhud", "appleskin", "chatheads", "chatheads_reference", "keyboardmap", "targetinfo",
+                case "foodhud", "effecthud", "appleskin", "chatheads", "chatheads_reference", "keyboardmap", "targetinfo",
                         "targetinfo_jade", "soundcontrol", "shulkerpreview", "settings", "zoom", "mousetweaks",
                         "inventorysearch", "inventorytabs", "enhancedstats", "unifiedsearch", "benchfixture",
                         "settingsbench" -> deleteTree(dir);

@@ -63,6 +63,7 @@ loom {
                 "newer" to "build/run-gametest-newer",
                 "corrupt" to "build/run-gametest-corrupt",
                 "foodhud" to "build/run-gametest-foodhud",
+                "effecthud" to "build/run-gametest-effecthud",
                 "chatheads" to "build/run-gametest-chatheads",
                 "keyboardmap" to "build/run-gametest-keyboardmap",
                 "targetinfo" to "build/run-gametest-targetinfo",

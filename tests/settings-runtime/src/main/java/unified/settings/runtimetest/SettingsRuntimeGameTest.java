@@ -316,6 +316,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             ctx.waitTicks(2);
             ctx.runOnClient(mc -> check(mc.gui.screen() == null, "Escape returns to the game"));
             unifiedSearch(world);
+            effectHud(world);
         }
     }
 
@@ -383,6 +384,23 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         log("inventory search", "#minecraft:logs -> oak log (direct), shulker box (depth 2)");
         ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.waitTicks(2);
+    }
+
+    /**
+     * Effect HUD from the production JAR (effect-hud-v1.md §9, EH1): its Mixin decorates vanilla's effect panel with
+     * the level, amplifier 255 as CCLVI, and a full duration bar.
+     */
+    private void effectHud(TestSingleplayerContext world) {
+        world.getServer().runCommand("effect give @a luck 30 255");
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> unified.qol.feature.effecthud.EffectHudRenderer.resetDrawn());
+        ctx.waitTicks(3);
+        String drawn = ctx.computeOnClient(mc -> String.valueOf(
+                unified.qol.feature.effecthud.EffectHudRenderer.drawn().get(net.minecraft.world.effect.MobEffects.LUCK)));
+        check(drawn.equals("Drawn[label=CCLVI, lit=18]"), "Effect HUD: Luck 255 drawn as CCLVI with a full bar; " + drawn);
+        log("effect hud", "luck 255 -> CCLVI, full bar");
+        world.getServer().runCommand("effect clear @a");
         ctx.waitTicks(2);
     }
 
