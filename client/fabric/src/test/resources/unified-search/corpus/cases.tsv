@@ -1,0 +1,51 @@
+# Unified Search regression corpus (docs/qol/specifications/unified-search-v1.md §13). One case per line, tab-separated.
+# case: C01-C42 are the US0 cases; ids never change. lang: active language. query: the plain text typed.
+# expect: strong (strong matches only), fuzzy (fuzzy fallback result), empty (no Unified result).
+# include: item ids (minecraft: implied) that must be in the result. order: any | ordered (include ids appear in
+#   this relative order) | exact (the result is exactly include, in this order). exclude: ids that must not appear.
+# level: unit (run by UnifiedSearchCorpusTest on names.tsv, host order = file order, native results empty) or game
+#   (US2 game test on real assets; listed here so ids stay unique). "-" means none.
+# Names in names.tsv are the Minecraft 26.3 names verified in US0 (assets index 26.3-34), a small hand-picked table.
+case	lang	query	expect	include	order	exclude	level	note
+C01	pt_br	elytra	strong	elytra	exact	-	unit	T1 English name
+C02	pt_br	élitros	strong	elytra	exact	-	unit	T1 local, unfolded
+C03	pt_br	elitro	strong	elytra	exact	-	unit	T2 folded prefix
+C04	pt_br	ELITROS	strong	elytra	exact	-	unit	T1 case and accent folding
+C05	pt_br	elyrta	fuzzy	elytra	exact	powered_rail	unit	fuzzy transposition; fallback only because nothing matched strongly
+C06	pt_br	eltyra	fuzzy	elytra	exact	-	unit	fuzzy transposition
+C07	pt_br	elytr	strong	elytra	exact	powered_rail	unit	T2; no prefix-fuzzy
+C08	pt_br	isqueiro	strong	flint_and_steel	exact	-	unit	T1 historical alias
+C09	pt_br	pederneira	strong	flint_and_steel	exact	-	unit	T1 local
+C10	pt_br	pederniera	fuzzy	flint_and_steel	exact	-	unit	fuzzy transposition, 10 letters
+C11	pt_br	pedrneira	fuzzy	flint_and_steel	exact	cobblestone	unit	fuzzy deletion, 9 letters
+C12	pt_br	flint	strong	flint flint_and_steel	exact	-	unit	clarified: Flint is T1 (whole English name), Flint and Steel T2 (word prefix)
+C13	pt_br	minecraft:elytra	empty	-	any	-	game	identifier: host-native only, Unified not called
+C14	pt_br	#minecraft:logs	empty	-	any	-	game	tag: host-native only, Unified not called
+C15	pt_br	maca	strong	apple mace golden_apple enchanted_golden_apple	exact	map filled_map	unit	T1 folded (apple, mace in host order) then T2 folded; strong results, so no fuzzy
+C16	pt_br	maçã	strong	apple mace golden_apple enchanted_golden_apple	exact	-	unit	T1 unfolded apple, T1 folded mace, then T2 unfolded
+C17	pt_br	picareta diamante	strong	diamond_pickaxe	exact	diamond_sword iron_pickaxe	unit	two terms
+C18	pt_br	picareta diamnate	fuzzy	diamond_pickaxe	exact	diamond_sword	unit	one term strong, one fuzzy
+C19	pt_br	diamond pickaxe	strong	diamond_pickaxe	exact	-	unit	English, two terms
+C20	pt_br	picareta diamond	strong	diamond_pickaxe	exact	-	unit	mixed languages
+C21	pt_br	cat	strong	cat_spawn_egg	exact	bat_spawn_egg cut_copper	unit	short term: strong only
+C22	pt_br	bwo	empty	-	any	bow	unit	three letters: never fuzzy
+C23	pt_br	xyzzy	empty	-	any	-	unit	no result
+C24	pt_br	copper	strong	cut_copper copper_ingot copper_block raw_copper	any	hopper	unit	strong exists: no fuzzy
+C25	pt_br	coper	fuzzy	cut_copper copper_ingot copper_block raw_copper	any	hopper	unit	fuzzy, one edit
+C26	en_us	diamnod	fuzzy	diamond diamond_pickaxe diamond_sword diamond_shovel diamond_block	exact	-	unit	English only indexed; ties by host order
+C27	en_us	totme	fuzzy	totem_of_undying	exact	oak_boat	unit	fuzzy, five letters
+C28	ja_jp	タイヤ	empty	-	any	diamond diamond_pickaxe	unit	fold keeps voicing marks
+C29	ja_jp	ダイヤ	strong	diamond diamond_pickaxe diamond_sword diamond_shovel diamond_block	any	-	unit	T2/T3
+C30	ja_jp	elytra	strong	elytra	exact	-	unit	English under a non-Latin language
+C31	ru_ru	лед	strong	ice blue_ice packed_ice	ordered	-	unit	ё folded
+C32	el_gr	ελυτρα	strong	elytra	exact	-	unit	tonos folded
+C33	hi_in	काँच	strong	glass white_stained_glass	ordered	shears	unit	Indic signs kept
+C34	tr_tr	iksir	strong	potion splash_potion	ordered	-	unit	dotted capital I
+C35	pt_br	  balde   de agua 	strong	water_bucket	exact	lava_bucket	unit	whitespace
+C36	pt_br	torch	strong	torch redstone_torch soul_torch	exact	-	unit	clarified: T1 torch, then T2 in host order
+C37	pt_br	livro encantado	strong	-	any	-	game	enchanted book variants share a name and stay distinct
+C38	pt_br	test gem	strong	unified_test:test_gem	exact	-	unit	modded English name (game part in US2)
+C39	pt_br	elytra	empty	-	any	-	game	feature disabled: vanilla result
+C40	pt_br	isqueiro	empty	-	any	flint_and_steel	game	recipe book, craftable only, no materials (unit analogue: eligibility tests)
+C41	pt_br	elytra	empty	-	any	-	game	recipe book: no recipe invented
+C42	en_us	pederneira	empty	-	any	flint_and_steel	game	after switching from pt_br (unit analogue: generation tests)

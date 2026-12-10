@@ -1,0 +1,49 @@
+id	en_us	pt_br	ja_jp	ru_ru	el_gr	hi_in	tr_tr	ko_kr	ar_sa
+minecraft:apple	Apple	Maçã	リンゴ	Яблоко	Μήλο	सेब	Elma	사과	تفاحة
+minecraft:golden_apple	Golden Apple	Maçã Dourada	金のリンゴ	Золотое яблоко	Χρυσό Μήλο	सोने का सेब	Altın Elma	황금 사과	تفاحة ذهبية
+minecraft:enchanted_golden_apple	Enchanted Golden Apple	Maçã Dourada Encantada	エンチャントされた金のリンゴ	Зачарованное золотое яблоко	Μαγεμένο Χρυσό Μήλο	जादूई सुनहेरा सेब	Büyülü Altın Elma	마법이 부여된 황금 사과	تفاحة ذهبية مسحورة
+minecraft:mace	Mace	Maça	メイス	Булава	Απελατίκι	गदा	Gürz	철퇴	صولجان
+minecraft:map	Empty Map	Mapa em Branco	白紙の地図	Чистая карта	Κενός Χάρτης	खाली मानचित्र	Boş Harita	빈 지도	خريطة فارغة
+minecraft:filled_map	Map	Mapa	地図	Карта	Χάρτης	मानचित्र	Harita	지도	خريطة
+minecraft:elytra	Elytra	Élitros	エリトラ	Элитры	Έλυτρα	पक्षवर्म	Elitra	겉날개	إليترا
+minecraft:powered_rail	Powered Rail	Trilho Elétrico	パワードレール	Энергорельсы	Τροφοδοτούμενη Ράγα	संचालित रेल	Elektrikli Ray	동력 레일	سكة حديدية تعمل بالطاقة
+minecraft:flint_and_steel	Flint and Steel	Pederneira	火打石と打ち金	Огниво	Πυρόλιθος και Χάλυβας	अग्नि का प्रारंभक	Çakmak Taşı ve Çelik	부싯돌과 부시	حديد وصوان
+minecraft:flint	Flint	Sílex	火打石	Кремень	Πυρόλιθος	चकमक पत्थर	Çakmak Taşı	부싯돌	صوان
+minecraft:diamond	Diamond	Diamante	ダイヤモンド	Алмаз	Διαμάντι	हीरा	Elmas	다이아몬드	ألماس
+minecraft:diamond_pickaxe	Diamond Pickaxe	Picareta de Diamante	ダイヤモンドのツルハシ	Алмазная кирка	Διαμαντένια Αξίνα	हीरक गैंती	Elmas Kazma	다이아몬드 곡괭이	معول ألماسي
+minecraft:diamond_sword	Diamond Sword	Espada de Diamante	ダイヤモンドの剣	Алмазный меч	Διαμαντένιο Σπαθί	हीरक तलवार	Elmas Kılıç	다이아몬드 검	سيف ألماسي
+minecraft:diamond_shovel	Diamond Shovel	Pá de Diamante	ダイヤモンドのシャベル	Алмазная лопата	Διαμαντένιο Φτυάρι	हीरक बेलचा	Elmas Kürek	다이아몬드 삽	مجرفة ألماسية
+minecraft:diamond_block	Block of Diamond	Bloco de Diamante	ダイヤモンドブロック	Алмазный блок	Κύβος Διαμαντιού	हीरा का प्रखंड	Elmas Bloğu	다이아몬드 블록	كتلة من الألماس
+minecraft:iron_pickaxe	Iron Pickaxe	Picareta de Ferro	鉄のツルハシ	Железная кирка	Σιδερένια Αξίνα	लौह गैंती	Demir Kazma	철 곡괭이	معول حديدي
+minecraft:golden_pickaxe	Golden Pickaxe	Picareta de Ouro	金のツルハシ	Золотая кирка	Χρυσή Αξίνα	सोने की गैंती	Altın Kazma	금 곡괭이	معول ذهبي
+minecraft:cat_spawn_egg	Cat Spawn Egg	Ovo Gerador de Gato	ネコのスポーンエッグ	Яйцо призыва кошки	Αβγό Γέννησης Γάτας	बिल्ली का जन्म अंडा	Kedi Çağırma Yumurtası	고양이 생성 알	بيضة القطة
+minecraft:bat_spawn_egg	Bat Spawn Egg	Ovo Gerador de Morcego	コウモリのスポーンエッグ	Яйцо призыва летучей мыши	Αβγό Γέννησης Νυχτερίδας	चमगादड़ का जन्म अंडा	Yarasa Çağırma Yumurtası	박쥐 생성 알	بيضة الخفاش
+minecraft:cut_copper	Cut Copper	Cobre Lapidado	切り込み入りの銅	Резной медный блок	Κομμένος Χαλκός	कटा हुआ तांबा	Kesilmiş Bakır	깎인 구리	نحاس مقطع
+minecraft:copper_ingot	Copper Ingot	Lingote de Cobre	銅インゴット	Медный слиток	Ράβδος Χαλκού	तांबे का पिंड	Bakır Külçesi	구리 주괴	سبيكة نحاس
+minecraft:copper_block	Block of Copper	Bloco de Cobre	銅ブロック	Медный блок	Κύβος Χαλκού	तांबा का खंड मैथा	Bakır Bloğu	구리 블록	كتلة من النحاس
+minecraft:raw_copper	Raw Copper	Cobre Bruto	銅の原石	Рудная медь	Ακατέργαστος Χαλκός	कच्चा तांबा	Ham Bakır	구리 원석	نحاس خام
+minecraft:hopper	Hopper	Funil	ホッパー	Воронка	Χοάνη	कूदनेवाला	Huni	호퍼	هوبر
+minecraft:bow	Bow	Arco	弓	Лук	Τόξο	धनुष	Yay	활	قوس
+minecraft:crossbow	Crossbow	Besta	クロスボウ	Арбалет	Βαλλίστρα	आड़ी कमान	Arbalet	쇠뇌	القوس والنشاب
+minecraft:arrow	Arrow	Flecha	矢	Стрела	Βέλος	तीर	Ok	화살	سهم
+minecraft:totem_of_undying	Totem of Undying	Totem da Imortalidade	不死のトーテム	Тотем бессмертия	Τοτέμ της Αθανασίας	अमर की कुलदेवता	Ölümsüzlük Totemi	불사의 토템	تميمة الخلود
+minecraft:oak_boat	Oak Boat	Bote de Carvalho	オークのボート	Дубовая лодка	Βάρκα Βελανιδιάς	बाँज की नाव	Meşe Tekne	참나무 보트	قارب البلوط
+minecraft:ice	Ice	Gelo	氷	Лёд	Πάγος	बर्फ	Buz	얼음	جليد
+minecraft:blue_ice	Blue Ice	Gelo Azul	青氷	Синий лёд	Μπλε Πάγος	नीला बर्फ	Mavi Buz	푸른얼음	جليد أزرق
+minecraft:packed_ice	Packed Ice	Gelo Compactado	氷塊	Плотный лёд	Συμπιεσμένος Πάγος	संकुलित बर्फ	Sert Buz	꽁꽁 언 얼음	جليد معبأ
+minecraft:glass	Glass	Vidro	ガラス	Стекло	Γυαλί	काँच	Cam	유리	زجاج
+minecraft:white_stained_glass	White Stained Glass	Vidro Branco	白色の色付きガラス	Белое стекло	Λευκό Χρωματισμένο Γυαλί	सफेद अभिरंजित काँच	Beyaz Boyalı Cam	하얀색 색유리	زجاج ابيض
+minecraft:shears	Shears	Tesoura	ハサミ	Ножницы	Ψαλίδα	कैंची	Makas	가위	مقص الجز
+minecraft:potion	Potion	Poção	ポーション	Зелье	Φίλτρο	खुराक	İksir	물약	جرعة
+minecraft:splash_potion	Splash Potion	Poção Arremessável	スプラッシュポーション	Взрывное зелье	Φίλτρο Πιτσιλιάς	स्पलैश पोशन	Patlayıcı İksir	투척용 물약	جرعة رش
+minecraft:water_bucket	Water Bucket	Balde de Água	水入りバケツ	Ведро воды	Κουβάς Νερού	पानी की बाल्टी	Su Kovası	물 양동이	دلو ماء
+minecraft:lava_bucket	Lava Bucket	Balde de Lava	溶岩入りバケツ	Ведро лавы	Κουβάς Λάβας	लावा की बाल्टी	Lav Kovası	용암 양동이	دلو حمم بركانية
+minecraft:bucket	Bucket	Balde	バケツ	Ведро	Κουβάς	बाल्टी	Kova	양동이	دلو
+minecraft:torch	Torch	Tocha	松明	Факел	Πυρσός	मशाल	Meşale	횃불	شعلة
+minecraft:redstone_torch	Redstone Torch	Tocha de Redstone	レッドストーントーチ	Редстоуновый факел	Πυρσός Ρέντστοουν	रेडस्टोन की मशाल	Redstone Meşalesi	레드스톤 횃불	شعلة الريدستون
+minecraft:soul_torch	Soul Torch	Tocha das Almas	魂の松明	Факел душ	Πυρσός Ψυχών	आत्मा की मशाल	Ruh Meşalesi	영혼 횃불	شعلة روحية
+minecraft:stick	Stick	Graveto	棒	Палка	Ξυλάκι	डंडा	Çubuk	막대기	عصا
+minecraft:compass	Compass	Bússola	コンパス	Компас	Πυξίδα	दिक्सूचक	Pusula	나침반	بوصلة
+minecraft:composter	Composter	Composteira	コンポスター	Компостница	Κομποστοποιητής	खाद का डब्बा	Gübre Varili	퇴비통	مسمِّد
+minecraft:cobblestone	Cobblestone	Pedregulho	丸石	Булыжник	Κροκάλα	फर्शी पत्‍थर	Kırık Taş	조약돌	حصاة الرصف
+unified_test:test_gem	Test Gem	Gema de Teste							
