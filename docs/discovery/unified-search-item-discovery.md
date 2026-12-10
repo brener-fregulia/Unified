@@ -13,6 +13,16 @@ direction is in the [product brief](../qol/product/unified-search.md); the
 earlier [Search Core discovery](unified-search-architecture.md) (2026-11-28)
 stays the record of Search Core V1.
 
+> **Approved by the PO on 2026-12-10** (Q-USR1–Q-USR11). This record is kept
+> as written; where US1 refined or corrected it, the
+> [specification](../qol/specifications/unified-search-v1.md) is
+> authoritative: the fold also keeps Hangul as jamo so partial Korean
+> syllables still match (spec §6.1), Arabic marks are kept by the approved
+> block list (Q-USR12 [Open], BL-US3), fuzzy fallback is also suppressed by
+> native host results (spec §5.3), alias files live under
+> `assets/qol_unified/search/aliases/` (spec §8), and host invalidation does
+> not rely on list identity (spec §9).
+
 Evidence labels: **Verified** (read or run first-hand here, 2026-12-10, with
 the source), **Inferred** (reasoned from verified facts, not run),
 **Unverified** (assumed or reported, not checked), **Proposed** (a technical

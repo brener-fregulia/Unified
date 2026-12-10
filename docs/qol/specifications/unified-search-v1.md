@@ -1,13 +1,22 @@
 # Unified Search V1
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
-Written by US0 (2026-12-10). **Not implemented.** The name, purpose,
-first-release integrations and architecture direction are **[Approved
-2026-12-10]** ([product brief](../product/unified-search.md)); everything
-else in this specification is **[Proposed]** until the Product Owner (PO)
-approves it, in whole or per decision of §14. Evidence and alternatives:
-[US0 discovery](../../discovery/unified-search-item-discovery.md) (cited as
-"D§n").
+Written by US0 (2026-12-10), **approved by the Product Owner (PO) on
+2026-12-10** together with all eleven decisions of §14 and the technical
+refinements of the US0 review (§5.3 native results, §6.2 reload versus lazy
+work, §9 host invalidation, §11.3 game tests, §11.4 JEI lifecycle).
+**[Approved 2026-12-10]** unless a paragraph says otherwise.
+
+| Milestone | Status |
+| --- | --- |
+| US0 Discovery and specification | **Completed and approved** 2026-12-10 |
+| US1 Core (§6.1 fold, §5 matcher, §8 aliases, §9 snapshots, §13 corpus) | **Implemented** 2026-12-10, awaiting PO approval; Minecraft-free, not visible to players |
+| US2 Integrations (adapters, Mixins, English names, feature, JEI) | **Pending** (needs its brief) |
+
+Unified Search is **not a player-facing feature yet**: no adapter, Mixin,
+feature registration or setting exists until US2. Evidence and
+alternatives: [US0 discovery](../../discovery/unified-search-item-discovery.md)
+(cited as "D§n").
 
 ## Contents
 
@@ -66,14 +75,15 @@ keeps working exactly as before; Unified only **adds** matches.
   `Balde de Água`. Displayed names are never altered.
 - **Aliases.** `isqueiro` finds Flint and Steel (verified historical pt_BR
   name, D§10).
-- **Typos.** `elyrta` finds Elytra; `pederniera` finds Pederneira. Short
-  queries (≤3 letters) are never fuzzy.
+- **Typos.** `elyrta` finds Elytra; `pederniera` finds Pederneira, but only
+  when nothing else was found (§5.3). Terms of three characters or fewer are
+  never fuzzy.
 - **Strict parts stay strict.** `#tag`, `namespace:path` and JEI prefixes
   are passed to the host unchanged and never fuzzy-matched.
 - **No result.** If neither the host nor Unified finds anything, the
   interface shows its normal empty state.
 - **Disabled.** With the feature off, every interface behaves exactly as
-  without Unified.
+  without Unified, JEI included (§11.4).
 
 ## 4. Query semantics per interface
 
@@ -82,13 +92,17 @@ keeps working exactly as before; Unified only **adds** matches.
 | Raw query | Native handling (unchanged) | Unified |
 | --- | --- | --- |
 | empty | tab items | nothing |
-| starts with `#` | tag search | nothing (strict) |
-| contains `:` | identifier search | nothing (strict) |
-| other text | whole-text substring of tooltip lines | runs the matcher on the text (§5) |
+| starts with `#` | tag search | nothing (strict; the matcher is not called) |
+| contains `:` | identifier search | nothing (strict; the matcher is not called) |
+| other text | whole-text substring of tooltip lines | strong matches always; fuzzy only if native and strong are both empty (§5.3) |
 
-Result list = native results in native order, then Unified-only matches
-(not already present, compared by stack identity in the search-tab list)
-in Unified rank order (§5.3), ties broken by search-tab order.
+Adapter order of work (refinement approved 2026-12-10): run the native
+search; run Unified strong matching; keep the native results first in
+native order; append the Unified matches that are not already present
+(compared by the adapter's host-entry identity, never by item id), ranked
+(§5.4); call the matcher with `hostHasResults = true` whenever the native
+list is not empty, so fuzzy matching runs only when both are empty. Fuzzy
+matching never removes or reorders native results.
 
 ### 4.2 Recipe book (D§4)
 
@@ -96,59 +110,84 @@ in Unified rank order (§5.3), ties broken by search-tab order.
 | --- | --- | --- |
 | empty | no filter | nothing |
 | contains `:` | identifier search | nothing |
-| other text | substring of result tooltip lines | matcher over each collection's result items |
+| other text | substring of result tooltip lines | matcher over the eligible collections' result items |
 
 The matching set becomes native set ∪ Unified set; vanilla then applies the
 tab's known collections, `hasAnySelected`, the craftable filter and its own
 order. Unified never changes which collections exist, their order or the
 easter egg in `checkSearchStringUpdate`.
 
+**Eligibility contract (refinement approved 2026-12-10).** The adapter
+passes the matcher an eligibility predicate over snapshot positions: a
+position is eligible only when vanilla could show that collection now (known
+recipe, `hasAnySelected`, and the craftable filter when it is on). Only
+eligible entries match, and only they decide whether the fuzzy fallback
+runs; `hostHasResults` is computed over the same eligible set. So an
+unknown or filtered recipe can neither appear nor suppress a relevant fuzzy
+result, and the craftable filter keeps working. The snapshot may contain
+every collection of the tab; eligibility changes do not require a rebuild.
+
 ### 4.3 JEI (D§6)
 
 US2 registers, through `IModPlugin.registerIngredientAliases`, for every
 item stack JEI lists: its English name (only when the active language is not
 English) and its curated aliases for the active language plus
-language-neutral aliases. JEI's tokenizer, prefixes (`@ # $ % ^ &`),
-quotes, negation, OR, ordering and options are untouched; JEI's own
-`searchIngredientAliases` option can turn the aliases off. If JEI is
-absent, the plugin class is never loaded.
+language-neutral aliases (`AliasCatalog.aliasesFor`). JEI's tokenizer,
+prefixes (`@ # $ % ^ &`), quotes, negation, OR, ordering and options are
+untouched; JEI's own `searchIngredientAliases` option can turn the aliases
+off. If JEI is absent, the plugin class is never loaded. The Unified fuzzy
+matcher is never used inside JEI.
 
 ### 4.4 What Unified may normalize
 
 Only the ordinary text of §4.1/§4.2 (the whole query when no native
 operator applies). Never: a `#` term, a query containing `:`, JEI
-input, quoted or escaped text in any host.
+input, quoted or escaped text in any host. The adapter classifies the query
+(US2); the core (`ItemQuery`) receives only ordinary text and has no query
+syntax of its own.
 
 ## 5. Matching and ranking
 
+Implemented by `ItemMatcher` (US1).
+
 ### 5.1 Fields per entry
 
-`local` (active-language item name; the hover name too when renamed),
-`english` (English item name, absent with English active), `aliases`
-(folded, for the item id and active language plus neutral), `id` (exact
-string, strict). All folded with §6.1 except `id`.
+`local` (active-language item name; the hover name too when it differs:
+a renamed item), `english` (English item name, absent with English active or
+without an English translation), `aliases` (for the item id and the active
+language, then neutral ones). A field equal to an earlier one (same folded
+and lower-case text) is dropped; empty fields are skipped. The item id is
+kept on the entry for alias lookup and diagnostics but is **not** a
+searchable field: identifiers stay with the host's `:` syntax (Q-USR5).
 
 ### 5.2 Strong tiers
 
-A query is split into terms (§6.1). An entry matches strongly if **every**
-term matches some field (`local`, `english`, an alias); its tier is the
-weakest term's tier:
+The query is split into terms on Unicode whitespace (§6.1). An entry
+matches strongly if **every** term matches some field (different terms may
+match different fields: `picareta diamond`); its tier is the weakest term's
+tier:
 
 | Tier | Term matches |
 | --- | --- |
-| T1 exact | a whole field, folded (`elytra` = English `elytra`; `isqueiro` = alias) |
-| T2 word prefix | the start of a word in a field (`elitro` → `elitros`) |
+| T1 exact | a whole field (`elytra` = English `Elytra`; `isqueiro` = alias) |
+| T2 word prefix | the text of a field at its start or right after a word separator (`elitro` → `Élitros`; `flint` → `Flint and Steel`) |
 | T3 substring | anywhere in a field (`itros`) |
 
-Within a tier, a match against the unfolded lower-case form ranks above a
-folded-only match (so `maçã` ranks apple above mace). The English field and
-aliases are **not** ranked below the local field.
+Per term, the best match over all fields counts, comparing first the
+lower-case form with diacritics (`SearchFold.lowerCase`) and then the folded
+form. An entry is **unfolded** when every term's best match needed no
+folding. The English field and aliases are **not** ranked below the local
+field.
 
 ### 5.3 Fuzzy fallback (D§11)
 
-Runs only when no entry matches strongly. Each term without a strong match
-must be within the bound of a whole word of some field, using optimal
-string alignment distance (insert, delete, substitute, adjacent swap):
+**Runs only when the host found nothing and no eligible entry matched
+strongly**, judged over the whole eligible set, never per entry (Q-USR4;
+the native-results condition is the PO's refinement of 2026-12-10). Then
+each term without a strong match must be within the bound of a whole word
+of some field (words split on space, `-`, `'`, `’`), using optimal string
+alignment distance (insert, delete, substitute, adjacent swap), counted in
+Unicode code points:
 
 | Term length (code points) | Max edits |
 | --- | --- |
@@ -156,38 +195,98 @@ string alignment distance (insert, delete, substitute, adjacent swap):
 | 4–7 | 1 |
 | ≥ 8 | 2 |
 
-Fuzzy entries rank below all strong entries (only reachable when there are
-none), by total edits, then host order. The distance computation is
-bounded (early exit on length difference and on a row minimum above the
-bound). Identifiers, tags and operators are never fuzzy.
+Every term must still match, strongly or fuzzily; a short term that does
+not match strongly makes the entry fail. No prefix-fuzzy. The computation is
+bounded (`BoundedEditDistance`): length-difference rejection, a diagonal
+band of width `2 × max + 1`, values capped at `max + 1`, and an early exit
+once two consecutive rows exceed the bound (the adjacent swap reads two rows
+back, so one row is not enough for OSA). It is checked against an
+independent full-matrix oracle. Identifiers, tags and operators are never
+fuzzy.
 
-### 5.4 Determinism
+### 5.4 Ranking and determinism
 
-Same inputs (host list, language data, aliases, query) → same results in
-the same order. No randomness, no time dependence; ties end in host order
-(search-tab index; recipe-tab order).
+The comparator (`SearchMatch.RANKING`), in order:
+
+1. tier: T1, T2, T3, then fuzzy;
+2. unfolded before folded;
+3. fewer total edits (fuzzy only; strong matches have 0);
+4. host order (snapshot position: search-tab index, recipe-tab order).
+
+Host order is unique within a snapshot, so the order is total. Nothing
+depends on hashing, time, randomness, threads or object identity; the same
+inputs give the same results in the same order. The creative adapter uses
+this ranking for its appended matches only; the recipe-book adapter uses
+the match set and keeps vanilla's order.
 
 ## 6. Normalization and languages
 
-### 6.1 Fold and tokens (D§9)
+### 6.1 Fold and tokens (D§9, BL-US2, Q-USR8)
 
-- Fold: NFD → remove combining diacritics only (U+0300–036F, U+1AB0–1AFF,
-  U+1DC0–1DFF, U+20D0–20FF, U+FE20–FE2F) → collapse Unicode whitespace
-  (including no-break space) → NFC → lower-case `Locale.ROOT`.
-- Words for prefix and fuzzy matching: split folded text on spaces, `-`,
-  `'` and `’`. Query terms split on spaces only (as `SearchQuery` does).
-- No NFKC, no locale-specific case mapping, no stemming, no transliteration
-  between scripts. Limitations of D§9 are accepted.
+One implementation for every Unified Client search, `SearchFold` in
+`client/common` (`unified.client.text`), used by Search Core
+(`SearchText.fold`, which delegates), Unified Settings
+(`WorkspaceNavigation.normalize`, which delegates) and Unified Search:
 
-### 6.2 Languages
+1. NFD;
+2. remove combining diacritics of U+0300–036F, U+1AB0–1AFF, U+1DC0–1DFF,
+   U+20D0–20FF, U+FE20–FE2F only;
+3. collapse Unicode whitespace and space separators (no-break space
+   included) to one space and trim (Settings keeps its spacing as typed and
+   only trims);
+4. NFC;
+5. lower case with `Locale.ROOT`;
+6. **Hangul syllables written as conjoining jamo** (US1 refinement, see
+   below).
+
+`SearchFold.lowerCase` is the same without step 2 (for the unfolded
+preference). ASCII text skips the Unicode steps.
+
+**Korean.** Before US1 every search decomposed all text, so Hangul was
+always compared as jamo and a syllable still being composed by an input
+method (`다이아모` while typing `다이아몬드`) matched. NFC alone would have
+recomposed it and broken that. Step 6 restores exactly the previous Korean
+behaviour without touching the Japanese, Indic and Thai corrections (it
+adds no mark). Complete syllables, syllable sequences, typed conjoining
+jamo and an incomplete last syllable match as before; a final consonant that
+will move to the next syllable (`남` while typing `나무`) and standalone
+compatibility jamo (`ㅁ`) did not match before and still do not.
+
+**Words and terms.** Query terms split on Unicode whitespace; repeated terms
+count once; a term that folds to nothing (a lone diacritic) is dropped.
+Field words split folded text on space, `-`, `'`, `’`.
+
+**Limits (accepted policy, not linguistic truth).** No NFKC, transliteration,
+stemming, phonetics or locale-specific case rules. Accent folding can merge
+words (`Maçã` = `Maça`; ranked apart by the unfolded preference). `ł`, `ß`,
+dotless `ı`, `ø` and Greek final `ς` are letters of their own. Edit
+distance counts code points, not user-perceived characters. **Arabic** vowel
+marks, shadda and hamza signs are outside the five blocks, so they are kept:
+a query typed without them no longer finds the 10 of 1,658 Arabic item
+names that carry harakat and the 414 that contain hamza-bearing letters
+(`أخضر` is not found by `اخضر`), which the previous fold allowed. This
+follows the approved block list; whether to add Arabic marks to it is
+**[Open]** (Q-USR12, BL-US3).
+
+### 6.2 Languages and when work happens
 
 - Active language: the item name `Component` resolved as the game shows it.
 - English: the item name's translation key resolved in an English map
   loaded with `ClientLanguage.loadFrom(resourceManager, ["en_us"], false)`
-  on each resource reload (includes resource packs and mods), reduced to
-  the keys of indexed items. Literal or argument-built names without an
-  English key use the active string; renamed items keep their custom name
-  as `local`.
+  (includes resource packs and mods), reduced to the keys of indexed items.
+  Literal or argument-built names without an English key use the active
+  string; renamed items keep their custom name as `local`.
+
+Three kinds of work, kept apart (clarification approved 2026-12-10):
+
+| Work | When | Cost |
+| --- | --- | --- |
+| English names and alias catalog | at each resource reload, **including the one during game start** and every language change | unmeasured; not zero startup cost |
+| Per-host snapshot (prepare and fold every entry) | lazily, on the first plain-text query after the generation changed | unmeasured |
+| Per query | each keystroke: prepare the query, one pass over the snapshot | unmeasured |
+
+No claim of zero startup overhead is made; measurement waits for the
+benchmark policy's conditions.
 
 ### 6.3 More languages (future)
 
@@ -197,88 +296,140 @@ redesign (Q-USR2).
 
 ## 7. Architecture
 
-Packages **[Proposed]** (no new Gradle project; `client/fabric` like the
-rest of QoL; the Minecraft-free part could later move to `client/common`
-with R4):
+As implemented in US1 (Minecraft-free, ordinary JUnit) and planned for US2.
+No new Gradle project; Search Core stays in `client/fabric` with the rest of
+QoL; only the shared fold moved to `client/common`, which the Fabric client
+already compiles and Settings already lives in.
 
-| Unit | Package | Minecraft-free | Responsibility |
-| --- | --- | --- | --- |
-| `SearchText` (changed) | `unified.qol.search` | yes | §6.1 fold |
-| `SearchQuery`, `SearchableText` (kept) | same | yes | existing contracts unchanged |
-| `MatchTier`, `ItemMatcher`, `MatchResult` | `unified.qol.search.match` | yes | §5 tiers, fuzzy fallback, ordering |
-| `BoundedEditDistance` | same | yes | OSA with bound and early exit |
-| `AliasCatalog`, `AliasParser` | `unified.qol.search.alias` | yes | §8 load, validate, look up by id and language |
-| `SearchEntry`, `SearchSnapshot` | `unified.qol.search.match` | yes | immutable prepared fields per host entry, generation |
-| `UnifiedSearchFeature`, `UnifiedSearchSettings` | `unified.qol.feature.unifiedsearch` | no | feature lifecycle and descriptor |
-| `ItemTerms`, `EnglishNames` | same | no | stack → fields; English map per reload |
-| `CreativeSearchAdapter`, `RecipeBookSearchAdapter` | same | no | §4.1, §4.2 split and merge |
-| `JeiAliasPlugin` | same (`jei_mod_plugin` entry point) | no | §4.3; loaded only by JEI |
-| `CreativeSearchMixin`, `RecipeBookSearchMixin` | `unified.qol.mixin` | no | wrap the single `SearchTree.search` call in each screen |
+| Unit | Package | Minecraft-free | Status | Responsibility |
+| --- | --- | --- | --- | --- |
+| `SearchFold` | `unified.client.text` (`client/common`) | yes | US1 | §6.1 fold for every search |
+| `SearchText` (delegates), `SearchQuery`, `SearchableText` | `unified.qol.search` | yes | US1 (fold only) | existing Search Core contracts, unchanged |
+| `ItemQuery` | `unified.qol.search.match` | yes | US1 | terms with lower-case and folded forms, fuzzy bound |
+| `SearchField`, `SearchEntry<K>`, `FieldKind` | same | yes | US1 | immutable prepared fields; `K` is the adapter's host object |
+| `SearchSnapshot<K>`, `SearchGeneration` | same | yes | US1 | immutable entries in host order; generation and staleness |
+| `ItemMatcher`, `MatchTier`, `SearchMatch<K>`, `SearchResult<K>` | same | yes | US1 | §5 tiers, eligibility, native-aware fuzzy fallback, ranking |
+| `BoundedEditDistance` | same | yes | US1 | bounded OSA, approved bounds |
+| `AliasParser`, `AliasCatalog`, `AliasEntry`, `AliasCategory`, `AliasProblem` | `unified.qol.search.alias` | yes (Gson only) | US1 | §8 format, validation, immutable catalog |
+| `UnifiedSearchFeature`, `UnifiedSearchSettings` | `unified.qol.feature.unifiedsearch` | no | US2 | feature lifecycle and descriptor |
+| `ItemTerms`, `EnglishNames` | same | no | US2 | stack → fields; English map per reload |
+| `CreativeSearchAdapter`, `RecipeBookSearchAdapter` | same | no | US2 | §4.1, §4.2 split and merge |
+| `JeiAliasPlugin` | same (`jei_mod_plugin` entry point) | no | US2 | §4.3; loaded only by JEI |
+| `CreativeSearchMixin`, `RecipeBookSearchMixin` | `unified.qol.mixin` | no | US2 | wrap the single `SearchTree.search` call in each screen with Mixin Extras `@WrapOperation` (Q-USR10) |
 
-Data flow: resource reload → `EnglishNames` + `AliasCatalog` (language
-generation N) → first plain-text query on a host → `SearchSnapshot` (host
-list, N) → each keystroke: adapter classifies the query (§4) →
-`ItemMatcher` → merge per host rules.
+Core API for US2:
+
+```java
+SearchEntry<K> e = SearchEntry.of(host, itemId, localNames, englishOrNull,
+        aliases.aliasesFor(itemId, language));
+SearchSnapshot<K> s = SearchSnapshot.of(entries, generation);   // host order
+if (!s.isCurrent(currentGeneration)) { /* rebuild */ }
+SearchResult<K> r = ItemMatcher.search(s, ItemQuery.of(text),
+        hostHasResults, eligiblePosition);                       // r.fuzzy()
+```
+
+Data flow: resource reload → `EnglishNames` + `AliasCatalog`, generation
+`nextResources()` → first plain-text query on a host → `SearchSnapshot`
+→ each keystroke: adapter classifies the query (§4) → native search →
+`ItemMatcher.search` → merge per host rules.
 
 ## 8. Aliases
 
-- Resources in the client JAR: `assets/unified_client/search/aliases/<language>.json`
-  and `neutral.json` (exact path final in US1).
-- Format: `{"schemaVersion": 1, "aliases": {"minecraft:flint_and_steel":
-  [{"alias": "isqueiro", "category": "historical", "source": "pt_BR 1.8.9
-  item.flintAndSteel.name"}]}}`. Categories: `historical` (source
-  required), `regional`, `community`, `abbreviation`.
+- Resources in the client JAR, under the QoL namespace like every QoL
+  resource: `assets/qol_unified/search/aliases/<language>.json` and, if
+  ever approved, `neutral.json` (US1 placed them there instead of the
+  proposed `assets/unified_client/`, which holds no resources).
+- Schema version 1:
+
+  ```json
+  {"schemaVersion": 1,
+   "aliases": {"minecraft:flint_and_steel": [
+     {"alias": "Isqueiro", "category": "historical", "source": "..."}]}}
+  ```
+
+  Keys: `alias` (required), `category` (required: `historical`,
+  `regional`, `community`, `abbreviation`), `source` (required for
+  `historical`). Recognizing a category does not approve publishing in it
+  (Q-USR3).
 - Keyed by item id (any namespace); several aliases per item and one alias
-  for several items are allowed. Unknown ids at run time are ignored
-  (modded items not installed); `minecraft:` ids are validated in tests.
-- Validation (unit test, build fails): JSON shape, blank or duplicate
-  aliases, an alias equal to the item's current name in that language, a
-  `historical` alias without a source, an unknown `minecraft:` id.
-- Initial catalog (US1, small, for the corpus): pt_BR `isqueiro` →
-  `minecraft:flint_and_steel` (historical, verified). Further entries only
-  with a verifiable source or PO approval (Q-USR3).
+  for several items are allowed. An id of a mod that is not installed is
+  valid and simply never looked up.
+- **Validation policy** (`AliasParser`, every rejection reported, nothing
+  dropped silently): the whole file is rejected when it is not strict JSON
+  (a repeated key included), not an object, has another or no
+  `schemaVersion`, no `aliases` object or an unknown top-level key; an item
+  key is rejected when it is not a `namespace:path` identifier or its value
+  is not an array; an entry is rejected for an unknown key, a missing or
+  non-string `alias`/`category`, an unknown category, a blank, padded or
+  control-character alias, an alias using host syntax (`:` or a leading
+  `#`), a blank `source`, a `historical` alias without a source, or a
+  repeated alias (folded) of the same item. Valid entries of the same file
+  are kept. Game-data checks (`AliasParser.check`: an alias equal to the
+  current name, an unknown `minecraft:` id) take that data as plain maps;
+  unit tests run them on the shipped file with verified 26.3 fixture data.
+- `AliasCatalog` is immutable; `aliasesFor(itemId, language)` returns the
+  language's aliases then neutral ones, folded repeats once, in file order.
+  A reload replaces the whole catalog.
+- **Initial catalog (shipped):** pt_BR `Isqueiro` →
+  `minecraft:flint_and_steel`, `historical`, source: official Minecraft
+  1.8.9 pt_BR language file, key `item.flintAndSteel.name` (`Pederneira` by
+  1.12.2; the exact version of the change is not pinned; E3). No other
+  alias, no neutral file. `Pederneira` is not an alias: it is the current
+  name.
 
 ## 9. Indexing and lifecycle
 
 | Event | Effect |
 | --- | --- |
-| Resource reload (includes every language change) | rebuild `EnglishNames` and `AliasCatalog`; language generation +1; existing snapshots become stale |
-| Vanilla rebuilds a host list (creative tab contents, tags update, recipe book refresh) | new list identity; snapshot becomes stale |
+| Resource reload (includes every language change) | rebuild `EnglishNames` and `AliasCatalog`; `generation.nextResources()`; existing snapshots become stale |
+| The host's entries changed or may have changed (creative tab contents rebuilt, tags updated, recipe book refreshed) | `generation.nextHost()`; snapshot becomes stale |
 | First plain-text query on a host with no current snapshot | build snapshot (synchronously on the render thread in V1, D§12) |
 | Keystroke | match against the current snapshot only; no folding of entries |
+| Eligibility change (recipe book craftable filter, tab switch within one list) | no rebuild; a new eligibility predicate (§4.2) |
 | Feature disabled | adapters return native results; snapshots dropped |
 | Disconnect / shutdown | snapshots dropped with their host |
 
-Snapshots are immutable and replaced atomically; a stale snapshot is never
-used. No persistent cache, no startup work.
+**Host invalidation (refinement approved 2026-12-10).** Adapters do not
+rely on a list's object identity to detect changes: Minecraft may reuse a
+mutable list or rebuild equal content in the same object. They bump the host
+generation from authoritative lifecycle events (the vanilla rebuild calls of
+D§3/D§4) and may also invalidate explicitly. A size comparison alone is
+never sufficient; a cheap content hash may add evidence but is not a
+correctness guarantee. `SearchSnapshot.isCurrent(generation)` is the only
+staleness test; a stale snapshot is never searched.
+
+Snapshots and entries are immutable (input lists are copied; caller changes
+do not reach them) and replaced whole. No persistent cache, no background
+worker.
 
 ## 10. Configuration and Unified Settings
 
-**[Proposed]**, using the existing QoL `FeatureDescriptor`; no new settings
-framework or file (the feature's entry lives in
-`config/qol_unified/config.json` like every QoL feature).
+**[Approved 2026-12-10]** (Q-USR1, Q-USR9, Q-USR11), implemented in US2
+with the existing QoL `FeatureDescriptor`; no new settings framework or file
+(the feature's entry lives in `config/qol_unified/config.json` like every
+QoL feature). Nothing of this exists in US1.
 
-| Item | Proposal |
+| Item | Decision |
 | --- | --- |
 | Id | `unified_search` |
 | Name | "Unified Search" / "Busca Unificada" |
 | Category | `inventory` |
-| Default | ON (Q-USR9) |
-| Apply mode | LIVE (hooks installed once, active only while enabled; Inventory Search precedent) |
-| Maturity | STABLE (Q-USR9) |
-| Settings in V1 | none besides the switch (Q-USR11). Candidate later: "Search English names", "Typo tolerance", per-interface switches |
+| Default | ON |
+| Apply mode | LIVE (hooks installed once, active only while enabled; Inventory Search precedent) [Proposed detail] |
+| Maturity | STABLE after applicable QA |
+| Settings in V1 | the enable switch only |
 | Conflicts | none known; JEI is integrated, not a conflict |
 
 Apply/Cancel follow the workspace's existing rules; a LIVE switch takes
-effect on the next query.
+effect on the next query (JEI: §11.4).
 
 ## 11. Compatibility
 
 ### 11.1 Other mods
 
 - JEI absent: no JEI class is loaded. JEI present: aliases only (§4.3).
-- Mods that also wrap the creative or recipe-book search call: a
-  `@WrapOperation`-style hook chains with them; a `@Redirect` would
+- Mods that also wrap the creative or recipe-book search call: Mixin Extras
+  `@WrapOperation` (Q-USR10) chains with them; a `@Redirect` would
   conflict. Mod list to check in US2 manual QA.
 - Modded items: covered if their mod provides `en_us` names and adds them to
   the search tab or recipe book.
@@ -289,46 +440,68 @@ Identical to vanilla: no extra results, no snapshot kept.
 
 ### 11.3 Existing Search Core consumers
 
-The fold change (§6.1) changes results of Inventory Search, Sound Control,
-Enhanced Statistics and Keyboard Map only for text whose marks are not
-combining diacritics (Japanese voicing marks, Indic and Thai signs): those
-searches become correct. Requirements:
+The fold change (§6.1) changes results of Unified Settings, Keyboard Map,
+Sound Control, Enhanced Statistics and Inventory Search only for text with
+marks outside the five blocks: Japanese voicing marks, Indic and Thai signs
+(those searches become correct) and Arabic marks (§6.1 limits, Q-USR12).
+Latin, Greek, Cyrillic and Korean results are unchanged. Query syntax,
+tokenization, filtering, ordering, configuration and lifecycles of those
+features are unchanged; none of them gains English names, aliases, fuzzy
+matching or Unified ranking (Q-USR7).
 
-- every existing unit test keeps passing unchanged;
-- new tests: Latin, Greek, Cyrillic results unchanged; `タイヤ` no longer
-  matches `ダイヤモンド`; Hindi pairs no longer collide; Korean still
-  matches partially typed syllables;
-- `runGameTestInventorysearch` and `runGameTestEnhancedstats` pass;
-- the Settings workspace copy (`WorkspaceNavigation.normalize`) gets the
-  same fix in US1 only if the PO approves (Q-USR8).
+Validation (resolved contradiction, approved 2026-12-10: US1 changes shipped
+behaviour, so it runs targeted game tests although its new code needs no
+game):
+
+- every existing unit test passes unchanged; new unit tests cover the fold
+  in both consumers' entry points;
+- `:client:fabric:runGameTestInventorysearch` and
+  `:client:fabric:runGameTestEnhancedstats` pass;
+- `:client:fabric:runGameTestSettings` runs too, because it exercises the
+  Settings search (accent-free query) that now uses the shared fold.
+
+### 11.4 JEI lifecycle (US2 investigation, approved requirement)
+
+Disabling Unified Search must also remove its influence on JEI results. US2
+must determine, with evidence, whether JEI's public alias API supports
+dynamic removal of registered aliases, refresh after a language change,
+reload-based updates, re-registration when the feature is re-enabled,
+Unified Settings' Apply/Cancel semantics, and correct behaviour after JEI's
+own reloads. Live JEI behaviour is not claimed before that. If the public
+API cannot follow the feature's lifecycle, US2 reports the evidence and the
+alternatives (for example a reload or restart requirement, or deferring the
+JEI integration) for a PO decision; US1 chose none of them.
 
 ## 12. Acceptance criteria
 
-| # | Criterion | Milestone |
-| --- | --- | --- |
-| US-AC1 | §6.1 fold implemented; §11.3 regression requirements met | US1 |
-| US-AC2 | Matcher implements §5 tiers, fuzzy fallback and determinism; every corpus case of §13 marked "unit" passes | US1 |
-| US-AC3 | Alias catalog format and validation (§8) with the initial entry | US1 |
-| US-AC4 | Core classes free of Minecraft and loader types | US1 |
-| US-AC5 | Creative and recipe-book adapters per §4.1, §4.2; native results unchanged in content and order | US2 |
-| US-AC6 | Recipe availability, craftable filter and tab order unchanged (game test) | US2 |
-| US-AC7 | English names follow resource packs and language changes; no stale results after a reload | US2 |
-| US-AC8 | Feature off ⇒ vanilla behaviour (game test) | US2 |
-| US-AC9 | JEI present ⇒ aliases registered, JEI syntax intact; JEI absent ⇒ no JEI class loaded; or a documented PO decision to ship without JEI | US2 |
-| US-AC10 | Translations en_us and pt_br for every new key; `verifyDist` passes with the new Mixins and entry point | US2 |
-| US-AC11 | Manual QA cases of §16 recorded (pending until the PO runs them) | US2 |
+| # | Criterion | Milestone | Status |
+| --- | --- | --- | --- |
+| US-AC1 | §6.1 fold implemented for every consumer; §11.3 regression requirements met | US1 | Met (unit and game tests, US1 report) |
+| US-AC2 | Matcher implements §5 tiers, native-aware fuzzy fallback, eligibility and determinism; every corpus case of §13 marked "unit" passes | US1 | Met |
+| US-AC3 | Alias catalog format and validation (§8) with the initial entry | US1 | Met |
+| US-AC4 | Core classes free of Minecraft and loader types | US1 | Met (imports: JDK, JSpecify, Gson, `SearchFold`) |
+| US-AC5 | Creative and recipe-book adapters per §4.1, §4.2; native results unchanged in content and order | US2 | Pending |
+| US-AC6 | Recipe availability, craftable filter and tab order unchanged (game test) | US2 | Pending |
+| US-AC7 | English names follow resource packs and language changes; no stale results after a reload or host change (§9) | US2 | Pending |
+| US-AC8 | Feature off ⇒ vanilla behaviour (game test), JEI included (§11.4) | US2 | Pending |
+| US-AC9 | JEI present ⇒ aliases registered, JEI syntax intact; JEI absent ⇒ no JEI class loaded; §11.4 answered; or a documented PO decision to ship without JEI | US2 | Pending |
+| US-AC10 | Translations en_us and pt_br for every new key; `verifyDist` passes with the new Mixins and entry point | US2 | Pending |
+| US-AC11 | Manual QA cases of §16 recorded (pending until the PO runs them) | US2 | Pending |
 
 ## 13. Regression corpus and tests
 
 ### 13.1 Corpus format
 
-Plain data for JUnit (`client/fabric/src/test/resources/unified-search/corpus/`),
-one case per row: id, active language, host, query, entries that must be
-included (in order where it matters), entries that must not appear, tier,
-level (`unit` or `game`). Unit fixtures use a small table of verified 26.3
-names (the ids below) written into the test resources by hand, not a copy
-of Mojang language files. Game cases run in a game test on the real
-assets.
+Plain data in `client/fabric/src/test/resources/unified-search/corpus/`:
+`cases.tsv` (one case per row: id, active language, query, expected kind
+`strong`/`fuzzy`/`empty`, ids that must be included, order rule
+`any`/`ordered`/`exact`, ids that must not appear, level `unit`/`game`,
+note) and `names.tsv` (47 vanilla items in 9 languages, verified 26.3 names
+picked by hand for these cases, plus the modded fixture item; not a copy of
+Mojang language files). `UnifiedSearchCorpusTest` runs every `unit` case on
+a snapshot built as the US2 adapter will (local name, English name unless
+English is active, shipped aliases), host order = `names.tsv` order, native
+results empty. `game` cases run in US2 on real assets.
 
 ### 13.2 Cases
 
@@ -382,38 +555,88 @@ Names verified in 26.3 assets (D§5, D§9). "Lang" is the active language.
 US1 may add cases; changing an expectation needs a note in the corpus and,
 for behaviour changes, PO approval.
 
-### 13.3 Tests
+### 13.3 US1 clarifications
 
-- **US1 (unit, no game):** fold (Latin, Greek, Cyrillic, Japanese, Hindi,
-  Thai, Korean, whitespace, identifiers), tokenization, tiers, ordering and
-  tie-breaks, bounded distance (including bound exits and transposition),
-  fuzzy fallback activation, alias parsing and validation, snapshot
-  generation and staleness, all "unit" corpus cases, existing Search Core
-  tests unchanged. Functional bounded-behaviour tests (for example a
-  10,000-entry synthetic list terminates and returns the same results twice)
-  are allowed; they assert correctness, never time.
+Recorded in US1 from the approved rules (§5); no behaviour changed:
+
+- **C05:** `elyrta` matches nothing strongly in the whole set, so the
+  fallback is eligible; with any strong or native result it would not run.
+- **C12:** Flint is T1 (its English name is exactly `flint`), Flint and
+  Steel T2 (word prefix), so Flint ranks first although Flint and Steel is
+  earlier in host order.
+- **C15:** apple and mace are both T1 folded (host order), golden and
+  enchanted golden apple T2 folded; no map; no fuzzy (strong results exist).
+- **C16:** apple (T1 unfolded) before mace (T1 folded) before the T2
+  apples: the unfolded preference applies within a tier only.
+- **C36:** "deterministic order = host order" means tier first, host order
+  within a tier: Torch (T1 English) first, then Redstone Torch and Soul Torch
+  (T2) in host order.
+- **C13, C14:** the core has no identifier or tag syntax; the adapter does
+  not call it for such queries (§4.4). As unit evidence, `ItemMatcherTest`
+  shows identifiers are not plain-text fields.
+- **C40, C42** keep their game level; unit analogues cover eligibility
+  (`ItemMatcherTest`) and language generations (`SearchSnapshotTest`).
+
+### 13.4 Tests
+
+- **US1 (done):** 35 `unit` corpus cases plus a case-id check; fold tests
+  (Latin, Greek, Cyrillic, Turkish, Vietnamese, Japanese, Hindi, Thai,
+  Korean, Arabic limit, canonical equivalence, whitespace, identifiers);
+  Settings and Search Core consumer regressions; tiers, ranking and strict
+  comparator order; native-results and strong-results suppression of the
+  fallback; eligibility; multilingual fields; variants sharing an id;
+  bounded OSA against an independent full-matrix oracle (exhaustive strings
+  up to length 5 over three letters, 20,000 seeded random pairs including
+  supplementary characters, band edges) and an unrestricted
+  Damerau-Levenshtein oracle showing the OSA restriction; alias parsing,
+  validation and the shipped file; snapshot immutability and generations;
+  a deterministic 10,000-entry synthetic set (correctness, termination,
+  stable order, no duplicates; no timing).
+- **US1 results (2026-12-10):** `client/common` 54 and `client/fabric` 540
+  unit tests pass (fresh runs; 10 and 71 of them new); the game tests
+  `runGameTestInventorysearch`, `runGameTestEnhancedstats` and
+  `runGameTestSettings` pass on their first run, one instance at a time with
+  the 30 FPS cap; `collectJars`, `verifyDist` and `verifyDistNegative` pass
+  (the client JAR contains the core classes and `pt_br.json`, no test or
+  spike file, no new Mixin, entry point or dependency).
 - **US2 (game tests, one instance, 30 FPS cap, existing gate):** creative
   search with the feature on and off, recipe book with filters, language
-  switch, resource reload, modded fixture item, native syntax (`#`, `:`),
-  `verifyDist`. JEI: a development-only game test with JEI on the
-  development class path if feasible, else manual QA. Packaged smoke test
-  through the existing `tests/packaged` harness.
+  switch, resource reload, host invalidation, modded fixture item, native
+  syntax (`#`, `:`), `verifyDist`. JEI: a development-only game test with
+  JEI on the development class path if feasible, else manual QA. Packaged
+  smoke test through the existing `tests/packaged` harness.
 
 ## 14. Product Owner decisions
 
+All eleven US0 decisions are **[Approved 2026-12-10]** (PO, US1 brief).
+Registration, Settings, JEI and Mixin decisions are directions for US2 and
+were not implemented in US1.
+
+| Id | Question | Approved resolution | Applies in |
+| --- | --- | --- | --- |
+| Q-USR1 | Identity | id `unified_search`, "Unified Search" / "Busca Unificada", category `inventory` | US2 |
+| Q-USR2 | Languages searched | the active Minecraft language plus English | US1 (fields), US2 (loading) |
+| Q-USR3 | Alias sources | verified historical aliases; community aliases only when the PO approves each one; no bulk import of sibling-locale names, no speculative abbreviations | US1 (catalog) |
+| Q-USR4 | Fuzzy policy | OSA, length bounds 0/1/2, fallback only (§5.3) | US1 |
+| Q-USR5 | Identifier search | native identifier and structured syntax preserved; ids are not plain-text fields | US1, US2 |
+| Q-USR6 | JEI scope | optional, through JEI's official alias API only | US2 |
+| Q-USR7 | Inventory Search | only the normalization correction; no English names, aliases, fuzzy matching, ranking or operators | US1 |
+| Q-USR8 | Shared fold | corrected for every existing consumer, Unified Settings included | US1 |
+| Q-USR9 | Default and maturity | ON; STABLE after applicable QA | US2 |
+| Q-USR10 | Mixin style | Mixin Extras `@WrapOperation` preferred for the vanilla adapters | US2 |
+| Q-USR11 | Configuration | the enable switch only in V1 | US2 |
+
+PO refinements of the US0 review, also approved 2026-12-10: fuzzy fallback
+suppressed when the host has native results (§4.1, §5.3); recipe-book
+eligibility (§4.2); host invalidation without relying on list identity
+(§9); startup wording (§6.2); targeted game tests for the fold (§11.3); the
+JEI lifecycle investigation (§11.4).
+
+Raised by US1:
+
 | Id | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
-| Q-USR1 | Identity | id `unified_search`, "Unified Search" / "Busca Unificada", category `inventory` | As proposed | US2 (US1 can start) |
-| Q-USR2 | Languages searched | (a) active + English only; (b) configurable list; (c) all languages | (a) for V1: the approved minimum, smallest memory and noise | US1 |
-| Q-USR3 | Alias sources and initial catalog | (a) verified historical only; (b) also sibling-locale names (pt_PT for pt_BR); (c) also community names with PO approval per entry | (a) plus (c) case by case; (b) later with §6.3 | US1 |
-| Q-USR4 | Fuzzy policy | (a) OSA, bounds 0/1/2, fallback only (§5.3); (b) Levenshtein; (c) always-on fuzzy | (a): E2 evidence | US1 |
-| Q-USR5 | Identifier search | (a) leave to native `:` syntax; (b) also match bare id paths in plain text | (a): vanilla already supports `:`; (b) adds noise | US2 |
-| Q-USR6 | JEI scope | (a) alias API (English + curated aliases); (b) also search-storage replacement (folding, fuzzy); (c) no JEI in V1 | (a); ship without JEI only if US2 finds a blocker | US2 |
-| Q-USR7 | Inventory Search adopting new rules (English names, aliases, fuzzy) | (a) not in V1 (only the fold fix); (b) in V1 | (a): feature freeze, smaller risk | US1 |
-| Q-USR8 | Fix the shared fold for all consumers (D§9) | (a) fix Search Core and Settings' copy in US1; (b) new fold only for Unified Search; (c) leave as is | (a): a real defect in shipped features, low regression risk with §11.3 tests | US1 |
-| Q-USR9 | Default and maturity | (a) ON, STABLE after QA; (b) OFF; (c) EXPERIMENTAL | (a): additive, no data risk; release needs its QA anyway | US2 |
-| Q-USR10 | Mixin style | (a) Mixin Extras `@WrapOperation` (bundled with Fabric Loader, chains with other mods); (b) plain `@Redirect` | (a) if the PO accepts Mixin Extras as a platform library (no new dependency in the build file is expected, to be verified in US2) | US2 |
-| Q-USR11 | Settings beyond the switch | (a) none in V1; (b) "Search English names" and "Typo tolerance" switches; (c) per-interface switches | (a): sensible defaults, less configuration | US2 |
+| Q-USR12 **[Open]** | Arabic marks (BL-US3): the approved block list keeps Arabic harakat, shadda and hamza signs, so `اخضر` no longer finds `أخضر` (414 of 1,658 Arabic item names contain hamza-bearing letters; 10 carry harakat), which the old fold allowed | (a) keep the approved list (current); (b) also remove Arabic marks U+064B–U+065F and U+0670 (hamza-bearing letters then match their bare forms) | (b): these marks are optional in everyday Arabic typing, like Latin accents; small, testable change | Nothing in US2; should be settled before release |
 
 Already decided elsewhere and not asked again: the official name, the
 target interfaces, JEI optionality, Java 25, no native code, feature freeze
@@ -421,26 +644,26 @@ after Unified Search ([product brief](../product/unified-search.md)).
 
 ## 15. Implementation split: US1 and US2
 
-**US1 — Unified Search Core** (no Minecraft code, no game launch needed):
-corrected fold (if Q-USR8 a), tokenization, `ItemMatcher` with tiers and
-fuzzy fallback, `BoundedEditDistance`, alias format, parser, validation and
-initial catalog resource, `SearchEntry`/`SearchSnapshot` with generations,
-the corpus "unit" cases, existing-consumer regression tests. Exit: US-AC1 to
-US-AC4.
+**US1 — Unified Search Core (implemented 2026-12-10):** shared fold
+(`SearchFold`) for every consumer, `ItemQuery`, `SearchEntry`,
+`SearchSnapshot`, `SearchGeneration`, `ItemMatcher` with tiers,
+eligibility and native-aware fuzzy fallback, `BoundedEditDistance`, alias
+format, parser, validation and the initial catalog resource, the corpus and
+the consumer regressions. Nothing is registered, wired or visible to
+players.
 
-**US2 — Unified Search Integrations:** `EnglishNames` and `ItemTerms`,
-feature and descriptor, translations, the two Mixins and adapters, JEI
-plugin entry point, game tests and packaging contract, manual QA cases.
-Exit: US-AC5 to US-AC11.
-
-Why this boundary (same as the brief's, with one change): the alias
-**resource file and loader** belong to US1 because validation is pure; only
-the reload wiring (reading it from the resource manager) is US2.
-Dependencies: US2 needs US1's matcher API; neither needs V1 (26.4). V1
-later touches only the adapters and Mixins (D§14).
+**US2 — Unified Search Integrations (pending):** `EnglishNames` and
+`ItemTerms` (resource reload, language changes), feature and descriptor
+(§10), translations, the two Mixins (`@WrapOperation`) and adapters
+honouring §4.1 (native first, dedupe by host identity, `hostHasResults`),
+§4.2 (eligibility predicate) and §9 (host generation from lifecycle
+events), loading the alias resources through the resource manager, the JEI
+alias plugin and the §11.4 investigation, game tests (§13.4), packaging
+contract and manual QA. Exit: US-AC5 to US-AC11. Neither milestone needs V1
+(26.4); V1 later touches only the adapters and Mixins (D§14).
 
 ## 16. Manual QA
 
 Cases US-01 to US-06 in the
 [manual QA backlog](../../qa/pending-manual-tests.md#unified-search-unified_search-planned-us2):
-pending until US2 is implemented and the PO runs them.
+blocked until US2 is implemented, then pending until the PO runs them.

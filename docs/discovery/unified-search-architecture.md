@@ -9,6 +9,10 @@ Option C, its placement and both migrations are **[Approved 2026-11-28]**
 > audits Search Core V1 again for item search, finds that the fold removes
 > every Unicode mark (damaging Japanese, Hindi and Thai text; BL-US2) and
 > proposes extending Search Core rather than replacing it.
+>
+> **2026-12-10 (US1):** fixed; `SearchText.fold` now delegates to the shared
+> `unified.client.text.SearchFold` ([spec §6.1](../qol/specifications/unified-search-v1.md#61-fold-and-tokens-d9-bl-us2-q-usr8)),
+> so §6.1 below describes the pre-US1 rule.
 
 This document asks whether Enhanced Statistics and Inventory Search justify a
 shared Search API. Its consumers are:

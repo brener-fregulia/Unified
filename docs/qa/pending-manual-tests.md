@@ -57,7 +57,7 @@ Case template:
 | Client | Settings in Java (R2.3, 2026-12-09): workspace, search, choices and experimental gate unchanged in daily use | Medium | 2 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §27, [consolidation discovery](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java) §24 |
 | Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
-| QoL | Unified Search (`unified_search`, planned; cases written by US0 2026-12-10, runnable after US2) | High | 0 | 6 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
+| QoL | Unified Search (`unified_search`, planned; cases written by US0 2026-12-10, runnable after US2; US1 core has no manual case) | High | 0 | 6 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
 Common preconditions, unless a case says otherwise: production JARs from

@@ -37,7 +37,7 @@ itself, in its changelog entry and in the feature catalog.
 - Unified: QoL: [feature catalog](qol/product/feature-catalog.md),
   [vision](qol/product/vision.md),
   [Unified Search product brief](qol/product/unified-search.md) and
-  [Unified Search V1 specification](qol/specifications/unified-search-v1.md) ([Proposed], US0),
+  [Unified Search V1 specification](qol/specifications/unified-search-v1.md) (approved; US1 core implemented),
   [all QoL specifications](qol/specifications/) (one per feature or
   milestone), [architecture](qol/architecture/overview.md)
   ([configuration](qol/architecture/configuration.md),

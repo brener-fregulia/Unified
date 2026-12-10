@@ -63,7 +63,7 @@ upscaling or LOD.
 | R2.1–R2.4 | Java-only client; no Kotlin runtime | [consolidation discovery §21–§25](docs/discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) |
 | B0, B1 | Mobile and desktop reference baselines on Minecraft 26.3; B1 closed on reduced unlimited-FPS data (PO, 2026-12-09) | [benchmarks](docs/benchmarks/README.md) |
 | RM0 | This roadmap, the [release plan](docs/development/release-plan.md) and the [Unified Search brief](docs/qol/product/unified-search.md) | 2026-12-10 |
-| US0 | Unified Search [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) ([Proposed]; awaits PO approval) | 2026-12-10 |
+| US0 | Unified Search [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved by the PO with Q-USR1–Q-USR11) | 2026-12-10 |
 
 ## First release path [Approved 2026-12-10 as a planning baseline]
 
@@ -80,9 +80,9 @@ in progress and with PO approval.
 | # | Milestone | Scope | Status |
 | --- | --- | --- | --- |
 | 1 | **RM0** Official roadmap and release policy | This document and the release plan | **Completed** 2026-12-10 |
-| 2 | **US0** Unified Search discovery and specification | [Discovery](docs/discovery/unified-search-item-discovery.md), [V1 specification](docs/qol/specifications/unified-search-v1.md) | **Completed** 2026-12-10; specification awaits PO approval (decisions Q-USR1–Q-USR11) |
-| 3 | **US1** Unified Search core and regression corpus | Corrected fold, matcher, fuzzy fallback, aliases, corpus ([spec §15](docs/qol/specifications/unified-search-v1.md#15-implementation-split-us1-and-us2)) | **Proposed** |
-| 4 | **US2** Unified Search integrations | Vanilla creative inventory, vanilla recipe book, optional JEI | **Proposed** |
+| 2 | **US0** Unified Search discovery and specification | [Discovery](docs/discovery/unified-search-item-discovery.md), [V1 specification](docs/qol/specifications/unified-search-v1.md) | **Completed and approved** 2026-12-10 (Q-USR1–Q-USR11 [Approved]) |
+| 3 | **US1** Unified Search core and regression corpus | Shared fold for every search, matcher, bounded OSA fuzzy fallback, aliases, snapshots, corpus ([spec §15](docs/qol/specifications/unified-search-v1.md#15-implementation-split-us1-and-us2)); not visible to players | **Implemented** 2026-12-10; awaits PO approval |
+| 4 | **US2** Unified Search integrations | Vanilla creative inventory, vanilla recipe book, optional JEI | **Approved** direction (needs its brief) |
 | 5 | **RM1** Official GitHub Pages website | Svelte + Vite + TypeScript, en-US and pt-BR ([release plan §7–§8](docs/development/release-plan.md#7-official-website-rm1)) | **Approved** (needs its brief) |
 | 6 | **RM2** External documentation links | `[i]` per feature and a Changelog entry in Unified Settings, opened only on click ([release plan §10](docs/development/release-plan.md#10-external-documentation-links-rm2)) | **Approved** (needs its brief) |
 | 7 | **V1** Minecraft 26.4 migration | Move every module from 26.3 to 26.4 after verifying versions from official sources ([consolidation §25.7](docs/discovery/unified-consolidation-java-rust.md#257-limitations-manual-qa-and-readiness-for-b1-and-v1)) | **Blocked** until a stable Paper 26.4 build exists; then needs PO approval |

@@ -2,12 +2,14 @@
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Recorded by RM0 from the Product Owner (PO) brief of 2026-12-10. This is a
-product brief, **not a specification**. **Nothing is implemented.**
+product brief, **not a specification**. Not yet a player-facing feature.
 
-> **US0 done (2026-12-10):** [discovery](../../discovery/unified-search-item-discovery.md)
-> and [Unified Search V1 specification](../specifications/unified-search-v1.md)
-> ([Proposed], awaiting PO approval). The questions of §6 are answered with
-> recommendations in the specification's §14 (Q-USR1–Q-USR11). Corrections
+> **Status (2026-12-10):** US0 [discovery](../../discovery/unified-search-item-discovery.md)
+> and the [Unified Search V1 specification](../specifications/unified-search-v1.md)
+> are **approved** with all questions of §6 resolved (specification §14,
+> Q-USR1–Q-USR11 [Approved]). **US1 implemented** the Minecraft-free core
+> (shared fold, matcher, fuzzy fallback, aliases, corpus); US2 (adapters,
+> feature, JEI) is pending. Corrections
 > from US0: `isqueiro` **is** a verified historical pt_BR name (official in
 > 1.8.9, replaced by `Pederneira` by 1.12.2; discovery §10), and Search
 > Core's fold damages Japanese, Hindi and Thai text (discovery §9).
@@ -171,6 +173,10 @@ use the prefix **Q-USR** (Q-US1 to Q-US5 already belong to Unified
 Settings).
 
 ## 6. Open questions for US0
+
+> **All resolved and approved 2026-12-10**; resolutions in the
+> [specification §14](../specifications/unified-search-v1.md#14-product-owner-decisions).
+> The questions below are kept as asked.
 
 - **Q-USR1 [Open]** Feature id, category, display names (en-US, pt-BR).
 - **Q-USR2 [Open]** Which languages besides the active one are searched by
