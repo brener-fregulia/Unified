@@ -14,7 +14,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Draws the shulker preview inside the vanilla tooltip (shulker-preview-v1.md §6.2, §6.3). The compact layout lists
- * the predominant kind, the other kinds and a summary line; the full layout is the exact 9×3 grid. The box's dye
+ * the predominant kind, the other kinds, a summary line and the two capacity bars (SP1); the full layout is the exact
+ * 9×3 grid and the same bars. The box's dye
  * color is a thin accent line; everything else uses vanilla sprites, item rendering and text.
  */
 public final class ShulkerTooltipComponent implements ClientTooltipComponent {
@@ -26,6 +27,12 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
     private static final int TEXT = 0xFFFFFFFF;
     private static final int DIM = 0xFFAAAAAA;
     private static final int HINT = 0xFF707070;
+    /** SP1: the two capacity bars, each {@link #BAR_HEIGHT} px on a black track, 1 px apart. */
+    static final int BAR_HEIGHT = 2;
+    static final int BARS_HEIGHT = 2 * BAR_HEIGHT + 1;
+    private static final int TRACK = 0xFF000000;
+    /** Slot occupancy: turquoise, distinct from the item-capacity bar's bundle blue and red. */
+    static final int SLOT_BAR = 0xFF2FD6C8;
 
     private final ShulkerTooltip data;
 
@@ -42,13 +49,14 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
     @Override
     public int getHeight(Font font) {
         if (data.full()) {
-            return 3 + 3 * SLOT_SIZE + 4;
+            return 3 + 3 * SLOT_SIZE + 2 + BARS_HEIGHT + 2;
         }
         int height = 3 + ROW + 2; // accent + predominant row
         if (!summary().listedOthers().isEmpty()) {
             height += ROW + 1;
         }
         height += 10; // summary line
+        height += BARS_HEIGHT + 1;
         if (data.shiftHint()) {
             height += 10;
         }
@@ -83,12 +91,31 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
         int top = y + 3;
         if (data.full()) {
             full(g, font, x, top);
+            bars(g, x, top + 3 * SLOT_SIZE + 2, getWidth(font));
         } else {
-            compact(g, font, x, top);
+            compact(g, font, x, top, getWidth(font));
         }
     }
 
-    private void compact(GuiGraphicsExtractor g, Font font, int x, int y) {
+    /**
+     * SP1: item capacity (Σ count ÷ each stack's own max stack size ÷ 27, the slot overlay's bar and colors) and,
+     * right below it, occupied slots ÷ 27 in turquoise. Both use the bundle's bar rule at the preview's width.
+     */
+    private void bars(GuiGraphicsExtractor g, int x, int y, int width) {
+        ShulkerSummary<ItemStack> s = summary();
+        bar(g, x, y, width, s.fraction(), s.full() ? ShulkerSlotDecorator.BAR_FULL : ShulkerSlotDecorator.BAR);
+        bar(g, x, y + BAR_HEIGHT + 1, width, s.slotFraction(), SLOT_BAR);
+    }
+
+    private static void bar(GuiGraphicsExtractor g, int x, int y, int width, double fraction, int color) {
+        g.fill(x, y, x + width, y + BAR_HEIGHT, TRACK);
+        int filled = ShulkerSummary.barWidth(fraction, width);
+        if (filled > 0) {
+            g.fill(x, y, x + filled, y + BAR_HEIGHT, color);
+        }
+    }
+
+    private void compact(GuiGraphicsExtractor g, Font font, int x, int y, int width) {
         Kind<ItemStack> main = summary().predominant();
         g.item(main.representative(), x, y + 1);
         g.text(font, kindName(main), x + 20, y, TEXT, true);
@@ -109,6 +136,8 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
         }
         g.text(font, summaryText(), x, y, DIM, true);
         y += 10;
+        bars(g, x, y, width);
+        y += BARS_HEIGHT + 1;
         if (data.shiftHint()) {
             g.text(font, shiftHint(), x, y, HINT, true);
         }

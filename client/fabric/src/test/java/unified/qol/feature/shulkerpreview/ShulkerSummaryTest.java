@@ -93,6 +93,58 @@ class ShulkerSummaryTest {
     }
 
     @Test
+    void slotOccupancyCountsNonEmptySlotsOnly() {
+        assertEquals(0.0, ShulkerSummary.of(box()).slotFraction());
+        assertEquals(1.0 / 27, ShulkerSummary.of(box(s("stone", 1, 64))).slotFraction(), 1e-9);
+        var partial = ShulkerSummary.of(filled(10, s("stone", 3, 64)));
+        assertEquals(10.0 / 27, partial.slotFraction(), 1e-9, "items per slot do not matter");
+        var everySlotPartial = ShulkerSummary.of(filled(27, s("stone", 1, 64)));
+        assertEquals(1.0, everySlotPartial.slotFraction());
+        assertEquals(1.0 / 64, everySlotPartial.fraction(), 1e-9);
+        assertFalse(everySlotPartial.full(), "every slot used is not a full box");
+        var everySlotFull = ShulkerSummary.of(filled(27, s("pearl", 16, 16)));
+        assertEquals(1.0, everySlotFull.slotFraction());
+        assertTrue(everySlotFull.full(), "every slot at its own limit is full");
+        var mixed = new ArrayList<Slot<String>>(filled(9, s("sword", 1, 1)));
+        mixed.addAll(filled(9, s("pearl", 16, 16)));
+        mixed.addAll(filled(9, s("stone", 64, 64)));
+        assertEquals(1.0, ShulkerSummary.of(mixed).fraction(), 1e-9, "mixed limits, each slot at its limit");
+    }
+
+    /** The PO's example (SP1): 1,640 bamboo blocks and 14 signs fill all 27 slots but not the box. */
+    @Test
+    void bambooAndSignsExample() {
+        var slots = new ArrayList<Slot<String>>(filled(25, s("bamboo_block", 64, 64)));
+        slots.add(s("bamboo_block", 40, 64));
+        slots.add(s("oak_sign", 14, 16));
+        var summary = ShulkerSummary.of(slots);
+        assertEquals(1654, summary.totalItems());
+        assertEquals(27, summary.usedSlots());
+        assertEquals(1.0, summary.slotFraction(), "slot bar full");
+        assertEquals((25 + 40.0 / 64 + 14.0 / 16) / 27, summary.fraction(), 1e-9);
+        assertFalse(summary.full(), "item bar partly filled (about 98 %)");
+        assertEquals(12, summary.barWidth());
+        assertEquals(159, ShulkerSummary.barWidth(summary.fraction(), 162));
+        assertEquals(162, ShulkerSummary.barWidth(summary.slotFraction(), 162));
+    }
+
+    @Test
+    void barRuleAtAnyWidth() {
+        assertEquals(0, ShulkerSummary.barWidth(0.0, 162));
+        assertEquals(0, ShulkerSummary.barWidth(Double.NaN, 162));
+        assertEquals(0, ShulkerSummary.barWidth(0.5, 0));
+        assertEquals(1, ShulkerSummary.barWidth(0.001, 162));
+        assertEquals(81, ShulkerSummary.barWidth(0.5, 162));
+        assertEquals(162, ShulkerSummary.barWidth(1.0, 162));
+        assertEquals(162, ShulkerSummary.barWidth(3.0, 162));
+        assertEquals(161, ShulkerSummary.barWidth(26.9 / 27, 162), "only a full box fills the width");
+        for (int used = 1; used <= 27; used++) {
+            assertEquals(Math.min(1 + (int) Math.floor((double) used / 27 * 12), 13),
+                    ShulkerSummary.barWidth((double) used / 27, ShulkerSummary.BAR_WIDTH));
+        }
+    }
+
+    @Test
     void malformedStacksNeverOverflowTheBar() {
         var oversized = ShulkerSummary.of(filled(27, s("stone", 500, 64)));
         assertEquals(1.0, oversized.fraction());

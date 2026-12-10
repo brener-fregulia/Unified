@@ -168,9 +168,25 @@ public final class ShulkerSummary<S> {
         return fraction >= 1.0;
     }
 
+    /** Occupied slots over 27, 0–1, however many items each slot holds (SP1). */
+    public double slotFraction() {
+        return (double) usedSlots / SLOTS;
+    }
+
     /** Filled width of the bundle-style bar, as vanilla computes the bundle's: min(1 + ⌊fraction × 12⌋, 13). */
     public int barWidth() {
-        return Math.min(1 + (int) Math.floor(fraction * (BAR_WIDTH - 1)), BAR_WIDTH);
+        return barWidth(fraction, BAR_WIDTH);
+    }
+
+    /**
+     * The bundle's bar rule for any width: min(1 + ⌊fraction × (width − 1)⌋, width), so a non-empty box shows at least
+     * one pixel and only a full one the whole width; 0 for an empty fraction (SP1).
+     */
+    public static int barWidth(double fraction, int width) {
+        if (!(fraction > 0.0) || width <= 0) {
+            return 0;
+        }
+        return Math.min(1 + (int) Math.floor(Math.min(fraction, 1.0) * (width - 1)), width);
     }
 
     /** A count for a small icon: as is below 1000, else thousands with one truncated decimal ("1.7k"). */
