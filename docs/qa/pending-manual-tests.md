@@ -48,6 +48,7 @@ Case template:
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
+| QoL | Effect HUD (`effect_hud`, implemented EH1 2026-12-10; approved pre-freeze exception) | High | 8 | 0 | 0 | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) §9 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
@@ -263,6 +264,43 @@ worlds only.
   - Added 2026-12-10 ([inventory-search-v1 §15.12](../qol/specifications/inventory-search-v1.md#1512-search-inside-containers-and-the-search-category-us22-2026-12-10)); a client JAR built at or after the US2.2 commit; disposable world; Português (Brasil).
   - Steps: open Unified Settings → Unified: QoL: check the **Busca** category holds Busca no Inventário and Unified Search, and Inventário still holds Shulker Preview, Inventory Mouse Tweaks and Inventory Tabs; check **Buscar dentro de containers** is on. Fill a Shulker Box with Flint and Steel, oak planks and Elytra; a bundle with a diamond pickaxe and copper ingots; a bundle holding a bundle holding Elytra. In the player inventory, a chest and a large chest search `isqueiro`, `oak planks`, `elitros`, `picareta diamond`, `#minecraft:planks`, `minecraft:copper_ingot`, `trouxa`, `copper` (with a Hopper in the inventory) and `elyrta`. Take an item out of a box while its query is active. Turn **Buscar dentro de containers** off, then on, with a query active. Turn Shulker Preview off and search again. Restart the game and check the setting kept its value.
   - Expected: a slot whose own item matches keeps the yellow frame; a box or bundle that only holds a match gets a turquoise frame and its depth (1, or 2 for the bundle in a bundle) in the top-left corner, never over the count, a bar or Shulker Preview's icon; `trouxa` frames bundles yellow even when they hold another bundle; `copper` does not add the Hopper; the count is the number of framed slots; removing the item updates the frame at once; with the setting off only direct matches remain; Shulker Preview off changes nothing; nothing moves; the setting survives a restart.
+  - Observations / evidence:
+
+### Effect HUD (`effect_hud`) — High priority
+
+Implemented 2026-12-10 (EH1, [spec](../qol/specifications/effect-hud-v1.md)); approved pre-freeze exception. A client JAR built at or after the EH1 commits; a disposable singleplayer world in Creative or Survival on Peaceful; Português (Brasil) and English. `@s` targets yourself. Never test high amplifiers of Levitation, Jump Boost, Instant Damage or Wither.
+
+- [ ] **EH-01 — Several effects and levels** · High · Status: Pending
+  - Steps: `/effect give @s speed 120 0`, `/effect give @s strength 120 1`, `/effect give @s haste 120 2`, `/effect give @s weakness 120 0`, `/effect give @s mining_fatigue 120 1`, `/effect give @s slowness 120 3`.
+  - Expected: the panels keep vanilla's positions, rows (beneficial on top, harmful below), order and backgrounds; each has a thin bar at the bottom edge, under the icon, and its level top right: I, II, III, I, II, IV; no names, no countdowns.
+  - Observations / evidence:
+- [ ] **EH-02 — High levels and numeral format** · High · Status: Pending
+  - Steps: `/effect give @s luck 60 255`, `/effect give @s unluck 60 254`, `/effect give @s haste 60 99`, `/effect give @s night_vision 60 49`, `/effect give @s speed 60 9`. Then turn **Usar números romanos** off and on in Unified Settings → HUD de Efeitos, with the effects active. Try GUI scales 1, 2, 3, 4 and auto and a small and a maximised window.
+  - Expected: CCLVI, CCLV, C, L, X (256, 255, 100, 50, 10 with the setting off), switching at once; long numerals shrink to fit the panel, never cut off and never leaving it; readable over light and dark icons at every scale.
+  - Observations / evidence:
+- [ ] **EH-03 — Bar progress, refresh and replacement** · High · Status: Pending
+  - Steps: `/effect give @s speed 20 0`; watch 10 seconds; `/effect give @s speed 60 0`; wait; `/effect give @s speed 5 2`; wait 5 seconds; `/effect clear @s speed`.
+  - Expected: the bar shrinks from right to left with the elapsed part dark but visible; about half after 10 s; the refresh fills it again; the level-III replacement shows III and a full bar; after it ends, level I returns with a full bar for its remaining time; clearing removes the panel. The vanilla blink in the last 10 seconds still happens.
+  - Observations / evidence:
+- [ ] **EH-04 — Infinite and ambient effects** · Medium · Status: Pending
+  - Steps: `/effect give @s night_vision infinite 0`; stand in a beacon's range (Haste or Speed); stand near an activated conduit in water if available.
+  - Expected: the infinite effect shows a full dashed bar that never shrinks; the beacon effect keeps vanilla's ambient (blue-edged) background and its bar refills every few seconds instead of emptying.
+  - Observations / evidence:
+- [ ] **EH-05 — Hidden icons, hidden HUD and screens** · High · Status: Pending
+  - Steps: `/effect give @s haste 60 1 true` (particles and icon hidden); press F1; open the inventory with effects active; switch to Spectator mode and back.
+  - Expected: the hidden effect never shows a panel, bar or level; F1 hides everything as in vanilla; the inventory's own effect list is unchanged and the top-right panels behave as in vanilla while it is open; Spectator behaves as in vanilla.
+  - Observations / evidence:
+- [ ] **EH-06 — Joining, leaving and death** · Medium · Status: Pending
+  - Steps: give `speed 120 0`, wait 60 s, save and quit to title, rejoin; then die (`/kill @s`) with effects active and respawn; then join a test server if available.
+  - Expected: after rejoining the bar starts full for the remaining time (documented limitation); after death no stale panels; nothing in the world or the save changes.
+  - Observations / evidence:
+- [ ] **EH-07 — Settings** · High · Status: Pending
+  - Steps: in Unified Settings → Unified: QoL → HUD e Informações → HUD de Efeitos, check the three settings and the note; turn each off and on with effects active; turn **Mostrar nível do efeito** off; set **Usar números romanos** off while the level is shown, hide the level, show it again; restart the game.
+  - Expected: each change applies at once; with the level off no level is shown and **Usar números romanos** is greyed out with its value kept; showing the level again uses the kept format; choices survive a restart; English and Portuguese texts read naturally.
+  - Observations / evidence:
+- [ ] **EH-08 — Feature off and other HUD features** · Medium · Status: Pending
+  - Steps: turn HUD de Efeitos off and on with effects active; with it on, check Food HUD (Hunger effect shaking icons), Target Info and a resource pack that changes `hud/effect_background` if available.
+  - Expected: off is exactly vanilla; on again, bars start full; Food HUD and Target Info unchanged; the resource pack's panel textures are used.
   - Observations / evidence:
 
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority

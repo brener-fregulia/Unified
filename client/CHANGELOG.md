@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Effect HUD** (`effect_hud`, HUD & Information, on by default). The game's own status-effect icons at the top right
+  get a thin bar along their bottom edge showing how much of each effect's time is left (full and dashed for effects
+  that never end) and the effect's level in the corner, in Roman (I to CCLVI) or Arabic numerals. Settings: "Show
+  duration bar", "Show effect level" and "Use Roman numerals" (greyed out while the level is hidden). Everything else
+  about the icons stays as in the game; an effect already running when you join a world starts with a full bar.
 - **Unified Search** (`unified_search`, Search category since US2.2, on by default). The vanilla creative inventory search and recipe
   book also find items by their English names (for example `elytra` while playing in Portuguese), by verified former
   names (`isqueiro` for Flint and Steel), without accents, with words in any order and, only when nothing else

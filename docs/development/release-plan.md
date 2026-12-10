@@ -53,6 +53,7 @@ them is left out rather than shipped unvalidated.
 | QoL | Inventory Mouse Tweaks | `mouse_tweaks` | [mouse-tweaks-v1](../qol/specifications/mouse-tweaks-v1.md) |
 | QoL | Inventory Search | `inventory_search` | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) |
 | QoL | Enhanced Statistics | `enhanced_statistics` | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) |
+| QoL | Effect HUD (approved pre-freeze exception; implemented EH1 2026-12-10; manual QA pending) | `effect_hud` [Approved 2026-12-10] | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) |
 | QoL | Unified Search, after validation (implemented US2 2026-12-10 in the vanilla creative inventory and recipe book; manual QA pending; JEI blocked, Q-USR13) | `unified_search` [Approved 2026-12-10] | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) (approved; US1–US2 implemented) |
 | Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
 | Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
@@ -67,6 +68,12 @@ feature before the first official release. After it, release preparation
 accepts only fixes, compatibility work, release infrastructure,
 documentation and validation. Other planned features (M2, M4, themes,
 graphics) wait for later releases.
+
+**Approved pre-freeze exception [Approved 2026-12-10].** The PO authorised
+one additional QoL feature before the freeze: **Effect HUD** (`effect_hud`,
+EH1, [specification](../qol/specifications/effect-hud-v1.md)). It is part of
+the first release scope once its manual QA (EH-01 to EH-08) passes; it does
+not reopen the freeze for anything else.
 
 ## 3. First release acceptance criteria
 
