@@ -4,6 +4,8 @@ package unified.qol.core;
 public enum FeatureCategory {
     HUD_INFORMATION,
     INVENTORY,
+    /** Item search: Inventory Search and Unified Search (US2.2, PO 2026-12-10). */
+    SEARCH,
     VISUALS,
     CONTROLS,
     CHAT_SOCIAL,

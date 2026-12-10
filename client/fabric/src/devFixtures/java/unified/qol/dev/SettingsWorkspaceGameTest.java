@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -199,6 +200,21 @@ final class SettingsWorkspaceGameTest {
         check(locate(UiKeys.enumValue("food_hud", "tooltip", "always")).isPresent(), "enum row inline");
         selectFeature("sound_control");
         check(ctx.computeOnClient(mc -> textOnScreen(mc, UiKeys.MAP_ENTRIES)), "map summary row");
+        // US2.2: the Search category holds both search features; Inventory keeps the other inventory features.
+        Map<String, List<String>> byCategory = ctx.computeOnClient(mc -> screen(mc).navigation().modules().stream()
+                .flatMap(m -> m.features().stream())
+                .collect(java.util.stream.Collectors.groupingBy(f -> f.categoryId(), java.util.LinkedHashMap::new,
+                        java.util.stream.Collectors.mapping(f -> f.id(), java.util.stream.Collectors.toList()))));
+        check(byCategory.get("search").equals(List.of("inventory_search", "unified_search")),
+                "Search category: " + byCategory.get("search"));
+        check(byCategory.get("inventory").containsAll(List.of("shulker_preview", "mouse_tweaks", "inventory_tabs"))
+                && byCategory.get("inventory").stream().noneMatch(id -> id.endsWith("_search")),
+                "Inventory category: " + byCategory.get("inventory"));
+        List<String> order = List.copyOf(byCategory.keySet());
+        check(order.indexOf("search") == order.indexOf("inventory") + 1, "Search follows Inventory: " + order);
+        selectFeature("inventory_search");
+        check(expanded(FeatureCategory.SEARCH), "Search category expanded for Inventory Search");
+        shot("02b-search-category");
         // Collapsing keeps the selection; contextual entry points preselect.
         click(UiKeys.category(FeatureCategory.AUDIO));
         check(selected().equals("sound_control") && !expanded(FeatureCategory.AUDIO), "collapse keeps selection");

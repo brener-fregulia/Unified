@@ -20,7 +20,7 @@ class InventorySearchSettingsTest {
     void descriptorMatchesTheApprovedScope() {
         var d = InventorySearchSettings.DESCRIPTOR;
         assertEquals("inventory_search", d.id());
-        assertEquals(FeatureCategory.INVENTORY, d.category());
+        assertEquals(FeatureCategory.SEARCH, d.category());
         assertTrue(d.defaultEnabled());
         assertEquals(ApplyMode.LIVE, d.toggleMode());
         assertEquals(List.of(), d.settings(), "one switch, no other settings");

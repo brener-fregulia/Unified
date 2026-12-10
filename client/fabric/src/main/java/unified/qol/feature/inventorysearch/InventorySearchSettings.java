@@ -15,7 +15,7 @@ public final class InventorySearchSettings {
      */
     public static final List<String> RECIPE_VIEWERS = List.of("jei", "roughlyenoughitems", "emi");
 
-    public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.INVENTORY, true,
+    public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.SEARCH, true,
             ApplyMode.LIVE, List.of(), List.of());
 
     private InventorySearchSettings() {

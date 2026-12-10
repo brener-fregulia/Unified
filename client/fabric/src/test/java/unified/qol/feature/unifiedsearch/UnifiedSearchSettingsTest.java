@@ -23,7 +23,7 @@ class UnifiedSearchSettingsTest {
     void descriptorMatchesTheApprovedScope() {
         var d = UnifiedSearchSettings.DESCRIPTOR;
         assertEquals("unified_search", d.id());
-        assertEquals(FeatureCategory.INVENTORY, d.category());
+        assertEquals(FeatureCategory.SEARCH, d.category());
         assertTrue(d.defaultEnabled(), "default ON");
         assertEquals(ApplyMode.LIVE, d.toggleMode());
         assertEquals(List.of(), d.settings(), "the enable switch only");

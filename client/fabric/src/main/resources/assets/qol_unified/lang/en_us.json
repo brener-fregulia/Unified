@@ -32,6 +32,7 @@
   "qol_unified.error.invalid_value": "This value is not allowed.",
   "qol_unified.category.hud_information": "HUD & Information",
   "qol_unified.category.inventory": "Inventory",
+  "qol_unified.category.search": "Search",
   "qol_unified.category.visuals": "Visuals",
   "qol_unified.category.controls": "Controls",
   "qol_unified.category.chat_social": "Chat & Social",
