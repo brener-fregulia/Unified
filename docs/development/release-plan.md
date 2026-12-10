@@ -53,7 +53,7 @@ them is left out rather than shipped unvalidated.
 | QoL | Inventory Mouse Tweaks | `mouse_tweaks` | [mouse-tweaks-v1](../qol/specifications/mouse-tweaks-v1.md) |
 | QoL | Inventory Search | `inventory_search` | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) |
 | QoL | Enhanced Statistics | `enhanced_statistics` | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) |
-| QoL | Unified Search, after implementation and validation | id [Proposed] `unified_search` | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) ([Proposed], US0) |
+| QoL | Unified Search, after validation (implemented US2 2026-12-10 in the vanilla creative inventory and recipe book; manual QA pending; JEI blocked, Q-USR13) | `unified_search` [Approved 2026-12-10] | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) (approved; US1–US2 implemented) |
 | Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
 | Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
 | Infrastructure | Unified Settings workspace | — | [settings integration](../architecture/unified-settings-integration.md) |
@@ -79,7 +79,7 @@ reports each one.
 | AC-2 | Validated advertised loaders | Only loaders actually validated are advertised (Fabric; NeoForge only if R4 validates it) |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All distributed features pass applicable QA | [Manual QA backlog](../qa/pending-manual-tests.md): no `Pending`, `Failed` or `Blocked` case of a distributed feature that QA1 classifies as release-relevant |
-| AC-5 | Unified Search V1 validated within its approved final scope | US0 fixes the scope; US1–US2 validate it |
+| AC-5 | Unified Search V1 validated within its approved final scope | US0 fixes the scope; US1–US2 implemented and game-tested (2026-12-10); open: manual QA US-01–US-06 and the JEI decision Q-USR13 |
 | AC-6 | Inventory Tabs physically absent from distributed artifacts | Demonstrated by packaging verification (§4) |
 | AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
 | AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |
@@ -394,7 +394,10 @@ Technical uncertainties (answered by the named milestone):
 - R4: NeoForge payload ownership (Q-MDA20), Mixin verification on NeoForge
   (BL-MDA9), real dedicated-server behavior (BL-R8, EULA).
 - US2: JEI availability for the target Minecraft version and whether its
-  search can be extended through a public API.
+  search can be extended through a public API. **Answered 2026-12-10:**
+  JEI 31.24 for 26.3 exists and its public alias API is registration-only,
+  so an integration cannot follow the feature switch; JEI is not shipped
+  and the PO decides (Q-USR13, Unified Search spec §11.4).
 - RM1: routing, base path and deployment details (§7).
 
 ## 13. Superseded and affected decisions

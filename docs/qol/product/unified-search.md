@@ -2,14 +2,20 @@
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Recorded by RM0 from the Product Owner (PO) brief of 2026-12-10. This is a
-product brief, **not a specification**. Not yet a player-facing feature.
+product brief, **not a specification**. Player-facing since US2 (vanilla
+creative inventory and recipe book), manual QA pending.
 
 > **Status (2026-12-10):** US0 [discovery](../../discovery/unified-search-item-discovery.md)
 > and the [Unified Search V1 specification](../specifications/unified-search-v1.md)
 > are **approved** with all questions of §6 resolved (specification §14,
-> Q-USR1–Q-USR11 [Approved]). **US1 implemented** the Minecraft-free core
-> (shared fold, matcher, fuzzy fallback, aliases, corpus); US2 (adapters,
-> feature, JEI) is pending. Corrections
+> Q-USR1–Q-USR11 [Approved]). **US1** (Minecraft-free core: shared fold,
+> matcher, fuzzy fallback, aliases, corpus) is approved. **US2 implemented**
+> the feature `unified_search` (on by default) in the vanilla creative
+> inventory and recipe book and the Arabic fold correction (Q-USR12); PO
+> approval and manual QA US-01–US-06 are pending. **JEI is not shipped:**
+> its public alias API cannot follow the feature switch or a language
+> change until JEI restarts; the PO decides (Q-USR13, specification
+> §11.4). Corrections
 > from US0: `isqueiro` **is** a verified historical pt_BR name (official in
 > 1.8.9, replaced by `Pederneira` by 1.12.2; discovery §10), and Search
 > Core's fold damages Japanese, Hindi and Thai text (discovery §9).

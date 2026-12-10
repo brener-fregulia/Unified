@@ -11,6 +11,16 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- **Unified Search** (`unified_search`, Inventory, on by default). The vanilla creative inventory search and recipe
+  book also find items by their English names (for example `elytra` while playing in Portuguese), by verified former
+  names (`isqueiro` for Flint and Steel), without accents, with words in any order and, only when nothing else
+  matches, with a small typo (`elyrta`). The game's own results always come first and unchanged; `#tag` and
+  `namespace:id` searches are left to the game; the recipe book still shows only known recipes usable at that grid,
+  and the craftable filter is unchanged. Turning it off in Unified Settings restores the game's search at once.
+  Not used by Inventory Search or JEI.
+
 ### Changed
 
 - **One client mod (R1).** Unified: QoL, Unified: Optimizations and Unified Settings are now one mod, **Unified**
@@ -49,7 +59,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   Statistics, Inventory Search). Search no longer drops Japanese voicing marks or Indic and Thai vowel signs, so
   "タイヤ" (tyre) no longer finds diamond items and Hindi names such as glass and shears no longer look the same.
   Accent-insensitive search in Portuguese, Spanish, Greek, Russian, Turkish and other languages works as before, and
-  so does Korean, including a syllable you are still typing. In Arabic, vowel marks and hamza signs now count when
-  searching (being reviewed).
+  so does Korean, including a syllable you are still typing. In Arabic, vowel marks, shadda and hamza signs are
+  ignored when searching, so `اخضر` finds `أخضر` as before.
 - An old Unified JAR left next to the client no longer risks two copies of the same features: the game stops before
   loading with Fabric's "Incompatible mods found" message naming the old mod.

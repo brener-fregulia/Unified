@@ -581,3 +581,24 @@ Technical uncertainties for US2:
 - Exact game-test coverage possible for creative and recipe-book screens
   with Fabric's client game-test API (precedent: Inventory Search and
   Enhanced Statistics game tests).
+
+**US2 answers (2026-12-10; the text above is kept as US0 wrote it).**
+Recorded in the [specification](../qol/specifications/unified-search-v1.md):
+
+- Search-tab list identity: not relied on. Unified hooks
+  `SessionSearchTrees.updateCreativeTooltips` and `updateRecipes` and
+  advances a host generation at each call (spec §9).
+- Component-built names: translation keys without arguments and literal
+  text are resolved in English (potions, tipped arrows, coloured shields,
+  lodestone compass); names with arguments (named player heads) are not;
+  banners, enchanted and written books are named by their item (spec §6.2).
+- JEI: aliases cannot be refreshed on a language change or removed when the
+  feature is off, because JEI re-registers plugins only when its runtime
+  restarts; the integration is not shipped and awaits Q-USR13 (spec
+  §11.4). Tooltip visibility and the 31.25 beta and JEI 32 were not
+  examined.
+- Game tests: creative and recipe-book screens are fully testable with
+  Fabric's client game-test API through development-only accessors
+  (`runGameTestUnifiedsearch`, spec §13.4).
+- Arabic marks (Q-USR12, raised by US1): U+064B–0655 and U+0670 are now
+  folded; evidence in spec §6.1.
