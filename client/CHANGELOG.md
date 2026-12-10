@@ -42,7 +42,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **Shulker Preview shows two capacity bars.** The compact and Shift previews end with two thin bars: how full the
   box is by item count (each item's own stack limit, so swords and signs count correctly) and, in turquoise below it,
   how many of the 27 slots are taken. A box whose slots are all taken by partial stacks shows a full turquoise bar
-  and a partly filled upper bar. The bar on the inventory slot is unchanged.
+  and a partly filled upper bar. The bar on the inventory slot now has the same turquoise line right below it.
 
 - **Search category.** Inventory Search and Unified Search moved from Inventory to a new **Search** category in
   Unified Settings. Their settings and saved choices are unchanged.

@@ -435,6 +435,8 @@ PO's example: (25 + 40/64 + 14/16) ÷ 27 = 26.5 ÷ 27 ≈ 98 %.
   bars in both previews and forbids changing the slot overlay without
   authorisation, so both bars were added **to the tooltip previews** and the
   slot overlay is unchanged (still the single item-capacity bar).
+  **Reviewed by the PO 2026-12-10:** the tooltip bars stay; the slot overlay
+  gets the second bar in SP1.1 (§17.4).
 - **Item-capacity bar** (top): the slot overlay's value and colours, the
   bundle's blue (`BundleItem.BAR_COLOR`), red when the box is full.
 - **Slot-occupancy bar** (immediately below, 1 px gap): occupied slots ÷ 27,
@@ -459,3 +461,31 @@ PO's example: (25 + 40/64 + 14/16) ÷ 27 = 26.5 ÷ 27 ≈ 98 %.
   854 × 480 window caps scales 3 and 4 at 2; `sizes()` covers 1920 × 1080 at
   1–4 with both bars).
 - Manual QA SP-01 in the [backlog](../../qa/pending-manual-tests.md).
+
+### 17.4 SP1.1: both bars on the slot overlay [Approved 2026-12-10]
+
+**[Approved 2026-12-10]** The PO confirmed the original intent: the Shulker
+Box slot overlay also shows the occupied-slots bar. The tooltip previews are
+unchanged.
+
+- **Layout.** Both bars use vanilla's item-bar footprint, columns 2–14 (13 px)
+  and rows 13–14 of the 16 × 16 slot. Row 13 is the item-capacity bar,
+  unchanged (bundle blue, red when full). Row 14, where vanilla draws its
+  bar's black shadow, is the occupied-slots bar in the tooltips' turquoise
+  `0xFF2FD6C8`; unfilled parts stay black. Both follow the bundle rule at
+  13 px (`ShulkerSummary.barWidth()`, `slotBarWidth()`).
+- **Why rows 13–14.** Row 15 is the slot's last row, where Inventory
+  Search draws the bottom of its yellow (direct) and turquoise (nested)
+  frames; the bars never reach it, and the depth digit sits top left. The
+  stack count of a box (normally 1) is not drawn.
+- **Rules kept.** Only while the feature and **Slot icon** are on; never
+  over another bar (`isBarVisible`); no new setting. The bars reuse the
+  cached summary that already feeds the icon and the old bar: no extra
+  container decoding per frame (the game test checks the build counter).
+- **Validation.** `ShulkerSummaryTest.slotOverlayOccupancyBar` (few slots,
+  every slot partial, full, half, mixed, the PO's example);
+  `runGameTestShulkerpreview` → `slotOverlay`: the bar widths of six boxes,
+  screenshots `43-slot-bars-gui1..3`, then `44-slot-bars-nested-search`
+  (`bamboo`, nested frame, depth 1) and `45-slot-bars-direct-search`
+  (`green shulker`); the Inventory Search game test as regression. Manual
+  QA SP-02.
