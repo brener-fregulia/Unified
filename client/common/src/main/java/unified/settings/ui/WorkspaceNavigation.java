@@ -1,15 +1,13 @@
 package unified.settings.ui;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiPredicate;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import unified.client.text.SearchFold;
 
 /**
  * The shared workspace's sidebar (docs/architecture/unified-settings-integration.md §20.3; generalized from QoL's
@@ -22,7 +20,6 @@ import org.jspecify.annotations.Nullable;
  * that exists in that module; a missing module or feature falls back to Home, never to another feature.
  */
 public final class WorkspaceNavigation {
-    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
 
     /**
      * One installed module. {@code features} is empty when it has nothing to configure; {@code failed} when it could
@@ -493,13 +490,12 @@ public final class WorkspaceNavigation {
         return moduleId + "/" + categoryId;
     }
 
-    /** Case- and accent-insensitive form used for matching ("Saturação" matches "saturacao"). */
+    /**
+     * Case- and accent-insensitive form used for matching ("Saturação" matches "saturacao"): the trimmed text folded by
+     * {@link SearchFold#foldKeepingSpaces}, the rule every Unified search shares (inner spaces are kept as typed).
+     */
     public static String normalize(@Nullable String text) {
-        if (text == null) {
-            return "";
-        }
-        String decomposed = Normalizer.normalize(trim(text), Normalizer.Form.NFD);
-        return MARKS.matcher(decomposed).replaceAll("").toLowerCase(Locale.ROOT);
+        return text == null ? "" : SearchFold.foldKeepingSpaces(trim(text));
     }
 
     /**

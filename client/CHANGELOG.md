@@ -45,5 +45,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Searching in Japanese, Hindi, Thai and similar scripts** (Settings, Keyboard Map, Sound Control, Enhanced
+  Statistics, Inventory Search). Search no longer drops Japanese voicing marks or Indic and Thai vowel signs, so
+  "タイヤ" (tyre) no longer finds diamond items and Hindi names such as glass and shears no longer look the same.
+  Accent-insensitive search in Portuguese, Spanish, Greek, Russian, Turkish and other languages works as before, and
+  so does Korean, including a syllable you are still typing. In Arabic, vowel marks and hamza signs now count when
+  searching (being reviewed).
 - An old Unified JAR left next to the client no longer risks two copies of the same features: the game stops before
   loading with Fabric's "Incompatible mods found" message naming the old mod.

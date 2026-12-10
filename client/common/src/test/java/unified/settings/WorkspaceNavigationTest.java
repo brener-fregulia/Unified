@@ -174,6 +174,17 @@ class WorkspaceNavigationTest {
 
     // ---- R2.3: Kotlin semantics the Java translation must keep ----
 
+    /** BL-US2 (US1): the shared fold keeps Japanese, Indic and Thai marks; inner spacing is kept as before. */
+    @Test
+    void normalizeKeepsMeaningfulMarks() {
+        assertEquals("ダイヤモンド", WorkspaceNavigation.normalize("ダイヤモンド"));
+        assertFalse(WorkspaceNavigation.normalize("ダイヤモンド").contains(WorkspaceNavigation.normalize("タイヤ")));
+        assertFalse(WorkspaceNavigation.normalize("काँच").equals(WorkspaceNavigation.normalize("कैंची")));
+        assertEquals("a  b", WorkspaceNavigation.normalize(" A  B "));
+        assertEquals("musica", WorkspaceNavigation.normalize("Música"));
+        assertTrue(WorkspaceNavigation.normalize("다이아몬드").contains(WorkspaceNavigation.normalize("다이아모")));
+    }
+
     /**
      * Kotlin's trim() removed Unicode whitespace and space separators; Java's String.trim() would keep a no-break
      * space (U+00A0), which is easy to type or paste, and the search would then find nothing.

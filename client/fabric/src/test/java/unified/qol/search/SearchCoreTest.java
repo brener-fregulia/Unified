@@ -34,6 +34,28 @@ class SearchCoreTest {
     }
 
     @Test
+    void foldKeepsMeaningfulMarks() {
+        // BL-US2 (US1): only combining diacritics are removed, so Japanese, Hindi and Thai names stay distinct.
+        assertFalse(SearchQuery.of("タイヤ").matchesAll(SearchableText.of("ダイヤモンド")), "tyre is not diamond");
+        assertTrue(SearchQuery.of("ダイヤ").matchesAll(SearchableText.of("ダイヤモンドの剣")));
+        assertFalse(SearchQuery.of("काँच").matchesAll(SearchableText.of("कैंची")), "glass is not shears");
+        assertTrue(SearchQuery.of("काँच").matchesAll(SearchableText.of("सफ़ेद रंगीन काँच")));
+        assertFalse(SearchQuery.of("ไม้").matchesPhrase(SearchableText.of("ไม")), "Thai tone mark kept");
+        assertTrue(SearchQuery.of("다이아모").matchesAll(SearchableText.of("다이아몬드 검")), "partial Korean syllable");
+        assertTrue(SearchQuery.of("лед").matchesAll(SearchableText.of("Синий лёд")));
+        assertTrue(SearchQuery.of("ελυτρα").matchesAll(SearchableText.of("Έλυτρα")));
+    }
+
+    @Test
+    void searchCoreHasNoUnifiedSearchSemantics() {
+        // Q-USR7: Search Core consumers (Inventory Search included) gain no fuzzy matching, aliases or English names.
+        SearchableText elytra = SearchableText.of("Élitros", "minecraft:elytra");
+        assertFalse(SearchQuery.of("elyrta").matchesAll(elytra), "no typo tolerance");
+        assertFalse(SearchQuery.of("isqueiro").matchesAll(SearchableText.of("Pederneira", "minecraft:flint_and_steel")));
+        assertTrue(SearchQuery.of("elytra").matchesAll(elytra), "the id field matches as before");
+    }
+
+    @Test
     void normalizesWhitespace() {
         assertEquals("shift click", SearchText.fold("  Shift \t\n click  "));
         assertEquals("a b", SearchText.fold("a  b"), "no-break and em spaces");
