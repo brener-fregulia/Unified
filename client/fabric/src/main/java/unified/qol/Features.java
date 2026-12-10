@@ -12,6 +12,7 @@ import unified.qol.feature.mousetweaks.MouseTweaksFeature;
 import unified.qol.feature.shulkerpreview.ShulkerPreviewFeature;
 import unified.qol.feature.soundcontrol.SoundControlFeature;
 import unified.qol.feature.targetinfo.TargetInfoFeature;
+import unified.qol.feature.unifiedsearch.UnifiedSearchFeature;
 import unified.qol.feature.zoom.ZoomFeature;
 import java.util.List;
 
@@ -36,6 +37,7 @@ public final class Features {
         builder.register(new ZoomFeature());
         builder.register(new MouseTweaksFeature());
         builder.register(new InventorySearchFeature());
+        builder.register(new UnifiedSearchFeature());
         builder.register(new InventoryTabsFeature());
         builder.register(new EnhancedStatsFeature());
         developmentFeatures.forEach(builder::register);

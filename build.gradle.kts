@@ -418,6 +418,12 @@ val distContract: List<String> = buildList {
         "--require", "qol_unified.mixins.json", "--require", "unified_optimizations.mixins.json",
         "--require", "assets/qol_unified/lang/en_us.json", "--require", "assets/unified_optimizations/lang/en_us.json",
         "--require", "assets/unified_settings/lang/en_us.json",
+        // Unified Search (US2): the feature, its three Mixins and the bundled alias catalog; JEI is never bundled.
+        "--require", "unified/qol/feature/unifiedsearch/UnifiedSearchFeature.class",
+        "--require", "unified/qol/mixin/CreativeSearchMixin.class",
+        "--require", "unified/qol/mixin/RecipeBookSearchMixin.class",
+        "--require", "unified/qol/mixin/SessionSearchTreesMixin.class",
+        "--require", "assets/qol_unified/search/aliases/pt_br.json", "--forbid-prefix", "mezz/",
         "--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/",
         "--forbid-prefix", "unified/settings/platform/",
         "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
