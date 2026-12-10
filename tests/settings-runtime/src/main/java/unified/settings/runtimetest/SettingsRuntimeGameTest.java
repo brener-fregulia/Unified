@@ -317,6 +317,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             ctx.runOnClient(mc -> check(mc.gui.screen() == null, "Escape returns to the game"));
             unifiedSearch(world);
             effectHud(world);
+            armorHudAndTooltip(world);
         }
     }
 
@@ -401,6 +402,32 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         check(drawn.equals("Drawn[label=CCLVI, lit=18]"), "Effect HUD: Luck 255 drawn as CCLVI with a full bar; " + drawn);
         log("effect hud", "luck 255 -> CCLVI, full bar");
         world.getServer().runCommand("effect clear @a");
+        ctx.waitTicks(2);
+    }
+
+    /**
+     * FR1 from the production JAR: Armor HUD's Mixin draws the strip once armor is worn (armor-hud-v1.md §7), and
+     * Enhanced Item Tooltip's two Mixins add the durability line and level/maximum (enhanced-item-tooltip-v1.md §7).
+     */
+    private void armorHudAndTooltip(TestSingleplayerContext world) {
+        world.getServer().runCommand("gamemode survival @a");
+        world.getServer().runCommand("item replace entity @a armor.head with iron_helmet[damage=10]");
+        world.getServer().runCommand("item replace entity @a hotbar.0 with diamond_pickaxe[enchantments={unbreaking:3,"
+                + "efficiency:4,mending:1}]");
+        ctx.waitTicks(5);
+        long before = ctx.computeOnClient(mc -> unified.qol.feature.armorhud.ArmorHudRenderer.drawn());
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> unified.qol.feature.armorhud.ArmorHudRenderer.drawn()) > before,
+                "Armor HUD: the strip is drawn with a helmet worn");
+        log("armor hud", "strip drawn with a helmet");
+        List<String> lines = ctx.computeOnClient(mc -> mc.player.getInventory().getItem(0)
+                .getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player,
+                        net.minecraft.world.item.TooltipFlag.NORMAL)
+                .stream().map(net.minecraft.network.chat.Component::getString).toList());
+        check(lines.containsAll(List.of("Unbreaking III/III", "Efficiency IV/V", "Mending I/I",
+                "Durability: 1561 / 1561")), "Enhanced Item Tooltip lines: " + lines);
+        log("item tooltip", "Unbreaking III/III, Efficiency IV/V, Mending I/I, Durability: 1561 / 1561");
+        world.getServer().runCommand("clear @a");
         ctx.waitTicks(2);
     }
 
