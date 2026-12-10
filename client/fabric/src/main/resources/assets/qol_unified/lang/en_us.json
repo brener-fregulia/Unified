@@ -409,6 +409,8 @@
   "qol_unified.feature.armor_hud.description": "Shows the armor you are wearing (helmet, chestplate, leggings and boots, Elytra included) in four small slots beside the offhand slot, with the game's own durability bars. Each piece keeps its place when another is missing. Hidden with the rest of the hotbar (F1, spectator) and when the screen is too narrow.",
   "qol_unified.feature.armor_hud.setting.show_numeric_durability": "Show numeric durability",
   "qol_unified.feature.enhanced_item_tooltip.name": "Enhanced Item Tooltip",
-  "qol_unified.feature.enhanced_item_tooltip.description": "Adds useful details to item tooltips without F3+H: the remaining and maximum durability of tools, weapons, armor and Elytra, even when undamaged. Items without durability are left as they are, and F3+H never shows the line twice.",
-  "qol_unified.feature.enhanced_item_tooltip.setting.show_durability": "Show durability"
+  "qol_unified.feature.enhanced_item_tooltip.description": "Adds useful details to item tooltips without F3+H: the remaining and maximum durability of tools, weapons, armor and Elytra, even when undamaged, and each enchantment's level next to its maximum (Efficiency IV/V, Mending I/I), on items and enchanted books. Items without durability are left as they are, and F3+H never shows a line twice.",
+  "qol_unified.feature.enhanced_item_tooltip.setting.show_durability": "Show durability",
+  "qol_unified.feature.enhanced_item_tooltip.setting.show_max_enchantment_levels": "Show maximum enchantment levels",
+  "qol_unified.feature.enhanced_item_tooltip.setting.use_roman_numerals": "Use Roman numerals"
 }

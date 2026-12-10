@@ -46,6 +46,7 @@ final class ItemTooltipGameTest {
                 mc.resizeGui();
             });
             durability();
+            enchantments();
         }
     }
 
@@ -89,6 +90,74 @@ final class ItemTooltipGameTest {
         check(durabilityLines(0, true).size() == 1, "feature off: F3+H vanilla line");
         setEnabled(true);
         check(durabilityLines(1, false).size() == 1, "on again");
+    }
+
+    /** Hotbar 0–6: a tool with four enchantments, a book, a curse, above-maximum levels, a datapack enchantment. */
+    private void enchantments() {
+        give(0, "netherite_pickaxe[enchantments={unbreaking:3,efficiency:4,mending:1,silk_touch:1}]");
+        give(1, "enchanted_book[stored_enchantments={sharpness:5}]");
+        give(2, "diamond_helmet[enchantments={binding_curse:1,protection:2}]");
+        give(3, "diamond_sword[enchantments={sharpness:10,knockback:255}]");
+        give(4, "iron_sword[enchantments={\"qol_unified_dev:test_focus\":3}]");
+        give(5, "stone");
+        ctx.waitTicks(5);
+        List<String> tool = lines(0, false);
+        check(tool.containsAll(List.of("Unbreaking III/III", "Efficiency IV/V", "Mending I/I", "Silk Touch I/I")),
+                "levels and maxima: " + tool);
+        check(lines(1, false).contains("Sharpness V/V"), "enchanted book: " + lines(1, false));
+        check(lines(2, false).containsAll(List.of("Curse of Binding I/I", "Protection II/IV")), "curse");
+        check(ctx.computeOnClient(mc -> mc.player.getInventory().getItem(2)
+                .getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream()
+                .filter(c -> c.getString().startsWith("Curse of Binding"))
+                .allMatch(c -> net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.RED)
+                        .equals(c.getStyle().getColor()))), "curse stays red");
+        check(lines(3, false).containsAll(List.of("Sharpness X/V", "Knockback CCLV/II")), "above the maximum: "
+                + lines(3, false));
+        check(lines(4, false).contains("Test Focus III/VII"), "datapack enchantment, its own maximum: "
+                + lines(4, false));
+        check(lines(0, false).contains("Durability: 2031 / 2031"), "durability unchanged by the level format");
+        List<String> enhancedOrder = enchantmentNames(0);
+        openInventory();
+        hoverHotbar(0);
+        shot("04-enchantments-roman");
+        hoverHotbar(1);
+        shot("05-enchanted-book");
+        hoverHotbar(2);
+        shot("06-curse");
+        hoverHotbar(3);
+        shot("07-above-maximum");
+        hoverHotbar(4);
+        shot("08-datapack-enchantment");
+
+        apply(s -> s.with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, false));
+        check(lines(0, false).containsAll(List.of("Unbreaking 3/3", "Efficiency 4/5", "Mending 1/1")),
+                "Arabic at once: " + lines(0, false));
+        check(lines(3, false).contains("Knockback 255/2"), "Arabic above the maximum");
+        check(lines(0, false).contains("Durability: 2031 / 2031"), "durability not affected");
+        hoverHotbar(0);
+        shot("09-enchantments-arabic");
+
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, false));
+        check(lines(0, false).containsAll(List.of("Unbreaking III", "Efficiency IV", "Mending", "Silk Touch")),
+                "vanilla lines, not Arabic: " + lines(0, false));
+        check(enchantmentNames(0).equals(enhancedOrder), "same order as vanilla");
+        hoverHotbar(0);
+        shot("10-max-levels-off-vanilla");
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, true));
+        check(lines(0, false).contains("Unbreaking 3/3"), "the Arabic preference is kept");
+        apply(s -> s.with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, true));
+        setEnabled(false);
+        check(lines(0, false).containsAll(List.of("Unbreaking III", "Mending")) && lines(4, false)
+                .contains("Test Focus III"), "feature off: vanilla");
+        setEnabled(true);
+        ctx.setScreen(() -> null);
+    }
+
+    /** The enchantment names of a stack's tooltip, in order, without levels. */
+    private List<String> enchantmentNames(int hotbar) {
+        return lines(hotbar, false).stream()
+                .filter(l -> l.matches("(Unbreaking|Efficiency|Mending|Silk Touch).*"))
+                .map(l -> l.replaceAll(" [IVX0-9/]+$", "")).toList();
     }
 
     // ---- Helpers ----
