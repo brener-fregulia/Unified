@@ -12,7 +12,9 @@ creative inventory and recipe book), manual QA pending.
 > matcher, fuzzy fallback, aliases, corpus) is approved. **US2 implemented**
 > the feature `unified_search` (on by default) in the vanilla creative
 > inventory and recipe book and the Arabic fold correction (Q-USR12); PO
-> approval and manual QA US-01–US-06 are pending. **JEI is not shipped:**
+> approval and manual QA US-01–US-06 are pending. **US2.1** (2026-12-10,
+> Q-USR7 revised) made Inventory Search reuse the same matching, with tag
+> and identifier queries and a wider field. **JEI is not shipped:**
 > its public alias API cannot follow the feature switch or a language
 > change until JEI restarts; the PO decides (Q-USR13, specification
 > §11.4). Corrections
@@ -198,4 +200,8 @@ Settings).
   and does its public API allow extending search? If not, does US2 ship
   without it?
 - **Q-USR7 [Open]** Whether Inventory Search adopts the new matching rules
-  (multilingual, aliases, fuzzy) in V1 or later.
+  (multilingual, aliases, fuzzy) in V1 or later. *(Resolved in the specification §14: not
+  in V1; revised by the PO on 2026-12-10, US2.1: Inventory Search reuses the
+  matching.)* *(Resolved in the specification §14: not
+  in V1; revised by the PO on 2026-12-10, US2.1: Inventory Search reuses the
+  matching.)*

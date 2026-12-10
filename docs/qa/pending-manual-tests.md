@@ -46,7 +46,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03) | High | 18 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
-| QoL | Inventory Search (`inventory_search`, implemented 2026-11-28) | Medium | 1 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
+| QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10) | Medium | 2 | 0 | 8 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
@@ -252,6 +252,11 @@ worlds only.
     the tabs when they are shown, since MG3) and never covers the title, a slot or an Inventory
     Profiles Next button; at small sizes the icon or nothing appears in the
     title row, never over a button. Record whether KI-IS1 still occurs.
+- [ ] **IS-10 — Unified matching, tags and the wider field (US2.1)** · High · Status: Pending
+  - Added 2026-12-10 ([inventory-search-v1 §15.11](../qol/specifications/inventory-search-v1.md#1511-unified-search-matching-and-adaptive-width-us21-2026-12-10)); a client JAR built at or after the US2.1 commit; disposable world; Português (Brasil).
+  - Steps: carry an oak log, oak planks, Flint and Steel, Elytra and a diamond pickaxe; in the player inventory, a chest, a large chest and a Shulker Box search `tronco`, `oak log`, `isqueiro`, `picareta diamond`, `elyrta`, `minecraft:oak_log`, `minecraft:logs`, `#minecraft:logs`, `#logs`, `minecraft:diamond_pickaxe`. Move or add items while a query is active. Turn Unified Search off and repeat a few queries; then turn Inventory Search off and search `isqueiro` in the creative inventory. Try GUI scales 2, 3 and auto, a window resize, and Inventory Tabs on (experimental gate Yes).
+  - Expected: names, English names, the alias and the typo are found; `minecraft:logs` finds nothing; the two tag queries mark only logs; only slots are marked, nothing moves; marks follow moved and added items; Inventory Search keeps working with Unified Search off and the creative search with Inventory Search off; `minecraft:diamond_pickaxe` is fully visible above the player inventory and chests, scrolls in the large chest's title row; the field never covers a slot, a tab or another button.
+  - Observations / evidence:
 
 ### Inventory Tabs (`inventory_tabs`) — Medium priority
 

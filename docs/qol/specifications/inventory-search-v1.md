@@ -3,7 +3,9 @@
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 **Implemented 2026-11-28** under the PO's approved scope. §15 records what
 was built, how it differs from the proposal in §4–§9, and how it was tested;
-§1–§14 are the original discovery. Manual QA is pending (IS-01 to IS-08). Findings are marked
+§1–§14 are the original discovery. **US2.1 (2026-12-10)** replaced the
+matching with Unified Search's and widened the field (§15.11). Manual QA: IS-01 to IS-08 passed before US2.1 (2026-11-30); IS-09 and
+the US2.1 case IS-10 are pending. Findings are marked
 **Verified** (Minecraft 26.3 decompiled source, the repository's code, or
 measured), **Inferred**, **Proposed** or **Open**.
 
@@ -354,7 +356,8 @@ per frame. Its cost must be measured before it is approved.
   cache)?
 - **Q-IS5 [Approved 2026-11-28: the query resets when the screen closes]:** Remember the last query per screen type for the session?
 - **Q-IS6 [Open]:** Prefix filters `#tag` and `@mod`, as in creative, JEI and
-  REI?
+  REI? **`#tag` [Approved 2026-12-10, US2.1 brief]** with creative's syntax
+  (§15.11); `@mod` stays open.
 - **Q-IS7 [Approved 2026-11-28: Ctrl+F; rebinding stays open]:** Ctrl+F to focus, and whether it should be rebindable?
 - **Q-IS8 [Approved 2026-11-28: no visual settings in V1]:** Dimming strength and frame color, and whether they need an
   accessibility setting.
@@ -576,3 +579,87 @@ tabs row is removed. When both rows do not fit, Search collapses first to its
 title-row icon (or no widget; Ctrl+F still opens the field). Search off
 reserves no space, and the tabs move down to the container. Keys, focus,
 matching, dimming and query reset are unchanged. KI-IS1 stays Open.
+
+### 15.11 Unified Search matching and adaptive width (US2.1, 2026-12-10)
+
+Approved by the PO in the US2.1 brief (2026-12-10), revising Q-USR7 of the
+[Unified Search specification](unified-search-v1.md#14-product-owner-decisions):
+Inventory Search reuses Unified Search's item matching instead of its own,
+less capable rule. Supported screens, slot scope, highlighting and dimming,
+match count, keys (Ctrl+F, Enter, Escape, hotkeys typing text), placement
+fallbacks, query reset, configuration and the LIVE switch are unchanged.
+
+**Previous limits (verified in the source before US2.1).** `ItemSearchFields`
+folded the hover name, the item name, the registry id and enchantment
+names; `SearchQuery.matchesAll` required every word to be a substring of one
+of those fields. No English name under another language, no aliases, no
+typo tolerance, no tags (`#minecraft:logs` matched nothing, since no field
+contains `#`), and `namespace:path` worked only as a substring of the full
+id. The field was 88 px wide in every placement (about 13 characters).
+
+**Matching as built** (`SlotItemMatcher`, Minecraft-free, unit-tested):
+
+| Query | Rule | Example (pt_BR) |
+| --- | --- | --- |
+| Empty or blank | nothing marked (vanilla look) | |
+| First non-blank character `#` | **tag**: slots whose item has a tag whose namespace contains the part before `:` and whose path contains the part after; without `:`, any namespace. The item's own tags as the client knows them (`ItemStack.tags()`, server-synchronised, modded tags included); no list is hard-coded | `#minecraft:logs`, `#logs` → logs, not planks |
+| Otherwise any `:` | **identifier**: the item's registry id, namespace and path each contain their part | `minecraft:oak_log` → Oak Log and Stripped Oak Log; `minecraft:logs` → nothing (never a tag query) |
+| Plain text | **V1's rule** (every word inside a local name, the id or an enchantment name), **plus Unified Search's strong matches** (active-language and English names, curated aliases, accent folding, words in any order and language), and only when both find nothing in the screen's slots, **Unified Search's fuzzy fallback** (OSA, the approved bounds) | `tronco`, `oak log`, `isqueiro`, `picareta diamond`, `afiacao`, `elyrta` |
+
+Tag and identifier queries are strict: lower-cased with `Locale.ROOT` as in
+vanilla, no folding, aliases or fuzzy matching. The conventions are the
+creative inventory's (`IdSearchTree`, `IdentifierSearchTree`: substring
+"contains" tests on namespace and path), so a query finds the same items in
+both. Consequences kept for parity: `minecraft:oak_log` also finds Stripped
+Oak Log; `#minecraft:logs` also counts members of `minecraft:logs_that_burn`
+or `minecraft:oak_logs`, which are logs anyway; a namespace part is
+contained, so `#c:logs` also finds `minecraft:logs` ("minecraft" contains
+"c"). One refinement: the namespace and path must belong to the same tag.
+`@mod` (Q-IS6) is not added.
+
+V1's rule stays the "native" part, as vanilla's own result does in the
+creative inventory (unified-search-v1.md §4.1): it keeps every V1 match
+(enchantment names, id substrings such as `diamond_sword`) and suppresses
+the fuzzy fallback when it finds anything. Nothing is ranked or reordered:
+slots are only marked. A failure in the shared data is logged once with the
+feature id and leaves V1's rule.
+
+**Shared data and lifecycle.** The English names, the alias catalog and the
+generation live in `unified.qol.search.item.ItemSearchResources`, owned by
+no feature. Inventory Search and Unified Search each retain it while
+enabled and release it when disabled; with neither enabled nothing is loaded.
+Turning Unified Search off does not change Inventory Search, and turning
+Inventory Search off does not change the creative inventory or recipe book
+(game test). Each slot's prepared data (`SlotItem`: one-item stack copy, V1
+fields, id parts, tag ids) is rebuilt only when its item or components
+change, as before, or when the context changes: the game language or the
+shared generation, which advances on every resource reload (language
+change, F3+T, resource packs), on client tag synchronisation
+(`CommonLifecycleEvents.TAGS_LOADED`, client side) and on either feature's
+switch. Unified entries (English, aliases) are built from the prepared
+stacks on the first plain-text query after a change and reused while typing;
+nothing is prepared per frame.
+
+**Field width.**
+
+| Placement | Before US2.1 | Since US2.1 |
+| --- | --- | --- |
+| Row above the container (coordinator) | preferred 88 px, minimum 50 | preferred = the slot columns, 176 − 2 × 7 = **162 px** (all the row's free width), minimum 50; an obstacle in the row shortens it as before |
+| Opened on request in the title row (no room above; Ctrl+F or the icon) | 88 px, right-aligned, could cover the end of a long title | from the end of the container title plus 4 px to the slot columns' right edge, **at least 88 px** (so a long title is covered as before); the player inventory (no title in that row) keeps 88 px |
+| Icon or no widget | unchanged | unchanged |
+
+162 px hold about 25 characters next to the match count: `minecraft:oak_log`,
+`#minecraft:logs` and `minecraft:diamond_pickaxe` fit without scrolling
+(game test, measured with the game's font). Where the field is narrower,
+text scrolls horizontally with the cursor (the edit box's own behaviour;
+maximum length 50). Inventory Tabs keep their own row; the
+`CombinedInventoryLayoutTest` expectations moved from 88 px to 162 px.
+
+**Tests (US2.1).** Unit: `ItemQuerySyntaxTest`, `SlotItemMatcherTest`,
+`SlotSearchIndexTest` (generic index), `SearchFieldLayoutTest`,
+`CombinedInventoryLayoutTest`. Game: `runGameTestInventorysearch` gained
+`unifiedMatching`, `independence` and `longQueries` (results in the
+[Unified Search specification §13.4](unified-search-v1.md#134-tests)).
+Screenshots: `17-pt-br-tag-logs`, `18-inventory-long-identifier`,
+`19-chest-tag`, `19-shulker_box-tag`, `20-double-chest-long-query-scrolls`.
+Manual QA: IS-10.

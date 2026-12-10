@@ -65,6 +65,8 @@ keeps working exactly as before; Unified only **adds** matches.
 - More than two searchable languages; user-defined aliases; resource-pack
   alias overrides; persistent caches.
 - Inventory Search changes beyond the shared-fold fix (§11.3, Q-USR7).
+  **Revised 2026-12-10 (US2.1):** Inventory Search now reuses Unified
+  Search's matching (§4.5).
 - Any network access, native code, new dependency or new Gradle project.
 
 ## 3. Behaviour
@@ -192,6 +194,21 @@ operator applies). Never: a `#` term, a query containing `:`, JEI
 input, quoted or escaped text in any host. The adapter classifies the query
 (US2); the core (`ItemQuery`) receives only ordinary text and has no query
 syntax of its own.
+
+### 4.5 Inventory Search (US2.1, Q-USR7 revised 2026-12-10)
+
+Inventory Search (`inventory_search`) marks slots of open containers; since
+US2.1 it reuses this specification's matcher, English names and aliases
+through the shared `unified.qol.search.item` package. Plain text: V1's own
+substring rule acts as the host's native result, Unified's strong matches
+are added, and the fuzzy fallback runs only when both find nothing among the
+screen's slots (the §4.1 rule, with slots instead of creative entries).
+`#tag` and `namespace:path` queries are handled by Inventory Search itself,
+strictly, with the creative inventory's conventions (`ItemQuerySyntax`).
+Details, field width and tests:
+[inventory-search-v1 §15.11](inventory-search-v1.md#1511-unified-search-matching-and-adaptive-width-us21-2026-12-10).
+The two features are independent: each retains the shared data while
+enabled (§9).
 
 ## 5. Matching and ranking
 
@@ -379,7 +396,7 @@ Three kinds of work, kept apart (clarification approved 2026-12-10):
 
 | Work | When | Cost |
 | --- | --- | --- |
-| English names and alias catalog | at each resource reload, **including the one during game start** and every language change, while the feature is on (US2: also on the first search after the feature is turned on) | unmeasured; not zero startup cost |
+| English names and alias catalog | at each resource reload, **including the one during game start** and every language change, while the feature is on (US2: also on the first search after the feature is turned on; US2.1: while Unified Search or Inventory Search is on, both on by default) | unmeasured; not zero startup cost |
 | Per-host snapshot (prepare and fold every entry) | lazily, on the first plain-text query after the generation changed | unmeasured |
 | Per query | each keystroke: prepare the query, one pass over the snapshot | unmeasured |
 
@@ -410,8 +427,9 @@ already compiles and Settings already lives in.
 | `BoundedEditDistance` | same | yes | US1 | bounded OSA, approved bounds |
 | `AliasParser`, `AliasCatalog`, `AliasEntry`, `AliasCategory`, `AliasProblem` | `unified.qol.search.alias` | yes (Gson only) | US1 | §8 format, validation, immutable catalog |
 | `UnifiedSearchFeature`, `UnifiedSearchSettings` | `unified.qol.feature.unifiedsearch` | no | US2 | feature lifecycle (LIVE flag; switching invalidates) and descriptor |
-| `UnifiedSearchResources`, `SearchLanguage` | same | no | US2 | reload listener (`ResourceLoader`, after `LANGUAGES`), resource generation, English table and alias catalog per generation |
-| `EnglishNames`, `ItemTerms` | same | no | US2 | English name of a `Component`; stack → `SearchEntry` (creative stacks, recipe result items) |
+| `ItemSearchResources` (US2: `UnifiedSearchResources`), `SearchLanguage` | `unified.qol.search.item` since US2.1 (shared, owned by no feature) | no | US2, US2.1 | reload listener `qol_unified:item_search` (`ResourceLoader`, after `LANGUAGES`), client tag event, generation, English table and alias catalog; retained by each enabled feature that searches items |
+| `EnglishNames`, `ItemTerms`, `ItemQuerySyntax` (US2: `SearchQueries`) | same | `ItemQuerySyntax` yes | US2, US2.1 | English name of a `Component`; stack → `SearchEntry`; plain / identifier / tag classification and strict id matching |
+| `HostEntries` | `unified.qol.feature.unifiedsearch` | no | US2.1 | creative stacks and recipe results → entries (split from `ItemTerms`) |
 | `SearchHost`, `SearchHosts`, `UnifiedSearchTrees` | same | `SearchHost` yes | US2 | per-host generation and lazy snapshot; the two hosts of one connection, attached to its `SessionSearchTrees` |
 | `SearchQueries`, `ResultMerge` | same | yes | US2 | §4.4 classification; identity merge after the host's results |
 | `CreativeSearchAdapter`, `RecipeBookSearchAdapter`, `SearchFailures` | same | no | US2 | §4.1, §4.2; a failure is logged once per host and leaves vanilla's result |
@@ -507,7 +525,8 @@ Mixins; no dependency was added.
 | First plain-text query on a host with no current snapshot | build snapshot synchronously on the render thread (D§12) |
 | Keystroke | match against the current snapshot only; no folding of entries |
 | Eligibility change (recipe book craftable filter, tab, grid size) | no rebuild; a new eligibility predicate per search (§4.2) |
-| Feature disabled or enabled (Settings, LIVE) | resource generation + 1, language data dropped, the current connection's snapshots dropped; while off the adapters return vanilla's result without calling the matcher |
+| Feature disabled or enabled (Settings, LIVE) | resource generation + 1, the current connection's snapshots dropped; while off the adapters return vanilla's result without calling the matcher. US2.1: the shared data is retained while Unified Search or Inventory Search is on and dropped only when neither is |
+| Client tags synchronised (US2.1, `CommonLifecycleEvents.TAGS_LOADED`, client side) | generation + 1 (Inventory Search reads tags again) |
 | Disconnect / client shutdown | the hosts live in the connection's `SessionSearchTrees` and are dropped with it; nothing persists |
 
 Every event above runs on the render thread (packet handlers are
@@ -593,7 +612,8 @@ marks outside the five blocks: Japanese voicing marks, Indic and Thai signs
 Latin, Greek, Cyrillic and Korean results are unchanged. Query syntax,
 tokenization, filtering, ordering, configuration and lifecycles of those
 features are unchanged; none of them gains English names, aliases, fuzzy
-matching or Unified ranking (Q-USR7).
+matching or Unified ranking (Q-USR7; for Inventory Search revised by US2.1,
+§4.5).
 
 Validation (resolved contradiction, approved 2026-12-10: US1 changes shipped
 behaviour, so it runs targeted game tests although its new code needs no
@@ -831,6 +851,22 @@ Recorded in US1 from the approved rules (§5); no behaviour changed:
   fabric client`: production client JAR, Fabric API, no JEI): `Client
   passed`, including a new step where `elyrta` typed in the creative
   search finds the Elytra. BL-T1 did not occur (one Inventory Search run).
+- **US2.1 results (2026-12-10).** Unit: `client/common` 55 and
+  `client/fabric` 569 tests pass (fresh, without the build cache; new
+  `SlotItemMatcherTest`, `ItemQuerySyntaxTest` tag and identifier cases,
+  width cases in `SearchFieldLayoutTest`; `CombinedInventoryLayoutTest` and
+  `UnifiedSearchSettingsTest` updated). Game tests, one instance at a time
+  with the 30 FPS cap: `Inventorysearch` (with the new `unifiedMatching`,
+  `independence`, `longQueries`), `Unifiedsearch`, `Inventorytabs`,
+  `Mousetweaks`, `Settings`, `Enhancedstats`, `Main` pass. Before that
+  sequence, `Inventorysearch` was run three times while the new scenarios
+  were written; two runs failed on the test's own mistakes (an assertion
+  made while the wrong query was active; a double chest that did not
+  connect), not on product behaviour. Packaged smoke (production JAR,
+  Fabric API, no JEI): failed once because the new step's Ctrl+F (a held
+  Control through the test input API) did not reach the screen as a
+  modified key; the step now clicks the field and passes, finding
+  `#minecraft:logs` → the oak log only. BL-T1 did not occur.
 - **US2 plan (game tests, one instance, 30 FPS cap, existing gate):** creative
   search with the feature on and off, recipe book with filters, language
   switch, resource reload, host invalidation, modded fixture item, native
@@ -852,7 +888,7 @@ were not implemented in US1.
 | Q-USR4 | Fuzzy policy | OSA, length bounds 0/1/2, fallback only (§5.3) | US1 |
 | Q-USR5 | Identifier search | native identifier and structured syntax preserved; ids are not plain-text fields | US1, US2 |
 | Q-USR6 | JEI scope | optional, through JEI's official alias API only | US2 |
-| Q-USR7 | Inventory Search | only the normalization correction; no English names, aliases, fuzzy matching, ranking or operators | US1 |
+| Q-USR7 | Inventory Search | only the normalization correction; no English names, aliases, fuzzy matching, ranking or operators. **Revised 2026-12-10 by the PO (US2.1 brief):** Inventory Search reuses Unified Search's matching core, language data and aliases, with registry identifier and tag queries (§4.5) | US1; US2.1 |
 | Q-USR8 | Shared fold | corrected for every existing consumer, Unified Settings included | US1 |
 | Q-USR9 | Default and maturity | ON; STABLE after applicable QA | US2 |
 | Q-USR10 | Mixin style | Mixin Extras `@WrapOperation` preferred for the vanilla adapters | US2 |

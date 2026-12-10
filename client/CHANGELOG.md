@@ -19,7 +19,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   matches, with a small typo (`elyrta`). The game's own results always come first and unchanged; `#tag` and
   `namespace:id` searches are left to the game; the recipe book still shows only known recipes usable at that grid,
   and the craftable filter is unchanged. Turning it off in Unified Settings restores the game's search at once.
-  Not used by Inventory Search or JEI.
+  Not used in JEI's search.
+- **Inventory Search finds more** (US2.1). It now uses Unified Search's matching with its own switch: English names
+  while playing in another language, former names (`isqueiro`), words in any order and language and, when nothing
+  else matches, small typos. `#minecraft:logs` or `#logs` marks the items of a tag and `minecraft:oak_log` searches
+  registry ids, as in the creative inventory. Names, ids and enchantments are still found as before, and only slots
+  are marked. The search field is now as wide as the slot columns (where there is room), so longer queries such as
+  `minecraft:diamond_pickaxe` fit.
 
 ### Changed
 
