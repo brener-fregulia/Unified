@@ -656,3 +656,43 @@ look and behavior are unchanged; with another Unified mod installed the
 sidebar gains a top-level "Unified: QoL" group. The workspace opens with the
 shared `U` key or Options → Unified Settings…; QoL's own settings key is gone
 (a custom binding is migrated once).
+
+## 21. FR1 comparison audit [Implemented 2026-12-10]
+
+FR1 (the final QoL refinement before the feature freeze, PO brief
+2026-12-10) audited every feature descriptor and Settings provider against
+§8. Comparisons are drawn by each feature's own rendering code from fixed
+samples, follow the feature's current settings (defaults while it is off)
+and make no performance claims. "World only" samples need item components or
+the enchantment registry and show the existing note on the title screen.
+
+| Feature | Before FR1 | Classification | FR1 result |
+| --- | --- | --- | --- |
+| Food HUD | Saturation overlay and food preview always drawn | Existing, incomplete | Follows `saturation_overlay` and `food_preview` (health preview and off-hand are not part of the hunger-bar sample) |
+| Shulker Preview | Three boxes; no case where the two slot bars differ | Existing, outdated (SP1.1) | Fourth box: every slot used, a quarter of the items (short item bar, full slot bar); follows `slot_icon_source` |
+| Target Info | Follows `show_tools` and `show_source` | Existing, current | Unchanged |
+| Inventory Tabs | Development-only | Existing, current | Unchanged |
+| Effect HUD | None | Beneficial, missing | Three effect panels with bar and level; follows all three settings (Roman or Arabic) |
+| Armor HUD | New feature | Beneficial, missing | Offhand slot alone and with the strip; numbers when `show_numeric_durability` is on (world only) |
+| Enhanced Item Tooltip | New feature | Beneficial, missing | A worn enchanted pickaxe's lines, vanilla and enhanced, from the registry; follows all three settings (world only) |
+| Inventory Search | None | Beneficial, missing | Direct, nested (depth 1) and dimmed slots for "diamond"; nested box dimmed when `search_inside_containers` is off (world only) |
+| Chat Heads | Deferred under Q-SU4 (§8.2 recommended it) | Beneficial, missing | Two chat lines with heads at the configured `position`; made-up offline profiles, default skins, no lookups |
+| Unified Search | None | Not applicable | Its benefit is which results appear for typed text; a frozen picture of a result grid would not show it |
+| Enhanced Statistics | None | Not applicable | A whole screen; the tool is the demonstration |
+| Inventory Mouse Tweaks | None | Not applicable | Mouse gestures; a still image shows nothing |
+| Zoom | None | Not applicable | A camera effect on the live world |
+| Keyboard Map, Sound Control | None | Not applicable | Their tools are the demonstration (§8.2) |
+| Optimizations (Fast IP Ping, FastQuit) | None | Not applicable | Performance or timing behaviour; no fabricated comparisons |
+
+Code reused rather than copied: Effect HUD's bar now takes a fraction
+(`EffectHudRenderer.drawBar(g, remaining, x, y)`), Inventory Search's slot
+mark is `InventorySearchSession.mark`, Armor HUD's strip is
+`ArmorHudRenderer.draw` with no player, tooltip lines go through
+`ItemTooltipLines.enchantment` and Chat Heads through
+`ChatHeadComponents.withHead`.
+
+The settings game test (`runGameTestSettings`) checks that each comparison
+exists and is available in a world, that the not-applicable features have
+none, and captures every new sample, then again with Arabic numerals,
+durability numbers, nested search off and the saturation overlay off, and
+the tooltip sample at GUI scale 4 on 1920 × 1080.

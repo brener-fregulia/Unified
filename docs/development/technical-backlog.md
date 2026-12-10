@@ -24,7 +24,8 @@ Nothing listed here is implemented unless its row says so.
   (consolidated client/server and Java migration, MDA-R0, added 2026-12-08),
   `B` (performance benchmarks, B0, added 2026-12-08), `US` (Unified
   Search), `WEB` (official website), `REL` (release preparation) and `RW`
-  (Reference World), added 2026-12-10 by RM0.
+  (Reference World), added 2026-12-10 by RM0; `FR` (final pre-freeze QoL
+  refinements, added 2026-12-10 by FR1).
 - **Type:** Bug, UX, Architecture, Feature, Research.
 - **State:** Pending (not started), Specified (a spec exists, not
   implemented), Done (implemented and validated; keep the row).
@@ -112,6 +113,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-REL1 | Infrastructure | Release preparation: public changelog, public feature history, release-commit resolution, reproducible artifacts, QA1 checklist; no automation yet | Policy [Approved 2026-12-10]; commit-resolution workflow [Proposed] | Pending (QA1, REL1) | [release plan §3, §9](release-plan.md#9-public-changelog-and-feature-history) |
 | BL-RW1 | Research | Reference World: RW1 construction (PO), RW2 audit and snapshot integration, RW3 Void Laboratory | Specification [Approved]; schedule [Approved 2026-12-10]: not a release prerequisite | RW1 in progress (PO) | [Reference World](../benchmarks/reference-world.md) |
 | BL-T1 | Bug (tests) | Intermittent `runGameTestInventorysearch` failure "and put it back" (`keysWhileFocused`): two real mouse clicks on one slot a few ticks apart can fall inside vanilla's 250 ms double-click window, so the second click is not a plain put-back; wall-clock dependent | Observed 2026-12-08 (R2.2): 1 failure in 5 runs, the other 4 and the baseline passed; vanilla inventory state, not R2.2 code | Pending: wait out the double-click window or synchronise the clicks in the game test. Not reproduced in R2.3's or R2.4's full sequential runs (2026-12-09); not reproduced in US1's or US2's targeted `runGameTestInventorysearch` runs (2026-12-10, one run each, both passed first time). **Reproduced twice in a row in US2.2 (2026-12-10)**, at the same assertion, before any US2.2 Mouse Tweaks change; the cause matches the entry (vanilla `MouseHandler.DOUBLE_CLICK_THRESHOLD_MS` = 250 ms; a second press inside it is a pick-up-all). Mitigated in the test only: `keysWhileFocused` now waits 8 ticks before the second click. Stays open until further runs confirm | [consolidation discovery §22](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) |
+| BL-FR1 | Feature | Customisable HUD positions (a HUD editor): Armor HUD's placement is isolated in `ArmorHudLayout` so such a system can replace it; on screens too narrow for the strip it is hidden rather than moved | [Deferred] after the first release (feature freeze; FR1 brief excludes a HUD editor) | Pending | [armor-hud-v1 §8](../qol/specifications/armor-hud-v1.md#8-limitations) |
 
 ## A1. Inventory Tabs layout
 

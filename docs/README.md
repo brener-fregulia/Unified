@@ -38,6 +38,9 @@ itself, in its changelog entry and in the feature catalog.
   [vision](qol/product/vision.md),
   [Unified Search product brief](qol/product/unified-search.md) and
   [Unified Search V1 specification](qol/specifications/unified-search-v1.md) (approved; US1 core and US2 vanilla integrations implemented, manual QA pending, JEI blocked on Q-USR13),
+  FR1 (final pre-freeze refinement): [Armor HUD V1](qol/specifications/armor-hud-v1.md),
+  [Enhanced Item Tooltip V1](qol/specifications/enhanced-item-tooltip-v1.md) and the
+  [Settings comparison audit](qol/design/settings-ux-v1.md#21-fr1-comparison-audit-implemented-2026-12-10),
   [all QoL specifications](qol/specifications/) (one per feature or
   milestone), [architecture](qol/architecture/overview.md)
   ([configuration](qol/architecture/configuration.md),

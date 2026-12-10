@@ -50,6 +50,9 @@ Case template:
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1) and on the slot (SP1.1), 2026-12-10 | Medium | 2 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
 | QoL | Effect HUD (`effect_hud`, implemented EH1 2026-12-10; approved pre-freeze exception) | High | 8 | 0 | 0 | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) §9 |
+| QoL | Armor HUD (`armor_hud`, implemented FR1 2026-12-10; final pre-freeze refinement) | High | 6 | 0 | 0 | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) §7 |
+| QoL | Enhanced Item Tooltip (`enhanced_item_tooltip`, implemented FR1 2026-12-10; final pre-freeze refinement) | High | 6 | 0 | 0 | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) §7 |
+| Settings | Feature comparisons (FR1 audit, 2026-12-10) | Medium | 3 | 0 | 0 | [settings-ux-v1](../qol/design/settings-ux-v1.md) §21 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
@@ -316,6 +319,81 @@ Implemented 2026-12-10 (EH1, [spec](../qol/specifications/effect-hud-v1.md)); ap
 - [ ] **EH-08 — Feature off and other HUD features** · Medium · Status: Pending
   - Steps: turn HUD de Efeitos off and on with effects active; with it on, check Food HUD (Hunger effect shaking icons), Target Info and a resource pack that changes `hud/effect_background` if available.
   - Expected: off is exactly vanilla; on again, bars start full; Food HUD and Target Info unchanged; the resource pack's panel textures are used.
+  - Observations / evidence:
+
+### Armor HUD (`armor_hud`) — High priority
+
+Implemented 2026-12-10 (FR1, [spec](../qol/specifications/armor-hud-v1.md)); final pre-freeze refinement. A client JAR built at or after the FR1 commits; a disposable singleplayer world in Survival on Peaceful; Português (Brasil) and English. `@s` targets yourself.
+
+- [ ] **AH-01 — Full set and damage** · High · Status: Pending
+  - Steps: `/item replace entity @s armor.head with netherite_helmet[enchantments={protection:4}]`, `/item replace entity @s armor.chest with diamond_chestplate[damage=264]`, `/item replace entity @s armor.legs with iron_leggings[damage=220]`, `/item replace entity @s armor.feet with leather_boots`. Look at the hotbar with the offhand empty, then holding a shield.
+  - Expected: four slots in the hotbar's style just left of the offhand slot, helmet to boots; the helmet glints; vanilla's durability bars (half on the chestplate, almost empty and red on the leggings, none on the undamaged pieces). Nothing moves when the shield is put in the offhand; no overlap with the offhand slot, hotbar, hearts, armor or food.
+  - Observations / evidence:
+- [ ] **AH-02 — Missing pieces, Elytra and non-armor heads** · High · Status: Pending
+  - Steps: remove the chestplate (`/item replace entity @s armor.chest with air`), then wear `elytra[damage=400]`; put a `carved_pumpkin` on the head; remove everything.
+  - Expected: an empty slot where the chestplate was, the others in place; the Elytra and the pumpkin drawn as in the inventory; with nothing worn, no strip at all.
+  - Observations / evidence:
+- [ ] **AH-03 — Numeric durability** · High · Status: Pending
+  - Steps: with the AH-01 set, turn **Mostrar durabilidade numérica** on in Unified Settings → HUD de Armadura; then wear the Elytra and the pumpkin; turn it off.
+  - Expected: off by default; when on, at once, a small white number above each damageable piece (407, 264, 5, 65), never over the icon or the bar, readable and not touching its neighbours; none above the pumpkin; gone at once when off.
+  - Observations / evidence:
+- [ ] **AH-04 — Left hand, GUI scales and window sizes** · Medium · Status: Pending
+  - Steps: set Options → Skin Customization → Main Hand: Left; try GUI scales 1 to 4 and auto in a small and a maximised window.
+  - Expected: the offhand slot and the strip move to the right of the hotbar, mirrored; at every scale the strip either fits without overlap or, on a window too narrow for it (for example GUI scale 3 at 854 × 480), is not drawn; nothing clipped.
+  - Observations / evidence:
+- [ ] **AH-05 — F1, spectator, creative and the feature off** · Medium · Status: Pending
+  - Steps: press F1; switch to spectator, then creative, then survival; turn the feature off and on in Unified Settings.
+  - Expected: hidden with F1 and in spectator; shown in creative and survival; off restores vanilla at once, on brings it back.
+  - Observations / evidence:
+- [ ] **AH-06 — Modded or resource-pack equipment (optional)** · Low · Status: Pending
+  - Steps: with a mod or resource pack that adds or retextures armor, wear its pieces.
+  - Expected: drawn with their own textures and bars, like in the inventory; a number only when the piece has durability.
+  - Observations / evidence:
+
+### Enhanced Item Tooltip (`enhanced_item_tooltip`) — High priority
+
+Implemented 2026-12-10 (FR1, [spec](../qol/specifications/enhanced-item-tooltip-v1.md)); final pre-freeze refinement. Same build and world as Armor HUD; Português (Brasil) and English. Give items with `/give @s <item>`.
+
+- [ ] **ET-01 — Durability in normal tooltips** · High · Status: Pending
+  - Steps: hover `netherite_sword[damage=1]`, an undamaged `diamond_pickaxe`, `elytra[damage=100]`, `stone`, `diamond_pickaxe[unbreakable={}]`.
+  - Expected: "Durabilidade: 2030 / 2031", "Durabilidade: 1561 / 1561", "Durabilidade: 332 / 432" at the end of the tooltip; nothing for stone and the unbreakable pickaxe; no registry ids.
+  - Observations / evidence:
+- [ ] **ET-02 — F3+H** · High · Status: Pending
+  - Steps: press F3+H and hover the damaged sword and the undamaged pickaxe; press F3+H again.
+  - Expected: exactly one durability line on each (never two), plus vanilla's own advanced details (id, components) only while F3+H is on.
+  - Observations / evidence:
+- [ ] **ET-03 — Maximum enchantment levels** · High · Status: Pending
+  - Steps: hover `netherite_pickaxe[enchantments={unbreaking:3,efficiency:4,mending:1,silk_touch:1}]`, `enchanted_book[stored_enchantments={sharpness:5}]`, `diamond_helmet[enchantments={binding_curse:1,protection:2}]`, `diamond_sword[enchantments={sharpness:10}]`.
+  - Expected: "Inquebrável III/III", "Eficiência IV/V", "Remendo I/I", "Toque Suave I/I" in vanilla's order and gray; the book "Afiação V/V"; "Maldição do Ligamento I/I" in red; "Afiação X/V" (not clamped).
+  - Observations / evidence:
+- [ ] **ET-04 — Numeral format and its dependency** · High · Status: Pending
+  - Steps: in Unified Settings → Informações Avançadas de Itens, turn **Usar números romanos** off; hover the pickaxe; turn **Mostrar nível máximo dos encantamentos** off; look at the Roman control; hover again; turn maximum levels back on.
+  - Expected: "Inquebrável 3/3" at once; with maximum levels off the Roman control is greyed out and the line is vanilla's ("Inquebrável III", "Remendo"); turning it back on shows "3/3" again (the preference kept). Durability unaffected throughout.
+  - Observations / evidence:
+- [ ] **ET-05 — Settings and feature off** · Medium · Status: Pending
+  - Steps: turn **Mostrar durabilidade** off; then the whole feature off; then on.
+  - Expected: durability lines disappear at once (F3+H still shows vanilla's line on damaged items); with the feature off, tooltips are exactly vanilla's; on again restores everything.
+  - Observations / evidence:
+- [ ] **ET-06 — Modded or datapack enchantments (optional)** · Low · Status: Pending
+  - Steps: with a mod or datapack that adds enchantments, hover an item carrying one.
+  - Expected: its localized name with level/maximum from its own definition.
+  - Observations / evidence:
+
+### Settings comparisons (FR1 audit) — Medium priority
+
+Implemented 2026-12-10 ([settings-ux §21](../qol/design/settings-ux-v1.md#21-fr1-comparison-audit-implemented-2026-12-10)). Unified Settings opened in a world and on the title screen; Português (Brasil) and English.
+
+- [ ] **FC-01 — New comparisons** · Medium · Status: Pending
+  - Steps: open the pages of HUD de Efeitos, HUD de Armadura, Informações Avançadas de Itens, Busca no Inventário and Cabeças no chat and scroll to the comparison.
+  - Expected: each shows a Vanilla and a QoL ON sample that matches what the feature does in game; nothing overlaps the panel or the settings below; scrolling works.
+  - Observations / evidence:
+- [ ] **FC-02 — Samples follow settings** · Medium · Status: Pending
+  - Steps: change Usar números romanos (Effect HUD and tooltips), Mostrar durabilidade numérica, Buscar dentro de containers, Sobreposição de saturação and Posição da cabeça, looking at each comparison.
+  - Expected: the QoL ON sample changes at once to match (Arabic numbers, numbers above the armor, nested box dimmed, no saturation overlay, head before the line).
+  - Observations / evidence:
+- [ ] **FC-03 — Title screen and GUI scales** · Low · Status: Pending
+  - Steps: open Unified Settings from the title screen; then in a world at GUI scales 1 to 4 and auto.
+  - Expected: on the title screen, item-based samples (Armor HUD, tooltips, Inventory Search, Shulker Preview) show the "available in a world" note, Effect HUD and Chat Heads draw; in a world all draw crisply at every scale without clipping.
   - Observations / evidence:
 
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority

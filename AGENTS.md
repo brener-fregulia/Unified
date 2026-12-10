@@ -215,6 +215,9 @@ speed.
 - **Feature freeze after Unified Search:** until the first official release,
   only fixes, compatibility work, release infrastructure, documentation and
   validation. Propose any new feature for after the release.
+- FR1 (2026-12-10) was the final approved QoL refinement before the freeze
+  (Armor HUD, Enhanced Item Tooltip, Settings comparison audit); no further
+  QoL feature is approved.
 - Inventory Tabs is excluded from the first release (Development-only from
   R3); do not reintroduce it into distributed artifacts.
 - Never claim a loader, server platform or integration as supported unless

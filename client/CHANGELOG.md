@@ -13,6 +13,20 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Armor HUD** (`armor_hud`, HUD & Information, on by default). Your helmet, chestplate, leggings and boots in four
+  hotbar-style slots beside the offhand slot (mirrored for left-handed players), drawn like in the inventory with
+  glint and durability bars, Elytra and pumpkins included. Missing pieces leave their slot empty; nothing is shown
+  when you wear nothing, with F1, in spectator mode or when the window is too narrow. Setting "Show numeric
+  durability" (off by default) adds the remaining durability above each piece that has one.
+- **Enhanced Item Tooltip** (`enhanced_item_tooltip`, Inventory, on by default). Tools, weapons, armor and Elytra show
+  "Durability: X / Y" without F3+H, undamaged ones too, never twice with F3+H. Enchantment lines on items and
+  enchanted books show the level next to the enchantment's maximum ("Efficiency IV/V", "Mending I/I"), modded and
+  datapack enchantments included, with vanilla's colours and order. Settings: "Show durability", "Show maximum
+  enchantment levels" (off restores the game's lines) and "Use Roman numerals" (Arabic when off; greyed out while
+  maximum levels are off).
+- **More visual comparisons in Unified Settings.** Effect HUD, Armor HUD, Enhanced Item Tooltip, Inventory Search and
+  Chat Heads now show a "Vanilla / QoL ON" sample; Food HUD's sample follows its saturation and food-preview settings
+  and Shulker Preview's shows a box where its two bars differ.
 - **Effect HUD** (`effect_hud`, HUD & Information, on by default). The game's own status-effect icons at the top right
   get a thin bar along their bottom edge showing how much of each effect's time is left (full and dashed for effects
   that never end) and the effect's level in the corner, in Roman (I to CCLVI) or Arabic numerals. Settings: "Show

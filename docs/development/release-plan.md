@@ -54,6 +54,8 @@ them is left out rather than shipped unvalidated.
 | QoL | Inventory Search | `inventory_search` | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) |
 | QoL | Enhanced Statistics | `enhanced_statistics` | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) |
 | QoL | Effect HUD (approved pre-freeze exception; implemented EH1 2026-12-10; manual QA pending) | `effect_hud` [Approved 2026-12-10] | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) |
+| QoL | Armor HUD (FR1, final pre-freeze refinement; implemented 2026-12-10; manual QA pending) | `armor_hud` [Approved 2026-12-10] | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) |
+| QoL | Enhanced Item Tooltip (FR1, final pre-freeze refinement; implemented 2026-12-10; manual QA pending) | `enhanced_item_tooltip` [Approved 2026-12-10] | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) |
 | QoL | Unified Search, after validation (implemented US2 2026-12-10 in the vanilla creative inventory and recipe book; manual QA pending; JEI blocked, Q-USR13) | `unified_search` [Approved 2026-12-10] | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) (approved; US1–US2 implemented) |
 | Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
 | Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
@@ -74,6 +76,13 @@ one additional QoL feature before the freeze: **Effect HUD** (`effect_hud`,
 EH1, [specification](../qol/specifications/effect-hud-v1.md)). It is part of
 the first release scope once its manual QA (EH-01 to EH-08) passes; it does
 not reopen the freeze for anything else.
+
+**Final pre-freeze QoL refinement [Approved 2026-12-10].** FR1 is the last
+QoL milestone the PO approved before the freeze: **Armor HUD**
+(`armor_hud`), **Enhanced Item Tooltip** (`enhanced_item_tooltip`) and the
+Settings comparison audit ([roadmap](../../ROADMAP.md) row 4d). Both
+features join the first release scope once their manual QA (AH-01 to AH-06,
+ET-01 to ET-06) passes. With FR1 the QoL freeze is complete.
 
 ## 3. First release acceptance criteria
 

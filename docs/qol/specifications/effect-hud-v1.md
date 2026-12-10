@@ -149,6 +149,10 @@ and rejects other values.
 - `mixin/HudEffectsMixin` in `qol_unified.mixins.json` (the packaging
   contract requires the configuration file, unchanged).
 - `core/FeatureDescriptor.requires`, `ui/screen/SettingRows`.
+- Since FR1 (2026-12-10) `EffectLevels` delegates to the shared
+  `core/text/RomanNumerals` (also used by Enhanced Item Tooltip), with
+  unchanged output, and the bar and level drawing are reused by the Settings
+  comparison (`EffectHudComparison`).
 
 ## 9. Validation
 

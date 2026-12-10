@@ -86,6 +86,7 @@ in progress and with PO approval.
 | 4a | **US2.1** Inventory Search integration and field width (corrective, approved by the PO 2026-12-10) | Inventory Search reuses Unified Search's matching (Q-USR7 revised), `#tag` and identifier queries, adaptive field width ([inventory-search-v1 §15.11](docs/qol/specifications/inventory-search-v1.md#1511-unified-search-matching-and-adaptive-width-us21-2026-12-10)) | **Implemented** 2026-12-10; PO approval and manual QA IS-10 pending |
 | 4b | **US2.2** Nested container search, Search category and Mouse Tweaks fix (approved by the PO 2026-12-10) | Inventory Search finds items inside Shulker Boxes and bundles (turquoise frame with depth; setting "Search inside containers"), a Search category in Unified Settings, and repeated left-drag distribution restored in Inventory Mouse Tweaks ([inventory-search-v1 §15.12](docs/qol/specifications/inventory-search-v1.md#1512-search-inside-containers-and-the-search-category-us22-2026-12-10), [mouse-tweaks-v1 §15](docs/qol/specifications/mouse-tweaks-v1.md#15-us22-fix-repeated-left-drag-distribution-2026-12-10)) | **Implemented** 2026-12-10; PO approval and manual QA IS-11 and MT-01 pending |
 | 4c | **EH1** Effect HUD (approved by the PO 2026-12-10 as the one pre-freeze exception) | Duration bars and levels (Roman or Arabic numerals, up to CCLVI) on vanilla's status-effect panels; settings "Show duration bar", "Show effect level" and "Use Roman numerals" ([effect-hud-v1](docs/qol/specifications/effect-hud-v1.md)) | **Implemented** 2026-12-10; manual QA EH-01 to EH-08 pending |
+| 4d | **FR1** Final QoL refinements before the feature freeze (approved by the PO 2026-12-10) | Armor HUD ([armor-hud-v1](docs/qol/specifications/armor-hud-v1.md)); Enhanced Item Tooltip, durability and maximum enchantment levels ([enhanced-item-tooltip-v1](docs/qol/specifications/enhanced-item-tooltip-v1.md)); Settings comparison audit ([settings-ux §21](docs/qol/design/settings-ux-v1.md#21-fr1-comparison-audit-implemented-2026-12-10)); game tests on the secondary monitor | **Implemented** 2026-12-10; manual QA AH-01–AH-06, ET-01–ET-06 and FC-01–FC-03 pending |
 | 5 | **RM1** Official GitHub Pages website | Svelte + Vite + TypeScript, en-US and pt-BR ([release plan §7–§8](docs/development/release-plan.md#7-official-website-rm1)) | **Approved** (needs its brief) |
 | 6 | **RM2** External documentation links | `[i]` per feature and a Changelog entry in Unified Settings, opened only on click ([release plan §10](docs/development/release-plan.md#10-external-documentation-links-rm2)) | **Approved** (needs its brief) |
 | 7 | **V1** Minecraft 26.4 migration | Move every module from 26.3 to 26.4 after verifying versions from official sources ([consolidation §25.7](docs/discovery/unified-consolidation-java-rust.md#257-limitations-manual-qa-and-readiness-for-b1-and-v1)) | **Blocked** until a stable Paper 26.4 build exists; then needs PO approval |
@@ -105,6 +106,11 @@ documentation and validation.
 **Approved pre-freeze exception [Approved 2026-12-10].** The PO explicitly
 authorised one more QoL feature before the freeze: **Effect HUD** (EH1,
 row 4c). It is the only exception; no other feature is implied.
+
+**Final pre-freeze QoL refinement [Approved 2026-12-10].** The PO then
+approved **FR1** (row 4d) as the final QoL refinement milestone before the
+freeze: Armor HUD, Enhanced Item Tooltip and the Settings comparison audit.
+After FR1 the freeze is complete for QoL; nothing else is implied.
 
 ### Blocked items on the release path
 
