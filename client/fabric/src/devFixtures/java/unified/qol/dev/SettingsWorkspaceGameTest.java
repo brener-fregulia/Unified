@@ -696,7 +696,15 @@ final class SettingsWorkspaceGameTest {
             ctx.waitTicks(2);
             click(UiKeys.category(category));
         }
-        if (!id.equals(selected())) {
+        // A long category (Inventory has 6 rows since Unified Search) can leave the row below the sidebar's visible
+        // area; scroll down with the wheel, as a player would, until clicking it selects it.
+        for (int attempt = 0; attempt < 6 && !id.equals(selected()); attempt++) {
+            if (attempt > 0) {
+                ctx.getInput().setCursorPos(ctx.computeOnClient(mc -> 40.0 * mc.getWindow().getGuiScale()),
+                        ctx.computeOnClient(mc -> 100.0 * mc.getWindow().getGuiScale()));
+                ctx.getInput().scroll(-1);
+                ctx.waitTicks(2);
+            }
             click(nameKey);
         }
     }

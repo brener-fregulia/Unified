@@ -16,10 +16,14 @@
       "unified.qol.dev.DevKeyMappings"
     ],
     "main": [
-      "unified.qol.dev.DevStats"
+      "unified.qol.dev.DevStats",
+      "unified.qol.dev.DevSearchItems"
     ]
   },
   "depends": {
     "unified_client": "*"
-  }
+  },
+  "mixins": [
+    "qol_unified_dev.mixins.json"
+  ]
 }

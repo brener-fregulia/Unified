@@ -44,5 +44,6 @@
   "key.qol_unified_dev.sample_on_q": "Ação de exemplo no Q",
   "key.qol_unified_dev.sample_unbound": "Ação de exemplo sem tecla",
   "key.category.qol_unified_dev.samples": "Exemplos de desenvolvimento",
-  "stat.qol_unified_dev.test_points": "Pontos de Teste"
+  "stat.qol_unified_dev.test_points": "Pontos de Teste",
+  "item.qol_unified_dev.test_gem": "Gema de Teste"
 }

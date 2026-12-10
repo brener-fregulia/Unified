@@ -16,8 +16,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.settings.config.WorkspacePreferences;
@@ -311,7 +313,34 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
             ctx.waitTicks(2);
             ctx.runOnClient(mc -> check(mc.gui.screen() == null, "Escape returns to the game"));
+            unifiedSearch(world);
         }
+    }
+
+    /**
+     * Unified Search from the production JAR (unified-search-v1.md §16, US2): its Mixins and feature are active in a
+     * packaged install. In English, the creative search's typo "elyrta" finds nothing in vanilla; Unified's fuzzy
+     * fallback finds the Elytra. The search tab is opened with the chat key, as a player does.
+     */
+    private void unifiedSearch(TestSingleplayerContext world) {
+        world.getServer().runCommand("gamemode creative @a");
+        ctx.waitTicks(5);
+        ctx.setScreen(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            return new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
+        });
+        ctx.waitForScreen(CreativeModeInventoryScreen.class);
+        ctx.getInput().pressKey(options -> options.keyChat);
+        // A key press ends the screen's ignoreTextInput (set by the chat key), as the next real keystroke would.
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_END));
+        ctx.getInput().typeChars("elyrta");
+        ctx.waitTicks(2);
+        boolean found = ctx.computeOnClient(mc -> ((CreativeModeInventoryScreen) mc.gui.screen()).getMenu().items
+                .stream().anyMatch(stack -> stack.is(Items.ELYTRA)));
+        check(found, "Unified Search: 'elyrta' finds the Elytra in the packaged client");
+        log("unified search", "elyrta -> elytra");
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.waitTicks(2);
     }
 
     private void openOptions() {

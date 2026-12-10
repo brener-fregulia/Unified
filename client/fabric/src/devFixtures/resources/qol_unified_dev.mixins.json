@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "unified.qol.dev.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "CreativeScreenAccess",
+    "RecipeBookComponentAccess",
+    "RecipeBookPageAccess",
+    "RecipeBookScreenAccess"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
