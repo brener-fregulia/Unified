@@ -26,10 +26,10 @@ import org.jspecify.annotations.Nullable;
  * @param <P> a slot's prepared search data
  */
 public final class SlotSearchIndex<T, P> {
-    /** Which prepared slots match a query; {@code slots} has nulls for empty slots. */
+    /** Which prepared slots match a query, and at which depth; {@code slots} has nulls for empty slots. */
     @FunctionalInterface
     public interface Matcher<P, Q> {
-        BitSet match(List<@Nullable P> slots, int version, Q query);
+        SlotMarks match(List<@Nullable P> slots, int version, Q query);
     }
 
     private final BiPredicate<T, T> same;
@@ -131,9 +131,8 @@ public final class SlotSearchIndex<T, P> {
                 occupied.set(i);
             }
         }
-        BitSet matched = empty ? new BitSet() : matcher.match(texts, version, query);
-        matched.and(occupied);
-        SlotMatches result = new SlotMatches(query, !empty, version, occupied, matched);
+        SlotMarks marks = empty ? new SlotMarks(texts.size()) : matcher.match(texts, version, query);
+        SlotMatches result = new SlotMatches(query, !empty, version, occupied, marks);
         lastMatches = result;
         return result;
     }

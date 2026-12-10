@@ -39,6 +39,7 @@ import unified.qol.dev.mixin.CreativeScreenAccess;
 import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.inventorysearch.InventoryQuery;
 import unified.qol.feature.inventorysearch.InventorySearchSession;
+import unified.qol.feature.inventorysearch.InventorySearchSettings;
 import unified.qol.feature.inventorysearch.ItemSearchFields;
 import unified.qol.feature.inventorysearch.SearchFieldLayout;
 import unified.qol.feature.inventorysearch.SlotMatches;
@@ -93,6 +94,7 @@ final class InventorySearchGameTest {
             unifiedMatching();
             independence();
             longQueries();
+            nestedContainers();
         }
     }
 
@@ -156,6 +158,9 @@ final class InventorySearchGameTest {
         click(36, LEFT);
         check(!focused(), "clicking a slot gives the keyboard back to the inventory");
         check(carried() == 10, "the click picked the stone up as usual");
+        // BL-T1: a second press on the same slot within vanilla's 250 ms double-click window (MouseHandler
+        // DOUBLE_CLICK_THRESHOLD_MS) is a "pick up all", not a put-back. Wait it out (8 ticks, 400 ms or more).
+        ctx.waitTicks(8);
         click(36, LEFT);
         check(count(36) == 10 && carried() == 0, "and put it back");
         check(text().equals("stone") && matches().count() == 1, "the query stays");
@@ -276,7 +281,7 @@ final class InventorySearchGameTest {
             String lang = mc.getLanguageManager().getSelected();
             long[] index = new long[30];
             for (int r = 0; r < index.length; r++) {
-                var cold = ItemSearchFields.newIndex();
+                var cold = ItemSearchFields.newIndex(() -> true);
                 long t0 = System.nanoTime();
                 cold.refresh(slots.size(), lang, i -> {
                     ItemStack stack = slots.get(i).getItem();
@@ -284,7 +289,7 @@ final class InventorySearchGameTest {
                 });
                 index[r] = System.nanoTime() - t0;
             }
-            var warm = ItemSearchFields.newIndex();
+            var warm = ItemSearchFields.newIndex(() -> true);
             var matcher = ItemSearchFields.newMatcher();
             warm.refresh(slots.size(), lang, i -> slots.get(i).getItem().isEmpty() ? null : slots.get(i).getItem());
             long t1 = System.nanoTime();
@@ -722,6 +727,139 @@ final class InventorySearchGameTest {
         close();
         server.runCommand("setblock " + BLOCK2 + " air");
         server.runCommand("setblock " + BLOCK + " air");
+    }
+
+    /** An item stack in command syntax. */
+    private static String stack(String id) {
+        return "{id:\"minecraft:" + id + "\",count:1}";
+    }
+
+    /** A bundle stack holding {@code inner} stacks, in command syntax. */
+    private static String bundleStack(String... inner) {
+        return "{id:\"minecraft:bundle\",count:1,components:{\"minecraft:bundle_contents\":["
+                + String.join(",", inner) + "]}}";
+    }
+
+    /** A bundle item argument holding {@code inner} stacks. */
+    private static String bundle(String... inner) {
+        return "bundle[bundle_contents=[" + String.join(",", inner) + "]]";
+    }
+
+    /** A shulker box item argument holding {@code inner} stacks in slots 0, 1, ... */
+    private static String shulker(String... inner) {
+        StringBuilder b = new StringBuilder("shulker_box[container=[");
+        for (int i = 0; i < inner.length; i++) {
+            b.append(i == 0 ? "" : ",").append("{slot:").append(i).append(",item:").append(inner[i]).append('}');
+        }
+        return b.append("]]").toString();
+    }
+
+    /** {@code n} bundles, each inside the previous one, with an elytra in the innermost: the elytra is at depth n. */
+    private static String chain(int n) {
+        String inner = stack("elytra");
+        for (int i = 1; i < n; i++) {
+            inner = bundleStack(inner);
+        }
+        return bundle(inner);
+    }
+
+    private void setNested(boolean enabled) {
+        on(core -> {
+            var choice = core.choices().get(ID);
+            core.saveAndApply(Map.of(ID, choice.withSettings(choice.settings()
+                    .with(InventorySearchSettings.SEARCH_INSIDE_CONTAINERS, enabled))));
+        });
+        ctx.waitTicks(2);
+        on(core -> check(core.choices().get(ID).settings().getBoolean(InventorySearchSettings.SEARCH_INSIDE_CONTAINERS)
+                == enabled, "search inside containers " + enabled));
+    }
+
+    /** Checks the query's marks: pairs of (slot, depth), depth 0 direct; nothing else matches. */
+    private void expectDepths(String query, int... slotDepth) {
+        expect(query, java.util.stream.IntStream.range(0, slotDepth.length / 2).map(i -> slotDepth[2 * i]).toArray());
+        SlotMatches m = matches();
+        for (int i = 0; i < slotDepth.length; i += 2) {
+            int slot = slotDepth[i];
+            int depth = slotDepth[i + 1];
+            check(depth == 0 ? m.isDirect(slot) : !m.isDirect(slot) && m.nestedDepth(slot) == depth,
+                    "'" + query + "' slot " + slot + " at depth " + depth + "; direct " + m.isDirect(slot)
+                            + ", nested " + m.nestedDepth(slot));
+        }
+    }
+
+    /**
+     * US2.2: items inside shulker boxes and bundles, nested bundles included, are searched with the same rules; a slot
+     * matching only through its contents gets the turquoise frame and the smallest depth; direct matches win; the
+     * count is matching visible slots; content changes, the setting and Shulker Preview's switch behave as specified.
+     */
+    private void nestedContainers() {
+        check(ctx.computeOnClient(mc -> mc.getLanguageManager().getSelected()).equals("pt_br"), "still pt_br");
+        close();
+        server.runCommand("clear @a");
+        String[] items = {
+            "oak_log", // 9: direct only
+            shulker(stack("flint_and_steel"), stack("oak_planks"), stack("elytra")), // 10
+            bundle(stack("diamond_pickaxe"), stack("copper_ingot")), // 11
+            chain(2), // 12: a bundle in a bundle; elytra at depth 2
+            shulker(bundleStack(stack("elytra")), stack("elytra"), stack("bundle")), // 13: elytra at depths 2 and 1
+            "hopper", // 14
+            chain(20), // 15: elytra at depth 20, past the limit
+        };
+        for (int i = 0; i < items.length; i++) {
+            server.runCommand("item replace entity @a inventory." + i + " with " + items[i]);
+        }
+        ctx.waitTicks(3);
+        openInventory();
+        String before = ctx.computeOnClient(mc -> describe(menu(mc)));
+        ctrlF();
+        expectDepths("tronco", 9, 0);
+        expectDepths("isqueiro", 10, 1); // historical alias inside a shulker box
+        expectDepths("oak planks", 10, 1); // English name under pt_br
+        expectDepths("#minecraft:planks", 10, 1); // nested tag
+        expectDepths("minecraft:copper_ingot", 11, 1); // nested identifier
+        expectDepths("picareta diamond", 11, 1); // mixed languages
+        expectDepths("elitros", 10, 1, 12, 2, 13, 1); // depth 20 in slot 15 is past the limit
+        shot("21-nested-depths");
+        expectDepths("trouxa", 11, 0, 12, 0, 13, 1, 15, 0); // a bundle that holds a bundle is still a direct match
+        shot("22-nested-direct-wins");
+        expectDepths("copper", 11, 1); // a strong nested match: the Hopper's fuzzy match is suppressed
+        expectDepths("elyrta", 10, 1, 12, 2, 13, 1); // nothing strong: the fuzzy fallback reaches nested items
+        check(matches().count() == 3, "count: matching visible slots");
+        check(ctx.computeOnClient(mc -> describe(menu(mc))).equals(before), "searching changed nothing in the menu");
+
+        // Contents changed, same item id and count: results follow.
+        expectDepths("elitros", 10, 1, 12, 2, 13, 1);
+        server.runCommand("item replace entity @a inventory.1 with " + shulker(stack("flint_and_steel")));
+        ctx.waitTicks(3);
+        check(!matches().isMatch(10) && matches().count() == 2, "a shulker box's changed contents refresh results");
+        server.runCommand("item replace entity @a inventory.1 with "
+                + shulker(stack("flint_and_steel"), stack("oak_planks"), stack("elytra")));
+        ctx.waitTicks(3);
+        check(matches().isMatch(10) && matches().nestedDepth(10) == 1, "and back");
+
+        // The setting: off is US2.1's direct search, applied to the open screen at once.
+        setNested(false);
+        check(matches().count() == 0, "nested search off: no elytra is visible");
+        expectDepths("trouxa", 11, 0, 12, 0, 15, 0);
+        setNested(true);
+        expectDepths("trouxa", 11, 0, 12, 0, 13, 1, 15, 0);
+
+        // Shulker Preview off does not turn nested search off.
+        setFeature("shulker_preview", false);
+        expectDepths("isqueiro", 10, 1);
+        setFeature("shulker_preview", true);
+        close();
+
+        // Inside a chest: a bundle in its first slot.
+        openBlock("chest", "{Items:[{Slot:0b,id:\"bundle\",count:1,components:{\"minecraft:bundle_contents\":["
+                + stack("elytra") + "]}}]}");
+        ctrlF();
+        type("elitros");
+        check(matches().isMatch(0) && matches().nestedDepth(0) == 1, "a bundle in a chest");
+        shot("23-chest-bundle");
+        close();
+        server.runCommand("setblock " + BLOCK + " air");
+        server.runCommand("clear @a");
     }
 
     private void expect(String query, int... slots) {

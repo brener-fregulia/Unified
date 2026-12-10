@@ -5,13 +5,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import unified.qol.core.item.ClientItemContents;
 
 /**
  * Reads a shulker box item's contents from its {@code minecraft:container} component (shulker-preview-v1.md §4, §6).
@@ -48,25 +47,17 @@ public final class ShulkerContents {
     }
 
     public static boolean isShulkerBox(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof BlockItem item
-                && item.getBlock() instanceof ShulkerBoxBlock;
+        return ClientItemContents.isShulkerBox(stack);
     }
 
     /**
      * The summary of a shulker box with known, non-empty contents, or {@code null} (not a shulker box, empty, or
-     * contents not known to the client).
+     * contents not known to the client; the rule is shared with Inventory Search in {@link ClientItemContents}).
      */
     public static ShulkerSummary<ItemStack> summary(ItemStack stack) {
-        if (!isShulkerBox(stack) || stack.has(DataComponents.CONTAINER_LOOT)) {
+        ItemContainerContents contents = ClientItemContents.shulkerBox(stack);
+        if (contents == null) {
             return null;
-        }
-        ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
-        if (contents == null || contents == ItemContainerContents.EMPTY) {
-            return null;
-        }
-        TooltipDisplay display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
-        if (!display.shows(DataComponents.CONTAINER)) {
-            return null; // the item itself asks to hide its contents
         }
         Key key = new Key(contents);
         ShulkerSummary<ItemStack> cached = CACHE.get(key);

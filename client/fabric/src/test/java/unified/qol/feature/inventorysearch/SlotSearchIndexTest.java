@@ -49,7 +49,7 @@ class SlotSearchIndexTest {
                     out.set(i);
                 }
             }
-            return out;
+            return SlotMarks.direct(texts.size(), out);
         });
     }
 
@@ -172,7 +172,7 @@ class SlotSearchIndexTest {
             if (q.matchesAll(texts.get(0))) {
                 out.set(0);
             }
-            return out;
+            return SlotMarks.direct(texts.size(), out);
         }).isMatch(0));
     }
 }

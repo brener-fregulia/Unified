@@ -1,7 +1,6 @@
 package unified.qol.feature.inventorysearch;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import java.util.BitSet;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.ChatFormatting;
@@ -36,11 +35,17 @@ public final class InventorySearchSession {
     static final int DIM = 0x8C101010;
     /** Matching slots: a 1 px frame inside the slot's 16 × 16 item area; slot borders stay untouched. */
     static final int FRAME = 0xFFFFD24A;
+    /** Slots matching only through the items inside their container (US2.2): a turquoise frame. */
+    static final int NESTED_FRAME = 0xFF3FD7E0;
+    /** The depth digit's color, drawn with a shadow in the slot's top-left corner. */
+    static final int DEPTH_TEXT = 0xFF8FF3F8;
     private static final Identifier SEARCH_ICON = Identifier.withDefaultNamespace("icon/search");
 
     private final AbstractContainerScreen<?> screen;
     private final SearchFieldLayout.Kind kind;
-    private final SlotSearchIndex<ItemStack, SlotItem<ItemStack>> index = ItemSearchFields.newIndex();
+    /** The nested-search setting the index was last refreshed with; read while slots are prepared. */
+    private boolean nested;
+    private final SlotSearchIndex<ItemStack, SlotItem<ItemStack>> index = ItemSearchFields.newIndex(() -> nested);
     private final SlotItemMatcher<ItemStack> matcher = ItemSearchFields.newMatcher();
     private InventorySearchBox field;
     private SpriteIconButton toggle;
@@ -172,7 +177,8 @@ public final class InventorySearchSession {
             return;
         }
         List<Slot> slots = screen.getMenu().slots;
-        var context = new Context(mc.getLanguageManager().getSelected(), ItemSearchResources.generation());
+        nested = InventorySearchFeature.searchInsideContainers();
+        var context = new Context(mc.getLanguageManager().getSelected(), ItemSearchResources.generation(), nested);
         index.refresh(slots.size(), context, i -> {
             ItemStack stack = slots.get(i).getItem();
             return stack.isEmpty() ? null : stack;
@@ -200,17 +206,30 @@ public final class InventorySearchSession {
         field.setCount(matches.count(), matches.active());
     }
 
-    /** What makes every slot's prepared data stale: the game language and the shared item search generation. */
-    private record Context(String language, long generation) {
+    /**
+     * What makes every slot's prepared data stale: the game language, the shared item search generation and the
+     * "Search inside containers" setting.
+     */
+    private record Context(String language, long generation, boolean nested) {
     }
 
-    private static BitSet wordsOnly(List<SlotItem<ItemStack>> slots, InventoryQuery q) {
-        var out = new BitSet(slots.size());
+    private static SlotMarks wordsOnly(List<SlotItem<ItemStack>> slots, InventoryQuery q) {
+        var out = new SlotMarks(slots.size());
+        if (q.syntax().kind() != ItemQuerySyntax.Kind.PLAIN) {
+            return out;
+        }
         for (int i = 0; i < slots.size(); i++) {
             SlotItem<ItemStack> slot = slots.get(i);
-            if (slot != null && q.syntax().kind() == ItemQuerySyntax.Kind.PLAIN
-                    && q.words().matchesAll(slot.words())) {
-                out.set(i);
+            if (slot == null) {
+                continue;
+            }
+            if (q.words().matchesAll(slot.words())) {
+                out.mark(i, 0);
+            }
+            for (SlotItem.Nested<ItemStack> n : slot.contents()) {
+                if (q.words().matchesAll(n.item().words())) {
+                    out.mark(i, n.depth());
+                }
             }
         }
         return out;
@@ -301,7 +320,12 @@ public final class InventorySearchSession {
         toggle.extractRenderState(graphics, mouseX, mouseY, a);
     }
 
-    /** From ContainerScreenSearchMixin, inside the container's translated pose, after vanilla drew the slots. */
+    /**
+     * From ContainerScreenSearchMixin, inside the container's translated pose, after vanilla drew the slots. Direct
+     * matches get the yellow frame; slots matching only through their contents the turquoise frame and the smallest
+     * matching depth in the top-left corner, clear of the count (bottom right), item bars (bottom) and Shulker
+     * Preview's content icon (top right).
+     */
     public void drawSlots(GuiGraphicsExtractor graphics, List<Slot> slots) {
         SlotMatches current = matches;
         if (!shown || current == null || !current.active()) {
@@ -316,13 +340,21 @@ public final class InventorySearchSession {
             int y = slot.y;
             if (current.isDimmed(i)) {
                 graphics.fill(x, y, x + 16, y + 16, DIM);
+            } else if (current.isDirect(i)) {
+                frame(graphics, x, y, FRAME);
             } else if (current.isMatch(i)) {
-                graphics.fill(x, y, x + 16, y + 1, FRAME);
-                graphics.fill(x, y + 15, x + 16, y + 16, FRAME);
-                graphics.fill(x, y + 1, x + 1, y + 15, FRAME);
-                graphics.fill(x + 15, y + 1, x + 16, y + 15, FRAME);
+                frame(graphics, x, y, NESTED_FRAME);
+                String depth = Integer.toString(current.nestedDepth(i));
+                graphics.text(Screens.getFont(screen), depth, x + 1, y + 1, DEPTH_TEXT, true);
             }
         }
+    }
+
+    private static void frame(GuiGraphicsExtractor graphics, int x, int y, int color) {
+        graphics.fill(x, y, x + 16, y + 1, color);
+        graphics.fill(x, y + 15, x + 16, y + 16, color);
+        graphics.fill(x, y + 1, x + 1, y + 15, color);
+        graphics.fill(x + 15, y + 1, x + 16, y + 15, color);
     }
 
     // ---- State for tests ----

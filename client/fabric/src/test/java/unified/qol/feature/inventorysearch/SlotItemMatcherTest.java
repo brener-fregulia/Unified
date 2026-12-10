@@ -1,10 +1,10 @@
 package unified.qol.feature.inventorysearch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.BitSet;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -38,8 +38,8 @@ class SlotItemMatcherTest {
 
     private final List<@Nullable SlotItem<Item>> slots = new ArrayList<>();
     private final SlotItemMatcher<Item> matcher = new SlotItemMatcher<>(
-            (slot, item) -> SearchEntry.of(slot, item.id(), List.of(item.local()), item.english(), item.aliases()),
-            () -> 1L);
+            (host, item) -> SearchEntry.of(host, item.id(), List.of(item.local()), item.english(), item.aliases()),
+            item -> item, () -> 1L);
     private int version;
 
     private void fill(@Nullable Item... items) {
@@ -59,9 +59,13 @@ class SlotItemMatcherTest {
     }
 
     private List<Integer> search(String raw) {
-        BitSet bits = matcher.match(slots, version, InventoryQuery.of(raw));
+        SlotMarks marks = matcher.match(slots, version, InventoryQuery.of(raw));
         List<Integer> out = new ArrayList<>();
-        bits.stream().forEach(out::add);
+        for (int i = 0; i < marks.size(); i++) {
+            if (marks.depth(i) != SlotMarks.NONE) {
+                out.add(i);
+            }
+        }
         return out;
     }
 
@@ -129,5 +133,100 @@ class SlotItemMatcherTest {
         fill(null, ELYTRA, null);
         assertEquals(List.of(1), search("elytra"));
         assertEquals(List.of(), search("   "));
+    }
+
+    // ---- US2.2: container contents ----
+
+    private static final Item SHULKER = new Item("minecraft:shulker_box", "Caixa de Shulker", "Shulker Box", List.of(),
+            List.of("minecraft:shulker_boxes"), "");
+    private static final Item BUNDLE = new Item("minecraft:bundle", "Trouxa", "Bundle", List.of(),
+            List.of("minecraft:bundles"), "");
+    private static final Item PAPER = new Item("minecraft:paper", "Papel", "Paper", List.of(), List.of(), "");
+
+    /** A container slot holding {@code contents} (depth, item) pairs. */
+    private static SlotItem<Item> container(Item outer, Object... contents) {
+        List<SlotItem.Nested<Item>> nested = new java.util.ArrayList<>();
+        for (int i = 0; i < contents.length; i += 2) {
+            nested.add(new SlotItem.Nested<>((Integer) contents[i], prepare((Item) contents[i + 1])));
+        }
+        return prepare(outer).withContents(nested);
+    }
+
+    private void fillSlots(SlotItem<Item>... items) {
+        slots.clear();
+        slots.addAll(Arrays.asList(items));
+        version++;
+    }
+
+    private SlotMarks marks(String raw) {
+        return matcher.match(slots, version, InventoryQuery.of(raw));
+    }
+
+    @Test
+    void containerContentsMatchAtTheirDepth() {
+        fillSlots(prepare(OAK_LOG), container(SHULKER, 1, PLANKS, 1, FLINT_AND_STEEL),
+                container(BUNDLE, 1, BUNDLE, 2, ELYTRA), prepare(PAPER));
+        SlotMarks m = marks("tronco");
+        assertEquals(0, m.depth(0), "direct");
+        assertEquals(SlotMarks.NONE, m.depth(1));
+        assertEquals(1, marks("isqueiro").depth(1), "alias inside a shulker box");
+        assertEquals(1, marks("oak planks").depth(1), "English name inside a shulker box");
+        assertEquals(2, marks("elitros").depth(2), "inside a bundle inside a bundle");
+        assertEquals(List.of(2), search("elytra"));
+        assertEquals(List.of(1), search("#minecraft:planks"), "tags of nested items");
+        assertEquals(List.of(1), search("minecraft:flint_and_steel"), "identifiers of nested items");
+        assertEquals(List.of(), search("#minecraft:plnaks"), "structured queries stay strict inside containers");
+    }
+
+    @Test
+    void theSmallestDepthWinsAndDirectMatchesComeFirst() {
+        fillSlots(container(BUNDLE, 1, BUNDLE, 2, ELYTRA, 1, ELYTRA), container(BUNDLE, 1, PAPER));
+        assertEquals(1, marks("elytra").depth(0), "found at depths 2 and 1: 1");
+        SlotMarks bundles = marks("trouxa");
+        assertEquals(0, bundles.depth(0), "the bundle itself matches: direct, though another bundle is inside");
+        assertEquals(0, bundles.depth(1));
+    }
+
+    @Test
+    void fuzzyFallbackIsGlobalAcrossDirectAndNestedItems() {
+        // A strong match inside a container suppresses a fuzzy match elsewhere ...
+        fillSlots(prepare(ELYTRA), container(SHULKER, 1, new Item("minecraft:name_tag", "Etiqueta", "Name Tag",
+                List.of(), List.of(), "elitrso")));
+        assertEquals(List.of(1), search("elitrso"), "V1 rule inside a container: no fuzzy elsewhere");
+        // ... and a direct strong match suppresses fuzzy matches inside containers.
+        fillSlots(container(SHULKER, 1, ELYTRA), prepare(new Item("minecraft:paper", "Papel", "Paper", List.of(),
+                List.of(), "elyrta")));
+        assertEquals(List.of(1), search("elyrta"));
+        // With no strong match anywhere, the fuzzy fallback reaches nested items.
+        fillSlots(prepare(OAK_LOG), container(SHULKER, 1, ELYTRA));
+        SlotMarks fuzzy = marks("elyrta");
+        assertEquals(1, fuzzy.depth(1));
+        assertEquals(SlotMarks.NONE, fuzzy.depth(0));
+    }
+
+    @Test
+    void oneEntryPerDistinctItemAndUnchangedItemsKeepTheirs() {
+        fillSlots(container(SHULKER, 1, PAPER, 1, PAPER, 1, PAPER), prepare(PAPER), container(BUNDLE, 1, PAPER));
+        assertEquals(List.of(0, 1, 2), search("papel"));
+        long built = matcher.entriesBuilt();
+        assertEquals(3, built, "shulker box, paper, bundle");
+        fillSlots(container(SHULKER, 1, PAPER, 1, ELYTRA), prepare(PAPER), container(BUNDLE, 1, PAPER));
+        assertEquals(List.of(0), search("elitros"), "changed contents are searched");
+        assertEquals(built + 1, matcher.entriesBuilt(), "only the new item gets an entry");
+    }
+
+    @Test
+    void countIsMatchingVisibleSlots() {
+        var index = new SlotSearchIndex<SlotItem<Item>, SlotItem<Item>>((a, b) -> a == b, s -> s, s -> s);
+        List<SlotItem<Item>> visible = List.of(container(SHULKER, 1, PAPER, 1, PAPER, 1, PAPER), prepare(OAK_LOG),
+                container(BUNDLE, 1, OAK_LOG, 2, PAPER));
+        index.refresh(visible.size(), "pt_br", visible::get);
+        SlotMatches m = index.matches(InventoryQuery.of("papel"), false, matcher);
+        assertEquals(2, m.count(), "three papers in one box count once");
+        assertTrue(m.isMatch(0) && !m.isDirect(0) && m.nestedDepth(0) == 1);
+        assertTrue(m.isDimmed(1));
+        assertEquals(2, m.nestedDepth(2));
+        SlotMatches logs = index.matches(InventoryQuery.of("#logs"), false, matcher);
+        assertTrue(logs.isDirect(1) && logs.nestedDepth(2) == 1 && logs.count() == 2);
     }
 }

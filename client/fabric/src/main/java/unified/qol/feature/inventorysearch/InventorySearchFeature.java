@@ -14,6 +14,7 @@ import unified.qol.search.item.ItemSearchResources;
  */
 public final class InventorySearchFeature implements Feature {
     private static volatile boolean active;
+    private static volatile FeatureContext context;
 
     @Override
     public FeatureDescriptor descriptor() {
@@ -26,6 +27,7 @@ public final class InventorySearchFeature implements Feature {
         if (!active) {
             ItemSearchResources.retain();
         }
+        InventorySearchFeature.context = context;
         active = true;
     }
 
@@ -35,6 +37,20 @@ public final class InventorySearchFeature implements Feature {
             active = false;
             ItemSearchResources.release();
         }
+        context = null;
+    }
+
+    /**
+     * "Search inside containers" (US2.2): read on use, so a change applies on the open screen's next tick. False while
+     * the feature is off.
+     */
+    public static boolean searchInsideContainers() {
+        FeatureContext c = context;
+        if (!active || c == null) {
+            return false;
+        }
+        var settings = c.settings();
+        return settings != null && settings.getBoolean(InventorySearchSettings.SEARCH_INSIDE_CONTAINERS);
     }
 
     public static boolean isActive() {
