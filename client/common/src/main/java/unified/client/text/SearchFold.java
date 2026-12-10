@@ -10,11 +10,16 @@ import org.jspecify.annotations.Nullable;
  * (docs/qol/specifications/unified-search-v1.md §6.1, BL-US2, Q-USR8 [Approved 2026-12-10]).
  *
  * <p>{@link #fold}: Unicode NFD; combining diacritics removed, and only those of the five combining-diacritic blocks
- * (U+0300–036F, U+1AB0–1AFF, U+1DC0–1DFF, U+20D0–20FF, U+FE20–FE2F); whitespace (Unicode whitespace and space
- * separators, so the no-break space too) collapsed to one space and trimmed; NFC; lower case with {@code Locale.ROOT};
- * finally every precomposed Hangul syllable written as its conjoining jamo. So "Élitros" is "elitros", "Лёд" is "лед",
- * "İksir" is "iksir", while Japanese voicing marks ("ダ" stays distinct from "タ"), Indic vowel signs and Thai vowels,
- * which are not in those blocks, are kept and recomposed.
+ * (U+0300–036F, U+1AB0–1AFF, U+1DC0–1DFF, U+20D0–20FF, U+FE20–FE2F) plus the optional Arabic marks (U+064B–0655:
+ * tanwin, short vowels, shadda, sukun, maddah and hamza above or below; U+0670 superscript alef; Q-USR12, US2);
+ * whitespace (Unicode whitespace and space separators, so the no-break space too) collapsed to one space and trimmed;
+ * NFC; lower case with {@code Locale.ROOT}; finally every precomposed Hangul syllable written as its conjoining jamo.
+ * So "Élitros" is "elitros", "Лёд" is "лед", "İksir" is "iksir", while Japanese voicing marks ("ダ" stays distinct from
+ * "タ"), Indic vowel signs and Thai vowels, which are not in those blocks, are kept and recomposed.
+ *
+ * <p>The Arabic marks are optional in everyday typing, like Latin accents: "اخضر" finds "أخضر" (the hamza of "أ" is
+ * U+0654 after NFD), "مسمد" finds "مسمِّد". The rest of the Arabic combining range (U+0656–065F: signs of other
+ * languages written in Arabic script, some of them part of a letter) is kept; no Minecraft 26.3 language uses it.
  *
  * <p>The Hangul step keeps the behavior every search had before (it decomposed all text): a syllable still being
  * composed by an input method ("모" on the way to "몬") is a prefix of the finished one. Hangul decomposition is
@@ -22,9 +27,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Deliberate limits (product policy, not linguistic truth): no compatibility normalization (NFKC: "²" stays "²"),
  * no transliteration, stemming or locale-specific case rules; "ł", "ß", dotless "ı", "ø" and Greek final "ς" are
- * distinct letters, not accented ones; accent folding may make different words equal ("Maçã" and "Maça"); Arabic
- * vowel marks and hamza signs are outside the five blocks, so they are kept. Displayed text is never changed: this is
- * only the search form.
+ * distinct letters, not accented ones; accent folding may make different words equal ("Maçã" and "Maça", "پر" and
+ * "پُر"); a standalone hamza letter ("ء", U+0621), alef wasla and tatweel are kept. Displayed text is never changed:
+ * this is only the search form.
  *
  * <p>Pure and thread-safe. It allocates, so callers fold their data once when it changes, never per frame.
  */
@@ -53,13 +58,15 @@ public final class SearchFold {
         return normalize(text, false, true);
     }
 
-    /** Whether {@code codePoint} is a combining diacritic that {@link #fold} removes. */
+    /** Whether {@code codePoint} is a combining mark that {@link #fold} removes. */
     public static boolean isRemovedDiacritic(int codePoint) {
         return codePoint >= 0x0300 && codePoint <= 0x036F
                 || codePoint >= 0x1AB0 && codePoint <= 0x1AFF
                 || codePoint >= 0x1DC0 && codePoint <= 0x1DFF
                 || codePoint >= 0x20D0 && codePoint <= 0x20FF
-                || codePoint >= 0xFE20 && codePoint <= 0xFE2F;
+                || codePoint >= 0xFE20 && codePoint <= 0xFE2F
+                || codePoint >= 0x064B && codePoint <= 0x0655
+                || codePoint == 0x0670;
     }
 
     private static String normalize(@Nullable String text, boolean removeDiacritics, boolean collapseSpaces) {

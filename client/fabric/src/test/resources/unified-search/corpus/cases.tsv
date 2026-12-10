@@ -49,3 +49,8 @@ C39	pt_br	elytra	empty	-	any	-	game	feature disabled: vanilla result
 C40	pt_br	isqueiro	empty	-	any	flint_and_steel	game	recipe book, craftable only, no materials (unit analogue: eligibility tests)
 C41	pt_br	elytra	empty	-	any	-	game	recipe book: no recipe invented
 C42	en_us	pederneira	empty	-	any	flint_and_steel	game	after switching from pt_br (unit analogue: generation tests)
+C43	ar_sa	اليترا	strong	elytra	any	-	unit	US2 (Q-USR12): bare alef finds إليترا (alef with hamza below)
+C44	ar_sa	الماس	strong	diamond diamond_pickaxe	any	-	unit	US2 (Q-USR12): bare alef finds ألماس and معول ألماسي
+C45	ar_sa	مسمد	strong	composter	exact	-	unit	US2 (Q-USR12): no kasra or shadda typed, finds مسمِّد
+C46	ar_sa	أبيض	strong	white_stained_glass	any	-	unit	US2 (Q-USR12): symmetric, hamza typed finds the bare spelling زجاج ابيض
+C47	ar_sa	تفاحه	fuzzy	apple golden_apple	any	-	unit	US2 (Q-USR12): teh marbuta stays a letter, so no strong match; the fuzzy fallback (one edit) still finds تفاحة

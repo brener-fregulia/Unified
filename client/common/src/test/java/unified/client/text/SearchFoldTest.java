@@ -95,9 +95,39 @@ class SearchFoldTest {
         assertEquals("²", SearchFold.fold("²"), "no NFKC");
         assertEquals("🎵 note", SearchFold.fold("🎵 Note"), "supplementary characters survive");
         assertEquals(SearchFold.fold("Maça"), SearchFold.fold("Maçã"), "accent folding collision: mace = apple");
-        // Arabic harakat and hamza signs are outside the approved blocks: kept (Q-USR12, BL-US3).
-        assertNotEquals(SearchFold.fold("مسمد"), SearchFold.fold("مسمِّد"));
-        assertNotEquals(SearchFold.fold("اخضر"), SearchFold.fold("أخضر"));
+        assertEquals(SearchFold.fold("پر"), SearchFold.fold("پُر"), "Persian: feather = full (a tooltip, not a name)");
+    }
+
+    /** Q-USR12 (US2): optional Arabic marks fold away; letters, other-language signs and canonical forms do not. */
+    @Test
+    void arabicOptionalMarks() {
+        // Hamza above or below and maddah, written precomposed (NFD splits them off the letter).
+        assertEquals(SearchFold.fold("اخضر"), SearchFold.fold("أخضر"), "green: alef with hamza above");
+        assertEquals(SearchFold.fold("اليترا"), SearchFold.fold("إليترا"), "elytra: alef with hamza below");
+        assertEquals(SearchFold.fold("ابريق"), SearchFold.fold("آبريق"), "alef with madda");
+        assertEquals("مرجاني مضيء", SearchFold.fold("مرجاني مضيء"), "standalone hamza U+0621 is a letter: kept");
+        assertEquals(SearchFold.fold("رووس"), SearchFold.fold("رؤوس"), "waw with hamza above");
+        assertEquals(SearchFold.fold("شاطي"), SearchFold.fold("شاطئ"), "yeh with hamza above");
+        // Harakat, shadda, sukun, tanwin and superscript alef.
+        assertEquals("مسمد", SearchFold.fold("مسمِّد"), "composter: kasra and shadda");
+        assertEquals("حجر اسود مذهب", SearchFold.fold("حجر أسود مُذَهَّب"), "gilded blackstone");
+        assertEquals(SearchFold.fold("يسارا"), SearchFold.fold("يساراً"), "tanwin fath");
+        assertEquals(SearchFold.fold("هذا"), SearchFold.fold("هٰذا"), "superscript alef");
+        assertEquals(SearchFold.fold("سكون"), SearchFold.fold("سْكُون"), "sukun and damma");
+        // The same text typed decomposed or precomposed is the same.
+        assertEquals(SearchFold.fold("أخضر"), SearchFold.fold("\u0627\u0654\u062E\u0636\u0631"));
+        // Distinct letters stay distinct: teh marbuta, alef maksura, alef wasla, tatweel, Persian letters.
+        assertNotEquals(SearchFold.fold("تفاحة"), SearchFold.fold("تفاحه"), "teh marbuta is not heh");
+        assertNotEquals(SearchFold.fold("على"), SearchFold.fold("علي"), "alef maksura is not yeh");
+        assertNotEquals(SearchFold.fold("ٱ"), SearchFold.fold("ا"), "alef wasla is its own letter");
+        assertNotEquals(SearchFold.fold("كـتاب"), SearchFold.fold("كتاب"), "tatweel is kept");
+        assertNotEquals(SearchFold.fold("پ"), SearchFold.fold("ب"), "peh is not beh");
+        // Other-language signs of the Arabic combining range are kept.
+        assertNotEquals(SearchFold.fold("ب\u0656"), SearchFold.fold("ب"), "subscript alef");
+        assertNotEquals(SearchFold.fold("ب\u065F"), SearchFold.fold("ب"), "wavy hamza below");
+        // The unfolded form keeps the marks, so a query typed with them ranks first.
+        assertEquals("أخضر", SearchFold.lowerCase("أخضر"));
+        assertNotEquals(SearchFold.lowerCase("اخضر"), SearchFold.lowerCase("أخضر"));
     }
 
     @Test
@@ -108,7 +138,7 @@ class SearchFoldTest {
     }
 
     @Test
-    void onlyTheFiveBlocksAreRemoved() {
+    void onlyTheFiveBlocksAndArabicMarksAreRemoved() {
         assertTrue(SearchFold.isRemovedDiacritic(0x0301));
         assertTrue(SearchFold.isRemovedDiacritic(0x1AB0));
         assertTrue(SearchFold.isRemovedDiacritic(0x1DFF));
@@ -117,7 +147,17 @@ class SearchFoldTest {
         assertFalse(SearchFold.isRemovedDiacritic(0x3099), "kana voicing");
         assertFalse(SearchFold.isRemovedDiacritic(0x093F), "Devanagari vowel sign");
         assertFalse(SearchFold.isRemovedDiacritic(0x0E34), "Thai vowel");
-        assertFalse(SearchFold.isRemovedDiacritic(0x0651), "Arabic shadda");
+        assertTrue(SearchFold.isRemovedDiacritic(0x064B), "Arabic fathatan");
+        assertTrue(SearchFold.isRemovedDiacritic(0x0651), "Arabic shadda");
+        assertTrue(SearchFold.isRemovedDiacritic(0x0654), "Arabic hamza above");
+        assertTrue(SearchFold.isRemovedDiacritic(0x0655), "Arabic hamza below");
+        assertTrue(SearchFold.isRemovedDiacritic(0x0670), "Arabic superscript alef");
+        assertFalse(SearchFold.isRemovedDiacritic(0x064A), "Arabic yeh");
+        assertFalse(SearchFold.isRemovedDiacritic(0x0656), "Arabic subscript alef");
+        assertFalse(SearchFold.isRemovedDiacritic(0x065F), "Arabic wavy hamza below");
+        assertFalse(SearchFold.isRemovedDiacritic(0x0621), "Arabic letter hamza");
+        assertFalse(SearchFold.isRemovedDiacritic(0x0640), "Arabic tatweel");
+        assertFalse(SearchFold.isRemovedDiacritic(0x066F));
         assertFalse(SearchFold.isRemovedDiacritic(0x0370));
     }
 }

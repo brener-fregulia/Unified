@@ -183,6 +183,10 @@ class WorkspaceNavigationTest {
         assertEquals("a  b", WorkspaceNavigation.normalize(" A  B "));
         assertEquals("musica", WorkspaceNavigation.normalize("Música"));
         assertTrue(WorkspaceNavigation.normalize("다이아몬드").contains(WorkspaceNavigation.normalize("다이아모")));
+        // Q-USR12 (US2): optional Arabic marks are ignored, letters are not.
+        assertEquals(WorkspaceNavigation.normalize("اخضر"), WorkspaceNavigation.normalize("أخضر"));
+        assertEquals(WorkspaceNavigation.normalize("مسمد"), WorkspaceNavigation.normalize("مسمِّد"));
+        assertFalse(WorkspaceNavigation.normalize("تفاحة").equals(WorkspaceNavigation.normalize("تفاحه")));
     }
 
     /**

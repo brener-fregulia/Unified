@@ -44,6 +44,10 @@ class SearchCoreTest {
         assertTrue(SearchQuery.of("다이아모").matchesAll(SearchableText.of("다이아몬드 검")), "partial Korean syllable");
         assertTrue(SearchQuery.of("лед").matchesAll(SearchableText.of("Синий лёд")));
         assertTrue(SearchQuery.of("ελυτρα").matchesAll(SearchableText.of("Έλυτρα")));
+        // Q-USR12 (US2): optional Arabic marks fold away again, as they did before US1.
+        assertTrue(SearchQuery.of("اخضر").matchesAll(SearchableText.of("صوف أخضر")), "hamza optional");
+        assertTrue(SearchQuery.of("مسمد").matchesAll(SearchableText.of("مسمِّد")), "harakat optional");
+        assertFalse(SearchQuery.of("تفاحه").matchesAll(SearchableText.of("تفاحة")), "teh marbuta is a letter");
     }
 
     @Test
