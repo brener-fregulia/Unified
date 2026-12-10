@@ -90,7 +90,7 @@ final class InventoryGestures {
             return true;
         }
         if (!carried.isEmpty() && config.lmbCollect() && canTake(slot)
-                && ItemStack.isSameItemSameComponents(slot.getItem(), carried)) {
+                && ItemStack.isSameItemSameComponents(slot.getItem(), carried) && (shift || fitsInCursor(slot, carried))) {
             if (shift) {
                 // Vanilla handles this press (it records the slot for its double-click); the pressed slot is
                 // quick-moved by vanilla on release, or by the gesture once the mouse drags to another slot.
@@ -108,7 +108,16 @@ final class InventoryGestures {
             vanillaPress = true;
             moved.add(slot); // vanilla quick-moves the pressed slot itself
         }
-        return true; // otherwise vanilla, including its even split (Q-MT3)
+        // Otherwise vanilla, including its even split (Q-MT3). That includes a press on a matching stack the cursor
+        // cannot take whole (a full cursor, or one that would overflow): collection could take nothing from it, so
+        // the left drag stays vanilla's distribution, also over slots that already hold the item (US2.2 fix).
+        return true;
+    }
+
+    /** Whether the cursor can take the whole stack in {@code slot} in one merge (collection's two-click rule). */
+    private static boolean fitsInCursor(Slot slot, ItemStack carried) {
+        int sum = carried.getCount() + slot.getItem().getCount();
+        return sum <= carried.getMaxStackSize() && sum <= slot.getMaxStackSize(carried) && slot.mayPlace(carried);
     }
 
     boolean drag(MouseButtonEvent event) {
@@ -255,8 +264,7 @@ final class InventoryGestures {
             return;
         }
         int sum = carried.getCount() + slot.getItem().getCount();
-        if (sum > carried.getMaxStackSize() || sum > slot.getMaxStackSize(carried) || !slot.mayPlace(carried)
-                || !reserve(2)) {
+        if (!fitsInCursor(slot, carried) || !reserve(2)) {
             return;
         }
         if (!send(slot, LEFT, ContainerInput.PICKUP) || !menu().getCarried().isEmpty()

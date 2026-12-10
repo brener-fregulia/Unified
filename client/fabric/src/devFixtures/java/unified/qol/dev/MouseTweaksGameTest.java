@@ -71,6 +71,7 @@ final class MouseTweaksGameTest {
             furnace();
             cancellation();
             disabled();
+            repeatedLeftDrag();
             creative();
         }
     }
@@ -390,6 +391,96 @@ final class MouseTweaksGameTest {
         synced(10);
         close();
         setEnabled(true);
+    }
+
+    /**
+     * US2.2 fix: a left drag with a full cursor over slots that already hold the same item is vanilla's even split,
+     * every time. Before the fix the press on a matching stack started a collection that could take nothing (the cursor
+     * was full), so the second distribution over a dispenser did nothing. Checked with the feature off (vanilla
+     * baseline) and on, in a dispenser and a chest with nearly full and incompatible slots; items are conserved.
+     */
+    private void repeatedLeftDrag() {
+        int[] nine = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+        String[] dispenser = new String[2];
+        for (boolean enabled : new boolean[] {false, true}) {
+            setEnabled(enabled);
+            String[] rounds = twoDrags("dispenser", "", nine);
+            for (int slot : nine) {
+                check(count(slot) == 14, (enabled ? "on" : "off") + ": 7 + 7 in dispenser slot " + slot + ", "
+                        + rounds[1]);
+            }
+            check(rounds[0].contains("cursor=1") && rounds[1].contains("cursor=1"),
+                    "one item left on the cursor after each round: " + rounds[0] + " / " + rounds[1]);
+            if (enabled) {
+                shot("15-dispenser-second-left-drag");
+            }
+            dispenser[enabled ? 1 : 0] = rounds[1];
+            finish();
+        }
+        check(dispenser[0].equals(dispenser[1]), "dispenser: on matches the vanilla baseline");
+
+        // A chest: a nearly full stack (60), an incompatible stack (dirt), a small stack and an empty slot.
+        String nbt = "{Items:[{Slot:0b,id:\"stone\",count:60},{Slot:1b,id:\"dirt\",count:5},"
+                + "{Slot:2b,id:\"stone\",count:5}]}";
+        String[] chest = new String[2];
+        for (boolean enabled : new boolean[] {false, true}) {
+            setEnabled(enabled);
+            String[] rounds = twoDrags("chest", nbt, new int[] {0, 1, 2, 3});
+            check(count(0) <= 64 && count(1) == 5, "the stack limit and the incompatible slot hold: " + rounds[1]);
+            chest[enabled ? 1 : 0] = rounds[0] + " | " + rounds[1];
+            finish();
+        }
+        check(chest[0].equals(chest[1]), "chest: on matches the vanilla baseline\noff " + chest[0] + "\non  " + chest[1]);
+        setEnabled(true);
+
+        // Collection still starts on a matching stack when the cursor can take it (Q-MT3).
+        clear();
+        server.runCommand("item replace entity @a hotbar.0 with stone 10");
+        server.runCommand("item replace entity @a inventory.0 with stone 5"); // menu slot 9
+        server.runCommand("item replace entity @a inventory.1 with stone 5"); // 10
+        openInventory();
+        click(36, LEFT);
+        hold(9, LEFT);
+        moveTo(10);
+        release(LEFT);
+        check(carried() == 20 && count(9) == 0 && count(10) == 0, "collection unchanged, cursor " + carried());
+        click(36, LEFT);
+        synced(20);
+        close();
+    }
+
+    private int dragTotal;
+
+    /**
+     * Two full stacks of stone in the hotbar; each round picks one up and left-drags it over {@code path}. Returns the
+     * menu after each round. The first round's remainder goes back to its hotbar slot before the second.
+     */
+    private String[] twoDrags(String block, String nbt, int[] path) {
+        clear();
+        server.runCommand("item replace entity @a hotbar.0 with stone 64");
+        server.runCommand("item replace entity @a hotbar.1 with stone 64");
+        openBlock(block, nbt);
+        dragTotal = total();
+        int hotbar = ctx.computeOnClient(mc -> menu(mc).slots.size()) - 9;
+        String[] rounds = new String[2];
+        for (int round = 0; round < 2; round++) {
+            click(hotbar + round, LEFT);
+            check(carried() == 64, "a full stack on the cursor");
+            hold(path[0], LEFT);
+            for (int i = 1; i < path.length; i++) {
+                moveTo(path[i]);
+            }
+            release(LEFT);
+            rounds[round] = ctx.computeOnClient(mc -> describe(menu(mc)));
+            LOGGER.info("[mousetweaks] {} round {}: {}", block, round + 1, rounds[round]);
+            click(hotbar, LEFT); // the remainder back to the first hotbar slot
+        }
+        return rounds;
+    }
+
+    private void finish() {
+        synced(dragTotal);
+        close();
     }
 
     // MT-AC-12: the creative inventory is untouched.
