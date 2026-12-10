@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "aliases": {
+    "minecraft:flint_and_steel": [
+      {
+        "alias": "Isqueiro",
+        "category": "historical",
+        "source": "Official Minecraft 1.8.9 pt_BR language file (minecraft/lang/pt_BR.lang), key item.flintAndSteel.name; Pederneira by 1.12.2 (US0 experiment E3)"
+      }
+    ]
+  }
+}
