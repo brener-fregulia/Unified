@@ -1,15 +1,26 @@
-# Specification: Unified Server administration, protocol V2 and update discovery
+# Specification: Unified Server administration, protocol evolution and update discovery
 
-Status: **[Proposed]** in full. Written by SC9-D (2026-12-11); nothing here
-is approved or implemented. Rationale, evidence and alternatives:
+Status, by section:
+- §1–§4 (SC9.1, live configuration): **[Approved 2026-12-11]** (PO brief
+  SC9.1, ratifying Q-SC14–Q-SC16 and Q-SC18–Q-SC21) and **implemented**
+  on Fabric and Paper; the text describes the implementation.
+- §5–§6 (protocol evolution): revised on 2026-12-11 for the PO decision
+  "Protocol V1 until REL1" (Q-SC17, [Approved 2026-12-11]); the policy in
+  §6 is approved, the frame details in §5 stay **[Proposed]** for SC9.2.
+- §7 (Settings module) and §8 (updates): **[Proposed]**; the three-page
+  structure (Q-SC22) and the update-discovery direction (Q-UPD1–Q-UPD5,
+  D§15) are approved, the details are not.
+
+Written by SC9-D (2026-12-11). Rationale, evidence and alternatives:
 [SC9-D discovery](../discovery/unified-server-administration-and-updates.md)
 (cited as D§n). PO decisions: D§15. Protocol V1
 ([specification](unified-server-protocol-v1.md)) stays
-**[Approved 2026-12-03]** and byte-identical. Every frame defined here is
-additive.
+**[Approved 2026-12-03]**; every frame drafted here is an additive V1
+extension (§6).
 
-The feature freeze applies: SC9.1–SC9.3 and UPD2 are scheduled after the
-first release unless the PO decides otherwise (D§12).
+Release scope (D§12): SC9.1 is an approved operational exception to the
+feature freeze and ships in the first release. SC9.2, SC9.3 and UPD2–UPD3
+come after it; UPD1 is release infrastructure.
 
 ## Contents
 
@@ -17,8 +28,8 @@ first release unless the PO decides otherwise (D§12).
 2. [Live configuration lifecycle (SC9.1)](#2-live-configuration-lifecycle-sc91)
 3. [Commands](#3-commands)
 4. [Permissions](#4-permissions)
-5. [Protocol V2 (SC9.2)](#5-protocol-v2-sc92)
-6. [Compatibility commitments](#6-compatibility-commitments)
+5. [Protocol extensions (SC9.2)](#5-protocol-extensions-sc92)
+6. [Protocol versioning and compatibility](#6-protocol-versioning-and-compatibility)
 7. [Unified Server Settings module (SC9.3)](#7-unified-server-settings-module-sc93)
 8. [Update discovery (UPD1, UPD2)](#8-update-discovery-upd1-upd2)
 9. [Acceptance criteria](#9-acceptance-criteria)
@@ -32,7 +43,7 @@ file format is unchanged (Fabric `config/unified-server.json`, Paper
 
 | Key | Type | Default | Range or choices | Category | Live |
 | --- | --- | --- | --- | --- | --- |
-| `enabled` | BOOL | `true` | — | `unified:general` | Fabric yes; Paper restart (Q-SC21) |
+| `enabled` | BOOL | `true` | — | `unified:general` | yes (§2.3: reach differs by platform) |
 | `providers.trial_spawner_cooldown` | BOOL | `true` | — | `unified:providers` | yes |
 | `providers.shulker_summary` | BOOL | `false` | — | `unified:providers` | yes; flag `SENSITIVE` |
 | `limits.requests_per_second` | INT | 4 | 1–20 | `unified:limits` | yes |
@@ -45,79 +56,120 @@ Key syntax: `[a-z0-9_]+(\.[a-z0-9_]+)*`, at most 64 bytes. A new key is added
 to the registry with its translation entries (`en_us`, `pt_br`) in the
 client in the same milestone; older clients show the raw key (§7.3).
 
+Implemented as `ConfigKey` (SC9.1). Categories and the `SENSITIVE` flag
+are used only by the Settings module (SC9.3) and are not implemented yet.
+
 ## 2. Live configuration lifecycle (SC9.1)
+
+Implemented in `libs/protocol` (`ConfigKey`, `ConfigFile`, `LiveConfig`)
+and applied by each platform (`UnifiedServerFabric`, `PaperRuntime`).
 
 ### 2.1 Snapshot
 
-The running configuration is one immutable `CompanionConfig` with a
-`long revision` (starts at 1 on load and increases on every applied change),
-held in a single reference read on the server thread. The following read
-the **current** snapshot on every use, never a copy taken at session
-start:
-- the query path's provider check;
-- `VanillaTargetChecks` and Paper's checks;
-- admission budgets;
+The running configuration is one immutable `CompanionConfig` held by
+`LiveConfig`, with a `long revision` that starts at 1 on load and
+increases by one for every applied `set` or `reload`. Every change runs on
+the server thread (commands run there), so the following always see the
+current configuration, never a copy taken at session start:
+- the provider check of the query path (the endpoint's current offer);
+- the platform target checks (`VanillaTargetChecks`, Paper's checks);
+- admission budgets and per-session token buckets;
 - `RateLimitedLog`.
 
 ### 2.2 Change procedure
 
-For `config set`, `reload` and a remote `SET` or `RELOAD`:
+For `config set` and `reload` (and, later, a remote `SET` or `RELOAD`):
 
 1. **Validate strictly:**
    - Unknown key → `UNKNOWN_KEY`.
-   - Wrong type, fraction or out-of-range value, or a choice not listed → `INVALID` with a detail (§5.5).
-   - Nothing is clamped.
-   - `reload` validates the whole file and lists every problem.
-2. **Check the base revision** (remote requests): if it differs from the
-   current revision → `CONFLICT`. Commands apply to the current revision.
-3. **Unchanged value:** `OK`, no write, no new revision.
-4. **Persist:**
-   - Edit the parsed JSON tree, keeping unknown keys, other sections and key order.
+   - Wrong type, fraction, exponent or out-of-range value → `INVALID` with a
+     one-line reason. Nothing is clamped.
+   - `reload` validates the whole file and lists every problem; unknown
+     keys are kept and reported ("not used by this version"), not refused.
+2. **Check the base revision** (remote requests only, SC9.3): if it
+   differs from the current revision → `CONFLICT`.
+3. **Unchanged value:** `UNCHANGED` (a success), no write, no new revision.
+4. **Persist** (`set` only; `reload` never writes the file):
+   - Edit the parsed JSON tree, keeping unknown keys, other sections, key
+     order and the text of numbers (Gson `LAZILY_PARSED_NUMBER`). A missing
+     file is recreated from the running configuration.
    - Write `<file>.tmp`, then `FileChannel.force(true)`.
    - Copy the current file to `<file>.bak`.
-   - Move `<file>.tmp` onto `<file>` with `ATOMIC_MOVE`, falling back to `REPLACE_EXISTING` as today.
-   - On any failure: delete the temporary file and return `FAILED`; the running configuration is unchanged.
-5. **Apply** on the server thread, before the next tick's frames:
-   - Swap the snapshot.
-   - Rebuild per-session token buckets with the new player limits.
-   - Register or unregister the channel for `enabled` on Fabric.
-   - Send `OFFER_CHANGED` to V2 sessions when grants or limits changed.
-   - Log the SC8 notice when `providers.shulker_summary` became `true` on a dedicated server.
-6. **Roll back** if step 5 throws: restore the previous snapshot and the
-   `.bak` file, return `FAILED`, and log a warning naming the key.
-7. **Audit** (§4.3).
+   - Move `<file>.tmp` onto `<file>` with `ATOMIC_MOVE`, falling back to
+     `REPLACE_EXISTING`.
+   - On any failure: delete the temporary file, log a warning and return
+     `FAILED`; the running configuration is unchanged. A file that cannot
+     be edited (invalid JSON, a section that is not an object) is refused
+     the same way: fix it by hand, then `reload`.
+5. **Apply** on the server thread (§2.3), before the next frame is handled.
+6. **Roll back** if step 5 throws: apply the previous configuration again,
+   restore the previous file text, log a warning and return `FAILED`.
+7. **Audit** (§4.3) and increase the revision.
 
-A key whose live application is not supported on the platform is persisted
-and answered `RESTART_REQUIRED`: the running value is unchanged, and
-`config get` shows both values.
+No key needs a restart on either platform, so `RESTART_REQUIRED` is not
+used (Q-SC21, §2.3).
 
 Start-up loading stays lenient (fallback and clamp with warnings) and never
 writes an existing file.
 
 ### 2.3 Enforcement
 
-- A provider that is off answers its grant `UNSUPPORTED` from the next
-  query, whatever the session negotiated. The V1 spec wording for
-  `UNSUPPORTED` becomes "not negotiated, or no longer offered" (Q-SC18).
-- `enabled: false` (live): unregister the receiver, drop every session
-  and HELLO entry, keep the commands.
-- Lowered player limits apply immediately through the rebuilt buckets
-  (`BUSY` with a retry hint, which V1 clients honour).
+- **Providers turned off:** the grant is answered `UNSUPPORTED` from the
+  next query of every session, whatever the session negotiated (the V1
+  wording "not negotiated, or no longer offered", Q-SC18). A policy denial
+  (for example the integrated host's) stays `DENIED`. New sessions are not
+  offered the grant.
+- **Providers turned on:** offered to new sessions. Sessions already open
+  keep their `WELCOME` grants: under Protocol V1, players already
+  connected reconnect to use a newly enabled provider. The command says so.
+- **Limits:** new `WELCOME`s advertise the new values. Every open
+  session's token bucket is rebuilt with the new per-player limits at
+  once; clients keep pacing by the limits they negotiated and receive
+  `BUSY` (with a retry hint, which V1 clients honour) when they exceed the
+  new ones. Per-tick limits and `diagnostics.log_rejections` apply from
+  the next frame.
+- **`enabled: false`:** a `BYE` is sent to every open session (V1 clients
+  then stay client-only until they reconnect); then every session and
+  HELLO entry is dropped and the channel is withdrawn (Fabric: the global
+  receiver is unregistered; Paper: both plugin channels and the listener
+  are unregistered). The commands and diagnostics stay available.
+- **`enabled: true`:** a new companion starts on the running server.
+  - Fabric registers the global receiver; Fabric API announces it to
+    players already connected. Whether an already connected client then
+    negotiates is **not validated** end to end, so the command tells those
+    players to reconnect.
+  - Paper registers the plugin channels. Paper announces channels to a
+    player only when the player joins (verified in Paper 26.3 build 273),
+    so players already connected reconnect to use the companion (Q-SC21,
+    investigated 2026-12-11).
+  - Rejected alternative (Q-SC21): keeping the Paper channel registered
+    while disabled and answering nothing. It announces the channel from a
+    server whose administrator turned the companion off, makes every
+    client wait for a negotiation timeout, and still does not help V1
+    clients already connected, which never send a second `HELLO` on their
+    own.
 
 ## 3. Commands
 
 Shared in `AdminCommand`; platform registration as in SC7. Output stays
-English (Q-SC15).
+English (Q-SC15). `/unifiedserver:unified` (Paper) and
+`/unified_server:unified` (Fabric) are the namespaced forms.
 
 | Command | Permission | Success output |
 | --- | --- | --- |
-| `/unified config` | admin | One line per key: `key = value (default d; live|restart)`, then `revision N` |
-| `/unified config get <key>` | admin | `key = value`; if a restart is pending also `(file: v, restart to apply)` |
-| `/unified config set <key> <value>` | admin.config | `key: old -> new (revision N)` or the refusal reason |
-| `/unified reload` | admin.config | `Reloaded: K changes (revision N)` or every validation problem |
+| `/unified config` | admin | `Unified Server configuration, revision N (<file>; every key applies live)`, then one line per key |
+| `/unified config get <key>` | admin | `key = value (boolean, default d)` or `key = value (integer a–b, default d)` |
+| `/unified config set <key> <value>` | admin.config | `key: old -> new (revision N)`, then what the change affects (§2.3); or the refusal reason |
+| `/unified reload` | admin.config | `key: old -> new (revision N)` per change, or `Reloaded <file>: no changes (revision N)`, or every validation problem |
 
-`<value>`: `true`/`false` for BOOL, a decimal integer for INT, a choice id
-for ENUM. Completion offers keys, and values for BOOL and ENUM keys.
+`<value>`: `true`/`false` (any case) for BOOL, a decimal integer without
+sign, fraction or exponent for INT. Completion offers keys and, for
+`set`, the values (`true`/`false`; for INT the default, minimum and
+maximum). `set` and `reload` are not offered without the configuration
+permission.
+
+`status` adds `Configuration: revision N (<file>; changed live with
+/unified config set or reload)`.
 
 ## 4. Permissions
 
@@ -145,19 +197,37 @@ Fabric uses `PermissionPredicates.require` for commands and the
 One `INFO` line per applied change:
 `Unified Server configuration revision N: <key> <old> -> <new> by <name> (<uuid>) via <console|command|settings>`.
 
-Refused writes produce one `WARN` line, rate-limited like rejections:
-`... refused for <name>: <status>`. Nothing else is persisted.
+Implemented: `<via>` is `console` or `command` (`settings` arrives with
+SC9.3); the UUID is omitted for the console. Writes that fail to save or
+apply, and refused reloads, produce one `WARN` line naming the actor.
+Invalid values, unknown keys and missing permissions are answered to the
+sender only and are not logged (on Fabric a command without permission is
+not even visible). There is no separate audit file (Q-SC20).
 
-## 5. Protocol V2 (SC9.2)
+## 5. Protocol extensions (SC9.2)
+
+**[Proposed]**, after the first release. Revised 2026-12-11: these frames
+are additive extensions **of Protocol V1**, not a Protocol V2 (§6, Q-SC17).
 
 ### 5.1 Negotiation
 
-- Clients and servers that implement V2 offer `[1, 2]`. `HELLO`, `WELCOME`
-  and `VERSION_MISMATCH` are unchanged.
-- In a protocol 1 session, nothing below is ever sent.
-- For protocol 1 sessions, a server advertises each capability in the
-  **oldest** schema it still supports. For protocol 2 sessions it
-  advertises the **newest**, and `SCHEMAS` can lower it.
+- `HELLO`, `WELCOME` and `VERSION_MISMATCH` are unchanged; both sides keep
+  offering protocol 1 only.
+- Each extension is announced by the server as an **extension capability**
+  in the `WELCOME` grants, with its own id and schema, negotiated
+  independently like any provider (unknown ids are ignored by older
+  clients, V1 E3). Proposed ids: `unified:offer_changed`,
+  `unified:schemas`, `unified:admin`.
+- A client sends an extension's serverbound frames only in a session whose
+  `WELCOME` granted that extension. A server sends an extension's
+  clientbound frames only to sessions that declared support for it (the
+  way a client declares support is an open detail of SC9.2; sending
+  unknown clientbound frames is harmless, V1 E4, but not done).
+- A server advertises each provider capability in the **oldest** schema
+  it still supports unless the session negotiated `unified:schemas`, which
+  can raise it.
+- Open detail for SC9.2: how an extension capability is answered if a
+  client queries it like a provider (proposed: `UNSUPPORTED`).
 
 ### 5.2 New frames
 
@@ -168,8 +238,9 @@ Refused writes produce one `WARN` line, rate-limited like rejections:
 | `ADMIN_REQUEST` | `0x30` | C→S | `varint requestId` (≥ 1), `u8 op`, op fields (§5.3) |
 | `ADMIN_RESULT` | `0x31` | S→C | `varint requestId` (≥ 1), `u8 op`, `u8 status`, `i64 revision`; if status `OK`, op fields (§5.4) |
 
-`0x20` stays reserved for INVALIDATE ([Deferred] in V1). Limits are V1's
-(256 bytes serverbound, 4096 clientbound), checked by the codec.
+Codes are V1 frame codes, reserved now and never reused. `0x20` stays
+reserved for INVALIDATE ([Deferred] in V1). Limits are V1's (256 bytes
+serverbound, 4096 clientbound), checked by the codec.
 
 **`OFFER_CHANGED`:** the client sends a new `HELLO` (subject to the
 1-per-second HELLO throttle). The server sends it at most once per second
@@ -204,6 +275,12 @@ schema is omitted.
 | `DIAGNOSTICS` | kind 1: `list<check>(32)`, `check` = `id checkId`, `u8 result` (0 PASS, 1 WARN, 2 FAIL). Kind 2: `list<counter>(32)`, `counter` = `id counterId`, `i64 value` |
 
 `ascii(n)` = `string(n)` restricted to `[0-9A-Za-z.+_-]`.
+
+Q-SC23 (approved 2026-12-11) changed the SC9-D proposal: the product
+version is exposed to every connected Unified client, while diagnostics
+(`DIAGNOSTICS`, configuration) stay restricted to administrators. How the
+version reaches non-administrators (an `INFO` without permission, or an
+extension capability) is an open detail of SC9.2.
 
 `entry`:
 - `key`, `id category`, `u8 type`, `u8 flags`, `value`;
@@ -246,21 +323,36 @@ category ids are translated by the client; unknown ids are shown raw.
   their results. A repeated id gets the remembered result and is not
   applied again. Ids must increase; a lower, unremembered id is `INVALID`.
 
-## 6. Compatibility commitments
+## 6. Protocol versioning and compatibility
 
-1. Frames of an earlier version never change shape; codes are never
+**[Approved 2026-12-11]** (PO decision on protocol versioning, revising
+Q-SC17):
+
+1. **Before REL1** (the first public release), all protocol development
+   stays under Protocol V1. No Protocol V2 is introduced to stay
+   compatible with unpublished development builds. Compatibility with
+   earlier development builds is desirable but not a release requirement.
+2. **REL1 fixes the official V1 contract:** the frames, codes, statuses,
+   limits and capability schemas shipped in that release.
+3. **After REL1:**
+   - backward-compatible extensions may stay within V1 (new frame codes,
+     status or failure codes, capabilities and extension capabilities,
+     each gated by negotiation as in §5.1);
+   - a breaking change requires a new protocol version;
+   - multi-version negotiation (highest common version) and independent
+     capability schema negotiation stay.
+4. Frames of the official contract never change shape; codes are never
    reused.
-2. Versions add frames, operations and status codes only.
-3. A frame is sent only in sessions whose protocol defines it.
-4. Each product supports the current and previous protocol version for the
-   whole Minecraft release line. A version is dropped only with a new
-   line, recorded in the changelog.
-5. An incompatible capability change increments its schema. Servers keep
+5. A frame or extension is used only in sessions that negotiated it.
+6. An incompatible capability change increments its schema; servers keep
    the previous schema for at least one product release line.
-6. A mismatch, timeout or unknown capability never affects vanilla
-   gameplay or client-only features.
-7. Lockstep client and server upgrades are never required within the
-   window of rule 4.
+7. A mismatch, timeout or unknown capability never affects vanilla
+   gameplay or client-only features; lockstep client and server upgrades
+   are never required for a backward-compatible change.
+
+**[Proposed]** when a new protocol version is introduced, each product
+supports the current and previous versions for the whole Minecraft release
+line, and drops a version only with a new line, recorded in the changelog.
 
 ## 7. Unified Server Settings module (SC9.3)
 
@@ -297,7 +389,9 @@ the raw key text. A `SENSITIVE` entry shows the client's own warning text.
 One file per product and channel: `<product>-<channel>.json`, plus a
 detached `.sig`. Products are `unified-client`, `unified-server-fabric`
 and `unified-server-paper`. Channels are `stable`, `beta` and `alpha`.
-The files are published on the website host and attached to each release.
+The files are hosted on the project's official GitHub (approved
+direction, 2026-12-11) and attached to each release. UPD1 is release
+infrastructure for the first release; this spec does not implement it.
 
 ```json
 {
@@ -314,7 +408,7 @@ The files are published on the website host and attached to each release.
       "minecraft": ["26.3"],
       "java": 25,
       "notes": "https://github.com/<owner>/Unified/releases/tag/client/v26.3.1",
-      "protocol": { "min": 1, "max": 2 },
+      "protocol": { "min": 1, "max": 1 },
       "artifacts": [
         {
           "role": "client",
@@ -332,7 +426,11 @@ The files are published on the website host and attached to each release.
 ```
 
 The signature is Ed25519 over the exact bytes of the JSON file. Trusted
-public keys (two) are compiled into each product. `url` and `notes` must
+public keys (two) are compiled into each product. The private keys are
+kept offline and controlled by the maintainer; key rotation and
+revocation are explicit, published steps (approved direction,
+2026-12-11). No production signing key is generated before the PO starts
+UPD1. `url` and `notes` must
 start with the project's own `https://github.com/<owner>/Unified/` prefix,
 compiled in; anything else is rejected.
 
@@ -376,16 +474,22 @@ The previous JAR is kept. It needs its own approval (Q-UPD5).
 
 | Id | Criterion |
 | --- | --- |
-| AC-SC9-1 | Each key in §1 changes with `config set` without a restart, or answers `RESTART_REQUIRED` where §1 says so |
+| AC-SC9-1 | Each key in §1 changes with `config set` without a restart, with the reach stated in §2.3 |
 | AC-SC9-2 | Invalid input is refused with a reason; nothing is clamped live; the file and the running configuration are unchanged |
 | AC-SC9-3 | Unknown keys and other content of the file survive a `set` |
 | AC-SC9-4 | An injected write failure or apply failure leaves the previous file and configuration in place |
 | AC-SC9-5 | A provider turned off is answered `UNSUPPORTED` on the next query of an existing session |
 | AC-SC9-6 | A write without `admin.config` is refused on both platforms, including after a permission is revoked mid-session |
 | AC-SC9-7 | Every applied change produces exactly one audit line |
-| AC-SC9-8 | V1 interoperability vectors are byte-identical; V1×V2 and V2×V1 sessions negotiate as §6 |
+| AC-SC9-8 | V1 interoperability vectors stay byte-identical; an extension (§5) is used only in sessions that negotiated it, and sessions without it behave exactly as plain V1 |
 | AC-SC9-9 | Stale `SET` gets `CONFLICT`; a duplicate request id is not applied twice |
 | AC-SC9-10 | No server field is rendered as anything but client-translated or raw literal text |
 | AC-UPD-1 | A tampered manifest, a foreign key, an expired manifest or a lower sequence never produces an offer |
 | AC-UPD-2 | An incompatible release (Minecraft, profile, role, Java, channel) is never offered, even when newer |
 | AC-UPD-3 | With checks off, no network request is made |
+
+AC-SC9-1 to AC-SC9-7 belong to SC9.1; their results are in
+[architecture §15](../architecture/unified-server-companion.md#15-sc91-live-server-configuration-2026-12-11).
+AC-SC9-6's "revoked mid-session" holds because every command checks the
+permission when it runs; it is not tested on a real permission plugin
+(manual QA).

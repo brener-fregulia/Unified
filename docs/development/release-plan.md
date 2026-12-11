@@ -236,7 +236,10 @@ server's host and are filled in when the deployment is authorised.
    connection).
 6. **Verify** the QA1 cases (§6 list), using `/unified player <name>` for
    each joining client and `/unified stats` for the counters; compare
-   TPS/MSPT with the baseline.
+   TPS/MSPT with the baseline. Live configuration (SC9.1) is checked
+   with manual cases SC9.1-01 to SC9.1-05; `unified.admin.config` is
+   granted only for that test and revoked afterwards. `/unified config set`
+   keeps `plugins/UnifiedServer/config.json.bak`.
 7. **Rollback** (any failure or doubt): stop the server, remove the JAR and
    the `plugins/UnifiedServer/` folder, start again. The companion writes no
    world data ([vanilla world compatibility](../architecture/vanilla-world-compatibility.md)),
@@ -418,6 +421,12 @@ PO decisions:
   discovery (Modrinth: SHA-1/SHA-512, no signatures; CurseForge: an API key
   for every request) and proposed release metadata as UPD1 (Q-UPD2)
   ([discovery §9–§10](../discovery/unified-server-administration-and-updates.md#9-update-distribution-alternatives)).
+  The PO approved on 2026-12-11: UPD1 before the first release (release
+  infrastructure), manifests hosted on the official GitHub, offline
+  private keys controlled by the maintainer with explicit rotation and
+  revocation, opt-in client checks, server checks off by default, and
+  download and installation deferred. No production signing key exists
+  yet.
 - **Q-REL4 [Open]** Whether the global "Enable experimental features"
   switch stays visible in Production when no distributed feature is
   experimental (after Inventory Tabs leaves, no client feature is).

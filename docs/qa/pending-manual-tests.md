@@ -66,6 +66,7 @@ Case template:
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 | Server Fabric and Paper | Administration commands `/unified` (SC7, implemented 2026-12-10; need a server the PO started) | High | 4 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §13 |
 | Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8-04 and SC8-05 need a server the PO started) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
+| Server Fabric and Paper | Live server configuration (SC9.1, implemented 2026-12-11; needs servers the PO started) | High | 5 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §15, [administration spec](../specifications/unified-server-administration-v1.md) §1–§4 |
 | QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
@@ -816,6 +817,80 @@ never a personal one.
     singleplayer, turn Target Info off and look at a box, then on again.
   - Expected: (1) "Contents as last seen" as before SC8; (2) nothing drawn
     while off; the summary returns when on.
+  - Observations / evidence:
+
+### Live server configuration (SC9.1) — High priority
+
+Automated coverage: [architecture §15.4](../architecture/unified-server-companion.md#154-tests-and-results-2026-12-11)
+(library unit tests, Paper unit tests with fakes, headless Fabric game
+tests). Not automated: a real client over the network, a real Paper
+server, permission plugins. Use test servers you started yourself (EULA
+accepted by you), never a personal server without a backup.
+
+- [ ] **SC9.1-01 — Fabric: change, reload and audit** · High · Status: Pending
+  - Preconditions: a Fabric dedicated test server with Unified Server Fabric;
+    one client with Unified, connected; you are operator level 4 (or the
+    console).
+  - Steps: (1) `/unified config`; (2) `/unified config set
+    providers.shulker_summary true`; (3) `/unified config set limits.burst
+    99`; (4) edit `config/unified-server.json` by hand (add
+    `"note": "mine"`, set `limits.requests_per_second` to 2), then
+    `/unified reload`; (5) reconnect and look at a filled Shulker Box;
+    (6) as a level-3 operator, try `/unified config set limits.burst 4`.
+  - Expected: (1) eight keys and the revision; (2) `false -> true (revision
+    2)`, the security note and "reconnect to use them"; one `INFO` audit
+    line in the server log naming you; `config/unified-server.json.bak`
+    exists; (3) refused with the range, nothing changes; (4) one change
+    listed, "Kept note (not used by this version)", the file still has the
+    note; (5) the summary appears; (6) `set` is not offered and the command
+    is refused.
+  - Observations / evidence:
+- [ ] **SC9.1-02 — Fabric: disable and enable live** · High · Status: Pending
+  - Preconditions: as SC9.1-01, with the client looking at a cooling trial
+    spawner (exact cooldown shown).
+  - Steps: (1) `/unified config set enabled false`; (2) look at the spawner;
+    (3) `/unified config set enabled true`; (4) look again without
+    reconnecting; (5) reconnect.
+  - Expected: (1) "every session ended (BYE)"; (2) only the client-only
+    "Cooling down"; no error or kick; (3) "players already connected
+    reconnect"; (4) record whether the exact cooldown returns without
+    reconnecting (not claimed; observation only); (5) the exact cooldown
+    returns; the server log has no error.
+  - Observations / evidence:
+- [ ] **SC9.1-03 — Paper: live enable, provider off and limits** · High · Status: Pending
+  - Preconditions: a Paper 26.3 test server with Unified Server Paper and
+    `"enabled": false`; one client with Unified.
+  - Steps: (1) join; (2) from the console `unified config set enabled
+    true`; (3) look at a cooling trial spawner, then reconnect and look
+    again; (4) `unified config set providers.trial_spawner_cooldown false`
+    and look again; (5) `unified config set limits.requests_per_second 1`
+    and look at several targets quickly; (6) `unified config set enabled
+    false`.
+  - Expected: (2) succeeds without a restart; (3) client-only before the
+    reconnect, the exact cooldown after it; (4) back to "Cooling down"
+    without a reconnect; (5) no error, answers may be slower (BUSY);
+    (6) the session ends; `unified status` says disabled; no plugin error in
+    the log.
+  - Observations / evidence:
+- [ ] **SC9.1-04 — Paper: `unified.admin.config` with a permission plugin** · Medium · Status: Pending
+  - Preconditions: SC9.1-03's server with LuckPerms (or another permission
+    plugin); a player who is operator.
+  - Steps: (1) as the operator, `/unified config set limits.burst 4`;
+    (2) grant `unified.admin.config` to that player and repeat; (3) revoke
+    it while the player stays online and repeat with another value.
+  - Expected: (1) refused, `set` not offered; (2) applied, one audit line
+    naming the player; (3) refused again without reconnecting. Revoke the
+    grant afterwards.
+  - Observations / evidence:
+- [ ] **SC9.1-05 — File safety** · Medium · Status: Pending
+  - Preconditions: either server; a copy of the configuration file kept
+    aside.
+  - Steps: (1) make the file read-only (or its folder), then `config set`
+    any key; (2) restore permissions; write invalid JSON into the file and
+    run `reload` and `config set`; (3) restore the copy and `reload`.
+  - Expected: (1) "not saved", the running value unchanged, no `.tmp` left;
+    (2) both refused with the reason, the running configuration unchanged,
+    the file untouched; (3) `no changes` or the expected changes.
   - Observations / evidence:
 
 ## Unified Settings (Library)

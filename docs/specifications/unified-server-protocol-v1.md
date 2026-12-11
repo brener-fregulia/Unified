@@ -99,7 +99,7 @@ Structures:
 | `NOT_MODIFIED` | 1 | Data equals the client's known revision | Keep its data; refresh its age |
 | `UNAVAILABLE` | 2 | Target missing, unloaded, replaced, out of reach, of another type, or the provider has nothing | Client-only lines |
 | `DENIED` | 3 | Server policy or permission refuses | Do not ask again for this target this session |
-| `UNSUPPORTED` | 4 | Grant index not negotiated | Do not ask again this session |
+| `UNSUPPORTED` | 4 | Grant index not negotiated, or no longer offered (a provider turned off while the server runs, SC9.1) | Do not ask again this session |
 
 Provider data layouts belong to each capability's schema and are specified
 with the provider (SC5). V1 reserves the identifiers
@@ -284,14 +284,19 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
 - V1 frames have no optional trailing fields; extensions use new frame
   types, new capabilities or new schemas. Frame type, status, failure,
   target kind and clock codes are never reused.
-- **SC9-D (2026-12-11), [Proposed], nothing changed here:** a Protocol V2
-  that only adds frames (`OFFER_CHANGED`, `SCHEMAS`, administration), a
-  support window of the current and previous protocol per Minecraft line,
-  and the reading of `UNSUPPORTED` as "no longer offered" for providers
-  disabled live are proposed in the
-  [administration specification](unified-server-administration-v1.md)
-  ([discovery](../discovery/unified-server-administration-and-updates.md)).
-  This V1 contract stays as approved until the PO decides.
+- **Versioning [Approved 2026-12-11]:** all protocol development before
+  the first public release (REL1) stays under Protocol V1; no V2 is
+  introduced for compatibility with unpublished development builds. REL1
+  fixes the official V1 contract. After REL1, backward-compatible
+  extensions may stay within V1, a breaking change needs a new version,
+  and multi-version and independent schema negotiation stay
+  ([administration specification §6](unified-server-administration-v1.md#6-protocol-versioning-and-compatibility)).
+- **SC9.1 (2026-12-11, Q-SC18 [Approved]):** `UNSUPPORTED` also means "no
+  longer offered" for a provider turned off while the server runs; a
+  policy denial stays `DENIED`. No wire change: frames, codes and vectors
+  are unchanged. Proposed V1 extensions (`OFFER_CHANGED`, `SCHEMAS`,
+  administration) are in the administration specification §5 (SC9.2,
+  after the first release).
 
 ### 1.1 Fabric payload and channel discovery (SC2, Verified)
 

@@ -2,10 +2,22 @@
 
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 Discovery of 2026-12-11 (brief "SC9-D — Unified Server Administration,
-Protocol Evolution & Update Discovery"). **Nothing here is implemented or
-approved**; every recommendation is **[Proposed]** and every question
-**[Open]** until the PO decides. The implementation-ready contract is the
-[proposed specification](../specifications/unified-server-administration-v1.md).
+Protocol Evolution & Update Discovery"). Every recommendation was
+**[Proposed]** when written. The implementation-ready contract is the
+[specification](../specifications/unified-server-administration-v1.md).
+
+**Decisions and revisions (2026-12-11, after this discovery):**
+- The PO decided Q-SC14–Q-SC23 and the update-discovery direction (§15).
+- **Protocol V1 until REL1.** All protocol work before the first public
+  release stays under Protocol V1; no Protocol V2 is introduced to keep
+  compatibility with unpublished development builds. After REL1,
+  backward-compatible extensions may stay within V1 and only a breaking
+  change needs a new version. Wherever §1, §4, §5 and §7 below say
+  "Protocol V2" or "V2 frames", read "an additive V1 extension, negotiated
+  per session" (spec §5–§6). The analysis itself is kept as written.
+- **SC9.1 is implemented** (live configuration, Fabric and Paper); Q-SC21
+  was investigated: Paper enables live for players who join afterwards (§4.1,
+  [architecture §15](../architecture/unified-server-companion.md#15-sc91-live-server-configuration-2026-12-11)).
 
 Evidence labels: **Verified** (read in code, bytecode or official
 documentation, or run in an experiment), **Inferred** (reasoned from
@@ -132,7 +144,7 @@ protocol change), JDK only, **correctness only**:
 
 | Key | Live? | Effect when changed (Proposed) |
 | --- | --- | --- |
-| `enabled` | Fabric: yes. Paper: **restart required until verified** (Q-SC21) | `true→false`: unregister the receiver (clients' `canSend` becomes false), drop every session; diagnostics stay. `false→true`: register the receiver; Fabric announces the channel and `IDLE` clients negotiate without reconnecting |
+| `enabled` | Fabric: yes. Paper: **restart required until verified** (Q-SC21). *Investigated 2026-12-11: live on Paper too; Paper announces the channel at join only, so connected players reconnect* | `true→false`: unregister the receiver (clients' `canSend` becomes false), drop every session; diagnostics stay. `false→true`: register the receiver; Fabric announces the channel and `IDLE` clients negotiate without reconnecting |
 | `providers.trial_spawner_cooldown`, `providers.shulker_summary` | Yes | Off: the grant is answered `UNSUPPORTED` from the next query (session grants are only an index table; authority is the live snapshot). On: offered to new `WELCOME`s; V2 sessions receive `OFFER_CHANGED`; V1 sessions after reconnecting. Turning Shulker on remotely logs the SC8 security notice again |
 | `limits.requests_per_second`, `limits.burst` | Yes | New sessions advertise and use the new values. Existing sessions: buckets are rebuilt with the new values (a lowered limit is enforced at once with `BUSY`, which V1 clients already honour); V2 sessions are told through `OFFER_CHANGED` |
 | `limits.requests_per_tick`, `limits.max_tick_micros` | Yes | Global budgets replaced at the start of the next tick |
@@ -324,7 +336,13 @@ schemas are ignored per capability (E3). New frame types are harmless to
 V1 peers (E4). What V1 cannot do: offer two schemas of one capability (E2),
 push changes (F5), carry administration (F4).
 
-### 7.3 Proposal: Protocol V2, additive only
+### 7.3 Proposal: Protocol V2, additive only (superseded 2026-12-11: additive V1 extensions)
+
+*Revised:* the rules below still apply, but to V1 extensions gated by
+per-session negotiation (extension capabilities in `WELCOME`, spec §5.1)
+instead of a protocol number 2. Rule 3 becomes "a peer uses an extension
+only in a session that negotiated it"; rule 4 applies when a breaking
+change after REL1 introduces a new version.
 
 Rules (Proposed; the spec §6 states them as commitments):
 
@@ -370,7 +388,11 @@ every player anyway (Fabric global receivers).
 
 ### 7.5 Migration
 
-1. SC9.1: live configuration on the server, no wire change.
+*Revised 2026-12-11:* read "V2" below as "V1 extensions" and "offer
+[1,2]" as "offer 1 with extension capabilities"; V1 is not removed
+(spec §6).
+
+1. SC9.1: live configuration on the server, no wire change (implemented).
 2. SC9.2: V2 frames in `libs/protocol` with V1 interoperability vectors
    kept; both sides offer [1,2].
 3. SC9.3: administration and the Settings module over V2.
@@ -482,9 +504,9 @@ server involvement.
 
 | Item | Recommendation |
 | --- | --- |
-| SC9.1–SC9.3 (live configuration, V2, remote administration) | **After the first release** (feature freeze). SC9.1 is the most valuable and smallest |
+| SC9.1–SC9.3 (live configuration, V2, remote administration) | **After the first release** (feature freeze). SC9.1 is the most valuable and smallest. *Decided 2026-12-11: SC9.1 is an approved operational exception and ships in the first release; SC9.2 and SC9.3 after it* |
 | Protocol commitments (§7.3 rules) | Approve now as documentation, so the first release's protocol has a stated support policy |
-| Release metadata (UPD1): immutable GitHub releases, SHA-256 in release notes, artifact attestations, the signed manifest's format and offline key | Release infrastructure, allowed under the freeze; PO decision whether it is in REL1 (Q-UPD2) |
+| Release metadata (UPD1): immutable GitHub releases, SHA-256 in release notes, artifact attestations, the signed manifest's format and offline key | Release infrastructure, allowed under the freeze; PO decision whether it is in REL1 (Q-UPD2). *Decided: before the first release* |
 | Update notification (UPD2) | After the first release (a new feature) |
 | Download and staging (UPD3) | Deferred |
 | Automatic installation (UPD4) | Not planned |
@@ -522,8 +544,8 @@ server involvement.
 
 | Milestone | Scope | Depends on |
 | --- | --- | --- |
-| SC9.1 | Live configuration on Fabric and Paper: key registry, strict validation, atomic persistence, rollback, `config`/`get`/`set`/`reload`, `unified.admin.config`, audit, `UNSUPPORTED` for disabled providers | Q-SC16–Q-SC21 |
-| SC9.2 | Protocol V2: `OFFER_CHANGED`, `SCHEMAS`, admin frames in `libs/protocol`; both sides offer [1,2]; client re-negotiation | SC9.1; Q-SC17 |
+| SC9.1 | Live configuration on Fabric and Paper: key registry, strict validation, atomic persistence, rollback, `config`/`get`/`set`/`reload`, `unified.admin.config`, audit, `UNSUPPORTED` for disabled providers. **Implemented 2026-12-11** | Q-SC16–Q-SC21 |
+| SC9.2 | Protocol V1 extensions (revised 2026-12-11): `OFFER_CHANGED`, `SCHEMAS`, admin frames in `libs/protocol`, each gated by an extension capability; client re-negotiation. After the first release | SC9.1; Q-SC17 |
 | SC9.3 | Remote administration and the Unified Server Settings module (Overview, Configuration) | SC9.2 |
 | SC9.4 | NeoForge server adapter for the above | R4 |
 | UPD1 | Release metadata: immutable releases, attestations, manifest format, offline key and signing procedure | Q-UPD2, Q-UPD4 |
@@ -532,21 +554,30 @@ server involvement.
 
 ## 15. Decisions requiring the PO
 
-| Id | Question | Recommendation |
-| --- | --- | --- |
-| Q-SC16 | Live configuration replaces Q-SC11's "read once, written only when missing" | Approve, with lenient start-up kept |
-| Q-SC17 | Protocol V2 as additive frames on the same channel, with the support policy §7.3 | Approve |
-| Q-SC18 | A provider disabled live answers `UNSUPPORTED` (spec wording change, no wire change) | Approve |
-| Q-SC19 | Paper `unified.admin.config` `default: false`; Fabric fallback level 4 | Approve |
-| Q-SC20 | Audit to the server log only (no separate file) | Approve |
-| Q-SC21 | Paper live `enabled` toggling: restart required until verified on a real Paper server | Approve |
-| Q-SC22 | Settings module simplified to Overview, Configuration and later Updates | Approve |
-| Q-SC23 | Product version visible only to administrators | Approve |
-| Q-UPD1 | Update-check defaults (client and server) | Server off; client: PO's choice (opt-in is the privacy-preserving default) |
-| Q-UPD2 | UPD1 release metadata in the first release | Yes, as release infrastructure |
-| Q-UPD3 | Manifest host (GitHub Pages site and release assets) | Approve; depends on Q-REL7 |
-| Q-UPD4 | Who holds the offline signing key and where signing runs (local, not CI) | PO |
-| Q-UPD5 | Download and staging (UPD3) ever, and for which products | Defer |
-| Q-UPD6 | Detect launcher-managed instances only to adjust wording | Approve for UPD2 |
+**Decided 2026-12-11** (PO brief SC9.1, which listed them "for
+ratification" and authorized the SC9.1 implementation on that basis; and
+the PO decision on protocol versioning). The original recommendation is
+kept in the third column.
 
-Related open questions unchanged: Q-SC14, Q-SC15, Q-REL3, Q-REL5, Q-REL7.
+| Id | Question | Recommendation (SC9-D) | Decision (2026-12-11) |
+| --- | --- | --- | --- |
+| Q-SC14 | Fabric fallback level for diagnostics | Keep level 3 | **[Approved]** level 3 (`PermissionLevel.ADMINS`) |
+| Q-SC15 | Command output language | Keep English | **[Approved]** commands stay English |
+| Q-SC16 | Live configuration replaces Q-SC11's "read once, written only when missing" | Approve, with lenient start-up kept | **[Approved]**; implemented in SC9.1 |
+| Q-SC17 | Protocol V2 as additive frames on the same channel, with the support policy §7.3 | Approve | **[Approved, revised]** additive evolution with multi-version and independent schema negotiation; **no V2 before REL1**; after REL1 compatible extensions stay in V1 and breaking changes need a new version (spec §6) |
+| Q-SC18 | A provider disabled live answers `UNSUPPORTED` (spec wording change, no wire change) | Approve | **[Approved]**; explicit denial stays `DENIED`; authoritative cached data must not be confused with locally observed data. Implemented |
+| Q-SC19 | Paper `unified.admin.config` `default: false`; Fabric fallback level 4 | Approve | **[Approved]**; implemented |
+| Q-SC20 | Audit to the server log only (no separate file) | Approve | **[Approved]**; implemented |
+| Q-SC21 | Paper live `enabled` toggling: restart required until verified on a real Paper server | Approve | **[Approved as an investigation]**: investigate live activation before accepting a restart. Result: live, reaching players who join afterwards (architecture §15) |
+| Q-SC22 | Settings module simplified to Overview, Configuration and later Updates | Approve | **[Approved]** three pages (SC9.3, after the release) |
+| Q-SC23 | Product version visible only to administrators | Approve | **[Approved, changed]** the product version is exposed to connected Unified clients; sensitive diagnostics stay restricted to administrators |
+| Q-UPD1 | Update-check defaults (client and server) | Server off; client: PO's choice (opt-in is the privacy-preserving default) | **[Approved]** client checks opt-in; server checks off by default |
+| Q-UPD2 | UPD1 release metadata in the first release | Yes, as release infrastructure | **[Approved]** UPD1 before the first release |
+| Q-UPD3 | Manifest host (GitHub Pages site and release assets) | Approve; depends on Q-REL7 | **[Approved]** manifests hosted on the official GitHub |
+| Q-UPD4 | Who holds the offline signing key and where signing runs (local, not CI) | PO | **[Approved]** offline private keys controlled by the maintainer; explicit key rotation and revocation. No production key generated yet |
+| Q-UPD5 | Download and staging (UPD3) ever, and for which products | Defer | **[Deferred]** download and installation |
+| Q-UPD6 | Detect launcher-managed instances only to adjust wording | Approve for UPD2 | [Open] (UPD2, after the release) |
+
+Related open questions unchanged: Q-REL3, Q-REL5, Q-REL7. SC9.4 (NeoForge)
+belongs to R4. The next milestone after SC9.1 is LA1, pending explicit
+authorization.

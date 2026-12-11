@@ -7,13 +7,16 @@
 > Protocol V1 is unchanged. EULA blockers stay open until a person resolves
 > them by hand.
 
-> **SC9-D (2026-12-11, discovery only, [Proposed]):** live configuration,
-> remote administration through Unified Settings, Protocol V2, compatibility
-> commitments and secure update discovery are designed in the
+> **SC9-D and SC9.1 (2026-12-11):** live configuration, remote
+> administration through Unified Settings, protocol evolution and secure
+> update discovery are designed in the
 > [SC9-D discovery](../discovery/unified-server-administration-and-updates.md)
-> and the [proposed specification](../specifications/unified-server-administration-v1.md).
-> Nothing below changes until the PO approves; Q-SC11 (configuration read
-> once) and the SC7 "read-only" scope stay in force.
+> and the [specification](../specifications/unified-server-administration-v1.md).
+> **SC9.1 (live configuration) is implemented** on Fabric and Paper
+> ([§15](#15-sc91-live-server-configuration-2026-12-11)); it replaces
+> Q-SC11's "read once" and SC7's read-only scope (Q-SC16). Protocol work
+> stays under **Protocol V1 until the first release** (Q-SC17 revised);
+> remote administration (SC9.2, SC9.3) comes after it.
 
 Status (2026-12-04): the direction is **[Approved 2026-12-03]** by the PO's
 decisions Q-SC1 to Q-SC12
@@ -38,6 +41,10 @@ in-server Paper benchmark and the real-network test are ready and
 ([§12](#12-sc41-paper-validation-and-benchmark-2026-12-04)). **SC7 (2026-12-10):**
 read-only `/unified` administration commands and diagnostics on both
 companions ([§13](#13-sc7-server-administration-and-diagnostics-2026-12-10)).
+**SC8 (2026-12-11):** shared core and the Shulker summary
+([§14](#14-sc8-integrated-server-data-and-the-shulker-summary-2026-12-11)).
+**SC9.1 (2026-12-11):** live configuration
+([§15](#15-sc91-live-server-configuration-2026-12-11)).
 Later providers remain
 **[Proposed]** detail for SC5–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
@@ -183,7 +190,9 @@ Server policy belongs to the companion, not to Unified Settings:
 - JSON on both platforms (Q-SC11): Fabric `config/unified-server.json`,
   Paper `plugins/UnifiedServer/config.json` (SC4); one shared
   implementation, `CompanionConfig`, parsed with each platform's Gson. Read once at start,
-  rewritten only to add missing defaults. The JSON parser is part of SC2's
+  rewritten only to add missing defaults. Since SC9.1 an administrator can
+  also change it while the server runs (`/unified config set`,
+  `/unified reload`, [§15](#15-sc91-live-server-configuration-2026-12-11)). The JSON parser is part of SC2's
   design (Minecraft's bundled Gson on Fabric and Paper; no new library).
 - Keys and defaults (conservative):
 
@@ -1108,11 +1117,11 @@ local checks are no substitute for it.
 
 ### 13.8 Open questions
 
-- **Q-SC14 [Open]:** Fabric fallback permission level. Implemented: level
+- **Q-SC14 [Approved 2026-12-11]:** level 3 kept. Fabric fallback permission level. Implemented: level
   3 (administrators, `Commands.LEVEL_ADMINS`); level 2 (game masters, the
   level of most operator commands and of command blocks) is the
   alternative. Paper's `default: op` grants every operator.
-- **Q-SC15 [Open]:** command output language. Implemented: English only,
+- **Q-SC15 [Approved 2026-12-11]:** commands stay English. Command output language. Implemented: English only,
   like the server log; the client's `en_us`/`pt_br` rule has no server
   counterpart yet. Translating would need server-side language selection.
 
@@ -1266,3 +1275,89 @@ session ends. Without the capability the last-seen fallback is unchanged
   accepts it.
 - Not run: LAN with a real guest (needs a second client; manual QA SC8-03),
   Paper and Fabric real-network runs (EULA).
+
+## 15. SC9.1: live server configuration (2026-12-11)
+
+Brief "SC9.1 — Live Server Configuration"; behaviour specified in the
+[administration specification §1–§4](../specifications/unified-server-administration-v1.md#2-live-configuration-lifecycle-sc91)
+(approved 2026-12-11). Protocol V1 is unchanged: no frame, code or
+vector changed. SC9.1 is an approved operational exception to the
+feature freeze.
+
+### 15.1 Code
+
+| Where | What |
+| --- | --- |
+| `libs/protocol` `ConfigKey` | The eight keys: type, bounds, default, strict parsing, completion values |
+| `libs/protocol` `ConfigFile` | Tree editing that keeps unknown keys, order and number text; temporary file, `force`, `.bak`, atomic move; an `Io` seam for failure tests |
+| `libs/protocol` `LiveConfig` | `set` and `reload`: validation, persistence, apply on the caller's (server) thread, rollback, revision, audit, effect lines |
+| `libs/protocol` `CompanionConfig.parseStrict` | Strict reading for `reload` (problems versus unknown keys) |
+| `CompanionEndpoint.reconfigure`, `byeAll` | New offer and admission; open sessions' buckets rebuilt; `BYE` to every session |
+| `QueryPipeline` | A grant the current offer no longer contains is answered `UNSUPPORTED` |
+| `AdminCommand` | `config`, `config get`, `config set`, `reload`, completion; a `Caller` carries the actor and whether it may change |
+| `server/common` `CompanionServer` | `reconfigure` and `byeAll` for the Fabric host |
+| `mods/server` `UnifiedServerFabric` | Applies changes: registers or unregisters the global receiver at run time; the payload types and the disconnect hook are always registered |
+| `mods/server` `FabricAdminCommand` | `unified:admin.config`, fallback level 4, on `config set` and `reload` |
+| `plugins/paper` `PaperRuntime` | Applies changes on Paper: creates and registers, or `BYE`s and unregisters, the `PaperCompanion` |
+| `plugins/paper` `paper-plugin.yml` | `unified.admin.config`, `default: false` |
+
+Gson parses with `ToNumberPolicy.LAZILY_PARSED_NUMBER` on both platforms,
+so a `set` rewrites numbers as they were written (`4.50` stays `4.50`).
+
+### 15.2 Paper live activation (Q-SC21)
+
+Investigated in Paper 26.3 build 273 bytecode: Paper sends its
+`minecraft:register` list to a player when the player joins; registering
+a plugin channel later does not announce it to players already online.
+So on Paper `enabled: true` applies live for players who join afterwards,
+and players already connected reconnect. Turning the companion off sends
+`BYE` and unregisters both channels and the listener.
+
+The "registered but disabled endpoint" option (keep the channel
+registered while disabled and stay silent) was investigated and
+**not adopted**: it announces the channel from a server whose
+administrator turned the companion off, makes every client wait for the
+negotiation timeout, and still does not reach V1 clients already
+connected, which send `HELLO` only on join. No restart is required on
+either platform.
+
+On Fabric, registering the global receiver at run time makes Fabric API
+send a register packet to connected players (verified in
+fabric-networking-api-v1 6.4.1), and the client starts a handshake on a
+late register when it has no session. This path is **not validated end to
+end**, so the command tells connected players to reconnect on both
+platforms.
+
+### 15.3 What reaches existing sessions
+
+| Change | Existing sessions | New sessions |
+| --- | --- | --- |
+| Provider off | `UNSUPPORTED` from the next query | Not offered |
+| Provider on | Not until the player reconnects (V1) | Offered |
+| Per-player limits | Buckets rebuilt at once; the client keeps its negotiated pacing and gets `BUSY` | New limits in `WELCOME` |
+| Per-tick limits, rejection log | Next frame | Same |
+| `enabled: false` | `BYE`, then client-only until reconnect | No channel |
+| `enabled: true` | Reconnect (see §15.2) | Negotiate |
+
+### 15.4 Tests and results (2026-12-11)
+
+| Check | Result |
+| --- | --- |
+| `:libs:protocol:test` | 198 passed. New: `LiveConfigTest` 10 (registry, strict parsing, `set` keeping unknown keys, nested data, order and number text, `.bak`, audit line; invalid, unknown and unchanged values; injected move failure; apply failure rolled back; missing and broken files; `reload` valid, invalid, unchanged, unknown keys; JSON writer escaping), `CompanionEndpointTest` +3 (provider off mid-session answered `UNSUPPORTED` and back, lowered limits on an open session, `byeAll`), `DiagnosticsTest` +1 (config commands, permission refusal, completion, status revision line) |
+| `:plugins:paper:test` | 34 passed. New: `PaperRuntimeTest` 3 (live enable registers both channels and a joining player negotiates; disable sends `BYE` and unregisters; provider and limit changes keep the companion and its sessions; unknown keys kept through Gson; `unified.admin.config` `default: false` in the built descriptor; an operator without it is refused and not offered `set`) |
+| `:mods:server:test` | 3 passed (lazy-number parser) |
+| `:mods:server:runGameTestServer` (headless) | 33 passed. New: `CompanionLiveConfigGameTest` 4 (level 3 reads but cannot `set` or `reload`, level 4 and the console can; strict refusals; provider off answered `UNSUPPORTED` to an open session through the real dispatcher; `enabled false` ends the session with `BYE` and unregisters the receiver, `enabled true` registers it again and `validate` passes) |
+| `./gradlew check`, `collectJars`, `verifyDist`, `verifyDistNegative` | Passed |
+| Real network (client and server), real Paper server, LuckPerms | **Not run**: EULA rule (BL-SC1) and the PO's own server; manual QA SC9.1-01 to SC9.1-05 |
+
+### 15.5 Limitations
+
+- Players already connected do not discover a newly enabled companion or
+  provider without reconnecting (Protocol V1 has no push; SC9.2).
+- A lowered per-player limit is enforced with `BUSY` rather than
+  communicated: V1 clients keep their negotiated pacing.
+- Permission plugins (LuckPerms on Paper, a Fabric permission mod) and a
+  permission revoked mid-session are not tested on real servers; the check
+  runs on every command.
+- External edits to the file apply only on `/unified reload`; there is no
+  file watcher.
