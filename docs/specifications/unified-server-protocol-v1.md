@@ -284,6 +284,14 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
 - V1 frames have no optional trailing fields; extensions use new frame
   types, new capabilities or new schemas. Frame type, status, failure,
   target kind and clock codes are never reused.
+- **SC9-D (2026-12-11), [Proposed], nothing changed here:** a Protocol V2
+  that only adds frames (`OFFER_CHANGED`, `SCHEMAS`, administration), a
+  support window of the current and previous protocol per Minecraft line,
+  and the reading of `UNSUPPORTED` as "no longer offered" for providers
+  disabled live are proposed in the
+  [administration specification](unified-server-administration-v1.md)
+  ([discovery](../discovery/unified-server-administration-and-updates.md)).
+  This V1 contract stays as approved until the PO decides.
 
 ### 1.1 Fabric payload and channel discovery (SC2, Verified)
 

@@ -7,6 +7,14 @@
 > Protocol V1 is unchanged. EULA blockers stay open until a person resolves
 > them by hand.
 
+> **SC9-D (2026-12-11, discovery only, [Proposed]):** live configuration,
+> remote administration through Unified Settings, Protocol V2, compatibility
+> commitments and secure update discovery are designed in the
+> [SC9-D discovery](../discovery/unified-server-administration-and-updates.md)
+> and the [proposed specification](../specifications/unified-server-administration-v1.md).
+> Nothing below changes until the PO approves; Q-SC11 (configuration read
+> once) and the SC7 "read-only" scope stay in force.
+
 Status (2026-12-04): the direction is **[Approved 2026-12-03]** by the PO's
 decisions Q-SC1 to Q-SC12
 ([discovery §18](../discovery/unified-server-companion.md#18-open-product-owner-decisions)):

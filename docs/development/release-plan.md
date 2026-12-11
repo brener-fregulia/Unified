@@ -414,6 +414,10 @@ PO decisions:
 - **Q-REL2 [Open]** Project license (AC-18; same as Q-V1 and Q-MDA25).
 - **Q-REL3 [Open]** Distribution channels besides GitHub (Q-V2: Modrinth,
   CurseForge, GitHub Releases).
+  SC9-D (2026-12-11) recorded the channels' API facts relevant to update
+  discovery (Modrinth: SHA-1/SHA-512, no signatures; CurseForge: an API key
+  for every request) and proposed release metadata as UPD1 (Q-UPD2)
+  ([discovery §9–§10](../discovery/unified-server-administration-and-updates.md#9-update-distribution-alternatives)).
 - **Q-REL4 [Open]** Whether the global "Enable experimental features"
   switch stays visible in Production when no distributed feature is
   experimental (after Inventory Tabs leaves, no client feature is).
