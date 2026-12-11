@@ -36,6 +36,23 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
                 ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, (int) (ProtocolLimits.DEFAULT_NANOS_PER_TICK / 1_000), false);
     }
 
+    /** Where the configuration in use came from, for startup logs and {@code /unified validate} (SC7). */
+    public enum Origin {
+        /** Read from the existing file; {@link Loaded#warnings} lists any value that fell back or was clamped. */
+        FILE,
+        /** The file did not exist; the defaults were written to it (or could not be: see the warnings). */
+        CREATED,
+        /** The file exists but could not be read or parsed; the defaults apply and the file was left unchanged. */
+        UNREADABLE
+    }
+
+    /** The configuration in use, where it came from and every warning its loading produced. */
+    public record Loaded(Path file, CompanionConfig config, Origin origin, List<String> warnings) {
+        public Loaded {
+            warnings = List.copyOf(warnings);
+        }
+    }
+
     /**
      * Reads {@code file}, writing the defaults first when it does not exist.
      *
@@ -43,6 +60,14 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
      * @param warn receives one complete line per problem
      */
     public static CompanionConfig load(Path file, Function<String, Object> parser, Consumer<String> warn) {
+        Loaded loaded = loadReport(file, parser);
+        loaded.warnings().forEach(warn);
+        return loaded.config();
+    }
+
+    /** Like {@link #load}, keeping the origin and the warnings (one complete line each) for diagnostics. */
+    public static Loaded loadReport(Path file, Function<String, Object> parser) {
+        List<String> warnings = new ArrayList<>();
         if (Files.notExists(file)) {
             CompanionConfig defaults = defaults();
             try {
@@ -55,18 +80,18 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
                     Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
                 }
             } catch (IOException e) {
-                warn.accept("Could not write the default " + file + ": " + e);
+                warnings.add("Could not write the default " + file + ": " + e);
             }
-            return defaults;
+            return new Loaded(file, defaults, Origin.CREATED, warnings);
         }
         try {
-            List<String> warnings = new ArrayList<>();
-            CompanionConfig config = parse(parser.apply(Files.readString(file, StandardCharsets.UTF_8)), warnings);
-            warnings.forEach(w -> warn.accept(file.getFileName() + ": " + w));
-            return config;
+            List<String> problems = new ArrayList<>();
+            CompanionConfig config = parse(parser.apply(Files.readString(file, StandardCharsets.UTF_8)), problems);
+            problems.forEach(w -> warnings.add(file.getFileName() + ": " + w));
+            return new Loaded(file, config, Origin.FILE, warnings);
         } catch (IOException | RuntimeException e) {
-            warn.accept("Could not read " + file + " (" + e + "); using the defaults and leaving the file unchanged");
-            return defaults();
+            warnings.add("Could not read " + file + " (" + e + "); using the defaults and leaving the file unchanged");
+            return new Loaded(file, defaults(), Origin.UNREADABLE, warnings);
         }
     }
 

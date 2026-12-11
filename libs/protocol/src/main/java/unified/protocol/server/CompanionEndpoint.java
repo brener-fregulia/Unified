@@ -34,6 +34,10 @@ public final class CompanionEndpoint<P> {
             long providerFailures, long processedNanos) {
     }
 
+    /** What diagnostics may show of a negotiated session: never its id, payloads or the player's queries. */
+    public record SessionView(int protocol, List<Grant> grants) {
+    }
+
     /**
      * The adapter's view of its players ({@code P}: Fabric's {@code ServerPlayer}, Paper's {@code Player}), one instance
      * per endpoint, so handling a frame allocates nothing before admission. {@link #checks} is called only for an
@@ -68,14 +72,18 @@ public final class CompanionEndpoint<P> {
     private ValidationStep lastStep;
 
     public CompanionEndpoint(CompanionConfig config, MonotonicClock clock, RateLimitedLog log, Platform<P> platform) {
-        List<Grant> grants = config.trialSpawnerCooldown() ? List.of(TrialSpawnerCooldown.GRANT) : List.of();
-        this.offer = new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants,
+        this.offer = new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants(config),
                 new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
         this.admission = new Admission(new RequestBudget(config.requestsPerTick()),
                 new TimeBudget(config.maxTickMicros() * 1_000L), clock);
         this.clock = clock;
         this.log = log;
         this.platform = platform;
+    }
+
+    /** The capabilities {@code config} enables, in the order a WELCOME lists them. */
+    public static List<Grant> grants(CompanionConfig config) {
+        return config.trialSpawnerCooldown() ? List.of(TrialSpawnerCooldown.GRANT) : List.of();
     }
 
     /**
@@ -209,6 +217,20 @@ public final class CompanionEndpoint<P> {
 
     public boolean hasSession(UUID player) {
         return participants.containsKey(player);
+    }
+
+    /** The player's negotiated session (protocol and grants only), or {@code null} when there is none. */
+    public SessionView session(UUID player) {
+        ServerSession session = participants.get(player);
+        return session == null ? null : new SessionView(session.protocol(), session.grants());
+    }
+
+    /**
+     * Whether a HELLO from this player was handled since the player joined: kept until the player leaves, so with no
+     * {@link #session} it means the negotiation was refused or the session ended (BYE, malformed frames).
+     */
+    public boolean helloSeen(UUID player) {
+        return helloTicks.containsKey(player);
     }
 
     public ServerOffer offer() {

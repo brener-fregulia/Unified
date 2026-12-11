@@ -40,6 +40,11 @@ public final class ServerSession {
         return protocol;
     }
 
+    /** The capabilities granted in the WELCOME, in index order (diagnostics; never the session id). */
+    public List<Grant> grants() {
+        return grants;
+    }
+
     /** The grant for a query's index, or {@code null} when the index was not negotiated. */
     public Grant grant(int index) {
         return index >= 0 && index < grants.size() ? grants.get(index) : null;
