@@ -14,14 +14,15 @@ import unified.qol.ui.FeatureComparisons;
 /**
  * The settings comparison for Armor HUD (settings-ux-v1.md §8; FR1): the offhand slot holding a shield, alone
  * (vanilla) and with the armor strip beside it: an undamaged helmet, a half-worn chestplate, nearly broken leggings
- * and undamaged boots, with numbers when "Show numeric durability" is on. Drawn by the Armor HUD's own renderer from
- * stacks built in memory; no player is read.
+ * and undamaged boots, with numbers when "Show numeric durability" is on. Follows every setting (FR1.1): slot
+ * backgrounds, numbers above or below and their size. Drawn by the Armor HUD's own renderer from stacks built in
+ * memory; no player is read.
  */
 public final class ArmorHudComparison implements FeatureComparisons.Comparison {
     private static final Identifier OFFHAND = Identifier.withDefaultNamespace("hud/hotbar_offhand_left");
     private static final int OFFHAND_WIDTH = 29;
     private static final int OFFHAND_HEIGHT = 24;
-    /** Room above the strip for the numbers. */
+    /** Room above and below the strip for the numbers (the largest, 100 %). */
     private static final int NUMBERS = 10;
 
     private ItemStack[] armor;
@@ -46,7 +47,7 @@ public final class ArmorHudComparison implements FeatureComparisons.Comparison {
 
     @Override
     public int height() {
-        return NUMBERS + OFFHAND_HEIGHT;
+        return NUMBERS + OFFHAND_HEIGHT + NUMBERS;
     }
 
     @Override
@@ -63,8 +64,9 @@ public final class ArmorHudComparison implements FeatureComparisons.Comparison {
         g.item(shield, offhandX + 3, top + 4);
         if (qol) {
             SettingsSnapshot settings = ArmorHudFeature.activeSettings();
-            boolean numbers = settings != null && settings.getBoolean(ArmorHudSettings.SHOW_NUMERIC_DURABILITY);
-            ArmorHudRenderer.draw(g, font, null, armor, new ArmorHudLayout.Origin(x, top + 1), numbers);
+            ArmorHudLayout.Style style = settings != null ? ArmorHudRenderer.style(settings)
+                    : new ArmorHudLayout.Style(false, false, false, 0.75f);
+            ArmorHudRenderer.draw(g, font, null, armor, new ArmorHudLayout.Origin(x, top + 1), style);
         }
     }
 

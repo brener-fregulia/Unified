@@ -16,8 +16,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **Armor HUD** (`armor_hud`, HUD & Information, on by default). Your helmet, chestplate, leggings and boots in four
   hotbar-style slots beside the offhand slot (mirrored for left-handed players), drawn like in the inventory with
   glint and durability bars, Elytra and pumpkins included. Missing pieces leave their slot empty; nothing is shown
-  when you wear nothing, with F1, in spectator mode or when the window is too narrow. Setting "Show numeric
-  durability" (off by default) adds the remaining durability above each piece that has one.
+  when you wear nothing, with F1, in spectator mode or when the window is too narrow. Settings: "Show slot
+  backgrounds" (off by default: only the pieces, their glint and bars), "Show numeric durability" (off by default)
+  with "Numeric durability position" (above or below the pieces, never cut off at the screen's edge) and "Numeric
+  durability scale" (50, 75 or 100 %, default 75 %); position and size are greyed out while numbers are off. The
+  Settings sample follows all of them.
 - **Enhanced Item Tooltip** (`enhanced_item_tooltip`, Inventory, on by default). Tools, weapons, armor and Elytra show
   "Durability: X / Y" without F3+H, undamaged ones too, never twice with F3+H. Enchantment lines on items and
   enchanted books show the level next to the enchantment's maximum ("Efficiency IV/V", "Mending I/I"), modded and

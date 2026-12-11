@@ -50,7 +50,7 @@ Case template:
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1) and on the slot (SP1.1), 2026-12-10 | Medium | 2 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
 | QoL | Effect HUD (`effect_hud`, implemented EH1 2026-12-10; approved pre-freeze exception) | High | 8 | 0 | 0 | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) §9 |
-| QoL | Armor HUD (`armor_hud`, implemented FR1 2026-12-10; final pre-freeze refinement) | High | 6 | 0 | 0 | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) §7 |
+| QoL | Armor HUD (`armor_hud`, implemented FR1 2026-12-10, refined FR1.1 2026-12-11; final pre-freeze refinement) | High | 7 | 0 | 0 | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) §7 |
 | QoL | Enhanced Item Tooltip (`enhanced_item_tooltip`, implemented FR1 2026-12-10; final pre-freeze refinement) | High | 6 | 0 | 0 | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) §7 |
 | Settings | Feature comparisons (FR1 audit, 2026-12-10) | Medium | 3 | 0 | 0 | [settings-ux-v1](../qol/design/settings-ux-v1.md) §21 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
@@ -329,7 +329,7 @@ Implemented 2026-12-10 (FR1, [spec](../qol/specifications/armor-hud-v1.md)); fin
 
 - [ ] **AH-01 — Full set and damage** · High · Status: Pending
   - Steps: `/item replace entity @s armor.head with netherite_helmet[enchantments={protection:4}]`, `/item replace entity @s armor.chest with diamond_chestplate[damage=264]`, `/item replace entity @s armor.legs with iron_leggings[damage=220]`, `/item replace entity @s armor.feet with leather_boots`. Look at the hotbar with the offhand empty, then holding a shield.
-  - Expected: four slots in the hotbar's style just left of the offhand slot, helmet to boots; the helmet glints; vanilla's durability bars (half on the chestplate, almost empty and red on the leggings, none on the undamaged pieces). Nothing moves when the shield is put in the offhand; no overlap with the offhand slot, hotbar, hearts, armor or food.
+  - Expected: four pieces just left of the offhand slot, helmet to boots, without slot frames (FR1.1 default; AH-07 covers the frames); the helmet glints; vanilla's durability bars (half on the chestplate, almost empty and red on the leggings, none on the undamaged pieces). Nothing moves when the shield is put in the offhand; no overlap with the offhand slot, hotbar, hearts, armor or food.
   - Observations / evidence:
 - [ ] **AH-02 — Missing pieces, Elytra and non-armor heads** · High · Status: Pending
   - Steps: remove the chestplate (`/item replace entity @s armor.chest with air`), then wear `elytra[damage=400]`; put a `carved_pumpkin` on the head; remove everything.
@@ -337,7 +337,7 @@ Implemented 2026-12-10 (FR1, [spec](../qol/specifications/armor-hud-v1.md)); fin
   - Observations / evidence:
 - [ ] **AH-03 — Numeric durability** · High · Status: Pending
   - Steps: with the AH-01 set, turn **Mostrar durabilidade numérica** on in Unified Settings → HUD de Armadura; then wear the Elytra and the pumpkin; turn it off.
-  - Expected: off by default; when on, at once, a small white number above each damageable piece (407, 264, 5, 65), never over the icon or the bar, readable and not touching its neighbours; none above the pumpkin; gone at once when off.
+  - Expected: off by default; when on, at once, a small white number (75 % of the text size) above each damageable piece (407, 264, 5, 65), never over the icon or the bar, readable and not touching its neighbours; none above the pumpkin; gone at once when off.
   - Observations / evidence:
 - [ ] **AH-04 — Left hand, GUI scales and window sizes** · Medium · Status: Pending
   - Steps: set Options → Skin Customization → Main Hand: Left; try GUI scales 1 to 4 and auto in a small and a maximised window.
@@ -346,6 +346,10 @@ Implemented 2026-12-10 (FR1, [spec](../qol/specifications/armor-hud-v1.md)); fin
 - [ ] **AH-05 — F1, spectator, creative and the feature off** · Medium · Status: Pending
   - Steps: press F1; switch to spectator, then creative, then survival; turn the feature off and on in Unified Settings.
   - Expected: hidden with F1 and in spectator; shown in creative and survival; off restores vanilla at once, on brings it back.
+  - Observations / evidence:
+- [ ] **AH-07 — Slot frames, number position and size (FR1.1)** · High · Status: Pending
+  - Steps: with the AH-01 set, in Unified Settings → HUD de Armadura: (1) with **Mostrar durabilidade numérica** off, look at **Posição da durabilidade numérica** and **Tamanho da durabilidade numérica**; (2) turn **Mostrar molduras dos slots** on and off, also with the leggings removed; (3) turn numbers on and try Acima/Abaixo with 50 %, 75 % and 100 %, with and without frames; (4) with Abaixo and 100 %, try GUI scales 1 to 4 and auto, and Main Hand: Left; (5) compare the Vanilla / QoL ON sample with the HUD after each change; restart the game.
+  - Expected: (1) both greyed out, values kept; (2) off: only icons, glint and bars, nothing where the leggings were, the other pieces in place; on: the hotbar-style frame at the same place; (3) numbers readable at every size, above or below the pieces (or their frame), never over an icon or bar; (4) below, nothing cut off at the bottom of the screen, the strip slightly raised but still beside the offhand slot and below the chat, mirrored for the left hand; (5) the sample matches; choices kept after the restart.
   - Observations / evidence:
 - [ ] **AH-06 — Modded or resource-pack equipment (optional)** · Low · Status: Pending
   - Steps: with a mod or resource pack that adds or retextures armor, wear its pieces.

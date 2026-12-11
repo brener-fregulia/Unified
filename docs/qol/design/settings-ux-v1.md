@@ -673,7 +673,7 @@ the enchantment registry and show the existing note on the title screen.
 | Target Info | Follows `show_tools` and `show_source` | Existing, current | Unchanged |
 | Inventory Tabs | Development-only | Existing, current | Unchanged |
 | Effect HUD | None | Beneficial, missing | Three effect panels with bar and level; follows all three settings (Roman or Arabic) |
-| Armor HUD | New feature | Beneficial, missing | Offhand slot alone and with the strip; numbers when `show_numeric_durability` is on (world only) |
+| Armor HUD | New feature | Beneficial, missing | Offhand slot alone and with the strip; follows every setting (FR1.1): slot frames, numbers on/off, above or below, 50/75/100 % (world only) |
 | Enhanced Item Tooltip | New feature | Beneficial, missing | A worn enchanted pickaxe's lines, vanilla and enhanced, from the registry; follows all three settings (world only) |
 | Inventory Search | None | Beneficial, missing | Direct, nested (depth 1) and dimmed slots for "diamond"; nested box dimmed when `search_inside_containers` is off (world only) |
 | Chat Heads | Deferred under Q-SU4 (§8.2 recommended it) | Beneficial, missing | Two chat lines with heads at the configured `position`; made-up offline profiles, default skins, no lookups |

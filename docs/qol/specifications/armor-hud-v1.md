@@ -6,10 +6,13 @@ Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Freeze**, the last QoL refinement milestone the Product Owner approved before
 the first-release feature freeze ([roadmap](../../../ROADMAP.md),
 [release plan](../../development/release-plan.md)). §1 to §5 are the PO brief;
-§6 to §10 record how it was implemented and checked.
+§6 to §9 record how it was implemented and checked. §10 is the FR1.1
+refinement (slot backgrounds, number position and size), **[Approved
+2026-12-11]** by the PO.
 
-Implementation status: **implemented 2026-12-10**; manual QA pending
-(AH-01 to AH-06 in the [manual QA backlog](../../qa/pending-manual-tests.md)).
+Implementation status: **implemented 2026-12-10**, refined 2026-12-11
+(FR1.1, §10); manual QA pending (AH-01 to AH-07 in the
+[manual QA backlog](../../qa/pending-manual-tests.md)).
 Not homologated by the PO.
 
 ## 1. Identity [Approved 2026-12-10]
@@ -50,7 +53,13 @@ Not homologated by the PO.
 
 | Key | Label | Default | Apply |
 | --- | --- | --- | --- |
+| `show_slot_backgrounds` | "Show slot backgrounds" / "Mostrar molduras dos slots" | OFF | LIVE |
 | `show_numeric_durability` | "Show numeric durability" / "Mostrar durabilidade numérica" | OFF | LIVE |
+| `numeric_durability_position` | "Numeric durability position" / "Posição da durabilidade numérica": Above, Below | Above | LIVE |
+| `numeric_durability_scale` | "Numeric durability scale" / "Tamanho da durabilidade numérica": 50%, 75%, 100% | 75% | LIVE |
+
+The last three rows are FR1.1 (§10). With the FR1.1 defaults the strip has
+no slot frames and numbers, when on, are 75 % of the font size.
 
 - **AH-R9.** With the setting on, each damageable piece shows its remaining
   durability (maximum minus damage) as a compact white number with a shadow,
@@ -138,3 +147,70 @@ modded maximums.
 ## 9. Open questions
 
 None.
+
+## 10. FR1.1 refinement: slot visibility and durability labels [Approved 2026-12-11]
+
+### 10.1 Brief [Approved 2026-12-11]
+
+- **AH-R11.** "Show slot backgrounds" (default OFF). Off: only the item
+  icons, glint and durability bars; no hotbar frame and nothing for an empty
+  slot, whose position stays reserved so the other pieces never move. On: the
+  FR1 hotbar-style frame.
+- **AH-R12.** "Numeric durability position" (Above, default; Below) and
+  "Numeric durability scale" (50 %, 75 % default, 100 %). Both are greyed
+  out, their values kept, while "Show numeric durability" is off (which stays
+  OFF by default).
+- **AH-R13.** Numbers below the pieces are never clipped at the screen's
+  bottom edge.
+- **AH-R14.** Left-handed mirroring, the place beside the offhand slot, GUI
+  scaling and the narrow-screen fallback are unchanged; the Settings
+  comparison follows every setting; existing configuration files keep
+  working.
+- Out of scope: arbitrary positions, dragging, a HUD editor.
+
+### 10.2 Implementation
+
+- `ArmorHudLayout.Style(backgrounds, numbers, below, scale)` describes the
+  look; `place(width, height, offhandOnLeft, style)` keeps x exactly as in
+  §6.1.
+- **Drawn box.** Numbers sit against the box that is drawn: the strip
+  (`y … y + 22`) with backgrounds, the icons (`y + 3 … y + 19`) without.
+  Above: the number's box ends on the drawn box's top edge. Below: it starts
+  1 px under the drawn box's bottom edge.
+- **Below without clipping.** The strip is raised by
+  `lift = max(0, boxBottom + 1 + ceil(9 × scale) − 22)` GUI px (with
+  backgrounds 5, 8 and 10 px for 50, 75 and 100 %; without, 3, 5 and 7 px),
+  so the numbers end at the bottom edge. The lift depends only on the style,
+  never on which pieces are worn, so slots do not move as armor changes; the
+  raised strip stays below the chat (`height − 40`) and outside the ±91 px
+  span of the vital-stat rows. With numbers above (or off) nothing moves.
+- **Size.** The chosen scale (0.5, 0.75 or 1) multiplies the font; a number
+  still wider than 15 px at that size shrinks further to fit (§6.2).
+- **Settings page.** The descriptor's `requires` map ties position and size
+  to `show_numeric_durability`, the mechanism Effect HUD and Enhanced Item
+  Tooltip already use: the controls are inactive, the stored values
+  untouched.
+- **Comparison.** `ArmorHudComparison` passes the same `Style` the HUD uses
+  (`ArmorHudRenderer.style(settings)`) and reserves room above and below the
+  strip.
+- **Compatibility.** Files written before FR1.1 load unchanged: the new keys
+  take their defaults, `show_numeric_durability` keeps its value. Note that
+  the default look changes for existing users: frames are off unless turned
+  on.
+
+### 10.3 Validation
+
+- Unit tests: `ArmorHudLayoutTest` (numbers above never move the strip; below
+  lifted just enough and never clipped across six GUI sizes, both hands,
+  both background modes and all three sizes; mirroring and the narrow
+  fallback for every style; the chosen scale still shrinks to fit;
+  descriptor and `requires`), `ArmorHudConfigTest` (an FR1 file gets the new
+  defaults and keeps its choice; position and size kept while numbers are
+  off).
+- Game test `ArmorHudGameTest.refinements()`: defaults; no backgrounds with
+  an empty slot (positions unchanged); backgrounds on at once at the same
+  place; all 12 combinations of backgrounds, position and size with values
+  and placement checked; below at 100 % on 1920 × 1080 at GUI 1 to 4 and
+  left-handed; the choices saved; on the Settings page position and size
+  inactive while numbers are off and active when on; the comparison draws
+  with the same style. Screenshots `armorhud-20-…` to `armorhud-27-…`.

@@ -53,4 +53,31 @@ class ArmorHudConfigTest {
         assertTrue(reloaded.choices().get("armor_hud").settings()
                 .getBoolean(ArmorHudSettings.SHOW_NUMERIC_DURABILITY));
     }
+
+    /** FR1.1: a file written by FR1 (numbers on) keeps that choice and gets the new settings' defaults. */
+    @Test
+    void anFr1FileGetsTheNewDefaults() throws IOException {
+        Files.writeString(file, """
+                {"schemaVersion":1,"features":{"armor_hud":{"enabled":true,
+                 "settings":{"show_numeric_durability":true}}}}""");
+        var service = service();
+        assertEquals(LoadStatus.LOADED, service.load());
+        var settings = service.choices().get("armor_hud").settings();
+        assertTrue(settings.getBoolean(ArmorHudSettings.SHOW_NUMERIC_DURABILITY), "the FR1 choice is kept");
+        assertFalse(settings.getBoolean(ArmorHudSettings.SHOW_SLOT_BACKGROUNDS), "backgrounds off by default");
+        assertEquals("above", settings.getEnum(ArmorHudSettings.NUMERIC_DURABILITY_POSITION));
+        assertEquals("75", settings.getEnum(ArmorHudSettings.NUMERIC_DURABILITY_SCALE));
+        // Position and size are kept while numbers are off.
+        FeatureChoice choice = service.choices().get("armor_hud");
+        assertEquals(SaveResult.SAVED, service.save(Map.of("armor_hud", choice.withSettings(choice.settings()
+                .with(ArmorHudSettings.NUMERIC_DURABILITY_POSITION, "below")
+                .with(ArmorHudSettings.NUMERIC_DURABILITY_SCALE, "50")
+                .with(ArmorHudSettings.SHOW_NUMERIC_DURABILITY, false)))));
+        var reloaded = service();
+        reloaded.load();
+        var kept = reloaded.choices().get("armor_hud").settings();
+        assertFalse(kept.getBoolean(ArmorHudSettings.SHOW_NUMERIC_DURABILITY));
+        assertEquals("below", kept.getEnum(ArmorHudSettings.NUMERIC_DURABILITY_POSITION));
+        assertEquals("50", kept.getEnum(ArmorHudSettings.NUMERIC_DURABILITY_SCALE));
+    }
 }
