@@ -34,9 +34,21 @@ released yet.
 - Manual QA is pending (SC2-01 to SC2-08).
 - The server JAR is collected in `dist/server/` by the root build, apart
   from the client mods.
+- Read-only administration commands, usable from the console:
+  `/unified help`, `status` (version, platform, protocol, channel,
+  capabilities, sessions, limits), `validate` (local PASS/WARN/FAIL checks;
+  never claims a client connection works), `stats` (existing counters) and
+  `player <name>` (whether that player has a negotiated session). They need
+  the permission `unified:admin`, or operator level 3 without a permission
+  mod. `/unified_server:unified` works when another mod owns `/unified`.
+  Available even when the companion is disabled. Manual QA pending (SC7-03).
+- One start-up log line with the version, enabled state, protocol, channel
+  and capabilities.
 
 ### Changed
 
+- Now declares Fabric API's command and permission modules as
+  dependencies (both are part of Fabric API, already required).
 - Floods of requests or malformed messages are cheaper: a client that
   sends too much gets one "busy" or "malformed" reply and its further
   messages are ignored, unread, until the time it was told to wait (a

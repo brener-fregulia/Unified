@@ -63,6 +63,7 @@ Case template:
 | Client | Settings in Java (R2.3, 2026-12-09): workspace, search, choices and experimental gate unchanged in daily use | Medium | 2 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §27, [consolidation discovery](../discovery/unified-consolidation-java-rust.md#24-r23-implementation-record-settings-in-java) §24 |
 | Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
+| Server Fabric and Paper | Administration commands `/unified` (SC7, implemented 2026-12-10; need a server the PO started) | High | 4 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §13 |
 | QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
@@ -666,6 +667,67 @@ directory, `tests/server-runtime/build/run-paper/eula.txt`).
     lag phase; companion time per tick below 0.5 ms outside the stress
     phases; the server log shows no errors. Results are recorded in
     [the SC4.1 benchmark](../benchmarks/unified-server-paper-sc4-1.md).
+  - Observations / evidence:
+
+### Server administration (SC7) — High priority
+
+Automated coverage: [architecture §13](../architecture/unified-server-companion.md#13-sc7-server-administration-and-diagnostics-2026-12-10)
+(library and Paper unit tests; Fabric commands through the real dispatcher
+of the headless game-test server). The Paper commands have not run on a
+real Paper server. These cases may run on the PO's own Paper server only
+after the PO authorises that deployment and makes the backup in the
+[release plan §6.1](../development/release-plan.md#61-backup-and-rollback-procedure-draft-proposed);
+the commands are read-only.
+
+- [ ] **SC7-01 — Paper console diagnostics** · High · Status: Pending
+  - Preconditions: a Paper 26.3 server you started yourself (EULA accepted
+    by you), `unified-server-paper-*.jar` from `dist/server/` in
+    `plugins/`; no client needed.
+  - Steps: (1) check the start-up log; (2) in the console run
+    `unified help`, `unified status`, `unified validate`, `unified stats`;
+    (3) press Tab after `unified ` and after `unified st`.
+  - Expected: (1) one line `Unified Server Paper <version> enabled:
+    protocol 1, channel unified:companion, capabilities
+    unified:trial_spawner_cooldown (schema 1)` and one naming
+    `/unified and /unifiedserver:unified (permission unified.admin)`;
+    (2) `status` shows Paper's version, Minecraft 26.3, both channel
+    directions registered, 0 sessions; `validate` ends `0 FAIL` and the
+    "Local checks only" line; `stats` shows zeros; (3) subcommands are
+    completed. No error in the log.
+  - Observations / evidence:
+- [ ] **SC7-02 — Paper permission and player states** · High · Status: Pending
+  - Preconditions: the SC7-01 server; one client with Unified (QoL) and,
+    if possible, one vanilla client; one non-operator account.
+  - Steps: (1) as a non-operator, type `/unified status`; (2) `op` that
+    player, run `/unified player <name>` for the Unified client, then for
+    the vanilla client, then for a name not online; (3) look at a cooling
+    trial spawner with the Unified client, then run `/unified stats`.
+  - Expected: (1) the command is unknown or refused, nothing reported;
+    (2) Unified client: `negotiated Unified session`, `Protocol: 1`,
+    `Granted capabilities: unified:trial_spawner_cooldown (schema 1)`;
+    vanilla: `no Unified session`; absent name: `No online player named …`;
+    no UUID or payload anywhere; (3) queries and answers increase. A
+    negotiated session here is the first real-network evidence for SC4-01;
+    record it there too.
+  - Observations / evidence:
+- [ ] **SC7-03 — Fabric server diagnostics** · Medium · Status: Pending
+  - Preconditions: a Fabric dedicated test server (EULA accepted by you)
+    or a singleplayer world with cheats, Unified Server Fabric from
+    `dist/server/`.
+  - Steps: run `/unified status`, `/unified validate`,
+    `/unified player <your name>`, and `/unified_server:unified stats`.
+  - Expected: `validate` ends `0 FAIL`; in singleplayer with Unified,
+    `player` shows a negotiated session; both labels work.
+  - Observations / evidence:
+- [ ] **SC7-04 — Disabled companion and label conflict** · Medium · Status: Pending
+  - Preconditions: the SC7-01 server.
+  - Steps: (1) set `"enabled": false` in `plugins/UnifiedServer/config.json`,
+    restart, run `unified status` and `unified validate`; (2) if a plugin
+    providing `/unified` is available, install it and restart.
+  - Expected: (1) the start-up line says `disabled by config.json`;
+    `status` shows it disabled with no channel; `validate` warns and has
+    no FAIL; (2) a warning names `/unifiedserver:unified`, which works.
+    Restore the configuration afterwards.
   - Observations / evidence:
 
 ## Unified Settings (Library)

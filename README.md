@@ -80,6 +80,9 @@ folder, next to Fabric API (the companion needs its networking and
 lifecycle modules). It is Java only: Fabric Language Kotlin is **not**
 needed on the server. Its policy file is `config/unified-server.json`
 (written with defaults on first start; `"enabled": false` turns it off).
+Read-only diagnostics: `/unified status`, `validate`, `stats`,
+`player <name>` (console or operator level 3, or the `unified:admin`
+permission; `/unified_server:unified` if another mod owns `/unified`).
 
 **Singleplayer:** to see exact Trial Spawner cooldowns in your own worlds,
 add the same JAR to your client profile next to QoL. It then runs inside the
@@ -90,7 +93,11 @@ integrated server. It is never bundled into QoL.
 Put `unified-server-paper-<version>.jar` in the Paper 26.3 server's
 `plugins/` folder (built against `paper-api 26.3.build.273-stable`). The
 protocol library is inside it; no other plugin or library is needed. Its
-policy file is `plugins/UnifiedServer/config.json`. **Real interoperability
+policy file is `plugins/UnifiedServer/config.json`. Read-only diagnostics:
+`/unified status`, `validate`, `stats`, `player <name>` (console or the
+`unified.admin` permission, operators by default; `/unifiedserver:unified`
+if another plugin owns `/unified`). `validate` checks only the server
+side; it never proves a client connection. **Real interoperability
 with a Fabric QoL client has not been observed yet**; treat it as a test
 build.
 

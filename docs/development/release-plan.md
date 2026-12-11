@@ -221,8 +221,12 @@ server's host and are filled in when the deployment is authorised.
 4. **Install** only `unified-server-paper-<version>.jar` (or the universal
    server JAR) into `plugins/`. Nothing else changes.
 5. **Start** and check the log for the companion's start line and for
-   errors from any plugin.
-6. **Verify** the QA1 cases (§6 list); compare TPS/MSPT with the baseline.
+   errors from any plugin; run `/unified status` and `/unified validate`
+   from the console (SC7; local checks only, never proof of a client
+   connection).
+6. **Verify** the QA1 cases (§6 list), using `/unified player <name>` for
+   each joining client and `/unified stats` for the counters; compare
+   TPS/MSPT with the baseline.
 7. **Rollback** (any failure or doubt): stop the server, remove the JAR and
    the `plugins/UnifiedServer/` folder, start again. The companion writes no
    world data ([vanilla world compatibility](../architecture/vanilla-world-compatibility.md)),

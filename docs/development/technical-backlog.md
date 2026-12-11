@@ -65,7 +65,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-TI4 | Feature | Target Info client-available entity info: armor, villager profession and level, horse stats, baby, zombie converting, pet armor, item frame item | P1–P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
 | BL-TI5 | Architecture | Target Info server-only values documented as unavailable client-only (containers, furnaces, brewing, bees, comparator output, effects, timers, exact cooldown, horse owner) | P3; policy [Proposed] | Pending (documented) | [§A8](#a8-target-info-parity) |
 | BL-TI6 | UX | Target Info presentation: exact versus estimated versus unknown values, state lines, theme tokens later (BL-TH1) | P2; [Proposed] | Pending | [§A8](#a8-target-info-parity) |
-| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0–SC2, SC3.1 done; SC3, SC4 (Paper) and SC4.1 partly done (real-network runs Blocked on the EULA: BL-SC1, BL-SC2); SC5–SC6 pending | P3; Q-SC1–Q-SC13 decided 2026-12-03 | Partly done (status corrected 2026-12-05) | [§A8](#a8-target-info-parity) |
+| BL-TI7 | Research | Optional Unified server companion answering server-only Target Info questions; never required. SC0–SC2, SC3.1 and SC7 (administration commands, 2026-12-10) done; SC3, SC4 (Paper) and SC4.1 partly done (real-network runs Blocked on the EULA: BL-SC1, BL-SC2); SC5–SC6 pending | P3; Q-SC1–Q-SC13 decided 2026-12-03 | Partly done (status corrected 2026-12-05) | [§A8](#a8-target-info-parity) |
 | BL-SC1 | Research | Real-network validation of both companions: `runGameTestCompanion`/`QolOnly`/`ServerOnly` dedicated part (Fabric) and `runGameTestPaper`/`PaperNoQol` (Fabric client ↔ Paper over TCP); manual SC3-01, SC3-03, SC4-01, SC4-02 | Extracted 2026-12-05 from the SC3 and SC4 sub-items of BL-TI7 (no new work) | **Blocked**: a person must accept the Minecraft EULA in the isolated run directories | [§A8](#a8-target-info-parity) |
 | BL-SC2 | Research | In-server Paper benchmark (`runPaperBenchmark`): TPS/MSPT, per-query cost, GC, network flood counters | Extracted 2026-12-05 from the SC4.1 sub-item of BL-TI7 (no new work) | **Blocked** (same EULA directory); manual SC4-06 | [benchmark](../benchmarks/unified-server-paper-sc4-1.md) |
 | BL-DOC1 | Documentation | Apply the 2026-12-06 documentation decisions: separate Q-EX2 promotion preservation from the Inventory Tabs stable default; normalize EULA-blocked QA statuses; review TI-01–TI-05 for non-destructive consolidation | PO direction recorded 2026-12-06; QA/spec edits still pending | Pending | [audit §12](repository-audit-2026-12.md#12-remaining-gaps) |
@@ -408,6 +408,13 @@ requirement, no world changes.
     `runGameTestPaper`, `runGameTestPaperNoQol`; then record Paper TPS/MSPT,
     per-query cost, GC and the network flood counters. Not planned without
     approval: 100 real connected players (needs a bot client framework).
+  - **SC7 Server administration and diagnostics: done 2026-12-10.**
+    Read-only `/unified help|status|validate|stats|player` on both
+    companions, shared in `libs/protocol`;
+    [architecture §13](../architecture/unified-server-companion.md#13-sc7-server-administration-and-diagnostics-2026-12-10).
+    Open: Q-SC14 (Fabric fallback level), Q-SC15 (output language). Paper
+    commands on a real server: manual SC7-01 to SC7-04. No reload or
+    session-reset command (not approved).
   - **SC5 High-value providers:** horse-family owner and offline owner
     names, one at a time (the trial spawner cooldown, first listed here,
     was delivered early in SC2; vault history deferred

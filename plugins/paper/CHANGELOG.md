@@ -38,3 +38,14 @@ released yet.
   "malformed" reply, then the player's messages are ignored unread until
   the time they were told to wait; handshakes at most once per second.
 - Manual QA and the real-network test are pending (SC4-01 to SC4-05).
+- Read-only administration commands, usable from the console:
+  `/unified help`, `status` (version, platform, protocol, channel,
+  capabilities, sessions, limits), `validate` (local PASS/WARN/FAIL checks;
+  never claims a client connection works), `stats` (existing counters) and
+  `player <name>` (whether that player has a negotiated session). They need
+  the permission `unified.admin` (operators by default).
+  `/unifiedserver:unified` works when another plugin owns `/unified`.
+  Available even when the plugin's companion is disabled. Manual QA pending
+  (SC7-01, SC7-02, SC7-04).
+- One start-up log line with the version, enabled state, protocol, channel
+  and capabilities, and one with the registered command labels.

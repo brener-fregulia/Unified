@@ -27,7 +27,10 @@ its real-network test is **Blocked** on the user's EULA acceptance
 offline Paper adapter benchmark and same-day Fabric baseline done; the
 in-server Paper benchmark and the real-network test are ready and
 **Blocked** on the same EULA acceptance
-([§12](#12-sc41-paper-validation-and-benchmark-2026-12-04)). Later providers remain
+([§12](#12-sc41-paper-validation-and-benchmark-2026-12-04)). **SC7 (2026-12-10):**
+read-only `/unified` administration commands and diagnostics on both
+companions ([§13](#13-sc7-server-administration-and-diagnostics-2026-12-10)).
+Later providers remain
 **[Proposed]** detail for SC5–SC6. Evidence and
 alternatives: [discovery](../discovery/unified-server-companion.md).
 
@@ -940,3 +943,164 @@ while the client is connected (client disconnected, session dropped).
 **SC4 real-network validation is not complete**; SC4 stays partially
 complete until a person accepts the EULA in the isolated directory and
 the two Paper scenarios pass.
+
+## 13. SC7: server administration and diagnostics (2026-12-10)
+
+Brief: "SC7 — Server Administration & Diagnostics", from `0326ca6`, after
+the PO deployed Unified Server Paper on a real Paper server and found no
+administrative commands or runtime diagnostics. Commits `b4b3982`
+(shared diagnostics), `72e2091` (platform commands), `9562084` (tests).
+Protocol V1, its wire bytes, the configuration keys, the limits and the
+admission rules are unchanged.
+
+### 13.1 Commands
+
+The same read-only commands on both platforms:
+
+| Command | Reports |
+| --- | --- |
+| `/unified` or `/unified help` | The command list |
+| `/unified status` | Companion version; server platform and versions; Minecraft version; enabled state; protocol versions offered; incoming and outgoing registration of `unified:companion`; advertised capabilities; active sessions; configured limits |
+| `/unified validate` | Local health checks, each PASS, WARN or FAIL, and a summary (§13.3) |
+| `/unified stats` | The endpoint's existing counters (§13.4) |
+| `/unified player <name>` | Whether that online player has a negotiated session, with its protocol and granted capabilities (§13.5) |
+
+No reload, session reset or other write command exists (out of scope for
+SC7). The commands are registered even when `"enabled": false`, so an
+administrator can see why the companion is off; the channel is still not
+registered and clients stay client-only.
+
+| | Paper | Fabric |
+| --- | --- | --- |
+| Registration | Brigadier `BasicCommand` through the `LifecycleEvents.COMMANDS` event (Paper API) | Brigadier literals through `CommandRegistrationCallback` (`fabric-command-api-v2`) |
+| Permission | `unified.admin`, declared in `paper-plugin.yml` with `default: op`; any permission plugin can grant it | Fabric permission `unified:admin` (`fabric-permission-api-v1`), falling back to operator level 3 (administrators) when no permission mod answers |
+| Console | Yes (the console has every permission) | Yes (the console is level 4) |
+| Completion | Subcommands; player names the sender can see | Subcommands from the command tree; online player names |
+| Namespaced fallback | `/unifiedserver:unified`, always registered by Paper; `/unified` only when free | `/unified_server:unified`, always registered; `/unified` only when no other mod registered it first |
+
+Both Fabric API modules are part of the Fabric API the companion already
+required; `fabric.mod.json` now declares them. **Paper conflict handling
+(verified in Paper 26.3 build 273 bytecode, `PaperCommands`):** Paper
+registers `<namespace>:<label>` first, the namespace being the plugin name
+lower-cased (`PluginMeta.namespace()`, so `unifiedserver`), then the plain
+label only if no other plugin owns it; the returned label set tells the
+plugin which it got, and a taken `/unified` is logged as a warning naming
+the fallback. **Fabric conflict handling:** Brigadier merges children
+into an existing node of the same name, so registering into another mod's
+`/unified` would mix commands; the companion therefore registers the
+short label only when the root has no `unified` child at that moment and
+logs the fallback otherwise. A mod registering `/unified` *after* the
+companion merges into the companion's node instead; that order is not
+detectable at registration time and is not handled.
+
+Output is plain English text on both platforms (PASS green, WARN yellow,
+FAIL and errors red), like the companions' log lines. The companions have
+no translation infrastructure; see Q-SC15 below.
+
+### 13.2 Shared code
+
+`libs/protocol` (`unified.protocol.server`), no platform classes:
+
+- `CompanionDiagnostics`: the reports, from a `Source` the adapter
+  implements by reading the running server at the moment the command runs
+  (nothing remembered from start-up except how the configuration was
+  loaded); `startupLine` for the log.
+- `AdminCommand`: argument parsing, usage and help lines, completions,
+  and whether the command succeeded (bad usage, an unknown player or any
+  FAIL check do not).
+- `CompanionConfig.loadReport`: the configuration with its origin (`FILE`,
+  `CREATED`, `UNREADABLE`) and its warnings; `load` delegates to it, so
+  behavior is unchanged.
+- `CompanionEndpoint`: `session(UUID)` returns a `SessionView` with the
+  protocol and grants only (never the session id); `helloSeen(UUID)` tells
+  whether a HELLO was handled since the player joined (the existing HELLO
+  throttle entry, removed on disconnect); `grants(config)` is the
+  advertised capability list, now shared with the start-up line.
+
+Adapters: `PaperDiagnostics` and `PaperAdminCommand`; `FabricDiagnostics`
+and `FabricAdminCommand`. Commands run on the server thread on both
+platforms, the endpoint's only thread. Paper suggestions may run elsewhere,
+so they read only the online player list, never the endpoint.
+
+### 13.3 Validate
+
+Read-only, local, no world access:
+
+| Check | PASS | WARN | FAIL |
+| --- | --- | --- | --- |
+| Configuration | File read, every value valid; or no file existed and the defaults were written | Values fell back or were clamped; or the default file could not be written | File unreadable: defaults in use, file unchanged |
+| Companion | (not shown when enabled) | Disabled by the configuration; nothing else is checked | |
+| Companion endpoint | Initialized | | Enabled but not initialized |
+| Protocol | The offer includes this library's protocol; a HELLO and the WELCOME it would get survive the codec, in memory | | Either fails |
+| Incoming channel | Paper: `Messenger.isIncomingChannelRegistered`; Fabric: `ServerPlayNetworking.getGlobalReceivers()` | | Not registered |
+| Outgoing channel | Paper: `Messenger.isOutgoingChannelRegistered`; Fabric: both payload directions registered at start (Fabric has no lookup) | | Not registered |
+| Capabilities | | Every provider disabled | |
+| Provider `trial_spawner_cooldown` (when enabled) | Paper: the trial spawner and tick-manager API methods exist; Fabric: the Mixin accessor is applied to `TrialSpawnerStateData` | | Missing |
+| Runtime dependencies | Paper: Gson parses; Fabric: the four Fabric API modules are loaded (versions listed) | | Missing |
+
+The self-test sends no frame, opens no session and changes no counter
+(asserted in `DiagnosticsTest`). Every report ends with: "Local checks
+only: no client connection was tested." A working client connection is
+shown only by `/unified player <name>` for a real player.
+
+### 13.4 Stats
+
+Exactly the endpoint's existing counters since the companion started (a
+server start on Fabric, the plugin's enable on Paper): active sessions and
+HELLO throttle entries, queries, answers, busy responses, dropped,
+ignored and malformed frames, provider failures, total processing time of
+admitted frames (with the average per query when there were queries), and
+the last query outcome (`ValidationStep`). No new counter, timer or
+profiler was added.
+
+### 13.5 Player
+
+From evidence only, never from assumptions:
+
+| State | Evidence |
+| --- | --- |
+| Negotiated | A session exists: protocol and granted capabilities are shown |
+| No active session after a HELLO | A HELLO was handled during this connection but no session exists (refused negotiation, BYE, or closed after malformed frames) |
+| Pending or unknown | The client announced `unified:companion` (Paper: `getListeningPluginChannels`; Fabric: `ServerPlayNetworking.canSend`) but sent no HELLO |
+| No Unified session | No HELLO and no channel announcement |
+| Companion disabled | No endpoint |
+
+The UUID, session id, payloads, queries and positions are never shown.
+Offline players are reported as not online.
+
+### 13.6 Start-up logging
+
+One line per start, from `CompanionDiagnostics.startupLine`, for example
+(real output of the Fabric game-test server):
+
+```text
+Unified Server Fabric 26.3.0-alpha.1-SNAPSHOT enabled: protocol 1, channel unified:companion, capabilities unified:trial_spawner_cooldown (schema 1); default unified-server.json written
+```
+
+Disabled: `… disabled by config.json: no channel registered, no capability
+advertised`. Paper adds one line with the registered labels and the
+permission. Per-query logging is unchanged: nothing per query, rejections
+only with `diagnostics.log_rejections`, rate-limited (§10).
+
+### 13.7 Tests and results (2026-12-10)
+
+| Suite | Result |
+| --- | --- |
+| `:libs:protocol:test` | Passed; `DiagnosticsTest` 12 (real endpoint and frames: status, validate pass, failures, disabled, every config origin, counters, every player state, parsing, completion, start-up line) |
+| `:plugins:paper:test` | 26 passed (`PaperAdminCommandTest` 7: `unified.admin` and its `op` default in the built `paper-plugin.yml`, console execution, disabled configuration, missing and negotiated sessions after a real HELLO through `PaperCompanion`, a missing channel failing validation, live counters, completion) |
+| `:mods:server:runGameTestServer` | 23 passed (`CompanionAdminGameTest` 4: both labels and every subcommand registered; levels 0 and 2 refused, 3 and the console allowed; console `status` and namespaced `validate` with 7 PASS; `stats` reading a real session; unknown player, usage and help) |
+| `./gradlew build`, benchmark source sets compiled, `collectJars`, `verifyDist`, `verifyDistNegative` (33 scenarios) | Passed |
+| Paper commands on a real Paper server | **Not run**: needs the EULA in the isolated directory (BL-SC1) or the PO's own server; manual SC7-01 to SC7-04 |
+
+BL-SC1 and BL-SC2 are unchanged: no real-network run happened, and SC7's
+local checks are no substitute for it.
+
+### 13.8 Open questions
+
+- **Q-SC14 [Open]:** Fabric fallback permission level. Implemented: level
+  3 (administrators, `Commands.LEVEL_ADMINS`); level 2 (game masters, the
+  level of most operator commands and of command blocks) is the
+  alternative. Paper's `default: op` grants every operator.
+- **Q-SC15 [Open]:** command output language. Implemented: English only,
+  like the server log; the client's `en_us`/`pt_br` rule has no server
+  counterpart yet. Translating would need server-side language selection.
