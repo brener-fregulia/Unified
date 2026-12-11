@@ -202,6 +202,10 @@ Server policy belongs to the companion, not to Unified Settings:
 | `providers.trial_spawner_cooldown` | `true` | Public state (SC2) |
 | `providers.tame_owner` | `true` (Q-SC6) | Identity |
 | `providers.owner_name` | `true` (Q-SC6) | Identity; server-local profile cache only |
+
+*TI-D2 (2026-12-11, [Proposed]): the two owner providers would become one
+entity-targeted `providers.entity_owner` with a separate names switch;
+see [TI-D2 §2.6](../discovery/target-info-provider-discovery-ti-d2.md#26-consolidating-unifiedtame_owner-and-unifiedowner_name-proposed).*
 | `providers.timers.*` | `false` | Later providers |
 | `providers.containers.*` | absent | Not implemented (Q-SC7) |
 | `limits.requests_per_second` | `4` | Per player (1–20), burst 8 (1–64) |

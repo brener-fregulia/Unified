@@ -28,6 +28,13 @@ mob spawner mob, note and instrument, composter, hopper enabled or disabled
 by redstone (not "locked"), cauldron levels and unstable TNT. Remaining block
 candidates are listed in §21.6 there. TP4 and TP5 remain pending.
 
+**TI-D2 (2026-12-11):** owner mechanisms (Jade and WTHIT re-read
+upstream), a vanilla sync audit for the remaining candidates, a provider
+matrix and proposed companion schemas:
+[TI-D2 discovery](target-info-provider-discovery-ti-d2.md). TP4 stays
+client-only; server-only values map to the proposed TI-O1, TI-B1 and TI-E1
+batches.
+
 Server-only values (class **C4**, BL-TI5, BL-TI7): an optional server
 companion was researched on 2026-12-03 (SC0, all [Proposed], nothing
 implemented): [discovery](unified-server-companion.md) with its provider

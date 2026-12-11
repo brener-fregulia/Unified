@@ -346,6 +346,13 @@ requirement, no world changes.
   (entities) is TP4.
 - **BL-TI5 (P3):** values that need server data stay out of client-only
   Target Info and are listed so they are never approximated silently.
+  **TI-D2 (2026-12-11):** each candidate's vanilla sync status verified;
+  server-only values grouped into the proposed `unified:entity_owner`
+  (TI-O1), `unified:block_progress` (TI-B1) and `unified:entity_timers`
+  (TI-E1) capabilities; client-synced values (villager level, horse stats,
+  armor, baby, converting) moved to TP4;
+  [discovery](../discovery/target-info-provider-discovery-ti-d2.md),
+  PO decisions D1–D8 open.
 - **BL-TI6 (P2):** presentation rules for exact, estimated and unknown
   values.
 - **BL-TI7 (P3, research):** an optional server companion, separate from

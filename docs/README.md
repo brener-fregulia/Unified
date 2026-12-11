@@ -73,6 +73,7 @@ at the top says what was implemented or superseded later.
   [modular inventory GUI](discovery/modular-inventory-gui.md),
   [GUI themes](discovery/unified-gui-themes.md),
   [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
+  [Target Info providers and animal ownership (TI-D2)](discovery/target-info-provider-discovery-ti-d2.md),
   [optional server companion](discovery/unified-server-companion.md),
   [multi-loader and Rust-First (MDA0, MDA1a spike results in §19, MDA1b packaged installs in §20, MDA1c Settings migration in §21)](discovery/multiloader-rust-first.md),
   [consolidated client/server, Java 25 and Rust (MDA-R0; revises MDA0–MDA1c; R2.1–R2.4 records in §21–§25, B1 in §26, RM0 in §27)](discovery/unified-consolidation-java-rust.md),

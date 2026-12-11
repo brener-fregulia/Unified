@@ -18,6 +18,7 @@ Bastidores Técnicos" will publish selected articles
 | [From Kotlin to Java (R2.1–R2.4, B1)](kotlin-to-java-migration.md) | Migrating the client to Java, removing the Kotlin runtime, what startup measurements show and do not show | Measured performance, functional tests |
 | [Search: Unicode folding and typo tolerance (US0–US2)](search-normalization-and-matching.md) | Diacritic folding that does not break non-Latin scripts, fuzzy-matching policy, aliases | Functional experiments, theoretical analysis |
 | [Server companion network safeguards (SC3, SC3.1, SC4.1)](companion-network-safeguards.md) | Admission before decoding, budgets, flood behaviour, Paper adapter cost | Measured performance (simulated load), functional tests |
+| [Target Info query discipline (SC8.1, TI-D2)](target-info-query-discipline.md) | When Target Info asks the server, zero-query rules, no phantom requests, refresh classes for future providers | Functional tests, theoretical analysis |
 | [Cache invalidation on the client](cache-invalidation.md) | Snapshots, generations, TTLs and denial precedence across Shulker Preview, Target Info and the companion | Functional tests, design |
 | [Packaging and distribution](packaging-and-distribution.md) | One client JAR, nested shared libraries, the `verifyDist` guard and its negative tests | Functional tests, artifact inspection |
 | [Benchmark practice and what did not work](benchmark-practice.md) | Methodology, reference machines, interrupted and inconclusive campaigns, native code deferred | Measured performance, unverified expectations |

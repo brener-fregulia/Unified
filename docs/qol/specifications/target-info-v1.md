@@ -416,6 +416,11 @@ authentication or world changes):
   player, the player list, loaded entities and Minecraft's existing local
   name cache; a memory-only, bounded session memory is allowed. No Mojang or
   other HTTP lookup; the §1.2 non-goal stays.
+  *TI-D2 note (2026-12-11, [Proposed]):* an optional companion could name
+  offline and horse-family owners from the **server's** local user cache
+  (no network on either side), through one entity-targeted
+  `unified:entity_owner` capability; the client-only rules above stay
+  unchanged ([TI-D2 §2](../../discovery/target-info-provider-discovery-ti-d2.md#2-animal-ownership)).
 - **Q-TI13 [Approved 2026-12-02]** Wording: "Tamed" for horse-family animals whose owner the
   server does not send, and "Owner: offline or unknown player" for
   unresolved wolf and cat owners?

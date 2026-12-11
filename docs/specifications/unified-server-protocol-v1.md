@@ -104,7 +104,11 @@ Structures:
 Provider data layouts belong to each capability's schema and are specified
 with the provider (SC5). V1 reserves the identifiers
 `unified:trial_spawner_cooldown`, `unified:tame_owner` and
-`unified:owner_name` (`Capabilities`); no provider exists.
+`unified:owner_name` (`Capabilities`); no provider exists. TI-D2
+(2026-12-11) proposes replacing both reservations with one entity-targeted
+`unified:entity_owner` so that no UUID-keyed name lookup can exist
+([TI-D2 §2.6](../discovery/target-info-provider-discovery-ti-d2.md#26-consolidating-unifiedtame_owner-and-unifiedowner_name-proposed),
+[Proposed], PO decision D1).
 
 ## 4. Capability negotiation
 
