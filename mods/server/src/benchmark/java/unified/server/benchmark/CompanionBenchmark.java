@@ -46,7 +46,7 @@ public class CompanionBenchmark {
             (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
     /** Estimated bytes a play-phase custom payload adds around a frame: length, compression marker, id, channel. */
     static final int WIRE_OVERHEAD = 1 + 1 + 1 + 1 + "unified:companion".length();
-    private static final CompanionConfig WIDE = new CompanionConfig(true, true, 20, 64, 256, 5_000, false);
+    private static final CompanionConfig WIDE = new CompanionConfig(true, true, false, 20, 64, 256, 5_000, false);
 
     private static volatile Stats tickTarget;
     private static volatile long tickStart;

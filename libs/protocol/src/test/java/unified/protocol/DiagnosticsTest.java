@@ -164,7 +164,7 @@ class DiagnosticsTest {
 
     @Test
     void statusOfADisabledCompanionClaimsNothing() {
-        Source s = new Source(new CompanionConfig(false, true, 4, 8, 64, 500, false));
+        Source s = new Source(new CompanionConfig(false, true, false, 4, 8, 64, 500, false));
         s.incoming = false;
         s.outgoing = false;
         List<String> status = CompanionDiagnostics.status(s);
@@ -180,9 +180,9 @@ class DiagnosticsTest {
         List<Check> checks = CompanionDiagnostics.checks(s);
         assertTrue(checks.stream().allMatch(c -> c.result() == Result.PASS), checks::toString);
         assertEquals(List.of("Configuration", "Companion endpoint", "Protocol", "Incoming channel",
-                "Outgoing channel", "Provider trial_spawner_cooldown"), checks.stream().map(Check::name).toList());
+                "Outgoing channel", "Shulker summary", "Provider trial_spawner_cooldown"), checks.stream().map(Check::name).toList());
         List<String> lines = CompanionDiagnostics.validate(s, "unified");
-        assertTrue(has(lines, "Summary: 6 PASS, 0 WARN, 0 FAIL"), lines::toString);
+        assertTrue(has(lines, "Summary: 7 PASS, 0 WARN, 0 FAIL"), lines::toString);
         assertTrue(has(lines, "no client connection was tested"), lines::toString);
         assertTrue(sent.isEmpty(), "validation sends nothing");
         assertEquals(0, s.endpoint.sessionCount(), "the protocol self-test opens no session");
@@ -199,7 +199,7 @@ class DiagnosticsTest {
         assertEquals(Result.FAIL, find(checks, "Outgoing channel").result());
         assertEquals(Result.PASS, find(checks, "Incoming channel").result());
         assertEquals(Result.FAIL, find(checks, "Provider trial_spawner_cooldown").result());
-        assertTrue(has(CompanionDiagnostics.validate(s, "unified"), "Summary: 4 PASS, 0 WARN, 2 FAIL"));
+        assertTrue(has(CompanionDiagnostics.validate(s, "unified"), "Summary: 5 PASS, 0 WARN, 2 FAIL"));
         assertFalse(AdminCommand.run(s, "unified", "validate").success(), "a FAIL makes the command fail");
 
         s.endpoint = null;
@@ -209,7 +209,7 @@ class DiagnosticsTest {
 
     @Test
     void validateOfADisabledCompanionWarnsAndStops() {
-        Source s = new Source(new CompanionConfig(false, true, 4, 8, 64, 500, false));
+        Source s = new Source(new CompanionConfig(false, true, false, 4, 8, 64, 500, false));
         List<Check> checks = CompanionDiagnostics.checks(s);
         assertEquals(2, checks.size(), checks::toString);
         assertEquals(Result.WARN, find(checks, "Companion").result());
@@ -217,8 +217,24 @@ class DiagnosticsTest {
     }
 
     @Test
+    void shulkerSummaryStateIsReportedAndNoticedOnlyWhenOn() {
+        Source off = new Source(CompanionConfig.defaults());
+        assertTrue(has(CompanionDiagnostics.status(off),
+                "Providers: trial_spawner_cooldown on, shulker_summary off (default; opt-in)"));
+        assertEquals("off (default; opt-in)", find(CompanionDiagnostics.checks(off), "Shulker summary").detail());
+        assertEquals(null, CompanionDiagnostics.shulkerNotice("X", CompanionConfig.defaults()));
+        CompanionConfig on = CompanionConfig.defaults().withShulkerSummary(true);
+        Source opted = new Source(on);
+        assertTrue(has(CompanionDiagnostics.status(opted), "shulker_summary on (opt-in; third-party protection not "
+                + "checked)"));
+        assertTrue(CompanionDiagnostics.shulkerNotice("X", on).contains("NOT checked"));
+        assertTrue(CompanionDiagnostics.startupLine("X", "1", new CompanionConfig.Loaded(java.nio.file.Path.of("f"),
+                on, CompanionConfig.Origin.FILE, List.of())).contains("unified:shulker_summary (schema 1)"));
+    }
+
+    @Test
     void validateWarnsWhenEveryProviderIsOff() {
-        Source s = new Source(new CompanionConfig(true, false, 4, 8, 64, 500, false));
+        Source s = new Source(new CompanionConfig(true, false, false, 4, 8, 64, 500, false));
         assertEquals(Result.WARN, find(CompanionDiagnostics.checks(s), "Capabilities").result());
     }
 
@@ -271,7 +287,7 @@ class DiagnosticsTest {
         assertEquals(1, stats.ignored());
         assertTrue(has(lines, "Last query outcome: "), lines::toString);
 
-        Source disabled = new Source(new CompanionConfig(false, true, 4, 8, 64, 500, false));
+        Source disabled = new Source(new CompanionConfig(false, true, false, 4, 8, 64, 500, false));
         assertEquals(List.of("Unified Server Test: no statistics (companion disabled)"),
                 CompanionDiagnostics.stats(disabled));
     }
@@ -301,7 +317,7 @@ class DiagnosticsTest {
         assertTrue(CompanionDiagnostics.player(s, "Alex").getFirst().contains("pending or unknown"),
                 "a rejoined player starts over");
 
-        Source disabled = new Source(new CompanionConfig(false, true, 4, 8, 64, 500, false));
+        Source disabled = new Source(new CompanionConfig(false, true, false, 4, 8, 64, 500, false));
         disabled.join("Alex", true);
         assertTrue(CompanionDiagnostics.player(disabled, "Alex").getFirst().contains("companion disabled"));
         assertTrue(vanilla != null);
@@ -344,7 +360,7 @@ class DiagnosticsTest {
                 + "unified:trial_spawner_cooldown (schema 1)", CompanionDiagnostics.startupLine("Unified Server Test",
                         "1.0", on));
         CompanionConfig.Loaded off = new CompanionConfig.Loaded(FILE,
-                new CompanionConfig(false, true, 4, 8, 64, 500, false), CompanionConfig.Origin.CREATED, List.of());
+                new CompanionConfig(false, true, false, 4, 8, 64, 500, false), CompanionConfig.Origin.CREATED, List.of());
         assertEquals("Unified Server Test 1.0 disabled by unified-server.json: no channel registered, no capability "
                 + "advertised; default unified-server.json written", CompanionDiagnostics.startupLine(
                         "Unified Server Test", "1.0", off));

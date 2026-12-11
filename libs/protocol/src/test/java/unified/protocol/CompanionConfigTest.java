@@ -18,7 +18,7 @@ import unified.protocol.server.CompanionConfig;
 class CompanionConfigTest {
     @Test
     void defaultsAreTheApprovedLimits() {
-        assertEquals(new CompanionConfig(true, true, 4, 8, 64, 500, false), CompanionConfig.defaults());
+        assertEquals(new CompanionConfig(true, true, false, 4, 8, 64, 500, false), CompanionConfig.defaults());
     }
 
     @Test

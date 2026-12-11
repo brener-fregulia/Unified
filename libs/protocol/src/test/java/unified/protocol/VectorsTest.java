@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Answer;
 import unified.protocol.message.CapabilityQuery;
@@ -97,9 +98,17 @@ class VectorsTest {
             Map.entry("timed_snapshot_frozen",
                     new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, -5, Integer.MAX_VALUE, true)),
             Map.entry("cooldown_cooling", TrialSpawnerCooldown.coolingDown(1000, 1600, false)),
-            Map.entry("cooldown_idle", TrialSpawnerCooldown.notCoolingDown()));
+            Map.entry("cooldown_idle", TrialSpawnerCooldown.notCoolingDown()),
+            Map.entry("shulker_empty", ShulkerBoxSummary.empty()),
+            Map.entry("shulker_mixed", new ShulkerBoxSummary(27, 3, 80, 55, NamespacedId.parse("minecraft:dirt"),
+                    NamespacedId.parse("minecraft:stone"))),
+            Map.entry("shulker_full_same", new ShulkerBoxSummary(27, 27, 1728, 10_000,
+                    NamespacedId.parse("minecraft:stone"), NamespacedId.parse("minecraft:stone"))));
 
     static Object decode(Vector v) {
+        if (v.direction().equals("SHULKER_SUMMARY")) {
+            return ShulkerBoxSummary.decode(v.bytes());
+        }
         if (v.direction().equals("TRIAL_SPAWNER_COOLDOWN")) {
             return TrialSpawnerCooldown.decode(v.bytes());
         }
@@ -115,6 +124,9 @@ class VectorsTest {
     static byte[] encode(Vector v, Object value) {
         if (value instanceof TrialSpawnerCooldown cooldown) {
             return cooldown.encode();
+        }
+        if (value instanceof ShulkerBoxSummary summary) {
+            return summary.encode();
         }
         if (value instanceof TimedSnapshot snapshot) {
             return snapshot(snapshot);

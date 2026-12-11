@@ -23,8 +23,13 @@ import unified.protocol.ProtocolLimits;
  *
  * <p>This library has no JSON parser (JDK only): the adapter passes its platform's parser (Gson on Fabric and Paper),
  * which must turn JSON objects into {@link Map}s, numbers into {@link Number}s and booleans into {@link Boolean}s.
+ *
+ * <p>{@code providers.shulker_summary} is off by default [Approved 2026-12-11, SC8]: the provider checks the box's own
+ * lock, spawn protection, the world border and pending loot, but not third-party protection plugins or mods, so an
+ * administrator opts in. It governs remote players only; the owner of an integrated server is always answered.
  */
-public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int requestsPerSecond, int burst,
+public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary,
+        int requestsPerSecond, int burst,
         int requestsPerTick, int maxTickMicros, boolean logRejections) {
     public static final int MIN_RPS = 1, MAX_RPS = 20;
     public static final int MIN_BURST = 1, MAX_BURST = 64;
@@ -32,7 +37,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
     public static final int MIN_MICROS = 50, MAX_MICROS = 5_000;
 
     public static CompanionConfig defaults() {
-        return new CompanionConfig(true, true, ProtocolLimits.DEFAULT_REQUESTS_PER_SECOND, ProtocolLimits.DEFAULT_BURST,
+        return new CompanionConfig(true, true, false, ProtocolLimits.DEFAULT_REQUESTS_PER_SECOND, ProtocolLimits.DEFAULT_BURST,
                 ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, (int) (ProtocolLimits.DEFAULT_NANOS_PER_TICK / 1_000), false);
     }
 
@@ -105,13 +110,14 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
         Map<?, ?> providers = section(o, "providers", warnings);
         Map<?, ?> limits = section(o, "limits", warnings);
         Map<?, ?> diagnostics = section(o, "diagnostics", warnings);
-        unknown(providers, Set.of("trial_spawner_cooldown"), "providers.", warnings);
+        unknown(providers, Set.of("trial_spawner_cooldown", "shulker_summary"), "providers.", warnings);
         unknown(limits, Set.of("requests_per_second", "burst", "requests_per_tick", "max_tick_micros"), "limits.",
                 warnings);
         unknown(diagnostics, Set.of("log_rejections"), "diagnostics.", warnings);
         return new CompanionConfig(
                 bool(o, "enabled", d.enabled(), warnings),
                 bool(providers, "trial_spawner_cooldown", d.trialSpawnerCooldown(), warnings),
+                bool(providers, "shulker_summary", d.shulkerSummary(), warnings),
                 integer(limits, "requests_per_second", d.requestsPerSecond(), MIN_RPS, MAX_RPS, warnings),
                 integer(limits, "burst", d.burst(), MIN_BURST, MAX_BURST, warnings),
                 integer(limits, "requests_per_tick", d.requestsPerTick(), MIN_PER_TICK, MAX_PER_TICK, warnings),
@@ -173,12 +179,19 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
         return (int) value;
     }
 
+    /** This configuration with the Shulker summary provider on or off (an integrated server's host, SC8). */
+    public CompanionConfig withShulkerSummary(boolean on) {
+        return new CompanionConfig(enabled, trialSpawnerCooldown, on, requestsPerSecond, burst, requestsPerTick,
+                maxTickMicros, logRejections);
+    }
+
     public String toJson() {
         return """
                 {
                   "enabled": %s,
                   "providers": {
-                    "trial_spawner_cooldown": %s
+                    "trial_spawner_cooldown": %s,
+                    "shulker_summary": %s
                   },
                   "limits": {
                     "requests_per_second": %d,
@@ -190,7 +203,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, int
                     "log_rejections": %s
                   }
                 }
-                """.formatted(enabled, trialSpawnerCooldown, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
+                """.formatted(enabled, trialSpawnerCooldown, shulkerSummary, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
                 logRejections);
     }
 }

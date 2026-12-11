@@ -70,7 +70,7 @@ class CompanionEndpointTest {
     }
 
     private CompanionEndpoint<Player> endpoint() {
-        return endpoint(new CompanionConfig(true, true, 4, 8, 64, 5_000, false));
+        return endpoint(new CompanionConfig(true, true, false, 4, 8, 64, 5_000, false));
     }
 
     /** A player as an adapter sees it: server-side identity, received frames and live-world checks. */
@@ -115,7 +115,7 @@ class CompanionEndpointTest {
 
     @Test
     void aDisabledProviderIsNotOfferedAndItsIndexIsUnsupported() {
-        CompanionEndpoint<Player> e = endpoint(new CompanionConfig(true, false, 4, 8, 64, 5_000, false));
+        CompanionEndpoint<Player> e = endpoint(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false));
         Player p = new Player();
         negotiate(e, p);
         assertEquals(List.of(), ((Message.Welcome) p.last()).grants());

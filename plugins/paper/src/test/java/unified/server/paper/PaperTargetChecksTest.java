@@ -113,7 +113,7 @@ class PaperTargetChecksTest {
     @Test
     void theProviderSwitchIsThePermission() {
         assertTrue(checks(CompanionConfig.defaults()).permitted(TrialSpawnerCooldown.GRANT));
-        assertFalse(checks(new CompanionConfig(true, false, 4, 8, 64, 500, false))
+        assertFalse(checks(new CompanionConfig(true, false, false, 4, 8, 64, 500, false))
                 .permitted(TrialSpawnerCooldown.GRANT));
     }
 

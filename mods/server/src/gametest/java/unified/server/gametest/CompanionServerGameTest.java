@@ -59,7 +59,7 @@ public class CompanionServerGameTest {
 
     /** Like {@link #companion(GameTestHelper)}, with a clock the test advances (buckets and quiet windows). */
     static CompanionServer companion(GameTestHelper h, ManualClock clock) {
-        return new CompanionServer(h.getLevel().getServer(), new CompanionConfig(true, true, 4, 8, 64, 5_000, false),
+        return new CompanionServer(h.getLevel().getServer(), new CompanionConfig(true, true, false, 4, 8, 64, 5_000, false),
                 LOGGER, clock);
     }
 
@@ -163,7 +163,7 @@ public class CompanionServerGameTest {
     @GameTest
     public void disabledProviderIsNotAdvertised(GameTestHelper h) {
         CompanionServer companion = new CompanionServer(h.getLevel().getServer(),
-                new CompanionConfig(true, false, 4, 8, 64, 500, false), LOGGER, new ManualClock());
+                new CompanionConfig(true, false, false, 4, 8, 64, 500, false), LOGGER, new ManualClock());
         FakePlayer player = player(h, "disabled-provider", h.absolutePos(SPAWNER), 2);
         h.assertValueEqual(List.of(), hello(h, companion, player).grants(), "nothing advertised");
         Answer answer = answer(h, send(companion, player, query(1, h.getLevel(), coolingSpawner(h, false, 100))));

@@ -149,7 +149,7 @@ class PaperAdminCommandTest {
 
     @Test
     void disabledConfiguration() {
-        config = loaded(new CompanionConfig(false, true, 4, 8, 64, 500, false));
+        config = loaded(new CompanionConfig(false, true, false, 4, 8, 64, 500, false));
         companion = null;
         incoming.clear();
         outgoing.clear();

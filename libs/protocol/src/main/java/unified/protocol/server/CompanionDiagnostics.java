@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import unified.protocol.ProtocolLimits;
+import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
 import unified.protocol.message.Grant;
@@ -101,6 +102,32 @@ public final class CompanionDiagnostics {
                 + ProtocolLimits.CHANNEL + ", capabilities " + capabilities(CompanionEndpoint.grants(config)) + origin;
     }
 
+    /**
+     * The start-up notice when {@code providers.shulker_summary} is on [Approved 2026-12-11, SC8], or {@code null}:
+     * the administrator must know that third-party protection is not consulted.
+     */
+    public static String shulkerNotice(String companionName, CompanionConfig config) {
+        if (!config.enabled() || !config.shulkerSummary()) {
+            return null;
+        }
+        return companionName + ": providers.shulker_summary is on. Players within reach can see a summary of placed "
+                + "Shulker Boxes they may open by vanilla rules (lock, spawn protection, world border, no pending "
+                + "loot); third-party protection plugins or mods (claims, regions) are NOT checked.";
+    }
+
+    /** One line naming every provider and whether it is on, from the file and what the endpoint offers. */
+    static String providers(CompanionConfig config, CompanionEndpoint<?> endpoint) {
+        return "Providers: trial_spawner_cooldown " + (config.trialSpawnerCooldown() ? "on" : "off")
+                + ", shulker_summary " + shulkerState(config, endpoint);
+    }
+
+    static String shulkerState(CompanionConfig config, CompanionEndpoint<?> endpoint) {
+        boolean offered = endpoint != null && endpoint.offer().enabled().contains(ShulkerBoxSummary.GRANT);
+        return config.shulkerSummary() ? "on (opt-in; third-party protection not checked)"
+                : offered ? "off for remote players; on for this integrated server's host"
+                : "off (default; opt-in)";
+    }
+
     public static List<String> status(Source source) {
         CompanionConfig config = source.config().config();
         CompanionEndpoint<?> endpoint = source.endpoint();
@@ -123,6 +150,7 @@ public final class CompanionDiagnostics {
         }
         out.add("Channel " + ProtocolLimits.CHANNEL + ": incoming " + registered(source.incomingChannelRegistered())
                 + ", outgoing " + registered(source.outgoingChannelRegistered()));
+        out.add(providers(config, endpoint));
         out.add("Capabilities: " + (endpoint == null ? "none advertised" : capabilities(endpoint.offer().enabled())));
         out.add("Active sessions: " + (endpoint == null ? 0 : endpoint.sessionCount()));
         out.add("Request limits: " + config.requestsPerSecond() + "/s per player (burst " + config.burst() + "), "
@@ -168,6 +196,7 @@ public final class CompanionDiagnostics {
             checks.add(Check.warn("Capabilities", "every provider is disabled by " + file
                     + "; clients can negotiate but get no answers"));
         }
+        checks.add(Check.pass("Shulker summary", shulkerState(config, endpoint)));
         checks.addAll(source.platformChecks());
         return checks;
     }

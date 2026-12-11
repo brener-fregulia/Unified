@@ -1,12 +1,14 @@
 package unified.protocol.server;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import unified.protocol.MonotonicClock;
 import unified.protocol.ProtocolLimits;
+import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
@@ -83,7 +85,14 @@ public final class CompanionEndpoint<P> {
 
     /** The capabilities {@code config} enables, in the order a WELCOME lists them. */
     public static List<Grant> grants(CompanionConfig config) {
-        return config.trialSpawnerCooldown() ? List.of(TrialSpawnerCooldown.GRANT) : List.of();
+        List<Grant> grants = new ArrayList<>(2);
+        if (config.trialSpawnerCooldown()) {
+            grants.add(TrialSpawnerCooldown.GRANT);
+        }
+        if (config.shulkerSummary()) {
+            grants.add(ShulkerBoxSummary.GRANT);
+        }
+        return List.copyOf(grants);
     }
 
     /**
