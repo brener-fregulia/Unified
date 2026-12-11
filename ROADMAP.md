@@ -102,7 +102,22 @@ in progress and with PO approval.
 The RM0 order of the same day (RM0 → V1 → R3 → R4 → US0 → US1 → US2 → RM1
 → RM2 → QA1 → REL1) is **superseded** by this table.
 
-**Feature freeze [Approved 2026-12-10].** After Unified Search, no new
+**Pre-release development policy [Approved 2026-12-11].** The feature
+freeze below is **revoked**. Unified stays in pre-release development with
+no public release or tag authorised, and keeps following this release path
+(licensing and provenance review, RM1, Engineering documentation, V1, R3,
+R4, UPD1, QA1). The PO may approve additional features, integration
+improvements, UX refinements and small enhancements before REL1;
+regression fixes and the quality of existing features come first; small,
+clear improvements need no separate discovery, substantial architectural
+changes and large features do; items deferred only because of the freeze
+are re-evaluated when the PO asks. Protocol V1 until REL1, the benchmark
+suspension, manual QA and the acceptance criteria are unchanged, and every
+implementation still needs its own PO brief
+([release plan §2](docs/development/release-plan.md#2-first-release-scope)).
+The paragraphs below are kept as history.
+
+**Feature freeze [Approved 2026-12-10; revoked 2026-12-11].** After Unified Search, no new
 feature enters scope until the first official release. Release preparation
 continues only with fixes, compatibility work, release infrastructure,
 documentation and validation.
@@ -123,7 +138,7 @@ freeze; SC9.2 and SC9.3 stay after the release. **Protocol V1 until REL1
 under Protocol V1; REL1 fixes the official V1 contract
 ([administration spec §6](docs/specifications/unified-server-administration-v1.md#6-protocol-versioning-and-compatibility)).
 
-**Feature freeze in effect [2026-12-11].** FR1.1 (row 4e), approved by the
+**Feature freeze in effect [2026-12-11; revoked the same day].** FR1.1 (row 4e), approved by the
 PO on 2026-12-11, was the last pre-release integration refinement; it added
 no new feature. The project is now in feature freeze before its first
 public release: only fixes, compatibility work, release infrastructure (such
@@ -172,7 +187,7 @@ release-critical need arises.
 | **GX0** Ecosystem rendering compatibility | Official compatibility with Voxy, Distant Horizons and Iris: discovery of their real APIs, rendering architecture and platform support first; all optional | **Approved** direction; discovery not started | same |
 | **TP4, TP5** and further Target Info providers | Remaining Jade-parity items | **Proposed** | [Target Info audit](docs/discovery/target-info-jade-parity-audit.md) |
 | **SC7** Server administration and diagnostics | Read-only `/unified` commands on both companions | **Done** 2026-12-10 (manual QA SC7-01 to SC7-04 pending) | [server companion §13](docs/architecture/unified-server-companion.md#13-sc7-server-administration-and-diagnostics-2026-12-10) |
-| **SC8** Integrated-server data and Shulker summary | Unified Client answers its own integrated server (host only); `unified:shulker_summary` on the host, Fabric and Paper (remote opt-in) | **Done** 2026-12-11 (manual QA SC8-01 to SC8-06 pending) | [server companion §14](docs/architecture/unified-server-companion.md#14-sc8-integrated-server-data-and-the-shulker-summary-2026-12-11) |
+| **SC8** Integrated-server data and Shulker summary | Unified Client answers its own integrated server (host only); `unified:shulker_summary` on the host, Fabric and Paper (remote opt-in) | **Done** 2026-12-11; **SC8.1** fixed BUG-SC8-01 (no answers on Paper) the same day (manual QA SC8-01 to SC8-06 and SC8.1-01 pending; real Paper run blocked on the EULA) | [server companion §14](docs/architecture/unified-server-companion.md#14-sc8-integrated-server-data-and-the-shulker-summary-2026-12-11), [§14.7](docs/architecture/unified-server-companion.md#147-sc81-bug-sc8-01-paper-never-answered-2026-12-11) |
 | **SC9-D** Server administration, protocol evolution and update discovery | Live configuration, remote administration in Unified Settings, protocol evolution and compatibility commitments, secure update notification | **Done** 2026-12-11; decisions Q-SC14–Q-SC23 and Q-UPD1–Q-UPD5 recorded the same day | [SC9-D discovery](docs/discovery/unified-server-administration-and-updates.md), [spec](docs/specifications/unified-server-administration-v1.md) |
 | **SC9.2, SC9.3** Protocol V1 extensions and remote administration in Unified Settings | Additive V1 extensions (no Protocol V2 before REL1), then the three-page Settings module | **Proposed**; after the first release | same |
 | **SC9.4** NeoForge server adapter | The administration features on NeoForge | With **R4** | same |
@@ -180,7 +195,7 @@ release-critical need arises.
 | **SC5, SC6** Further server companion work | As recorded in the companion architecture | **Proposed** | [server companion](docs/architecture/unified-server-companion.md) |
 | Inventory Tabs development | Continues in Development builds only (BL-IT1–BL-IT4, IT QA) | **Approved** (Development-only) | [Inventory Tabs spec](docs/qol/specifications/inventory-tabs-v1.md) |
 | **US3+** Further Unified Search integrations | REI, EMI and other searchable item interfaces; fuzzy and folding inside JEI | **Proposed** | [Unified Search brief](docs/qol/product/unified-search.md) |
-| M2 and M4 feature lines | Inventory sorting, item transfer, protected slots, maps and navigation | **Approved** as product milestones; after the first release (feature freeze) | [vision](docs/qol/product/vision.md#milestones-approved) |
+| M2 and M4 feature lines | Inventory sorting, item transfer, protected slots, maps and navigation | **Approved** as product milestones; scheduling re-evaluated on PO request (pre-release development policy, 2026-12-11) | [vision](docs/qol/product/vision.md#milestones-approved) |
 | Configuration export and import | Portability contract | **Proposed** | [config portability](docs/architecture/unified-config-portability.md) |
 
 ## Deferred

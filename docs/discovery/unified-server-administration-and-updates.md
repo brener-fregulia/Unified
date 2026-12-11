@@ -23,7 +23,8 @@ Evidence labels: **Verified** (read in code, bytecode or official
 documentation, or run in an experiment), **Inferred** (reasoned from
 verified facts, not run), **Proposed**, **Open**.
 
-The feature freeze applies: every SC9 implementation milestone below is a
+*(The feature freeze was revoked on 2026-12-11; scheduling now follows the
+pre-release development policy in the roadmap.)* The feature freeze applied: every SC9 implementation milestone below is a
 new feature and is **after the first release** unless the PO decides
 otherwise (§12). Benchmark campaigns stay suspended; no timing was measured.
 

@@ -18,8 +18,9 @@ Written by SC9-D (2026-12-11). Rationale, evidence and alternatives:
 **[Approved 2026-12-03]**; every frame drafted here is an additive V1
 extension (§6).
 
-Release scope (D§12): SC9.1 is an approved operational exception to the
-feature freeze and ships in the first release. SC9.2, SC9.3 and UPD2–UPD3
+Release scope (D§12): SC9.1 was approved as an operational exception to
+the feature freeze (revoked later on 2026-12-11 by the pre-release
+development policy) and ships in the first release. SC9.2, SC9.3 and UPD2–UPD3
 come after it; UPD1 is release infrastructure.
 
 ## Contents

@@ -554,6 +554,15 @@ From SC8 (2026-12-11, [architecture §14](../architecture/unified-server-compani
   Integrating their public APIs, where they offer a read-only "may this
   player open this container" query, is future work outside SC8. Never
   simulate an interaction to find out.
+- **BUG-SC8-01 (SC8.1, 2026-12-11):** the authoritative Shulker summary
+  (and every companion answer) did not work on a real Paper server: the
+  client sent HELLO before its own channel registration and Paper dropped
+  the WELCOME. **Fixed in code** on the client (HELLO from a client tick
+  only; no phantom pending requests) and on Paper (held frame delivered on
+  `PlayerRegisterChannelEvent`); root cause verified in bytecode, real
+  network validation pending (manual SC8.1-01, runtime scenario `Paper`
+  blocked on the EULA). Record:
+  [architecture §14.7](../architecture/unified-server-companion.md#147-sc81-bug-sc8-01-paper-never-answered-2026-12-11).
 - **BL-SC8b:** the summary carries item ids only, so Target Info draws the
   plain item. Sending selected presentation components would need a schema
   change and a size review.

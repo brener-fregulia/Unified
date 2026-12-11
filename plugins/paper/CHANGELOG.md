@@ -31,6 +31,13 @@ released yet.
   generated and boxes are never opened. Protection plugins (claims, regions) are not consulted: a start-up warning says
   so when it is on. `/unified status` and `/unified validate` report its state.
 
+### Fixed
+
+- **Answers to clients that register the channel late** (SC8.1, BUG-SC8-01). A reply to a player who had not yet
+  registered `unified:companion` was silently dropped by Paper, so such a player had a session but never received
+  WELCOME and no query ever arrived. The reply is now held (one per player) and sent when Paper reports the player's
+  channel registration.
+
 ### Known issues
 
 - Not yet validated with a real Fabric client over a real network: the

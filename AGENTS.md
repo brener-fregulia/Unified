@@ -213,12 +213,27 @@ speed.
 - Follow the [roadmap](ROADMAP.md) and the
   [release plan](docs/development/release-plan.md); each milestone still
   needs its own PO brief.
-- **Feature freeze after Unified Search:** until the first official release,
-  only fixes, compatibility work, release infrastructure, documentation and
-  validation. Propose any new feature for after the release.
-- FR1 (2026-12-10) was the final approved QoL refinement before the freeze
-  (Armor HUD, Enhanced Item Tooltip, Settings comparison audit); no further
-  QoL feature is approved.
+- **Pre-release development policy [Approved 2026-12-11]** (supersedes the
+  feature freeze of 2026-12-10): Unified stays in pre-release development
+  and follows the release roadmap, and the PO may approve additional
+  features, integration improvements, UX refinements and small
+  enhancements before REL1.
+  - **Explicit PO approval** still defines every implementation scope; no
+    milestone starts without its own brief, and nothing progresses into the
+    next implementation milestone automatically.
+  - **Regression fixes and the quality of existing functionality come
+    first.**
+  - **Small improvements** (integration, UX refinements, small enhancements)
+    with clear requirements need no separate discovery milestone; the PO's
+    brief and the owning specification are enough.
+  - **Substantial architectural changes and large features** still need a
+    discovery first.
+  - A useful feature is **not deferred only because it was proposed after
+    the former freeze**; previously deferred milestones are re-evaluated
+    when the PO asks.
+  - Unchanged: all pre-release protocol work stays under **Protocol V1**;
+    the **benchmark suspension** stays; **manual QA and the release
+    acceptance criteria** stay; no public release or tag without the PO.
 - Inventory Tabs is excluded from the first release (Development-only from
   R3); do not reintroduce it into distributed artifacts.
 - Never claim a loader, server platform or integration as supported unless

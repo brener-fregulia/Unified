@@ -300,6 +300,16 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
 
 ### 1.1 Fabric payload and channel discovery (SC2, Verified)
 
+- **SC8.1 (2026-12-11, Verified in bytecode):** the client sends HELLO only
+  after it has sent its own channel registration. A Fabric client handles
+  the server's `minecraft:register` on the network thread but sends its
+  own registration after the JOIN callbacks, and Paper drops plugin
+  messages on channels the client has not registered; a HELLO sent from
+  JOIN could therefore lose its WELCOME. HELLO now leaves from the first
+  client tick after JOIN. Servers should not assume the client's
+  registration precedes HELLO (Paper holds the reply until it does). No
+  wire change.
+
 - Fabric: one `CustomPacketPayload` per mod holding the frame bytes, with
   `Type<CustomPacketPayload>` on `unified:companion`, registered for
   serverbound and clientbound **play** only if not already registered: in

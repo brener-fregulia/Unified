@@ -117,6 +117,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Server data on Paper servers** (SC8.1, BUG-SC8-01). Unified now starts the companion handshake only after it has
+  told the server which channels it listens on. Before, the handshake could reach a Paper server first and Paper
+  silently dropped the answer, so the exact trial spawner cooldown and Shulker Box summaries never appeared on Paper
+  although the server listed a session. A request the connection did not accept is no longer counted as sent.
 - **The "Unified Settings…" button in the game's Options screen** no longer sits alone in a corner (noticeable in Full
   HD). It is now centered between the FOV/Online row and the options grid, as wide as the two button columns, at every
   window size and GUI scale, and is placed again when the window is resized. With the keyboard, Tab reaches it right

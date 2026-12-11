@@ -65,7 +65,35 @@ them is left out rather than shipped unvalidated.
 **Excluded:** Inventory Tabs (`inventory_tabs`) is not part of the first
 public release and becomes Development-only (§4).
 
-**Feature freeze [Approved 2026-12-10].** Unified Search is the last new
+**Pre-release development policy [Approved 2026-12-11].** The PO revoked
+the feature freeze described below; it no longer restricts scope. Unified
+remains in pre-release development (no public release or tag authorised)
+and keeps following the roadmap: licensing and provenance review, the
+GitHub Pages website, Engineering documentation, the Minecraft migration,
+build profiles, universal distribution, signed release metadata (UPD1) and
+final QA. Before REL1 the PO may approve additional features, integration
+improvements, UX refinements and small enhancements. Rules:
+
+- **Explicit PO approval** still defines every implementation scope; no
+  milestone starts without its own brief, and nothing progresses into the
+  next implementation milestone automatically.
+- **Regression fixes and the quality of existing functionality come
+  first.**
+- **Small improvements** (integration, UX refinements, small enhancements)
+  with clear requirements need no separate discovery milestone; the PO's
+  brief and the owning specification are enough.
+- **Substantial architectural changes and large features** still need a
+  discovery first.
+- A useful feature is **not deferred only because it was proposed after
+  the former freeze**; previously deferred milestones are re-evaluated
+  when the PO asks.
+- Unchanged: all pre-release protocol work stays under **Protocol V1**;
+  the **benchmark suspension** stays; **manual QA and the release
+  acceptance criteria** stay; no public release or tag without the PO.
+
+The freeze history below is kept as a record.
+
+**Feature freeze [Approved 2026-12-10; revoked 2026-12-11].** Unified Search is the last new
 feature before the first official release. After it, release preparation
 accepts only fixes, compatibility work, release infrastructure,
 documentation and validation. Other planned features (M2, M4, themes,

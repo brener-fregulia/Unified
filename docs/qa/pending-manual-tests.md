@@ -65,7 +65,7 @@ Case template:
 | Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 | Server Fabric and Paper | Administration commands `/unified` (SC7, implemented 2026-12-10; need a server the PO started) | High | 4 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §13 |
-| Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8-04 and SC8-05 need a server the PO started) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
+| Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8.1 fixed BUG-SC8-01 on Paper; SC8-04, SC8-05 and SC8.1-01 need a server the PO started) | High | 7 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
 | Server Fabric and Paper | Live server configuration (SC9.1, implemented 2026-12-11; needs servers the PO started) | High | 5 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §15, [administration spec](../specifications/unified-server-administration-v1.md) §1–§4 |
 | QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
@@ -810,6 +810,24 @@ never a personal one.
     then a box near the world spawn as a non-operator (spawn protection on).
   - Expected: as SC8-04; the box inside the spawn-protection radius shows no
     contents to the non-operator.
+  - Observations / evidence:
+- [ ] **SC8.1-01 — BUG-SC8-01 regression: remote Paper answers** · High · Status: Pending
+  - Preconditions: the PO's Paper test server (or any Paper 26.3 server you
+    started yourself, EULA accepted by you) with the **SC8.1**
+    `unified-server-paper` JAR and `providers.shulker_summary` true; a client
+    with the **SC8.1** Unified Client JAR (check both SHA-256 values against
+    the SC8.1 report). Repeat once with the SC8 client JAR (`40dae93c…`
+    server unchanged is not enough: install the SC8.1 Paper JAR).
+  - Steps: (1) join; check the client log for "Unified Server companion
+    available (protocol 1)"; (2) look at a full Shulker Box for five
+    seconds, then at a cooling trial spawner; (3) `/unified stats` and
+    `/unified player <you>`; (4) look at grass, stone and a pig for ten
+    seconds and run `/unified stats` again.
+  - Expected: (1) the line appears; (2) the representative item, both bars
+    and "Contents: 27/27 slots · 1728 items" without opening the box, then
+    the exact cooldown; (3) queries and answers above zero, the session with
+    both capabilities; (4) the query counter unchanged. With the SC8 client
+    JAR the same results (the server delivers the held WELCOME).
   - Observations / evidence:
 - [ ] **SC8-06 — Fallback and Target Info off** · Medium · Status: Pending
   - Preconditions: a vanilla or companion-less server, then singleplayer.

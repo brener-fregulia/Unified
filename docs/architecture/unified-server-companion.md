@@ -1276,13 +1276,115 @@ session ends. Without the capability the last-seen fallback is unchanged
 - Not run: LAN with a real guest (needs a second client; manual QA SC8-03),
   Paper and Fabric real-network runs (EULA).
 
+### 14.7 SC8.1: BUG-SC8-01, Paper never answered (2026-12-11)
+
+**Report (PO, real Paper server, SC8 artifact SHA-256 `40dae93c…`).** Both
+providers on, protocol 1 negotiated, both channels registered, both
+capabilities granted in the player's session, `/unified validate` 8 PASS;
+yet `/unified stats` showed zero queries and Target Info only client-only
+lines. The same client worked in singleplayer.
+
+**Root cause (Verified in bytecode; not yet reproduced on a real network).**
+A handshake-ordering race between the Fabric client and Paper:
+
+1. Paper sends the Login packet and, right after it, its
+   `minecraft:register` channel list (`PlayerList.placeNewPlayer` →
+   `CraftPlayer.sendSupportedChannels`).
+2. Fabric's client handles `minecraft:register` at the head of
+   `handleCustomPayload`, **on the network thread**
+   (`AbstractChanneledNetworkAddon.handle`; other payloads are re-run on
+   the client thread). So `ClientPlayNetworking.canSend(unified:companion)`
+   can already be true when the client thread processes Login.
+3. On Login, Fabric's `ClientPlayNetworkAddon.onServerReady` fires
+   `ClientPlayConnectionEvents.JOIN` **and then** sends the client's own
+   `minecraft:register` (`sendInitialChannelRegistrationPacket`).
+   `CompanionClient` sent HELLO from JOIN when `canSend` was true, so HELLO
+   reached Paper **before** the client's registration.
+4. Paper handles both in order on the main thread. HELLO created a session
+   and the endpoint sent WELCOME through `Player.sendPluginMessage`, which
+   **drops a message silently** when the channel is not in the player's
+   registered set (`CraftPlayer.sendPluginMessage` checks `channels()`).
+5. The client never got WELCOME, timed out (5 s) and stayed client-only
+   for the connection; the server kept a session that never received a
+   query. This matches every observation.
+
+Singleplayer was unaffected: Fabric↔Fabric connections exchange channels
+in the configuration phase, and the integrated host replies through
+Fabric's `ServerPlayNetworking`. Integrated-server success is therefore no
+evidence for Paper. The race depends on Login and the registration list
+being read together, which is typical over a real network.
+
+**Fix.**
+- **Client** (`CompanionLink`, new, plain Java; `CompanionClient` is now
+  the Fabric adapter): HELLO is sent only from a client tick, never from
+  JOIN or the channel-registration event. Fabric sends the client's
+  registration synchronously right after the JOIN callbacks, so any later
+  tick is after it; TCP keeps the order to the server. The first HELLO
+  leaves on the first client tick after JOIN (at most 50 ms later).
+- **Client, transport honesty:** a QUERY counts as dispatched only when the
+  channel took it. If `canSend` is false or sending throws, nothing is
+  tracked, the pending map stays empty and `query()` returns false (no
+  rate token is spent when the channel cannot send). A HELLO that was not
+  sent leaves the handshake idle, to be retried on a later tick, instead of
+  awaiting a WELCOME that cannot come. A handshake that times out after a
+  HELLO now logs one INFO line.
+- **Paper, defence in depth** (`PaperCompanion`): a frame for a player who
+  has not registered the channel is held (one frame per player, the
+  latest) and sent when Paper fires `PlayerRegisterChannelEvent` for
+  `unified:companion` (verified: fired on the main thread right after the
+  channel is added), if the session still exists. Older client builds
+  therefore also negotiate. Held frames are dropped on quit and on a live
+  disable (SC9.1 `BYE`).
+
+**What did not change:** Protocol V1 frames, codes and vectors; the
+Fabric companion (its `ServerPlayNetworking.canSend` already reflects the
+configuration-phase exchange); SC9.1 live configuration, permissions,
+persistence, audit and session policy.
+
+**Query discipline (regression coverage, SC8.1).** Target Info queries the
+server only for a target with server data and only while the overlay is
+drawn:
+
+| Situation | Verified by | QUERY frames |
+| --- | --- | --- |
+| Stone, dirt, grass, oak log, chest | Target Info game test (host session open) | 0 |
+| Trial spawner outside cooldown | same | 0 |
+| An entity (pig) | same | 0 |
+| Every client-only scene, Shulker Boxes and cooling spawners included, without a companion | same (host suspended) | 0, and no HELLO |
+| HUD hidden (F1), a screen open, Target Info disabled, block details hidden (spawner) | same | 0 |
+| Cooling trial spawner, 3 s | same | 1 (TTL 10 s) |
+| Filled Shulker Box, 3 s | same | 3 (TTL 1 s, revision sent: `NOT_MODIFIED` when unchanged) |
+| At most one request waiting for the one target | same (sampled every tick) | ≤ 1 pending |
+| No session, capability not granted, other session's key, BUSY wait, rate limit, unsendable or failing channel | `CompanionLinkTest` | 0 |
+| Late answers for an earlier target, duplicate and unknown ids | `CompanionLinkTest` | never shown for the current target |
+
+Counts are frames handed to Fabric's channel by `CompanionLink`
+(development accessors); HELLO (control) is counted apart from QUERY
+(data). No timing was measured.
+
+**Validation.**
+- Unit: `CompanionLinkTest` 11 (client), `PaperCompanionTest` +2 (held
+  WELCOME delivered on registration, dropped on quit).
+- Client game test `runGameTestTargetinfo`: passed, including the new
+  query-discipline scenes and every SC8 scene.
+- Production JARs: `QolOnly`, `Companion`, `ServerOnly` passed (integrated
+  part; their dedicated-server parts skipped: EULA). The `Paper` scenario,
+  a real Paper 26.3 server over a real local connection, now also checks
+  the opted-in Shulker summary; it is **BLOCKED, not run**: no EULA is
+  accepted in `tests/server-runtime/build/run-paper/`, and agents never
+  accept it. A person can run it by writing `eula=true` into that
+  isolated directory's `eula.txt`.
+- **Not validated:** the fix on a real remote Paper server (manual
+  SC8.1-01). Until then the root cause stands as verified in bytecode, not
+  as reproduced.
+
 ## 15. SC9.1: live server configuration (2026-12-11)
 
 Brief "SC9.1 — Live Server Configuration"; behaviour specified in the
 [administration specification §1–§4](../specifications/unified-server-administration-v1.md#2-live-configuration-lifecycle-sc91)
 (approved 2026-12-11). Protocol V1 is unchanged: no frame, code or
-vector changed. SC9.1 is an approved operational exception to the
-feature freeze.
+vector changed. SC9.1 was approved as an operational exception to the
+feature freeze, which the PO revoked later the same day.
 
 ### 15.1 Code
 

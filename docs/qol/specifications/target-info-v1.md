@@ -1028,6 +1028,18 @@ wire contract: [protocol V1](../../specifications/unified-server-protocol-v1.md)
   spawner replaced by an identical cooldown state while a screen hid the
   panel) is corrected by the revision check within 10 s.
 
+**SC8.1 query discipline (2026-12-11, regression-tested).** A QUERY is sent
+only for a target that has server data (a trial spawner in its cooldown
+state with block details shown; a placed Shulker Box), only while the
+overlay is drawn (Target Info enabled, HUD visible, no screen open), only
+for a capability the session negotiated, and only when the cached answer's
+TTL has passed or a retry is due, with at most one request waiting for the
+target. Ordinary blocks, chests, entities and every target without a
+companion send nothing. A request the connection did not accept is not
+recorded. The handshake (HELLO) is control traffic, sent once per connection
+from a client tick after the client's own channel registration
+([architecture §14.7](../../architecture/unified-server-companion.md#147-sc81-bug-sc8-01-paper-never-answered-2026-12-11)).
+
 ### 22.3 Code
 
 - `unified.qol.core.companion.CompanionClient` (Core, shared by future
