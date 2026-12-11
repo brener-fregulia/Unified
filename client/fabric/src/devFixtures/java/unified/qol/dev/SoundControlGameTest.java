@@ -451,6 +451,20 @@ final class SoundControlGameTest {
 
     /** QoL settings -> Audio -> Sound Control settings -> "Open sound list". */
     private void openNested() {
+        // FR1.1 remembers the sidebar's expansion (also across runs in this directory): start from the default, every
+        // QoL category collapsed, so the Audio row is in view and one click expands it and selects Sound Control.
+        ctx.runOnClient(mc -> {
+            var categories = new java.util.HashMap<String, Boolean>();
+            for (unified.qol.core.FeatureCategory category : unified.qol.core.FeatureCategory.values()) {
+                categories.put(unified.settings.config.WorkspacePreferences.categoryKey("qol_unified",
+                        category.name().toLowerCase(java.util.Locale.ROOT)), false);
+            }
+            try {
+                unified.settings.config.WorkspacePreferences.shared().rememberExpansion(Map.of(), categories);
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+        });
         ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), null));
         ctx.waitTicks(3);
         click(UiKeys.category(unified.qol.core.FeatureCategory.AUDIO));
