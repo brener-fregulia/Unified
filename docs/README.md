@@ -85,6 +85,7 @@ at the top says what was implemented or superseded later.
 | --- | --- |
 | [technical-backlog.md](development/technical-backlog.md) | Pending work not yet specified or implemented (`BL-…`) |
 | [pending-manual-tests.md](qa/pending-manual-tests.md) | Manual QA cases, known issues (`KI-…`), decisions waiting for QA |
+| [engineering/](engineering/README.md) | Engineering knowledge base: technical articles on decisions, experiments and their evidence (LA1, 2026-12-11) |
 | [benchmarks/](benchmarks/README.md) | Measured benchmark campaigns (**suspended** since 2026-12-10: [policy](benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)); [Reference World](benchmarks/reference-world.md) |
 
 ## Changelogs

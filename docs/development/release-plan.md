@@ -281,6 +281,17 @@ To investigate in RM1 **[Open]**:
 
 No website code is written before RM1.
 
+### 7.1 "Engineering / Bastidores Técnicos" section [Approved 2026-12-11]
+
+Approved RM1 requirement (PO, LA1 addendum, 2026-12-11). The website will
+eventually present selected technical articles, benchmark results and
+reproducible methodology, in English and Brazilian Portuguese (§8), drawn
+from the [engineering knowledge base](../engineering/README.md). Published
+articles keep their evidence labels and links to the original evidence. They
+never present expectations as results, and never change historical
+benchmark data. The section's structure, which articles it selects and when
+it ships are decided in RM1's brief; nothing was implemented in LA1.
+
 ## 8. Website internationalization
 
 **[Approved 2026-12-10]:**
