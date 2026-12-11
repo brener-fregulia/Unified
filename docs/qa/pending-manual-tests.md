@@ -66,7 +66,7 @@ Case template:
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 | Server Fabric and Paper | Administration commands `/unified` (SC7, implemented 2026-12-10; need a server the PO started) | High | 4 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §13 |
 | Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8.1 fixed BUG-SC8-01 on Paper; SC8-04, SC8-05 and SC8.1-01 need a server the PO started) | High | 7 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
-| Server Fabric and Paper | Live server configuration (SC9.1, implemented 2026-12-11; needs servers the PO started) | High | 5 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §15, [administration spec](../specifications/unified-server-administration-v1.md) §1–§4 |
+| Server Fabric and Paper | Live server configuration (SC9.1, implemented 2026-12-11; needs servers the PO started) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §15, [administration spec](../specifications/unified-server-administration-v1.md) §1–§4 |
 | QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
@@ -855,8 +855,9 @@ accepted by you), never a personal server without a backup.
     `"note": "mine"`, set `limits.requests_per_second` to 2), then
     `/unified reload`; (5) reconnect and look at a filled Shulker Box;
     (6) as a level-3 operator, try `/unified config set limits.burst 4`.
-  - Expected: (1) eight keys and the revision; (2) `false -> true (revision
-    2)`, the security note and "reconnect to use them"; one `INFO` audit
+  - Expected: (1) eight keys grouped by section and the revision; (2)
+    `Config updated (revision 2)`, `false -> true`, the security note and
+    reconnect guidance; one `INFO` audit
     line in the server log naming you; `config/unified-server.json.bak`
     exists; (3) refused with the range, nothing changes; (4) one change
     listed, "Kept note (not used by this version)", the file still has the
@@ -869,9 +870,8 @@ accepted by you), never a personal server without a backup.
   - Steps: (1) `/unified config set enabled false`; (2) look at the spawner;
     (3) `/unified config set enabled true`; (4) look again without
     reconnecting; (5) reconnect.
-  - Expected: (1) "every session ended (BYE)"; (2) only the client-only
-    "Cooling down"; no error or kick; (3) "players already connected
-    reconnect"; (4) record whether the exact cooldown returns without
+  - Expected: (1) "All sessions ended (BYE)"; (2) only the client-only
+    "Cooling down"; no error or kick; (3) "Connected players must reconnect"; (4) record whether the exact cooldown returns without
     reconnecting (not claimed; observation only); (5) the exact cooldown
     returns; the server log has no error.
   - Observations / evidence:
@@ -908,7 +908,18 @@ accepted by you), never a personal server without a backup.
     run `reload` and `config set`; (3) restore the copy and `reload`.
   - Expected: (1) "not saved", the running value unchanged, no `.tmp` left;
     (2) both refused with the reason, the running configuration unchanged,
-    the file untouched; (3) `no changes` or the expected changes.
+    the file untouched; (3) `No changes` or the expected changes.
+  - Observations / evidence:
+- [ ] **SC9.1-06 — Fabric and Paper chat readability (SC9.1.1)** · Medium · Status: Pending
+  - Preconditions: a connected administrator and console access on each test server.
+  - Steps: in chat and in the console, run `/unified config`,
+    `/unified config get limits.burst`, `/unified config set limits.burst <value>`
+    with a different valid value, and `/unified reload`. Restore the original value.
+  - Expected: four sections in consistent order, bold headings in chat, and
+    readable rows at the default chat width. The console shows the same text
+    with clear section boundaries. The single-key view shows the full key and
+    bounds. Set shows old and new values, and reload shows its outcome.
+    Each success summary shows the revision.
   - Observations / evidence:
 
 ## Unified Settings (Library)

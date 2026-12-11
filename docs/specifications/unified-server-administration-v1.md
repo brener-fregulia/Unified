@@ -57,8 +57,9 @@ Key syntax: `[a-z0-9_]+(\.[a-z0-9_]+)*`, at most 64 bytes. A new key is added
 to the registry with its translation entries (`en_us`, `pt_br`) in the
 client in the same milestone; older clients show the raw key (§7.3).
 
-Implemented as `ConfigKey` (SC9.1). Categories and the `SENSITIVE` flag
-are used only by the Settings module (SC9.3) and are not implemented yet.
+Implemented as `ConfigKey` (SC9.1). Command sections follow the configuration file
+structure (SC9.1.1). The schema categories and `SENSITIVE` flag are planned
+for the Settings module (SC9.3).
 
 ## 2. Live configuration lifecycle (SC9.1)
 
@@ -156,12 +157,16 @@ Shared in `AdminCommand`; platform registration as in SC7. Output stays
 English (Q-SC15). `/unifiedserver:unified` (Paper) and
 `/unified_server:unified` (Fabric) are the namespaced forms.
 
-| Command | Permission | Success output |
+**[Approved 2026-12-11, SC9.1.1]** Fabric and Paper share the same text
+and order. In-game headings stand out, and every line makes sense in plain
+text. This refinement changes command presentation only.
+
+| Command | Permission | Output |
 | --- | --- | --- |
-| `/unified config` | admin | `Unified Server configuration, revision N (<file>; every key applies live)`, then one line per key |
-| `/unified config get <key>` | admin | `key = value (boolean, default d)` or `key = value (integer a–b, default d)` |
-| `/unified config set <key> <value>` | admin.config | `key: old -> new (revision N)`, then what the change affects (§2.3); or the refusal reason |
-| `/unified reload` | admin.config | `key: old -> new (revision N)` per change, or `Reloaded <file>: no changes (revision N)`, or every validation problem |
+| `/unified config` | admin | Revision, then General, Providers, Limits and Diagnostics in registry order. Each row shows the key within its section, current value, type and default. |
+| `/unified config get <key>` | admin | Full key, current value, type, default and accepted range or choices on short lines. Include a schema explanation when available. |
+| `/unified config set <key> <value>` | admin.config | Success and revision followed by the full key and old and new values. Show applicable effect notes, including reconnect guidance. |
+| `/unified reload` | admin.config | Success and revision once, followed by any changes and relevant notes. Identify a reload failure and show its reasons. |
 
 `<value>`: `true`/`false` (any case) for BOOL, a decimal integer without
 sign, fraction or exponent for INT. Completion offers keys and, for
