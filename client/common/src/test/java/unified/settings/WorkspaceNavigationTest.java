@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import unified.settings.ui.WorkspaceNavigation;
 import unified.settings.ui.WorkspaceNavigation.Feature;
@@ -225,5 +226,71 @@ class WorkspaceNavigationTest {
         WorkspaceNavigation nav = new WorkspaceNavigation(List.of(mixed), null, null);
         assertEquals(List.of("b", "a"), nav.categories("m"));
         assertEquals(List.of(), nav.categories("missing"));
+    }
+
+    // ---- Persistent expansion (§29.3) ----
+
+    @Test
+    void savedExpansionIsRestoredAndHomeOpensNothingByItself() {
+        var nav = new WorkspaceNavigation(List.of(qol, optimizations), null, null,
+                Map.of("qol_unified", false), Map.of("qol_unified/hud", true));
+        assertTrue(nav.isHome());
+        assertFalse(nav.isModuleExpanded("qol_unified"), "collapsed QoL stays collapsed on Home");
+        assertTrue(nav.isModuleExpanded("unified_optimizations"), "a module without a choice starts expanded");
+        assertTrue(nav.isExpanded("qol_unified", "hud"));
+        assertFalse(nav.isExpanded("qol_unified", "inventory"), "a category without a choice starts collapsed");
+        assertEquals(List.of("* HOME", "> qol_unified", "V unified_optimizations", "  - NO_FEATURES"), visible(nav));
+        assertTrue(nav.moduleChoices().isEmpty() && nav.categoryChoices().isEmpty(), "restoring records nothing");
+    }
+
+    @Test
+    void aRestoredFeatureOpensItsPathForTheSessionOnly() {
+        var nav = new WorkspaceNavigation(List.of(qol, optimizations), "qol_unified", "sound_control",
+                Map.of("qol_unified", false), Map.of("qol_unified/audio", false));
+        assertTrue(nav.isModuleExpanded("qol_unified") && nav.isExpanded("qol_unified", "audio"),
+                "the restored feature is reachable");
+        assertTrue(nav.moduleChoices().isEmpty() && nav.categoryChoices().isEmpty(),
+                "the saved choices are not overwritten by restoring");
+    }
+
+    @Test
+    void thePlayersTogglesAreRecordedByStableIds() {
+        var nav = new WorkspaceNavigation(List.of(qol, optimizations), null, null);
+        nav.clickModule("qol_unified"); // expanded by default: collapses
+        nav.clickModule("qol_unified"); // expands and selects its first feature
+        nav.setModuleExpanded("unified_optimizations", false);
+        nav.clickCategory("qol_unified", "inventory");
+        nav.setExpanded("qol_unified", "audio", true);
+        nav.setExpanded("qol_unified", "audio", false);
+        assertEquals(Map.of("qol_unified", true, "unified_optimizations", false), nav.moduleChoices());
+        assertEquals(Map.of("qol_unified/inventory", true, "qol_unified/audio", false), nav.categoryChoices());
+        assertFalse(nav.categoryChoices().containsKey("qol_unified/hud"),
+                "the category a selection opened is not the player's choice");
+    }
+
+    @Test
+    void searchingNeverRecordsAndClearingRestoresTheChosenState() {
+        var nav = new WorkspaceNavigation(List.of(qol, optimizations), null, null,
+                Map.of("qol_unified", true), Map.of("qol_unified/hud", true));
+        nav.setQuery("shulker");
+        nav.setExpanded("qol_unified", "audio", true); // keyboard during a search
+        nav.setModuleExpanded("unified_optimizations", false);
+        nav.select("qol_unified", "sound_control");
+        nav.setQuery("");
+        assertTrue(nav.moduleChoices().isEmpty() && nav.categoryChoices().isEmpty(), "nothing recorded by search");
+        assertTrue(nav.isExpanded("qol_unified", "hud"), "the saved category is open again");
+        // The chosen feature's category stays open for this session, as before (§22), but is not a saved choice.
+        assertTrue(nav.isExpanded("qol_unified", "audio"));
+    }
+
+    @Test
+    void openFromHomeIsRememberedAndUnknownEntriesAreIgnored() {
+        var nav = new WorkspaceNavigation(List.of(qol), null, null,
+                Map.of("unified_graphics", false), Map.of("qol_unified/removed_category", true, "x/y", true));
+        assertTrue(nav.isModuleExpanded("qol_unified"));
+        assertEquals(List.of("hud", "inventory", "audio"), nav.categories("qol_unified"));
+        nav.openModule("qol_unified");
+        assertEquals(Map.of("qol_unified", true), nav.moduleChoices());
+        assertEquals(Map.of("qol_unified/hud", true), nav.categoryChoices());
     }
 }

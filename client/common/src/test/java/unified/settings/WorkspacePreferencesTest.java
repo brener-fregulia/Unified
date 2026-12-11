@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -230,5 +231,70 @@ class WorkspacePreferencesTest {
         assertEquals(OpeningBehavior.LAST_FEATURE, OpeningBehavior.fromId("last_feature"));
         assertNull(OpeningBehavior.fromId(null));
         assertNull(OpeningBehavior.fromId("LAST_FEATURE"));
+    }
+
+    // ---- Sidebar expansion (§29.3) ----
+
+    @Test
+    void aFileWithoutExpansionGivesNoChoices() throws IOException {
+        write("{\"schemaVersion\": 1, \"opening_behavior\": \"last_feature\"}");
+        WorkspacePreferences prefs = new WorkspacePreferences(file());
+        assertEquals(Map.of(), prefs.moduleExpansion());
+        assertEquals(Map.of(), prefs.categoryExpansion());
+        assertEquals(OpeningBehavior.LAST_FEATURE, prefs.getOpeningBehavior(), "the opening behavior is untouched");
+    }
+
+    @Test
+    void expansionIsSavedByIdMergedAndReadBack() throws IOException {
+        write("""
+                {"schemaVersion": 1, "opening_behavior": "home", "x_future_key": "kept",
+                 "sidebar_expansion": {"modules": {"unified_graphics": false},
+                   "categories": {"qol_unified/removed_category": true, "qol_unified/bad": "yes"},
+                   "x_inner": 1}}""");
+        WorkspacePreferences prefs = new WorkspacePreferences(file());
+        assertEquals(Map.of("unified_graphics", false), prefs.moduleExpansion());
+        assertEquals(Map.of("qol_unified/removed_category", true), prefs.categoryExpansion(), "invalid value ignored");
+        prefs.rememberExpansion(Map.of("qol_unified", false),
+                Map.of("qol_unified/hud_information", true, "Bad Key/x", true));
+        JsonObject json = json();
+        assertEquals("kept", json.get("x_future_key").getAsString());
+        assertEquals("home", json.get("opening_behavior").getAsString());
+        JsonObject sidebar = json.getAsJsonObject("sidebar_expansion");
+        assertEquals(1, sidebar.get("x_inner").getAsInt(), "unknown keys inside the object are kept");
+        assertFalse(sidebar.getAsJsonObject("modules").get("unified_graphics").getAsBoolean(),
+                "a module that is not installed keeps its entry");
+        assertFalse(sidebar.getAsJsonObject("modules").get("qol_unified").getAsBoolean());
+        JsonObject categories = sidebar.getAsJsonObject("categories");
+        assertTrue(categories.get("qol_unified/removed_category").getAsBoolean(), "a removed category is kept");
+        assertEquals("yes", categories.get("qol_unified/bad").getAsString(), "an invalid entry is not lost");
+        assertTrue(categories.get("qol_unified/hud_information").getAsBoolean());
+        assertFalse(categories.has("Bad Key/x"), "invalid ids are not written");
+        WorkspacePreferences again = new WorkspacePreferences(file());
+        assertEquals(Map.of("unified_graphics", false, "qol_unified", false), again.moduleExpansion());
+        assertEquals(Map.of("qol_unified/removed_category", true, "qol_unified/hud_information", true),
+                again.categoryExpansion());
+    }
+
+    @Test
+    void unchangedExpansionIsNotRewritten() throws IOException {
+        WorkspacePreferences prefs = new WorkspacePreferences(file());
+        prefs.rememberExpansion(Map.of(), Map.of());
+        assertFalse(Files.exists(file()), "nothing to save: no file");
+        prefs.rememberExpansion(Map.of("qol_unified", false), Map.of());
+        FileTime before = FileTime.fromMillis(0);
+        Files.setLastModifiedTime(file(), before);
+        prefs.rememberExpansion(Map.of("qol_unified", false), Map.of());
+        assertEquals(before, Files.getLastModifiedTime(file()), "same value: no write");
+        prefs.rememberExpansion(Map.of("qol_unified", true), Map.of());
+        assertTrue(new WorkspacePreferences(file()).moduleExpansion().get("qol_unified"));
+    }
+
+    @Test
+    void aNewerFileIsNeverOverwrittenByExpansion() throws IOException {
+        write("{\"schemaVersion\": 99, \"sidebar_expansion\": {\"modules\": {\"qol_unified\": false}}}");
+        WorkspacePreferences prefs = new WorkspacePreferences(file());
+        assertEquals(Map.of("qol_unified", false), prefs.moduleExpansion(), "read where possible");
+        assertThrows(IOException.class, () -> prefs.rememberExpansion(Map.of("qol_unified", true), Map.of()));
+        assertFalse(prefs.moduleExpansion().get("qol_unified"), "unchanged after the failed write");
     }
 }

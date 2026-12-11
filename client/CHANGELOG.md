@@ -82,6 +82,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   installed. No setting, file or feature changes.
 - **Fabric only, as before.** The client runs on Fabric with Fabric API. NeoForge is not
   supported yet.
+- **Unified Settings remembers which groups are open.** Collapsing or expanding Unified: QoL, Unified: Optimizations
+  or any category in the sidebar is kept when you reopen Unified Settings and after restarting Minecraft. A search
+  does not change what is remembered, Home never opens a group by itself, and a remembered last feature still opens
+  its own group so you can see it. Stored with your other Unified Settings preferences in
+  `config/unified_settings/config.json` (`sidebar_expansion`); older files simply start as before.
 
 ### Migration
 

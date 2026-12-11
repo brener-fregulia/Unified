@@ -20,14 +20,17 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import unified.client.fabric.UnifiedModMenu;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
+import unified.settings.ui.NavList;
 import unified.settings.ui.SettingsEntry;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceKeys;
+import unified.settings.ui.WorkspaceNavigation;
 
 /**
  * Development-only client game test of the optional Mod Menu integration (FR1.1; unified-settings-integration.md
@@ -86,6 +89,15 @@ final class ModMenuGameTest {
         // The same shared preferences and providers: no second Settings infrastructure.
         check(ctx.computeOnClient(mc -> WorkspacePreferences.shared()) == preferences, "the same preferences");
         check(ProviderRegistry.modules().size() == modules && distinctModules(), "the same providers, once each");
+        // The sidebar expansion is the shared one (§29.3): collapsed here, collapsed from Options below.
+        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+            if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
+                    && row.getRow().moduleId().equals("qol_unified")) {
+                w.keyPressed(new KeyEvent(InputConstants.KEY_LEFT, 0, 0));
+            }
+        }));
+        ctx.waitTicks(2);
+        check(!moduleExpanded("qol_unified"), "QoL collapsed from Mod Menu's workspace");
         // Back returns to the very Mod Menu screen that opened it.
         clickKey(WorkspaceKeys.BACK);
         check(ctx.computeOnClient(mc -> mc.gui.screen()) == mods, "Back returns to Mod Menu");
@@ -108,6 +120,14 @@ final class ModMenuGameTest {
         Screen options = ctx.computeOnClient(mc -> mc.gui.screen());
         clickKey(SettingsEntry.OPTIONS_BUTTON);
         ctx.waitForScreen(UnifiedSettingsScreen.class);
+        check(!moduleExpanded("qol_unified"), "the collapse made from Mod Menu shows from Options");
+        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+            if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
+                    && row.getRow().moduleId().equals("qol_unified")) {
+                w.keyPressed(new KeyEvent(InputConstants.KEY_RIGHT, 0, 0));
+            }
+        }));
+        ctx.waitTicks(2);
         clickKey(WorkspaceKeys.BACK);
         check(ctx.computeOnClient(mc -> mc.gui.screen()) == options, "Back returns to Options");
         ctx.setScreen(TitleScreen::new);
@@ -138,6 +158,11 @@ final class ModMenuGameTest {
         ctx.getInput().setCursorPos(at[0], at[1]);
         ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         ctx.waitTicks(3);
+    }
+
+    private boolean moduleExpanded(String moduleId) {
+        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+                .isModuleExpanded(moduleId));
     }
 
     private static boolean distinctModules() {

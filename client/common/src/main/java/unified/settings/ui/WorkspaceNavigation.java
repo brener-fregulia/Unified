@@ -1,9 +1,12 @@
 package unified.settings.ui;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +21,11 @@ import unified.client.text.SearchFold;
  *
  * <p>A permanent Home row comes first (§22). Home is selected unless the preselected module and feature name a feature
  * that exists in that module; a missing module or feature falls back to Home, never to another feature.
+ *
+ * <p>Expansion (§29.3): modules start expanded and categories collapsed unless a saved choice says otherwise; a
+ * preselected feature's module and category are opened for this session only. The player's own expand and collapse
+ * actions outside a search are recorded ({@link #moduleChoices()}, {@link #categoryChoices()}) for the screen to save;
+ * what a search, a selection or a restored feature opens is never recorded.
  */
 public final class WorkspaceNavigation {
 
@@ -93,6 +101,8 @@ public final class WorkspaceNavigation {
     private final List<Module> modules;
     private final Set<String> expandedModules = new HashSet<>();
     private final Set<String> expanded = new HashSet<>();
+    private final Map<String, Boolean> moduleChoices = new LinkedHashMap<>();
+    private final Map<String, Boolean> categoryChoices = new LinkedHashMap<>();
     private @Nullable Set<String> beforeSearch;
     private @Nullable Set<String> beforeSearchModules;
     private @Nullable String selectedModule;
@@ -102,16 +112,60 @@ public final class WorkspaceNavigation {
 
     public WorkspaceNavigation(List<Module> modules, @Nullable String preselectModule,
             @Nullable String preselectFeature) {
+        this(modules, preselectModule, preselectFeature, Map.of(), Map.of());
+    }
+
+    /**
+     * @param savedModules saved module expansion by module id; a module not listed starts expanded
+     * @param savedCategories saved category expansion keyed {@code <module>/<category>}; one not listed starts
+     *     collapsed. Entries for modules or categories that do not exist are ignored.
+     */
+    public WorkspaceNavigation(List<Module> modules, @Nullable String preselectModule,
+            @Nullable String preselectFeature, Map<String, Boolean> savedModules,
+            Map<String, Boolean> savedCategories) {
         this.modules = List.copyOf(modules);
         for (Module module : this.modules) {
-            expandedModules.add(module.id());
+            if (savedModules.getOrDefault(module.id(), Boolean.TRUE)) {
+                expandedModules.add(module.id());
+            }
+            for (String category : categories(module.id())) {
+                String k = key(module.id(), category);
+                if (savedCategories.getOrDefault(k, Boolean.FALSE)) {
+                    expanded.add(k);
+                }
+            }
         }
         Feature first = find(preselectModule, preselectFeature);
         if (first != null) {
             selectedModule = preselectModule;
             selected = first.id();
             home = false;
+            // The path to a restored or contextual feature stays reachable; not recorded as the player's choice.
+            expandedModules.add(preselectModule);
             expanded.add(key(preselectModule, first.categoryId()));
+        }
+    }
+
+    /** Module expand (true) and collapse (false) actions the player made in this session, by module id. */
+    public Map<String, Boolean> moduleChoices() {
+        return Collections.unmodifiableMap(moduleChoices);
+    }
+
+    /** Category expand and collapse actions the player made in this session, keyed {@code <module>/<category>}. */
+    public Map<String, Boolean> categoryChoices() {
+        return Collections.unmodifiableMap(categoryChoices);
+    }
+
+    private void recordModule(String moduleId) {
+        if (!searching()) {
+            moduleChoices.put(moduleId, expandedModules.contains(moduleId));
+        }
+    }
+
+    private void recordCategory(String moduleId, String categoryId) {
+        if (!searching()) {
+            String k = key(moduleId, categoryId);
+            categoryChoices.put(k, expanded.contains(k));
         }
     }
 
@@ -134,7 +188,11 @@ public final class WorkspaceNavigation {
     public void openModule(String moduleId) {
         Module module = module(moduleId);
         if (module != null && !module.features().isEmpty()) {
-            select(moduleId, module.features().getFirst().id());
+            Feature first = module.features().getFirst();
+            select(moduleId, first.id());
+            // The player asked to open it: remembered like expanding the group and the category by hand.
+            recordModule(moduleId);
+            recordCategory(moduleId, first.categoryId());
         }
     }
 
@@ -219,9 +277,11 @@ public final class WorkspaceNavigation {
             return;
         }
         if (expandedModules.remove(moduleId)) {
+            recordModule(moduleId);
             return;
         }
         expandedModules.add(moduleId);
+        recordModule(moduleId);
         if (home || !moduleId.equals(selectedModule)) {
             Module module = module(moduleId);
             if (module != null && !module.features().isEmpty()) {
@@ -236,6 +296,7 @@ public final class WorkspaceNavigation {
         } else {
             expandedModules.remove(moduleId);
         }
+        recordModule(moduleId);
     }
 
     /**
@@ -248,9 +309,11 @@ public final class WorkspaceNavigation {
         }
         String k = key(moduleId, categoryId);
         if (expanded.remove(k)) {
+            recordCategory(moduleId, categoryId);
             return;
         }
         expanded.add(k);
+        recordCategory(moduleId, categoryId);
         Feature current = selectedFeature();
         if (current == null || !moduleId.equals(selectedModule) || !current.categoryId().equals(categoryId)) {
             Module module = module(moduleId);
@@ -276,6 +339,7 @@ public final class WorkspaceNavigation {
         } else {
             expanded.remove(k);
         }
+        recordCategory(moduleId, categoryId);
     }
 
     /** Selects a feature; its module and category expand so the selection stays visible after the search is cleared. */

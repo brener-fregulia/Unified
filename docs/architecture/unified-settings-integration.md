@@ -1294,3 +1294,62 @@ JAR plus the official Mod Menu JAR): Unified starts, Mod Menu finds the
 entry point and `ModMenu.getConfigScreen("unified_client", parent)` opens the
 workspace, whose Back returns to `parent`; every other Fabric scenario now
 asserts that Mod Menu was not loaded.
+
+### 29.3 Persistent sidebar expansion
+
+The sidebar used to reset whenever the workspace reopened (modules open,
+categories closed). It now comes back as the player left it, across reopening
+and restarts, whatever the entry point (U key, Options, Mod Menu,
+contextual). No new setting; independent of the opening behavior (§22).
+
+- **Storage:** the shared preferences file (§22.3), additive, same
+  `schemaVersion` 1:
+
+  ```json
+  "sidebar_expansion": {
+    "modules": { "qol_unified": false },
+    "categories": { "qol_unified/hud_information": true, "qol_unified/audio": false }
+  }
+  ```
+
+  Keys are stable ids (a module id, or `<module id>/<category id>`), never
+  translated names or list positions; values are booleans. Writes merge
+  into the stored object: entries not changed, entries of modules or
+  categories that are not installed now (removed or renamed), invalid
+  entries and unknown keys inside the object are all kept. A file without
+  the key, or from an older build, behaves as before (no saved choice).
+  Written only when a value changed; atomic, as every write of this file; a
+  failed write is logged and the sidebar keeps working.
+- **Defaults** for anything without a saved choice, including newly added
+  modules and categories: modules expanded, categories collapsed (the
+  earlier behaviour). Saved entries for missing modules or categories are
+  ignored.
+- **What is saved:** only the player's own expand and collapse actions
+  outside a search: clicking a module or category row, Left/Right on a
+  focused row, and Home's Open (its module and its first feature's
+  category). Collapsing keeps the selection as before.
+- **What is not saved:** what a search opens (every result while searching,
+  and a chosen result's category, which still stays open for that session
+  after the query is cleared, §22); the module and category a selection
+  opens; and the path to a restored or contextual feature.
+- **Opening:** Home never expands anything by itself (a collapsed module
+  stays collapsed). When the last feature is restored (§22.4), or a
+  contextual entry point names a feature, its module and category are
+  opened for that session so it stays reachable, without changing the saved
+  choices.
+
+Tests: `WorkspaceNavigationTest` (restored state, Home opens nothing, a
+restored feature's path for the session only, toggles recorded by id, search
+records nothing and clearing restores, Open, unknown entries ignored) and
+`WorkspacePreferencesTest` (file without the key, saving by id merged with
+kept unknown, removed and invalid entries, read back, no rewrite when
+unchanged, newer file never overwritten). Game tests:
+`SettingsWorkspaceGameTest.home` (no saved state: modules open, categories
+closed), `.sidebarPersistence` (collapsing Unified: QoL and reopening on
+Home, independent categories, a search and clearing it saves nothing,
+last-feature mode opens the path without overwriting the saved collapse,
+the same state through the Options button; screenshots `settings-60` to
+`settings-62`), `settingsrestart` (the state left by the first run after a
+real restart; `settings-29-sidebar-after-restart`), and `ModMenuGameTest`
+(a collapse made in the workspace opened from Mod Menu shows when opening
+from Options).

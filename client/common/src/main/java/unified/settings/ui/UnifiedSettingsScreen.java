@@ -211,12 +211,30 @@ public final class UnifiedSettingsScreen extends Screen {
         // A contextual entry point (one that names a feature) wins; otherwise Home, or the remembered feature when
         // the player chose that. A remembered feature that no longer exists (module removed, feature renamed) falls
         // back to Home.
+        // The sidebar starts from the expansion the player left (§29.3), whatever the entry point.
+        WorkspacePreferences prefs = preferences();
         if (preselectFeature != null) {
-            return new WorkspaceNavigation(modules, preselectModule, preselectFeature);
+            return new WorkspaceNavigation(modules, preselectModule, preselectFeature, prefs.moduleExpansion(),
+                    prefs.categoryExpansion());
         }
-        WorkspacePreferences.Selection opening = preferences().openingSelection();
+        WorkspacePreferences.Selection opening = prefs.openingSelection();
         return new WorkspaceNavigation(modules, opening == null ? null : opening.moduleId(),
-                opening == null ? null : opening.featureId());
+                opening == null ? null : opening.featureId(), prefs.moduleExpansion(), prefs.categoryExpansion());
+    }
+
+    /**
+     * Saves the player's expand and collapse choices (§29.3) when one changed; a failed write is only logged and the
+     * sidebar keeps working.
+     */
+    private void rememberExpansion(WorkspaceNavigation navigation) {
+        if (navigation.moduleChoices().isEmpty() && navigation.categoryChoices().isEmpty()) {
+            return;
+        }
+        try {
+            preferences().rememberExpansion(navigation.moduleChoices(), navigation.categoryChoices());
+        } catch (Exception e) {
+            LOGGER.warn("Unified Settings could not remember the sidebar expansion", e);
+        }
     }
 
     /** Remembers the shown feature for "last feature" opening; a failed write is only logged. */
@@ -717,6 +735,7 @@ public final class UnifiedSettingsScreen extends Screen {
                 return;
             }
         }
+        rememberExpansion(navigation);
         rebuildWidgets();
     }
 
@@ -728,6 +747,7 @@ public final class UnifiedSettingsScreen extends Screen {
     /** Opens {@code moduleId} as Home's Open button does; for development game tests. */
     public void openModule(String moduleId) {
         navigation().openModule(moduleId);
+        rememberExpansion(navigation());
         if (minecraft != null && !building) {
             rebuildWidgets();
         }

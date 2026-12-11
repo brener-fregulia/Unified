@@ -11,6 +11,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -19,8 +22,9 @@ import org.slf4j.LoggerFactory;
 import unified.settings.SettingsSystem;
 
 /**
- * The shared workspace's own preferences, in {@code config/unified_settings/config.json} (§22.3): the opening behavior
- * and the last selected feature, by stable module and feature ids. Module settings never go here.
+ * The shared workspace's own preferences, in {@code config/unified_settings/config.json} (§22.3): the opening behavior,
+ * the last selected feature and the sidebar's expansion state (§29.3), by stable module, category and feature ids.
+ * Module settings never go here.
  *
  * <p>Loading never fails: a missing file, a broken file or an invalid field gives the default for that field. Writes
  * are atomic and keep unknown keys. A file from a newer schema is read where it can be but never overwritten. An
@@ -35,6 +39,9 @@ public final class WorkspacePreferences {
     private static final String LAST_MODULE = "last_module";
     private static final String LAST_FEATURE = "last_feature";
     private static final String EXPERIMENTAL = "experimental_features_enabled";
+    private static final String SIDEBAR = "sidebar_expansion";
+    private static final String SIDEBAR_MODULES = "modules";
+    private static final String SIDEBAR_CATEGORIES = "categories";
     private static final Pattern ID = Pattern.compile("^[a-z0-9][a-z0-9_.-]{0,63}$");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_settings");
@@ -53,6 +60,8 @@ public final class WorkspacePreferences {
     private @Nullable String lastModule;
     private @Nullable String lastFeature;
     private boolean experimentalFeaturesEnabled;
+    private final Map<String, Boolean> moduleExpansion = new LinkedHashMap<>();
+    private final Map<String, Boolean> categoryExpansion = new LinkedHashMap<>();
     private JsonObject root = new JsonObject();
 
     public WorkspacePreferences(Path file) {
@@ -106,6 +115,24 @@ public final class WorkspacePreferences {
         return experimentalFeaturesEnabled;
     }
 
+    /**
+     * Expanded (true) or collapsed (false) module groups the player chose, by module id (§29.3). A module not listed
+     * has no saved choice. Read-only.
+     */
+    public Map<String, Boolean> moduleExpansion() {
+        return Collections.unmodifiableMap(moduleExpansion);
+    }
+
+    /** As {@link #moduleExpansion()}, for categories, keyed {@code <module id>/<category id>}. Read-only. */
+    public Map<String, Boolean> categoryExpansion() {
+        return Collections.unmodifiableMap(categoryExpansion);
+    }
+
+    /** The key {@link #categoryExpansion()} uses for {@code categoryId} of {@code moduleId}. */
+    public static String categoryKey(String moduleId, String categoryId) {
+        return moduleId + "/" + categoryId;
+    }
+
     private void load() {
         if (!Files.exists(file)) {
             return;
@@ -137,6 +164,32 @@ public final class WorkspacePreferences {
             lastModule = module;
             lastFeature = feature;
         }
+        if (root.get(SIDEBAR) instanceof JsonObject sidebar) {
+            readExpansion(sidebar.get(SIDEBAR_MODULES), moduleExpansion, false);
+            readExpansion(sidebar.get(SIDEBAR_CATEGORIES), categoryExpansion, true);
+        }
+    }
+
+    /** Valid entries only: a stable id (or module/category pair) with a boolean; anything else is ignored, not lost. */
+    private static void readExpansion(@Nullable JsonElement element, Map<String, Boolean> into, boolean category) {
+        if (!(element instanceof JsonObject object)) {
+            return;
+        }
+        for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+            JsonElement value = entry.getValue();
+            if (validExpansionKey(entry.getKey(), category) && value.isJsonPrimitive()
+                    && value.getAsJsonPrimitive().isBoolean()) {
+                into.put(entry.getKey(), value.getAsBoolean());
+            }
+        }
+    }
+
+    private static boolean validExpansionKey(String key, boolean category) {
+        if (!category) {
+            return validId(key);
+        }
+        int slash = key.indexOf('/');
+        return slash > 0 && validId(key.substring(0, slash)) && validId(key.substring(slash + 1));
     }
 
     /** The feature to open for {@link #getOpeningBehavior()}, or null for Home. */
@@ -191,6 +244,49 @@ public final class WorkspacePreferences {
         });
         lastModule = moduleId;
         lastFeature = featureId;
+    }
+
+    /**
+     * Remembers the sidebar expansion choices the player made (§29.3), merged into what is stored: entries not
+     * passed, including those of modules or categories that are not installed now, are kept. Writes only when a value
+     * changed; invalid ids are ignored.
+     *
+     * @throws IOException when the file cannot be written; the stored values are then unchanged
+     */
+    public void rememberExpansion(Map<String, Boolean> modules, Map<String, Boolean> categories) throws IOException {
+        Map<String, Boolean> nextModules = changes(modules, moduleExpansion, false);
+        Map<String, Boolean> nextCategories = changes(categories, categoryExpansion, true);
+        if (nextModules.isEmpty() && nextCategories.isEmpty()) {
+            return;
+        }
+        write(json -> {
+            JsonObject sidebar = json.get(SIDEBAR) instanceof JsonObject existing ? existing : new JsonObject();
+            json.add(SIDEBAR, sidebar);
+            merge(sidebar, SIDEBAR_MODULES, nextModules);
+            merge(sidebar, SIDEBAR_CATEGORIES, nextCategories);
+        });
+        moduleExpansion.putAll(nextModules);
+        categoryExpansion.putAll(nextCategories);
+    }
+
+    private static Map<String, Boolean> changes(Map<String, Boolean> wanted, Map<String, Boolean> stored,
+            boolean category) {
+        Map<String, Boolean> changed = new LinkedHashMap<>();
+        wanted.forEach((key, value) -> {
+            if (value != null && validExpansionKey(key, category) && !value.equals(stored.get(key))) {
+                changed.put(key, value);
+            }
+        });
+        return changed;
+    }
+
+    private static void merge(JsonObject sidebar, String name, Map<String, Boolean> values) {
+        if (values.isEmpty()) {
+            return;
+        }
+        JsonObject object = sidebar.get(name) instanceof JsonObject existing ? existing : new JsonObject();
+        sidebar.add(name, object);
+        values.forEach(object::addProperty);
     }
 
     private void write(Consumer<JsonObject> change) throws IOException {

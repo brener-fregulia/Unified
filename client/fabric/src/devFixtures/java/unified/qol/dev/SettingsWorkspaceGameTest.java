@@ -67,6 +67,7 @@ final class SettingsWorkspaceGameTest {
         commit();
         sizes();
         optionsButton();
+        sidebarPersistence();
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             world.getServer().runCommand("gamemode survival @a");
@@ -74,6 +75,7 @@ final class SettingsWorkspaceGameTest {
             foodHudOffInWorld();
         }
         ctx.setScreen(TitleScreen::new);
+        sidebarForRestart();
         // Left ON for the second launch, which checks it is read before Inventory Tabs starts.
         ctx.runOnClient(mc -> setGate(true));
     }
@@ -84,6 +86,14 @@ final class SettingsWorkspaceGameTest {
         check(QolUnifiedClient.core().lifecycle().state("food_hud").name().equals("INACTIVE"), "and is inactive");
         open();
         check(home(true), "opens on Home after a restart (home mode)");
+        // The sidebar expansion left by the previous run survived the restart (§29.3).
+        check(moduleExpanded("qol_unified") && !moduleExpanded("unified_optimizations"),
+                "module expansion after restart");
+        for (FeatureCategory category : FeatureCategory.values()) {
+            boolean open = category == FeatureCategory.AUDIO || category == FeatureCategory.CONTROLS;
+            check(expanded(category) == open, category + " expansion after restart");
+        }
+        shot("29-sidebar-after-restart");
         selectFeature("food_hud");
         check(locate(UiKeys.SWITCH_OFF).isPresent(), "the switch shows OFF after restart");
         shot("30-after-restart");
@@ -242,6 +252,11 @@ final class SettingsWorkspaceGameTest {
         }
         open();
         check(home(true), "Home by default");
+        // No saved expansion yet (an existing file without it behaves the same): modules open, categories closed.
+        check(moduleExpanded("qol_unified") && moduleExpanded("unified_optimizations"), "modules start expanded");
+        for (FeatureCategory category : FeatureCategory.values()) {
+            check(!expanded(category), category + " starts collapsed");
+        }
         check(ctx.computeOnClient(mc -> screen(mc).preferences().getOpeningBehavior() == OpeningBehavior.HOME),
                 "default preference: home");
         check(locate(WorkspaceKeys.HOME_OPEN).isPresent(), "an Open button for QoL");
@@ -535,6 +550,127 @@ final class SettingsWorkspaceGameTest {
         ctx.runOnClient(mc -> {
             mc.options.guiScale().set(2);
             mc.resizeGui();
+        });
+    }
+
+    // ---- Persistent sidebar expansion (unified-settings-integration.md §29.3, FR1.1) ----
+
+    private void sidebarPersistence() {
+        open();
+        check(home(true), "home mode");
+        // Collapse Unified: QoL with the keyboard, reopen: still collapsed, and Home does not expand it.
+        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_LEFT));
+        ctx.waitTicks(2);
+        check(!moduleExpanded("qol_unified"), "QoL collapsed");
+        check(prefs().contains("\"qol_unified\": false"), "saved by module id: " + prefs());
+        back();
+        open();
+        check(home(true) && !moduleExpanded("qol_unified"), "reopened on Home: QoL still collapsed");
+        shot("60-sidebar-qol-collapsed");
+        // Independent categories: HUD and Audio open, Inventory closed; each kept on reopening.
+        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_RIGHT));
+        ctx.waitTicks(2);
+        for (FeatureCategory category : FeatureCategory.values()) {
+            boolean open = category == FeatureCategory.HUD_INFORMATION || category == FeatureCategory.AUDIO;
+            ctx.runOnClient(mc -> categoryKey(mc, category, open ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT));
+            ctx.waitTicks(1);
+        }
+        back();
+        open();
+        check(moduleExpanded("qol_unified") && expanded(FeatureCategory.HUD_INFORMATION)
+                && expanded(FeatureCategory.AUDIO) && !expanded(FeatureCategory.INVENTORY), "categories kept");
+        shot("61-sidebar-categories");
+        // A search opens every result and a chosen result's category, but saves nothing.
+        String saved = prefs();
+        type("shulker");
+        click("qol_unified.feature.shulker_preview.name");
+        check("shulker_preview".equals(selected()), "search result chosen");
+        type("");
+        check(expanded(FeatureCategory.INVENTORY), "the chosen feature's category stays open this session");
+        check(prefs().equals(saved.replace("\"last_feature\": \"" + lastFeature(saved) + "\"",
+                "\"last_feature\": \"shulker_preview\"")), "search changed no saved expansion: " + prefs());
+        back();
+        open();
+        check(!expanded(FeatureCategory.INVENTORY) && expanded(FeatureCategory.AUDIO),
+                "reopened: the saved state, not the search's");
+        // Last-feature mode: the restored feature's path opens, the saved choices stay.
+        ctx.runOnClient(mc -> categoryKey(mc, FeatureCategory.AUDIO, InputConstants.KEY_LEFT));
+        ctx.waitTicks(1);
+        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_LEFT));
+        ctx.waitTicks(1);
+        ctx.runOnClient(mc -> {
+            try {
+                screen(mc).preferences().setOpeningBehavior(OpeningBehavior.LAST_FEATURE);
+                screen(mc).preferences().rememberFeature("qol_unified", "sound_control");
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+        back();
+        open();
+        check("sound_control".equals(selected()) && moduleExpanded("qol_unified")
+                && expanded(FeatureCategory.AUDIO), "restored feature reachable");
+        check(prefs().contains("\"qol_unified\": false") && prefs().contains("\"qol_unified/audio\": false"),
+                "the saved collapsed state is not overwritten by restoring: " + prefs());
+        shot("62-sidebar-last-feature");
+        back();
+        // Through the Options button: the same saved state.
+        setOpeningBehavior(OpeningBehavior.HOME);
+        openOptions();
+        click(unified.settings.ui.SettingsEntry.OPTIONS_BUTTON);
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        check(home(true) && !moduleExpanded("qol_unified"), "via Options: QoL collapsed as saved");
+        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_RIGHT));
+        ctx.waitTicks(1);
+        back();
+        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "back to Options");
+        ctx.setScreen(TitleScreen::new);
+    }
+
+    /** Leaves a known expansion for the "settingsrestart" scenario: QoL open with Audio and Controls; Optimizations closed. */
+    private void sidebarForRestart() {
+        setOpeningBehavior(OpeningBehavior.HOME);
+        open();
+        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_RIGHT));
+        ctx.waitTicks(1);
+        for (FeatureCategory category : FeatureCategory.values()) {
+            boolean open = category == FeatureCategory.AUDIO || category == FeatureCategory.CONTROLS;
+            ctx.runOnClient(mc -> categoryKey(mc, category, open ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT));
+            ctx.waitTicks(1);
+        }
+        ctx.runOnClient(mc -> moduleKey(mc, "unified_optimizations", InputConstants.KEY_LEFT));
+        ctx.waitTicks(1);
+        back();
+        ctx.setScreen(TitleScreen::new);
+    }
+
+    private void setOpeningBehavior(OpeningBehavior behavior) {
+        ctx.runOnClient(mc -> {
+            try {
+                WorkspacePreferences.shared().setOpeningBehavior(behavior);
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private static String lastFeature(String prefs) {
+        var m = java.util.regex.Pattern.compile("\"last_feature\": \"([^\"]*)\"").matcher(prefs);
+        return m.find() ? m.group(1) : "";
+    }
+
+    private boolean moduleExpanded(String moduleId) {
+        return ctx.computeOnClient(mc -> screen(mc).navigation().isModuleExpanded(moduleId));
+    }
+
+    /** Presses {@code key} on the sidebar row of {@code moduleId} (Left collapses, Right expands). */
+    private static void moduleKey(Minecraft mc, String moduleId, int key) {
+        visit(mc.gui.screen(), w -> {
+            if (w instanceof unified.settings.ui.NavList.RowButton row
+                    && row.getRow().kind() == unified.settings.ui.WorkspaceNavigation.Kind.MODULE
+                    && row.getRow().moduleId().equals(moduleId)) {
+                w.keyPressed(new KeyEvent(key, 0, 0));
+            }
         });
     }
 
