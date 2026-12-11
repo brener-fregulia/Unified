@@ -29,12 +29,15 @@ class PaperCompanionTest {
     private final List<byte[]> sent = new ArrayList<>();
     private boolean primaryThread = true;
     private boolean online = true;
+    /** The channels the client registered (Paper's listening set). */
+    private final java.util.Set<String> listening = new java.util.HashSet<>(java.util.Set.of(ProtocolLimits.CHANNEL));
 
     private final Server server = fakes.of(Server.class, Map.of("isPrimaryThread", a -> primaryThread,
             "getCurrentTick", a -> 100));
     private final Plugin owner = fakes.of(Plugin.class, Map.of("getServer", a -> server));
     private final Player player = fakes.of(Player.class, Map.of("getUniqueId", a -> id, "getName", a -> "Alex",
-            "isOnline", a -> online, "sendPluginMessage", a -> {
+            "isOnline", a -> online, "getListeningPluginChannels", a -> java.util.Set.copyOf(listening),
+            "sendPluginMessage", a -> {
                 sent.add((byte[]) a[2]);
                 return null;
             }));
@@ -79,5 +82,40 @@ class PaperCompanionTest {
                 org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED));
         assertFalse(companion.endpoint().hasSession(id));
         assertEquals(0, companion.endpoint().sessionCount());
+    }
+
+    // SC8.1 (BUG-SC8-01): a HELLO that arrives before the client's own channel registration.
+
+    private void registerChannel(String channel) {
+        listening.add(channel);
+        companion.onRegisterChannel(new org.bukkit.event.player.PlayerRegisterChannelEvent(player, channel));
+    }
+
+    @Test
+    void aWelcomeForAnUnregisteredChannelIsHeldAndDeliveredOnRegistration() {
+        listening.clear();
+        companion.onPluginMessageReceived(ProtocolLimits.CHANNEL, player, HELLO);
+        assertTrue(companion.endpoint().hasSession(id));
+        assertTrue(sent.isEmpty(), "Paper would drop it: not sent yet");
+        assertEquals(1, companion.heldFrames());
+        registerChannel("other:channel");
+        assertTrue(sent.isEmpty(), "another channel's registration changes nothing");
+        registerChannel(ProtocolLimits.CHANNEL);
+        assertEquals(1, sent.size());
+        assertTrue(Codec.decode(sent.getFirst(), Direction.CLIENTBOUND) instanceof Message.Welcome);
+        assertEquals(0, companion.heldFrames());
+        registerChannel(ProtocolLimits.CHANNEL);
+        assertEquals(1, sent.size(), "delivered once");
+    }
+
+    @Test
+    void aHeldFrameIsDroppedWhenThePlayerQuitsOrTheSessionEnds() {
+        listening.clear();
+        companion.onPluginMessageReceived(ProtocolLimits.CHANNEL, player, HELLO);
+        companion.onQuit(new org.bukkit.event.player.PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null,
+                org.bukkit.event.player.PlayerQuitEvent.QuitReason.DISCONNECTED));
+        assertEquals(0, companion.heldFrames());
+        registerChannel(ProtocolLimits.CHANNEL);
+        assertTrue(sent.isEmpty(), "no session, nothing sent");
     }
 }

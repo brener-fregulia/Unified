@@ -51,11 +51,16 @@ final class TargetInfoGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         // The client-only scenes: the integrated server's own companion (SC8) does not answer in this world.
         unified.qol.core.companion.IntegratedHost.suspendForDevelopment(true);
+        long queriesBefore = queriesSent();
+        long hellosBefore = hellosSent();
         try {
             clientOnly();
         } finally {
             unified.qol.core.companion.IntegratedHost.suspendForDevelopment(false);
         }
+        // SC8.1: without a companion every scene above (Shulker Boxes, cooling trial spawners included) is silent.
+        check(queriesSent() == queriesBefore, "no QUERY without a companion: " + (queriesSent() - queriesBefore));
+        check(hellosSent() == hellosBefore, "no HELLO to a server that never announced the channel");
         // SC8: the same singleplayer, answered by the integrated server's host.
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
@@ -65,8 +70,104 @@ final class TargetInfoGameTest {
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             lookAtTarget();
+            queryDiscipline();
             authoritativeShulkers();
         }
+    }
+
+    private long queriesSent() {
+        return ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.queriesSentForDevelopment());
+    }
+
+    private long hellosSent() {
+        return ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.hellosSentForDevelopment());
+    }
+
+    /** Watches the target for {@code ticks} client ticks and returns the QUERY frames sent meanwhile. */
+    private long queriesWhileWatching(int ticks) {
+        long before = queriesSent();
+        int maxPending = 0;
+        for (int i = 0; i < ticks; i++) {
+            ctx.waitTicks(1);
+            maxPending = Math.max(maxPending, ctx.computeOnClient(
+                    mc -> unified.qol.core.companion.CompanionClient.pendingForDevelopment()));
+        }
+        check(maxPending <= 1, "never more than one request waiting for this one target: " + maxPending);
+        return queriesSent() - before;
+    }
+
+    /**
+     * SC8.1 network efficiency, with the host's session open: Target Info sends a QUERY only for a target that has
+     * server data (a Shulker Box, a trial spawner in cooldown), only while it is shown, and within the answer's TTL.
+     * HELLO is control traffic and counted apart.
+     */
+    private void queryDiscipline() {
+        check(waitFor(() -> ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.session()
+                .map(s -> s.supports(unified.protocol.capability.TrialSpawnerCooldown.ID)
+                        && s.supports(unified.protocol.capability.ShulkerBoxSummary.ID)).orElse(false))),
+                "the host's session grants both capabilities");
+        long hellos = hellosSent();
+        // Every count starts before the target appears, so the first resolution's query is never missed.
+        for (String block : List.of("stone", "dirt", "grass_block", "oak_log", "chest")) {
+            long start = queriesSent();
+            place(block);
+            queriesWhileWatching(30);
+            check(queriesSent() == start, "no QUERY for " + block);
+        }
+        long start = queriesSent();
+        place("minecraft:trial_spawner");
+        queriesWhileWatching(30);
+        check(queriesSent() == start, "no QUERY for a trial spawner outside its cooldown");
+        place("minecraft:air");
+        start = queriesSent();
+        server.runCommand("summon pig 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+        ctx.waitTicks(3);
+        check(drawn().name().getString().equals("Pig"), "the pig is targeted: " + drawn().name().getString());
+        queriesWhileWatching(30);
+        check(queriesSent() == start, "no QUERY for an entity no capability covers");
+        server.runCommand("kill @e[type=pig]");
+        ctx.waitTicks(2);
+
+        // Data targets: one query, then revalidation only after the TTL (Shulker 1 s, cooldown 10 s).
+        // Pinned with a frozen tick rate (as in TP2's scene): a setblock cooldown has no end time and would end at once.
+        server.runCommand("tick freeze");
+        start = queriesSent();
+        place("minecraft:trial_spawner[trial_spawner_state=cooldown]");
+        queriesWhileWatching(60);
+        long cooldown = queriesSent() - start;
+        log("cooling spawner (host)", drawn());
+        server.runCommand("tick unfreeze");
+        check(cooldown >= 1 && cooldown <= 2, "a cooling spawner is asked once per TTL or retry: " + cooldown);
+        place("minecraft:air");
+        start = queriesSent();
+        place("minecraft:shulker_box" + CONTENTS);
+        queriesWhileWatching(60);
+        long shulker = queriesSent() - start;
+        check(shulker >= 2 && shulker <= 5, "a Shulker Box about once a second while targeted: " + shulker);
+
+        // Not shown, not asked: F1, an open screen, Target Info disabled, block details off for the spawner.
+        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        check(queriesWhileWatching(40) == 0, "no QUERY while the HUD is hidden");
+        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.setScreen(() -> new InventoryScreen(ctx.computeOnClient(mc -> mc.player)));
+        check(queriesWhileWatching(40) == 0, "no QUERY while a screen is open");
+        ctx.setScreen(() -> null);
+        setEnabled(false);
+        check(queriesWhileWatching(40) == 0, "no QUERY while Target Info is disabled");
+        setEnabled(true);
+        place("minecraft:air");
+        server.runCommand("tick freeze");
+        set(s -> s.with(unified.qol.feature.targetinfo.TargetInfoSettings.SHOW_BLOCK_DETAILS, false));
+        start = queriesSent();
+        place("minecraft:trial_spawner[trial_spawner_state=cooldown]");
+        queriesWhileWatching(40);
+        check(queriesSent() == start, "no cooldown QUERY while block details are hidden");
+        set(s -> s.with(unified.qol.feature.targetinfo.TargetInfoSettings.SHOW_BLOCK_DETAILS, true));
+        server.runCommand("tick unfreeze");
+        place("minecraft:air");
+        check(hellosSent() == hellos, "no further HELLO during the session (control traffic)");
+        LOGGER.info("Target Info query discipline: cooling spawner {} queries in 3 s, Shulker Box {} in 3 s",
+                cooldown, shulker);
     }
 
     private void clientOnly() {

@@ -1,11 +1,14 @@
 package unified.server.paper;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 import org.slf4j.Logger;
@@ -22,11 +25,20 @@ import unified.protocol.server.TargetChecks;
  * development-only benchmark (SC4.1) can drive exactly this path through Paper's own {@code Messenger}.
  *
  * <p>Main thread only (verified: Paper dispatches plugin messages there); no locks, no queue.
+ *
+ * <p><b>Delivery before the client's registration (SC8.1, BUG-SC8-01).</b> Paper delivers a plugin message only on a
+ * channel the client has registered ({@code CraftPlayer.sendPluginMessage} drops it silently otherwise; verified in
+ * Paper 26.3 build 273). A client may send HELLO before its own {@code minecraft:register} reaches the server (Unified
+ * Client builds before SC8.1 did, from Fabric's JOIN callback). The reply is then held, one frame per player, and sent
+ * when Paper reports the registration ({@link PlayerRegisterChannelEvent}, main thread), instead of being lost while
+ * the server keeps a session.
  */
 final class PaperCompanion implements PluginMessageListener, Listener, CompanionEndpoint.Platform<Player> {
     private final Plugin owner;
     private CompanionConfig config;
     private final CompanionEndpoint<Player> endpoint;
+    /** The last frame for a player who has not registered the channel yet; at most one per online player. */
+    private final Map<UUID, byte[]> held = new HashMap<>();
 
     PaperCompanion(Plugin owner, CompanionConfig config, Logger logger, MonotonicClock clock) {
         this.owner = owner;
@@ -72,6 +84,7 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
     /** Ends every session with a BYE (live disable). */
     void byeAll() {
         endpoint.byeAll(id -> owner.getServer().getPlayer(id));
+        held.clear();
     }
 
     CompanionEndpoint<Player> endpoint() {
@@ -89,7 +102,26 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        held.remove(event.getPlayer().getUniqueId());
         endpoint.disconnect(event.getPlayer().getUniqueId());
+    }
+
+    /** The client registered the channel: send what could not be delivered before, if its session still exists. */
+    @EventHandler
+    public void onRegisterChannel(PlayerRegisterChannelEvent event) {
+        if (!ProtocolLimits.CHANNEL.equals(event.getChannel())) {
+            return;
+        }
+        Player player = event.getPlayer();
+        byte[] frame = held.remove(player.getUniqueId());
+        if (frame != null && endpoint.hasSession(player.getUniqueId())) {
+            player.sendPluginMessage(owner, ProtocolLimits.CHANNEL, frame);
+        }
+    }
+
+    /** Frames waiting for a client's registration (diagnostics and tests). */
+    int heldFrames() {
+        return held.size();
     }
 
     /** Identity from the server's own connection, never from the frame. */
@@ -110,7 +142,11 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
 
     @Override
     public void send(Player player, byte[] frame) {
-        // Paper delivers only if the client announced the channel itself (a Unified client always does).
-        player.sendPluginMessage(owner, ProtocolLimits.CHANNEL, frame);
+        // Paper delivers only on a channel the client registered itself; until then the frame is held (see above).
+        if (player.getListeningPluginChannels().contains(ProtocolLimits.CHANNEL)) {
+            player.sendPluginMessage(owner, ProtocolLimits.CHANNEL, frame);
+        } else {
+            held.put(player.getUniqueId(), frame);
+        }
     }
 }

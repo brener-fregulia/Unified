@@ -96,7 +96,7 @@ class PaperRuntimeTest {
         List<Message> frames = new ArrayList<>();
         received.put(id, frames);
         Player p = fakes.of(Player.class, Map.of("getUniqueId", a -> id, "getName", a -> name, "isOnline", a -> true,
-                "sendPluginMessage", a -> frames.add(Codec.decode((byte[]) a[2], Direction.CLIENTBOUND))));
+                "getListeningPluginChannels", a -> Set.of(ProtocolLimits.CHANNEL), "sendPluginMessage", a -> frames.add(Codec.decode((byte[]) a[2], Direction.CLIENTBOUND))));
         online.put(id, p);
         return p;
     }

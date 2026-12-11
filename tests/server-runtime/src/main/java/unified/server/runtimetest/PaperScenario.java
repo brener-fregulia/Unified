@@ -63,6 +63,7 @@ final class PaperScenario {
         }
         if (qol) {
             withPlugin();
+            shulkerSummary();
             invalidConfig();
             providerDisabled();
             withoutPlugin();
@@ -179,6 +180,27 @@ final class PaperScenario {
             ctx.waitTicks(40);
             expectLine("State: Cooling down");
             check(lines().stream().noneMatch(l -> l.matches(".*[0-9].*")), "provider off: no time, client-only");
+            leave();
+        } finally {
+            stopAndCountSessions();
+        }
+    }
+
+    /**
+     * SC8.1 (BUG-SC8-01): the authoritative Shulker summary over a real Paper connection, opted in. Before SC8.1 the
+     * client's HELLO could reach Paper before its own channel registration, Paper dropped the WELCOME and Target Info
+     * stayed client-only although the server listed a session.
+     */
+    private void shulkerSummary() throws Exception {
+        paper = PaperServer.start(paperJar, dir, plugin, "{\"providers\": {\"shulker_summary\": true}}");
+        try {
+            join();
+            check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "shulker: negotiated (HELLO and WELCOME)");
+            paper.command("setblock 0 100 2 minecraft:shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:16},"
+                    + "{Slot:1b,id:\"minecraft:stone\",count:64}]}");
+            check(waitForLine("Contents: 2/27 slots"), "paper: authoritative Shulker summary in " + lines());
+            LOGGER.info("[server-runtime] paper: Shulker summary shown; lines {}", lines());
+            paper.command("setblock 0 100 2 stone");
             leave();
         } finally {
             stopAndCountSessions();
