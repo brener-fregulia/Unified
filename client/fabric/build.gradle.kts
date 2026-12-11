@@ -36,6 +36,32 @@ val gametest: SourceSet by sourceSets.creating {
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
 
+// Mod Menu (FR1.1): compile-only for the optional integration (UnifiedModMenu); never bundled or declared as a
+// dependency. Its JAR reaches a game only through modMenuRuntime, copied for the gameTestModmenu run below, so every
+// other run (and every packaged test) starts Unified without Mod Menu.
+repositories {
+    maven("https://maven.terraformersmc.com/releases/") {
+        name = "TerraformersMC"
+        content { includeGroup("com.terraformersmc") }
+    }
+}
+val modMenuRuntime: Configuration by configurations.creating {
+    isTransitive = false // Mod Menu nests its own Fabric API modules and Text Placeholder API
+}
+val modMenuVersion = providers.gradleProperty("modmenu_version").get()
+val modMenuRuntimeDir = layout.buildDirectory.dir("modmenu-runtime")
+val modMenuGameDir = layout.projectDirectory.dir("build/run-gametest-modmenu")
+val prepareModMenuRuntime by tasks.registering(Sync::class) {
+    from(modMenuRuntime)
+    into(modMenuRuntimeDir)
+    // The test game must not reach the network: Mod Menu's update checker is turned off before it starts.
+    val modMenuConfig = modMenuGameDir.file("config/modmenu.json").asFile
+    doLast {
+        modMenuConfig.parentFile.mkdirs()
+        modMenuConfig.writeText("{\n  \"update_checker\": false\n}\n")
+    }
+}
+
 loom {
     mods {
         register("unified_client") {
@@ -94,6 +120,18 @@ loom {
                 property("qol_unified.dev.scenario", scenario)
                 ideConfigGenerated(false)
             }
+        }
+        // Unified with Mod Menu (FR1.1): the only run that loads Mod Menu, added from build/modmenu-runtime.
+        register("gameTestModmenu") {
+            client()
+            name("Game Test (modmenu)")
+            source(devFixtures)
+            runDir("build/run-gametest-modmenu")
+            property("fabric.client.gametest")
+            property("fabric.client.gametest.modid", "qol_unified_dev")
+            property("qol_unified.dev.scenario", "modmenu")
+            property("fabric.addMods", modMenuRuntimeDir.get().file("modmenu-$modMenuVersion.jar").asFile.absolutePath)
+            ideConfigGenerated(false)
         }
         // Optimizations client game tests, each in its own disposable game directory.
         for (scenario in listOf("fastipping", "fastquit")) {
@@ -154,6 +192,10 @@ dependencies {
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
 
+    // Optional Mod Menu integration: compile-only (see modMenuRuntime above).
+    compileOnly("com.terraformersmc:modmenu:$modMenuVersion")
+    modMenuRuntime("com.terraformersmc:modmenu:$modMenuVersion")
+
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -209,6 +251,9 @@ tasks.check {
 for ((restart, seed) in listOf("Restart" to "Main", "Soundcontrolrestart" to "Soundcontrol",
         "Settingsrestart" to "Settings")) {
     tasks.matching { it.name == "runGameTest$restart" }.configureEach { mustRunAfter("runGameTest$seed") }
+}
+tasks.matching { it.name == "runGameTestModmenu" }.configureEach {
+    dependsOn(prepareModMenuRuntime)
 }
 tasks.matching { it.name == "runGameTestFastipping" }.configureEach {
     dependsOn(dnsprobe.classesTaskName)

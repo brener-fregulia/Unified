@@ -1244,3 +1244,53 @@ centered, inside the screen, unclipped and overlapping nothing; Tab order
 Online → button → Skin Customization; Enter and the mouse open the workspace
 and Back returns to Options; the Portuguese label. Screenshots
 `settings-50-options-*` to `settings-53-options-pt-br`.
+
+### 29.2 Optional Mod Menu integration (Fabric)
+
+- **Version (verified 2026-12-11):** Mod Menu **21.0.3** (2026-12-10), the
+  newest release for Minecraft 26.3 on Modrinth (project `modmenu`; 21.0.0
+  to 21.0.3 are the 26.3 releases), published on
+  `maven.terraformersmc.com` as `com.terraformersmc:modmenu:21.0.3`; the
+  Maven JAR's SHA-1 (`fbab3672…0278`) and SHA-512 equal Modrinth's file. It
+  requires only Fabric Loader and Fabric API modules and nests Text
+  Placeholder API itself. `modmenu_version` in the root `gradle.properties`.
+- **API:** `ModMenuApi.getModConfigScreenFactory()` through the `modmenu`
+  entry point in `fabric.mod.json`:
+  `unified.client.fabric.UnifiedModMenu`, whose factory is
+  `UnifiedSettingsScreen::new`. The parent Mod Menu passes becomes the
+  workspace's parent, so Back and Escape return to that Mod Menu screen.
+  It is the same screen, preferences file and providers as the U key and the
+  Options button: no second Settings instance or configuration
+  infrastructure.
+- **Optional, never bundled.** `compileOnly` in `client/fabric`; no
+  `depends`, `recommends` or `suggests` entry; nothing nested. Fabric Loader
+  instantiates `modmenu` entry points only when Mod Menu asks for them, so
+  without Mod Menu the adapter, and every Mod Menu type, is never loaded.
+  No Mixin touches Mod Menu. `ComponentBoundariesTest` keeps every other
+  class from naming a Mod Menu type; `verifyDist` requires the adapter
+  class and forbids `com/terraformersmc/` classes and any descriptor
+  relationship to `modmenu` (negative scenarios 20b–20d,
+  [packaging guard](../development/packaging-guard.md)).
+- **Isolated development runtime.** The JAR reaches a game only through the
+  `modMenuRuntime` configuration, copied by `prepareModMenuRuntime` for the
+  `gameTestModmenu` run (`fabric.addMods`), which also turns Mod Menu's
+  update checker off so the test makes no network request. Every other run
+  and packaged scenario starts Unified without Mod Menu.
+- **Both entries remain.** With Mod Menu installed, the Options button and
+  the U key still open the workspace (with their own parents).
+- **Fabric only.** NeoForge has no Mod Menu; the interim NeoForge adapter is
+  unchanged. A NeoForge config-screen extension point, if wanted for R4's
+  universal distribution, is a separate decision.
+
+Tests: game test `modmenu` (`ModMenuGameTest`, the only run with Mod Menu):
+one Unified `modmenu` entry point of the adapter class; in Mod Menu's list,
+filtering "Unified", selecting its row and pressing its Configure button
+opens the workspace; the same shared preferences object and providers
+(listed once each); Back and Escape return to the very Mod Menu screen; one
+Options button with Mod Menu installed, and its Back returns to Options.
+Screenshots `modmenu-01-mod-list` to `modmenu-04-options-with-mod-menu`.
+Packaged (`tests/packaged/settings.sh start fabric with-modmenu`, production
+JAR plus the official Mod Menu JAR): Unified starts, Mod Menu finds the
+entry point and `ModMenu.getConfigScreen("unified_client", parent)` opens the
+workspace, whose Back returns to `parent`; every other Fabric scenario now
+asserts that Mod Menu was not loaded.

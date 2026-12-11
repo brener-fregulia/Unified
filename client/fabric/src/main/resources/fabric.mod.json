@@ -10,7 +10,8 @@
   },
   "environment": "client",
   "entrypoints": {
-    "client": ["unified.client.fabric.UnifiedClientFabric"]
+    "client": ["unified.client.fabric.UnifiedClientFabric"],
+    "modmenu": ["unified.client.fabric.UnifiedModMenu"]
   },
   "mixins": ["qol_unified.mixins.json", "unified_optimizations.mixins.json"],
   "depends": {

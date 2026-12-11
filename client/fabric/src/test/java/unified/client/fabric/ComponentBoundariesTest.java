@@ -72,4 +72,18 @@ class ComponentBoundariesTest {
         assertEquals(List.of(), offending(sources("fabric/src/main", "qol"), "unified.client.fabric"));
         assertEquals(List.of(), offending(sources("fabric/src/main", "optimizations"), "unified.client.fabric"));
     }
+
+    /**
+     * FR1.1: Mod Menu is optional and compile-only, so only the {@code modmenu} entry point class may name its types;
+     * any other class doing so could load them without Mod Menu installed.
+     */
+    @Test
+    void onlyTheModMenuAdapterNamesModMenu() {
+        List<Path> all = Stream.of("qol", "optimizations", "client", "settings")
+                .flatMap(pkg -> Stream.concat(sources("fabric/src/main", pkg).stream(),
+                        sources("common/src/main", pkg).stream()))
+                .distinct().toList();
+        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedModMenu.java"),
+                offending(all, "com.terraformersmc").stream().map(f -> f.replace('\\', '/')).toList());
+    }
 }

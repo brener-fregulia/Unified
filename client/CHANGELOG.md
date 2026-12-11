@@ -51,6 +51,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   them too. The count is the number of framed slots. A new setting, **Search inside containers** (on), turns it off.
   Only what the game already shows about the item is read; nothing is moved.
 
+- **Mod Menu support (optional, Fabric).** With [Mod Menu](https://modrinth.com/mod/modmenu) installed, Unified's
+  Configure button there opens Unified Settings, and Back returns to Mod Menu. Tested with Mod Menu 21.0.3. Mod Menu is
+  not included and not required; Options → Unified Settings… and the U key keep working with or without it.
+
 ### Changed
 
 - **Shulker Preview shows two capacity bars.** The compact and Shift previews end with two thin bars: how full the

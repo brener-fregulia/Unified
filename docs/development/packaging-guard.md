@@ -83,7 +83,7 @@ that.
 
 | JAR | Contract |
 | --- | --- |
-| `unified-client-*.jar` | id `unified_client`; every file from `:client:fabric` main (which compiles `:client:common`); entry point `unified.client.fabric.UnifiedClientFabric` and `ClientBootstrap` present; `qol_unified.mixins.json` and `unified_optimizations.mixins.json` present, declared once and every listed Mixin class present; QoL, Optimizations and Settings `en_us` translations present (resource ownership); nests exactly Protocol, whose own files all come from `:libs:protocol` main (`--nested-from`); no other nested JAR (so no `unified-settings`); no `META-INF/neoforge.mods.toml`, `unified/client/neoforge/` or `unified/settings/platform/` (the removed reflective platform); no `unified/server/`, `paper-plugin.yml`, `plugin.yml` |
+| `unified-client-*.jar` | id `unified_client`; every file from `:client:fabric` main (which compiles `:client:common`); entry point `unified.client.fabric.UnifiedClientFabric` and `ClientBootstrap` present; `qol_unified.mixins.json` and `unified_optimizations.mixins.json` present, declared once and every listed Mixin class present; QoL, Optimizations and Settings `en_us` translations present (resource ownership); nests exactly Protocol, whose own files all come from `:libs:protocol` main (`--nested-from`); no other nested JAR (so no `unified-settings`); no `META-INF/neoforge.mods.toml`, `unified/client/neoforge/` or `unified/settings/platform/` (the removed reflective platform); no `unified/server/`, `paper-plugin.yml`, `plugin.yml`; since FR1.1 the optional `modmenu` entry point class `unified.client.fabric.UnifiedModMenu` present, no `com/terraformersmc/` class and no descriptor relationship to `modmenu` |
 | `server/unified-server-fabric-*.jar` | id `unified_server`; from `:mods:server` main; nests exactly Protocol (contents from `:libs:protocol` main); no Paper classes or descriptor; no `unified/qol`, `unified/optimizations`, `unified/settings`; no class references `net/minecraft/client/` or `com/mojang/blaze3d/` |
 | `server/unified-server-paper-*.jar` | `paper-plugin.yml` main `unified.server.paper.UnifiedServerPaper`; from `:plugins:paper` + `:libs:protocol` main (the protocol stays unpacked); `CompanionEndpoint` present; no Fabric or NeoForge descriptor; no nested JAR; same server rules |
 
@@ -164,10 +164,14 @@ Numbers follow the R1a brief.
 | 17d | Kotlin module file in the client (R2.3) | Client | `contains forbidden META-INF/unified_client.kotlin_module` |
 | 17e | Fabric Language Kotlin required again (R2.4) | Client | `fabric.mod.json depends forbidden mod fabric-language-kotlin` |
 | 17f | Fabric Language Kotlin declared incompatible (R2.4) | Client | `fabric.mod.json breaks forbidden mod fabric-language-kotlin` |
+| 20b | Mod Menu bundled in the client (FR1.1) | Client | `contains forbidden com/terraformersmc/modmenu/api/ModMenuApi.class` |
+| 20c | Mod Menu declared as a dependency (FR1.1) | Client | `fabric.mod.json depends forbidden mod modmenu` |
+| 20d | Missing Mod Menu entry point class (FR1.1) | Client | `missing required unified/client/fabric/UnifiedModMenu.class` |
 
 Totals (R1): `dist` 29 scenarios (R1a: 20; every R1a rule kept, moved from
 the QoL and Optimizations JARs to the client JAR), universal client 13,
 universal server 9; all rejected as expected. R2.3: `dist` 31 (17c, 17d). R2.4: `dist` 33 (17e, 17f).
+FR1.1: `dist` 36 (20b, 20c, 20d).
 
 ## 6. Deterministic packaging
 

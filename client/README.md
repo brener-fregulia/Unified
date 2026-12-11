@@ -71,9 +71,10 @@ Requires **JDK 25** on `PATH` or in `JAVA_HOME`; the Gradle Wrapper does the res
 | Fixture client (sample features) | `./gradlew :client:fabric:runFixtureClient` |
 | One QoL game test | `./gradlew :client:fabric:runGameTestZoom` (also `Main`, `Restart`, `Newer`, `Corrupt`, `Foodhud`, `Chatheads`, `Keyboardmap`, `Targetinfo`, `Soundcontrol`, `Soundcontrolrestart`, `Shulkerpreview`, `Settings`, `Settingsrestart`, `Mousetweaks`, `Inventorysearch`, `Inventorytabs`, `Enhancedstats`) |
 | Optimizations game tests | `./gradlew :client:fabric:runGameTestFastipping :client:fabric:runGameTestFastquit` |
+| Settings with Mod Menu (the only run that loads it) | `./gradlew :client:fabric:runGameTestModmenu` |
 | Settings with the production JAR | `./gradlew :tests:settings-runtime:runGameTestClient` |
 | Settings on NeoForge (interim) | `./gradlew :tests:settings-neoforge-runtime:runClient` |
-| Packaged installs (fresh, upgrade, legacy JAR, missing dependency) | [`tests/packaged/settings.sh`](../tests/packaged/settings.sh) |
+| Packaged installs (fresh, upgrade, legacy JAR, missing dependency, with Mod Menu) | [`tests/packaged/settings.sh`](../tests/packaged/settings.sh) |
 
 Game runs obey the development resource limits (one at a time per build,
 at most 3 test instances on the machine, 30 FPS, orphans stopped, automated
@@ -87,7 +88,9 @@ A successful start logs `Unified initialized: components [unified_optimizations,
 ## Settings
 
 Press **`U`** (**Open Unified Settings**, category "Unified") in game or on
-the title screen, or use **Options → Unified Settings…**. QoL and
+the title screen, or use **Options → Unified Settings…**. With
+[Mod Menu](https://modrinth.com/mod/modmenu) installed (optional, Fabric),
+Unified's Configure button there opens the same workspace. QoL and
 Optimizations appear as two groups in one workspace. Every valid change is
 saved and applied at once.
 

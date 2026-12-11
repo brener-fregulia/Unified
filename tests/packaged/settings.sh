@@ -3,7 +3,7 @@
 #
 #   tests/packaged/settings.sh install neoforge|fabric     official installer into tests/packaged/run/settings-<loader>/
 #   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin|with-kotlin]
-#   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api]
+#   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api|with-modmenu]
 #
 # Since R2.4 Unified needs no Kotlin runtime: client, upgrade and no-fabric-api run without Fabric Language Kotlin or
 # Kotlin for Forge. no-kotlin is the same as client and also asserts that no Kotlin runtime was present; with-kotlin
@@ -23,6 +23,8 @@
 #     unified-optimizations-*.jar, settings-runtime-*.jar built at 99f0cef): the reference for "upgrade".
 #   legacy: the client JAR plus the former unified-qol JAR from $LEGACY_DIR; Fabric must refuse to start (breaks).
 #   no-fabric-api: a required dependency left out; Fabric must stop with a dependency message.
+#   with-modmenu (FR1.1): Mod Menu added, as a player would; Unified must start and Mod Menu must find its modmenu
+#     entry point. Every other Fabric scenario asserts that Mod Menu was not loaded (Unified starts without it).
 #
 # Both start from an existing config/unified_settings/config.json in today's format, with an unknown key that must
 # survive. Every instance is a separate game directory under tests/packaged/run/ (ignored by Git); nothing touches
@@ -50,6 +52,8 @@ FABRIC_INSTALLER="https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2
 FABRIC_LOADER=0.20.1
 FABRIC_API="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.166.2+26.3/fabric-api-0.166.2+26.3.jar|65636253571429971f25f5619692e6c1a6362028"
 FLK="https://maven.fabricmc.net/net/fabricmc/fabric-language-kotlin/1.14.2+kotlin.2.4.21/fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar|f1d4ab6ecd54d9782521333a87eb50724ecb03e0"
+# Verified 2026-12-11: newest Mod Menu release for 26.3 on Modrinth; SHA-1 equal on Modrinth and TerraformersMC's Maven.
+MODMENU="https://maven.terraformersmc.com/releases/com/terraformersmc/modmenu/21.0.3/modmenu-21.0.3.jar|fbab367242194b331a0b143e668a4bd6a0e30278"
 
 get() { # get "url|sha1" -> prints the local path
   local url="${1%|*}" sha1="${1#*|}" file
@@ -132,6 +136,11 @@ start() {
       [ "$scenario" = no-fabric-api ] || cp "$(get "$FABRIC_API")" "$dir/mods/"
       cp "$(one "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-client-gametest-api-v1/*/*/fabric-client-gametest-api-v1-*[0-9a-f].jar")" "$dir/mods/"
       case "$scenario" in with-kotlin|old|legacy) cp "$(get "$FLK")" "$dir/mods/" ;; esac
+      rm -f "$dir/config/modmenu.json"
+      if [ "$scenario" = with-modmenu ]; then
+        cp "$(get "$MODMENU")" "$dir/mods/"
+        printf '{\n  "update_checker": false\n}\n' > "$dir/config/modmenu.json"  # no network from the test
+      fi
       jvm+=(-Dfabric.client.gametest -Dfabric.client.gametest.modid=unified_settings_runtime_test)
       ;;
     *) echo "unknown loader $loader" >&2; exit 2 ;;
@@ -174,6 +183,14 @@ start() {
       local kotlin_mods; kotlin_mods="$(grep -cE '^\s+(- |\|-- )(fabric-language-kotlin|org_jetbrains_kotlin)' "$dir/logs/latest.log" || true)"
       echo "--- Kotlin mods loaded: $kotlin_mods"
       [ "$code" = 0 ] && grep -qE '\[settings-runtime\] (Both|Client) passed' "$dir/logs/latest.log" || return 1
+      local modmenu; modmenu="$(grep -cE '^\s+(- |\|-- )modmenu ' "$dir/logs/latest.log" || true)"
+      echo "--- Mod Menu loaded: $modmenu"
+      if [ "$scenario" = with-modmenu ]; then
+        [ "$modmenu" = 1 ] && ! grep -qiE 'modmenu.*(error|exception)|unified_client.*modmenu.*fail' "$dir/logs/latest.log" \
+          || return 1
+      else
+        [ "$modmenu" = 0 ] || return 1
+      fi
       case "$scenario" in
         with-kotlin|old) [ "$kotlin_mods" -gt 0 ] ;;
         *) [ "$kotlin_mods" = 0 ] && ! ls "$dir/mods" | grep -qi kotlin ;;

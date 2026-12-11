@@ -452,8 +452,9 @@ val distContract: List<String> = buildList {
     val serverOnly = listOf("--forbid-reference", "net/minecraft/client/", "--forbid-reference", "com/mojang/blaze3d/",
         "--forbid-prefix", "unified/qol/", "--forbid-prefix", "unified/optimizations/", "--forbid-prefix", "unified/settings/")
     val protocolDirs = project(":libs:protocol").sourceSets()["main"].outputDirs()
-    // Unified Client: one mod (unified_client), one entry point, QoL and Optimizations Mixin configurations, only the
-    // protocol nested (whose own files come from :libs:protocol), no former nested Settings mod and no NeoForge part.
+    // Unified Client: one mod (unified_client), one client entry point (plus the optional modmenu one), QoL and
+    // Optimizations Mixin configurations, only the protocol nested (whose own files come from :libs:protocol), no former
+    // nested Settings mod and no NeoForge part.
     // Since R2.3 every Unified class is compiled from Java: no class may reference the Kotlin runtime (kotlin/,
     // kotlinx/, including the Lkotlin/Metadata; annotation) and no Kotlin module file is packaged. The Kotlin runtime
     // itself was never allowed. Since R2.4 no descriptor may declare Fabric Language Kotlin or Kotlin for Forge.
@@ -463,6 +464,10 @@ val distContract: List<String> = buildList {
         "--require", "qol_unified.mixins.json", "--require", "unified_optimizations.mixins.json",
         "--require", "assets/qol_unified/lang/en_us.json", "--require", "assets/unified_optimizations/lang/en_us.json",
         "--require", "assets/unified_settings/lang/en_us.json",
+        // Optional Mod Menu integration (FR1.1): its entry point class is present, Mod Menu is never bundled and no
+        // descriptor relationship (depends, recommends, ...) names it.
+        "--require", "unified/client/fabric/UnifiedModMenu.class", "--forbid-prefix", "com/terraformersmc/",
+        "--forbid-dependency", "modmenu",
         // Unified Search (US2): the feature, its three Mixins and the bundled alias catalog; JEI is never bundled.
         "--require", "unified/qol/feature/unifiedsearch/UnifiedSearchFeature.class",
         "--require", "unified/qol/mixin/CreativeSearchMixin.class",

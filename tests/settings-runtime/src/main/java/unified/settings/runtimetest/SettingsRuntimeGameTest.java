@@ -58,6 +58,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         legacyKeyMigration();
         optionsButtonAtEveryScale(scenario);
         navigation(scenario);
+        modMenu();
         keyInWorld();
         LOGGER.info("[settings-runtime] {} passed", scenario);
     }
@@ -128,6 +129,13 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                     }
                     check(button.getX() >= 0 && button.getRight() <= screen.width && button.getY() >= 0
                             && button.getBottom() <= screen.height, "inside the screen");
+                    // FR1.1: between the FOV/Online row and the grid, aligned with both columns.
+                    AbstractWidget online = byKey(widgets, "options.online");
+                    AbstractWidget skin = byKey(widgets, "options.skinCustomisation");
+                    AbstractWidget sounds = byKey(widgets, "options.sounds");
+                    check(button.getY() >= online.getBottom() && button.getBottom() <= skin.getY()
+                            && button.getX() == skin.getX() && button.getRight() == sounds.getRight(),
+                            "between the top row and the grid at " + window[0] + "x" + window[1] + " scale " + s);
                 });
                 ctx.takeScreenshot("settings-runtime-" + scenario + "-options-" + window[0] + "x" + window[1]
                         + "-gui" + s);
@@ -429,6 +437,43 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         log("item tooltip", "Unbreaking III/III, Efficiency IV/V, Mending I/I, Durability: 1561 / 1561");
         world.getServer().runCommand("clear @a");
         ctx.waitTicks(2);
+    }
+
+    /**
+     * FR1.1: with Mod Menu installed (scenario with-modmenu of tests/packaged/settings.sh), Mod Menu finds Unified's
+     * modmenu entry point and its config screen is the Unified workspace, whose Back returns to the screen Mod Menu
+     * passed. Without Mod Menu nothing is checked here (the packaged script asserts it was not loaded). Mod Menu is
+     * reached by name, so this test mod needs no Mod Menu dependency.
+     */
+    private void modMenu() {
+        if (!FabricLoader.getInstance().isModLoaded("modmenu")) {
+            log("Mod Menu", "absent");
+            return;
+        }
+        var ours = FabricLoader.getInstance().getEntrypointContainers("modmenu", Object.class).stream()
+                .filter(c -> c.getProvider().getMetadata().getId().equals("unified_client")).toList();
+        check(ours.size() == 1 && ours.getFirst().getEntrypoint().getClass().getName()
+                .equals("unified.client.fabric.UnifiedModMenu"), "one Unified modmenu entry point");
+        Screen parent = ctx.computeOnClient(mc -> new TitleScreen());
+        ctx.setScreen(() -> {
+            try {
+                return (Screen) Class.forName("com.terraformersmc.modmenu.ModMenu")
+                        .getMethod("getConfigScreen", String.class, Screen.class).invoke(null, "unified_client", parent);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        ctx.waitTicks(1);
+        ctx.takeScreenshot("settings-runtime-modmenu-config-screen");
+        click(w -> key(w).equals("unified_settings.back"));
+        check(ctx.computeOnClient(mc -> mc.gui.screen()) == parent, "Back returns to Mod Menu's parent screen");
+        log("Mod Menu", "config screen opens Unified Settings");
+    }
+
+    private static AbstractWidget byKey(List<AbstractWidget> widgets, String key) {
+        return widgets.stream().filter(w -> key(w).equals(key)).findFirst()
+                .orElseThrow(() -> new AssertionError("no widget " + key));
     }
 
     private void openOptions() {
