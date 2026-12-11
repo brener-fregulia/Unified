@@ -295,33 +295,24 @@ links to the source repository.
 
 Stable deep links to each feature page are required (RM2 depends on them).
 
-To investigate in RM1 **[Open]**:
-
-- static routing on GitHub Pages: pre-rendered pages per route (no
-  client-side fallback needed) versus a single-page application with a
-  `404.html` fallback; pre-rendering is preferable for deep links and
-  accessibility but must be confirmed with the chosen tooling;
-- whether SvelteKit's static adapter or plain Svelte + Vite is the smaller
-  dependency set;
-- the base path (`/<repository>/` versus a custom domain);
-- a `website.yml` workflow with path filters, added to the CI trigger matrix
-  (`.github/scripts/check_workflow_triggers.py`), deploying only from
-  `main`;
-- how feature content is sourced (Markdown in `website/`, or generated from
-  the catalog) without duplicating specifications.
-
-No website code is written before RM1.
+**[Approved 2026-12-11, RM1 brief]** Plain Svelte and Vite pre-render
+HTML files for every locale and feature route. The default site uses
+`/Unified/`, with a configurable build base for a future domain.
+The [website architecture and deployment guide](../../website/README.md)
+records the build, locale routing and workflow. The
+[website identity](../../website/BRAND.md) awaits PO visual approval.
+RM1 may precede LA1. Licensing, provenance and final feature naming remain
+pending before REL1.
 
 ### 7.1 "Engineering / Bastidores Técnicos" section [Approved 2026-12-11]
 
-Approved RM1 requirement (PO, LA1 addendum, 2026-12-11). The website will
-eventually present selected technical articles, benchmark results and
-reproducible methodology, in English and Brazilian Portuguese (§8), drawn
+Approved RM1 requirement (PO, LA1 addendum, 2026-12-11). The website presents
+selected technical articles, benchmark results and reproducible methodology
+in English and Brazilian Portuguese (§8), drawn
 from the [engineering knowledge base](../engineering/README.md). Published
 articles keep their evidence labels and links to the original evidence. They
 never present expectations as results, and never change historical
-benchmark data. The section's structure, which articles it selects and when
-it ships are decided in RM1's brief; nothing was implemented in LA1.
+benchmark data. RM1 publishes seven localized summaries.
 
 ## 8. Website internationalization
 
@@ -377,7 +368,7 @@ history:
   detailed technical one.
 - Commit references link to GitHub.
 
-### 9.3 Resolving the release commit [Proposed]
+### 9.3 Resolving the release commit [Approved 2026-12-11, RM1 brief]
 
 A commit cannot contain its own hash. Workflow for REL1 (not automated now):
 
@@ -385,9 +376,7 @@ A commit cannot contain its own hash. Workflow for REL1 (not automated now):
    [versioning policy](versioning.md#preparing-a-release-manually-approved-process).
 2. Create the annotated tag on it (only when the PO asks).
 3. Resolve the hash from the tag (`git rev-list -n 1 <tag>`).
-4. Record that hash in the website's history data in a **follow-up commit**
-   (or let the website build resolve it from the tag at deploy time; RM1
-   chooses). The release commit itself never needs its hash.
+4. Record that hash in the website's history data in a **follow-up commit**.
 
 Feature history data then refers to the tag's commit, and the website links
 `https://github.com/<owner>/<repository>/commit/<hash>`.
@@ -405,6 +394,11 @@ Feature history data then refers to the tag's commit, and the website links
 - Minecraft's external-link safety conventions are kept (the vanilla
   confirmation screen before opening a browser); links open only after an
   explicit player action.
+
+The RM1 route contract uses `{locale}/features/{feature_id}/` and
+`{locale}/changelog/` relative to the configured base. See the
+[route contract](../../website/README.md#routing-contract-for-rm2) for
+locale mapping and examples.
 
 Requirements: no background HTTP requests; no GitHub API requests at
 startup; no remote content loaded during gameplay; no embedded website; no
@@ -480,7 +474,7 @@ Technical uncertainties (answered by the named milestone):
   JEI 31.24 for 26.3 exists and its public alias API is registration-only,
   so an integration cannot follow the feature switch; JEI is not shipped
   and the PO decides (Q-USR13, Unified Search spec §11.4).
-- RM1: routing, base path and deployment details (§7).
+- RM1: PO visual approval of the site identity (§7).
 
 ## 13. Superseded and affected decisions
 

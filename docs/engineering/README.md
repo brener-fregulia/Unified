@@ -6,8 +6,8 @@ did not succeed. These articles are short summaries: the evidence stays in
 the original reports, which are linked and never copied or rewritten.
 Historical results are kept as recorded.
 
-Established by LA1 (2026-12-11). The future website section "Engineering /
-Bastidores Técnicos" will publish selected articles
+Established by LA1 (2026-12-11). The RM1 website section "Engineering /
+Bastidores Técnicos" presents selected articles in both locales
 ([release plan §7.1](../development/release-plan.md#71-engineering--bastidores-técnicos-section-approved-2026-12-11)).
 
 ## Articles

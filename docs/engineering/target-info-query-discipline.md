@@ -35,9 +35,13 @@ rules (TI-D2).
 | No session, no grant, BUSY, rate limit, unsendable or failing channel | 0 (unit) |
 
 Limitations: these counts cover the tested scenes on the integrated host
-and in unit tests. A real remote Paper run is still pending: manual
-SC8.1-01, and the runtime scenario is blocked on the EULA. A window of
-3 s shows the TTL logic, not long-run rates.
+and in unit tests. A window of 3 s shows the TTL logic, not long-run rates.
+
+**Manual result (PO, 2026-12-11):** Shulker Summary worked on a real
+Paper server after SC8.1. The rest of
+[SC8.1-01](../qa/pending-manual-tests.md#integrated-server-data-and-shulker-summary-sc8--high-priority)
+remains pending, and the automated Paper runtime scenario is still blocked
+on the EULA. The manual observation supplies no query counts.
 
 ## The bug that made this visible
 

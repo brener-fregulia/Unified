@@ -1378,9 +1378,9 @@ Counts are frames handed to Fabric's channel by `CompanionLink`
   accepted in `tests/server-runtime/build/run-paper/`, and agents never
   accept it. A person can run it by writing `eula=true` into that
   isolated directory's `eula.txt`.
-- **Not validated:** the fix on a real remote Paper server (manual
-  SC8.1-01). Until then the root cause stands as verified in bytecode, not
-  as reproduced.
+- **PO manual result (2026-12-11, RM1 brief):** Shulker Summary works on the
+  real Paper server after SC8.1. The other SC8.1-01 steps and the automated
+  Paper runtime scenario remain pending.
 
 ## 15. SC9.1: live server configuration (2026-12-11)
 

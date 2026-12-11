@@ -321,9 +321,9 @@ own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
 
 ### Actions (CI1, 2026-12-11)
 
-Every workflow pins actions by major tag, uses GitHub-hosted runners and
-grants only `contents: read`. After the CI1 audit every action runs on
-Node.js 24, with no runtime override:
+Build workflows pin actions by major tag, use GitHub-hosted runners and
+grant `contents: read`. After the CI1 audit Java and Gradle workflow
+actions run on Node.js 24, with no runtime override:
 
 | Action | Version | Notes |
 | --- | --- | --- |
@@ -336,6 +336,16 @@ No workflow downloads artifacts (`actions/download-artifact` is not used).
 The Mod Menu dependency resolves only from the Terraformers repository
 (`exclusiveContent` in `client/fabric/build.gradle.kts`, FR1.1), so a Maven
 Central rate limit cannot fail a build that configures the client.
+
+### Website (RM1)
+
+The path-aware [website workflow](../../.github/workflows/website.yml)
+uses `checkout@v7`, `setup-node@v7` with Node 24,
+`upload-pages-artifact@v5` (composite with Node 24 upload-artifact) and
+`deploy-pages@v5` (Node 24). Website validation is independent of Gradle.
+The Pages deployment job runs only on public canonical `main`, uses the
+`github-pages` environment and grants `pages: write` and `id-token: write`.
+See the [website guide](../../website/README.md#deployment).
 
 ## History
 

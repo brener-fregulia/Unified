@@ -12,6 +12,7 @@ itself, in its changelog entry and in the feature catalog.
 | --- | --- |
 | What the project is, installation, `dist/`, building, testing | [Root README](../README.md) |
 | Official roadmap: completed, release path, parallel, post-release and deferred work | [ROADMAP.md](../ROADMAP.md) |
+| Official website architecture, RM2 routes and deployment | [website README](../website/README.md) |
 | First release scope, acceptance criteria, website, changelog and public history policy | [release-plan.md](development/release-plan.md) |
 | The client: layout, bootstrap, commands, upgrading from the separate mods (R1) | [Client README](../client/README.md) |
 | Rules for contributors and coding agents | [AGENTS.md](../AGENTS.md) |

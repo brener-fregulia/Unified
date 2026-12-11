@@ -829,6 +829,9 @@ never a personal one.
     both capabilities; (4) the query counter unchanged. With the SC8 client
     JAR the same results (the server delivers the held WELCOME).
   - Observations / evidence:
+    - PO report (2026-12-11, RM1 brief): Shulker Summary worked on the real
+      Paper server after SC8.1. The report covers the summary only. Keep the
+      rest of the regression case pending.
 - [ ] **SC8-06 — Fallback and Target Info off** · Medium · Status: Pending
   - Preconditions: a vanilla or companion-less server, then singleplayer.
   - Steps: (1) on the server, open and close a box and look at it; (2) in
