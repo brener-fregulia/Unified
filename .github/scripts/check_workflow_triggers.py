@@ -43,10 +43,14 @@ SPIKES = {"spike-multiloader", "spike-native-ffm"}
 DIST = {"dist"}
 # B0 benchmark tooling: gate tests and result-history validation, no Minecraft.
 BENCHMARKS = {"benchmarks"}
-ALL = BUILD | SPIKES | DIST | BENCHMARKS | {"ci-triggers"}
+ALL = BUILD | SPIKES | DIST | BENCHMARKS | {"ci-triggers", "website"}
 
 # (description, changed files, workflows expected to run). Paths are real repository paths.
 MATRIX = [
+    ("website source and lockfile", ["website/src/Page.svelte", "website/package-lock.json"], {"website"}),
+    ("website documentation", ["website/README.md"], {"website"}),
+    ("website catalog scope source", ["docs/development/release-plan.md"], {"website"}),
+    ("website workflow", [".github/workflows/website.yml"], {"website", "ci-triggers"}),
     ("README.md only", ["README.md"], set()),
     ("AGENTS.md only", ["AGENTS.md"], set()),
     ("root roadmap and public changelog", ["ROADMAP.md", "CHANGELOG.md"], set()),
@@ -262,8 +266,11 @@ def main():
                              text=True).stdout.splitlines()
     for f in tracked:
         runs = triggered(filters, [f])
-        if f.endswith(".md") and runs:
+        website_input = f.startswith("website/") or f == "docs/development/release-plan.md"
+        if f.endswith(".md") and runs - ({"website"} if website_input else set()):
             failures.append(f"Markdown file {f} triggers {sorted(runs)}")
+        if f.startswith("website/") and runs != {"website"}:
+            failures.append(f"Website file {f} should trigger only website, got {sorted(runs)}")
         for root, owner in MODULE_OWNERS.items():
             if f.startswith(root) and not f.endswith(".md") and owner not in runs:
                 failures.append(f"{f} does not trigger its module workflow {owner}")
