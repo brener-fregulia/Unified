@@ -7,12 +7,11 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerStateData;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.CompanionDiagnostics.Check;
 import unified.protocol.server.CompanionEndpoint;
-import unified.server.mixin.TrialSpawnerCooldownAccessor;
+import unified.server.common.CompanionServer;
 
 /**
  * The Fabric side of {@code /unified} (SC7): reads the running server, Fabric's receiver registry and the live endpoint
@@ -79,19 +78,17 @@ final class FabricDiagnostics implements CompanionDiagnostics.Source {
     @Override
     public List<Check> platformChecks() {
         List<Check> checks = new ArrayList<>();
-        if (config().config().trialSpawnerCooldown()) {
-            checks.add(trialSpawnerAccessor());
-        }
+        checks.add(core());
         checks.add(dependencies());
         return checks;
     }
 
-    /** The Mixin accessor {@link TrialSpawnerProvider} reads through is applied (no block is read). */
-    static Check trialSpawnerAccessor() {
-        String name = "Provider trial_spawner_cooldown";
-        return TrialSpawnerCooldownAccessor.class.isAssignableFrom(TrialSpawnerStateData.class)
-                ? Check.pass(name, "cooldown accessor applied to TrialSpawnerStateData")
-                : Check.fail(name, "cooldown accessor not applied (Mixin failure)");
+    /** The companion core in use: Fabric Loader keeps one nested copy when Unified Client is installed too (SC8). */
+    static Check core() {
+        String id = "unified_server_common";
+        return FabricLoader.getInstance().isModLoaded(id)
+                ? Check.pass("Companion core", id + " " + modVersion(id) + " (shared with Unified Client's host)")
+                : Check.fail("Companion core", id + " not loaded");
     }
 
     static Check dependencies() {

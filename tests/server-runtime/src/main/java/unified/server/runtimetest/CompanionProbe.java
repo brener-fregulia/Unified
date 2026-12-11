@@ -1,6 +1,6 @@
 package unified.server.runtimetest;
 
-import unified.server.CompanionServer;
+import unified.server.common.CompanionServer;
 import unified.server.UnifiedServerFabric;
 
 /** Companion-side reads; loaded only when Unified Server Fabric is installed. Server thread. */

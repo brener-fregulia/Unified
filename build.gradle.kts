@@ -452,8 +452,13 @@ val distContract: List<String> = buildList {
     val serverOnly = listOf("--forbid-reference", "net/minecraft/client/", "--forbid-reference", "com/mojang/blaze3d/",
         "--forbid-prefix", "unified/qol/", "--forbid-prefix", "unified/optimizations/", "--forbid-prefix", "unified/settings/")
     val protocolDirs = project(":libs:protocol").sourceSets()["main"].outputDirs()
+    // SC8: the vanilla-only companion core, nested (never flattened) so Fabric keeps one copy with both JARs installed.
+    val serverCommonDirs = project(":server:common").sourceSets()["main"].outputDirs()
+    val serverCommon = listOf("--nested", "unified-server-common-*.jar") +
+        serverCommonDirs.flatMap { listOf("--nested-from", "unified-server-common-*.jar=${it.path}") }
     // Unified Client: one mod (unified_client), one client entry point (plus the optional modmenu one), QoL and
-    // Optimizations Mixin configurations, only the protocol nested (whose own files come from :libs:protocol), no former
+    // Optimizations Mixin configurations, only the protocol and (SC8) the companion core nested (whose own files come from
+    // :libs:protocol and :server:common), no former
     // nested Settings mod and no NeoForge part.
     // Since R2.3 every Unified class is compiled from Java: no class may reference the Kotlin runtime (kotlin/,
     // kotlinx/, including the Lkotlin/Metadata; annotation) and no Kotlin module file is packaged. The Kotlin runtime
@@ -479,16 +484,22 @@ val distContract: List<String> = buildList {
         "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
         "--forbid-reference", "kotlinx/", "--forbid-dependency", "fabric-language-kotlin",
         "--forbid-dependency", "kotlinforforge",
+        // SC8: the integrated-server host (IntegratedHost) runs the nested companion core.
+        "--require", "unified/qol/core/companion/IntegratedHost.class",
         "--nested", "unified-protocol-*.jar") +
-        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } +
+        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":client:fabric") + clientOnly)
-    // Server companions: the Fabric mod nests the protocol; the Paper plugin bundles it unpacked.
+    // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and has no Mixin since SC8
+    // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
+    // protocol unpacked and never the Minecraft-based core.
     addAll(listOf("--jar", "server/unified-server-fabric-*.jar", "--mod-id", "unified_server",
-        "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml") +
-        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } +
+        "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
+        "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
+        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":mods:server") + serverOnly)
     addAll(listOf("--jar", "server/unified-server-paper-*.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
+        "--forbid-prefix", "unified/server/common/",
         "--forbid", "META-INF/neoforge.mods.toml") + fromArgs(":plugins:paper", ":libs:protocol") + serverOnly)
 }
 
@@ -505,7 +516,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol"))
+    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(layout.projectDirectory.dir("dist"))
     outputs.upToDateWhen { false }

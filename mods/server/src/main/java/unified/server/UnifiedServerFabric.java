@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.wire.FrameCarrier;
+import unified.server.common.CompanionServer;
 
 /**
  * Unified Server Fabric entrypoint. Runs on dedicated servers and in the client process (for its integrated server);
@@ -82,6 +83,10 @@ public final class UnifiedServerFabric implements ModInitializer {
         }
         // Disabled: nothing registered, so the channel is never announced and clients stay client-only.
         LOGGER.info(CompanionDiagnostics.startupLine(NAME, version(), loaded));
+        String notice = CompanionDiagnostics.shulkerNotice(NAME, loaded.config());
+        if (notice != null) {
+            LOGGER.warn(notice);
+        }
     }
 
     /** Server thread: Fabric runs play payload handlers there. */

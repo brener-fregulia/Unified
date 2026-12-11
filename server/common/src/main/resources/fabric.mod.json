@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_server_common",
+  "version": "${version}",
+  "name": "Unified Server Common",
+  "description": "Library nested in Unified Client and Unified Server Fabric: the optional companion's vanilla-only core. Never installed on its own.",
+  "authors": ["Brener Fregulia"],
+  "environment": "*",
+  "depends": {
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25"
+  }
+}

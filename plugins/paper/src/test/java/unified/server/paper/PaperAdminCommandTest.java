@@ -135,7 +135,7 @@ class PaperAdminCommandTest {
     @Test
     void validatePassesLocallyAndFailsAMissingChannel() {
         List<String> healthy = runAsConsole("validate");
-        assertTrue(has(healthy, "Summary: 7 PASS, 0 WARN, 0 FAIL"), healthy::toString);
+        assertTrue(has(healthy, "Summary: 8 PASS, 0 WARN, 0 FAIL"), healthy::toString);
         assertTrue(has(healthy, "[PASS] Provider trial_spawner_cooldown: Paper trial spawner API present"),
                 healthy::toString);
         assertTrue(has(healthy, "[PASS] Runtime dependency Gson"), healthy::toString);

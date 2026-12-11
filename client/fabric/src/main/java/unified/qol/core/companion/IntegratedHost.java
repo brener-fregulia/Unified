@@ -1,0 +1,87 @@
+package unified.qol.core.companion;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import unified.protocol.server.CompanionConfig;
+import unified.protocol.wire.FrameCarrier;
+import unified.server.common.CompanionServer;
+
+/**
+ * The integrated server's own companion (SC8, revised Q-SC4 [Approved 2026-12-11]): in singleplayer and as a LAN host,
+ * Unified Client answers its own player's queries from the integrated server, with the same core Unified Server
+ * Fabric runs ({@link CompanionServer}, nested {@code unified_server_common}) and the same protocol, budgets and
+ * validation. Nothing new crosses the network.
+ *
+ * <ul>
+ *   <li><b>Only the host.</b> The receiver is registered per connection, for the integrated server's owner only, so the
+ *       channel is never announced to LAN guests: they stay client-only unless a server companion is installed.</li>
+ *   <li><b>Never with Unified Server Fabric.</b> When {@code unified_server} is loaded it serves the integrated server
+ *       itself; this host registers nothing (no second receiver, session or provider).</li>
+ *   <li><b>Never on a dedicated server</b>, including one started in the same process.</li>
+ *   <li><b>Lazy.</b> Start-up registers three event listeners; the companion is created when the host joins and dropped
+ *       when the server stops, so nothing crosses worlds.</li>
+ * </ul>
+ */
+public final class IntegratedHost {
+    private static final Logger LOGGER = LoggerFactory.getLogger("unified_client/companion");
+    private static final String SERVER_COMPANION = "unified_server";
+
+    /** The running host companion; server thread only (created on the owner's connection, dropped on stop). */
+    private static CompanionServer current;
+    private static MinecraftServer currentServer;
+
+    private IntegratedHost() {
+    }
+
+    /** Called once from the client initializer, after the payload types are registered. */
+    public static void register() {
+        if (FabricLoader.getInstance().isModLoaded(SERVER_COMPANION)) {
+            LOGGER.debug("Unified Server Fabric is installed: it serves the integrated server; no local host");
+            return;
+        }
+        ServerPlayConnectionEvents.INIT.register((handler, server) -> init(handler.player, server));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            if (current != null && currentServer == server) {
+                current.disconnect(handler.player.getUUID());
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            if (currentServer == server) {
+                current = null;
+                currentServer = null;
+            }
+        });
+    }
+
+    private static void init(ServerPlayer player, MinecraftServer server) {
+        if (server.isDedicatedServer() || !server.isSingleplayerOwner(player.nameAndId())) {
+            return;
+        }
+        if (currentServer != server) {
+            // The host's own file is not read: the defaults, with the Shulker summary added for the host by the core.
+            current = new CompanionServer(server, CompanionConfig.defaults(), LOGGER);
+            currentServer = server;
+        }
+        CompanionServer host = current;
+        ServerPlayNetworking.registerReceiver(player.connection, CompanionPayload.TYPE, (payload, context) -> {
+            if (current == host && payload instanceof FrameCarrier carrier) {
+                host.receive(context.player(), carrier.frame(), bytes -> {
+                    if (ServerPlayNetworking.canSend(context.player(), CompanionPayload.TYPE)) {
+                        ServerPlayNetworking.send(context.player(), new CompanionPayload(bytes));
+                    }
+                });
+            }
+        });
+    }
+
+    /** The running host companion, or {@code null}; for development game tests (server thread). */
+    public static CompanionServer current() {
+        return current;
+    }
+}

@@ -34,7 +34,7 @@ import unified.protocol.message.Status;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.ValidationStep;
-import unified.server.CompanionServer;
+import unified.server.common.CompanionServer;
 import unified.server.UnifiedServerFabric;
 import unified.server.gametest.mixin.TrialSpawnerCooldownSetter;
 

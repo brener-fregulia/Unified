@@ -22,6 +22,7 @@ dependencies {
     compileOnly(project(":libs:protocol"))
     compileOnly(project(":client:fabric"))
     compileOnly(project(":mods:server"))
+    compileOnly(project(":server:common"))
 }
 
 java {

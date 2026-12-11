@@ -3,7 +3,7 @@
   "id": "unified_server",
   "version": "${version}",
   "name": "Unified Server Fabric",
-  "description": "Optional server companion for Unified: QoL. Answers Target Info questions that ordinary clients cannot see. Never required by players, worlds or servers.",
+  "description": "Optional server companion for Unified Client. Answers Target Info questions that ordinary clients cannot see. Never required by players, worlds or servers.",
   "authors": ["Brener Fregulia"],
   "contact": {
     "sources": "https://github.com/brener-fregulia/Unified"
@@ -12,7 +12,6 @@
   "entrypoints": {
     "main": ["unified.server.UnifiedServerFabric"]
   },
-  "mixins": ["unified_server.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "~${minecraft_version}",

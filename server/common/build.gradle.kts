@@ -1,0 +1,45 @@
+// Unified Server Common (SC8): the companion core both Unified Server Fabric and Unified Client's integrated-server
+// host run (docs/architecture/unified-server-companion.md §14). Vanilla Minecraft and the protocol only: no Fabric
+// API, no Mixin, no client class (server-only Minecraft JAR). Consumers nest it with include(), like the protocol;
+// its own fabric.mod.json (id unified_server_common) lets Fabric Loader keep one copy when both JARs are installed.
+plugins {
+    id("net.fabricmc.fabric-loom")
+}
+
+version = property("mod_version") as String
+group = providers.gradleProperty("maven_group").get()
+
+base {
+    archivesName = property("archives_base_name") as String
+}
+
+loom {
+    serverOnlyMinecraftJar()
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    // Provided by each consumer, which nests the protocol itself.
+    compileOnly(project(":libs:protocol"))
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 25
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-Xlint:all,-classfile", "-Werror"))
+}
+
+tasks.processResources {
+    val props = mapOf(
+        "version" to project.version,
+        "minecraft_version" to providers.gradleProperty("minecraft_version").get(),
+    )
+    inputs.properties(props)
+    filesMatching("fabric.mod.json") {
+        expand(props)
+    }
+}

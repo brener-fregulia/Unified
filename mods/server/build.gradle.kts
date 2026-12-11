@@ -73,6 +73,9 @@ dependencies {
     // Unified Protocol (Library): plain Java, nested (jar-in-jar). Fabric loads one copy for every Unified mod.
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
+    // The vanilla-only companion core (SC8), shared with Unified Client's integrated-server host.
+    implementation(project(":server:common"))
+    include(project(":server:common"))
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")

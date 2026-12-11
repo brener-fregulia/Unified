@@ -195,6 +195,10 @@ dependencies {
     // answers (Target Info).
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
+    // Unified Server Common (SC8): the companion core the integrated-server host runs (IntegratedHost), the same nested
+    // library Unified Server Fabric carries; Fabric loads one copy when both are installed.
+    implementation(project(":server:common"))
+    include(project(":server:common"))
 
     // Optional Mod Menu integration: compile-only (see modMenuRuntime above).
     compileOnly("com.terraformersmc:modmenu:$modMenuVersion")

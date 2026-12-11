@@ -14,7 +14,7 @@ import net.minecraft.server.permissions.PermissionSet;
 import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
 import unified.protocol.message.Message;
-import unified.server.CompanionServer;
+import unified.server.common.CompanionServer;
 import unified.server.UnifiedServerFabric;
 
 /**
@@ -105,7 +105,7 @@ public class CompanionAdminGameTest {
         h.assertTrue(has(status, "Request limits: "), "limits: " + status);
 
         List<String> validate = console(h, "unified_server:unified validate");
-        h.assertTrue(has(validate, "[PASS] Provider trial_spawner_cooldown"), "provider: " + validate);
+        h.assertTrue(has(validate, "[PASS] Companion core"), "core: " + validate);
         h.assertTrue(has(validate, "[PASS] Runtime dependencies"), "dependencies: " + validate);
         h.assertTrue(has(validate, "[PASS] Incoming channel"), "incoming: " + validate);
         h.assertTrue(has(validate, " 0 FAIL"), "no failure: " + validate);

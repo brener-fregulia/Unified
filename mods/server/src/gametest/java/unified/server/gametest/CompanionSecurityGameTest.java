@@ -32,7 +32,7 @@ import unified.protocol.message.ServerLimits;
 import unified.protocol.message.Status;
 import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.ValidationStep;
-import unified.server.CompanionServer;
+import unified.server.common.CompanionServer;
 
 /**
  * SC3 security and lifecycle checks of the Fabric adapter (docs/architecture/unified-server-companion.md §9). Like

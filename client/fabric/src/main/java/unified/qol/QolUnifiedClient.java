@@ -49,6 +49,8 @@ public final class QolUnifiedClient implements ClientComponent {
         // 0. The optional server companion channel (Target Info §22) must be registered before any feature starts
         // (Target Info installs its receiver when enabled) and before any connection. Registration only; no traffic.
         unified.qol.core.companion.CompanionClient.registerPayloadTypes();
+        // The integrated server's own companion (SC8): answers only its host, never with Unified Server Fabric loaded.
+        unified.qol.core.companion.IntegratedHost.register();
         // 1. Features are registered explicitly in Features. Sample features exist only in development.
         // Development fixtures are a separate development-only mod; they are never in the distributed JAR.
         List<Feature> development = platform.isDevelopmentEnvironment()

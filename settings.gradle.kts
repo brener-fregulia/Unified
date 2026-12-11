@@ -22,6 +22,10 @@ include(":client:neoforge")
 // Unified Server Fabric: the optional server companion for Fabric (unchanged until server consolidation).
 include(":mods:server")
 
+// Unified Server Common (SC8): the vanilla-only companion core, nested into Unified Server Fabric and Unified Client
+// (its integrated-server host); the first piece of R4's server/common.
+include(":server:common")
+
 // Optional server companion for Paper (SC4): an ordinary Paper plugin, plain Java, no Loom.
 include(":plugins:paper")
 

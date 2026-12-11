@@ -31,7 +31,7 @@ import unified.protocol.message.Message;
 import unified.protocol.message.Status;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionEndpoint;
-import unified.server.CompanionServer;
+import unified.server.common.CompanionServer;
 
 /**
  * SC3 benchmark of Unified Server Fabric (docs/architecture/unified-server-companion.md §9). SIMULATED LOAD: frames

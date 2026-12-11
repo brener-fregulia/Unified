@@ -31,6 +31,7 @@ MODULE_OWNERS = {
     "mods/server/": "server",
     "plugins/paper/": "paper",
     "libs/protocol/": "protocol",
+    "server/common/": "server",
 }
 
 # R1: one client workflow replaces the former qol, optimizations and settings workflows.
@@ -121,6 +122,8 @@ MATRIX = [
     ("Protocol test vectors (.txt resource)", ["libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt"],
      {"protocol", "client", "server", "paper", "dist"}),
     ("Fabric Server source", ["mods/server/src/main/java/unified/server/CompanionPayload.java"], {"server", "dist"}),
+    ("Server common source (SC8)", ["server/common/src/main/java/unified/server/common/CompanionServer.java"],
+     {"server", "client", "dist"}),
     ("Paper source", ["plugins/paper/src/main/java/unified/server/paper/PaperCompanion.java"], {"paper", "dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),
     ("Settings runtime tests", ["tests/settings-runtime/src/main/java/unified/settings/runtimetest/SettingsRuntimeGameTest.java"],

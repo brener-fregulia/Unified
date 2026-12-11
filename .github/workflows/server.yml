@@ -11,6 +11,7 @@ on:
     paths:
       - 'mods/server/**'
       - 'libs/protocol/**'
+      - 'server/common/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -24,6 +25,7 @@ on:
     paths:
       - 'mods/server/**'
       - 'libs/protocol/**'
+      - 'server/common/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -49,7 +51,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit-test :mods:server
-        run: ./gradlew :mods:server:build
+        run: ./gradlew :server:common:build :mods:server:build
       - name: Server game tests
         run: ./gradlew :mods:server:runGameTestServer
       - name: Upload server JAR

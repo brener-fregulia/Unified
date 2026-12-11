@@ -1,4 +1,4 @@
-package unified.server;
+package unified.server.common;
 
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -17,9 +17,13 @@ import unified.protocol.server.ValidationStep;
  * The companion for one running {@link MinecraftServer} (dedicated or integrated): created when the server starts and
  * dropped when it stops, so nothing survives a restart or a singleplayer world change. The protocol itself (early
  * admission, HELLO throttle, sessions, query pipeline; SC3.1) is the shared {@link CompanionEndpoint}, the same code
- * the Paper plugin runs; this class only supplies Fabric's player identity, tick counter, transport and
- * {@link FabricTargetChecks}. Frames are handled on the server thread (Fabric schedules play payload handlers there),
- * so no locks are needed.
+ * the Paper plugin runs; this class only supplies the player identity, tick counter, transport and
+ * {@link VanillaTargetChecks}. Frames are handled on the server thread (Fabric schedules play payload handlers there),
+ * so no locks are needed. Vanilla classes only (SC8): Unified Server Fabric and Unified Client's integrated-server host
+ * both run it.
+ *
+ * <p>On an integrated server the endpoint also offers {@code unified:shulker_summary} whatever the file says: its owner
+ * is always answered, and {@link VanillaTargetChecks} applies the file to every other player [Approved 2026-12-11].
  */
 public final class CompanionServer implements CompanionEndpoint.Platform<ServerPlayer> {
     private final MinecraftServer server;
@@ -47,7 +51,12 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
                 logger.info(line);
             }
         }, config.logRejections(), MonotonicClock.system());
-        this.endpoint = new CompanionEndpoint<>(config, clock, log, this);
+        this.endpoint = new CompanionEndpoint<>(offered(server, config), clock, log, this);
+    }
+
+    /** The configuration the endpoint offers: the file's, plus the Shulker summary for an integrated server's host. */
+    static CompanionConfig offered(MinecraftServer server, CompanionConfig config) {
+        return server.isDedicatedServer() ? config : config.withShulkerSummary(true);
     }
 
     /** Handles one frame from {@code player}; {@code reply} sends a clientbound frame to that player only. */
@@ -76,7 +85,7 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
 
     @Override
     public TargetChecks checks(ServerPlayer player) {
-        return new FabricTargetChecks(player, config);
+        return new VanillaTargetChecks(player, config);
     }
 
     @Override

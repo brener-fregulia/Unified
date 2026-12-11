@@ -8,7 +8,8 @@
     "fabric-gametest": [
       "unified.server.gametest.CompanionServerGameTest",
       "unified.server.gametest.CompanionSecurityGameTest",
-      "unified.server.gametest.CompanionAdminGameTest"
+      "unified.server.gametest.CompanionAdminGameTest",
+      "unified.server.gametest.ShulkerSummaryGameTest"
     ]
   },
   "mixins": ["unified_server_gametest.mixins.json"],

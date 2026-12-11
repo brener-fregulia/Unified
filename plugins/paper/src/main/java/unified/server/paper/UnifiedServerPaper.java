@@ -51,6 +51,10 @@ public final class UnifiedServerPaper extends JavaPlugin {
         }
         // Disabled: nothing registered, so the channel is never announced and clients stay client-only.
         logger.info(CompanionDiagnostics.startupLine(PaperDiagnostics.NAME, getPluginMeta().getVersion(), config));
+        String notice = CompanionDiagnostics.shulkerNotice(PaperDiagnostics.NAME, config.config());
+        if (notice != null) {
+            logger.warn(notice);
+        }
         registerCommands(logger);
     }
 

@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.Location;
 import unified.protocol.NamespacedId;
 import unified.protocol.Target;
+import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.CapabilityQuery;
 import unified.protocol.message.Grant;
@@ -20,7 +21,7 @@ import unified.protocol.server.TargetChecks;
  * Steps 4–9 of the validation order for one query of one player on Paper, on the main thread, through the public
  * Bukkit/Paper API only. Never loads a chunk: {@link World#isChunkLoaded(int, int)} is checked first and every later
  * read is a block of that loaded chunk. Entities are not supported by any capability yet, so entity targets are
- * always unavailable.
+ * always unavailable. Capabilities: trial spawner cooldown and, when the administrator opts in, Shulker summary (SC8).
  */
 final class PaperTargetChecks implements TargetChecks {
     /** Horizontal world limit, as Minecraft's {@code Level.isInWorldBounds}. */
@@ -78,17 +79,30 @@ final class PaperTargetChecks implements TargetChecks {
             return false;
         }
         Material type = block.getType();
-        return type == Material.TRIAL_SPAWNER && type.getKey().toString().equals(b.blockType().toString())
-                && capability.id().equals(TrialSpawnerCooldown.ID);
+        if (!type.getKey().toString().equals(b.blockType().toString())) {
+            return false;
+        }
+        if (capability.id().equals(TrialSpawnerCooldown.ID)) {
+            return type == Material.TRIAL_SPAWNER;
+        }
+        return capability.id().equals(ShulkerBoxSummary.ID) && ShulkerSummaryReader.isShulkerBox(block);
     }
 
     @Override
     public boolean permitted(Grant capability) {
-        return capability.id().equals(TrialSpawnerCooldown.ID) && config.trialSpawnerCooldown();
+        if (capability.id().equals(TrialSpawnerCooldown.ID)) {
+            return config.trialSpawnerCooldown();
+        }
+        return capability.id().equals(ShulkerBoxSummary.ID) && config.shulkerSummary() && block != null
+                && ShulkerSummaryReader.mayView(player, block);
     }
 
     @Override
     public Extracted extract(Target target, Grant capability, CapabilityQuery query) {
-        return block == null ? null : TrialSpawnerReader.read(block, player.getServer().getServerTickManager());
+        if (block == null) {
+            return null;
+        }
+        return capability.id().equals(ShulkerBoxSummary.ID) ? ShulkerSummaryReader.read(block)
+                : TrialSpawnerReader.read(block, player.getServer().getServerTickManager());
     }
 }

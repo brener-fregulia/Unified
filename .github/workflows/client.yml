@@ -13,6 +13,7 @@ on:
     paths:
       - 'client/**'
       - 'libs/protocol/**'
+      - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/settings-neoforge-runtime/**'
       - 'tests/server-runtime/**'
@@ -28,6 +29,7 @@ on:
     paths:
       - 'client/**'
       - 'libs/protocol/**'
+      - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/settings-neoforge-runtime/**'
       - 'tests/server-runtime/**'
