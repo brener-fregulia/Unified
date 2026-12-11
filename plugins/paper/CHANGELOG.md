@@ -31,6 +31,11 @@ released yet.
   generated and boxes are never opened. Protection plugins (claims, regions) are not consulted: a start-up warning says
   so when it is on. `/unified status` and `/unified validate` report its state.
 
+### Changed
+
+- Grouped `/unified config` by section and shortened `config get`, `config set` and `reload` output for chat and
+  console (SC9.1.1).
+
 ### Fixed
 
 - **Answers to clients that register the channel late** (SC8.1, BUG-SC8-01). A reply to a player who had not yet

@@ -128,7 +128,8 @@ public final class LiveConfig {
         }
         CompanionConfig previous = loaded.config();
         if (key.get(previous).equals(value)) {
-            return new Outcome(Status.UNCHANGED, revision, List.of(key.key() + " is already " + value));
+            return new Outcome(Status.UNCHANGED, revision, List.of("Configuration unchanged (revision " + revision + ")",
+                    key.key() + " = " + value));
         }
         String before;
         Map<String, Object> tree;
@@ -182,8 +183,7 @@ public final class LiveConfig {
         strict.unknownKeys().forEach(k -> notes.add("Kept " + k + " (not used by this version)"));
         if (changes.isEmpty()) {
             loaded = new CompanionConfig.Loaded(file.path(), previous, CompanionConfig.Origin.FILE, List.of());
-            List<String> lines = new ArrayList<>(List.of("Reloaded " + file.path().getFileName()
-                    + ": no changes (revision " + revision + ")"));
+            List<String> lines = new ArrayList<>(List.of("Reloaded config (revision " + revision + ")", "No changes"));
             lines.addAll(notes);
             return new Outcome(Status.UNCHANGED, revision, lines);
         }
@@ -231,11 +231,12 @@ public final class LiveConfig {
         }
         revision++;
         loaded = new CompanionConfig.Loaded(file.path(), next, CompanionConfig.Origin.FILE, List.of());
-        List<String> lines = new ArrayList<>();
+        String action = newText == null ? "Reloaded config" : "Config updated";
+        List<String> lines = new ArrayList<>(List.of(action + " (revision " + revision + ")"));
         for (Change change : changes) {
             log.info("Unified Server configuration revision " + revision + ": " + change.key().key() + " "
                     + change.from() + " -> " + change.to() + " by " + actor.describe());
-            lines.add(change.line() + " (revision " + revision + ")");
+            lines.add(change.line());
         }
         lines.addAll(effects(previous, next));
         return new Outcome(Status.OK, revision, lines);
@@ -269,10 +270,11 @@ public final class LiveConfig {
         List<String> lines = new ArrayList<>();
         if (previous.enabled() != next.enabled()) {
             lines.add(next.enabled()
-                    ? "Companion enabled: players who join from now on can use it; players already connected "
-                            + "reconnect to use it"
-                    : "Companion disabled: every session ended (BYE); clients are client-only until they reconnect "
-                            + "after it is enabled again");
+                    ? "Companion enabled. Connected players must reconnect."
+                    : "Companion disabled. All sessions ended (BYE).");
+            if (!next.enabled()) {
+                lines.add("Reconnect after re-enabling the companion.");
+            }
             return lines;
         }
         if (!next.enabled()) {
@@ -280,20 +282,20 @@ public final class LiveConfig {
         }
         if (enabledProvider(previous.trialSpawnerCooldown(), next.trialSpawnerCooldown())
                 || enabledProvider(previous.shulkerSummary(), next.shulkerSummary())) {
-            lines.add("Newly enabled providers are offered to new sessions; players already connected reconnect to "
-                    + "use them");
+            lines.add("Reconnect to use newly enabled providers.");
         }
         if (enabledProvider(previous.shulkerSummary(), next.shulkerSummary())) {
-            lines.add("providers.shulker_summary is on: players within reach see summaries of placed Shulker Boxes "
-                    + "they may open by vanilla rules; third-party protection plugins or mods are NOT checked");
+            lines.add("Shulker Summary uses vanilla reach and access rules.");
+            lines.add("Third-party protection mods and plugins are not checked.");
         }
         if (previous.trialSpawnerCooldown() && !next.trialSpawnerCooldown()
                 || previous.shulkerSummary() && !next.shulkerSummary()) {
-            lines.add("Disabled providers answer UNSUPPORTED from the next query of every session");
+            lines.add("Disabled providers answer UNSUPPORTED on the next query.");
         }
         if (previous.requestsPerSecond() != next.requestsPerSecond() || previous.burst() != next.burst()) {
-            lines.add("Player limits apply to every session now; clients connected before this change keep pacing "
-                    + "by the limits they negotiated and get BUSY when they exceed the new ones");
+            lines.add("Player limits apply to all sessions now.");
+            lines.add("Connected clients keep their negotiated pacing.");
+            lines.add("Requests above the new limits receive BUSY.");
         }
         return lines;
     }

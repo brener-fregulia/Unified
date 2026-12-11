@@ -2,8 +2,11 @@ package unified.protocol.server;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import unified.protocol.server.CompanionDiagnostics.Result;
 import unified.protocol.server.CompanionDiagnostics.Source;
@@ -41,9 +44,14 @@ public final class AdminCommand {
     }
 
     /** The lines to print and whether the command succeeded (a FAIL check, an unknown player or bad usage do not). */
-    public record Reply(boolean success, List<String> lines) {
+    public record Reply(boolean success, List<String> lines, Set<Integer> headings) {
+        public Reply(boolean success, List<String> lines) {
+            this(success, lines, Set.of());
+        }
+
         public Reply {
             lines = List.copyOf(lines);
+            headings = Set.copyOf(headings);
         }
     }
 
@@ -87,7 +95,15 @@ public final class AdminCommand {
             case "validate" -> new Reply(CompanionDiagnostics.checks(source).stream()
                     .noneMatch(c -> c.result() == Result.FAIL), CompanionDiagnostics.validate(source, label));
             case "stats" -> new Reply(true, CompanionDiagnostics.stats(source));
-            case "reload" -> change(source, caller, label, live -> live.reload(caller.actor()));
+            case "reload" -> {
+                Reply reply = change(source, caller, label, live -> live.reload(caller.actor()));
+                if (reply.success()) {
+                    yield reply;
+                }
+                List<String> lines = new ArrayList<>(List.of("Configuration reload failed"));
+                lines.addAll(reply.lines());
+                yield new Reply(false, lines);
+            }
             default -> new Reply(true, help(label));
         };
     }
@@ -98,7 +114,7 @@ public final class AdminCommand {
             return usage("Live configuration is not available on this server");
         }
         if (args.length == 1) {
-            return new Reply(true, listing(live));
+            return listing(live);
         }
         String op = args[1].toLowerCase(Locale.ROOT);
         if (op.equals("get") && args.length == 3) {
@@ -106,7 +122,10 @@ public final class AdminCommand {
             if (key == null) {
                 return usage("Unknown key " + args[2] + "; known keys: " + String.join(", ", ConfigKey.keys()));
             }
-            return new Reply(true, List.of(entry(live.config(), key)));
+            String domain = key.integer() ? key.min() + " to " + key.max() : "true or false";
+            return new Reply(true, List.of(key.key(), "  Current: " + key.get(live.config()),
+                    "  Type: " + key.type(), "  Default: " + key.get(CompanionConfig.defaults()),
+                    "  Accepted: " + domain), Set.of(0));
         }
         if (op.equals("set") && args.length == 4) {
             return change(source, caller, label, l -> l.set(caller.actor(), args[2], args[3]));
@@ -127,20 +146,25 @@ public final class AdminCommand {
         return new Reply(outcome.success(), outcome.lines());
     }
 
-    static List<String> listing(LiveConfig live) {
+    private static Reply listing(LiveConfig live) {
         List<String> lines = new ArrayList<>();
-        CompanionConfig config = live.config();
-        lines.add("Unified Server configuration, revision " + live.revision() + " ("
-                + live.loaded().file().getFileName() + "; every key applies live)");
+        Set<Integer> headings = new HashSet<>();
+        CompanionConfig defaults = CompanionConfig.defaults();
+        headings.add(lines.size());
+        lines.add("Unified Server config (revision " + live.revision() + ")");
+        String previousSection = "";
         for (ConfigKey key : ConfigKey.values()) {
-            lines.add(entry(config, key));
+            String section = key.section();
+            if (!Objects.equals(section, previousSection)) {
+                headings.add(lines.size());
+                lines.add(section == null ? "General"
+                        : section.substring(0, 1).toUpperCase(Locale.ROOT) + section.substring(1));
+                previousSection = section;
+            }
+            lines.add("  " + key.leaf() + " = " + key.get(live.config()) + " | " + key.type() + " | default "
+                    + key.get(defaults));
         }
-        return lines;
-    }
-
-    static String entry(CompanionConfig config, ConfigKey key) {
-        return key.key() + " = " + key.get(config) + " (" + key.describe() + ", default "
-                + key.get(CompanionConfig.defaults()) + ")";
+        return new Reply(true, lines, headings);
     }
 
     private static Reply usage(String line) {

@@ -112,8 +112,12 @@ final class FabricAdminCommand {
         CommandSourceStack source = context.getSource();
         AdminCommand.Reply reply = AdminCommand.run(new FabricDiagnostics(source.getServer()), caller(source), label,
                 args);
-        for (String line : reply.lines()) {
-            Component text = Component.literal(line).withStyle(color(line, reply.success()));
+        for (int i = 0; i < reply.lines().size(); i++) {
+            String line = reply.lines().get(i);
+            var text = Component.literal(line).withStyle(color(line, reply.success()));
+            if (source.getPlayer() != null && reply.headings().contains(i)) {
+                text.withStyle(ChatFormatting.BOLD);
+            }
             source.sendSuccess(() -> text, false);
         }
         return reply.success() ? 1 : 0;

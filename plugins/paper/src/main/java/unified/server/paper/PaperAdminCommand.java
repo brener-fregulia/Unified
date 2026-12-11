@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import unified.protocol.server.AdminCommand;
@@ -51,8 +52,13 @@ final class PaperAdminCommand implements BasicCommand {
 
     void run(CommandSender sender, String[] args) {
         AdminCommand.Reply reply = AdminCommand.run(source, caller(sender), label, args);
-        for (String line : reply.lines()) {
-            sender.sendMessage(Component.text(line, color(line, reply.success())));
+        for (int i = 0; i < reply.lines().size(); i++) {
+            String line = reply.lines().get(i);
+            var text = Component.text(line, color(line, reply.success()));
+            if (sender instanceof Player && reply.headings().contains(i)) {
+                text = text.decorate(TextDecoration.BOLD);
+            }
+            sender.sendMessage(text);
         }
     }
 

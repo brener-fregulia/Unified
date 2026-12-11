@@ -33,6 +33,9 @@ released yet.
 
 ### Changed
 
+- Grouped `/unified config` by section and shortened `config get`, `config set` and `reload` output for chat and
+  console (SC9.1.1).
+
 - The companion core (`unified_server_common`) is shared with Unified Client, which now answers its own integrated
   server; with both installed, Fabric Loader keeps one copy and Unified Server Fabric serves the world.
 - No Mixin any more: the trial spawner cooldown is read through public Minecraft code. `/unified validate` reports

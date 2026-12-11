@@ -158,8 +158,8 @@ public enum ConfigKey {
         return out;
     }
 
-    /** {@code boolean} or {@code integer a–b}, for listings. */
-    public String describe() {
-        return integer ? "integer " + min + "–" + max : "boolean";
+    /** The type name shown in command output. */
+    String type() {
+        return integer ? "integer" : "boolean";
     }
 }
