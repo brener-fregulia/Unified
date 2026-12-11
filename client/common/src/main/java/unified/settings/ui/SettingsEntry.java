@@ -72,15 +72,22 @@ public final class SettingsEntry {
         return true;
     }
 
+    /** The Options button and where it goes in the screen's widget list (its Tab position). */
+    public record OptionsButton(Button button, int index) {
+    }
+
     /**
-     * The single "Unified Settings…" button for the Options {@code screen}, where it overlaps none of {@code widgets},
-     * or null when no spot fits. The adapter first removes an earlier copy (found with {@link #isOptionsButton}) and
-     * adds the result.
+     * The single "Unified Settings…" button for the Options {@code screen}, or null when no spot fits. Preferred spot
+     * (FR1.1): centered between the top controls and the options grid, as wide as the grid's columns, derived from
+     * {@code widgets} at the current size and GUI scale ({@link ButtonPlacement#betweenRows}); otherwise the earlier
+     * spots beside Done or in a header corner ({@link ButtonPlacement#choose}). The adapter first removes an earlier
+     * copy (found with {@link #isOptionsButton}) and inserts the result at {@link OptionsButton#index()}, so Tab
+     * reaches it between the top controls and the grid.
      */
-    public static @Nullable Button optionsButton(Screen screen, int width, int height, List<AbstractWidget> widgets,
-            Font font) {
+    public static @Nullable OptionsButton optionsButton(Screen screen, int width, int height,
+            List<AbstractWidget> widgets, Font font) {
         Component label = Component.translatable(OPTIONS_BUTTON);
-        int buttonWidth = Math.max(90, font.width(label) + 20);
+        int labelWidth = font.width(label) + 20;
         Rect done = null;
         List<Rect> occupied = new ArrayList<>(widgets.size());
         for (AbstractWidget widget : widgets) {
@@ -90,12 +97,17 @@ public final class SettingsEntry {
             }
             occupied.add(rect(widget));
         }
-        Rect spot = ButtonPlacement.choose(width, height, done, null, occupied, buttonWidth, 20);
+        Rect spot = ButtonPlacement.betweenRows(width, height, done, occupied, labelWidth, 20);
+        if (spot == null) {
+            spot = ButtonPlacement.choose(width, height, done, null, occupied, Math.max(90, labelWidth), 20);
+        }
         if (spot == null) {
             return null;
         }
-        return Button.builder(label, button -> Minecraft.getInstance().gui.setScreen(new UnifiedSettingsScreen(screen)))
+        Button button = Button.builder(label,
+                        b -> Minecraft.getInstance().gui.setScreen(new UnifiedSettingsScreen(screen)))
                 .bounds(spot.x(), spot.y(), spot.width(), spot.height()).build();
+        return new OptionsButton(button, ButtonPlacement.tabIndex(occupied, spot));
     }
 
     private static Rect rect(AbstractWidget widget) {

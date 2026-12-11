@@ -10,7 +10,6 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -56,13 +55,17 @@ final class FabricClientPlatform implements ClientPlatform {
         });
     }
 
-    /** Adds the single "Unified Settings…" button where it overlaps nothing; replaces it after a resize (found by key). */
+    /**
+     * Adds the single "Unified Settings…" button where it overlaps nothing, at its Tab position; replaces it after a
+     * resize (Fabric API fires AFTER_INIT after a resize too; found by key).
+     */
     private static void addOptionsButton(Screen screen, int width, int height) {
         List<AbstractWidget> widgets = Screens.getWidgets(screen);
         widgets.removeIf(SettingsEntry::isOptionsButton);
-        Button button = SettingsEntry.optionsButton(screen, width, height, widgets, Screens.getFont(screen));
-        if (button != null) {
-            widgets.add(button);
+        SettingsEntry.OptionsButton placed = SettingsEntry.optionsButton(screen, width, height, widgets,
+                Screens.getFont(screen));
+        if (placed != null) {
+            widgets.add(placed.index(), placed.button());
         }
     }
 }

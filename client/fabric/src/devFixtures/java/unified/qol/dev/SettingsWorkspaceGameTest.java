@@ -32,6 +32,7 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
@@ -65,6 +66,7 @@ final class SettingsWorkspaceGameTest {
         tools();
         commit();
         sizes();
+        optionsButton();
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             world.getServer().runCommand("gamemode survival @a");
@@ -534,6 +536,165 @@ final class SettingsWorkspaceGameTest {
             mc.options.guiScale().set(2);
             mc.resizeGui();
         });
+    }
+
+    // ---- The Options screen button (unified-settings-integration.md §29.1, FR1.1) ----
+
+    private void optionsButton() {
+        int[][] windows = {{1920, 1080}, {3440, 1440}, {1280, 720}, {854, 480}};
+        for (int[] window : windows) {
+            ctx.getInput().resizeWindow(window[0], window[1]);
+            for (int scale = 1; scale <= 4; scale++) {
+                int s = scale;
+                ctx.runOnClient(mc -> {
+                    mc.options.guiScale().set(s);
+                    mc.resizeGui();
+                });
+                ctx.waitTicks(2);
+                if ((int) (double) ctx.computeOnClient(mc -> mc.getWindow().getGuiScale()) != s) {
+                    continue;
+                }
+                openOptions();
+                String where = window[0] + "x" + window[1] + " gui" + s;
+                checkOptionsButton(where);
+                if (window[0] == 1920 || window[0] == 3440 || window[0] == 854) {
+                    shot("50-options-" + where.replace(' ', '-'));
+                }
+            }
+        }
+        // Resizing and changing the GUI scale while the screen is open re-place the one button.
+        ctx.getInput().resizeWindow(1920, 1080);
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeGui();
+        });
+        openOptions();
+        checkOptionsButton("1920x1080 gui2 before resizing");
+        ctx.getInput().resizeWindow(1280, 720);
+        ctx.waitTicks(3);
+        checkOptionsButton("resized to 1280x720");
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(3);
+            mc.resizeGui();
+        });
+        ctx.waitTicks(3);
+        checkOptionsButton("GUI scale changed to 3 while open");
+        shot("51-options-after-resize");
+        // Keyboard: Tab goes Online -> the button -> the first grid button; Enter opens the workspace.
+        ctx.runOnClient(mc -> mc.gui.screen().setFocused(widget(mc, "options.online")));
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
+        ctx.waitTicks(2);
+        check(ctx.computeOnClient(mc -> unified.settings.ui.SettingsEntry.isOptionsButton(mc.gui.screen().getFocused())),
+                "Tab after Online focuses the Unified button");
+        shot("52-options-button-focused");
+        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
+        ctx.waitTicks(2);
+        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused() == widget(mc, "options.skinCustomisation")),
+                "then the first grid button");
+        ctx.runOnClient(mc -> {
+            mc.gui.screen().setFocused(optionsButtonWidget(mc));
+            optionsButtonWidget(mc).keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+        });
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        ctx.waitTicks(2);
+        back();
+        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "Back returns to Options");
+        // The mouse opens it too, and Back again returns to the same Options screen.
+        click(unified.settings.ui.SettingsEntry.OPTIONS_BUTTON);
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        back();
+        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "Back returns to Options (mouse)");
+        checkOptionsButton("after returning");
+        // Portuguese label, same placement.
+        language("pt_br");
+        openOptions();
+        check(ctx.computeOnClient(mc -> optionsButtonWidget(mc).getMessage().getString())
+                .equals("Configurações do Unified…"), "pt_br label");
+        checkOptionsButton("pt_br 1280x720 gui3");
+        shot("53-options-pt-br");
+        language("en_us");
+        ctx.setScreen(TitleScreen::new);
+        ctx.getInput().resizeWindow(854, 480);
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeGui();
+        });
+    }
+
+    private void openOptions() {
+        ctx.setScreen(() -> new OptionsScreen(new TitleScreen(), Minecraft.getInstance().options));
+        ctx.waitForScreen(OptionsScreen.class);
+        ctx.waitTicks(2);
+    }
+
+    /**
+     * Exactly one Unified button, centered between the FOV/Online row and the grid, aligned with the grid's two
+     * columns, inside the screen, overlapping no widget, with its whole label visible.
+     */
+    private void checkOptionsButton(String where) {
+        String problem = ctx.computeOnClient(mc -> {
+            Screen screen = mc.gui.screen();
+            List<AbstractWidget> buttons = new ArrayList<>();
+            List<AbstractWidget> others = new ArrayList<>();
+            visit(screen, w -> (unified.settings.ui.SettingsEntry.isOptionsButton(w) ? buttons : others).add(w));
+            if (buttons.size() != 1) {
+                return buttons.size() + " Unified buttons";
+            }
+            AbstractWidget b = buttons.getFirst();
+            AbstractWidget online = widget(mc, "options.online");
+            AbstractWidget skin = widget(mc, "options.skinCustomisation");
+            AbstractWidget sounds = widget(mc, "options.sounds");
+            String geometry = b.getX() + "," + b.getY() + " " + b.getWidth() + "x" + b.getHeight() + " in "
+                    + screen.width + "x" + screen.height;
+            if (b.getY() < online.getBottom() + 4 || b.getBottom() > skin.getY() - 4) {
+                return "not between the rows: " + geometry;
+            }
+            if (Math.abs((b.getY() - online.getBottom()) - (skin.getY() - b.getBottom())) > 1) {
+                return "not vertically centered: " + geometry;
+            }
+            if (b.getX() != skin.getX() || b.getRight() != sounds.getRight()) {
+                return "not aligned with the columns: " + geometry;
+            }
+            if (Math.abs(b.getX() + b.getRight() - screen.width) > 1) {
+                return "not centered: " + geometry;
+            }
+            for (AbstractWidget w : others) {
+                if (w.visible && b.getRectangle().intersects(w.getRectangle())) {
+                    return "overlaps " + w.getMessage().getString() + ": " + geometry;
+                }
+            }
+            if (b.getX() < 0 || b.getRight() > screen.width || b.getBottom() > screen.height) {
+                return "off screen: " + geometry;
+            }
+            if (mc.font.width(b.getMessage()) > b.getWidth() - 8) {
+                return "label clipped: " + geometry;
+            }
+            return null;
+        });
+        check(problem == null, "Options button at " + where + ": " + problem);
+    }
+
+    private static AbstractWidget optionsButtonWidget(Minecraft mc) {
+        var found = new ArrayList<AbstractWidget>();
+        visit(mc.gui.screen(), w -> {
+            if (unified.settings.ui.SettingsEntry.isOptionsButton(w)) {
+                found.add(w);
+            }
+        });
+        return found.getFirst();
+    }
+
+    private static AbstractWidget widget(Minecraft mc, String key) {
+        var found = new ArrayList<AbstractWidget>();
+        visit(mc.gui.screen(), w -> {
+            if (w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
+                found.add(w);
+            }
+        });
+        if (found.isEmpty()) {
+            throw new AssertionError("No widget " + key);
+        }
+        return found.getFirst();
     }
 
     /** Home is fixed above the scrolling sidebar: after scrolling to the end it is still on screen (§22.1). */

@@ -93,6 +93,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **The "Unified Settings…" button in the game's Options screen** no longer sits alone in a corner (noticeable in Full
+  HD). It is now centered between the FOV/Online row and the options grid, as wide as the two button columns, at every
+  window size and GUI scale, and is placed again when the window is resized. With the keyboard, Tab reaches it right
+  after Online. When another mod already uses that space, it goes beside Done as before.
 - **Inventory Mouse Tweaks:** a second left-drag with a full stack over slots that already hold the same item (for
   example 64 cobblestone over a dispenser filled with 7 each) did nothing; it now spreads the stack evenly, as in the
   game without the feature. Left-drag collection still works when the cursor can take the stack.

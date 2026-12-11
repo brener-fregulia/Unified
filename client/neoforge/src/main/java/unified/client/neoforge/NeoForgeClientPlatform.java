@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -89,10 +88,11 @@ final class NeoForgeClientPlatform implements ClientPlatform {
         }
         List<AbstractWidget> widgets = event.getListenersList().stream()
                 .filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).toList();
-        Button button = SettingsEntry.optionsButton(screen, screen.width, screen.height, widgets,
+        // NeoForge's event only appends, so Tab reaches the button last here (the interim adapter, not distributed).
+        SettingsEntry.OptionsButton placed = SettingsEntry.optionsButton(screen, screen.width, screen.height, widgets,
                 Minecraft.getInstance().font);
-        if (button != null) {
-            event.addListener(button);
+        if (placed != null) {
+            event.addListener(placed.button());
         }
     }
 

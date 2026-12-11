@@ -238,6 +238,8 @@ interface SettingsSession {            // owned and implemented by the mod
   widgets, never fixed coordinates (Q-US4).
 - **No duplicates:** only one library copy exists.
 - **Unchanged:** Sound Control's Music & Sound button.
+- **Placement since FR1.1:** centered between the top controls and the grid;
+  see §29.1.
 
 ## 9. Installation scenarios [Proposed]
 
@@ -1183,3 +1185,62 @@ removed). Behaviour, files, keys and translations are unchanged.
 The NeoForge smoke test no longer requires Kotlin for Forge; it reports
 whether Kotlin for Forge and `kotlin.Unit` are present and checks that
 `unified_client` declares no `kotlinforforge` dependency.
+
+## 29. Settings accessibility and Mod Menu (FR1.1, implemented 2026-12-11)
+
+Pre-release integration refinement requested by the PO after manual QA
+(FR1.1 brief, 2026-12-11) **[Approved 2026-12-11]**. Not a new QoL feature:
+how the existing workspace is reached and how its sidebar is remembered.
+No new user-facing setting.
+
+### 29.1 Options screen button
+
+Replaces the placement of §8 and Q-US4's first implementation, which put the
+button beside Done or, when that did not fit (Full HD at the automatic GUI
+scale), alone in the top-left corner.
+
+- **Preferred spot.** Centered between the top controls (FOV, Online) and
+  the main grid, as wide as the grid's two columns and aligned with them
+  (`ButtonPlacement.betweenRows`). Everything is derived from the screen's
+  actual widgets at the current size and GUI scale: widgets are grouped into
+  rows by vertical overlap, the first free band from the top that holds the
+  button with at least 4 GUI px above and below is used, and the button takes
+  the horizontal extent of the row just below that band. Done never counts as
+  that row. No absolute coordinates.
+- **Vanilla 26.3 layout (verified in the decompiled `OptionsScreen`):** a 61
+  px header (title, then the FOV slider and Online button, 150 px each, 8 px
+  apart), the grid of 150 px buttons with 4 px horizontal and bottom padding
+  at `min(header + 30, height − footer − grid height)`, and a 33 px footer.
+  The band is 42 GUI px at normal heights and 38 at the smallest (240), so the
+  20 px button always fits; the screen itself is not changed.
+- **Fallback.** When the band is missing, taken by another mod's widget, or
+  narrower than the label (+20 px), the earlier spots are used: beside Done,
+  then a header corner; when nothing fits, no button rather than an overlap.
+- **Resizing.** Fabric API fires `ScreenEvents.AFTER_INIT` after a resize and
+  a GUI-scale change too (vanilla only re-arranges the Options layout); the
+  adapter removes the earlier button (found by its translation key) and
+  places it again, so there is always exactly one.
+- **Keyboard.** The Fabric adapter inserts the button into the screen's
+  widget list in reading order (`ButtonPlacement.tabIndex`): Tab goes FOV →
+  Online → Unified Settings → Skin Customization …; arrow keys use vanilla's
+  spatial navigation; Enter and Space activate it. The interim NeoForge
+  adapter (not distributed) can only append, so there Tab reaches it last.
+- **Unchanged:** the translated label (`unified_settings.options_button`,
+  "Unified Settings…" / "Configurações do Unified…"), the workspace it opens
+  (`UnifiedSettingsScreen` with the Options screen as parent, so Back returns
+  to Options), and the vanilla Options screen itself.
+
+Tests: `ButtonPlacementTest` models the vanilla geometry and checks
+1920×1080, 3440×1440, 2560×1080, 1280×720, 854×480 and 640×480 at every
+GUI scale Minecraft allows (centered, 308 px wide and aligned with the
+columns, vertically centered in the band, no overlap, Tab index), the
+smallest 320×240 screen, the fallbacks (a widget in the band, a label wider
+than the columns, no grid, rows too close) and the Done/header spots.
+`SettingsWorkspaceGameTest.optionsButton` (game test `settings`) opens the
+real Options screen at 1920×1080, 3440×1440, 1280×720 and 854×480 at every
+available GUI scale, resizes the window and changes the GUI scale while it is
+open, and checks one button, between the rows, aligned with both columns,
+centered, inside the screen, unclipped and overlapping nothing; Tab order
+Online → button → Skin Customization; Enter and the mouse open the workspace
+and Back returns to Options; the Portuguese label. Screenshots
+`settings-50-options-*` to `settings-53-options-pt-br`.
