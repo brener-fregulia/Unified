@@ -140,8 +140,9 @@ class LiveConfigTest {
         assertEquals(Status.OK, outcome.status(), outcome.lines().toString());
         assertEquals(2, live.revision());
         assertTrue(live.config().shulkerSummary());
-        assertEquals("providers.shulker_summary: false -> true (revision 2)", outcome.lines().getFirst());
-        assertTrue(outcome.lines().stream().anyMatch(l -> l.contains("third-party protection")));
+        assertEquals(List.of("Config updated (revision 2)", "providers.shulker_summary: false -> true"),
+                outcome.lines().subList(0, 2));
+        assertTrue(outcome.lines().stream().anyMatch(l -> l.contains("Third-party protection")));
         // Applied once, from the previous to the new configuration.
         assertEquals(1, applied.size());
         assertFalse(applied.getFirst()[0].shulkerSummary());
@@ -249,6 +250,8 @@ class LiveConfigTest {
         assertEquals(16, live.config().burst());
         assertFalse(live.config().trialSpawnerCooldown());
         assertEquals(2, live.revision(), "one revision per reload");
+        assertEquals(List.of("Reloaded config (revision 2)", "providers.trial_spawner_cooldown: true -> false",
+                "limits.burst: 8 -> 16"), outcome.lines().subList(0, 3));
         assertEquals(2, info.size(), "one audit line per changed key");
         assertTrue(outcome.lines().contains("Kept providers.future_provider (not used by this version)"),
                 outcome.lines().toString());
@@ -281,10 +284,10 @@ class LiveConfigTest {
         CompanionConfig on = CompanionConfig.defaults();
         CompanionConfig off = ConfigKey.ENABLED.with(on, false);
         List<String> enabling = outcomeLines(off, on);
-        assertTrue(enabling.stream().anyMatch(l -> l.contains("players already connected reconnect")),
+        assertTrue(enabling.stream().anyMatch(l -> l.contains("Connected players must reconnect")),
                 enabling.toString());
         List<String> provider = outcomeLines(on, ConfigKey.SHULKER_SUMMARY.with(on, true));
-        assertTrue(provider.stream().anyMatch(l -> l.contains("reconnect to use them")), provider.toString());
+        assertTrue(provider.stream().anyMatch(l -> l.contains("Reconnect to use newly enabled providers")), provider.toString());
     }
 
     private List<String> outcomeLines(CompanionConfig from, CompanionConfig to) {

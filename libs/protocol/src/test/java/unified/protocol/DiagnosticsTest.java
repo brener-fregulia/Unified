@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -408,9 +409,18 @@ class DiagnosticsTest {
 
         AdminCommand.Reply listing = AdminCommand.run(s, steve, "unified", "config");
         assertTrue(listing.success());
-        assertEquals(9, listing.lines().size(), listing.lines().toString());
-        assertTrue(listing.lines().contains("providers.shulker_summary = false (boolean, default false)"));
-        assertEquals(List.of("limits.burst = 8 (integer 1–64, default 8)"),
+        assertEquals(List.of("Unified Server config (revision 1)", "General",
+                "  enabled = true | boolean | default true", "Providers",
+                "  trial_spawner_cooldown = true | boolean | default true",
+                "  shulker_summary = false | boolean | default false", "Limits",
+                "  requests_per_second = 4 | integer | default 4", "  burst = 8 | integer | default 8",
+                "  requests_per_tick = 64 | integer | default 64", "  max_tick_micros = 500 | integer | default 500",
+                "Diagnostics", "  log_rejections = false | boolean | default false"), listing.lines());
+        assertEquals(Set.of(0, 1, 3, 6, 11), listing.headings());
+        assertEquals(List.of("enabled", "  Current: true", "  Type: boolean", "  Default: true",
+                "  Accepted: true or false"), AdminCommand.run(s, steve, "unified", "config", "get", "enabled").lines());
+        assertEquals(List.of("limits.burst", "  Current: 8", "  Type: integer",
+                "  Default: 8", "  Accepted: 1 to 64"),
                 AdminCommand.run(s, steve, "unified", "config", "get", "limits.burst").lines());
         assertFalse(AdminCommand.run(s, steve, "unified", "config", "get", "limits.nope").success());
         assertEquals(List.of("Usage: /unified config [get <key> | set <key> <value>]"),

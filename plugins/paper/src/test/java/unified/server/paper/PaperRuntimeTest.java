@@ -121,7 +121,7 @@ class PaperRuntimeTest {
         assertNotNull(runtime.companion());
         assertEquals(Set.of(ProtocolLimits.CHANNEL), incoming, "registered now; Paper announces it at join");
         assertEquals(Set.of(ProtocolLimits.CHANNEL), outgoing);
-        assertTrue(enable.lines().stream().anyMatch(l -> l.contains("players already connected reconnect")));
+        assertTrue(enable.lines().stream().anyMatch(l -> l.contains("Connected players must reconnect")));
 
         Player alex = join("Alex");
         hello(runtime, alex);
@@ -175,19 +175,46 @@ class PaperRuntimeTest {
         assertEquals(List.of("get"), List.copyOf(command.suggest(operator, new String[] {"config", ""})));
         lines.clear();
         command.run(operator, new String[] {"config", "get", "limits.burst"});
-        assertEquals(List.of("limits.burst = 8 (integer 1–64, default 8)"), lines);
+        assertEquals(List.of("limits.burst", "  Current: 8", "  Type: integer",
+                "  Default: 8", "  Accepted: 1 to 64"), lines);
+
+        lines.clear();
+        command.run(operator, new String[] {"config"});
+        assertEquals("Unified Server config (revision 1)", lines.getFirst());
+        assertEquals(List.of("General", "Providers", "Limits", "Diagnostics"),
+                List.of(lines.get(1), lines.get(3), lines.get(6), lines.get(11)));
+        assertEquals(13, lines.size());
+        assertTrue(lines.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")), lines::toString);
 
         lines.clear();
         CommandSender owner = sender(Player.class, Set.of(PaperAdminCommand.PERMISSION,
                 PaperAdminCommand.CONFIG_PERMISSION), lines);
         command.run(owner, new String[] {"config", "set", "providers.shulker_summary", "true"});
         assertTrue(runtime.live().config().shulkerSummary(), lines.toString());
+        assertEquals(List.of("Config updated (revision 2)", "providers.shulker_summary: false -> true",
+                "Reconnect to use newly enabled providers."), lines.subList(0, 3));
         assertEquals(List.of("get", "set"), List.copyOf(command.suggest(owner, new String[] {"config", ""})));
 
         lines.clear();
-        command.run(sender(ConsoleCommandSender.class, Set.of(PaperAdminCommand.PERMISSION,
-                PaperAdminCommand.CONFIG_PERMISSION), lines), new String[] {"reload"});
-        assertTrue(lines.getFirst().startsWith("Reloaded config.json: no changes"), lines.toString());
+        CommandSender console = sender(ConsoleCommandSender.class, Set.of(PaperAdminCommand.PERMISSION,
+                PaperAdminCommand.CONFIG_PERMISSION), lines);
+        command.run(console, new String[] {"reload"});
+        assertEquals(List.of("Reloaded config (revision 2)", "No changes"), lines);
+
+        Files.writeString(file(), "{\"limits\": {\"burst\": 12}}");
+        lines.clear();
+        command.run(console, new String[] {"reload"});
+        assertEquals(List.of("Reloaded config (revision 3)", "providers.shulker_summary: true -> false",
+                "limits.burst: 8 -> 12", "Disabled providers answer UNSUPPORTED on the next query.",
+                "Player limits apply to all sessions now.", "Connected clients keep their negotiated pacing.",
+                "Requests above the new limits receive BUSY."), lines);
+
+        Files.writeString(file(), "{\"limits\": {\"burst\": 99}}");
+        lines.clear();
+        command.run(console, new String[] {"reload"});
+        assertEquals("Configuration reload failed", lines.getFirst());
+        assertTrue(lines.stream().anyMatch(line -> line.contains("burst must be between 1 and 64")), lines::toString);
+        assertEquals(3, runtime.live().revision());
     }
 
     private <T extends CommandSender> T sender(Class<T> type, Set<String> permissions, List<String> lines) {

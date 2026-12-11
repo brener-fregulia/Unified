@@ -68,11 +68,16 @@ public class CompanionLiveConfigGameTest {
                 "range");
         h.assertTrue(has(console(h, "unified config set enabled yes"), "enabled must be true or false"), "type");
         h.assertTrue(has(console(h, "unified config set limits.nope 1"), "Unknown key limits.nope"), "unknown key");
-        h.assertValueEqual(List.of("limits.burst = 8 (integer 1–64, default 8)"),
+        h.assertValueEqual(List.of("limits.burst", "  Current: 8", "  Type: integer",
+                "  Default: 8", "  Accepted: 1 to 64"),
                 console(h, "unified config get limits.burst"), "nothing changed");
         List<String> listing = console(h, "unified config");
-        h.assertTrue(listing.getFirst().startsWith("Unified Server configuration, revision "), "listing: " + listing);
-        h.assertValueEqual(9, listing.size(), "eight keys");
+        h.assertTrue(listing.getFirst().startsWith("Unified Server config (revision "), "listing: " + listing);
+        h.assertValueEqual(List.of("General", "Providers", "Limits", "Diagnostics"),
+                List.of(listing.get(1), listing.get(3), listing.get(6), listing.get(11)), "section order");
+        h.assertTrue(listing.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")),
+                "short plain-text lines: " + listing);
+        h.assertValueEqual(13, listing.size(), "header, four sections and eight keys");
         h.succeed();
     }
 
@@ -88,8 +93,12 @@ public class CompanionLiveConfigGameTest {
             h.assertValueEqual(Status.OK, before.status(), "answered while on");
 
             List<String> off = console(h, "unified config set providers.trial_spawner_cooldown false");
-            h.assertTrue(has(off, "providers.trial_spawner_cooldown: true -> false (revision "), "applied: " + off);
-            h.assertTrue(has(off, "answer UNSUPPORTED from the next query"), "effect stated: " + off);
+            h.assertTrue(off.getFirst().startsWith("Config updated (revision "), "applied: " + off);
+            h.assertValueEqual("providers.trial_spawner_cooldown: true -> false", off.get(1), "old and new");
+            List<String> reload = console(h, "unified reload");
+            h.assertValueEqual(List.of(off.getFirst().replace("Config updated", "Reloaded config"), "No changes"),
+                    reload, "reload keeps the revision when unchanged");
+            h.assertTrue(has(off, "answer UNSUPPORTED on the next query"), "effect stated: " + off);
             h.assertTrue(UnifiedServerFabric.current() == running, "same companion, session kept");
             Answer after = CompanionServerGameTest.answer(h, CompanionServerGameTest.send(running, player,
                     CompanionServerGameTest.query(2, h.getLevel(), pos)));
@@ -111,7 +120,7 @@ public class CompanionLiveConfigGameTest {
         CompanionServerGameTest.hello(h, before, player);
         try {
             List<String> off = console(h, "unified config set enabled false");
-            h.assertTrue(has(off, "Companion disabled: every session ended (BYE)"), "disabled: " + off);
+            h.assertTrue(has(off, "Companion disabled. All sessions ended (BYE)."), "disabled: " + off);
             h.assertTrue(UnifiedServerFabric.current() == null, "no companion while disabled");
             h.assertFalse(before.hasSession(player.getUUID()), "the open session was ended");
             h.assertFalse(ServerPlayNetworking.getGlobalReceivers().contains(CHANNEL), "receiver unregistered");
@@ -119,7 +128,7 @@ public class CompanionLiveConfigGameTest {
             h.assertTrue(has(console(h, "unified validate"), "[WARN] Companion: disabled"), "validate still works");
         } finally {
             List<String> on = console(h, "unified config set enabled true");
-            h.assertTrue(has(on, "players already connected reconnect to use it"), "no live-discovery claim: " + on);
+            h.assertTrue(has(on, "Connected players must reconnect"), "no live-discovery claim: " + on);
         }
         CompanionServer after = UnifiedServerFabric.current();
         h.assertTrue(after != null && after != before, "a new companion runs");
