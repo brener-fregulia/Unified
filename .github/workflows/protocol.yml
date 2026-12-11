@@ -47,7 +47,7 @@ jobs:
         run: ./gradlew :libs:protocol:build
       - name: Upload protocol test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unified-protocol-test-reports
           path: |

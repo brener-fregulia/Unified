@@ -59,7 +59,7 @@ jobs:
           ./gradlew :client:common:build :client:fabric:build :client:neoforge:build
           :tests:settings-runtime:compileJava :tests:settings-neoforge-runtime:jar
       - name: Upload client JAR
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unified-client-jar
           path: |
@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: error
       - name: Upload client test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unified-client-test-reports
           path: |
