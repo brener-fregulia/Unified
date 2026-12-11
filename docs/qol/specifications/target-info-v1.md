@@ -1063,7 +1063,71 @@ SC2-08 (Pending).
 - Only the trial spawner cooldown; owners, vault history and containers are
   not server-backed (later milestones, or out of scope per Q-SC7).
 - The companion must be installed on the server, or, for singleplayer, in
-  the same profile as QoL; it is never bundled into QoL (Q-SC4).
+  the same profile as QoL; it is never bundled into QoL (Q-SC4). **Revised
+  by SC8 (§23):** singleplayer and the LAN host no longer need it.
 - No separate client toggle: per Q-SC9 the line is used automatically while
   Target Info is enabled.
 - Paper servers: no plugin yet (SC4), so Paper behaves like vanilla.
+
+## 23. SC8: authoritative placed Shulker Box summaries [Implemented 2026-12-11]
+
+**[Approved 2026-12-11]** Brief SC8 (PO). Architecture and server side:
+[unified-server-companion.md §14](../../architecture/unified-server-companion.md);
+capability: [protocol §15](../../specifications/unified-server-protocol-v1.md).
+
+### 23.1 Sources
+
+- **Singleplayer and LAN host:** Unified Client's own integrated-server host
+  answers the host player (on by default); LAN guests stay client-only
+  unless the host installed Unified Server Fabric.
+- **Remote servers:** Unified Server Fabric or Paper, only when the
+  administrator set `providers.shulker_summary` to true (off by default).
+- **Otherwise:** the §17 last-seen snapshot, unchanged.
+
+### 23.2 Behaviour
+
+- Asked only while a Shulker Box is targeted and the session granted the
+  capability (`ServerShulkerSummaries`); the first query carries no
+  revision, later ones the cached revision every second while targeted
+  (`NOT_MODIFIED` when unchanged; a changed box is sent in full at once).
+  Answers are kept per target identity (session, dimension, position,
+  block and generation) and shown for at most 3 seconds without a fresh
+  answer.
+- **Display:** the representative item on the box icon by the Shulker
+  Preview `slot_icon_source` choice (first occupied by default, or
+  predominant), drawn as before; Shulker Preview's two slot-overlay bars
+  (item capacity blue, red when full; occupied slots turquoise; rows 13–14
+  of the icon, 13 px); and the line "Contents: N/27 slots · M items"
+  ("Conteúdo: N/27 slots · M itens"), or "Contents: empty". The server
+  sends item ids only, so the icon is the plain item (no enchantment glint
+  or other components).
+- **Precedence:** an authoritative summary always replaces the last-seen
+  snapshot and its "Contents as last seen" line. `DENIED` hides the
+  snapshot too, for that position and block until the session ends.
+  `UNAVAILABLE` (pending loot, out of reach, unloaded) and a missing
+  capability fall back to the snapshot.
+- No new setting: Target Info's switch controls asking and display; the
+  icon follows the Shulker Preview preference even while Shulker Preview
+  is off (§17.3).
+
+### 23.3 Validation
+
+`runGameTestTargetinfo`: every earlier scene runs client-only (host
+suspended, development hook `IntegratedHost.suspendForDevelopment`), then
+`authoritativeShulkers` in a second world: an unopened box is known
+(screenshot `33-shulker-authoritative`), the preference applies, a change
+while targeted arrives within the revalidation, an empty box shows
+"Contents: empty" without icon or bars, and a box locked after being seen
+shows nothing about its contents (`34-shulker-denied`). Runtime scenarios
+with the production JARs: [architecture §14.6](../../architecture/unified-server-companion.md).
+Manual QA: SC8-01 to SC8-05.
+
+### 23.4 Limitations
+
+- The bars come from the capacity in basis points: they can differ from
+  Shulker Preview's by one pixel when the fill sits within 0.01 % above a
+  pixel boundary.
+- Item ids longer than the protocol's 64-byte limit (some modded items)
+  make the summary unavailable; the snapshot is shown instead.
+- LAN guests and remote players without an opted-in companion keep the
+  last-seen behaviour.

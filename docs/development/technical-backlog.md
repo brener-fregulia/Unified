@@ -114,6 +114,8 @@ Nothing listed here is implemented unless its row says so.
 | BL-RW1 | Research | Reference World: RW1 construction (PO), RW2 audit and snapshot integration, RW3 Void Laboratory | Specification [Approved]; schedule [Approved 2026-12-10]: not a release prerequisite | RW1 in progress (PO) | [Reference World](../benchmarks/reference-world.md) |
 | BL-T1 | Bug (tests) | Intermittent `runGameTestInventorysearch` failure "and put it back" (`keysWhileFocused`): two real mouse clicks on one slot a few ticks apart can fall inside vanilla's 250 ms double-click window, so the second click is not a plain put-back; wall-clock dependent | Observed 2026-12-08 (R2.2): 1 failure in 5 runs, the other 4 and the baseline passed; vanilla inventory state, not R2.2 code | Pending: wait out the double-click window or synchronise the clicks in the game test. Not reproduced in R2.3's or R2.4's full sequential runs (2026-12-09); not reproduced in US1's or US2's targeted `runGameTestInventorysearch` runs (2026-12-10, one run each, both passed first time). **Reproduced twice in a row in US2.2 (2026-12-10)**, at the same assertion, before any US2.2 Mouse Tweaks change; the cause matches the entry (vanilla `MouseHandler.DOUBLE_CLICK_THRESHOLD_MS` = 250 ms; a second press inside it is a pick-up-all). Mitigated in the test only: `keysWhileFocused` now waits 8 ticks before the second click. Stays open until further runs confirm | [consolidation discovery §22](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) |
 | BL-FR1 | Feature | Customisable HUD positions (a HUD editor): Armor HUD's placement is isolated in `ArmorHudLayout` so such a system can replace it; on screens too narrow for the strip it is hidden rather than moved | [Deferred] after the first release (feature freeze; FR1 brief excludes a HUD editor) | Pending | [armor-hud-v1 §8](../qol/specifications/armor-hud-v1.md#8-limitations) |
+| BL-SC8a | Integration | Shulker summary and third-party protection: consult claim and region APIs (plugins and mods) before answering `unified:shulker_summary` on remote servers, so the provider could be safely on by default there; never by simulating an interaction | [Proposed] after the first release (feature freeze); recorded by the PO's SC8 decision 2026-12-11 | Pending | [§A12](#a12-server-companion-follow-ups) |
+| BL-SC8b | UX | Authoritative Shulker summary icons are plain items (the server sends ids, no components): no enchantment glint, potion colour or custom model | Known limitation (SC8) | Pending | [§A12](#a12-server-companion-follow-ups) |
 
 ## A1. Inventory Tabs layout
 
@@ -541,3 +543,17 @@ included; the BL-B items stay open and nothing is implemented or measured
 until the conditions of the
 [benchmark policy](../benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)
 are met.
+
+## A12. Server companion follow-ups
+
+From SC8 (2026-12-11, [architecture §14](../architecture/unified-server-companion.md#14-sc8-integrated-server-data-and-the-shulker-summary-2026-12-11)).
+
+- **BL-SC8a:** `providers.shulker_summary` is off by default on remote
+  companions [Approved 2026-12-11] because third-party protection (claims,
+  regions, WorldGuard-like plugins, Fabric claim mods) is not consulted.
+  Integrating their public APIs, where they offer a read-only "may this
+  player open this container" query, is future work outside SC8. Never
+  simulate an interaction to find out.
+- **BL-SC8b:** the summary carries item ids only, so Target Info draws the
+  plain item. Sending selected presentation components would need a schema
+  change and a size review.

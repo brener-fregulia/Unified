@@ -11,6 +11,14 @@ released yet.
 
 ## [Unreleased]
 
+### Added
+
+- `unified:shulker_summary` (SC8), **off by default:** set `providers.shulker_summary` to true in
+  `plugins/UnifiedServer/config.json`. Read-only through the Paper API; a locked box, a box inside the main world's
+  spawn protection (for non-operators), outside the world border or with pending loot is withheld; loot is never
+  generated and boxes are never opened. Protection plugins (claims, regions) are not consulted: a start-up warning says
+  so when it is on. `/unified status` and `/unified validate` report its state.
+
 ### Known issues
 
 - Not yet validated with a real Fabric client over a real network: the

@@ -109,8 +109,8 @@ Notes:
 
 | Environment | Client | Server side |
 | --- | --- | --- |
-| Singleplayer | QoL + protocol client | `:mods:server` loaded in the same process only if the player installed it (not bundled, Q-SC4); talks over the normal integrated `Connection`; same budgets as dedicated servers (Q-SC10) |
-| LAN host | Same as singleplayer | Same; LAN guests are ordinary remote players |
+| Singleplayer | Unified Client + protocol client | Since SC8 (Q-SC4 revised 2026-12-11): Unified Client's own integrated-server host (§14), or `:mods:server` when the player installed it (then the host stays off); talks over the normal integrated `Connection`; same budgets as dedicated servers (Q-SC10) |
+| LAN host | Same as singleplayer | Same, for the host only; LAN guests are ordinary remote players: client-only unless `:mods:server` is installed on the host |
 | Fabric dedicated | QoL on players who want it | `:mods:server` |
 | Paper dedicated | Same | `:plugins:paper` |
 | Vanilla dedicated | Same | Nothing possible; client stays client-only |
@@ -287,8 +287,11 @@ Brief: "SC2: Fabric Server Companion & First End-to-End Provider".
 
 ### 8.2 Singleplayer and the shared library
 
-- Not bundled into QoL (Q-SC4): a player who wants exact cooldowns in
-  singleplayer installs Unified Server Fabric in the same profile. Both mods
+- Superseded by SC8 (§14, Q-SC4 revised 2026-12-11): Unified Client now
+  answers its own integrated server; Unified Server Fabric is still needed
+  for LAN guests and dedicated servers. Before SC8: a player who wanted
+  exact cooldowns in singleplayer installed Unified Server Fabric in the
+  same profile. Both mods
   nest the protocol library; Fabric Loader loads one copy (verified at run
   time, Loom-generated id `io_github_brener_fregulia_protocol`). The
   integrated server uses the same budgets as a dedicated one (Q-SC10).
@@ -1104,3 +1107,154 @@ local checks are no substitute for it.
 - **Q-SC15 [Open]:** command output language. Implemented: English only,
   like the server log; the client's `en_us`/`pt_br` rule has no server
   counterpart yet. Translating would need server-side language selection.
+
+## 14. SC8: integrated-server data and the Shulker summary (2026-12-11)
+
+**[Approved 2026-12-11]** Brief: Unified Client alone provides
+authoritative local-server data in singleplayer and as LAN host (Q-SC4
+revised), and a second capability, `unified:shulker_summary`, is served by
+the local host, Unified Server Fabric and Unified Server Paper. The PO
+approved on 2026-12-11 that `providers.shulker_summary` is **off by
+default on remote companions** (opt-in), while integrated-server access is
+on by default.
+
+### 14.1 Architecture: one shared core, two hosts
+
+- **`server/common`** (`:server:common`, mod id `unified_server_common`,
+  version 0.1.0-SNAPSHOT): `CompanionServer`, `VanillaTargetChecks`,
+  `TrialSpawnerProvider` and `ShulkerSummaryProvider`. Vanilla Minecraft and
+  the protocol only: no Fabric API, no Mixin, compiled against Loom's
+  server-only Minecraft JAR (no client class can leak). It is the first
+  piece of R4's planned `server/common`.
+- **Nested in both JARs** like the protocol: Unified Client and Unified
+  Server Fabric both `include` it; its own `fabric.mod.json` lets Fabric
+  Loader keep **one copy** when both are installed (verified by the
+  runtime test). Paper does not use it (Bukkit API instead).
+- **No Mixin any more.** The trial spawner's `cooldownEndsAt` is read
+  through the public `TrialSpawnerStateData.pack()` record copy; the accessor
+  Mixin and `unified_server.mixins.json` were removed from Unified Server
+  Fabric (its `/unified validate` check became "Companion core").
+- **Evaluated alternatives.** Duplicating the ~150 lines of providers in the
+  client (rejected: duplicate provider logic, and two copies of the same
+  classes when both mods are installed); bundling Unified Server Fabric
+  into the client (rejected: entry point, commands and policy file are a
+  server product, and Q-SC4 kept them separate); reading the integrated
+  server's world from client code (rejected: a second code path that
+  bypasses the protocol's validation, budgets and revision rules). The
+  embedded host reuses the protocol, the endpoint, the budgets, the
+  validation order and the client's `CompanionClient` unchanged.
+
+### 14.2 The integrated-server host (`IntegratedHost`, Unified Client)
+
+- **Only the host.** The receiver is registered per connection
+  (`ServerPlayConnectionEvents.INIT`) and only for the integrated server's
+  owner (`isSingleplayerOwner`), so the channel is never announced to LAN
+  guests: they stay client-only unless a companion is installed.
+- **Never with Unified Server Fabric.** When `unified_server` is loaded,
+  the host registers nothing: no second receiver, endpoint, session or
+  provider; Unified Server Fabric serves the integrated server.
+- **Never on a dedicated server**, including one started in the client's
+  own process.
+- **Lazy and bounded.** Start-up registers three listeners; the endpoint is
+  created when the owner joins and dropped when the server stops, so
+  nothing crosses worlds. The host uses `CompanionConfig.defaults()` (it
+  reads no file): the same budgets as a dedicated server (Q-SC10).
+- **Server thread only.** Frames run on the integrated server's thread
+  (Fabric's play payload handlers), never on the render thread. While the
+  game is paused the integrated server does not tick and no frame is
+  handled; a frozen tick rate is reported in the trial spawner snapshot as
+  before.
+- **Stale results** are rejected by the existing `RequestTracker` and
+  target generations (target, dimension, world or session change), and a
+  disconnect or world change ends the session (`onSessionEnd`).
+- **Target Info disabled:** the client never sends HELLO, so the host
+  answers nothing.
+- **Unified Server Fabric on an integrated server** also offers the Shulker
+  summary to the owner (`CompanionServer.offered`); the file's opt-in
+  governs every other player.
+
+### 14.3 `unified:shulker_summary`, schema 1
+
+Protocol §15. Item capacity (basis points, each stack's own limit),
+occupied and total slots, item count, first occupied and predominant item
+ids: Shulker Preview's rules, computed by `ShulkerBoxSummary.of` in the
+protocol library and shared by every platform. No slot list, per-kind
+counts, components or NBT. At most 143 bytes.
+
+Safety, on every platform: server thread; dimension, loaded chunk without
+loading, reach, block identity (the named block, a Shulker Box with its
+block entity), then access: the box's own lock (`canOpen`, which also
+refuses spectators a box with pending loot), spawn protection and the
+world border (`mayInteract`). A box whose loot table is still pending is
+**unavailable** and never read, so loot is never generated. The box is
+never opened (no menu, viewer count, sound or game event) and nothing is
+written. Paper is more conservative: any locked box is withheld (Paper
+cannot evaluate a lock's item predicate), and so is a box within the main
+world's spawn-protection radius for a non-operator.
+
+Policy: `providers.shulker_summary` (default **false**) in
+`unified-server.json` and Paper's `config.json`. When on, the start-up log
+warns that third-party protection plugins and mods (claims, regions) are
+**not** consulted, and `/unified status` and `/unified validate` report the
+provider's state. Administrators of servers with such protection should
+leave it off: a player within reach could see a summary of a box the
+protection would not let them open. Integrations with protection APIs are
+a backlog item, outside SC8.
+
+### 14.4 Revisions and payload size (byte counts, no timing)
+
+`ShulkerBoxSummary.revision()` is a 64-bit FNV-1a fingerprint of the
+encoded summary: deterministic, cheap, equality only (not cryptographic;
+authorization runs first, protocol §5). The client sends no revision on
+the first query and the cached one afterwards; an unchanged box answers
+`NOT_MODIFIED`, a changed one the full summary with its new revision in
+the same answer (no hash-only round trip). Codec byte counts
+(`ShulkerBoxSummaryTest.serializedSizes`, frames with protocol overhead):
+
+| Frame | Bytes |
+| --- | --- |
+| QUERY without / with a cached revision | 71 / 79 |
+| RESULT `NOT_MODIFIED` | 5 |
+| RESULT OK, typical summary (36 B data) without / with revision | 43 / 51 |
+| RESULT OK, small summary (30 B) / long ids (90 B), with revision | 45 / 105 |
+
+Per repeat, without revisions a query and a full answer cost 114 B
+(typical); with revisions an unchanged repeat costs 84 B (saves 30 B) and
+a changed one 130 B (16 B more). Break-even: revisions win when more than
+16–40 % of repeats are unchanged (34.8 % for the typical summary). While
+a player looks at a box, the client revalidates every second and most
+answers are unchanged; ten unchanged polls cost 878 B instead of 1,140 B.
+**Revision caching is kept** (it reuses V1's mechanism, needs no wire
+change and costs nothing extra to implement); the benefit is modest and
+grows with longer item ids.
+
+### 14.5 Client presentation (Target Info §23)
+
+An authoritative summary always wins: the icon follows the Shulker Preview
+icon-source choice, the overlay draws Shulker Preview's two slot-overlay
+bars on the box icon and a "Contents: N/27 slots · M items" line. A
+`DENIED` answer hides the last-seen snapshot for that box until the
+session ends. Without the capability the last-seen fallback is unchanged
+("Contents as last seen").
+
+### 14.6 Tests and results (2026-12-11)
+
+- Protocol: `ShulkerBoxSummaryTest` (rules, bounds, revision, sizes),
+  shared vectors (3 valid, 4 invalid), config and diagnostics tests.
+- Unified Server Fabric game tests (29 passed): opt-in offer, contents and
+  no change (empty, partial, mixed limits, full), revisions, a locked box
+  denied even with a matching revision, pending loot never generated,
+  replaced or misnamed blocks.
+- Paper unit tests: lock, world border, spawn protection, loot guard.
+- Client: parity of the server and Shulker Preview rules (5,000 random
+  boxes; bars within one pixel), Target Info game test (client-only scenes
+  with the host suspended; then the host: unopened box, preference, change
+  while targeted, empty box, denial).
+- Production JARs (`tests/server-runtime`): QolOnly (the client alone
+  answers the exact cooldown and the Shulker summary in singleplayer),
+  Companion (one core copy, no local host, Server Fabric answers the
+  owner), ServerOnly. The dedicated real-network parts were **skipped**:
+  no EULA is accepted in those run directories, and this task never
+  accepts it.
+- Not run: LAN with a real guest (needs a second client; manual QA SC8-03),
+  Paper and Fabric real-network runs (EULA).

@@ -65,6 +65,7 @@ Case template:
 | Client | No Kotlin runtime (R2.4, 2026-12-09): the PO's instance without Fabric Language Kotlin, and next to a mod that needs it | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) §25 |
 | Server Paper + QoL | Unified Server Paper (SC4, implemented 2026-12-03; SC4.1 benchmark 2026-12-04; SC4-01, SC4-02 and SC4-06 need the EULA accepted by the PO) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §11–§12 |
 | Server Fabric and Paper | Administration commands `/unified` (SC7, implemented 2026-12-10; need a server the PO started) | High | 4 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §13 |
+| Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8-04 and SC8-05 need a server the PO started) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
 | QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
@@ -741,6 +742,80 @@ the commands are read-only.
     `status` shows it disabled with no channel; `validate` warns and has
     no FAIL; (2) a warning names `/unifiedserver:unified`, which works.
     Restore the configuration afterwards.
+  - Observations / evidence:
+
+### Integrated-server data and Shulker summary (SC8) — High priority
+
+Automated coverage: [architecture §14.6](../architecture/unified-server-companion.md#146-tests-and-results-2026-12-11)
+(protocol, Fabric server game tests, Paper unit tests, Target Info game
+test, production-JAR runtime scenarios in singleplayer). Not automated: a
+real LAN guest and real-network servers. Use a new, isolated test world,
+never a personal one.
+
+- [ ] **SC8-01 — Singleplayer with Unified Client alone** · High · Status: Pending
+  - Preconditions: the production client JAR only (no Unified Server
+    Fabric), Target Info on, a new creative world.
+  - Steps: (1) place a Shulker Box, put in 16 dirt and two stacks of stone
+    without closing other screens, close it, break nothing; place a second
+    box filled by `/item replace` (never opened); (2) look at each box;
+    (3) switch Shulker Preview's "Content icon" to Predominant item;
+    (4) while looking at a box, let a hopper fill it; (5) place a trial
+    spawner in cooldown (normal and ominous) and look at it; (6) open the
+    pause menu and close it; leave and rejoin the world.
+  - Expected: (2) both boxes show the icon, the two bars on the box icon and
+    "Contents: N/27 slots · M items", also the never-opened one; no
+    "Contents as last seen"; (3) the icon becomes the predominant item;
+    (4) the line and bars follow within about a second; (5) the exact
+    cooldown ("Cooldown ends in m:ss"); (6) everything returns after
+    rejoining; no error in the log.
+  - Observations / evidence:
+- [ ] **SC8-02 — Singleplayer with Unified Server Fabric too** · Medium · Status: Pending
+  - Preconditions: the client JAR and `dist/server/unified-server-fabric-*.jar`
+    in the same instance; a new world with cheats.
+  - Steps: repeat SC8-01 steps 2 and 5; run `/unified status` and
+    `/unified validate`.
+  - Expected: the same results; `status` shows `shulker_summary off for
+    remote players; on for this integrated server's host`; `validate` shows
+    `Companion core` PASS and `0 FAIL`; the log has one Unified Server Fabric
+    start-up line and no duplicate-channel error.
+  - Observations / evidence:
+- [ ] **SC8-03 — LAN host and LAN guest** · High · Status: Pending
+  - Preconditions: two clients with Unified Client only; the host opens a
+    new world to LAN.
+  - Steps: (1) both look at the same Shulker Box and a cooling trial
+    spawner; (2) the guest opens and closes the box, then looks again.
+  - Expected: (1) the host sees the authoritative summary and exact
+    cooldown; the guest sees no summary and only "Cooling down"
+    (client-only: the host's companion is never offered to guests);
+    (2) the guest sees "Contents as last seen".
+  - Observations / evidence:
+- [ ] **SC8-04 — Remote Fabric server, opt-in** · High · Status: Pending
+  - Preconditions: a Fabric dedicated test server you started yourself
+    (EULA accepted by you), Unified Server Fabric; one client with Unified.
+  - Steps: (1) with the default `config/unified-server.json`, look at a
+    filled box; (2) set `"shulker_summary": true` under `providers`,
+    restart, check the log, look again; (3) lock a box with
+    `/data merge block <pos> {lock:{items:"minecraft:diamond"}}`, open it
+    before locking if needed, and look at it.
+  - Expected: (1) no summary (last-seen only after opening), `/unified
+    status` says `off (default; opt-in)`; (2) a start-up warning says
+    third-party protection is not checked, the summary appears; (3) no
+    contents at all, not even last seen.
+  - Observations / evidence:
+- [ ] **SC8-05 — Remote Paper server, opt-in** · High · Status: Pending
+  - Preconditions: a Paper 26.3 test server you started yourself (EULA
+    accepted by you), Unified Server Paper.
+  - Steps: SC8-04 steps 1 and 2 with `plugins/UnifiedServer/config.json`;
+    then a box near the world spawn as a non-operator (spawn protection on).
+  - Expected: as SC8-04; the box inside the spawn-protection radius shows no
+    contents to the non-operator.
+  - Observations / evidence:
+- [ ] **SC8-06 — Fallback and Target Info off** · Medium · Status: Pending
+  - Preconditions: a vanilla or companion-less server, then singleplayer.
+  - Steps: (1) on the server, open and close a box and look at it; (2) in
+    singleplayer, turn Target Info off and look at a box, then on again.
+  - Expected: (1) "Contents as last seen" as before SC8; (2) nothing drawn
+    while off; the summary returns when on.
   - Observations / evidence:
 
 ## Unified Settings (Library)

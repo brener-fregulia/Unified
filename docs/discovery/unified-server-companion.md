@@ -552,9 +552,14 @@ Foundation". The approvals do not authorize SC2–SC6.
   (plain Java). It exists since SC1.
 - **Q-SC3 [Approved 2026-12-03]** Separate Fabric and Paper server adapters
   sharing one protocol; Fabric first.
-- **Q-SC4 [Approved 2026-12-03]** The companion is **not** bundled into QoL
-  in V1. Singleplayer users may install the Fabric companion separately;
-  integrated-server convenience is revisited later.
+- **Q-SC4 [Approved 2026-12-03, revised 2026-12-11]** The companion is
+  **not** bundled into QoL in V1. Singleplayer users may install the Fabric
+  companion separately; integrated-server convenience is revisited later.
+  **Revised by the PO on 2026-12-11 (SC8):** Unified Client alone provides
+  authoritative data from its own integrated server, in singleplayer and as
+  LAN host (the host only), through the shared core `unified_server_common`;
+  Unified Server Fabric stays a separate download for dedicated servers and
+  LAN guests ([architecture §14](../architecture/unified-server-companion.md)).
 - **Q-SC5 [Approved 2026-12-03]** Vault history ("already unlocked by you")
   is deferred beyond the first MVP.
 - **Q-SC6 [Approved 2026-12-03]** Owner identity providers may be enabled by

@@ -13,6 +13,15 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Server data in singleplayer without a server mod** (SC8). In singleplayer and as LAN host, Unified now answers its
+  own Target Info questions from your integrated server: the exact trial spawner cooldown and placed Shulker Box
+  contents work without installing Unified Server Fabric. Only the host benefits; LAN guests stay client-only unless
+  the host installs Unified Server Fabric. Nothing is installed or changed in the world.
+- **Target Info: placed Shulker Box summaries** (SC8). Where the server can answer (your own world, or a server whose
+  companion enables it), a Shulker Box shows its representative item, Shulker Preview's two bars and "Contents: N/27
+  slots · M items" without opening it, updated while you look at it. Without a server answer the "Contents as last
+  seen" behaviour is unchanged; when the server withholds a box's contents (for example a locked box), nothing about
+  them is shown, not even what you saw earlier.
 - **Armor HUD** (`armor_hud`, HUD & Information, on by default). Your helmet, chestplate, leggings and boots in four
   hotbar-style slots beside the offhand slot (mirrored for left-handed players), drawn like in the inventory with
   glint and durability bars, Elytra and pumpkins included. Missing pieces leave their slot empty; nothing is shown

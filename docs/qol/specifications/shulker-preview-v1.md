@@ -489,3 +489,14 @@ unchanged.
   (`bamboo`, nested frame, depth 1) and `45-slot-bars-direct-search`
   (`green shulker`); the Inventory Search game test as regression. Manual
   QA SP-02.
+
+## 18. SC8: rules reused by the server summary [Implemented 2026-12-11]
+
+The authoritative placed-box summary (`unified:shulker_summary`,
+[Target Info §23](target-info-v1.md)) applies this feature's rules on the
+server: item capacity with each stack's own limit (§17.1), first occupied
+slot and predominant kind with the first-seen tie rule (§5, §15.1).
+`AuthoritativeSummaryParityTest` checks both implementations agree on
+random boxes. Target Info draws this feature's slot-overlay bars
+(§17.4) with the same colours (`ShulkerSlotDecorator.BAR`, `BAR_FULL`,
+`SLOT_BAR`, now public). Shulker Preview's behaviour is unchanged.

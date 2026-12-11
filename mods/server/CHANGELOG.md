@@ -11,6 +11,22 @@ released yet.
 
 ## [Unreleased]
 
+### Added
+
+- `unified:shulker_summary` (SC8): a summary of a placed Shulker Box (item capacity, occupied slots, item count,
+  first and predominant item; no inventory, components or NBT) for players within reach who may open the box by the
+  server's own rules (its lock, spawn protection, world border). A box with pending loot is never read, so loot is
+  never generated; boxes are never opened or modified. **Off by default:** set `providers.shulker_summary` to true in
+  `config/unified-server.json`. Third-party protection mods are not checked: a start-up warning says so when it is on.
+  On an integrated server the owner is always answered. `/unified status` and `/unified validate` report its state.
+
+### Changed
+
+- The companion core (`unified_server_common`) is shared with Unified Client, which now answers its own integrated
+  server; with both installed, Fabric Loader keeps one copy and Unified Server Fabric serves the world.
+- No Mixin any more: the trial spawner cooldown is read through public Minecraft code. `/unified validate` reports
+  "Companion core" instead of the former accessor check.
+
 ### Known issues
 
 - Not yet validated over a real network connection: the dedicated-server

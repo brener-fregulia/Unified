@@ -25,6 +25,7 @@ All Gradle projects (`settings.gradle.kts`, 2026-12-08, after R1: 9 leaf project
 | `:client:fabric` | `unified-client-<v>.jar`, Fabric mod `unified_client` | Client | Java | Fabric API; compiles `:client:common` sources; nests `:libs:protocol` | `dist/` |
 | `:client:neoforge` | `unified-client-neoforge-<v>.jar`, NeoForge mod `unified_client` (Settings only) | Client | Java + the common classes | NeoForge (ModDevGradle) | Never (interim, R1–R3) |
 | `:libs:protocol` | `unified-protocol-<v>.jar`, plain JAR | Any JVM | Java | JDK only | Never on its own (nested or bundled) |
+| `:server:common` | `unified-server-common-<v>.jar`, library mod `unified_server_common` (SC8) | Integrated and dedicated servers | Java | Vanilla Minecraft (server-only JAR) and the protocol; no Fabric API, no Mixin | Never on its own: nested in the client and Unified Server Fabric (one copy at run time) |
 | `:mods:server` | `unified-server-fabric-<v>.jar`, Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
 | `:plugins:paper` | `unified-server-paper-<v>.jar`, Paper plugin `UnifiedServer` | Paper server | Java | `paper-api` (compile-only); bundles `:libs:protocol` classes | `dist/server/` |
 | `:tests:settings-runtime` | none | Development client | Java | Fabric client game-test API; the real client JAR | Never |
@@ -50,6 +51,8 @@ Unified/
 │   └── server/           Unified Server Fabric, optional server companion (src/main, src/test, src/gametest)
 ├── plugins/
 │   └── paper/            Unified Server Paper, optional server companion as a Paper plugin (src/main, src/test; dev-only src/benchmark, src/adapterBenchmark)
+├── server/
+│   └── common/           Unified Server Common (SC8): vanilla-only companion core shared by the client's integrated-server host and Unified Server Fabric
 ├── libs/
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
 ├── tests/
@@ -185,6 +188,7 @@ Unified/
 | Settings on NeoForge (interim) | `./gradlew :tests:settings-neoforge-runtime:runClient` (development client); `tests/packaged/settings.sh` (real installs) |
 | Unified Protocol library | `./gradlew :libs:protocol:build` |
 | Settings with the production client JAR | `./gradlew :tests:settings-runtime:runGameTestClient` |
+| Unified Server Common | `./gradlew :server:common:build` |
 | Unified Server Fabric | `./gradlew :mods:server:build`, server game tests `./gradlew :mods:server:runGameTestServer` |
 | Unified Server Paper | `./gradlew :plugins:paper:build` |
 | Unified Server Paper benchmarks (SC4.1, development only) | `./gradlew :plugins:paper:runAdapterBenchmark` (offline, no server); `./gradlew :tests:server-runtime:runPaperBenchmark` (real Paper server, only where a person accepted the EULA in `tests/server-runtime/build/run-paper/`) |
@@ -224,9 +228,9 @@ Every module workflow runs on `push` to `main`, on `pull_request` and on
 
 | Workflow | Own paths | Library and runtime-test paths |
 | --- | --- | --- |
-| `client.yml` | `client/**` | `libs/protocol/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
+| `client.yml` | `client/**` | `libs/protocol/**`, `server/common/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
 | `protocol.yml` | `libs/protocol/**` | none |
-| `server.yml` | `mods/server/**` | `libs/protocol/**`, `tests/server-runtime/**` |
+| `server.yml` | `mods/server/**`, `server/common/**` | `libs/protocol/**`, `tests/server-runtime/**` |
 | `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `tests/server-runtime/**` |
 
 Each list also contains the shared build files (`settings.gradle.kts`, root
@@ -238,7 +242,7 @@ own file. The list ends with `'!**/*.md'`.
 verifies `dist/` with the [packaging guard](../development/packaging-guard.md)
 and runs its negative tests. It watches every module that ships in `dist/`
 (`client` except `client/neoforge`, `mods/server`, `plugins/paper`,
-`libs/protocol`), the
+`libs/protocol`, `server/common`), the
 shared build files (including the guard in `gradle/verification/`) and its
 own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
 `gradle/verification/**`, because the universal spike reuses the guard.

@@ -389,3 +389,39 @@ an elapsed or inconsistent snapshot as exact.
 | AC-S3 | Validation order: dimension, loaded chunk without loading, reach, block identity, permission; read-only | Passed (game tests: block entity NBT and block state unchanged, unloaded chunk stays unloaded) |
 | AC-S4 | Per-player rate, global per-tick and time budgets; malformed-frame session close isolates one player | Passed (game tests) |
 | AC-S5 | End to end over Fabric networking with production JARs | Passed in singleplayer (integrated server, in-memory connection); the dedicated-server real-network run was **not executed** (see Target Info §22.4, SC2-AC-7) |
+
+## 15. Capability `unified:shulker_summary`, schema 1 (SC8)
+
+**[Approved 2026-12-11]** Target kind: block (any Shulker Box, the client
+names the exact block). Category: container summary, **off by default on
+remote companions** (`providers.shulker_summary`); always answered for an
+integrated server's owner. Implemented in
+`unified.protocol.capability.ShulkerBoxSummary`. No frame changes.
+
+| Field | Encoding | Rule |
+| --- | --- | --- |
+| `total_slots` | `u8` | 27 (schema 1 accepts no other size) |
+| `used_slots` | `u8` | non-empty slots, 0–27 |
+| `total_items` | VarInt | sum of the counts, ≥ `used_slots`, ≤ 1,000,000 |
+| `capacity` | VarInt | `⌊Σ min(count ÷ maxStackSize, 1) ÷ 27 × 10 000⌋` with each stack's own limit (a broken limit counts as one full slot); 10,000 **only** when every slot is full; ≥ 1 when not empty |
+| `first_item` | `id` | present only when `used_slots > 0`: the item of the first occupied slot (0–26) |
+| `same_item` | `bool` | present only when `used_slots > 0`: the predominant item is `first_item` |
+| `predominant_item` | `id` | present only when not `same_item`: the kind with the largest total ignoring components, ties to the kind seen first |
+
+All fields are zero and no id is present exactly when the box is empty.
+At most 143 bytes. Nothing else is sent: no slot list, per-kind counts,
+components, names or NBT.
+
+**Revision:** 64-bit FNV-1a (offset `0xcbf29ce484222325`, prime
+`0x100000001b3`) over the encoded data, so it changes exactly when a
+presented field changes. Equality only, after authorization (§5): a
+denied or unavailable query never answers `NOT_MODIFIED`.
+
+**Provider rules (every platform):** step 7 requires the named block to be
+a Shulker Box with its block entity; step 8 (`permitted`) requires the
+policy (or the integrated server's owner) and the access the server can
+check without side effects: the box's lock, spawn protection and the world
+border (Paper: any lock and the spawn radius withhold, conservatively);
+step 9 returns no data while a loot table is pending, so loot is never
+generated. The box is never opened or modified. Vectors: `shulker_*` in
+`vectors-v1.txt`.
