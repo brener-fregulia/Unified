@@ -33,9 +33,22 @@ class ClientDescriptorTest {
     @Test
     void oneEntryPointAndNoProviderDiscovery() throws Exception {
         JsonObject entrypoints = json("/fabric.mod.json").getAsJsonObject("entrypoints");
-        assertEquals(List.of("client"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
+        // FR1.1: plus the optional modmenu entry point, which only Mod Menu reads; still no unified-settings one.
+        assertEquals(List.of("client", "modmenu"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
         assertEquals(1, entrypoints.getAsJsonArray("client").size());
         assertEquals(UnifiedClientFabric.class.getName(), entrypoints.getAsJsonArray("client").get(0).getAsString());
+        assertEquals(List.of("unified.client.fabric.UnifiedModMenu"), entrypoints.getAsJsonArray("modmenu").asList()
+                .stream().map(e -> e.getAsString()).toList());
+    }
+
+    /** FR1.1: Mod Menu is optional; no relationship of any kind names it. */
+    @Test
+    void modMenuIsNeverADependency() throws Exception {
+        JsonObject mod = json("/fabric.mod.json");
+        for (String relation : List.of("depends", "recommends", "suggests", "conflicts", "breaks")) {
+            JsonObject entries = mod.getAsJsonObject(relation);
+            assertFalse(entries != null && entries.has("modmenu"), relation + " names modmenu");
+        }
     }
 
     @Test
