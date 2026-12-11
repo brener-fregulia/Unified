@@ -339,7 +339,7 @@ Implemented 2026-12-10 (FR1, [spec](../qol/specifications/armor-hud-v1.md)); fin
   - Observations / evidence:
 - [ ] **AH-04 — Left hand, GUI scales and window sizes** · Medium · Status: Pending
   - Steps: set Options → Skin Customization → Main Hand: Left; try GUI scales 1 to 4 and auto in a small and a maximised window.
-  - Expected: the offhand slot and the strip move to the right of the hotbar, mirrored; at every scale the strip either fits without overlap or, on a window too narrow for it (for example GUI scale 3 at 854 × 480), is not drawn; nothing clipped.
+  - Expected: the offhand slot and the strip move to the right of the hotbar, mirrored; at every scale the strip either fits without overlap or, on a window too narrow for it (for example a 640 × 480 window at GUI scale 2), is not drawn; nothing clipped.
   - Observations / evidence:
 - [ ] **AH-05 — F1, spectator, creative and the feature off** · Medium · Status: Pending
   - Steps: press F1; switch to spectator, then creative, then survival; turn the feature off and on in Unified Settings.

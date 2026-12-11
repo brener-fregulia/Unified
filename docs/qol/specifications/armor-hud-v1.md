@@ -88,8 +88,9 @@ The strip is 82 × 22 (hotbar border, four 20 px slots, right border) with a
 
 It is not drawn when `x < 2`, `x + 82 > width − 2` or the screen is shorter
 than 22 px. At GUI widths of 422 px or more it always fits; for example
-854 × 480 fits at GUI scales 1 and 2 (427 px) but not at 3 (284 px), and
-1920 × 1080 fits at scales 1 to 4. Health, armor, food, air and mount
+854 × 480 fits at GUI scales 1 and 2 (427 px; the game offers no higher scale
+there), 640 × 480 at scale 2 (320 px) does not, and 1920 × 1080 fits at
+scales 1 to 4. Health, armor, food, air and mount
 icons sit above the hotbar (x within ±91 of the centre); the strip and its
 numbers (9 px above the strip, at most a slot wide) lie entirely outside that
 span, so they cannot overlap whatever their height. Chat ends at
