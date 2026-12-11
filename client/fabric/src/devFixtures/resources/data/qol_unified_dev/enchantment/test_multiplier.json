@@ -1,0 +1,28 @@
+{
+  "anvil_cost": 1,
+  "max_cost": {
+    "base": 50,
+    "per_level_above_first": 5
+  },
+  "min_cost": {
+    "base": 1,
+    "per_level_above_first": 5
+  },
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#minecraft:enchantable/weapon",
+  "weight": 1,
+  "description": "Test Multiplier",
+  "max_level": 1,
+  "effects": {
+    "minecraft:damage": [
+      {
+        "effect": {
+          "type": "minecraft:multiply",
+          "factor": 1.5
+        }
+      }
+    ]
+  }
+}

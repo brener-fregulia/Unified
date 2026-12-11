@@ -51,7 +51,7 @@ Case template:
 | QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1) and on the slot (SP1.1), 2026-12-10 | Medium | 2 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
 | QoL | Effect HUD (`effect_hud`, implemented EH1 2026-12-10; approved pre-freeze exception) | High | 8 | 0 | 0 | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) §9 |
 | QoL | Armor HUD (`armor_hud`, implemented FR1 2026-12-10, refined FR1.1 2026-12-11; final pre-freeze refinement) | High | 7 | 0 | 0 | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) §7 |
-| QoL | Enhanced Item Tooltip (`enhanced_item_tooltip`, implemented FR1 2026-12-10; final pre-freeze refinement) | High | 6 | 0 | 0 | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) §7 |
+| QoL | Enhanced Item Tooltip (`enhanced_item_tooltip`, implemented FR1 2026-12-10, attack damage FR1.1 2026-12-11; final pre-freeze refinement) | High | 8 | 0 | 0 | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) §7 |
 | Settings | Feature comparisons (FR1 audit, 2026-12-10) | Medium | 3 | 0 | 0 | [settings-ux-v1](../qol/design/settings-ux-v1.md) §21 |
 | QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
@@ -379,6 +379,14 @@ Implemented 2026-12-10 (FR1, [spec](../qol/specifications/enhanced-item-tooltip-
 - [ ] **ET-05 — Settings and feature off** · Medium · Status: Pending
   - Steps: turn **Mostrar durabilidade** off; then the whole feature off; then on.
   - Expected: durability lines disappear at once (F3+H still shows vanilla's line on damaged items); with the feature off, tooltips are exactly vanilla's; on again restores everything.
+  - Observations / evidence:
+- [ ] **ET-07 — Enchantment-adjusted attack damage (FR1.1)** · High · Status: Pending
+  - Steps: hover `netherite_sword[enchantments={sharpness:4}]`, an unenchanted `netherite_sword`, `diamond_sword` with Sharpness 1 to 5 (`[enchantments={sharpness:1}]` …), `diamond_axe[enchantments={sharpness:5}]`, `diamond_sword[enchantments={smite:5,bane_of_arthropods:5}]`, `diamond_sword[enchantments={sharpness:10}]`; press F3+H and hover the first again; then turn **Mostrar bônus de dano dos encantamentos** off and on, and the whole feature off and on. Repeat the first in English.
+  - Expected: under "Na mão principal:", " Dano de Ataque: 8 + 2.5 = 10.5" (English " Attack Damage: 8 + 2.5 = 10.5") in place of " 8 Dano de Ataque", once, with "+ 2.5" in blue; unenchanted unchanged; Sharpness 1–5 on the diamond sword: 7 + 1 = 8, 7 + 1.5 = 8.5, 7 + 2 = 9, 7 + 2.5 = 9.5, 7 + 3 = 10; axe 9 + 3 = 12; Smite and Bane: vanilla line, no bonus (they only apply to some mobs); Sharpness X: 7 + 5.5 = 12.5; F3+H: the same single line; setting or feature off: vanilla's line at once; Attack Speed and every other line unchanged throughout.
+  - Observations / evidence:
+- [ ] **ET-08 — Datapack-changed damage enchantments (optional)** · Low · Status: Pending
+  - Steps: in a world with a datapack that changes `minecraft:sharpness`'s `minecraft:damage` effect (for example `base` 2) or adds a damage enchantment, hover a sword with it; check the Unified Settings sample too.
+  - Expected: the bonus follows the datapack's definition (Sharpness I with base 2: 8 + 2 = 10); an effect with requirements adds nothing; no crash or doubled line.
   - Observations / evidence:
 - [ ] **ET-06 — Modded or datapack enchantments (optional)** · Low · Status: Pending
   - Steps: with a mod or datapack that adds enchantments, hover an item carrying one.

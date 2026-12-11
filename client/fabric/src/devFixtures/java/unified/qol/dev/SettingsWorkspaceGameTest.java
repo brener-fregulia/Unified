@@ -897,6 +897,13 @@ final class SettingsWorkspaceGameTest {
             selectFeature(id);
             scrollPanel();
             shot("21d-" + id + "-comparison");
+            if (id.equals("enhanced_item_tooltip")) {
+                // FR1.1: the QoL side's attack damage line, below the vanilla sample.
+                scrollPanel();
+                ctx.getInput().scroll(-15);
+                ctx.waitTicks(2);
+                shot("21d-" + id + "-comparison-qol-side");
+            }
         }
         // Samples follow the settings: Arabic levels, numeric durability, nested search off.
         retune("effect_hud", "use_roman_numerals", false);

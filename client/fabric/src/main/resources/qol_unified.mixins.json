@@ -20,6 +20,7 @@
     "HudFoodMixin",
     "HudHeartsMixin",
     "ItemEnchantmentsTooltipMixin",
+    "ItemStackAttackDamageMixin",
     "ItemStackDurabilityMixin",
     "ItemStackTooltipMixin",
     "MultiPlayerGameModeAccessor",

@@ -1,0 +1,45 @@
+{
+  "anvil_cost": 1,
+  "max_cost": {
+    "base": 50,
+    "per_level_above_first": 5
+  },
+  "min_cost": {
+    "base": 1,
+    "per_level_above_first": 5
+  },
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#minecraft:enchantable/weapon",
+  "weight": 1,
+  "description": "Test Edge",
+  "max_level": 3,
+  "effects": {
+    "minecraft:damage": [
+      {
+        "effect": {
+          "type": "minecraft:add",
+          "value": {
+            "type": "minecraft:linear",
+            "base": 0.25,
+            "per_level_above_first": 0.25
+          }
+        }
+      },
+      {
+        "effect": {
+          "type": "minecraft:add",
+          "value": 100
+        },
+        "requirements": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "#minecraft:sensitive_to_smite"
+          }
+        }
+      }
+    ]
+  }
+}

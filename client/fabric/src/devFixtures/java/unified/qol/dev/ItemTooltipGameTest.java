@@ -47,6 +47,7 @@ final class ItemTooltipGameTest {
             });
             durability();
             enchantments();
+            attackDamage();
         }
     }
 
@@ -151,6 +152,89 @@ final class ItemTooltipGameTest {
                 .contains("Test Focus III"), "feature off: vanilla");
         setEnabled(true);
         ctx.setScreen(() -> null);
+    }
+
+    // ---- FR1.1: enchantment-adjusted attack damage (enhanced-item-tooltip-v1.md §10) ----
+
+    private void attackDamage() {
+        on(core -> check(core.choices().get(ID).settings()
+                .getBoolean(EnhancedItemTooltipSettings.SHOW_ENCHANTMENT_DAMAGE_BONUS), "bonus on by default"));
+        // Sharpness I to V on a diamond sword (7): 1 + 0.5 per level above the first, from the definition.
+        String[] sharpness = {"7 + 1 = 8", "7 + 1.5 = 8.5", "7 + 2 = 9", "7 + 2.5 = 9.5", "7 + 3 = 10"};
+        for (int level = 1; level <= 5; level++) {
+            give(0, "diamond_sword[enchantments={sharpness:" + level + "}]");
+            ctx.waitTicks(3);
+            checkDamage(0, "Attack Damage: " + sharpness[level - 1], "Sharpness " + level);
+        }
+        give(0, "netherite_sword[enchantments={sharpness:4}]");
+        give(1, "netherite_sword");
+        give(2, "diamond_axe[enchantments={sharpness:5}]");
+        give(3, "diamond_sword[enchantments={smite:5,bane_of_arthropods:5}]");
+        give(4, "diamond_sword[enchantments={sharpness:10}]");
+        give(5, "iron_sword[enchantments={\"qol_unified_dev:test_edge\":2}]");
+        give(6, "iron_sword[enchantments={\"qol_unified_dev:test_multiplier\":1}]");
+        give(7, "iron_sword[enchantments={sharpness:1,\"qol_unified_dev:test_chance\":1}]");
+        give(8, "mace[enchantments={density:5,breach:4}]");
+        ctx.waitTicks(5);
+        checkDamage(0, "Attack Damage: 8 + 2.5 = 10.5", "netherite sword, Sharpness IV");
+        checkDamage(1, "8 Attack Damage", "unenchanted: vanilla");
+        checkDamage(2, "Attack Damage: 9 + 3 = 12", "axe, Sharpness V");
+        checkDamage(3, "7 Attack Damage", "Smite and Bane of Arthropods are conditional: left out");
+        checkDamage(4, "Attack Damage: 7 + 5.5 = 12.5", "Sharpness X, above the maximum");
+        checkDamage(5, "Attack Damage: 6 + 0.5 = 6.5", "datapack, fractional; its conditional effect left out");
+        checkDamage(6, "Attack Damage: 6 + 3 = 9", "datapack multiplier");
+        checkDamage(7, "6 Attack Damage", "a random effect cannot be evaluated: vanilla");
+        check(lines(8, false).stream().filter(l -> l.contains("Attack Damage")).count() == 1
+                && lines(8, false).stream().noneMatch(l -> l.contains(" = ")), "mace: Density and Breach are not "
+                + "attack damage: " + lines(8, false));
+        // Every other line exactly as vanilla's: the enhanced line replaces vanilla's in place.
+        List<String> enhanced = lines(0, false);
+        check(lines(0, true).stream().filter(l -> l.contains("Attack Damage")).toList()
+                .equals(List.of(" Attack Damage: 8 + 2.5 = 10.5")), "F3+H: one line, the same: " + lines(0, true));
+        check(ctx.computeOnClient(mc -> {
+            var stack = mc.player.getInventory().getItem(0);
+            var before = stack.copy();
+            stack.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL);
+            return net.minecraft.world.item.ItemStack.matches(before, stack);
+        }), "the stack is not changed");
+        check(ctx.computeOnClient(mc -> mc.player.getInventory().getItem(0)
+                .getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream()
+                .filter(c -> c.getString().contains(" = ")).findFirst()
+                .map(c -> c.toFlatList().stream().anyMatch(part -> part.getString().equals("+ 2.5")
+                        && net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.BLUE)
+                                .equals(part.getStyle().getColor())))
+                .orElse(false)), "the bonus in its own colour");
+        openInventory();
+        hoverHotbar(0);
+        shot("11-attack-damage-sharpness-iv");
+        hoverHotbar(3);
+        shot("12-attack-damage-smite-vanilla");
+        hoverHotbar(5);
+        shot("13-attack-damage-datapack-fractional");
+
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_ENCHANTMENT_DAMAGE_BONUS, false));
+        checkDamage(0, "8 Attack Damage", "setting off: vanilla line at once");
+        List<String> plain = lines(0, false);
+        check(plain.size() == enhanced.size(), "setting off: same lines otherwise: " + plain + " / " + enhanced);
+        for (int i = 0; i < plain.size(); i++) {
+            check(plain.get(i).equals(enhanced.get(i)) || enhanced.get(i).contains(" = "), "only the damage line "
+                    + "differs: " + plain.get(i) + " / " + enhanced.get(i));
+        }
+        hoverHotbar(0);
+        shot("14-attack-damage-setting-off");
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_ENCHANTMENT_DAMAGE_BONUS, true));
+        setEnabled(false);
+        checkDamage(0, "8 Attack Damage", "feature off: vanilla");
+        check(lines(0, false).contains("Sharpness IV"), "feature off: vanilla enchantment line");
+        setEnabled(true);
+        checkDamage(0, "Attack Damage: 8 + 2.5 = 10.5", "on again");
+        ctx.setScreen(() -> null);
+    }
+
+    /** Exactly one attack damage line, the expected one (vanilla's form is " 8 Attack Damage"). */
+    private void checkDamage(int hotbar, String expected, String what) {
+        List<String> damage = lines(hotbar, false).stream().filter(l -> l.contains("Attack Damage")).toList();
+        check(damage.equals(List.of(" " + expected)), what + ": " + lines(hotbar, false));
     }
 
     /** The enchantment names of a stack's tooltip, in order, without levels. */

@@ -6,10 +6,12 @@ Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 Freeze**, the last QoL refinement milestone the Product Owner approved before
 the first-release feature freeze ([roadmap](../../../ROADMAP.md),
 [release plan](../../development/release-plan.md)). §1 to §5 are the PO brief;
-§6 to §9 record how it was implemented and checked.
+§6 to §9 record how it was implemented and checked. §10 is the FR1.1
+enchantment-adjusted attack damage, **[Approved 2026-12-11]** by the PO.
 
-Implementation status: **implemented 2026-12-10**; manual QA pending
-(ET-01 to ET-06 in the [manual QA backlog](../../qa/pending-manual-tests.md)).
+Implementation status: **implemented 2026-12-10**, attack damage added
+2026-12-11 (FR1.1, §10); manual QA pending (ET-01 to ET-08 in the
+[manual QA backlog](../../qa/pending-manual-tests.md)).
 Not homologated by the PO.
 
 ## 1. Identity [Approved 2026-12-10]
@@ -31,6 +33,7 @@ With the feature off, every tooltip is exactly vanilla's.
 | `show_durability` | "Show durability" / "Mostrar durabilidade" | ON | LIVE | §3 |
 | `show_max_enchantment_levels` | "Show maximum enchantment levels" / "Mostrar nível máximo dos encantamentos" | ON | LIVE | §4 |
 | `use_roman_numerals` | "Use Roman numerals" / "Usar números romanos" | ON | LIVE | §4; requires `show_max_enchantment_levels` |
+| `show_enchantment_damage_bonus` | "Show enchantment damage bonus" / "Mostrar bônus de dano dos encantamentos" | ON | LIVE | §10 (FR1.1); independent of the others |
 
 `use_roman_numerals` uses EH1's dependency mechanism
 (`FeatureDescriptor.requires`): while maximum levels are off its control is
@@ -125,3 +128,114 @@ enchantment text.
 ## 9. Open questions
 
 None.
+
+## 10. FR1.1: enchantment-adjusted attack damage [Approved 2026-12-11]
+
+### 10.1 Brief [Approved 2026-12-11]
+
+- **ET-R10.** A weapon's attack damage line shows the enchantments' bonus:
+  `Attack Damage: 8 + 2.5 = 10.5` ("Dano de Ataque: 8 + 2.5 = 10.5"), the
+  bonus in one consistent secondary colour. The existing line is enhanced,
+  never duplicated; every other line keeps vanilla's text and format.
+- **ET-R11.** Setting "Show enchantment damage bonus" (ON, LIVE); off, the
+  vanilla line comes back at once.
+- **ET-R12.** Base damage from the actual item and its attribute modifiers;
+  bonuses from the registered enchantment definitions (datapack and modded
+  ones included); no hardcoded Sharpness formula, no double counting,
+  fractional values kept; nothing mutated; no fake entities, simulated
+  attacks or server communication.
+- **ET-R13.** Conditional bonuses (Smite, Bane of Arthropods, anything that
+  depends on the target) are never presented as unconditional; those that
+  cannot be evaluated without a target are left out, and that limitation is
+  documented (§10.4).
+- Out of scope: a per-enchantment colour system.
+
+### 10.2 Calculation
+
+Vanilla 26.3: `ServerPlayer.getEnchantedDamage` calls
+`EnchantmentHelper.modifyDamage(level, weapon, target, source, damage)`,
+which, for each enchantment on the weapon in the item's enchantment order,
+runs every `minecraft:damage` effect whose requirements match the
+target on one running value (`Enchantment.modifyDamageFilteredValue`;
+effects `add`, `multiply`, `set`, `exponential`, `all_of`,
+`remove_binomial`). `Player.attack` adds `enchanted − base` (scaled by the
+attack charge) to the attribute damage.
+
+The tooltip does the same with what a tooltip can know:
+
+1. **Base.** Only the line vanilla shows with a player and its base: the
+   `ADD_VALUE` modifier `minecraft:base_attack_damage` of
+   `minecraft:attack_damage` with the default display. The base is exactly
+   vanilla's figure, `modifier + player.getAttributeBaseValue(attack_damage)`
+   (netherite sword 7 + 1 = 8).
+2. **Effects.** `EnchantmentDamage` reads the stack's `ItemEnchantments` and
+   each enchantment's `minecraft:damage` effects from the registry the server
+   synchronised (the enchantment registry is sent with its full definition,
+   so datapack changes are seen). Effects **with requirements are skipped**.
+   Unconditional `add`, `multiply`, `set` and `exponential` become steps,
+   evaluated with the definition's own `LevelBasedValue` at the stack's level
+   (above-maximum levels included); `all_of` is expanded.
+3. **Unknown or random.** An unconditional `remove_binomial` (random) or an
+   effect kind this code does not know makes the result unknown: vanilla's
+   line stays unchanged, never a guess.
+4. **Arithmetic.** `AttackDamageBonus.apply` runs the steps in order on one
+   `float`, as the game does; the bonus is `total − base`. Values use
+   vanilla's attribute format (`#.##`, `Locale.ROOT`), so 2.5 stays 2.5 and
+   8 stays 8. A bonus that rounds to 0 keeps vanilla's line; a negative one
+   shows as `8 - 1 = 7`.
+
+Sharpness I–V (`add`, linear 1 + 0.5 per level above the first) therefore
+gives +1, +1.5, +2, +2.5, +3; Sharpness IV on a netherite sword gives
+`8 + 2.5 = 10.5`.
+
+### 10.3 Implementation
+
+- `ItemStackAttackDamageMixin` (T-3): a `@WrapOperation` on the
+  `forEachModifier(EquipmentSlotGroup, TriConsumer)` call in
+  `ItemStack.addAttributeTooltips`, wrapping the consumer so each modifier's
+  display passes through `ItemTooltipLines.attributeDisplay`. For the base
+  attack damage modifier with an unconditional bonus, that returns vanilla's
+  own `Display.override(line)`; vanilla still writes headers, order and every
+  other line. No line is added or removed.
+- The line: `" " + translatable("qol_unified.feature.enhanced_item_tooltip.attack_damage",
+  attribute name, base, bonus, total)` in vanilla's dark green; the bonus
+  (`+ 2.5`) in blue, vanilla's own colour for a positive attribute bonus. The
+  attribute name is vanilla's translation ("Attack Damage", "Dano de
+  Ataque").
+- The settings comparison now uses a worn netherite sword with Sharpness IV,
+  Unbreaking III and Mending, and shows the main-hand block built by the same
+  display code (vanilla: `8 Attack Damage`; QoL ON: the enhanced line).
+
+### 10.4 Limitations
+
+- Target-dependent bonuses (Smite, Bane of Arthropods, Impaling, datapack
+  requirements of any kind, including non-target ones such as weather or
+  chance) are left out; the line shows only what applies to every target.
+- The base is the item's own damage, as vanilla's line shows it; Strength,
+  Weakness and other attribute modifiers on the player are not included, so
+  a `multiply` effect applies to that base only.
+- The bonus is for a fully charged attack; vanilla scales it by the attack
+  charge.
+- Mace Density and Breach (`smash_damage_per_fallen_block`,
+  `armor_effectiveness`) and other effect components are not attack damage
+  and are not shown.
+- Without a player (a tooltip with no world) vanilla shows the modifier
+  alone; it is left unchanged.
+
+### 10.5 Validation
+
+- Unit tests `AttackDamageBonusTest`: unenchanted, Sharpness I–V, netherite
+  Sharpness IV `8 + 2.5 = 10.5`, axe and wooden sword, levels 10 and 255,
+  fractional values (0.5, 0.1, 0.33, rounding to nothing), order of add and
+  multiply, set, the same effect twice, penalties, NaN and infinity;
+  `ItemTooltipLinesTest.descriptor`.
+- Game test `ItemTooltipGameTest.attackDamage()` with the real registry:
+  Sharpness I–V on a diamond sword; netherite Sharpness IV; unenchanted;
+  diamond axe Sharpness V; Smite V and Bane of Arthropods V (vanilla line);
+  Sharpness X; dev datapack enchantments (`test_edge`: fractional add plus a
+  conditional add left out; `test_multiplier`; `test_chance`,
+  `remove_binomial`: vanilla line); mace with Density and Breach; F3+H (one
+  identical line); the stack unchanged; the bonus's colour; the setting off
+  (only the damage line differs) and the feature off. Screenshots
+  `itemtooltip-11-…` to `itemtooltip-14-…`; the comparison in
+  `settings-21d-enhanced_item_tooltip-comparison-qol-side`.

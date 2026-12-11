@@ -9,9 +9,12 @@ import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -21,10 +24,10 @@ import unified.qol.core.item.ItemDurability;
 import unified.qol.ui.FeatureComparisons;
 
 /**
- * The settings comparison for Enhanced Item Tooltip (settings-ux-v1.md §8; FR1): a worn diamond pickaxe with
- * Efficiency IV, Unbreaking III and Mending, its name and enchantment lines as vanilla shows them and as the feature
- * does, following the current settings. Enchantments come from the loaded world's registry, so the sample exists only
- * in a world; lines are built by the same code as real tooltips.
+ * The settings comparison for Enhanced Item Tooltip (settings-ux-v1.md §8; FR1, FR1.1): a worn netherite sword with
+ * Sharpness IV, Unbreaking III and Mending, its name, enchantment, main-hand attribute and durability lines as vanilla
+ * shows them and as the feature does, following the current settings. Enchantments come from the loaded world's
+ * registry, so the sample exists only in a world; lines are built by the same code as real tooltips.
  */
 public final class EnhancedItemTooltipComparison implements FeatureComparisons.Comparison {
     private static final int INSET = 4;
@@ -34,10 +37,10 @@ public final class EnhancedItemTooltipComparison implements FeatureComparisons.C
     private record Sample(ResourceKey<Enchantment> key, int level) {
     }
 
-    private static final List<Sample> SAMPLES = List.of(new Sample(Enchantments.EFFICIENCY, 4),
+    private static final List<Sample> SAMPLES = List.of(new Sample(Enchantments.SHARPNESS, 4),
             new Sample(Enchantments.UNBREAKING, 3), new Sample(Enchantments.MENDING, 1));
 
-    private ItemStack pickaxe;
+    private ItemStack sword;
 
     public static void register() {
         FeatureComparisons.register(EnhancedItemTooltipSettings.ID, new EnhancedItemTooltipComparison());
@@ -93,23 +96,35 @@ public final class EnhancedItemTooltipComparison implements FeatureComparisons.C
         SettingsSnapshot active = EnhancedItemTooltipFeature.activeSettings();
         SettingsSnapshot settings = !qol ? null
                 : active != null ? active : SettingsSnapshot.defaults(EnhancedItemTooltipSettings.DESCRIPTOR);
-        if (pickaxe == null) {
-            pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-            pickaxe.set(DataComponents.DAMAGE, 361);
-        }
         HolderLookup.RegistryLookup<Enchantment> registry = Minecraft.getInstance().level.registryAccess()
                 .lookupOrThrow(Registries.ENCHANTMENT);
+        if (sword == null) {
+            // Built once, in memory, from the world's own definitions; never given to the player.
+            sword = new ItemStack(Items.NETHERITE_SWORD);
+            sword.set(DataComponents.DAMAGE, 361);
+            for (Sample sample : SAMPLES) {
+                sword.enchant(registry.getOrThrow(sample.key()), sample.level());
+            }
+        }
         List<Component> lines = new ArrayList<>();
-        lines.add(pickaxe.getStyledHoverName());
+        lines.add(sword.getStyledHoverName());
         for (Sample sample : SAMPLES) {
             Holder<Enchantment> holder = registry.getOrThrow(sample.key());
             Component vanilla = Enchantment.getFullname(holder, sample.level());
             lines.add(settings == null ? vanilla : ItemTooltipLines.enchantment(holder, sample.level(), vanilla,
                     settings));
         }
+        // The main-hand block exactly as ItemStack.addAttributeTooltips builds it, through the same display choice.
+        lines.add(CommonComponents.EMPTY);
+        lines.add(Component.translatable("item.modifiers." + EquipmentSlotGroup.MAINHAND.getSerializedName())
+                .withStyle(ChatFormatting.GRAY));
+        var player = Minecraft.getInstance().player;
+        sword.forEachModifier(EquipmentSlotGroup.MAINHAND, (attribute, modifier, display) ->
+                ItemTooltipLines.attributeDisplay(sword, player, attribute, modifier, display, settings)
+                        .apply(lines::add, player, attribute, modifier));
         if (settings != null && settings.getBoolean(EnhancedItemTooltipSettings.SHOW_DURABILITY)) {
-            lines.add(Component.translatable(ItemTooltipLines.DURABILITY_KEY, ItemDurability.remaining(pickaxe),
-                    ItemDurability.max(pickaxe)));
+            lines.add(Component.translatable(ItemTooltipLines.DURABILITY_KEY, ItemDurability.remaining(sword),
+                    ItemDurability.max(sword)));
         }
         return lines;
     }

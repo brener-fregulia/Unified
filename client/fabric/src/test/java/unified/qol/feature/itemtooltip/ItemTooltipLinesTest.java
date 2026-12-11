@@ -53,7 +53,8 @@ class ItemTooltipLinesTest {
         assertEquals("enhanced_item_tooltip", d.id());
         assertEquals(FeatureCategory.INVENTORY, d.category());
         assertTrue(d.defaultEnabled());
-        assertEquals(java.util.List.of("show_durability", "show_max_enchantment_levels", "use_roman_numerals"),
+        assertEquals(java.util.List.of("show_durability", "show_max_enchantment_levels", "use_roman_numerals",
+                "show_enchantment_damage_bonus"),
                 d.settings().stream().map(s -> s.key()).toList());
         assertTrue(d.settings().stream().allMatch(s -> s.defaultValue().equals(true)), "all ON");
         assertEquals(java.util.Map.of("use_roman_numerals", "show_max_enchantment_levels"), d.requires());

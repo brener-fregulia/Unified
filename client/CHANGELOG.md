@@ -26,7 +26,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   enchanted books show the level next to the enchantment's maximum ("Efficiency IV/V", "Mending I/I"), modded and
   datapack enchantments included, with vanilla's colours and order. Settings: "Show durability", "Show maximum
   enchantment levels" (off restores the game's lines) and "Use Roman numerals" (Arabic when off; greyed out while
-  maximum levels are off).
+  maximum levels are off). A weapon's attack damage line includes its enchantments' bonus, read from the enchantments'
+  own definitions so datapacks count ("Attack Damage: 8 + 2.5 = 10.5" for a netherite sword with Sharpness IV); bonuses
+  that only apply to some mobs (Smite, Bane of Arthropods) are left out. Setting "Show enchantment damage bonus" (on by
+  default; off restores the game's line).
 - **More visual comparisons in Unified Settings.** Effect HUD, Armor HUD, Enhanced Item Tooltip, Inventory Search and
   Chat Heads now show a "Vanilla / QoL ON" sample; Food HUD's sample follows its saturation and food-preview settings
   and Shulker Preview's shows a box where its two bars differ.

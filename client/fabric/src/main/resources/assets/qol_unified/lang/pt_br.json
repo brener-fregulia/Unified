@@ -417,8 +417,10 @@
   "qol_unified.feature.armor_hud.setting.numeric_durability_scale.75": "75%",
   "qol_unified.feature.armor_hud.setting.numeric_durability_scale.100": "100%",
   "qol_unified.feature.enhanced_item_tooltip.name": "Informações Avançadas de Itens",
-  "qol_unified.feature.enhanced_item_tooltip.description": "Acrescenta detalhes úteis às dicas dos itens sem F3+H: a durabilidade restante e máxima de ferramentas, armas, armaduras e Élitros, mesmo sem desgaste, e o nível de cada encantamento ao lado do máximo (Eficiência IV/V, Remendo I/I), em itens e livros encantados. Itens sem durabilidade ficam como estão, e com F3+H nenhuma linha aparece duas vezes.",
+  "qol_unified.feature.enhanced_item_tooltip.description": "Acrescenta detalhes úteis às dicas dos itens sem F3+H: a durabilidade restante e máxima de ferramentas, armas, armaduras e Élitros, mesmo sem desgaste, e o nível de cada encantamento ao lado do máximo (Eficiência IV/V, Remendo I/I), em itens e livros encantados, e o dano de ataque das armas com o bônus dos encantamentos (Dano de Ataque: 8 + 2.5 = 10.5; bônus contra mobs específicos, como o de Julgamento, não entram). Itens sem durabilidade ficam como estão, e com F3+H nenhuma linha aparece duas vezes.",
   "qol_unified.feature.enhanced_item_tooltip.setting.show_durability": "Mostrar durabilidade",
   "qol_unified.feature.enhanced_item_tooltip.setting.show_max_enchantment_levels": "Mostrar nível máximo dos encantamentos",
-  "qol_unified.feature.enhanced_item_tooltip.setting.use_roman_numerals": "Usar números romanos"
+  "qol_unified.feature.enhanced_item_tooltip.setting.use_roman_numerals": "Usar números romanos",
+  "qol_unified.feature.enhanced_item_tooltip.setting.show_enchantment_damage_bonus": "Mostrar bônus de dano dos encantamentos",
+  "qol_unified.feature.enhanced_item_tooltip.attack_damage": "%1$s: %2$s %3$s = %4$s"
 }

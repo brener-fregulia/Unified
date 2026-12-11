@@ -417,8 +417,10 @@
   "qol_unified.feature.armor_hud.setting.numeric_durability_scale.75": "75%",
   "qol_unified.feature.armor_hud.setting.numeric_durability_scale.100": "100%",
   "qol_unified.feature.enhanced_item_tooltip.name": "Enhanced Item Tooltip",
-  "qol_unified.feature.enhanced_item_tooltip.description": "Adds useful details to item tooltips without F3+H: the remaining and maximum durability of tools, weapons, armor and Elytra, even when undamaged, and each enchantment's level next to its maximum (Efficiency IV/V, Mending I/I), on items and enchanted books. Items without durability are left as they are, and F3+H never shows a line twice.",
+  "qol_unified.feature.enhanced_item_tooltip.description": "Adds useful details to item tooltips without F3+H: the remaining and maximum durability of tools, weapons, armor and Elytra, even when undamaged, and each enchantment's level next to its maximum (Efficiency IV/V, Mending I/I), on items and enchanted books, and a weapon's attack damage with its enchantments' bonus (Attack Damage: 8 + 2.5 = 10.5; bonuses against specific mobs, like Smite's, are not included). Items without durability are left as they are, and F3+H never shows a line twice.",
   "qol_unified.feature.enhanced_item_tooltip.setting.show_durability": "Show durability",
   "qol_unified.feature.enhanced_item_tooltip.setting.show_max_enchantment_levels": "Show maximum enchantment levels",
-  "qol_unified.feature.enhanced_item_tooltip.setting.use_roman_numerals": "Use Roman numerals"
+  "qol_unified.feature.enhanced_item_tooltip.setting.use_roman_numerals": "Use Roman numerals",
+  "qol_unified.feature.enhanced_item_tooltip.setting.show_enchantment_damage_bonus": "Show enchantment damage bonus",
+  "qol_unified.feature.enhanced_item_tooltip.attack_damage": "%1$s: %2$s %3$s = %4$s"
 }
