@@ -1,0 +1,87 @@
+import type { Localized } from './model';
+
+export const sections = ['features', 'docs', 'engineering', 'downloads', 'changelog', 'credits'] as const;
+export type Section = typeof sections[number];
+type Text = {
+  nav: Record<Section, string>;
+  skip: string; home: string; language: string; theme: string; system: string; light: string; dark: string;
+  source: string; prerelease: string; tagline: string; pitch: string; explore: string;
+  overview: string; products: [string, string, string]; productCopy: [string, string, string];
+  featureIntro: string; docsIntro: string; install: string; installCopy: string; configure: string;
+  configureCopy: string; companionCopy: string; roadmap: string; releasePlan: string; spec: string;
+  engineeringIntro: string; downloadsIntro: string; compatibility: string; clientTarget: string; serverTarget: string;
+  changelogIntro: string; noHistory: string; devHistory: string; history: string; sources: string; commits: string;
+  creditsIntro: string; creditsCopy: string; identity: string; missing: string; missingCopy: string;
+  method: string; findings: string; limits: string; usage: string; status: string; footer: string;
+};
+
+export const messages: Localized<Text> = {
+  'en-US': {
+    nav: { features: 'Features', docs: 'Documentation', engineering: 'Engineering', downloads: 'Downloads', changelog: 'Changelog', credits: 'Credits' },
+    skip: 'Skip to content', home: 'Home', language: 'Language', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
+    source: 'Source code', prerelease: 'Pre-release development', tagline: 'A clearer way\nto play Minecraft.',
+    pitch: 'Unified brings practical overlays, better inventory tools and focused client optimizations together for Minecraft Java Edition.',
+    explore: 'Explore features', overview: 'The Unified project',
+    products: ['Unified: QoL', 'Unified: Optimizations', 'Unified Server'],
+    productCopy: [
+      'See what you need while you play, from armor durability to the block under your crosshair. Search and manage inventories with fewer steps.',
+      'The client avoids unnecessary work in specific paths, including local server-list pings and returning to the menu while a world saves.',
+      'An optional Fabric companion or Paper plugin can provide exact trial spawner cooldowns and opt-in summaries of placed Shulker Boxes.',
+    ],
+    featureIntro: 'Browse what is implemented in development. Inclusion in the first public release depends on its acceptance checks.',
+    docsIntro: 'Unified Client contains the QoL and Optimizations components and their shared settings. It works without the optional server companion.',
+    install: 'Installation and compatibility',
+    installCopy: 'There is no public installer or release JAR yet. Once official builds are published, follow the Minecraft and loader versions listed for the release. Install the client JAR in the client instance’s mods folder with its required Fabric API version.',
+    configure: 'Find your settings',
+    configureCopy: 'Open Unified from Minecraft’s Options screen. Use the sidebar to find each feature and its controls. An optional Mod Menu entry can also open the settings workspace.',
+    companionCopy: 'Administrators can add Unified Server separately on a Fabric dedicated server or as a Paper plugin. Use /unified status and /unified validate for local checks. Remote Shulker Summary is off by default and uses vanilla reach and access rules. It does not consult third-party protection. Enabling a provider can require players to reconnect.',
+    roadmap: 'Project roadmap', releasePlan: 'Release plan', spec: 'Read the repository specification',
+    engineeringIntro: 'Technical notes grounded in repository evidence. Each article identifies what was measured or tested and links to the original method and results.',
+    downloadsIntro: 'Unified is in pre-release development. There are no official downloads yet.',
+    compatibility: 'Current development targets',
+    clientTarget: 'Minecraft Java Edition 26.3 with Fabric. Production NeoForge compatibility and universal JARs await R4 validation.',
+    serverTarget: 'Separate Fabric and Paper companions are in development. The project has not completed release validation for the companions.',
+    changelogIntro: 'Official history begins with the first public release. The repository keeps separate records of development changes.',
+    noHistory: 'No official releases yet.', devHistory: 'Development changelogs', history: 'Official feature history',
+    sources: 'Original evidence', commits: 'Source commits', creditsIntro: 'Project credits are provisional while the provenance review is pending.',
+    creditsCopy: 'The repository records contributions in its commit history. Licensing, attribution and final feature names will be resolved before the first public release.',
+    identity: 'The geometric website identity was created for RM1 and is awaiting visual approval.',
+    missing: 'Page not found', missingCopy: 'Choose a language to return to Unified or browse the feature catalog.',
+    method: 'Method', findings: 'Findings', limits: 'Limitations', usage: 'How to use it',
+    status: 'Implemented in development', footer: 'Minecraft Java Edition project',
+  },
+  'pt-BR': {
+    nav: { features: 'Recursos', docs: 'Documentação', engineering: 'Bastidores Técnicos', downloads: 'Downloads', changelog: 'Histórico', credits: 'Créditos' },
+    skip: 'Pular para o conteúdo', home: 'Início', language: 'Idioma', theme: 'Tema', system: 'Sistema', light: 'Claro', dark: 'Escuro',
+    source: 'Código-fonte', prerelease: 'Desenvolvimento pré-lançamento', tagline: 'Mais clareza para\njogar Minecraft.',
+    pitch: 'O Unified reúne painéis informativos, ferramentas de inventário e otimizações pontuais do cliente para Minecraft Java Edition.',
+    explore: 'Explorar recursos', overview: 'O projeto Unified',
+    products: ['Unified: QoL', 'Unified: Optimizations', 'Unified Server'],
+    productCopy: [
+      'Veja o que importa enquanto joga, da durabilidade da armadura ao bloco sob a mira. Pesquise e gerencie inventários com menos passos.',
+      'O cliente evita trabalho desnecessário em situações específicas, como pings a endereços locais na lista de servidores e a volta ao menu enquanto um mundo é salvo.',
+      'Um complemento Fabric ou plugin Paper opcional pode fornecer a recarga exata de geradores de desafio e resumos de caixas de shulker colocadas, mediante ativação.',
+    ],
+    featureIntro: 'Conheça os recursos implementados em desenvolvimento. A inclusão no primeiro lançamento público depende dos critérios de aceitação.',
+    docsIntro: 'O Unified Client inclui os componentes de qualidade de vida e otimizações e suas configurações compartilhadas. Ele funciona sem o complemento opcional de servidor.',
+    install: 'Instalação e compatibilidade',
+    installCopy: 'Ainda não há instalador nem JAR de lançamento público. Quando houver versões oficiais, siga as versões de Minecraft e do carregador indicadas para o lançamento. Coloque o JAR do cliente na pasta mods da instância junto com a versão exigida do Fabric API.',
+    configure: 'Encontre suas configurações',
+    configureCopy: 'Abra o Unified pela tela de opções do Minecraft. Use a barra lateral para encontrar os recursos e seus controles. Uma entrada opcional no Mod Menu também pode abrir as configurações.',
+    companionCopy: 'Administradores podem instalar o Unified Server separadamente em um servidor dedicado Fabric ou como plugin Paper. Use /unified status e /unified validate para verificações locais. O resumo remoto de shulker vem desativado e segue as regras de alcance e acesso do jogo base. Ele não consulta proteções de terceiros. Ativar um provedor pode exigir que os jogadores se reconectem.',
+    roadmap: 'Roteiro do projeto', releasePlan: 'Plano de lançamento', spec: 'Ler a especificação no repositório',
+    engineeringIntro: 'Notas técnicas baseadas em evidências do repositório. Cada artigo identifica o que foi medido ou testado e aponta para o método e os resultados originais.',
+    downloadsIntro: 'O Unified está em desenvolvimento pré-lançamento. Ainda não há downloads oficiais.',
+    compatibility: 'Alvos atuais de desenvolvimento',
+    clientTarget: 'Minecraft Java Edition 26.3 com Fabric. A compatibilidade de produção com NeoForge e os JARs universais aguardam a validação de R4.',
+    serverTarget: 'Complementos separados para Fabric e Paper estão em desenvolvimento. A validação de lançamento dos complementos ainda está em andamento.',
+    changelogIntro: 'O histórico oficial começa no primeiro lançamento público. O repositório mantém registros separados das alterações em desenvolvimento.',
+    noHistory: 'Ainda não há lançamentos oficiais.', devHistory: 'Históricos de desenvolvimento', history: 'Histórico oficial do recurso',
+    sources: 'Evidências originais', commits: 'Commits de origem', creditsIntro: 'Os créditos do projeto são provisórios enquanto a revisão de procedência está pendente.',
+    creditsCopy: 'O repositório registra contribuições no histórico de commits. Licenciamento, atribuições e nomes finais dos recursos serão definidos antes do primeiro lançamento público.',
+    identity: 'A identidade geométrica do site foi criada para RM1 e aguarda aprovação visual.',
+    missing: 'Página não encontrada', missingCopy: 'Escolha um idioma para voltar ao Unified ou acesse o catálogo de recursos.',
+    method: 'Método', findings: 'Resultados', limits: 'Limitações', usage: 'Como usar',
+    status: 'Implementado em desenvolvimento', footer: 'Projeto para Minecraft Java Edition',
+  },
+};

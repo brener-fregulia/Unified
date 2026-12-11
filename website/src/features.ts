@@ -1,0 +1,135 @@
+import type { Localized } from './model';
+
+type FeatureCopy = { name: string; summary: string; usage: string };
+export type Feature = {
+  id: string;
+  group: 'qol' | 'optimizations';
+  source: string;
+  copy: Localized<FeatureCopy>;
+};
+
+const qol = 'docs/qol/specifications/';
+const opt = 'docs/optimizations/specifications/';
+
+function feature(id: string, spec: string, en: FeatureCopy, pt: FeatureCopy): Feature {
+  return { id, group: spec.startsWith(opt) ? 'optimizations' : 'qol', source: spec, copy: { 'en-US': en, 'pt-BR': pt } };
+}
+
+export const features = [
+  feature('target_info', qol + 'target-info-v1.md', {
+    name: 'Target Info',
+    summary: 'Inspect the block or entity under your crosshair.',
+    usage: 'Aim at a block or entity with the overlay enabled. Ordinary details come from the client. Authoritative placed Shulker Box summaries and exact trial spawner cooldowns depend on an available companion and its policy.',
+  }, {
+    name: 'Informações do Alvo',
+    summary: 'Inspecione o bloco ou a entidade na mira.',
+    usage: 'Aponte para um bloco ou uma entidade com o painel ativado. Os detalhes comuns vêm do cliente. O resumo de caixas de shulker colocadas e o tempo exato de recarga de geradores de desafio dependem da disponibilidade e da política do complemento de servidor.',
+  }),
+  feature('food_hud', qol + 'food-hud-v1.md', {
+    name: 'Food HUD',
+    summary: 'See hunger and saturation information before you eat.',
+    usage: 'Hold food to preview recovery on the HUD, or inspect the item tooltip. The health preview is an estimate based on the data the client has.',
+  }, {
+    name: 'HUD de Alimentação',
+    summary: 'Veja informações de fome e saturação antes de comer.',
+    usage: 'Segure um alimento para prever a recuperação no HUD ou consulte a descrição do item. A previsão de vida é uma estimativa baseada nos dados disponíveis no cliente.',
+  }),
+  feature('chat_heads', qol + 'chat-heads-v1.md', {
+    name: 'Chat Heads', summary: 'Show player heads beside chat messages.',
+    usage: 'The chat uses skins available through Minecraft’s own skin pipeline and cache.',
+  }, {
+    name: 'Cabeças no Chat', summary: 'Mostra as cabeças dos jogadores ao lado das mensagens.',
+    usage: 'O chat usa as skins disponíveis no sistema e no cache do próprio Minecraft.',
+  }),
+  feature('keyboard_map', qol + 'keymap-v1.md', {
+    name: 'Keyboard Map', summary: 'Explore and edit key bindings on a visual keyboard.',
+    usage: 'Open the map from the controls interface. Switch between US ANSI and ABNT2 layouts, search actions or filter overlaps, then select a binding to edit it.',
+  }, {
+    name: 'Mapa do Teclado', summary: 'Explore e edite atalhos em um teclado visual.',
+    usage: 'Abra o mapa pela interface de controles. Alterne entre US ANSI e ABNT2, pesquise ações ou filtre conflitos e selecione um atalho para editá-lo.',
+  }),
+  feature('sound_control', qol + 'sound-control-v1.md', {
+    name: 'Sound Control', summary: 'Adjust volume or mute individual sound events.',
+    usage: 'Find an event in Unified Settings and set its volume or mute it. Sounds that share an event, such as vanilla TNT and creeper explosions, share the rule.',
+  }, {
+    name: 'Controle de Som', summary: 'Ajuste o volume ou silencie eventos sonoros individuais.',
+    usage: 'Localize o evento nas configurações do Unified e ajuste o volume ou silencie-o. Sons do mesmo evento, como as explosões de TNT e de creepers no jogo base, compartilham a regra.',
+  }),
+  feature('shulker_preview', qol + 'shulker-preview-v1.md', {
+    name: 'Shulker Preview', summary: 'Preview a Shulker Box item and its capacity as you browse inventory.',
+    usage: 'Hover over the box item and hold Shift for the grid preview. The capacity bars distinguish item count from occupied slots. Placed boxes use Target Info instead.',
+  }, {
+    name: 'Prévia de Shulker', summary: 'Veja o conteúdo e a capacidade de uma caixa de shulker no inventário.',
+    usage: 'Passe o cursor sobre a caixa e segure Shift para ver a grade. As barras distinguem a quantidade de itens dos espaços ocupados. Para caixas colocadas, use Informações do Alvo.',
+  }),
+  feature('zoom', qol + 'zoom-v1.md', {
+    name: 'Zoom', summary: 'Bring distant details closer with adjustable camera zoom.',
+    usage: 'Hold the zoom key (Z by default) and scroll to adjust magnification. The binding can be changed in Minecraft Controls.',
+  }, {
+    name: 'Zoom', summary: 'Aproxime detalhes distantes com zoom de câmera ajustável.',
+    usage: 'Segure a tecla de zoom (Z por padrão) e role a roda para ajustar a ampliação. O atalho pode ser alterado nos controles do Minecraft.',
+  }),
+  feature('mouse_tweaks', qol + 'mouse-tweaks-v1.md', {
+    name: 'Inventory Mouse Tweaks', summary: 'Move stacks using drag and scroll gestures.',
+    usage: 'Use supported gestures in inventory screens. Transfers use vanilla clicks and follow server authority.',
+  }, {
+    name: 'Ajustes do Mouse no Inventário', summary: 'Mova pilhas arrastando ou rolando a roda do mouse.',
+    usage: 'Use os gestos compatíveis nas telas de inventário. As transferências usam cliques do jogo base e respeitam a autoridade do servidor.',
+  }),
+  feature('inventory_search', qol + 'inventory-search-v1.md', {
+    name: 'Inventory Search', summary: 'Highlight matching slots, including items inside containers.',
+    usage: 'Type in the inventory search field. Name, alias, identifier and #tag queries highlight matches visually. Search inside containers can be disabled separately.',
+  }, {
+    name: 'Busca no Inventário', summary: 'Destaque espaços correspondentes, inclusive itens dentro de recipientes.',
+    usage: 'Digite no campo de busca do inventário. Consultas por nome, apelido, identificador ou #tag destacam as correspondências. A busca dentro de recipientes pode ser desativada separadamente.',
+  }),
+  feature('enhanced_statistics', qol + 'enhanced-statistics-v1.md', {
+    name: 'Enhanced Statistics', summary: 'Search and sort the statistics Minecraft already records.',
+    usage: 'Open the statistics screen to filter counters and see exact totals with localized units.',
+  }, {
+    name: 'Estatísticas Aprimoradas', summary: 'Pesquise e ordene as estatísticas que o Minecraft já registra.',
+    usage: 'Abra a tela de estatísticas para filtrar contadores e consultar totais exatos com unidades localizadas.',
+  }),
+  feature('effect_hud', qol + 'effect-hud-v1.md', {
+    name: 'Effect HUD', summary: 'Read effect duration and level on the vanilla status panels.',
+    usage: 'Configure the duration bar and level separately. Levels can use Roman or Arabic numerals.',
+  }, {
+    name: 'HUD de Efeitos', summary: 'Veja a duração e o nível nos painéis de efeitos do jogo base.',
+    usage: 'Configure a barra de duração e o nível separadamente. Os níveis podem usar algarismos romanos ou arábicos.',
+  }),
+  feature('armor_hud', qol + 'armor-hud-v1.md', {
+    name: 'Armor HUD', summary: 'Keep equipped armor visible beside the hotbar.',
+    usage: 'Four equipment slots appear next to the offhand slot. Numeric durability is optional.',
+  }, {
+    name: 'HUD de Armadura', summary: 'Mantenha a armadura equipada visível ao lado da barra rápida.',
+    usage: 'Quatro espaços de equipamento aparecem ao lado da mão secundária. A durabilidade numérica é opcional.',
+  }),
+  feature('enhanced_item_tooltip', qol + 'enhanced-item-tooltip-v1.md', {
+    name: 'Enhanced Item Tooltip', summary: 'Check durability and enchantment limits in item tooltips.',
+    usage: 'Hover over an item to see configured details such as current and maximum enchantment levels and attack damage adjusted for enchantments.',
+  }, {
+    name: 'Descrição Aprimorada de Itens', summary: 'Consulte durabilidade e limites de encantamentos nas descrições dos itens.',
+    usage: 'Passe o cursor sobre o item para ver detalhes configurados, como nível atual e máximo dos encantamentos e dano de ataque ajustado pelos encantamentos.',
+  }),
+  feature('unified_search', qol + 'unified-search-v1.md', {
+    name: 'Unified Search', summary: 'Find items by localized names, English names and aliases.',
+    usage: 'Use the creative inventory or recipe book search. Typo tolerance is a fallback when strict matching finds nothing. Manual QA is pending and JEI integration is blocked.',
+  }, {
+    name: 'Busca Unificada', summary: 'Encontre itens pelo nome localizado, pelo nome em inglês e por apelidos.',
+    usage: 'Use a busca do inventário criativo ou do livro de receitas. A tolerância a erros de digitação entra quando a busca estrita não encontra resultados. A validação manual está pendente e a integração com JEI está bloqueada.',
+  }),
+  feature('fast_ip_ping', opt + 'fast-ip-ping-v1.md', {
+    name: 'Fast IP Ping', summary: 'Skip reverse DNS for server-list pings to non-public literal IPs.',
+    usage: 'Use a non-public IP literal as the server-list address. Hostnames, public IPs and joining retain their normal path.',
+  }, {
+    name: 'Ping Rápido por IP', summary: 'Evita DNS reverso na lista de servidores para endereços IP literais não públicos.',
+    usage: 'Use um IP literal não público como endereço na lista. Nomes de host, IPs públicos e a conexão ao servidor seguem o fluxo normal.',
+  }),
+  feature('fast_quit', opt + 'fastquit-v1.md', {
+    name: 'FastQuit', summary: 'Return to the menu while a singleplayer world finishes saving.',
+    usage: 'Exit a singleplayer world normally. Reopening the same world still waits for the save to finish.',
+  }, {
+    name: 'FastQuit', summary: 'Volte ao menu enquanto o mundo de um jogador termina de salvar.',
+    usage: 'Saia normalmente do mundo de um jogador. Para reabrir o mesmo mundo, é preciso aguardar a conclusão do salvamento.',
+  }),
+] satisfies Feature[];
