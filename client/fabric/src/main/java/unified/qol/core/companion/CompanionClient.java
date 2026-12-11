@@ -21,6 +21,7 @@ import unified.protocol.NamespacedId;
 import unified.protocol.ProtocolException;
 import unified.protocol.ProtocolLimits;
 import unified.protocol.Revision;
+import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Answer;
 import unified.protocol.message.CapabilityQuery;
@@ -57,7 +58,7 @@ public final class CompanionClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified");
     /** Capabilities this client implements, with the schema it reads. */
     private static final Map<NamespacedId, Integer> UNDERSTOOD = Map.of(TrialSpawnerCooldown.ID,
-            TrialSpawnerCooldown.SCHEMA);
+            TrialSpawnerCooldown.SCHEMA, ShulkerBoxSummary.ID, ShulkerBoxSummary.SCHEMA);
     private static final Identifier CHANNEL = Identifier.parse(ProtocolLimits.CHANNEL);
     private static final long UNAVAILABLE_RETRY_MILLIS = 5_000;
     private static final MonotonicClock CLOCK = MonotonicClock.system();

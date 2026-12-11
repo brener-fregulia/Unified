@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 public final class ServerRuntimeGameTest implements FabricClientGameTest {
     static final Logger LOGGER = LoggerFactory.getLogger("unified_server_runtime_test");
     private static final String PROTOCOL = "io_github_brener_fregulia_protocol";
+    private static final String CORE = "unified_server_common";
     private static final Pattern EXACT = Pattern.compile("Cooldown ends in (\\d+):(\\d\\d)");
 
     private ClientGameTestContext ctx;
@@ -56,6 +57,9 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         long protocols = FabricLoader.getInstance().getAllMods().stream()
                 .filter(m -> m.getMetadata().getId().equals(PROTOCOL)).count();
         check(protocols == 1, "one protocol library copy, found " + protocols);
+        long cores = FabricLoader.getInstance().getAllMods().stream()
+                .filter(m -> m.getMetadata().getId().equals(CORE)).count();
+        check(cores == 1, "one companion core copy (SC8), found " + cores);
         ctx.waitForScreen(TitleScreen.class);
 
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
@@ -102,16 +106,28 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         ctx.waitTicks(40); // longer than the channel announcement and handshake take
         coolingSpawner(36_000);
 
-        if (qol && companion) {
+        // SC8: in singleplayer Unified Client alone answers through the integrated server's host.
+        boolean host = qol && !companion && where.equals("singleplayer");
+        if (qol && (companion || host)) {
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, where + ": negotiated");
-            check(server.computeOnServer(s -> CompanionProbe.sessions()) == 1, where + ": one server session");
+            if (companion) {
+                check(server.computeOnServer(s -> CompanionProbe.sessions()) == 1, where + ": one server session");
+                if (qol && where.equals("singleplayer")) {
+                    check(server.computeOnServer(s -> QolProbe.hostSessions()) == -1,
+                            where + ": no local host while Unified Server Fabric serves the world");
+                }
+            } else {
+                check(server.computeOnServer(s -> QolProbe.hostSessions()) == 1, where + ": one host session");
+            }
             int seconds = waitForExact(where);
             check(seconds > 29 * 60 && seconds <= 30 * 60, where + ": 30 minutes left, was " + seconds + " s");
             expectLine("State: Cooling down", where);
-            long queriesBefore = server.computeOnServer(s -> CompanionProbe.queries());
-            ctx.waitTicks(60);
-            long queries = server.computeOnServer(s -> CompanionProbe.queries()) - queriesBefore;
-            check(queries == 0, where + ": no repeated queries while the answer is fresh, sent " + queries);
+            if (companion) {
+                long queriesBefore = server.computeOnServer(s -> CompanionProbe.queries());
+                ctx.waitTicks(60);
+                long queries = server.computeOnServer(s -> CompanionProbe.queries()) - queriesBefore;
+                check(queries == 0, where + ": no repeated queries while the answer is fresh, sent " + queries);
+            }
 
             // The spawner changes: the old exact value must not be shown for the new cooldown.
             server.runCommand("setblock 0 100 2 trial_spawner[trial_spawner_state=waiting_for_players]");
@@ -121,11 +137,13 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             int newSeconds = waitForExact(where);
             check(newSeconds <= 60, where + ": the new, shorter cooldown, was " + newSeconds + " s");
             LOGGER.info("[server-runtime] {}: exact cooldown shown; lines {}", where, lines());
+            shulker(where, where.equals("singleplayer"));
         } else if (qol) {
             ctx.waitTicks(20);
             check(ctx.computeOnClient(mc -> QolProbe.session()) == null, where + ": no session without companion");
             expectLine("State: Cooling down", where);
             check(lines().stream().noneMatch(l -> l.matches(".*[0-9].*")), where + ": no time without companion");
+            shulker(where, false);
         } else {
             ctx.waitTicks(20);
             check(server.computeOnServer(s -> CompanionProbe.sessions()) == 0,
@@ -133,6 +151,28 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             check(server.computeOnServer(s -> CompanionProbe.queries()) == 0, where + ": and never queries");
         }
         server.runCommand("setblock 0 100 2 air");
+    }
+
+    /**
+     * SC8: a placed Shulker Box. Answered in singleplayer (the host is always answered, by the client's own host or by
+     * Unified Server Fabric); on the dedicated server the default policy file keeps the provider off.
+     */
+    private void shulker(String where, boolean answered) {
+        server.runCommand("setblock 0 100 2 air");
+        server.runCommand("setblock 0 100 2 shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:2},"
+                + "{Slot:4b,id:\"minecraft:stone\",count:1}]}");
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> QolProbe.hasShulkerGrant()) == answered,
+                where + ": Shulker summary granted " + answered);
+        if (answered) {
+            for (int i = 0; i < 100 && !lines().contains("Contents: 2/27 slots · 3 items"); i++) {
+                ctx.waitTicks(1);
+            }
+            expectLine("Contents: 2/27 slots · 3 items", where);
+        } else {
+            ctx.waitTicks(20);
+            check(lines().stream().noneMatch(l -> l.startsWith("Contents")), where + ": no summary, never opened");
+        }
     }
 
     /** A trial spawner in the cooldown state ending {@code ticks} from now; the time is set through its own NBT. */

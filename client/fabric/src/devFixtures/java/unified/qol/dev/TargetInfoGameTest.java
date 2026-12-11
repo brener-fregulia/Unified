@@ -49,6 +49,27 @@ final class TargetInfoGameTest {
 
     void run() {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
+        // The client-only scenes: the integrated server's own companion (SC8) does not answer in this world.
+        unified.qol.core.companion.IntegratedHost.suspendForDevelopment(true);
+        try {
+            clientOnly();
+        } finally {
+            unified.qol.core.companion.IntegratedHost.suspendForDevelopment(false);
+        }
+        // SC8: the same singleplayer, answered by the integrated server's host.
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            server.runCommand("gamemode survival @a");
+            server.runCommand("gamerule randomTickSpeed 0");
+            server.runCommand("fill -3 99 -3 3 99 5 stone");
+            server.runCommand("fill -3 100 -3 3 103 5 air");
+            lookAtTarget();
+            authoritativeShulkers();
+        }
+    }
+
+    private void clientOnly() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
             world.getConnection().waitForChunksRender();
@@ -799,6 +820,75 @@ final class TargetInfoGameTest {
         setEnabled(true);
         check(drawn().contents().isEmpty(), "on again: still unknown, never guessed");
         place("minecraft:air");
+    }
+
+    /**
+     * SC8 in singleplayer, Unified Client alone: the host answers {@code unified:shulker_summary}, so a box is known
+     * without opening it, follows the preference and later changes, and a denial hides the last-seen snapshot.
+     */
+    private void authoritativeShulkers() {
+        check(waitFor(() -> ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.session()
+                .map(s -> s.supports(unified.protocol.capability.ShulkerBoxSummary.ID)).orElse(false))),
+                "the host's session grants the Shulker summary");
+        place("minecraft:red_shulker_box" + CONTENTS);
+        check(waitFor(() -> drawn().bars() != null), "authoritative summary without opening the box");
+        TargetView live = drawn();
+        check(live.contents().is(net.minecraft.world.item.Items.DIRT), "first occupied: " + live.contents());
+        check(hasLine(live, unified.qol.feature.targetinfo.TargetInfoTexts.SHULKER_CONTENTS)
+                && !hasLastSeenLine(live), "labelled as current, not last seen: " + live.lines());
+        shot("33-shulker-authoritative");
+        setShulkerSource("predominant");
+        check(drawn().contents().is(net.minecraft.world.item.Items.STONE), "predominant item");
+        setShulkerSource("first_occupied");
+
+        // A change while targeted reaches the overlay through the revision check (about a second).
+        int slotsBefore = drawn().bars().slots();
+        server.runCommand("item replace block 0 100 2 container.26 with minecraft:emerald 5");
+        check(waitFor(() -> drawn().bars() != null && drawn().bars().slots() > slotsBefore),
+                "the overlay follows a change while targeted");
+
+        // Empty box: "Contents: empty", no icon, no bars.
+        place("minecraft:air");
+        place("minecraft:shulker_box");
+        check(waitFor(() -> hasLine(drawn(), unified.qol.feature.targetinfo.TargetInfoTexts.SHULKER_EMPTY)),
+                "empty box answered");
+        check(drawn().contents().isEmpty() && drawn().bars() == null, "empty: no icon, no bars");
+
+        // Locked after being seen: the server's denial hides the last-seen snapshot too.
+        place("minecraft:air");
+        place("minecraft:blue_shulker_box" + CONTENTS);
+        openAndClose();
+        server.runCommand("data merge block 0 100 2 {lock:{items:\"minecraft:diamond\"}}");
+        lookAway();
+        lookAtTarget();
+        check(waitFor(() -> drawn().contents().isEmpty() && drawn().bars() == null
+                && !hasLastSeenLine(drawn())), "denied: nothing about the contents, not even the snapshot");
+        shot("34-shulker-denied");
+        place("minecraft:air");
+    }
+
+    private void lookAway() {
+        server.runCommand("tp @a 0.5 100 0.5 180 0");
+        ctx.waitTicks(3);
+    }
+
+    private boolean waitFor(java.util.function.BooleanSupplier condition) {
+        for (int i = 0; i < 100; i++) {
+            try {
+                if (condition.getAsBoolean()) {
+                    return true;
+                }
+            } catch (NullPointerException nothingDrawnYet) {
+                // drawn() is null until the overlay is drawn again
+            }
+            ctx.waitTicks(1);
+        }
+        return false;
+    }
+
+    private boolean hasLine(TargetView view, String key) {
+        return view.lines().stream().anyMatch(l -> l.getContents()
+                instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals(key));
     }
 
     /** Uses the targeted box like a player (the use key), waits for its menu, then closes it. */

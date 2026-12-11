@@ -31,6 +31,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import unified.protocol.capability.ShulkerBoxSummary;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -153,14 +154,60 @@ final class TargetResolver {
             }
         }
         ItemStack contents = ItemStack.EMPTY;
+        TargetView.Bars bars = null;
         if (block instanceof net.minecraft.world.level.block.ShulkerBoxBlock) {
-            contents = shulkerContents(level, pos);
-            if (!contents.isEmpty()) {
-                lines.add(Component.translatable(TargetInfoTexts.SHULKER_LAST_SEEN));
+            ServerShulkerSummaries.Lookup server = ServerShulkerSummaries.INSTANCE.lookup(level, pos, state,
+                    TargetInfoRenderer.resolutions());
+            switch (server.kind()) {
+                case AUTHORITATIVE -> {
+                    // The server's current summary (SC8): it always wins over the last-seen snapshot.
+                    ShulkerBoxSummary summary = server.summary();
+                    contents = authoritativeIcon(summary, shulkerIconSource());
+                    lines.add(summary.isEmpty() ? Component.translatable(TargetInfoTexts.SHULKER_EMPTY)
+                            : Component.translatable(TargetInfoTexts.SHULKER_CONTENTS, summary.usedSlots(),
+                                    summary.totalSlots(), summary.totalItems()));
+                    bars = bars(summary);
+                }
+                case DENIED -> {
+                    // Withheld by the server: nothing about the contents, not even the snapshot.
+                }
+                case NONE -> {
+                    contents = shulkerContents(level, pos);
+                    if (!contents.isEmpty()) {
+                        lines.add(Component.translatable(TargetInfoTexts.SHULKER_LAST_SEEN));
+                    }
+                }
             }
         }
         return new TargetView(pos, icon, block.getName(), source, tools, mark, List.copyOf(lines), null, instant,
-                contents);
+                contents, bars);
+    }
+
+    /**
+     * The icon of an authoritative summary: the first occupied or the predominant item, by the player's Shulker
+     * Preview choice. The server sends item ids only (no components), so the icon is the plain item.
+     */
+    static ItemStack authoritativeIcon(ShulkerBoxSummary summary, String source) {
+        if (summary.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        unified.protocol.NamespacedId id = unified.qol.feature.shulkerpreview.ShulkerPreviewSettings.PREDOMINANT
+                .equals(source) ? summary.predominantItem() : summary.firstItem();
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getOptional(net.minecraft.resources.Identifier.tryParse(id.toString()))
+                .map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    /** Shulker Preview's slot-overlay bars for a summary (13 px, the bundle rule). */
+    static TargetView.Bars bars(ShulkerBoxSummary summary) {
+        if (summary.isEmpty()) {
+            return null;
+        }
+        int width = unified.qol.feature.shulkerpreview.ShulkerSummary.BAR_WIDTH;
+        return new TargetView.Bars(
+                unified.qol.feature.shulkerpreview.ShulkerSummary.barWidth(summary.capacityFraction(), width),
+                summary.full(),
+                unified.qol.feature.shulkerpreview.ShulkerSummary.barWidth(summary.slotFraction(), width));
     }
 
     /**

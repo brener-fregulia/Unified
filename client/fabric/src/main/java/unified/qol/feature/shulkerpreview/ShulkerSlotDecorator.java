@@ -13,11 +13,11 @@ import net.minecraft.world.item.ItemStack;
  * while the feature or setting is off.
  */
 public final class ShulkerSlotDecorator {
-    /** The bundle's bar colors in Minecraft 26.3 ({@code BundleItem.BAR_COLOR}, {@code FULL_BAR_COLOR}). */
-    static final int BAR = ARGB.colorFromFloat(1.0f, 0.44f, 0.53f, 1.0f);
-    static final int BAR_FULL = ARGB.colorFromFloat(1.0f, 1.0f, 0.33f, 0.33f);
+    /** Public: Target Info draws the same bars for an authoritative placed-box summary (SC8). The bundle's bar colors in Minecraft 26.3 ({@code BundleItem.BAR_COLOR}, {@code FULL_BAR_COLOR}). */
+    public static final int BAR = ARGB.colorFromFloat(1.0f, 0.44f, 0.53f, 1.0f);
+    public static final int BAR_FULL = ARGB.colorFromFloat(1.0f, 1.0f, 0.33f, 0.33f);
     /** Slot occupancy (SP1, SP1.1): the tooltip previews' turquoise. */
-    static final int SLOT_BAR = 0xFF2FD6C8;
+    public static final int SLOT_BAR = 0xFF2FD6C8;
 
     private static long decorated;
 

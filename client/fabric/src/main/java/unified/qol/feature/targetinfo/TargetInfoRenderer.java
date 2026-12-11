@@ -161,13 +161,23 @@ public final class TargetInfoRenderer {
             int iconY = y + (height - ICON) / 2;
             g.item(v.icon(), x + PAD, iconY);
             if (!v.contents().isEmpty()) {
-                // A placed shulker box's last-seen content icon, as Shulker Preview draws it on box items: half size
-                // in the icon's top-right quadrant.
+                // A placed shulker box's content icon (authoritative or last seen), as Shulker Preview draws it on
+                // box items: half size in the icon's top-right quadrant.
                 g.pose().pushMatrix();
                 g.pose().translate(x + PAD + 8, iconY);
                 g.pose().scale(0.5f, 0.5f);
                 g.item(v.contents(), 0, 0);
                 g.pose().popMatrix();
+            }
+            if (v.bars() != null) {
+                // An authoritative summary's bars, exactly as Shulker Preview's slot overlay (rows 13-14, 13 px).
+                int bx = x + PAD + 2, by = iconY + 13;
+                g.fill(bx, by, bx + unified.qol.feature.shulkerpreview.ShulkerSummary.BAR_WIDTH, by + 2, 0xFF000000);
+                g.fill(bx, by, bx + v.bars().capacity(), by + 1, v.bars().full()
+                        ? unified.qol.feature.shulkerpreview.ShulkerSlotDecorator.BAR_FULL
+                        : unified.qol.feature.shulkerpreview.ShulkerSlotDecorator.BAR);
+                g.fill(bx, by + 1, bx + v.bars().slots(), by + 2,
+                        unified.qol.feature.shulkerpreview.ShulkerSlotDecorator.SLOT_BAR);
             }
         }
         int ty = y + PAD + (contentHeight < ICON && icon ? (ICON - contentHeight) / 2 : 0);

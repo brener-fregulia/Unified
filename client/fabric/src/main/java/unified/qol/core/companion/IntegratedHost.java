@@ -35,6 +35,8 @@ public final class IntegratedHost {
     /** The running host companion; server thread only (created on the owner's connection, dropped on stop). */
     private static CompanionServer current;
     private static MinecraftServer currentServer;
+    /** Development game tests only: no receiver for connections made while set, as in a world without the host. */
+    private static volatile boolean suspended;
 
     private IntegratedHost() {
     }
@@ -60,7 +62,7 @@ public final class IntegratedHost {
     }
 
     private static void init(ServerPlayer player, MinecraftServer server) {
-        if (server.isDedicatedServer() || !server.isSingleplayerOwner(player.nameAndId())) {
+        if (suspended || server.isDedicatedServer() || !server.isSingleplayerOwner(player.nameAndId())) {
             return;
         }
         if (currentServer != server) {
@@ -78,6 +80,14 @@ public final class IntegratedHost {
                 });
             }
         });
+    }
+
+    /**
+     * Development game tests only (never called by production code): connections made while suspended get no
+     * receiver, so the client behaves exactly as in a world without a host (client-only Target Info scenes).
+     */
+    public static void suspendForDevelopment(boolean value) {
+        suspended = value;
     }
 
     /** The running host companion, or {@code null}; for development game tests (server thread). */

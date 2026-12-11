@@ -399,6 +399,8 @@
   "qol_unified.enhanced_statistics.unit.m": "%s m",
   "qol_unified.enhanced_statistics.unit.km": "%s km",
   "qol_unified.target_info.shulker_last_seen": "Contents as last seen",
+  "qol_unified.target_info.shulker_contents": "Contents: %s/%s slots · %s items",
+  "qol_unified.target_info.shulker_empty": "Contents: empty",
   "qol_unified.feature.effect_hud.name": "Effect HUD",
   "qol_unified.feature.effect_hud.description": "Adds to the game's own effect icons in the top-right corner: a thin bar under each icon shows how much of the effect's time is left, and the effect's level (II, III...) appears in the corner. Effects that never end show a full dashed bar. Everything else about the icons stays as it is.",
   "qol_unified.feature.effect_hud.note": "When you join a world with an effect already running, its bar starts full: the game does not keep the original duration.",

@@ -34,6 +34,8 @@ final class TargetInfoHooks {
         // Optional server companion (§22): announced and negotiated only once Target Info is first enabled.
         unified.qol.core.companion.CompanionClient.addListener(
                 unified.protocol.capability.TrialSpawnerCooldown.ID, ServerCooldowns.INSTANCE);
+        unified.qol.core.companion.CompanionClient.addListener(
+                unified.protocol.capability.ShulkerBoxSummary.ID, ServerShulkerSummaries.INSTANCE);
         unified.qol.core.companion.CompanionClient.install(() -> TargetInfoFeature.activeSettings() != null);
     }
 }

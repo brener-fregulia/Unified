@@ -20,6 +20,16 @@ final class QolProbe {
         return CompanionClient.session().map(s -> s.supports(Capabilities.TRIAL_SPAWNER_COOLDOWN)).orElse(false);
     }
 
+    static boolean hasShulkerGrant() {
+        return CompanionClient.session().map(s -> s.supports(Capabilities.SHULKER_SUMMARY)).orElse(false);
+    }
+
+    /** Server thread: sessions of the integrated server's own host (SC8), or -1 when it is not running. */
+    static int hostSessions() {
+        var host = unified.qol.core.companion.IntegratedHost.current();
+        return host == null ? -1 : host.sessionCount();
+    }
+
     static List<String> lines() {
         TargetView view = TargetInfoRenderer.lastDrawn();
         return view == null ? List.of() : view.lines().stream().map(Component::getString).toList();

@@ -77,6 +77,9 @@ public final class TargetInfoTexts {
     public static final String TNT_UNSTABLE = P + "tnt_unstable";
     /** A placed shulker box's icon shows its contents as last seen, not live (§17). */
     public static final String SHULKER_LAST_SEEN = P + "shulker_last_seen";
+    /** An authoritative summary (SC8): occupied slots, all slots, items. */
+    public static final String SHULKER_CONTENTS = P + "shulker_contents";
+    public static final String SHULKER_EMPTY = P + "shulker_empty";
 
     private TargetInfoTexts() {
     }
