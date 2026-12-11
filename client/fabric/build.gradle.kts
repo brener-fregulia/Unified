@@ -40,9 +40,13 @@ val dnsprobe: SourceSet by sourceSets.creating
 // dependency. Its JAR reaches a game only through modMenuRuntime, copied for the gameTestModmenu run below, so every
 // other run (and every packaged test) starts Unified without Mod Menu.
 repositories {
-    maven("https://maven.terraformersmc.com/releases/") {
-        name = "TerraformersMC"
-        content { includeGroup("com.terraformersmc") }
+    // Exclusive: com.terraformersmc is looked up only here, never on Maven Central (whose rate limits, HTTP 429, would
+    // otherwise fail the build), and this repository serves nothing else.
+    exclusiveContent {
+        forRepository {
+            maven("https://maven.terraformersmc.com/releases/") { name = "TerraformersMC" }
+        }
+        filter { includeGroup("com.terraformersmc") }
     }
 }
 val modMenuRuntime: Configuration by configurations.creating {
