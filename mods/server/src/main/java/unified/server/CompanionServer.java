@@ -111,6 +111,11 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
         return endpoint.lastStep();
     }
 
+    /** The shared endpoint, for read-only diagnostics ({@code /unified}). */
+    public CompanionEndpoint<ServerPlayer> endpoint() {
+        return endpoint;
+    }
+
     public CompanionEndpoint.Stats stats() {
         return endpoint.stats();
     }

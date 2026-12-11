@@ -1,12 +1,17 @@
 package unified.server.paper;
 
 import com.google.gson.Gson;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import java.util.List;
+import java.util.Set;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 import unified.protocol.MonotonicClock;
+import unified.protocol.server.AdminCommand;
 import unified.protocol.server.CompanionConfig;
+import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.CompanionEndpoint;
 
 /**
@@ -23,27 +28,47 @@ import unified.protocol.server.CompanionEndpoint;
  * the server thread ({@code PacketUtils.ensureRunningOnSameThread}) before Paper dispatches to plugin listeners, so
  * {@link PaperCompanion#onPluginMessageReceived} runs on the main thread, like Fabric's handlers; nothing is rescheduled and no
  * queue of our own exists. A message seen off the main thread (another server software) is dropped, never processed.
+ *
+ * <p>Administration (SC7): the read-only {@code /unified} command ({@link PaperAdminCommand}) is registered even when
+ * the companion is disabled, so an administrator can see why; it never registers the channel.
  */
 public final class UnifiedServerPaper extends JavaPlugin {
     /** The companion's own policy file in the plugin's data folder (Q-SC11). */
     public static final String CONFIG_FILE = "config.json";
 
+    private CompanionConfig.Loaded config;
     private PaperCompanion companion;
 
     @Override
     public void onEnable() {
         Logger logger = getSLF4JLogger();
-        CompanionConfig config = CompanionConfig.load(getDataFolder().toPath().resolve(CONFIG_FILE),
-                json -> new Gson().fromJson(json, Object.class), logger::warn);
-        if (!config.enabled()) {
-            // Nothing registered: the channel is never announced and clients stay client-only.
-            logger.info("Unified Server Paper is disabled by {}", CONFIG_FILE);
-            return;
+        config = CompanionConfig.loadReport(getDataFolder().toPath().resolve(CONFIG_FILE),
+                json -> new Gson().fromJson(json, Object.class));
+        config.warnings().forEach(logger::warn);
+        if (config.config().enabled()) {
+            companion = new PaperCompanion(this, config.config(), logger, MonotonicClock.system());
+            companion.register();
         }
-        companion = new PaperCompanion(this, config, logger, MonotonicClock.system());
-        companion.register();
-        logger.info("Unified Server Paper enabled (trial spawner cooldown {})",
-                config.trialSpawnerCooldown() ? "on" : "off");
+        // Disabled: nothing registered, so the channel is never announced and clients stay client-only.
+        logger.info(CompanionDiagnostics.startupLine(PaperDiagnostics.NAME, getPluginMeta().getVersion(), config));
+        registerCommands(logger);
+    }
+
+    private void registerCommands(Logger logger) {
+        PaperAdminCommand command = new PaperAdminCommand(new PaperDiagnostics(this, () -> config, () -> companion));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            Set<String> labels = event.registrar().register(AdminCommand.LABEL,
+                    "Unified Server diagnostics (read-only)", List.of(), command);
+            if (labels.contains(AdminCommand.LABEL)) {
+                command.label(AdminCommand.LABEL);
+                logger.info("Commands: /{} and /{} (permission {})", AdminCommand.LABEL, PaperAdminCommand.NAMESPACED,
+                        PaperAdminCommand.PERMISSION);
+            } else {
+                command.label(PaperAdminCommand.NAMESPACED);
+                logger.warn("/{} belongs to another plugin; use /{} (permission {})", AdminCommand.LABEL,
+                        PaperAdminCommand.NAMESPACED, PaperAdminCommand.PERMISSION);
+            }
+        });
     }
 
     @Override

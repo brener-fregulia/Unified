@@ -1,0 +1,117 @@
+package unified.server.paper;
+
+import com.google.gson.Gson;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import org.bukkit.Server;
+import org.bukkit.block.TrialSpawner;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import unified.protocol.ProtocolLimits;
+import unified.protocol.server.CompanionConfig;
+import unified.protocol.server.CompanionDiagnostics;
+import unified.protocol.server.CompanionDiagnostics.Check;
+import unified.protocol.server.CompanionEndpoint;
+
+/**
+ * The Paper side of {@code /unified} (SC7): reads the running server, the plugin's own channel registrations and the
+ * live endpoint each time a command runs. Read-only; main thread (Paper runs commands there).
+ */
+final class PaperDiagnostics implements CompanionDiagnostics.Source {
+    static final String NAME = "Unified Server Paper";
+
+    private final Plugin owner;
+    private final Supplier<CompanionConfig.Loaded> config;
+    private final Supplier<PaperCompanion> companion;
+
+    PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion) {
+        this.owner = owner;
+        this.config = config;
+        this.companion = companion;
+    }
+
+    @Override
+    public String companionName() {
+        return NAME;
+    }
+
+    @Override
+    public String companionVersion() {
+        return owner.getPluginMeta().getVersion();
+    }
+
+    @Override
+    public String platform() {
+        Server server = owner.getServer();
+        return server.getName() + " " + server.getVersion();
+    }
+
+    @Override
+    public String minecraftVersion() {
+        return owner.getServer().getMinecraftVersion();
+    }
+
+    @Override
+    public CompanionConfig.Loaded config() {
+        return config.get();
+    }
+
+    @Override
+    public CompanionEndpoint<?> endpoint() {
+        PaperCompanion running = companion.get();
+        return running == null ? null : running.endpoint();
+    }
+
+    @Override
+    public boolean incomingChannelRegistered() {
+        return owner.getServer().getMessenger().isIncomingChannelRegistered(owner, ProtocolLimits.CHANNEL);
+    }
+
+    @Override
+    public boolean outgoingChannelRegistered() {
+        return owner.getServer().getMessenger().isOutgoingChannelRegistered(owner, ProtocolLimits.CHANNEL);
+    }
+
+    @Override
+    public List<Check> platformChecks() {
+        List<Check> checks = new ArrayList<>();
+        if (config.get().config().trialSpawnerCooldown()) {
+            checks.add(trialSpawnerApi());
+        }
+        checks.add(gson());
+        return checks;
+    }
+
+    /** The Paper API calls {@link TrialSpawnerReader} makes exist in the running server (no block is read). */
+    static Check trialSpawnerApi() {
+        String name = "Provider trial_spawner_cooldown";
+        try {
+            TrialSpawner.class.getMethod("getCooldownEnd");
+            org.bukkit.block.data.type.TrialSpawner.class.getMethod("getTrialSpawnerState");
+            org.bukkit.ServerTickManager.class.getMethod("isFrozen");
+            return Check.pass(name, "Paper trial spawner API present");
+        } catch (NoSuchMethodException | LinkageError e) {
+            return Check.fail(name, "Paper trial spawner API missing: " + e);
+        }
+    }
+
+    static Check gson() {
+        try {
+            return Check.pass("Runtime dependency Gson", "available ("
+                    + new Gson().fromJson("{\"ok\":true}", Object.class).getClass().getSimpleName() + " parser)");
+        } catch (RuntimeException | LinkageError e) {
+            return Check.fail("Runtime dependency Gson", "unavailable: " + e);
+        }
+    }
+
+    @Override
+    public CompanionDiagnostics.OnlinePlayer player(String name) {
+        Player player = owner.getServer().getPlayerExact(name);
+        if (player == null) {
+            return null;
+        }
+        return new CompanionDiagnostics.OnlinePlayer(player.getName(), player.getUniqueId(),
+                player.getListeningPluginChannels().contains(ProtocolLimits.CHANNEL));
+    }
+}
