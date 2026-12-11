@@ -315,6 +315,24 @@ own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
   the server, Paper and QoL builds, which configure its build script but do
   not compile its Java sources; the scenarios run locally (pre-existing gap).
 
+### Actions (CI1, 2026-12-11)
+
+Every workflow pins actions by major tag, uses GitHub-hosted runners and
+grants only `contents: read`. After the CI1 audit every action runs on
+Node.js 24, with no runtime override:
+
+| Action | Version | Notes |
+| --- | --- | --- |
+| `actions/checkout` | `@v7` (v7.0.1) | Unchanged |
+| `actions/setup-java` | `@v6` (v6.3.0) | Unchanged; Java 25 |
+| `gradle/actions/setup-gradle` | `@v6` (v6.4.1) | Unchanged; caching as before |
+| `actions/upload-artifact` | `@v7` (v7.0.2), from `@v4` | `@v4` ran on Node.js 20 (deprecated, forced onto Node.js 24 with a warning). v5–v7: Node.js 24, runner ≥ 2.327.1, ESM, new `archive` input (default `true`, so zipped uploads are unchanged). Names, paths, `if-no-files-found` and the repository's default retention (90 days) are unchanged |
+
+No workflow downloads artifacts (`actions/download-artifact` is not used).
+The Mod Menu dependency resolves only from the Terraformers repository
+(`exclusiveContent` in `client/fabric/build.gradle.kts`, FR1.1), so a Maven
+Central rate limit cannot fail a build that configures the client.
+
 ## History
 
 - 2026-11-26, M2.0.1: Java packages simplified from
