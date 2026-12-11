@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.function.Function;
 import unified.protocol.MonotonicClock;
 import unified.protocol.ProtocolLimits;
 import unified.protocol.capability.ShulkerBoxSummary;
@@ -61,8 +62,8 @@ public final class CompanionEndpoint<P> {
     public static final int HELLO_INTERVAL_TICKS = 20;
     private static final int HELLO = MessageType.HELLO.code();
 
-    private final ServerOffer offer;
-    private final Admission admission;
+    private ServerOffer offer;
+    private Admission admission;
     private final MonotonicClock clock;
     private final RateLimitedLog log;
     private final Platform<P> platform;
@@ -74,13 +75,56 @@ public final class CompanionEndpoint<P> {
     private ValidationStep lastStep;
 
     public CompanionEndpoint(CompanionConfig config, MonotonicClock clock, RateLimitedLog log, Platform<P> platform) {
-        this.offer = new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants(config),
-                new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
-        this.admission = new Admission(new RequestBudget(config.requestsPerTick()),
-                new TimeBudget(config.maxTickMicros() * 1_000L), clock);
+        this.offer = offer(config);
+        this.admission = admission(config, clock);
         this.clock = clock;
         this.log = log;
         this.platform = platform;
+    }
+
+    private static ServerOffer offer(CompanionConfig config) {
+        return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants(config),
+                new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
+    }
+
+    private static Admission admission(CompanionConfig config, MonotonicClock clock) {
+        return new Admission(new RequestBudget(config.requestsPerTick()),
+                new TimeBudget(config.maxTickMicros() * 1_000L), clock);
+    }
+
+    /**
+     * Applies a configuration changed live (SC9.1), on the server thread between frames: new WELCOMEs offer its
+     * capabilities and limits; a negotiated grant it no longer offers is answered {@code UNSUPPORTED} from the next
+     * query; every open session gets a bucket with its player limits (when they changed); the global budgets and the
+     * rejection log follow at once. Sessions stay open: V1 cannot tell a client its offer changed, so newly enabled
+     * capabilities reach a player at the next negotiation (reconnect).
+     */
+    public void reconfigure(CompanionConfig config) {
+        ServerLimits before = offer.limits();
+        offer = offer(config);
+        admission = admission(config, clock);
+        log.rejections(config.logRejections());
+        if (before.requestsPerSecond() != config.requestsPerSecond() || before.burst() != config.burst()) {
+            for (ServerSession session : participants.values()) {
+                session.limits(config.requestsPerSecond(), config.burst(), clock);
+            }
+        }
+    }
+
+    /**
+     * Ends every session with a {@code BYE} (the companion was disabled live, SC9.1): the client stops asking and stays
+     * client-only until its next connection. {@code online} maps a session's player id to the online player, or
+     * {@code null} when gone; then the state is dropped as by {@link #clear}.
+     */
+    public void byeAll(Function<UUID, P> online) {
+        byte[] bye = Codec.encode(new Message.Bye(), Direction.CLIENTBOUND);
+        for (UUID id : List.copyOf(participants.keySet())) {
+            P player = online.apply(id);
+            if (player != null) {
+                platform.send(player, bye);
+            }
+        }
+        clear();
     }
 
     /** The capabilities {@code config} enables, in the order a WELCOME lists them. */
@@ -173,7 +217,8 @@ public final class CompanionEndpoint<P> {
             case Inbound.ByeReceived bye -> participants.remove(id);
             case Inbound.QueryReceived query -> {
                 queries++;
-                QueryPipeline.Outcome outcome = QueryPipeline.answerAdmitted(session, query.query(), platform.checks(player));
+                QueryPipeline.Outcome outcome = QueryPipeline.answerAdmitted(session, query.query(), platform.checks(player),
+                        offer.enabled());
                 lastStep = outcome.step();
                 if (outcome.reply() instanceof Message.Result) {
                     answered++;

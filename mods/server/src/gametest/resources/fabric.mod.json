@@ -9,7 +9,8 @@
       "unified.server.gametest.CompanionServerGameTest",
       "unified.server.gametest.CompanionSecurityGameTest",
       "unified.server.gametest.CompanionAdminGameTest",
-      "unified.server.gametest.ShulkerSummaryGameTest"
+      "unified.server.gametest.ShulkerSummaryGameTest",
+      "unified.server.gametest.CompanionLiveConfigGameTest"
     ]
   },
   "mixins": ["unified_server_gametest.mixins.json"],

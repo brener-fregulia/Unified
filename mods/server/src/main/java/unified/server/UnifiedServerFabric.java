@@ -1,6 +1,8 @@
 package unified.server;
 
-import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.ToNumberPolicy;
+import java.util.function.Function;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -8,22 +10,28 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
+import unified.protocol.server.ConfigFile;
+import unified.protocol.server.LiveConfig;
 import unified.protocol.wire.FrameCarrier;
 import unified.server.common.CompanionServer;
 
 /**
  * Unified Server Fabric entrypoint. Runs on dedicated servers and in the client process (for its integrated server);
- * touches no client class. Reads its configuration once; when disabled it registers nothing, so the channel is never
- * announced and clients stay client-only. Otherwise it registers the channel and one receiver; all work happens only
- * when a player sends a frame.
+ * touches no client class. Loads its configuration once at start (leniently); when enabled it registers the channel's
+ * receiver, which is what announces {@code unified:companion} to clients, and all work happens only when a player sends
+ * a frame.
  *
- * <p>Administration (SC7): the read-only {@code /unified} command ({@link FabricAdminCommand}) is registered even when
- * the companion is disabled, so an administrator can see why; it never registers the channel.
+ * <p>Administration (SC7, SC9.1): {@code /unified} ({@link FabricAdminCommand}) is registered even when the companion
+ * is disabled. {@code /unified config set} and {@code /unified reload} change the configuration live
+ * ({@link LiveConfig}): a provider or limit change reconfigures the running endpoint; {@code enabled} registers or
+ * unregisters the receiver at run time. Fabric then announces or withdraws the channel to connected players (verified
+ * in fabric-networking-api-v1 6.4.1 bytecode); disabling first ends every session with a BYE.
  */
 public final class UnifiedServerFabric implements ModInitializer {
     public static final String MOD_ID = "unified_server";
@@ -33,8 +41,16 @@ public final class UnifiedServerFabric implements ModInitializer {
 
     static final String NAME = "Unified Server Fabric";
 
+    /**
+     * Gson keeping the text of numbers, so a live change writes back unknown keys' numbers exactly as they were and
+     * objects keep their key order.
+     */
+    static final Function<String, Object> PARSER = json -> new GsonBuilder()
+            .setObjectToNumberStrategy(ToNumberPolicy.LAZILY_PARSED_NUMBER).create().fromJson(json, Object.class);
+
     private static volatile CompanionServer current;
-    private static volatile CompanionConfig.Loaded config;
+    private static volatile LiveConfig live;
+    private static volatile MinecraftServer running;
     /** Set once both play directions of the channel are registered (by this mod or another Unified mod). */
     private static volatile boolean channelRegistered;
 
@@ -45,7 +61,13 @@ public final class UnifiedServerFabric implements ModInitializer {
 
     /** The configuration in use and how it was loaded; {@code null} before initialization. */
     static CompanionConfig.Loaded config() {
-        return config;
+        LiveConfig l = live;
+        return l == null ? null : l.loaded();
+    }
+
+    /** The live configuration (SC9.1); {@code null} before initialization. */
+    static LiveConfig live() {
+        return live;
     }
 
     static boolean channelRegistered() {
@@ -59,33 +81,103 @@ public final class UnifiedServerFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        CompanionConfig.Loaded loaded = CompanionConfig.loadReport(
-                FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE),
-                json -> new Gson().fromJson(json, Object.class));
+        var file = FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE);
+        CompanionConfig.Loaded loaded = CompanionConfig.loadReport(file, PARSER);
         loaded.warnings().forEach(LOGGER::warn);
-        config = loaded;
+        live = new LiveConfig(loaded, new ConfigFile(file, PARSER, ConfigFile.FILES), UnifiedServerFabric::apply,
+                new LiveConfig.Log() {
+                    @Override
+                    public void info(String line) {
+                        LOGGER.info(line);
+                    }
+
+                    @Override
+                    public void warn(String line) {
+                        LOGGER.warn(line);
+                    }
+                });
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
                 FabricAdminCommand.register(dispatcher, LOGGER));
+        // Payload types are inert: only the receiver announces the channel, so registering them always is harmless and
+        // lets the companion be enabled live.
+        CompanionPayload.register(LOGGER);
+        channelRegistered = true;
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            running = server;
+            if (live.config().enabled()) {
+                start(server, live.config());
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            stop(false);
+            running = null;
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            CompanionServer companion = current;
+            if (companion != null) {
+                companion.disconnect(handler.player.getUUID());
+            }
+        });
         if (loaded.config().enabled()) {
-            CompanionPayload.register(LOGGER);
-            channelRegistered = true;
-            ServerPlayNetworking.registerGlobalReceiver(CompanionPayload.TYPE, (payload, context) ->
-                    receive(context.player(), payload));
-            ServerLifecycleEvents.SERVER_STARTING.register(server ->
-                    current = new CompanionServer(server, loaded.config(), LOGGER));
-            ServerLifecycleEvents.SERVER_STOPPED.register(server -> current = null);
-            ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-                CompanionServer companion = current;
-                if (companion != null) {
-                    companion.disconnect(handler.player.getUUID());
-                }
-            });
+            registerReceiver();
         }
-        // Disabled: nothing registered, so the channel is never announced and clients stay client-only.
+        // Disabled: no receiver, so the channel is never announced and clients stay client-only.
         LOGGER.info(CompanionDiagnostics.startupLine(NAME, version(), loaded));
         String notice = CompanionDiagnostics.shulkerNotice(NAME, loaded.config());
         if (notice != null) {
             LOGGER.warn(notice);
+        }
+    }
+
+    private static void registerReceiver() {
+        ServerPlayNetworking.registerGlobalReceiver(CompanionPayload.TYPE, (payload, context) ->
+                receive(context.player(), payload));
+    }
+
+    private static void start(MinecraftServer server, CompanionConfig config) {
+        current = new CompanionServer(server, config, LOGGER);
+    }
+
+    /** Drops the running companion; {@code bye} first ends every session with a BYE (live disable). */
+    private static void stop(boolean bye) {
+        CompanionServer companion = current;
+        current = null;
+        if (companion != null && bye) {
+            companion.byeAll((player, frame) -> {
+                if (ServerPlayNetworking.canSend(player, CompanionPayload.TYPE)) {
+                    ServerPlayNetworking.send(player, new CompanionPayload(frame));
+                }
+            });
+        }
+    }
+
+    /** {@link LiveConfig.Applier}: server thread (commands run there). */
+    static void apply(CompanionConfig previous, CompanionConfig next) {
+        if (previous.enabled() != next.enabled()) {
+            if (next.enabled()) {
+                if (ServerPlayNetworking.getGlobalReceivers().contains(CompanionPayload.TYPE.id())) {
+                    ServerPlayNetworking.unregisterGlobalReceiver(CompanionPayload.TYPE.id());
+                }
+                registerReceiver();
+                MinecraftServer server = running;
+                if (server != null) {
+                    start(server, next);
+                }
+            } else {
+                stop(true);
+                ServerPlayNetworking.unregisterGlobalReceiver(CompanionPayload.TYPE.id());
+            }
+        } else {
+            CompanionServer companion = current;
+            if (companion != null) {
+                companion.reconfigure(next);
+            }
+        }
+        if (!previous.shulkerSummary() || !previous.enabled()) {
+            String notice = CompanionDiagnostics.shulkerNotice(NAME, next);
+            if (notice != null) {
+                LOGGER.warn(notice);
+            }
         }
     }
 

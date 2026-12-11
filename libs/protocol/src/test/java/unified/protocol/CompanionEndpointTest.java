@@ -247,4 +247,66 @@ class CompanionEndpointTest {
         assertEquals(1, log.size());
         assertFalse(log.getFirst().contains("boom"), "no provider data or exception text in the log");
     }
+
+    // SC9.1: live configuration.
+
+    @Test
+    void aProviderDisabledLiveIsAnsweredUnsupportedAndCanReturn() {
+        CompanionEndpoint<Player> e = endpoint();
+        Player p = new Player();
+        negotiate(e, p);
+        e.receive(p, query(1), tick);
+        assertEquals(Status.OK, ((Message.Result) p.last()).answers().getFirst().status());
+
+        e.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false));
+        clock.advanceMillis(1_000);
+        e.receive(p, query(2), tick);
+        Message.Result refused = assertInstanceOf(Message.Result.class, p.last());
+        assertEquals(Status.UNSUPPORTED, refused.answers().getFirst().status(), "never served from an old grant");
+        assertTrue(e.hasSession(p.id), "the session stays open");
+        Player late = new Player();
+        negotiate(e, late);
+        assertEquals(List.of(), ((Message.Welcome) late.last()).grants());
+
+        e.reconfigure(new CompanionConfig(true, true, false, 4, 8, 64, 5_000, false));
+        clock.advanceMillis(1_000);
+        e.receive(p, query(3), tick);
+        assertEquals(Status.OK, ((Message.Result) p.last()).answers().getFirst().status());
+    }
+
+    @Test
+    void lowerPlayerLimitsApplyToOpenSessions() {
+        CompanionEndpoint<Player> e = endpoint(new CompanionConfig(true, true, false, 20, 64, 64, 5_000, false));
+        Player p = new Player();
+        negotiate(e, p);
+        for (int i = 1; i <= 5; i++) {
+            e.receive(p, query(i), tick);
+            assertInstanceOf(Message.Result.class, p.last());
+        }
+        e.reconfigure(new CompanionConfig(true, true, false, 1, 1, 64, 5_000, false));
+        e.receive(p, query(6), tick);
+        assertInstanceOf(Message.Result.class, p.last());
+        e.receive(p, query(7), tick);
+        assertInstanceOf(Message.Busy.class, p.last(), "the new burst of 1 is enforced at once");
+        assertEquals(1, e.offer().limits().requestsPerSecond(), "new WELCOMEs advertise the new limits");
+    }
+
+    @Test
+    void byeAllEndsEverySessionAndForgetsIt() {
+        CompanionEndpoint<Player> e = endpoint();
+        Player a = new Player(), b = new Player(), gone = new Player();
+        negotiate(e, a);
+        negotiate(e, b);
+        negotiate(e, gone);
+        java.util.Map<UUID, Player> online = java.util.Map.of(a.id, a, b.id, b);
+        e.byeAll(online::get);
+        assertInstanceOf(Message.Bye.class, a.last());
+        assertInstanceOf(Message.Bye.class, b.last());
+        assertInstanceOf(Message.Welcome.class, gone.last(), "a player no longer online is not sent anything");
+        assertEquals(0, e.sessionCount());
+        assertEquals(0, e.helloEntries());
+        int before = a.received.size();
+        e.receive(a, query(9), tick);
+        assertEquals(before, a.received.size(), "no reply without a session");
+    }
 }

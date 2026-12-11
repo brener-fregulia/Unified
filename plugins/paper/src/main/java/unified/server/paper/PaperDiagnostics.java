@@ -13,6 +13,7 @@ import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.CompanionDiagnostics.Check;
 import unified.protocol.server.CompanionEndpoint;
+import unified.protocol.server.LiveConfig;
 
 /**
  * The Paper side of {@code /unified} (SC7): reads the running server, the plugin's own channel registrations and the
@@ -24,11 +25,23 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
     private final Plugin owner;
     private final Supplier<CompanionConfig.Loaded> config;
     private final Supplier<PaperCompanion> companion;
+    private final Supplier<LiveConfig> live;
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion) {
+        this(owner, config, companion, () -> null);
+    }
+
+    PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
+            Supplier<LiveConfig> live) {
         this.owner = owner;
         this.config = config;
         this.companion = companion;
+        this.live = live;
+    }
+
+    @Override
+    public LiveConfig liveConfig() {
+        return live.get();
     }
 
     @Override

@@ -20,7 +20,7 @@ public final class RateLimitedLog {
     public static final long REJECTION_INTERVAL_NANOS = 1_000_000_000L;
 
     private final Sink sink;
-    private final boolean rejections;
+    private boolean rejections;
     private final MonotonicClock clock;
     private boolean warned;
     private long lastWarn;
@@ -33,6 +33,11 @@ public final class RateLimitedLog {
         this.sink = sink;
         this.rejections = rejections;
         this.clock = clock;
+    }
+
+    /** {@code diagnostics.log_rejections} changed live (SC9.1). */
+    public void rejections(boolean on) {
+        rejections = on;
     }
 
     /** @param template a message with one {@code {}} for the player's name */

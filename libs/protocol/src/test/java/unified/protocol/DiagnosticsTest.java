@@ -22,6 +22,8 @@ import unified.protocol.server.CompanionDiagnostics.Check;
 import unified.protocol.server.CompanionDiagnostics.OnlinePlayer;
 import unified.protocol.server.CompanionDiagnostics.Result;
 import unified.protocol.server.CompanionEndpoint;
+import unified.protocol.server.ConfigFile;
+import unified.protocol.server.LiveConfig;
 import unified.protocol.server.RateLimitedLog;
 import unified.protocol.server.TargetChecks;
 
@@ -61,6 +63,7 @@ class DiagnosticsTest {
     final class Source implements CompanionDiagnostics.Source {
         CompanionConfig.Loaded loaded;
         CompanionEndpoint<UUID> endpoint;
+        LiveConfig live;
         boolean incoming = true, outgoing = true;
         List<Check> platformChecks = List.of(Check.pass("Provider trial_spawner_cooldown", "accessor applied"));
         final Map<String, OnlinePlayer> online = new java.util.HashMap<>();
@@ -101,7 +104,12 @@ class DiagnosticsTest {
 
         @Override
         public CompanionConfig.Loaded config() {
-            return loaded;
+            return live != null ? live.loaded() : loaded;
+        }
+
+        @Override
+        public LiveConfig liveConfig() {
+            return live;
         }
 
         @Override
@@ -336,16 +344,22 @@ class DiagnosticsTest {
         assertFalse(AdminCommand.run(s, "unified", "player", "Nobody").success());
         assertEquals(List.of("Usage: /unified player <name>"), AdminCommand.run(s, "unified", "player").lines());
         assertEquals(List.of("Usage: /unified status"), AdminCommand.run(s, "unified", "status", "x").lines());
-        AdminCommand.Reply unknown = AdminCommand.run(s, "unified", "reload");
+        AdminCommand.Reply unknown = AdminCommand.run(s, "unified", "restart");
         assertFalse(unknown.success());
-        assertEquals(List.of("Unknown subcommand reload; see /unified help"), unknown.lines());
+        assertEquals(List.of("Unknown subcommand restart; see /unified help"), unknown.lines());
+        // SC9.1: without a live configuration (this source has none), config and reload say so and change nothing.
+        assertEquals(List.of("Live configuration is not available on this server"),
+                AdminCommand.run(s, "unified", "config").lines());
+        assertFalse(AdminCommand.run(s, "unified", "reload").success());
     }
 
     @Test
     void suggestions() {
         List<String> online = List.of("Alex", "alice", "Steve");
-        assertEquals(AdminCommand.SUBCOMMANDS, AdminCommand.suggest(online));
-        assertEquals(AdminCommand.SUBCOMMANDS, AdminCommand.suggest(online, ""));
+        List<String> readOnly = AdminCommand.SUBCOMMANDS.stream().filter(c -> !c.equals("reload")).toList();
+        assertEquals(readOnly, AdminCommand.suggest(online));
+        assertEquals(readOnly, AdminCommand.suggest(online, ""));
+        assertEquals(AdminCommand.SUBCOMMANDS, AdminCommand.suggest(online, true, ""));
         assertEquals(List.of("status", "stats"), AdminCommand.suggest(online, "st"));
         assertEquals(List.of("Alex", "alice"), AdminCommand.suggest(online, "player", "al"));
         assertEquals(List.of(), AdminCommand.suggest(online, "status", ""));
@@ -369,5 +383,68 @@ class DiagnosticsTest {
     private static Check find(List<Check> checks, String name) {
         return checks.stream().filter(c -> c.name().equals(name)).findFirst().orElseThrow(
                 () -> new AssertionError(name + " missing from " + checks));
+    }
+
+    @Test
+    void configCommandsReadForAdminsAndChangeOnlyWithThePermission(@org.junit.jupiter.api.io.TempDir Path dir)
+            throws java.io.IOException {
+        Source s = new Source(CompanionConfig.defaults());
+        Path file = dir.resolve("unified-server.json");
+        java.nio.file.Files.writeString(file, CompanionConfig.defaults().toJson());
+        List<String> audit = new ArrayList<>();
+        s.live = new LiveConfig(s.loaded, new ConfigFile(file, LiveConfigTest.TestJson::parse, ConfigFile.FILES),
+                (previous, next) -> s.endpoint.reconfigure(next), new LiveConfig.Log() {
+                    @Override
+                    public void info(String line) {
+                        audit.add(line);
+                    }
+
+                    @Override
+                    public void warn(String line) {
+                        audit.add(line);
+                    }
+                });
+        AdminCommand.Caller steve = AdminCommand.Caller.readOnly(LiveConfig.Actor.player("Steve", UUID.randomUUID()));
+
+        AdminCommand.Reply listing = AdminCommand.run(s, steve, "unified", "config");
+        assertTrue(listing.success());
+        assertEquals(9, listing.lines().size(), listing.lines().toString());
+        assertTrue(listing.lines().contains("providers.shulker_summary = false (boolean, default false)"));
+        assertEquals(List.of("limits.burst = 8 (integer 1–64, default 8)"),
+                AdminCommand.run(s, steve, "unified", "config", "get", "limits.burst").lines());
+        assertFalse(AdminCommand.run(s, steve, "unified", "config", "get", "limits.nope").success());
+        assertEquals(List.of("Usage: /unified config [get <key> | set <key> <value>]"),
+                AdminCommand.run(s, steve, "unified", "config", "set", "enabled").lines());
+
+        AdminCommand.Reply denied = AdminCommand.run(s, steve, "unified", "config", "set",
+                "providers.shulker_summary", "true");
+        assertFalse(denied.success());
+        assertTrue(denied.lines().getFirst().contains("configuration permission"), denied.lines().toString());
+        assertFalse(AdminCommand.run(s, steve, "unified", "reload").success());
+        assertFalse(s.live.config().shulkerSummary());
+        assertTrue(audit.isEmpty());
+
+        AdminCommand.Reply set = AdminCommand.run(s, AdminCommand.Caller.console(), "unified", "config", "set",
+                "providers.shulker_summary", "true");
+        assertTrue(set.success(), set.lines().toString());
+        assertTrue(s.live.config().shulkerSummary());
+        assertTrue(s.endpoint.offer().enabled().contains(unified.protocol.capability.ShulkerBoxSummary.GRANT),
+                "the running endpoint offers it now");
+        assertEquals(1, audit.size());
+        assertTrue(AdminCommand.run(s, AdminCommand.Caller.console(), "unified", "reload").success());
+        assertTrue(AdminCommand.run(s, steve, "unified", "status").lines()
+                .contains("Configuration: revision 2 (unified-server.json; changed live with /unified config set or "
+                        + "reload)"));
+
+        List<String> online = List.of("Alex");
+        assertEquals(List.of("get", "set"), AdminCommand.suggest(online, true, "config", ""));
+        assertEquals(List.of("get"), AdminCommand.suggest(online, false, "config", ""));
+        assertEquals(List.of("limits.burst"), AdminCommand.suggest(online, true, "config", "set", "limits.b"));
+        assertEquals(List.of("limits.burst"), AdminCommand.suggest(online, false, "config", "get", "limits.b"));
+        assertEquals(List.of(), AdminCommand.suggest(online, false, "config", "set", "limits.b"));
+        assertEquals(List.of("8", "1", "64"), AdminCommand.suggest(online, true, "config", "set", "limits.burst", ""));
+        assertEquals(List.of("true"), AdminCommand.suggest(online, true, "config", "set", "enabled", "t"));
+        assertEquals(List.of("reload"), AdminCommand.suggest(online, true, "rel"));
+        assertEquals(List.of(), AdminCommand.suggest(online, false, "rel"));
     }
 }

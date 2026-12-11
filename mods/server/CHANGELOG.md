@@ -13,6 +13,17 @@ released yet.
 
 ### Added
 
+- Live configuration (SC9.1): `/unified config` lists the eight keys with their revision, `/unified config get <key>`
+  shows one, `/unified config set <key> <value>` changes one while the server runs and `/unified reload` applies a
+  hand-edited `config/unified-server.json`. Values are validated strictly (nothing is clamped); the file is written
+  atomically, the previous one kept as `unified-server.json.bak`, and unknown keys, order and number text are kept. A
+  change that cannot be saved or applied is rolled back. Each applied change writes one audit line to the server log.
+  Changing needs the new permission `unified:admin.config` (fallback: operator level 4); reading keeps `unified:admin`
+  (level 3).
+  - A provider turned off is answered "unsupported" from the next query; a newly enabled provider, and a companion
+    enabled live, reach players who join (or reconnect) afterwards.
+  - Turning `enabled` off ends every session and unregisters the channel, without a restart.
+  - Lowered per-player limits apply to open sessions at once.
 - `unified:shulker_summary` (SC8): a summary of a placed Shulker Box (item capacity, occupied slots, item count,
   first and predominant item; no inventory, components or NBT) for players within reach who may open the box by the
   server's own rules (its lock, spawn protection, world border). A box with pending loot is never read, so loot is

@@ -100,6 +100,36 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
         }
     }
 
+    /**
+     * The strict reading of a parsed tree for live changes (SC9.1): {@code problems} lists every value that the lenient
+     * {@link #parse} would replace or clamp; {@code unknownKeys} the keys it ignores, which a live change keeps in the
+     * file untouched. {@code config} is meaningful only when {@code problems} is empty.
+     */
+    public record Strict(CompanionConfig config, List<String> problems, List<String> unknownKeys) {
+        public Strict {
+            problems = List.copyOf(problems);
+            unknownKeys = List.copyOf(unknownKeys);
+        }
+    }
+
+    /** Strict validation of a parsed tree; throws when the root is not an object. */
+    public static Strict parseStrict(Object root) {
+        List<String> warnings = new ArrayList<>();
+        CompanionConfig config = parse(root, warnings);
+        List<String> problems = new ArrayList<>(), unknown = new ArrayList<>();
+        for (String w : warnings) {
+            if (w.startsWith(UNKNOWN_PREFIX)) {
+                unknown.add(w.substring(UNKNOWN_PREFIX.length(), w.length() - UNKNOWN_SUFFIX.length()));
+            } else {
+                problems.add(w);
+            }
+        }
+        return new Strict(config, problems, unknown);
+    }
+
+    private static final String UNKNOWN_PREFIX = "unknown key ";
+    private static final String UNKNOWN_SUFFIX = " ignored";
+
     /** Validation of a parsed tree; every problem adds one warning. Throws when the root is not an object. */
     public static CompanionConfig parse(Object root, List<String> warnings) {
         if (!(root instanceof Map<?, ?> o)) {
@@ -140,7 +170,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
     private static void unknown(Map<?, ?> o, Set<String> known, String prefix, List<String> warnings) {
         for (Object key : o.keySet()) {
             if (!known.contains(String.valueOf(key))) {
-                warnings.add("unknown key " + prefix + key + " ignored");
+                warnings.add(UNKNOWN_PREFIX + prefix + key + UNKNOWN_SUFFIX);
             }
         }
     }

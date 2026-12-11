@@ -3,6 +3,7 @@ package unified.server.paper;
 import java.util.UUID;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
@@ -24,7 +25,7 @@ import unified.protocol.server.TargetChecks;
  */
 final class PaperCompanion implements PluginMessageListener, Listener, CompanionEndpoint.Platform<Player> {
     private final Plugin owner;
-    private final CompanionConfig config;
+    private CompanionConfig config;
     private final CompanionEndpoint<Player> endpoint;
 
     PaperCompanion(Plugin owner, CompanionConfig config, Logger logger, MonotonicClock clock) {
@@ -49,6 +50,28 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
         owner.getServer().getMessenger().registerIncomingPluginChannel(owner, ProtocolLimits.CHANNEL, this);
         owner.getServer().getMessenger().registerOutgoingPluginChannel(owner, ProtocolLimits.CHANNEL);
         owner.getServer().getPluginManager().registerEvents(this, owner);
+    }
+
+    /**
+     * Withdraws the channel and the listeners (the companion was disabled live, SC9.1). Paper announces plugin channels
+     * only when a player joins (verified in Paper 26.3 build 273: {@code PlayerList.placeNewPlayer} calls
+     * {@code CraftPlayer.sendSupportedChannels}), so connected clients are not told; the BYE sent first stops them.
+     */
+    void unregister() {
+        owner.getServer().getMessenger().unregisterIncomingPluginChannel(owner, ProtocolLimits.CHANNEL, this);
+        owner.getServer().getMessenger().unregisterOutgoingPluginChannel(owner, ProtocolLimits.CHANNEL);
+        HandlerList.unregisterAll(this);
+    }
+
+    /** A configuration changed live (SC9.1): provider checks and the endpoint use it from the next frame. */
+    void reconfigure(CompanionConfig config) {
+        this.config = config;
+        endpoint.reconfigure(config);
+    }
+
+    /** Ends every session with a BYE (live disable). */
+    void byeAll() {
+        endpoint.byeAll(id -> owner.getServer().getPlayer(id));
     }
 
     CompanionEndpoint<Player> endpoint() {

@@ -1,6 +1,5 @@
 package unified.server.paper;
 
-import com.google.gson.Gson;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.util.List;
 import java.util.Set;
@@ -12,6 +11,7 @@ import unified.protocol.MonotonicClock;
 import unified.protocol.server.AdminCommand;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
+import unified.protocol.server.ConfigFile;
 import unified.protocol.server.CompanionEndpoint;
 
 /**
@@ -29,26 +29,25 @@ import unified.protocol.server.CompanionEndpoint;
  * {@link PaperCompanion#onPluginMessageReceived} runs on the main thread, like Fabric's handlers; nothing is rescheduled and no
  * queue of our own exists. A message seen off the main thread (another server software) is dropped, never processed.
  *
- * <p>Administration (SC7): the read-only {@code /unified} command ({@link PaperAdminCommand}) is registered even when
- * the companion is disabled, so an administrator can see why; it never registers the channel.
+ * <p>Administration (SC7, SC9.1): {@code /unified} ({@link PaperAdminCommand}) is registered even when the companion is
+ * disabled, so an administrator can see why. {@code /unified config set} and {@code /unified reload} change the
+ * configuration live through {@link PaperRuntime}, which also starts and stops the companion when {@code enabled}
+ * changes.
  */
 public final class UnifiedServerPaper extends JavaPlugin {
     /** The companion's own policy file in the plugin's data folder (Q-SC11). */
     public static final String CONFIG_FILE = "config.json";
 
-    private CompanionConfig.Loaded config;
-    private PaperCompanion companion;
+    private PaperRuntime runtime;
 
     @Override
     public void onEnable() {
         Logger logger = getSLF4JLogger();
-        config = CompanionConfig.loadReport(getDataFolder().toPath().resolve(CONFIG_FILE),
-                json -> new Gson().fromJson(json, Object.class));
+        CompanionConfig.Loaded config = CompanionConfig.loadReport(getDataFolder().toPath().resolve(CONFIG_FILE),
+                PaperRuntime.PARSER);
         config.warnings().forEach(logger::warn);
-        if (config.config().enabled()) {
-            companion = new PaperCompanion(this, config.config(), logger, MonotonicClock.system());
-            companion.register();
-        }
+        runtime = new PaperRuntime(this, logger, config, ConfigFile.FILES, MonotonicClock.system());
+        runtime.start();
         // Disabled: nothing registered, so the channel is never announced and clients stay client-only.
         logger.info(CompanionDiagnostics.startupLine(PaperDiagnostics.NAME, getPluginMeta().getVersion(), config));
         String notice = CompanionDiagnostics.shulkerNotice(PaperDiagnostics.NAME, config.config());
@@ -59,10 +58,12 @@ public final class UnifiedServerPaper extends JavaPlugin {
     }
 
     private void registerCommands(Logger logger) {
-        PaperAdminCommand command = new PaperAdminCommand(new PaperDiagnostics(this, () -> config, () -> companion));
+        PaperRuntime r = runtime;
+        PaperAdminCommand command = new PaperAdminCommand(new PaperDiagnostics(this, () -> r.live().loaded(),
+                r::companion, r::live));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             Set<String> labels = event.registrar().register(AdminCommand.LABEL,
-                    "Unified Server diagnostics (read-only)", List.of(), command);
+                    "Unified Server diagnostics and configuration", List.of(), command);
             if (labels.contains(AdminCommand.LABEL)) {
                 command.label(AdminCommand.LABEL);
                 logger.info("Commands: /{} and /{} (permission {})", AdminCommand.LABEL, PaperAdminCommand.NAMESPACED,
@@ -80,6 +81,7 @@ public final class UnifiedServerPaper extends JavaPlugin {
         getServer().getMessenger().unregisterIncomingPluginChannel(this);
         getServer().getMessenger().unregisterOutgoingPluginChannel(this);
         HandlerList.unregisterAll(this);
+        PaperCompanion companion = runtime == null ? null : runtime.stop();
         if (companion != null) {
             CompanionEndpoint<Player> endpoint = companion.endpoint();
             // Counters only (no names, payloads or provider data): what the companion did during this run.
@@ -89,7 +91,6 @@ public final class UnifiedServerPaper extends JavaPlugin {
                     s.queries(), s.answered(), s.busy(), s.dropped(), s.ignored(), s.malformed(),
                     s.processedNanos() / 1_000_000);
             endpoint.clear();
-            companion = null;
         }
     }
 }

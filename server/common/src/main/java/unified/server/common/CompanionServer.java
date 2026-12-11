@@ -1,6 +1,7 @@
 package unified.server.common;
 
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,10 +28,12 @@ import unified.protocol.server.ValidationStep;
  */
 public final class CompanionServer implements CompanionEndpoint.Platform<ServerPlayer> {
     private final MinecraftServer server;
-    private final CompanionConfig config;
+    private CompanionConfig config;
     private final CompanionEndpoint<ServerPlayer> endpoint;
     /** The reply channel of the frame being handled (server thread only; set for the duration of one call). */
     private Consumer<byte[]> reply;
+    /** The sender for frames not answering a received one ({@link #byeAll}); set for the duration of that call. */
+    private BiConsumer<ServerPlayer, byte[]> direct;
 
     public CompanionServer(MinecraftServer server, CompanionConfig config, Logger logger) {
         this(server, config, logger, MonotonicClock.system());
@@ -90,7 +93,30 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
 
     @Override
     public void send(ServerPlayer player, byte[] frame) {
-        reply.accept(frame);
+        if (reply != null) {
+            reply.accept(frame);
+        } else if (direct != null) {
+            direct.accept(player, frame);
+        }
+    }
+
+    /**
+     * Applies a configuration changed live (SC9.1; server thread): the provider checks and the endpoint use it from the
+     * next frame. See {@link CompanionEndpoint#reconfigure}.
+     */
+    public void reconfigure(CompanionConfig config) {
+        this.config = config;
+        endpoint.reconfigure(offered(server, config));
+    }
+
+    /** Ends every session with a BYE through {@code sender} (the companion was disabled live; server thread). */
+    public void byeAll(BiConsumer<ServerPlayer, byte[]> sender) {
+        direct = sender;
+        try {
+            endpoint.byeAll(id -> server.getPlayerList().getPlayer(id));
+        } finally {
+            direct = null;
+        }
     }
 
     /** Drops the player's session and HELLO throttle (disconnect). */

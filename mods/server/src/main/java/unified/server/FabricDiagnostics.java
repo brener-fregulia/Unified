@@ -11,6 +11,7 @@ import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.CompanionDiagnostics.Check;
 import unified.protocol.server.CompanionEndpoint;
+import unified.protocol.server.LiveConfig;
 import unified.server.common.CompanionServer;
 
 /**
@@ -57,6 +58,11 @@ final class FabricDiagnostics implements CompanionDiagnostics.Source {
     @Override
     public CompanionConfig.Loaded config() {
         return UnifiedServerFabric.config();
+    }
+
+    @Override
+    public LiveConfig liveConfig() {
+        return UnifiedServerFabric.live();
     }
 
     @Override

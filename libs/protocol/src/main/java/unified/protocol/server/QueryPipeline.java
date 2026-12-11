@@ -63,7 +63,7 @@ public final class QueryPipeline {
         }
         long started = clock.nanos();
         try {
-            return checkAndAnswer(query, session, checks);
+            return checkAndAnswer(query, session, checks, null);
         } finally {
             time.charge(tick, clock.nanos() - started);
         }
@@ -75,16 +75,28 @@ public final class QueryPipeline {
      * {@link Admission#charge}.
      */
     public static Outcome answerAdmitted(ServerSession session, Query query, TargetChecks checks) {
+        return answerAdmitted(session, query, checks, null);
+    }
+
+    /**
+     * As {@link #answerAdmitted(ServerSession, Query, TargetChecks)}, answering {@code UNSUPPORTED} for a negotiated
+     * grant the server no longer offers (a provider disabled live, SC9.1, Q-SC18).
+     *
+     * @param offered the grants the server offers now, or {@code null} for every negotiated grant
+     */
+    public static Outcome answerAdmitted(ServerSession session, Query query, TargetChecks checks,
+            List<Grant> offered) {
         if (session == null) {
             return new Outcome(ValidationStep.SESSION, null, 0);
         }
         if (session.closed()) {
             return new Outcome(ValidationStep.SESSION, new Failure(query.requestId(), FailureCode.NOT_NEGOTIATED), 0);
         }
-        return checkAndAnswer(query, session, checks);
+        return checkAndAnswer(query, session, checks, offered);
     }
 
-    private static Outcome checkAndAnswer(Query query, ServerSession session, TargetChecks checks) {
+    private static Outcome checkAndAnswer(Query query, ServerSession session, TargetChecks checks,
+            List<Grant> offered) {
         ValidationStep failed = !checks.inPlayerDimension(query.dimension()) ? ValidationStep.DIMENSION
                 : !checks.isLoaded(query.target()) ? ValidationStep.LOADED
                 : !checks.withinReach(query.target()) ? ValidationStep.REACH
@@ -96,7 +108,7 @@ public final class QueryPipeline {
         int failures = 0;
         for (CapabilityQuery item : query.items()) {
             Grant grant = session.grant(item.grantIndex());
-            if (grant == null) {
+            if (grant == null || offered != null && !offered.contains(grant)) {
                 answers.add(Answer.of(item.grantIndex(), Status.UNSUPPORTED));
             } else if (grant.kind() != query.target().kind() || !checks.typeMatches(query.target(), grant)) {
                 answers.add(Answer.of(item.grantIndex(), Status.UNAVAILABLE));

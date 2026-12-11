@@ -13,6 +13,18 @@ released yet.
 
 ### Added
 
+- Live configuration (SC9.1): `/unified config` lists the eight keys with their revision, `/unified config get <key>`
+  shows one, `/unified config set <key> <value>` changes one while the server runs and `/unified reload` applies a
+  hand-edited `plugins/UnifiedServer/config.json`. Values are validated strictly (nothing is clamped); the file is written
+  atomically, the previous one kept as `config.json.bak`, and unknown keys, order and number text are kept. A
+  change that cannot be saved or applied is rolled back. Each applied change writes one audit line to the server log.
+  Changing needs the new permission `unified.admin.config`, which **no one has by default** (not even operators); grant
+  it with a permission plugin. The console always may. Reading keeps `unified.admin` (`op`).
+  - A provider turned off is answered "unsupported" from the next query; a newly enabled provider, and a companion
+    enabled live, reach players who join (or reconnect) afterwards.
+  - Turning `enabled` off ends every session and unregisters the plugin channels, without a restart. Paper announces
+    channels to a player only on join, so after turning it on, players already connected reconnect.
+  - Lowered per-player limits apply to open sessions at once.
 - `unified:shulker_summary` (SC8), **off by default:** set `providers.shulker_summary` to true in
   `plugins/UnifiedServer/config.json`. Read-only through the Paper API; a locked box, a box inside the main world's
   spawn protection (for non-operators), outside the world border or with pending loot is withheld; loot is never

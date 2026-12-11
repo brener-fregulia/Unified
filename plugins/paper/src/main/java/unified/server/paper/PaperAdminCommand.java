@@ -10,15 +10,20 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import unified.protocol.server.AdminCommand;
+import unified.protocol.server.LiveConfig;
 import unified.protocol.server.CompanionDiagnostics;
 
 /**
- * {@code /unified} on Paper (SC7): a Brigadier {@link BasicCommand} registered through the lifecycle API. Paper checks
- * {@link #permission()} ({@value #PERMISSION}, declared in paper-plugin.yml with {@code default: op}) before running
- * or suggesting it; the console has every permission. Read-only.
+ * {@code /unified} on Paper (SC7, SC9.1): a Brigadier {@link BasicCommand} registered through the lifecycle API. Paper
+ * checks {@link #permission()} ({@value #PERMISSION}, declared in paper-plugin.yml with {@code default: op}) before
+ * running or suggesting it. {@code config set} and {@code reload} also need {@value #CONFIG_PERMISSION}, declared with
+ * {@code default: false} (Q-SC19: Bukkit exposes no operator level, and {@code op} would grant every operator), so it
+ * is granted explicitly through a permission plugin such as LuckPerms; the console has every permission.
  */
 final class PaperAdminCommand implements BasicCommand {
     static final String PERMISSION = "unified.admin";
+    /** Changing the configuration (SC9.1, Q-SC19). */
+    static final String CONFIG_PERMISSION = "unified.admin.config";
     /** Paper's always-available namespaced label: the plugin name, lower-cased. */
     static final String NAMESPACED = "unifiedserver:" + AdminCommand.LABEL;
 
@@ -45,10 +50,18 @@ final class PaperAdminCommand implements BasicCommand {
     }
 
     void run(CommandSender sender, String[] args) {
-        AdminCommand.Reply reply = AdminCommand.run(source, label, args);
+        AdminCommand.Reply reply = AdminCommand.run(source, caller(sender), label, args);
         for (String line : reply.lines()) {
             sender.sendMessage(Component.text(line, color(line, reply.success())));
         }
+    }
+
+    /** The caller as the audit line names it, and whether it holds {@value #CONFIG_PERMISSION}. */
+    static AdminCommand.Caller caller(CommandSender sender) {
+        LiveConfig.Actor actor = sender instanceof Player player
+                ? LiveConfig.Actor.player(player.getName(), player.getUniqueId())
+                : new LiveConfig.Actor(sender.getName() == null ? "console" : sender.getName(), null, "console");
+        return new AdminCommand.Caller(actor, sender.hasPermission(CONFIG_PERMISSION));
     }
 
     private static NamedTextColor color(String line, boolean success) {
@@ -79,6 +92,6 @@ final class PaperAdminCommand implements BasicCommand {
                 }
             }
         }
-        return AdminCommand.suggest(names, args);
+        return AdminCommand.suggest(names, sender.hasPermission(CONFIG_PERMISSION), args);
     }
 }

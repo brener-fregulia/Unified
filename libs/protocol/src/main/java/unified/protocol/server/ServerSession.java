@@ -15,7 +15,7 @@ public final class ServerSession {
     private final long id;
     private final int protocol;
     private final List<Grant> grants;
-    private final TokenBucket bucket;
+    private TokenBucket bucket;
     private int malformed;
     private boolean closed;
     private long quietUntil;
@@ -52,6 +52,14 @@ public final class ServerSession {
 
     TokenBucket bucket() {
         return bucket;
+    }
+
+    /**
+     * New per-player limits applied live (SC9.1): a fresh bucket with the new rate and burst. The client still paces
+     * itself by the limits its WELCOME advertised; the server enforces these, answering BUSY beyond them.
+     */
+    void limits(int requestsPerSecond, int burst, MonotonicClock clock) {
+        bucket = new TokenBucket(requestsPerSecond, burst, clock);
     }
 
     /** Counts a malformed frame; returns true once the session should be closed. */

@@ -84,6 +84,11 @@ public final class CompanionDiagnostics {
 
         /** The online player with exactly this name (case-insensitive), or {@code null}. */
         OnlinePlayer player(String name);
+
+        /** The live configuration (SC9.1), or {@code null} where changes are not supported (tests, the client host). */
+        default LiveConfig liveConfig() {
+            return null;
+        }
     }
 
     /** The one start-up line: version, enabled state, protocol, channel and capabilities. */
@@ -156,6 +161,11 @@ public final class CompanionDiagnostics {
         out.add("Request limits: " + config.requestsPerSecond() + "/s per player (burst " + config.burst() + "), "
                 + config.requestsPerTick() + " per tick, " + config.maxTickMicros() + " µs per tick, "
                 + ProtocolLimits.MAX_QUERY_ITEMS + " items per query");
+        LiveConfig live = source.liveConfig();
+        if (live != null) {
+            out.add("Configuration: revision " + live.revision() + " (" + source.config().file().getFileName()
+                    + "; changed live with /unified config set or reload)");
+        }
         return out;
     }
 
