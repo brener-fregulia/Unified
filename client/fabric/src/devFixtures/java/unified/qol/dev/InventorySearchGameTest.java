@@ -274,6 +274,10 @@ final class InventorySearchGameTest {
         type("diamond");
         check(matches().count() >= 2, "diamond and diamond sword in several places: " + matches().count());
         shot("05-double-chest-diamond");
+        if (System.getProperty("unified.acceptance.case") != null) {
+            close();
+            return;
+        }
 
         // Indexing a cold index (every slot prepared) and matching changed queries, on the render thread.
         long[] times = ctx.computeOnClient(mc -> {

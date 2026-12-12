@@ -46,7 +46,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual("FAIL", self.result())
 
     def test_eula_requires_one_explicit_true_and_never_creates_a_file(self):
-        with patch.object(runner, "EULA_FIXTURE", self.evidence):
+        with patch.object(runner, "EULA_FIXTURE", self.evidence.resolve()):
             path = self.evidence / "eula.txt"
             self.assertEqual("BLOCKED", runner.eula_preflight()[0])
             self.assertFalse(path.exists())

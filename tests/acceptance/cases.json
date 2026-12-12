@@ -148,6 +148,20 @@
       "task": ":client:fabric:runGameTestCorrupt"
     },
     {
+      "id": "AT2-MODMENU",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/architecture/unified-settings-integration.md",
+        "SA-03 (development fixture)"
+      ],
+      "task": ":client:fabric:runGameTestModmenu"
+    },
+    {
       "id": "AT2-MODMENU-PACKAGED",
       "kind": "game",
       "module": "tests/settings-runtime",

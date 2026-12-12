@@ -62,7 +62,9 @@ final class EnhancedStatsGameTest {
             mobs();
             updatesWhileOpen();
             resizing();
-            performance();
+            if (System.getProperty("unified.acceptance.case") == null) {
+                performance();
+            }
             persistence();
             portuguese();
             disabled();

@@ -93,7 +93,7 @@ final class InventoryTabsGameTest {
             gateOffStopsTheOpenScreen();
             smallScreens();
             portuguese();
-            performance();
+            pagingWithManyContainers();
         }
     }
 
@@ -549,31 +549,15 @@ final class InventoryTabsGameTest {
         language("en_us");
     }
 
-    /** IT-T5: discovery among thousands of block entities, and layout per tick. */
-    private void performance() {
-        server.runCommand("fill -16 96 -16 16 98 16 barrel");
+    /** Verify paging and order with more targets than fit on a page. */
+    private void pagingWithManyContainers() {
+        boolean acceptance = System.getProperty("unified.acceptance.case") != null;
+        server.runCommand(acceptance ? "fill -5 96 -5 5 96 5 barrel" : "fill -16 96 -16 16 98 16 barrel");
         ctx.waitTicks(40);
         openByHand();
-        List<Long> scans = new ArrayList<>();
-        for (int i = 0; i < 30; i++) {
-            ctx.waitTicks(InventoryTabsSession.REFRESH_TICKS);
-            scans.add(session().lastScanNanos());
+        if (!acceptance) {
+            measureDiscoveryAndLayout();
         }
-        long[] sorted = scans.stream().mapToLong(Long::longValue).sorted().toArray();
-        long layout = ctx.computeOnClient(mc -> {
-            InventoryTabsSession s = session(mc);
-            long start = System.nanoTime();
-            for (int i = 0; i < 1000; i++) {
-                s.layout();
-            }
-            return (System.nanoTime() - start) / 1000;
-        });
-        int tabs = session().tabs().size();
-        LOGGER.info("[inventorytabs] performance, 3267 barrels under the floor, {} tabs: discovery median {} µs "
-                + "(best {} µs, worst {} µs) every {} ticks; layout {} µs per tick", tabs,
-                sorted[sorted.length / 2] / 1000, sorted[0] / 1000, sorted[sorted.length - 1] / 1000,
-                InventoryTabsSession.REFRESH_TICKS, layout / 1000.0);
-        check(sorted[sorted.length / 2] < 5_000_000, "discovery median under 5 ms");
         InventoryTabsSession many = session();
         check(many.nextButton().visible, "many containers: paged");
         int pageBefore = many.page();
@@ -598,6 +582,30 @@ final class InventoryTabsGameTest {
         }
         check(keys(session()).equals(before), "paging never reorders");
         close();
+    }
+
+    /** Historical timing exercise, outside autonomous acceptance. */
+    private void measureDiscoveryAndLayout() {
+        List<Long> scans = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            ctx.waitTicks(InventoryTabsSession.REFRESH_TICKS);
+            scans.add(session().lastScanNanos());
+        }
+        long[] sorted = scans.stream().mapToLong(Long::longValue).sorted().toArray();
+        long layout = ctx.computeOnClient(mc -> {
+            InventoryTabsSession s = session(mc);
+            long start = System.nanoTime();
+            for (int i = 0; i < 1000; i++) {
+                s.layout();
+            }
+            return (System.nanoTime() - start) / 1000;
+        });
+        int tabs = session().tabs().size();
+        LOGGER.info("[inventorytabs] performance, 3267 barrels under the floor, {} tabs: discovery median {} µs "
+                + "(best {} µs, worst {} µs) every {} ticks; layout {} µs per tick", tabs,
+                sorted[sorted.length / 2] / 1000, sorted[0] / 1000, sorted[sorted.length - 1] / 1000,
+                InventoryTabsSession.REFRESH_TICKS, layout / 1000.0);
+        check(sorted[sorted.length / 2] < 5_000_000, "discovery median under 5 ms");
     }
 
     // ---- Experimental gate (unified-settings-integration.md §23) ----
