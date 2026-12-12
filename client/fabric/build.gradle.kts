@@ -216,6 +216,8 @@ dependencies {
     compileOnly("com.terraformersmc:modmenu:$modMenuVersion")
     modMenuRuntime("com.terraformersmc:modmenu:$modMenuVersion")
 
+    // MV1: Fabric Loader's reading of Unified versions (FabricVersionOrderTest).
+    testImplementation(project(":libs:core"))
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

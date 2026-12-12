@@ -93,10 +93,13 @@ Examples: `26.4.0`, `26.4.1`, `26.4.0-alpha.1`, `1.21.11.0`.
   compatibility promise; SemVer range operators are never used for
   Unified versions. Tools parse and compare them only by the rules below.
 
-### Parsing and comparison [Proposed 2026-12-12, for PO review]
+### Parsing and comparison [Approved 2026-12-12, MV1 brief]
 
-The PO asked for these rules to be documented; the details below are the
-implementation agent's proposal.
+Proposed 2026-12-12 and approved by the PO in the MV1 brief, together with
+Q-VER1 and Q-VER2. Implemented in `libs/core` (`unified.core.version.UnifiedVersion`
+and `MinecraftReleases`, with the reviewed release catalog
+`minecraft-releases.txt`) and checked by `UnifiedVersionTest`, which also
+parses every product version in the repository.
 
 **Grammar.**
 
@@ -145,26 +148,51 @@ the whole string.
 | --- |
 | `26.4.0-alpha.1` < `26.4.0-alpha.2` < `26.4.0-beta.1` < `26.4.0-rc.1` < `26.4.0` < `26.4.1-alpha.1` < `26.4.1` |
 
-**Loader metadata.** The same string is written into `fabric.mod.json`,
-`neoforge.mods.toml`, Forge `mods.toml` and `paper-plugin.yml`. How each
-loader itself orders four-component and prerelease versions (Fabric
-Loader's version parser, Maven `ComparableVersion` on NeoForge and Forge)
-must be verified before the first multi-version build; dependency
-declarations between Unified artifacts must not rely on loader ordering
-across targets.
+**Q-VER1 (display) [Approved 2026-12-12, MV1 brief]:** Minecraft and
+Unified versions are always displayed separately: every website entry,
+release title and metadata description names the Minecraft release on its
+own ("Unified 26.1.1 for Minecraft 26.1"; `UnifiedVersion.display()`),
+because `26.1.1` (Minecraft 26.1, revision 1) and `26.1.1.0` (Minecraft
+26.1.1, revision 0) are easy to misread.
 
-**[Open] Q-VER1 (display):** `26.1.1` (Minecraft 26.1, revision 1) and
-`26.1.1.0` (Minecraft 26.1.1, revision 0) are unambiguous to the parser
-but easy to misread. Proposal: every website entry, release title and
-metadata description names the Minecraft version separately ("Unified
-26.1.1 for Minecraft 26.1").
+**Q-VER2 (shared artifacts) [Approved 2026-12-12, MV1 brief]:** an
+artifact whose same bytes pass acceptance on several Minecraft releases
+keeps its original build target in its version and enumerates every
+validated release in its metadata (`MinecraftReleases.validatedReleases`:
+build target first, then chronology). No range is inferred.
 
-**[Open] Q-VER2 (one artifact, several patch releases):** if the same bytes
-pass acceptance on several patch releases of a line, does one artifact
-carry the lowest validated release, does each release get its own
-version, or does the line name it? Proposal: the version names the exact
-release the artifact is built against, and metadata lists every other
-exact release validated with the same SHA-256; no range is inferred.
+**Further rules [Approved 2026-12-12, MV1 brief].**
+
+- Revisions are independent per Minecraft target **and per product**.
+- Compatibility is never inferred from version numbers alone.
+- Future update selection (UPD1) must use explicit compatibility metadata
+  (the exact validated releases, loader and platform) and the release
+  channel, never version ordering across targets.
+- `-SNAPSHOT` builds stay development-only and are never published
+  (`UnifiedVersion.publishable()`).
+
+### Loader metadata compatibility (Verified 2026-12-12, MV1)
+
+The same string goes into `fabric.mod.json`, `neoforge.mods.toml`, Forge
+`mods.toml` and `paper-plugin.yml`. Automated tests record how each
+loader's own parser treats it:
+
+| Behaviour | Unified rule | Fabric Loader 0.20.1 (`FabricVersionOrderTest`) | Maven artifact 3.10.0, FML on NeoForge and Forge (`MavenVersionOrderTest`) |
+| --- | --- | --- | --- |
+| Parses every form (`26.4.0`, `26.4.0-alpha.1`, `1.21.11.0`, `26.1.1.0`, `-SNAPSHOT`) | Valid | Yes, as a semantic version (four components allowed) | Yes |
+| Order within one target, publishable versions | alpha < beta < rc < release, numbers numeric | Same | Same |
+| `X-SNAPSHOT` vs `X` | Snapshot first | **Opposite** (`alpha.1-SNAPSHOT` after `alpha.1`, SemVer alphanumeric rule) | Same as Unified |
+| `1.21.11.0` vs `1.21.11` (different targets) | Not ordered | **Equal** (zero padding) | **Equal** (trailing zeros insignificant) |
+| Exact Minecraft releases in dependencies | Exact list | One predicate per release (`"1.21.11"` matches only 1.21.11) | `[1.21.11]`; several releases as a union `[26.1],[26.1.2]`; `[26.1]` also accepts the never-published `26.1.0` |
+
+Consequences: snapshots are never published, so Fabric's snapshot order
+does not matter outside development. No Unified artifact may declare a
+dependency on another Unified artifact by version range across targets,
+because both loaders equate `1.21.11.0` and `1.21.11`. Minecraft
+dependencies are written as exact release lists. Paper does not compare
+plugin versions. Forge's FML uses the same Maven artifact library as
+NeoForge's (Static, R4-S0 §24.4); a Forge runtime check comes with the Forge
+proof.
 
 ## Release stages [Approved]
 

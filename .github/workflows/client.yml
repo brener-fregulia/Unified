@@ -16,6 +16,7 @@ on:
     paths:
       - 'client/**'
       - 'libs/protocol/**'
+      - 'libs/core/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
@@ -33,6 +34,7 @@ on:
     paths:
       - 'client/**'
       - 'libs/protocol/**'
+      - 'libs/core/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
@@ -61,9 +63,9 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Build and unit-test Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
+      - name: Build and unit-test Unified Core and Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
         run: >-
-          ./gradlew :client:common:build :client:fabric:build :client:neoforge:build
+          ./gradlew :libs:core:build :client:common:build :client:fabric:build :client:neoforge:build
           :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
       - name: Test acceptance runner result handling (Quick)
         run: python3 -m unittest discover -s tests/acceptance

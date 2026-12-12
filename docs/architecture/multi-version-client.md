@@ -173,8 +173,9 @@ Legacy runtime namespaces and loader scanning differ, so the 1.21.11
 reference must show its own packaging evidence. Production server artifacts
 are unchanged until R4.
 
-**[Open]** Q-VER1 (display of versions whose Minecraft part is a patch
-release) and Q-VER2 (one artifact validated on several patch releases), in
-the [versioning policy](../development/versioning.md#parsing-and-comparison-proposed-2026-12-12-for-po-review);
-server product consolidation (one server version instead of the Fabric
-and Paper companions' separate lines) with R4.
+**[Approved 2026-12-12, MV1 brief]** Q-VER1 (Minecraft and Unified
+versions displayed separately) and Q-VER2 (a shared artifact keeps its
+build target and lists every validated release), with the parsing rules, in
+the [versioning policy](../development/versioning.md#parsing-and-comparison-approved-2026-12-12-mv1-brief);
+**[Open]** server product consolidation (one server version instead of
+the Fabric and Paper companions' separate lines) with R4.

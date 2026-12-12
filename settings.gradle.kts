@@ -31,6 +31,7 @@ include(":plugins:paper")
 
 // Unified Protocol (Library): plain Java, shared by the client and both server companions.
 include(":libs:protocol")
+include(":libs:core")
 
 // Development-only runtime tests of the client's Settings system: the production client JAR on Fabric, and the
 // interim NeoForge adapter; never published.

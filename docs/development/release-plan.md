@@ -521,10 +521,10 @@ PO decisions:
   real-network results), and under which maturity.
 - **Q-REL6 [Open]** Which Windows hardware and which Paper server setup
   count as the reference for AC-11 and AC-13.
-- **Q-VER1 [Open]** Display of versions whose Minecraft part is a patch
+- **Q-VER1 [Approved 2026-12-12, MV1 brief]** Display of versions whose Minecraft part is a patch
   release (`26.1.1` is Minecraft 26.1 revision 1; Minecraft 26.1.1
-  revision 0 is `26.1.1.0`) ([versioning](versioning.md#parsing-and-comparison-proposed-2026-12-12-for-po-review)).
-- **Q-VER2 [Open]** Version of one artifact validated on several patch
+  revision 0 is `26.1.1.0`) ([versioning](versioning.md#parsing-and-comparison-approved-2026-12-12-mv1-brief)).
+- **Q-VER2 [Approved 2026-12-12, MV1 brief]** Version of one artifact validated on several patch
   releases of a line (same reference).
 - **Q-REL7 [Open]** Website base URL (GitHub Pages default or a custom
   domain) and the credits content.

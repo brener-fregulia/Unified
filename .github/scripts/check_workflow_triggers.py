@@ -31,6 +31,7 @@ MODULE_OWNERS = {
     "mods/server/": "server",
     "plugins/paper/": "paper",
     "libs/protocol/": "protocol",
+    "libs/core/": "client",
     "server/common/": "server",
 }
 
@@ -121,6 +122,8 @@ MATRIX = [
      "benchmarks/profiles/mobile-reference.json"], {"benchmarks"}),
     ("benchmark README", ["benchmarks/README.md"], set()),
     ("benchmarks.yml", [".github/workflows/benchmarks.yml"], {"benchmarks", "ci-triggers"}),
+    ("Unified Core source (MV1, compiled into the client)",
+     ["libs/core/src/main/java/unified/core/version/UnifiedVersion.java"], {"client", "dist"}),
     ("Protocol source", ["libs/protocol/src/main/java/unified/protocol/Capabilities.java"],
      {"protocol", "client", "server", "paper", "dist"}),
     ("Protocol test vectors (.txt resource)", ["libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt"],

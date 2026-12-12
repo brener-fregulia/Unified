@@ -18,6 +18,8 @@ val commonMain = project(":client:common").the<SourceSetContainer>()["main"]
 
 neoForge {
     version = providers.gradleProperty("neoforge_version").get()
+    // MV1: NeoForge's libraries (FML's maven-artifact) on the unit-test class path, for MavenVersionOrderTest.
+    addModdingDependenciesTo(sourceSets.test.get())
     mods {
         create("unified_client") {
             sourceSet(sourceSets.main.get())
@@ -28,6 +30,17 @@ neoForge {
 
 dependencies {
     implementation(commonMain.output)
+
+    // MV1: FML's (Maven artifact) reading of Unified versions (MavenVersionOrderTest). maven-artifact comes with
+    // NeoForge's own dependencies; nothing is added to the mod.
+    testImplementation(project(":libs:core"))
+    testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 java {
