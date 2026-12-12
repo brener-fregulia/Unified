@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_mv1probe",
+  "version": "${version}",
+  "name": "Unified MV1 anchor probe (development only)",
+  "description": "Development-only proof of the MV1 target toolchains. Never distributed.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["unified.mv1probe.fabric.ProbeFabric"]
+  },
+  "mixins": ["unified_mv1probe.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabric_loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}"
+  }
+}

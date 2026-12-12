@@ -1,0 +1,28 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+# NeoForge requires this field. The project has no license decision yet (AGENTS.md: agents make none; Q-MDA25).
+license = "Not specified yet (pending a Product Owner decision)"
+
+[[mods]]
+modId = "unified_mv1probe"
+version = "${version}"
+displayName = "Unified MV1 anchor probe (development only)"
+description = "Development-only proof of the MV1 target toolchains. Never distributed."
+
+[[mixins]]
+config = "unified_mv1probe.mixins.json"
+
+[[dependencies.unified_mv1probe]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge},)"
+ordering = "NONE"
+side = "CLIENT"
+
+# Exact Minecraft release (versioning policy: exact release lists, never inferred ranges).
+[[dependencies.unified_mv1probe]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "CLIENT"

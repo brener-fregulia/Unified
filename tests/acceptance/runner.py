@@ -289,6 +289,32 @@ def run_server_spike(case, evidence, timeout, online=False, adapters=None):
     return with_fixture(case, evidence, body)
 
 
+def run_client_probe(case, evidence, timeout, output, online=False):
+    """MV1: a development probe on an anchor Minecraft target and loader, as a packaged client (no world)."""
+    if problem := graphical_blocker():
+        return "BLOCKED", problem
+    env = game_env(case, evidence, output)
+    with tempfile.TemporaryDirectory(prefix="client-probe-", dir=evidence) as temporary:
+        try:
+            if problem := prepare_audio(Path(temporary), evidence, env, online):
+                return "BLOCKED", problem
+        except (OSError, zipfile.BadZipFile, KeyError) as error:
+            return "BLOCKED", f"OpenAL preflight unavailable: {error}"
+        command = [sys.executable, "-I", str(ROOT / case["script"]), case["target"], case["loader"],
+                   "--evidence", str(evidence), "--timeout", str(min(timeout, 900)), "--kwin-output", output]
+        if online:
+            command.append("--online")
+        try:
+            completed = subprocess.run(command, capture_output=True, text=True, env=env, timeout=timeout + 2400)
+        except subprocess.TimeoutExpired:
+            return "FAIL", "probe driver timed out"
+    (evidence / "driver.log").write_text(completed.stdout + completed.stderr, encoding="utf-8")
+    lines = completed.stdout.strip().splitlines()
+    detail = lines[-1] if lines else f"driver exit {completed.returncode}"
+    detail = detail.split(" ", 1)[1] if detail.split(" ", 1)[0] in ("PASS", "FAIL", "BLOCKED") else detail
+    return {0: "PASS", 3: "BLOCKED"}.get(completed.returncode, "FAIL"), detail
+
+
 def fixture_preflight(directory, label):
     """BLOCKED unless the PO placed exactly one eula=true in a real (non-symlink) fixture directory."""
     file = directory / "eula.txt"
@@ -546,7 +572,7 @@ def main():
     adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "mv1"), help="select a manifest suite")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: every AT2 and AT3 case; release also needs a clean commit")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
@@ -590,6 +616,8 @@ def main():
                 status, detail = run_lan(case, evidence, args.timeout, args.window_output, args.online, adapters)
             elif case["kind"] == "server-spike":
                 status, detail = run_server_spike(case, evidence, args.timeout, args.online, adapters)
+            elif case["kind"] == "client-probe":
+                status, detail = run_client_probe(case, evidence, args.timeout, args.window_output, args.online)
             elif case["kind"] == "eula-preflight":
                 status, detail = eula_preflight()
             elif case["kind"] == "timeout":
