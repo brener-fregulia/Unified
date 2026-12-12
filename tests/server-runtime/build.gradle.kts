@@ -15,6 +15,16 @@ plugins {
 // local network connection (fabric-client-gametest-api-v1 TestWorldBuilder.createServer()).
 version = "0.0.0"
 
+// AT3 (docs/architecture/autonomous-acceptance.md): the acceptance runner sets UNIFIED_ACCEPTANCE_PROFILE (the client's
+// game directory; for Fabric dedicated cases, the PO-authorized EULA fixture itself), UNIFIED_ACCEPTANCE_SERVER_DIR
+// (a Paper case's authorized fixture), UNIFIED_ACCEPTANCE_NETWORK (integrated or dedicated) and the case id.
+sourceSets.main {
+    java.srcDir(rootProject.file("tests/acceptance/java"))
+}
+val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
+val acceptanceServerDir = providers.environmentVariable("UNIFIED_ACCEPTANCE_SERVER_DIR").orNull
+val acceptanceNetwork = providers.environmentVariable("UNIFIED_ACCEPTANCE_NETWORK").orNull
+
 dependencies {
     minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
@@ -44,7 +54,14 @@ val scenarios = mapOf(
     // SC4: a real Paper server process (PaperScenario); the client has QoL or nothing, never a Fabric companion.
     "Paper" to listOf(qolJar),
     "PaperNoQol" to listOf(),
+    // AT3: an isolated LuckPerms fixture next to Unified Server Paper (permissions only; never distributed).
+    "PaperLuckperms" to listOf(qolJar),
+    // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
+    "LanHost" to listOf(qolJar),
+    "LanGuest" to listOf(qolJar),
 )
+// AT3: Paperclip's Mojang server, patched JAR and libraries, kept outside every EULA fixture (bundlerRepoDir).
+val paperCache = layout.buildDirectory.dir("paper-cache/26.3-273")
 
 // SC4: the Paper server the Paper scenarios start in its own process, pinned and checked like any other input.
 // Paper 26.3 build 273, the latest STABLE build on 2026-12-03 (fill.papermc.io/v3/projects/paper/versions/26.3).
@@ -73,13 +90,50 @@ val downloadPaperServer by tasks.registering {
     }
 }
 
+// AT3: LuckPerms for Bukkit/Paper 5.5.95, the newest Modrinth release declaring Paper 26.3 (published 2026-12-10;
+// api.modrinth.com/v2/project/luckperms/version, checked 2026-12-12). Modrinth lists its SHA-512
+// 4d9fab157dafa710...db111648f; the SHA-256 below was computed from that same download. Test fixture only.
+val luckPermsJar = layout.buildDirectory.file("luckperms/LuckPerms-Bukkit-5.5.95.jar")
+val downloadLuckPerms by tasks.registering {
+    description = "Downloads the pinned LuckPerms fixture for the AT3 Paper permission case (checksum verified)."
+    val target = luckPermsJar
+    outputs.file(target)
+    doLast {
+        val url = "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar"
+        val expected = "f559bad1effa0eaa00f44191d13512dcce962f271186043ed7ee1c10f39f36cf"
+        val file = target.get().asFile
+        file.parentFile.mkdirs()
+        val temporary = File(file.path + ".part")
+        URI(url).toURL().openStream().use { input ->
+            Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        val digest = MessageDigest.getInstance("SHA-256").digest(temporary.readBytes())
+        val actual = digest.joinToString("") { "%02x".format(it) }
+        if (actual != expected) {
+            temporary.delete()
+            throw GradleException("LuckPerms checksum mismatch: $actual")
+        }
+        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
 loom {
     runs {
         scenarios.forEach { (name, jars) ->
             register("gameTest$name") {
                 client()
                 name("Unified Server runtime ($name)")
-                runDir("build/run-gametest-$name")
+                runDir(acceptanceProfile ?: "build/run-gametest-$name")
+                if (acceptanceProfile != null) {
+                    property("unified.acceptance.case", providers.environmentVariable("UNIFIED_ACCEPTANCE_CASE").get())
+                    property("org.lwjgl.openal.libname", providers.environmentVariable("UNIFIED_ACCEPTANCE_OPENAL").get())
+                }
+                if (acceptanceNetwork != null) {
+                    property("unified_server.test.network", acceptanceNetwork)
+                }
+                if (name.startsWith("Lan")) {
+                    programArgs("--username", if (name == "LanHost") "AT3Host" else "AT3Guest")
+                }
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_server_runtime_test")
                 property("unified_server.test.scenario", name)
@@ -93,8 +147,11 @@ loom {
                     property("unified_server.test.paper.plugin",
                         paperPluginJar.get().archiveFile.get().asFile.absolutePath)
                     // Isolated: only this test uses it, and its eula.txt is accepted (or not) by a person, never here.
+                    // AT3 passes the PO's authorized fixture instead.
                     property("unified_server.test.paper.dir",
-                        layout.buildDirectory.dir("run-paper").get().asFile.absolutePath)
+                        acceptanceServerDir ?: layout.buildDirectory.dir("run-paper").get().asFile.absolutePath)
+                    property("unified_server.test.paper.cache", paperCache.get().asFile.absolutePath)
+                    property("unified_server.test.paper.luckperms", luckPermsJar.get().asFile.absolutePath)
                 }
                 ideConfigGenerated(false)
             }
@@ -107,6 +164,9 @@ scenarios.forEach { (name, jars) ->
         dependsOn(jars)
         if (name.startsWith("Paper")) {
             dependsOn(downloadPaperServer, paperPluginJar)
+        }
+        if (name == "PaperLuckperms") {
+            dependsOn(downloadLuckPerms)
         }
     }
 }

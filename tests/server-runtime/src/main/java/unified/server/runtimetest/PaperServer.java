@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +26,8 @@ final class PaperServer implements AutoCloseable {
     private final Process process;
     private final Writer console;
     private final List<String> lines = new ArrayList<>();
+    /** Every output line since start, never cleared (AT3 reads command replies and audit lines from it). */
+    private final List<String> history = new ArrayList<>();
     final int port;
 
     /** Whether {@code dir/eula.txt} says {@code eula=true}; written only by a person. */
@@ -45,10 +46,17 @@ final class PaperServer implements AutoCloseable {
      * @param pluginConfig the plugin's config.json, or {@code null} for its defaults
      */
     static PaperServer start(Path paperJar, Path dir, Path plugin, String pluginConfig) throws IOException {
-        int port;
-        try (ServerSocket socket = new ServerSocket(0)) {
-            port = socket.getLocalPort();
-        }
+        return start(paperJar, dir, plugin, pluginConfig, List.of());
+    }
+
+    /**
+     * As {@link #start(Path, Path, Path, String)} with fixture plugins (AT3: LuckPerms) copied into {@code plugins/}.
+     * Paperclip's Mojang server, patched JAR and libraries go to {@code unified_server.test.paper.cache} when set
+     * (AT3: a runner-owned cache outside the EULA fixture, so the fixture holds only disposable state).
+     */
+    static PaperServer start(Path paperJar, Path dir, Path plugin, String pluginConfig, List<Path> extraPlugins)
+            throws IOException {
+        int port = ServerRuntimeGameTest.freePort();
         Files.writeString(dir.resolve("server.properties"), String.join("\n",
                 "online-mode=false", "server-ip=127.0.0.1", "server-port=" + port, "level-type=minecraft\\:flat",
                 "generate-structures=false", "spawn-protection=0", "spawn-monsters=false", "view-distance=4",
@@ -56,7 +64,8 @@ final class PaperServer implements AutoCloseable {
                 "enable-query=false", "") );
         Path plugins = Files.createDirectories(dir.resolve("plugins"));
         try (var old = Files.list(plugins)) {
-            for (Path p : old.filter(p -> p.getFileName().toString().startsWith("unified-server-paper-")).toList()) {
+            for (Path p : old.filter(p -> p.getFileName().toString().startsWith("unified-server-paper-")
+                    || p.getFileName().toString().startsWith("LuckPerms-")).toList()) {
                 Files.delete(p);
             }
         }
@@ -69,10 +78,18 @@ final class PaperServer implements AutoCloseable {
                 Files.writeString(data.resolve("config.json"), pluginConfig);
             }
         }
+        for (Path extra : extraPlugins) {
+            Files.copy(extra, plugins.resolve(extra.getFileName()));
+        }
         String java = ProcessHandle.current().info().command().orElse("java");
-        Process process = new ProcessBuilder(java, "-Xms1G", "-Xmx1G",
-                "-Dunified.test.instance=paper", "-jar", paperJar.toAbsolutePath().toString(),
-                "--nogui").directory(dir.toFile()).redirectErrorStream(true).start();
+        List<String> command = new ArrayList<>(List.of(java, "-Xms1G", "-Xmx1G", "-Dunified.test.instance=paper"));
+        String cache = System.getProperty("unified_server.test.paper.cache");
+        if (cache != null) {
+            Files.createDirectories(Path.of(cache));
+            command.add("-DbundlerRepoDir=" + cache);
+        }
+        command.addAll(List.of("-jar", paperJar.toAbsolutePath().toString(), "--nogui"));
+        Process process = new ProcessBuilder(command).directory(dir.toFile()).redirectErrorStream(true).start();
         PaperServer server = new PaperServer(process, port);
         server.awaitLine(l -> l.contains("Done ("), 300);
         return server;
@@ -90,6 +107,7 @@ final class PaperServer implements AutoCloseable {
                     ServerRuntimeGameTest.LOGGER.info("[paper] {}", line);
                     synchronized (lines) {
                         lines.add(line);
+                        history.add(line);
                         lines.notifyAll();
                     }
                 }
@@ -137,6 +155,32 @@ final class PaperServer implements AutoCloseable {
                 }
             }
         }
+    }
+
+    /** The output line count so far, for {@link #since(int)}. */
+    int mark() {
+        synchronized (lines) {
+            return history.size();
+        }
+    }
+
+    /** Output lines after {@code mark}, without Paper's {@code [time LEVEL]: } prefix. */
+    List<String> since(int mark) {
+        synchronized (lines) {
+            return history.subList(Math.min(mark, history.size()), history.size()).stream()
+                    .map(l -> l.replaceFirst("^\\[[^\\]]*\\]: ", "")).toList();
+        }
+    }
+
+    /** Runs a console command and returns the lines printed until one contains {@code last} (30 s at most). */
+    List<String> console(String command, String last) {
+        int mark = mark();
+        forget();
+        command(command);
+        awaitLine(l -> l.contains(last), 30);
+        List<String> out = since(mark);
+        ServerRuntimeGameTest.LOGGER.info("[server-runtime] paper console {} -> {}", command, out);
+        return out;
     }
 
     /** Clears output seen so far, so later waits only match new lines. */

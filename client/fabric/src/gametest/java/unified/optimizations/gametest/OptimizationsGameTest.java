@@ -71,6 +71,8 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         String scenario = System.getProperty("unified_optimizations.test.scenario", "fastipping");
         if (scenario.equals("fastquit")) {
             fastQuit();
+        } else if (scenario.equals("multiplayer")) {
+            multiplayer();
         } else {
             settings();
             fastIpPing();
@@ -213,6 +215,80 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         Component motd = data.motd;
         return motd != null && motd.getContents() instanceof TranslatableContents t
                 && t.getKey().startsWith("multiplayer.status.cannot") ? t.getKey() : null;
+    }
+
+    // ---- AT3: FastQuit in multiplayer (FQ-07) and Fast IP Ping against a controlled dedicated endpoint ----
+
+    /**
+     * Fabric's in-process dedicated server on a free loopback port, in the PO-authorized EULA fixture (the game
+     * directory): status pings by IPv4 literal and hostname, with and without Fast IP Ping, then FastQuit leaving and
+     * rejoining the remote server (nothing tracked or awaited; the server keeps the world).
+     */
+    private void multiplayer() {
+        if (!eulaAccepted()) {
+            if (System.getProperty("unified.acceptance.case") != null) {
+                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Fabric 26.3 fixture");
+            }
+            LOGGER.warn("[optimizations-test] multiplayer SKIPPED: no eula.txt accepted by a person in the game dir");
+            return;
+        }
+        int port;
+        try (java.net.ServerSocket socket = new java.net.ServerSocket(0, 1,
+                java.net.InetAddress.getLoopbackAddress())) {
+            port = socket.getLocalPort();
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+        java.util.Properties properties = new java.util.Properties();
+        properties.setProperty("server-ip", "127.0.0.1");
+        properties.setProperty("server-port", String.valueOf(port));
+        properties.setProperty("motd", "Unified AT3 endpoint");
+        properties.setProperty("level-type", "minecraft:flat");
+        properties.setProperty("generate-structures", "false");
+        properties.setProperty("view-distance", "4");
+        properties.setProperty("simulation-distance", "4");
+        try (var dedicated = ctx.worldBuilder().createServer(properties)) {
+            check(Optimizations.isActive(FAST_IP_PING), "Fast IP Ping on by default");
+            Result ipv4 = ping("127.0.0.1:" + port);
+            check(ipv4.ok && ipv4.detail.contains("Unified AT3 endpoint"), "dedicated IPv4 ping: " + ipv4);
+            check(ipv4.reverse == 0, "dedicated IPv4 literal: no reverse lookup, saw " + ipv4.reverse);
+            Result host = ping("localhost:" + port);
+            check(host.ok && host.reverse == 0, "dedicated hostname ping: " + host);
+            check(Optimizations.setEnabled(FAST_IP_PING, false) == null, "Fast IP Ping off");
+            Result vanilla = ping("127.0.0.1:" + port);
+            check(vanilla.ok && vanilla.reverse >= 1, "vanilla reverse-resolves the dedicated literal: " + vanilla);
+            check(Optimizations.setEnabled(FAST_IP_PING, true) == null, "Fast IP Ping on again");
+
+            check(Optimizations.setEnabled(FAST_QUIT, true) == null, "FastQuit enabled");
+            int tracked = PendingSaves.getTrackedCount();
+            try (var connection = dedicated.connect()) {
+                connection.waitForChunksRender();
+                dedicated.runCommand("setblock 0 120 0 minecraft:gold_block");
+                ctx.waitFor(mc -> block(mc, 0, 120, 0) == Blocks.GOLD_BLOCK, 200);
+                ctx.takeScreenshot("fastquit-multiplayer-joined");
+            }
+            ctx.waitFor(mc -> mc.level == null, 400);
+            check(PendingSaves.getTrackedCount() == tracked && !PendingSaves.hasPending(),
+                    "leaving a remote server tracks no local save");
+            try (var connection = dedicated.connect()) {
+                connection.waitForChunksRender();
+                ctx.waitFor(mc -> block(mc, 0, 120, 0) == Blocks.GOLD_BLOCK, 200);
+            }
+            ctx.waitFor(mc -> mc.level == null, 400);
+            check(PendingSaves.getTrackedCount() == tracked, "rejoin and leave: still nothing tracked");
+        }
+        ctx.waitTicks(2);
+        ctx.setScreen(TitleScreen::new);
+        ctx.waitForScreen(TitleScreen.class);
+    }
+
+    private static boolean eulaAccepted() {
+        try {
+            return Files.readString(FabricLoader.getInstance().getGameDir().resolve("eula.txt")).lines()
+                    .anyMatch(l -> l.strip().equals("eula=true"));
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     // ---- FastQuit (fastquit-v1.md §9) ----

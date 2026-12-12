@@ -1,4 +1,4 @@
-# Autonomous acceptance (AT1 and AT2)
+# Autonomous acceptance (AT1, AT2 and AT3)
 
 Run from the repository root with Python 3.10+ and a Java 25 toolchain.
 By default the runner uses the existing local Gradle and Minecraft caches.
@@ -67,21 +67,66 @@ case provides evidence for that fixture. Dedicated-server cases remain AT3.
 The client workflow runs the CI suite under Linux Xvfb with Mesa software
 rendering and uploads the JSON, JUnit, log and screenshot evidence. Windows
 CI checks the Job Object timeout probe. Dispatch the client workflow
-manually to also attempt the Windows graphical smoke. An inaccessible
+manually to also attempt the Windows graphical smoke. Since AT3 the Linux
+job also runs `--suite at3-ci`, the integrated-server network cases with
+the production client and Fabric companion JARs. An inaccessible
 desktop or unavailable renderer returns BLOCKED. Native preflight prevents
 a graphical launch when only audible audio devices are available.
+
+## AT3 network cases
+
+```sh
+python3 tests/acceptance/runner.py --suite at3-ci          # integrated cases, no EULA needed
+python3 tests/acceptance/runner.py AT3-LAN                 # two clients: LAN host and guest
+python3 tests/acceptance/runner.py AT3-FABRIC-TCP AT3-FABRIC-NO-COMPANION AT3-FABRIC-VANILLA AT3-FABRIC-MULTIPLAYER
+python3 tests/acceptance/runner.py --online AT3-PAPER-TCP AT3-PAPER-VANILLA AT3-PAPER-LUCKPERMS
+python3 tests/acceptance/runner.py --online --suite at3     # everything
+```
+
+Each result has a `network` (`integrated`, `lan`, `dedicated-tcp`; AT1
+and AT2 report `client`). The runner prints the fixture status and
+per-network counts. `results.json` (schema 2) adds `fixtures`, `networks`
+and per-case `inputs` (SHA-256 of every production JAR, the pinned Paper
+build and LuckPerms). Dedicated cases need a PO fixture, below. A missing
+fixture, an unimplemented server adapter or an input that offline mode
+cannot fetch is BLOCKED and never launches a game. The Paper JAR and
+Paperclip cache (`tests/server-runtime/build/paper*`) need `--online`
+once. LuckPerms needs `--online` on every run because it downloads its
+libraries into the disposable fixture state.
+
+The runner locks a fixture for one run and records its prior contents and
+`eula.txt` SHA-256 under `build/acceptance-fixtures/`. It removes only what
+the run created, and a changed `eula.txt` is a FAIL. Paper server logs are
+copied into `server-logs/`. Fabric's in-process server logs are part of
+the client log. The LAN case writes `host/` and `guest/` evidence. The
+[architecture](../../docs/architecture/autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12)
+lists every scenario and limitation.
 
 ## One-time EULA setup for the PO
 
 1. Read the [Minecraft EULA](https://www.minecraft.net/en-us/eula). Proceed
-   only if you agree and authorize the isolated Fabric 26.3 test fixture.
-2. In your test runner account, manually create the directory
-   `~/.local/share/unified/acceptance/eula/fabric-26.3/` and create the file
-   `eula.txt` there with a single `eula=true` entry. Leave any personal
-   server or game profile alone. Use the actual path with no symlink.
-3. Run `python3 tests/acceptance/runner.py AT1-EULA` to check discovery.
-   A valid fixture produces NOT_APPLICABLE because AT1 only checks the
-   prerequisite. A missing or unreadable authorization produces BLOCKED.
+   only if you agree and authorize the isolated test fixtures below. The
+   same authorization covers the Paper fixture, which runs Paper 26.3
+   build 273 and, for one case, LuckPerms 5.5.95.
+2. In your test runner account, manually create each directory you
+   authorize, with one file `eula.txt` containing the single line
+   `eula=true`. Use real paths (no symlinks) and put nothing else there.
+   Leave any personal server or game profile alone.
 
-The runner never writes or copies the EULA file. AT3 will define the isolated
-server adapters and authorization scopes for other platforms.
+   | Fixture ID | Directory | Cases |
+   | --- | --- | --- |
+   | `fabric-26.3` | `~/.local/share/unified/acceptance/eula/fabric-26.3/` | AT1-EULA, AT3-FABRIC-* |
+   | `paper-26.3` | `~/.local/share/unified/acceptance/eula/paper-26.3/` | AT3-PAPER-* |
+
+   For example, after reading the EULA, run
+   `mkdir -p ~/.local/share/unified/acceptance/eula/fabric-26.3 && printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-26.3/eula.txt`
+   yourself, and the same for `paper-26.3`.
+3. Run `python3 tests/acceptance/runner.py AT1-EULA` to check discovery.
+   A valid Fabric fixture gives NOT_APPLICABLE because AT1 only checks the
+   prerequisite. Any AT3 command prints `Fixture <id>: AUTHORIZED` or
+   `BLOCKED` with the reason.
+
+The runner never creates a fixture and never writes, copies or synthesizes
+`eula.txt`. It only creates and removes disposable worlds, logs and
+configuration inside an authorized fixture. Hosted CI has no fixture and
+runs only the integrated AT3 cases.

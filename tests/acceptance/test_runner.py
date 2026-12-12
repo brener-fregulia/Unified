@@ -110,3 +110,108 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual("FAIL", status)
         self.assertIn("second", reason)
         self.assertTrue((evidence / "phase-1/screenshots/acceptance-complete.png").exists())
+
+
+class FixtureTest(unittest.TestCase):
+    """AT3: authorized fixtures block, lock, clean only run-created entries and never write eula.txt."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        self.fixture = self.root / "eula" / "fabric-26.3"
+        self.evidence = self.root / "evidence"
+        self.evidence.mkdir()
+        for name, value in (("EULA_FIXTURE", self.fixture), ("FIXTURE_STATE", self.root / "state")):
+            patcher = patch.object(runner, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.case = {"id": "AT3-FABRIC-TCP", "fixture": "fabric-26.3"}
+
+    def authorize(self, text="eula=true\n"):
+        self.fixture.mkdir(parents=True)
+        (self.fixture / "eula.txt").write_text(text)
+
+    def test_missing_fixture_blocks_without_creating_it(self):
+        status, detail = runner.with_fixture(self.case, self.evidence, lambda d: ("PASS", "ran"))
+        self.assertEqual("BLOCKED", status)
+        self.assertIn("missing PO-authorized fixture", detail)
+        self.assertFalse(self.fixture.exists())
+
+    def test_unaccepted_or_symlinked_eula_blocks(self):
+        self.authorize("eula=false\n")
+        self.assertEqual("BLOCKED", runner.with_fixture(self.case, self.evidence, lambda d: ("PASS", ""))[0])
+        (self.fixture / "eula.txt").unlink()
+        real = self.root / "elsewhere.txt"
+        real.write_text("eula=true\n")
+        (self.fixture / "eula.txt").symlink_to(real)
+        self.assertEqual("BLOCKED", runner.with_fixture(self.case, self.evidence, lambda d: ("PASS", ""))[0])
+
+    def test_run_state_is_removed_and_eula_kept(self):
+        self.authorize()
+        (self.fixture / "notes").mkdir()
+
+        def body(directory):
+            (directory / "world").mkdir()
+            (directory / "world" / "level.dat").write_text("x")
+            (directory / "options.txt").write_text("maxFps:30\n")
+            return "PASS", "ran"
+
+        self.assertEqual(("PASS", "ran"), runner.with_fixture(self.case, self.evidence, body))
+        self.assertEqual(["eula.txt", "notes"], sorted(p.name for p in self.fixture.iterdir()))
+        self.assertEqual("eula=true\n", (self.fixture / "eula.txt").read_text())
+        self.assertTrue((self.evidence / "fixture.json").is_file())
+
+    def test_changed_eula_fails_and_failure_still_cleans(self):
+        self.authorize()
+
+        def body(directory):
+            (directory / "server.properties").write_text("")
+            (directory / "eula.txt").write_text("eula=true\n#touched\n")
+            return "PASS", "ran"
+
+        self.assertEqual("FAIL", runner.with_fixture(self.case, self.evidence, body)[0])
+        self.assertFalse((self.fixture / "server.properties").exists())
+
+    def test_interrupted_run_is_recovered_from_runner_state(self):
+        self.authorize()
+        (self.fixture / "world").mkdir()
+        state = self.root / "state"
+        state.mkdir()
+        (state / "fabric-26.3.json").write_text('{"case": "x", "preexisting": ["eula.txt"]}')
+        seen = []
+        runner.with_fixture(self.case, self.evidence, lambda d: (seen.append(sorted(p.name for p in d.iterdir())),
+                                                                  ("PASS", ""))[1])
+        self.assertEqual([["eula.txt"]], seen)
+
+    def test_planned_adapters_and_offline_inputs_block(self):
+        adapters = {"neoforge-dedicated": {"status": "planned"}, "ok": {"status": "implemented"}}
+        self.assertIn("planned", runner.input_blocker({"server": "neoforge-dedicated"}, True, adapters))
+        self.assertIn("unknown", runner.input_blocker({"server": "nope"}, True, adapters))
+        self.assertIsNone(runner.input_blocker({"server": "ok"}, True, adapters))
+        case = {"offline_inputs": ["build/definitely-missing-at3-input.jar"], "requires_online": None}
+        self.assertIn("--online", runner.input_blocker(case, False, adapters))
+        self.assertIsNone(runner.input_blocker(case, True, adapters))
+        self.assertIn("libraries", runner.input_blocker({"requires_online": "libraries"}, False, adapters))
+
+    def test_network_results_are_reported_separately(self):
+        runner.write_reports(self.evidence, [
+            {"id": "A", "status": "PASS", "seconds": 0, "detail": "", "evidence": [], "network": "integrated"},
+            {"id": "B", "status": "BLOCKED", "seconds": 0, "detail": "", "evidence": [], "network": "dedicated-tcp"},
+            {"id": "C", "status": "PASS", "seconds": 0, "detail": "", "evidence": [], "network": "lan"},
+        ], {"fabric-26.3": {"status": "BLOCKED"}})
+        report = runner.json.loads((self.evidence / "results.json").read_text())
+        self.assertEqual(1, report["networks"]["dedicated-tcp"]["BLOCKED"])
+        self.assertEqual(0, report["networks"]["integrated"]["BLOCKED"])
+        root = ET.parse(self.evidence / "junit.xml").getroot()
+        self.assertEqual({"unified.acceptance.integrated", "unified.acceptance.dedicated-tcp",
+                          "unified.acceptance.lan"}, {c.get("classname") for c in root.iter("testcase")})
+
+    def test_manifest_cases_reference_known_fixtures_and_adapters(self):
+        manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
+        for case in manifest["cases"]:
+            if case.get("fixture"):
+                self.assertIn(case["fixture"], manifest["fixtures"], case["id"])
+                self.assertEqual("implemented", manifest["server_adapters"][case["server"]]["status"], case["id"])
+                self.assertEqual("dedicated-tcp", case["network"], case["id"])
+            self.assertIn(case.get("network", "client"), runner.NETWORKS, case["id"])

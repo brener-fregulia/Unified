@@ -4,7 +4,8 @@ name: client
 # Optimizations and Settings, the interim client/neoforge Settings adapter) and compiles the runtime-test projects that
 # load the client JAR. Replaces the former qol, optimizations and settings workflows with the same coverage: QoL 429,
 # Optimizations and Settings unit tests, the development source sets (fixtures, game tests, DNS probe) and both
-# Settings runtime-test mods. AT2 adds the isolated graphical acceptance job below. Runs for client sources,
+# Settings runtime-test mods. AT2 adds the isolated graphical acceptance job below; AT3 adds its integrated-server
+# network cases there (no dedicated server: hosted runners have no PO-authorized EULA fixture). Runs for client sources,
 # the protocol it nests, those test projects, shared build files or this file; Markdown never triggers it.
 # Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
@@ -61,7 +62,7 @@ jobs:
       - name: Build and unit-test Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
         run: >-
           ./gradlew :client:common:build :client:fabric:build :client:neoforge:build
-          :tests:settings-runtime:compileJava :tests:settings-neoforge-runtime:jar
+          :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
       - name: Upload client JAR
         uses: actions/upload-artifact@v7
         with:
@@ -83,7 +84,7 @@ jobs:
 
   acceptance-linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
       SDL_VIDEO_DRIVER: x11
@@ -102,6 +103,11 @@ jobs:
         run: >-
           xvfb-run -a -s '-screen 0 2560x1440x24'
           python3 tests/acceptance/runner.py --online --window-output none --timeout 300 --suite ci
+      - name: Run AT3 integrated-server network acceptance (production client and server JARs)
+        if: always()
+        run: >-
+          xvfb-run -a -s '-screen 0 2560x1440x24'
+          python3 tests/acceptance/runner.py --online --window-output none --timeout 600 --suite at3-ci
       - name: Upload verdicts and evidence
         if: always()
         uses: actions/upload-artifact@v7

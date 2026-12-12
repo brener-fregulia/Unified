@@ -149,7 +149,8 @@ loom {
             ideConfigGenerated(false)
         }
         // Optimizations client game tests, each in its own disposable game directory.
-        for (scenario in listOf("fastipping", "fastquit")) {
+        // AT3: "multiplayer" joins Fabric's in-process dedicated server; it runs only in a PO-authorized EULA fixture.
+        for (scenario in listOf("fastipping", "fastquit", "multiplayer")) {
             register("gameTest" + scenario.replaceFirstChar { it.uppercase() }) {
                 client()
                 name("Game Test ($scenario)")
@@ -158,7 +159,7 @@ loom {
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_optimizations_gametest")
                 property("unified_optimizations.test.scenario", scenario)
-                if (scenario == "fastipping") {
+                if (scenario == "fastipping" || scenario == "multiplayer") {
                     vmArg("-Xbootclasspath/a:" + layout.buildDirectory.dir("classes/java/dnsprobe").get().asFile.absolutePath +
                         File.pathSeparator + dnsprobe.output.resourcesDir!!.absolutePath)
                 }

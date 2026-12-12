@@ -10,17 +10,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
 import unified.protocol.NamespacedId;
-import unified.protocol.ProtocolLimits;
 import unified.protocol.Revision;
 import unified.protocol.Target;
 import unified.protocol.message.CapabilityQuery;
 import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
 import unified.protocol.message.Message;
-import unified.protocol.wire.FrameCarrier;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -40,12 +36,12 @@ final class PaperScenario {
             + " dropped \\(queries (\\d+), answered (\\d+), busy (\\d+), dropped (\\d+), ignored (\\d+)");
     private static final int FLOOD = 2_000;
 
-    private final ClientGameTestContext ctx;
-    private final boolean qol;
-    private final Path paperJar = Path.of(System.getProperty("unified_server.test.paper.server"));
-    private final Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
-    private final Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
-    private PaperServer paper;
+    final ClientGameTestContext ctx;
+    final boolean qol;
+    final Path paperJar = Path.of(System.getProperty("unified_server.test.paper.server"));
+    final Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
+    final Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
+    PaperServer paper;
 
     PaperScenario(ClientGameTestContext ctx, boolean qol) {
         this.ctx = ctx;
@@ -54,18 +50,29 @@ final class PaperScenario {
 
     /** Returns false when blocked (EULA not accepted in the isolated directory). */
     boolean run(String scenario) throws Exception {
-        Files.createDirectories(dir);
-        if (!PaperServer.eulaAccepted(dir)) {
+        if (!AcceptanceInputs.acceptance()) {
+            Files.createDirectories(dir); // the development directory; an AT3 fixture is created only by the PO
+        }
+        if (!Files.isDirectory(dir) || !PaperServer.eulaAccepted(dir)) {
             LOGGER.warn("[server-runtime] {}: BLOCKED, not run: eula.txt in {} does not say eula=true. The test never"
                     + " accepts the Minecraft EULA; the person running it does, in that isolated directory.",
                     scenario, dir.toAbsolutePath());
             return false;
         }
-        if (qol) {
+        AcceptanceInputs.record("paper-server", paperJar);
+        AcceptanceInputs.record("paper-plugin", plugin);
+        if (scenario.equals("PaperLuckperms")) {
+            Path luckPerms = Path.of(System.getProperty("unified_server.test.paper.luckperms"));
+            AcceptanceInputs.record("luckperms", luckPerms);
+            new PaperAdminScenario(this).luckPerms(luckPerms);
+        } else if (qol) {
             withPlugin();
             shulkerSummary();
             invalidConfig();
             providerDisabled();
+            if (AcceptanceInputs.acceptance()) {
+                new PaperAdminScenario(this).liveConfiguration();
+            }
             withoutPlugin();
         } else {
             clientWithoutUnified();
@@ -79,6 +86,9 @@ final class PaperScenario {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "paper: negotiated (HELLO and WELCOME)");
             check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "paper: capability negotiated");
+            if (AcceptanceInputs.acceptance()) {
+                PaperAdminScenario.consoleDiagnostics(paper, ctx);
+            }
             coolingSpawner(36_000);
             int seconds = waitForExact();
             check(seconds > 29 * 60 && seconds <= 30 * 60, "paper: 30 minutes left, was " + seconds + " s");
@@ -200,6 +210,21 @@ final class PaperScenario {
                     + "{Slot:1b,id:\"minecraft:stone\",count:64}]}");
             check(waitForLine("Contents: 2/27 slots"), "paper: authoritative Shulker summary in " + lines());
             LOGGER.info("[server-runtime] paper: Shulker summary shown; lines {}", lines());
+            coolingSpawner(36_000);
+            waitForExact();
+            if (AcceptanceInputs.acceptance()) {
+                // SC8.1-01 (4): irrelevant targets send no query.
+                long before = PaperAdminScenario.queries(paper);
+                for (String target : List.of("stone", "grass_block", "air")) {
+                    paper.command("setblock 0 100 2 " + target);
+                    ctx.waitTicks(60);
+                }
+                paper.command("summon minecraft:pig 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+                ctx.waitTicks(100);
+                long after = PaperAdminScenario.queries(paper);
+                check(after == before, "paper: no query for stone, grass or a pig, sent " + (after - before));
+                paper.command("kill @e[type=minecraft:pig]");
+            }
             paper.command("setblock 0 100 2 stone");
             leave();
         } finally {
@@ -236,28 +261,18 @@ final class PaperScenario {
         }
     }
 
-    private int stopAndCountSessions() {
+    int stopAndCountSessions() {
         return Integer.parseInt(stop().group(1));
     }
 
-    private Matcher stop() {
+    Matcher stop() {
         String line = paper.stop(l -> STOPPED.matcher(l).find());
         Matcher m = STOPPED.matcher(line);
         m.find();
         return m;
     }
 
-    /** Any frame on the companion channel; QoL's registered codec writes {@link FrameCarrier#frame()} as is. */
-    private record RawFrame(byte[] frame) implements CustomPacketPayload, FrameCarrier {
-        private static final Type<CustomPacketPayload> TYPE = new Type<>(Identifier.parse(ProtocolLimits.CHANNEL));
-
-        @Override
-        public Type<CustomPacketPayload> type() {
-            return TYPE;
-        }
-    }
-
-    private void join() {
+    void join() {
         String address = "127.0.0.1:" + paper.port;
         ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                 new ServerData("Unified SC4 Paper", address, ServerData.Type.OTHER), false, null));
@@ -272,7 +287,7 @@ final class PaperScenario {
         ctx.waitTicks(80); // chunks, the channel announcement and the handshake
     }
 
-    private void leave() {
+    void leave() {
         ctx.runOnClient(mc -> mc.disconnect(new TitleScreen(), false));
         ctx.waitForScreen(TitleScreen.class);
         ctx.waitTicks(20);
@@ -281,7 +296,7 @@ final class PaperScenario {
         }
     }
 
-    private void coolingSpawner(long ticks) {
+    void coolingSpawner(long ticks) {
         long now = paper.gameTime();
         paper.command("setblock 0 100 2 air");
         paper.command("setblock 0 100 2 trial_spawner[trial_spawner_state=cooldown]{cooldown_ends_at:"
@@ -289,7 +304,7 @@ final class PaperScenario {
         ctx.waitTicks(10);
     }
 
-    private int waitForExact() {
+    int waitForExact() {
         for (int i = 0; i < 200; i++) {
             for (String line : lines()) {
                 Matcher m = EXACT.matcher(line);
@@ -302,7 +317,7 @@ final class PaperScenario {
         throw new AssertionError("paper: no exact cooldown line in " + lines());
     }
 
-    private boolean waitForLine(String prefix) {
+    boolean waitForLine(String prefix) {
         for (int i = 0; i < 20 * 15; i++) {
             if (lines().stream().anyMatch(l -> l.startsWith(prefix))) {
                 return true;
@@ -312,12 +327,12 @@ final class PaperScenario {
         return false;
     }
 
-    private void expectLine(String text) {
+    void expectLine(String text) {
         List<String> lines = lines();
         check(lines.contains(text), "paper: line \"" + text + "\" in " + lines);
     }
 
-    private List<String> lines() {
+    List<String> lines() {
         return ctx.computeOnClient(mc -> QolProbe.lines());
     }
 }

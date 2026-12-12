@@ -30,6 +30,14 @@ OPENAL_NATIVES = {
     "win32": ("windows", "097c14cc0c264d64e4200fc319d86f559f8a6931", "OpenAL.dll"),
 }
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
+# AT3: runner-owned bookkeeping outside every fixture (interrupted-run recovery) and the fixture locks.
+FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
+NETWORKS = ("client", "integrated", "lan", "dedicated-tcp")
+
+
+def fixture_path(fixture_id):
+    """A PO-authorized fixture directory; every fixture sits beside the original Fabric 26.3 one."""
+    return EULA_FIXTURE.parent / fixture_id
 
 
 def live_group(group):
@@ -106,7 +114,7 @@ def prepare_audio(profile, evidence, env, online=False):
 
 
 def copy_evidence(profile, evidence):
-    for name in ("verdict.txt", "production-jar.txt", "kwin-place.log"):
+    for name in ("verdict.txt", "production-jar.txt", "production-jars.txt", "kwin-place.log"):
         path = profile / name
         if path.is_file():
             shutil.copyfile(path, evidence / name)
@@ -162,39 +170,202 @@ def resolve_game_result(case, code, timed_out, cleaned, evidence):
     return "PASS", "completed in-game assertions and captured framebuffer"
 
 
-def run_game(case, evidence, timeout, output, online=False):
+def graphical_blocker():
     if sys.platform not in OPENAL_NATIVES or platform.machine().lower() not in ("x86_64", "amd64"):
-        return "BLOCKED", "verified audio target requires Linux or Windows x64"
+        return "verified audio target requires Linux or Windows x64"
     if sys.platform == "linux":
         if not Path("/proc/self/stat").is_file():
-            return "BLOCKED", "Linux process inspection and the machine-wide gate require /proc"
+            return "Linux process inspection and the machine-wide gate require /proc"
         if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-            return "BLOCKED", "graphical session or isolated display required"
+            return "graphical session or isolated display required"
     if sys.platform == "win32" and not windows.interactive_desktop():
-        return "BLOCKED", "Windows graphical tests require an interactive desktop"
+        return "Windows graphical tests require an interactive desktop"
+    return None
+
+
+def input_blocker(case, online, adapters):
+    """Unimplemented server adapters and inputs that an offline run cannot fetch are prerequisites, never failures."""
+    adapter = case.get("server")
+    if adapter:
+        definition = adapters.get(adapter)
+        if not definition:
+            return f"unknown server adapter {adapter}"
+        if definition.get("status") != "implemented":
+            return f"server adapter {adapter} is {definition.get('status', 'undefined')}, not implemented"
+    if case.get("requires_online") and not online:
+        return case["requires_online"]
+    if not online:
+        for relative in case.get("offline_inputs", ()):
+            path = ROOT / relative
+            if not path.exists() or (path.is_dir() and not any(path.iterdir())):
+                return f"{relative} is not cached; rerun with --online to fetch the pinned input"
+    return None
+
+
+def game_env(case, profile, output):
+    env = os.environ.copy()
+    for key in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JAVA_OPTS", "GRADLE_OPTS",
+                "ALSOFT_LOGFILE"):
+        env.pop(key, None)
+    env.update(UNIFIED_ACCEPTANCE_CASE=case["id"], UNIFIED_ACCEPTANCE_PROFILE=str(profile),
+               UNIFIED_TEST_OUTPUT="none" if sys.platform == "win32" else output)
+    env.update(case.get("env", {}))
+    return env
+
+
+def run_in_profile(case, evidence, profile, timeout, output, online, extra_env=None, phases=None):
+    env = game_env(case, profile, output)
+    env.update(extra_env or {})
+    try:
+        if problem := prepare_audio(profile, evidence, env, online):
+            return "BLOCKED", problem
+    except (OSError, zipfile.BadZipFile, KeyError) as error:
+        return "BLOCKED", f"OpenAL preflight unavailable: {error}"
+    (profile / "options.txt").write_text("version:5023\nmaxFps:30\nshowSubtitles:true\nnarrator:0\n", encoding="utf-8")
+    slot = windows.graphical_slot(timeout) if sys.platform == "win32" else nullcontext()
+    with slot:
+        return run_phases(case, evidence, profile, timeout, env, online, phases)
+
+
+def run_game(case, evidence, timeout, output, online=False, adapters=None):
+    fixture = case.get("fixture")
+    if fixture and (problem := fixture_preflight(fixture_path(fixture), fixture)):
+        return "BLOCKED", problem
+    if problem := graphical_blocker() or input_blocker(case, online, adapters or {}):
+        return "BLOCKED", problem
+    if case.get("fixture"):
+        return with_fixture(case, evidence, lambda directory: run_fixture_game(
+            case, evidence, directory, timeout, output, online))
     profile_parent = ROOT / case["module"] / "build"
     profile_parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="run-gametest-acceptance-", dir=profile_parent) as temporary:
-        profile = Path(temporary)
-        env = os.environ.copy()
-        for key in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JAVA_OPTS", "GRADLE_OPTS",
-                    "ALSOFT_LOGFILE"):
-            env.pop(key, None)
-        env.update(UNIFIED_ACCEPTANCE_CASE=case["id"], UNIFIED_ACCEPTANCE_PROFILE=str(profile),
-                   UNIFIED_TEST_OUTPUT="none" if sys.platform == "win32" else output)
+        return run_in_profile(case, evidence, Path(temporary), timeout, output, online)
+
+
+def run_fixture_game(case, evidence, directory, timeout, output, online):
+    if case.get("fixture_role", "profile") == "profile":
+        # Fabric's in-process dedicated server reads eula.txt from the game directory: the fixture is the profile.
+        return run_in_profile(case, evidence, directory, timeout, output, online)
+    profile_parent = ROOT / case["module"] / "build"
+    profile_parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.TemporaryDirectory(prefix="run-gametest-acceptance-", dir=profile_parent) as temporary:
+            return run_in_profile(case, evidence, Path(temporary), timeout, output, online,
+                                  {"UNIFIED_ACCEPTANCE_SERVER_DIR": str(directory)})
+    finally:
+        logs = directory / "logs"
+        for path in sorted(logs.glob("*.log")) if logs.is_dir() and not logs.is_symlink() else ():
+            target = evidence / "server-logs" / path.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+
+
+def fixture_preflight(directory, label):
+    """BLOCKED unless the PO placed exactly one eula=true in a real (non-symlink) fixture directory."""
+    file = directory / "eula.txt"
+    if directory.is_symlink() or (directory.exists() and directory.resolve() != directory):
+        return f"symlinks in the isolated EULA fixture {label} are unsupported"
+    if not directory.is_dir():
+        return f"missing PO-authorized fixture {label} ({directory})"
+    if file.is_symlink() or file.resolve() != file:
+        return f"symlinks in the isolated EULA fixture {label} are unsupported"
+    try:
+        values = [line.strip().partition("=")[2].strip()
+                  for line in file.read_text(encoding="utf-8").splitlines()
+                  if re.match(r"^eula\s*=", line.strip())]
+    except (OSError, UnicodeError):
+        values = []
+    if values != ["true"]:
+        return f"missing PO-accepted eula.txt in the isolated fixture {label}"
+    return None
+
+
+def remove_entries(directory, keep):
+    """Removes the fixture's top-level entries a run created; eula.txt and pre-existing entries stay."""
+    for entry in directory.iterdir():
+        if entry.name in keep or entry.name == "eula.txt":
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+
+
+def with_fixture(case, evidence, body):
+    """Runs body(directory) inside an authorized fixture: locked, recovered, cleaned and EULA-integrity checked."""
+    fixture_id = case["fixture"]
+    directory = fixture_path(fixture_id)
+    if problem := fixture_preflight(directory, fixture_id):
+        return "BLOCKED", problem
+    if sys.platform != "linux":
+        return "BLOCKED", "AT3 dedicated fixtures are validated on Linux runners only"
+    import fcntl
+    FIXTURE_STATE.mkdir(parents=True, exist_ok=True)
+    state = FIXTURE_STATE / f"{fixture_id}.json"
+    with (FIXTURE_STATE / f"{fixture_id}.lock").open("w") as lock:
         try:
-            if problem := prepare_audio(profile, evidence, env, online):
-                return "BLOCKED", problem
-        except (OSError, zipfile.BadZipFile, KeyError) as error:
-            return "BLOCKED", f"OpenAL preflight unavailable: {error}"
-        (profile / "options.txt").write_text("version:5023\nmaxFps:30\nshowSubtitles:true\nnarrator:0\n", encoding="utf-8")
-        slot = windows.graphical_slot(timeout) if sys.platform == "win32" else nullcontext()
-        with slot:
-            return run_phases(case, evidence, profile, timeout, env, online)
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return "BLOCKED", f"fixture {fixture_id} is in use by another acceptance run"
+        if state.is_file():
+            # An interrupted run: remove only what it created, never eula.txt or what was there before it.
+            remove_entries(directory, set(json.loads(state.read_text(encoding="utf-8"))["preexisting"]))
+            state.unlink()
+        preexisting = sorted(entry.name for entry in directory.iterdir())
+        eula = hashlib.sha256((directory / "eula.txt").read_bytes()).hexdigest()
+        state.write_text(json.dumps({"case": case["id"], "preexisting": preexisting}), encoding="utf-8")
+        (evidence / "fixture.json").write_text(json.dumps(
+            {"fixture": fixture_id, "path": str(directory), "eula_sha256": eula, "preexisting": preexisting},
+            indent=2) + "\n", encoding="utf-8")
+        try:
+            status, detail = body(directory)
+        finally:
+            remove_entries(directory, set(preexisting))
+            state.unlink(missing_ok=True)
+        after = (directory / "eula.txt").read_bytes() if (directory / "eula.txt").is_file() else b""
+        if hashlib.sha256(after).hexdigest() != eula:
+            return "FAIL", f"eula.txt in fixture {fixture_id} changed during the run"
+        return status, detail
 
 
-def run_phases(case, evidence, profile, timeout, env, online):
-    phases = case.get("tasks") or [case["task"]]
+def run_lan(case, evidence, timeout, output, online=False, adapters=None):
+    """Two Unified Client processes (host, guest) launched together; PASS only when both pass."""
+    if problem := graphical_blocker() or input_blocker(case, online, adapters or {}):
+        return "BLOCKED", problem
+    if sys.platform == "win32":
+        return "BLOCKED", "the Windows runner serializes graphical games; LAN needs two at once"
+    import threading
+    profile_parent = ROOT / case["module"] / "build"
+    profile_parent.mkdir(parents=True, exist_ok=True)
+    outcomes = {}
+    with tempfile.TemporaryDirectory(prefix="run-acceptance-lan-", dir=profile_parent) as shared:
+        def role(name, task):
+            phase = evidence / name
+            phase.mkdir()
+            with tempfile.TemporaryDirectory(prefix=f"run-gametest-acceptance-{name}-", dir=profile_parent) as tmp:
+                try:
+                    outcomes[name] = run_in_profile(case, phase, Path(tmp), timeout, output, online,
+                                                    {"UNIFIED_ACCEPTANCE_SHARED": shared}, [task])
+                except (OSError, subprocess.SubprocessError) as error:
+                    outcomes[name] = ("FAIL", str(error))
+                if outcomes[name][0] != "PASS":
+                    Path(shared, "failed").touch()
+        threads = [threading.Thread(target=role, args=(name, task)) for name, task in case["roles"].items()]
+        for index, thread in enumerate(threads):
+            if index:
+                time.sleep(5)  # the host publishes first; the guest waits for its port file either way
+            thread.start()
+        for thread in threads:
+            thread.join()
+    for status in ("FAIL", "BLOCKED"):
+        for name in case["roles"]:
+            if outcomes.get(name, ("FAIL", "no result"))[0] == status:
+                return status, f"{name}: {outcomes[name][1]}"
+    return "PASS", "host and guest completed their in-game assertions"
+
+
+def run_phases(case, evidence, profile, timeout, env, online, phases=None):
+    phases = phases or case.get("tasks") or [case["task"]]
     deadline = time.monotonic() + timeout
     for index, task in enumerate(phases, 1):
         phase = evidence if len(phases) == 1 else evidence / f"phase-{index}"
@@ -240,6 +411,29 @@ def eula_preflight():
     return "NOT_APPLICABLE", "fixture preflight passed; dedicated execution is outside AT1"
 
 
+def fixture_status(fixture_id):
+    problem = fixture_preflight(fixture_path(fixture_id), fixture_id)
+    return {"path": str(fixture_path(fixture_id)), "status": "BLOCKED" if problem else "AUTHORIZED",
+            "detail": problem or "eula.txt with one eula=true entry, placed by the PO"}
+
+
+def read_inputs(evidence):
+    inputs = []
+    for path in sorted(evidence.rglob("production-jars.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            parts = line.split("  ")
+            if len(parts) == 3:
+                inputs.append({"sha256": parts[0], "role": parts[1], "file": parts[2]})
+    for path in sorted(evidence.rglob("production-jar.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            digest, _, name = line.partition("  ")
+            inputs.append({"sha256": digest, "role": "fabric-mod", "file": name})
+    for item in inputs:
+        dist = next(iter(sorted((ROOT / "dist").rglob(item["file"]))), None) if (ROOT / "dist").is_dir() else None
+        item["dist_match"] = (hashlib.sha256(dist.read_bytes()).hexdigest() == item["sha256"]) if dist else None
+    return inputs
+
+
 def timeout_probe(evidence):
     if sys.platform not in ("linux", "win32"):
         return "BLOCKED", "process supervisor unavailable on this platform"
@@ -255,14 +449,19 @@ def timeout_probe(evidence):
     return "FAIL", "timeout/descendant cleanup proof failed"
 
 
-def write_reports(directory, results):
-    (directory / "results.json").write_text(
-        json.dumps({"schema": 1, "results": results}, indent=2) + "\n", encoding="utf-8")
+def write_reports(directory, results, fixtures=None):
+    networks = {network: {status: sum(r["status"] == status and r.get("network", "client") == network
+                                       for r in results) for status in ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")}
+                for network in NETWORKS if any(r.get("network", "client") == network for r in results)}
+    (directory / "results.json").write_text(json.dumps(
+        {"schema": 2, "fixtures": fixtures or {}, "networks": networks, "results": results}, indent=2) + "\n",
+        encoding="utf-8")
     suite = ET.Element("testsuite", name="Unified acceptance", tests=str(len(results)),
                        failures=str(sum(r["status"] == "FAIL" for r in results)),
                        skipped=str(sum(r["status"] in ("BLOCKED", "NOT_APPLICABLE") for r in results)))
     for result in results:
-        case = ET.SubElement(suite, "testcase", classname="unified.acceptance", name=result["id"],
+        case = ET.SubElement(suite, "testcase", classname=f"unified.acceptance.{result.get('network', 'client')}",
+                             name=result["id"],
                              time=str(result["seconds"]))
         if result["status"] == "FAIL":
             ET.SubElement(case, "failure", message=result["detail"])
@@ -284,10 +483,12 @@ def proof_matches(case, result):
 
 
 def main():
-    cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))["cases"]
+    manifest = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
+    cases = manifest["cases"]
+    adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "ci"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci"), help="select a manifest suite")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
     parser.add_argument("--timeout", type=int, default=1800, help="whole Gradle invocation limit, in seconds")
     parser.add_argument("--window-output", default=os.environ.get("UNIFIED_TEST_OUTPUT", "HDMI-A-1"))
@@ -306,13 +507,19 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Evidence directory: {directory}", flush=True)
     results = []
+    fixtures = {fixture: fixture_status(fixture) for fixture in sorted(manifest.get("fixtures", {}))
+                if any(case.get("fixture") == fixture for case in selected)}
+    for fixture, state in fixtures.items():
+        print(f"Fixture {fixture}: {state['status']} - {state['detail']}", flush=True)
     for case in selected:
         evidence = directory / case["id"]
         evidence.mkdir()
         start = time.monotonic()
         try:
             if case["kind"] == "game":
-                status, detail = run_game(case, evidence, args.timeout, args.window_output, args.online)
+                status, detail = run_game(case, evidence, args.timeout, args.window_output, args.online, adapters)
+            elif case["kind"] == "lan":
+                status, detail = run_lan(case, evidence, args.timeout, args.window_output, args.online, adapters)
             elif case["kind"] == "eula-preflight":
                 status, detail = eula_preflight()
             elif case["kind"] == "timeout":
@@ -328,13 +535,20 @@ def main():
         result = {"id": case["id"], "status": status, "detail": detail,
                   "seconds": round(time.monotonic() - start, 3),
                   "references": case["references"], "os": platform.system(),
+                  "network": case.get("network", "client"), "fixture": case.get("fixture"),
+                  "server": case.get("server"), "inputs": read_inputs(evidence),
                   "evidence": sorted(p.relative_to(directory).as_posix() for p in evidence.rglob("*") if p.is_file())}
         result["matches_expected"] = proof_matches(case, result)
         results.append(result)
-        write_reports(directory, results)
-        print(f"{case['id']} {status} - {detail}", flush=True)
+        write_reports(directory, results, fixtures)
+        print(f"{case['id']} [{result['network']}] {status} - {detail}", flush=True)
         if detail == "run interrupted":
             return 130
+    for network in NETWORKS:
+        counts = [r["status"] for r in results if r["network"] == network]
+        if counts:
+            print(f"{network}: " + ", ".join(f"{counts.count(s)} {s}" for s in
+                                             ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")), flush=True)
     if args.verify_probes:
         return 0 if all(r["matches_expected"] for r in results) else 1
     return 0 if all(r["status"] in ("PASS", "NOT_APPLICABLE") for r in results) else 1

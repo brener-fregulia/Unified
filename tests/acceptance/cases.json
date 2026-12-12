@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "cases": [
     {
       "id": "AT1-SETTINGS",
@@ -454,6 +454,306 @@
         "R22-02"
       ],
       "task": ":client:fabric:runGameTestInventorytabs"
+    },
+    {
+      "id": "AT3-INTEGRATED-COMPANION",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestCompanion",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "integrated",
+      "references": [
+        "docs/architecture/unified-server-companion.md#14-sc8-integrated-server-data-and-the-shulker-summary-2026-12-11",
+        "SC8-02",
+        "SC2-04 (with companion)",
+        "SC7-03 (integrated)",
+        "SC2-08 (one protocol and core copy)"
+      ],
+      "suites": [
+        "at3",
+        "at3-ci"
+      ],
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
+      }
+    },
+    {
+      "id": "AT3-INTEGRATED-HOST",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestQolOnly",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "integrated",
+      "references": [
+        "SC8-01 (host session, cooldown, Shulker summary)",
+        "SC2-04 (Unified Client alone)"
+      ],
+      "suites": [
+        "at3",
+        "at3-ci"
+      ],
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
+      }
+    },
+    {
+      "id": "AT3-INTEGRATED-VANILLA",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestServerOnly",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "integrated",
+      "references": [
+        "SC2-02 (singleplayer: a client without Unified never negotiates)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
+      }
+    },
+    {
+      "id": "AT3-LAN",
+      "kind": "lan",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "lan",
+      "roles": {
+        "host": ":tests:server-runtime:runGameTestLanHost",
+        "guest": ":tests:server-runtime:runGameTestLanGuest"
+      },
+      "references": [
+        "SC8-03",
+        "docs/architecture/unified-server-companion.md#142-the-integrated-server-host-integratedhost-unified-client"
+      ],
+      "suites": [
+        "at3"
+      ]
+    },
+    {
+      "id": "AT3-FABRIC-TCP",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestCompanion",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SC2-01",
+        "SC2-05 (live equivalents)",
+        "SC2-06 (tick freeze)",
+        "SC2-07 (reconnect only)",
+        "SC3-01 (1, 4, 8 restart)",
+        "SC3-03",
+        "SC7-03",
+        "SC8-04",
+        "SC9.1-01",
+        "SC9.1-02",
+        "SC9.1-05 (refusals)",
+        "SC9.1-06 (Fabric chat)",
+        "R1-05",
+        "SC2-AC-1..SC2-AC-8",
+        "AC-12"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "profile",
+      "server": "fabric-inprocess-26.3",
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"
+      }
+    },
+    {
+      "id": "AT3-FABRIC-NO-COMPANION",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestQolOnly",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SC2-03 (Fabric server)",
+        "SC3-01 (2)",
+        "SC8-06 (1)",
+        "TI-AC-13",
+        "QA1-04 (Fabric development-build part)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "profile",
+      "server": "fabric-inprocess-26.3",
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"
+      }
+    },
+    {
+      "id": "AT3-FABRIC-VANILLA",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestServerOnly",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SC2-02",
+        "SC3-01 (3)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "profile",
+      "server": "fabric-inprocess-26.3",
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"
+      }
+    },
+    {
+      "id": "AT3-FABRIC-MULTIPLAYER",
+      "kind": "game",
+      "task": ":client:fabric:runGameTestMultiplayer",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "FQ-07",
+        "FIP-05",
+        "R21-01 (multiplayer)",
+        "R21-02 (controlled endpoint)",
+        "docs/optimizations/specifications/fastquit-v1.md",
+        "docs/optimizations/specifications/fast-ip-ping-v1.md"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "profile",
+      "server": "fabric-inprocess-26.3"
+    },
+    {
+      "id": "AT3-PAPER-TCP",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaper",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SC4-01",
+        "SC4-04 (server restart, stop while connected)",
+        "SC7-01",
+        "SC7-02 (console player states)",
+        "SC7-04 (1)",
+        "SC8-05 (opt-in)",
+        "SC8.1-01",
+        "SC9.1-03",
+        "SC2-03 (Paper without the plugin)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "tests/server-runtime/build/paper-cache/26.3-273/versions"
+      ]
+    },
+    {
+      "id": "AT3-PAPER-VANILLA",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaperNoQol",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SC4-02"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "tests/server-runtime/build/paper-cache/26.3-273/versions"
+      ]
+    },
+    {
+      "id": "AT3-PAPER-LUCKPERMS",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaperLuckperms",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SC9.1-04",
+        "SC7-02 (permission states)",
+        "SC9.1-06 (Paper chat)",
+        "SC4-03 (with a permission plugin)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "tests/server-runtime/build/paper-cache/26.3-273/versions"
+      ],
+      "requires_online": "LuckPerms downloads its runtime libraries into the disposable fixture state; rerun with --online"
     }
-  ]
+  ],
+  "fixtures": {
+    "fabric-26.3": {
+      "platform": "Fabric dedicated server (in-process with the test client, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3)",
+      "minecraft": "26.3",
+      "role": "client game directory and server working directory",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-26.3": {
+      "platform": "Paper 26.3 build 273 (separate process)",
+      "minecraft": "26.3",
+      "role": "Paper working directory",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    }
+  },
+  "server_adapters": {
+    "fabric-inprocess-26.3": {
+      "status": "implemented",
+      "fixture": "fabric-26.3",
+      "launcher": "fabric-client-gametest-api-v1 TestWorldBuilder.createServer(Properties), loopback free port",
+      "companion": "unified-server-fabric production JAR via fabric.addMods"
+    },
+    "paper-process-26.3-273": {
+      "status": "implemented",
+      "fixture": "paper-26.3",
+      "launcher": "java -jar paper-26.3-273.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-paper production JAR copied into plugins/"
+    },
+    "fabric-dedicated-process": {
+      "status": "planned",
+      "fixture": "fabric-<minecraft>",
+      "note": "separate Fabric server launcher install per Minecraft version; future versions only after their ports are approved"
+    },
+    "neoforge-dedicated": {
+      "status": "planned",
+      "fixture": "neoforge-<minecraft>",
+      "note": "vanilla-authority server target; no Unified companion port is approved"
+    },
+    "forge-dedicated": {
+      "status": "planned",
+      "fixture": "forge-<minecraft>",
+      "note": "vanilla-authority server target; no Unified companion port is approved"
+    },
+    "paper-process-other": {
+      "status": "planned",
+      "fixture": "paper-<minecraft>",
+      "note": "other Paper builds need a separate PO companion approval and real-network evidence"
+    }
+  }
 }
