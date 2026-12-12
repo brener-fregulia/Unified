@@ -32,7 +32,7 @@ OPENAL_NATIVES = {
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
 # AT3: runner-owned bookkeeping outside every fixture (interrupted-run recovery) and the fixture locks.
 FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
-NETWORKS = ("client", "integrated", "lan", "dedicated-tcp")
+NETWORKS = ("client", "integrated", "lan", "dedicated-tcp", "server-only")
 
 
 def fixture_path(fixture_id):
@@ -258,6 +258,35 @@ def run_fixture_game(case, evidence, directory, timeout, output, online):
             target = evidence / "server-logs" / path.name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
+
+
+def run_server_spike(case, evidence, timeout, online=False, adapters=None):
+    """R4-S0: a development spike's dedicated server alone in an authorized fixture (no client, no graphics)."""
+    if problem := fixture_preflight(fixture_path(case["fixture"]), case["fixture"]):
+        return "BLOCKED", problem
+    if problem := input_blocker(case, online, adapters or {}):
+        return "BLOCKED", problem
+
+    def body(directory):
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(ROOT / case["script"]), case["platform"], "--dir", str(directory),
+                 "--evidence", str(evidence), "--timeout", str(min(timeout, 900))],
+                capture_output=True, text=True, timeout=timeout + 300)
+        except subprocess.TimeoutExpired:
+            return "FAIL", "spike driver timed out"
+        finally:
+            logs = directory / "logs"
+            for path in sorted(logs.glob("*.log")) if logs.is_dir() and not logs.is_symlink() else ():
+                target = evidence / "server-logs" / path.name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
+        (evidence / "driver.log").write_text(completed.stdout + completed.stderr, encoding="utf-8")
+        lines = completed.stdout.strip().splitlines()
+        detail = lines[-1] if lines else f"driver exit {completed.returncode}"
+        return {0: "PASS", 3: "BLOCKED"}.get(completed.returncode, "FAIL"), detail
+
+    return with_fixture(case, evidence, body)
 
 
 def fixture_preflight(directory, label):
@@ -517,7 +546,7 @@ def main():
     adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0"), help="select a manifest suite")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: every AT2 and AT3 case; release also needs a clean commit")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
@@ -559,6 +588,8 @@ def main():
                 status, detail = run_game(case, evidence, args.timeout, args.window_output, args.online, adapters)
             elif case["kind"] == "lan":
                 status, detail = run_lan(case, evidence, args.timeout, args.window_output, args.online, adapters)
+            elif case["kind"] == "server-spike":
+                status, detail = run_server_spike(case, evidence, args.timeout, args.online, adapters)
             elif case["kind"] == "eula-preflight":
                 status, detail = eula_preflight()
             elif case["kind"] == "timeout":

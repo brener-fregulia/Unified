@@ -128,7 +128,9 @@ class ProfileTest(unittest.TestCase):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         for profile, suites in runner.PROFILES.items():
             selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
-            formal = {c["id"] for c in manifest["cases"] if c["expected"] == "PASS" or "at3" in c["suites"]}
+            # Development spikes (R4-S0 "server-spike" cases) are evidence for a discovery, not formal acceptance.
+            formal = {c["id"] for c in manifest["cases"] if c["kind"] != "server-spike"
+                      and (c["expected"] == "PASS" or "at3" in c["suites"])}
             self.assertEqual(formal - {"AT1-FAILURE", "AT1-EULA", "AT1-TIMEOUT"}, selected, profile)
 
     def test_release_profile_refuses_an_uncommitted_tree(self):
@@ -245,11 +247,22 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual({"unified.acceptance.integrated", "unified.acceptance.dedicated-tcp",
                           "unified.acceptance.lan"}, {c.get("classname") for c in root.iter("testcase")})
 
+    def test_spike_cases_stay_outside_every_profile(self):
+        manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
+        spikes = [c for c in manifest["cases"] if c["kind"] == "server-spike"]
+        self.assertTrue(spikes)
+        for case in spikes:
+            self.assertEqual(["r4-s0"], case["suites"], case["id"])
+            self.assertTrue((runner.ROOT / case["script"]).is_file(), case["id"])
+        for suites in runner.PROFILES.values():
+            self.assertNotIn("r4-s0", suites)
+
     def test_manifest_cases_reference_known_fixtures_and_adapters(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         for case in manifest["cases"]:
             if case.get("fixture"):
                 self.assertIn(case["fixture"], manifest["fixtures"], case["id"])
                 self.assertEqual("implemented", manifest["server_adapters"][case["server"]]["status"], case["id"])
-                self.assertEqual("dedicated-tcp", case["network"], case["id"])
+                self.assertEqual("server-only" if case["kind"] == "server-spike" else "dedicated-tcp",
+                                 case["network"], case["id"])
             self.assertIn(case.get("network", "client"), runner.NETWORKS, case["id"])

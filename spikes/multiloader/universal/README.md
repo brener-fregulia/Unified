@@ -6,8 +6,11 @@ can **one physical JAR** be the Unified client on Fabric and NeoForge, and
 one other JAR the server companion on Fabric, NeoForge and Paper? Java only
 (no Kotlin), mod ids `unified_uspike` (client) and `unified_userver`
 (server), never product ids, never in `dist/`, never in the PO's own
-instances or server. It never opens a world and never starts a dedicated
-server (the Minecraft EULA is never accepted automatically).
+instances or server. It never opens a world on the client. Since R4-S0 the server JAR runs on
+dedicated servers only through the acceptance runner
+(`python3 tests/acceptance/runner.py --suite r4-s0`, driver `dedicated.py`),
+inside the PO's EULA fixtures; the Minecraft EULA is never accepted
+automatically.
 
 | Project | Compiled against | Purpose |
 | --- | --- | --- |

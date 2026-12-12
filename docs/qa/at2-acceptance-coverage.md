@@ -352,3 +352,19 @@ remain unexecuted.
   classifies that startup prerequisite as BLOCKED. The historical artifact
   retains the original FAIL records. Neither case supplies Windows
   gameplay evidence.
+
+## R4-S0 universal server spike (development evidence, not acceptance)
+
+2026-12-12, run `build/acceptance/run-o3wsn1cp`, suite `r4-s0` (in no
+profile). The R0.1 spike server JAR (SHA-256 `e5469613…4f04`) ran
+unchanged on dedicated servers in the PO's fixtures.
+
+| Case | Verdict | Notes |
+| --- | --- | --- |
+| R4S0-FABRIC | PASS | Own adapter only, Mixin PASS, clean shutdown |
+| R4S0-PAPER | PASS | Own adapter only, one extracted library identical to the nested entry, class-loader isolation, clean shutdown |
+| R4S0-NEOFORGE | BLOCKED | Fixture `neoforge-26.3` not created by the PO |
+
+No QA register case depends on these runs; the
+[discovery §24](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)
+interprets them.

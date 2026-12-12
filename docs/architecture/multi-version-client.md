@@ -140,6 +140,16 @@ Q-U2's conditional server strategy for separate approval after supported
 platforms and dedicated runtime proofs are known. Keep separate Fabric/Paper
 companions available in the architecture.
 
+R4-S0 (2026-12-12) ran the 26.3 spike server JAR, unchanged, on dedicated
+Fabric and Paper servers: each initialized only its own adapter, and on
+Paper the `PluginLoader` extraction and class-loader isolation held.
+NeoForge dedicated is BLOCKED on a PO fixture, Paper still lacks the
+Q-U6 loader behaviour, and Forge reads `META-INF/mods.toml`, takes Mixin
+configurations from the manifest and bundles a Mixin without `JAVA_25`.
+Forge is therefore a separate-artifact case until a Forge runtime run
+exists ([R4-S0](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)).
+Production server artifacts are unchanged.
+
 **[Open]** Approve independent product numbering and namespace/collision
 policy for the two optional companion artifacts, grouping criteria, exact
 version selection on distribution sites, and the relationship to R4/UPD1.

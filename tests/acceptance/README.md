@@ -155,6 +155,24 @@ replies do not depend on the desktop locale. The LAN case writes `host/` and `gu
 [architecture](../../docs/architecture/autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12)
 lists every scenario and limitation.
 
+## R4-S0 universal server spike (development only)
+
+```sh
+./gradlew -p spikes/multiloader :universal:server:universalJar
+python3 tests/acceptance/runner.py --suite r4-s0   # R4S0-FABRIC, R4S0-NEOFORGE, R4S0-PAPER
+```
+
+Each case runs the R0.1 spike server JAR, byte for byte, alone on a
+dedicated server in the platform's fixture through
+`spikes/multiloader/universal/dedicated.py` (no client, network
+`server-only`), and checks the spike report: own adapter only, clean
+shutdown, Mixin verification on Fabric and NeoForge, PluginLoader
+extraction and classloader isolation on Paper. The suite is evidence for
+the [universal JAR discovery](../../docs/discovery/universal-jar-feasibility.md),
+not acceptance, and no profile includes it. The NeoForge server install
+(`spikes/multiloader/packaged/run/server-neoforge-install`) comes from
+`java -jar neoforge-26.3.0.119-installer.jar --install-server <dir>`.
+
 ## One-time EULA setup for the PO
 
 1. Read the [Minecraft EULA](https://www.minecraft.net/en-us/eula). Proceed
@@ -168,8 +186,9 @@ lists every scenario and limitation.
 
    | Fixture ID | Directory | Cases |
    | --- | --- | --- |
-   | `fabric-26.3` | `~/.local/share/unified/acceptance/eula/fabric-26.3/` | AT1-EULA, AT3-FABRIC-* |
-   | `paper-26.3` | `~/.local/share/unified/acceptance/eula/paper-26.3/` | AT3-PAPER-* |
+   | `fabric-26.3` | `~/.local/share/unified/acceptance/eula/fabric-26.3/` | AT1-EULA, AT3-FABRIC-*, R4S0-FABRIC |
+   | `paper-26.3` | `~/.local/share/unified/acceptance/eula/paper-26.3/` | AT3-PAPER-*, R4S0-PAPER |
+   | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | R4S0-NEOFORGE (development spike only; optional) |
 
    For example, after reading the EULA, run
    `mkdir -p ~/.local/share/unified/acceptance/eula/fabric-26.3 && printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-26.3/eula.txt`

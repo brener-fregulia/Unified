@@ -710,19 +710,98 @@
         "tests/server-runtime/build/paper-cache/26.3-273/versions"
       ],
       "requires_online": "LuckPerms downloads its runtime libraries into the disposable fixture state; rerun with --online"
+    },
+    {
+      "id": "R4S0-FABRIC",
+      "kind": "server-spike",
+      "script": "spikes/multiloader/universal/dedicated.py",
+      "platform": "fabric",
+      "module": "spikes/multiloader",
+      "expected": "PASS",
+      "network": "server-only",
+      "references": [
+        "docs/discovery/universal-jar-feasibility.md §24 (R4-S0)",
+        "Q-U2",
+        "Q-U6"
+      ],
+      "suites": [
+        "r4-s0"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "r4s0-fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "spikes/multiloader/packaged/run/downloads/fabric-api-0.166.2+26.3.jar",
+        "spikes/multiloader/universal/server/build/libs/unified-uspike-server-0.0.0-r01.jar"
+      ]
+    },
+    {
+      "id": "R4S0-NEOFORGE",
+      "kind": "server-spike",
+      "script": "spikes/multiloader/universal/dedicated.py",
+      "platform": "neoforge",
+      "module": "spikes/multiloader",
+      "expected": "PASS",
+      "network": "server-only",
+      "references": [
+        "docs/discovery/universal-jar-feasibility.md §24 (R4-S0)",
+        "Q-U2",
+        "Q-U6"
+      ],
+      "suites": [
+        "r4-s0"
+      ],
+      "fixture": "neoforge-26.3",
+      "fixture_role": "server",
+      "server": "r4s0-neoforge-process-26.3",
+      "offline_inputs": [
+        "spikes/multiloader/packaged/run/server-neoforge-install/libraries",
+        "spikes/multiloader/universal/server/build/libs/unified-uspike-server-0.0.0-r01.jar"
+      ]
+    },
+    {
+      "id": "R4S0-PAPER",
+      "kind": "server-spike",
+      "script": "spikes/multiloader/universal/dedicated.py",
+      "platform": "paper",
+      "module": "spikes/multiloader",
+      "expected": "PASS",
+      "network": "server-only",
+      "references": [
+        "docs/discovery/universal-jar-feasibility.md §24 (R4-S0)",
+        "Q-U2",
+        "Q-U6"
+      ],
+      "suites": [
+        "r4-s0"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "r4s0-paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "spikes/multiloader/universal/server/build/libs/unified-uspike-server-0.0.0-r01.jar"
+      ]
     }
   ],
   "fixtures": {
     "fabric-26.3": {
       "platform": "Fabric dedicated server (Fabric Loader 0.20.1, Fabric API 0.166.2+26.3): its own JVM since AT3.1; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
       "minecraft": "26.3",
-      "role": "server working directory (AT3.1 process cases); client game directory for AT3-FABRIC-MULTIPLAYER",
+      "role": "server working directory (AT3.1 process cases, R4-S0); client game directory for AT3-FABRIC-MULTIPLAYER",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     },
     "paper-26.3": {
       "platform": "Paper 26.3 build 273 (separate process)",
       "minecraft": "26.3",
-      "role": "Paper working directory",
+      "role": "Paper working directory (AT3 Paper cases, R4-S0)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.3": {
+      "platform": "NeoForge 26.3.0.119 dedicated server (separate process)",
+      "minecraft": "26.3",
+      "role": "server working directory (R4-S0 universal server spike only); not created: the PO has not authorized it",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     }
   },
@@ -765,6 +844,24 @@
       "status": "planned",
       "fixture": "paper-<minecraft>",
       "note": "other Paper builds need a separate PO companion approval and real-network evidence"
+    },
+    "r4s0-fabric-process-26.3": {
+      "status": "implemented",
+      "fixture": "fabric-26.3",
+      "launcher": "the fabric-process-26.3 launcher install, no client",
+      "companion": "the R0.1 universal server spike JAR (unchanged bytes) and Fabric API via fabric.addMods; development only"
+    },
+    "r4s0-paper-process-26.3-273": {
+      "status": "implemented",
+      "fixture": "paper-26.3",
+      "launcher": "paper-26.3-273.jar as in paper-process-26.3-273, no client",
+      "companion": "the R0.1 universal server spike JAR copied unchanged into plugins/; development only"
+    },
+    "r4s0-neoforge-process-26.3": {
+      "status": "implemented",
+      "fixture": "neoforge-26.3",
+      "launcher": "NeoForge 26.3.0.119 server install outside the fixture (unix_args.txt with absolute library paths), fixture as game directory, no client",
+      "companion": "the R0.1 universal server spike JAR copied unchanged into mods/; development only"
     }
   }
 }

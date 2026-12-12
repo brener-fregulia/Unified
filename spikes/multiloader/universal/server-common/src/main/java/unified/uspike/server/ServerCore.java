@@ -74,7 +74,14 @@ public final class ServerCore {
         report.put("describe.server", describe(platform, minecraftVersion, levels, maxPlayers));
         if (!"paper".equals(platform)) {
             verifyMixins();
+        } else {
+            reportAdapters();
         }
+    }
+
+    /** R4-S0: a free-form observation from an adapter (Paper's isolation probes). */
+    public static void observe(String key, String value) {
+        report.put(key, value);
     }
 
     public static void serverStopping() {
@@ -96,12 +103,16 @@ public final class ServerCore {
     }
 
     private static void verifyMixins() {
-        // Which server adapter classes did this JVM initialize (Paper's must never be on Fabric or NeoForge)?
-        report.put("adapters.initialized", String.join(",", System.getProperties().stringPropertyNames().stream()
-                .filter(k -> k.startsWith("unified_userver.adapter.")).sorted()
-                .map(k -> k.substring("unified_userver.adapter.".length())).toList()));
+        reportAdapters();
         Map<String, String> result = MixinCheck.verify(MIXIN_STATE_KEY, ServerCore.class.getClassLoader(),
                 Set.of(MIXIN_CONFIG), Set.of());
         result.forEach((k, v) -> report.put("mixin.verify." + k, v));
+    }
+
+    private static void reportAdapters() {
+        // Which server adapter classes did this JVM initialize (only the running platform's may be)?
+        report.put("adapters.initialized", String.join(",", System.getProperties().stringPropertyNames().stream()
+                .filter(k -> k.startsWith("unified_userver.adapter.")).sorted()
+                .map(k -> k.substring("unified_userver.adapter.".length())).toList()));
     }
 }

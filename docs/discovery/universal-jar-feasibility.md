@@ -43,6 +43,7 @@ Fabric API 0.166.2+26.3, ModDevGradle 2.0.149, NeoForge 26.3.0.119
 19. [Required changes to R1a, R1 and R4](#19-required-changes-to-r1a-r1-and-r4)
 20. [Product Owner decisions](#20-product-owner-decisions)
 21. [R1a follow-up](#21-r1a-follow-up-2026-12-08)
+24. [R4-S0 dedicated-server revisit](#24-r4-s0-dedicated-server-revisit-2026-12-12)
 
 ## 1. Objective
 
@@ -275,6 +276,11 @@ three more times per loader (§13): all PASS, all clean.
 ## 10. Server runtime results and blockers
 
 ### 10.1 Dedicated servers: Blocked
+
+> **Superseded for Fabric and Paper by [§24](#24-r4-s0-dedicated-server-revisit-2026-12-12)
+> (R4-S0, 2026-12-12):** both ran the same JAR bytes on dedicated servers
+> in the PO's fixtures. NeoForge stays BLOCKED (no `neoforge-26.3`
+> fixture). The text below records the R0.1 state.
 
 `find ~/Projetos/Unified -name eula.txt` returns nothing: no isolated
 server directory has an accepted EULA, and this milestone never writes one.
@@ -586,3 +592,120 @@ subject to PO approval before changing Q-U1 or Q-U3. Forge, legacy mapping
 eras and cross-patch compatibility require new packaged evidence. Q-U2
 remains conditional on dedicated-server validation and the approved
 companion support matrix.
+
+## 24. R4-S0 dedicated-server revisit (2026-12-12)
+
+Brief: revisit the R0.1 server spike with the AT3.1 dedicated-runtime
+infrastructure on 26.3; production server artifacts are **not** replaced.
+Evidence labels: **Verified** (observed at run time), **Static** (read
+from bytecode or metadata, not run), **Inferred**, **Proposed**.
+
+### 24.1 Method
+
+- The spike gained report keys only (development code): every platform
+  now reports `adapters.initialized`, and the Paper adapter probes class
+  visibility (`isolation.*`). No production module changed.
+- `spikes/multiloader/universal/dedicated.py` runs the built JAR, byte for
+  byte, alone on a dedicated server (no client) and checks the report. The
+  acceptance runner calls it as `server-spike` cases (`--suite r4-s0`,
+  outside every profile), so the fixture rules of AT3 apply: PO-authorized
+  `eula.txt` only, fixture locked, everything the run created removed,
+  `eula.txt` hash checked, gate slots, process cleanup. Servers bind
+  127.0.0.1 on a free port, offline mode, flat world.
+- Fabric uses the AT3.1 launcher install (`fabric.addMods`, JAR not
+  copied); Paper gets an unchanged copy in `plugins/` (hash checked before
+  and after); NeoForge would get one in `mods/`.
+
+Universal server JAR `unified-uspike-server-0.0.0-r01.jar`, 26,726 bytes,
+SHA-256 `e54696131873d46a3818d8262696c39c9e41d446dfef79956286ff0bea1b4f04`;
+`verifyUniversalJar` and its 9 negative scenarios pass. Nested
+`uspike-shared-0.0.0-r01.jar` SHA-256 `5cda2626…cb169`.
+
+### 24.2 Results
+
+Run `build/acceptance/run-o3wsn1cp`:
+
+| Case | Verdict | Evidence |
+| --- | --- | --- |
+| R4S0-FABRIC (Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, dedicated) | **PASS (Verified)** | `adapter=…fabric.UniversalServerFabric`, `environment=server`, `adapters.initialized=fabric`, `describe.server` with 3 levels, Mixin `MinecraftServerStopMixin` applied, `verdict=PASS`, no foreign configs, `stop_server_calls=1`, `shutdown=clean`; shared library from Fabric's JiJ cache, one copy |
+| R4S0-PAPER (Paper 26.3-273, dedicated) | **PASS (Verified)** | `adapter=…paper.UniversalServerPaper`, `adapters.initialized=paper`, no Mixin run; `PluginLoader` extracted exactly one library to `plugins/UnifiedUServerSpike/libraries/`, byte-identical to the nested entry, and the shared classes loaded from it (`URLClassLoader`); isolation: plugin sees the library, the server class loader sees neither the library nor the plugin, Fabric Loader, NeoForge FML and Mixin classes are absent; no Paper warning about the JAR, its foreign classes or its descriptors; `shutdown=clean` |
+| R4S0-NEOFORGE (NeoForge 26.3.0.119, dedicated) | **BLOCKED** | No PO fixture `neoforge-26.3`; the PO alone may create it |
+
+**NeoForge partial evidence (Verified, not a dedicated-server result).**
+The same JAR in a disposable directory **without** `eula.txt`: NeoForge
+discovered it as mod `unified_userver`, selected the one nested library
+through JarJar, logged no Bukkit or `plugin.yml` warning, and the server
+stopped at vanilla's EULA check before mod construction. Adapter
+initialization, the Mixin and the lifecycle on a NeoForge dedicated server
+remain **unverified**; the R0.1 integrated-client run (§10.2) is the only
+NeoForge adapter evidence. The scratch directory was deleted.
+
+### 24.3 Paper nested libraries against Q-U6
+
+| Q-U6 condition | Spike state |
+| --- | --- |
+| Integrity validation | The driver verified it externally (hash equality); the loader itself does not check — **missing in code** |
+| Safe extraction path | Fixed name under the plugin's data folder, from a `META-INF/jars/` entry — **Verified** for this JAR; production should reject path separators in the entry name (**Proposed**) |
+| Reuse valid files, no extraction on later starts | Extracts on every start (`REPLACE_EXISTING`) — **missing** |
+| Recovery from corrupted caches | Not exercised — **missing** |
+| Class-loader isolation | **Verified** (§24.2) |
+| Clean start and stop | **Verified** |
+
+Universal packaging is therefore **not shown unsafe** for Paper, but the
+production `PluginLoader` must add the missing Q-U6 behaviour (hash the
+nested entry, reuse a matching extracted file, replace a mismatching one
+atomically) before Q-U2 can choose one JAR. Fallback unchanged: a separate
+Paper JAR with the protocol flattened (Q-U2), which needs none of this.
+
+### 24.4 Forge metadata and mappings (Static, no port)
+
+Forge 26.3-66.1.11 (recommended per the
+[promotions](https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json);
+installer SHA-1 `d36b24ba…d8f4` matches Forge Maven, SHA-256 `dd1f6f3f…acfc9`),
+`fmlloader`/`fmlcore` read from Forge Maven (SHA-1 matched):
+
+- **Metadata.** FML reads only `META-INF/mods.toml` (`MODS_TOML`), not
+  `META-INF/neoforge.mods.toml`; `license` is required. The spike JAR has
+  no `mods.toml`, so Forge would treat it as a non-mod file (**Inferred**).
+- **Foreign descriptors.** `InvalidModIdentifier` names `fabric.mod.json`,
+  `plugin.yml`, `litemod.json`, `mcmod.info` and OptiFine, but it is applied
+  only to `LoadingModList.getBrokenFiles()`, producing a warning; a JAR that
+  also has a valid `mods.toml` would not be judged by it (**Static**).
+  `paper-plugin.yml` is not in the list.
+- **Nested libraries.** FML's JarJar selector reads
+  `META-INF/jarjar/metadata.json`, the path NeoForge uses, so the single
+  nested library could be shared (**Static**; format compatibility of
+  JarJarMetadata 0.4.2 not checked).
+- **Mixins.** Forge declares Mixin configurations through the manifest
+  attribute `MixinConfigs`, not in `mods.toml`, and bundles upstream
+  `org.spongepowered:mixin:0.8.7` whose `CompatibilityLevel` stops at
+  `JAVA_21` (**Static**). The spike's config declares `JAVA_25` (accepted
+  by Fabric and by NeoForge, which ships Fabric's `sponge-mixin` 0.17.5);
+  Forge would likely reject it (**Inferred**). Whether NeoForge or Fabric
+  also honour a manifest `MixinConfigs` attribute, which could apply a
+  shared config twice, is **unverified**.
+- **Mappings.** The installer profile has binary patches but no SRG or
+  mapping processor, and 26.x is unobfuscated: Forge 26.3 runs on Mojang
+  names like Fabric and NeoForge (**Inferred**), so common bytecode needs
+  no remapping.
+- **Entry points.** `net.minecraftforge.fml.common.Mod` and Forge's
+  EventBus 7 differ from NeoForge's packages: a Forge build needs its own
+  adapter class (**Static**).
+
+Proposed: Forge is a fourth descriptor and adapter at best, with a Mixin
+level Forge accepts or a Forge-only config listed in the manifest; until a
+Forge runtime run exists, any Forge server or client artifact is a
+**separate-artifact fallback**, and no companion port is approved.
+
+### 24.5 Constraints for R4 (Proposed)
+
+1. Identical bytes are viable on Fabric and Paper dedicated 26.3; Paper
+   needs the Q-U6 loader behaviour above.
+2. NeoForge dedicated proof needs the PO's `neoforge-26.3` fixture, then
+   `python3 tests/acceptance/runner.py --suite r4-s0`.
+3. Q-MDA20 / Q-R7 (NeoForge payload ownership) is still open; the spike
+   registers no payloads.
+4. Each new Minecraft line repeats the three server cases from the same
+   SHA (a runner suite exists).
+5. Production server artifacts stay as they are: `unified-server-fabric`
+   and `unified-server-paper`.
