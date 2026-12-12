@@ -62,16 +62,62 @@ The [AT2 coverage matrix](../../docs/qa/at2-acceptance-coverage.md) records
 the per-case results and the fixtures still needed. A passing integrated
 case provides evidence for that fixture. Dedicated-server cases remain AT3.
 
-## Hosted CI
+## Validation profiles (local-first) [PO direction, 2026-12-12]
 
-The client workflow runs the CI suite under Linux Xvfb with Mesa software
-rendering and uploads the JSON, JUnit, log and screenshot evidence. Windows
-CI checks the Job Object timeout probe. Dispatch the client workflow
-manually to also attempt the Windows graphical smoke. Since AT3 the Linux
-job also runs `--suite at3-ci`, the integrated-server network cases with
-the production client and Fabric companion JARs. An inaccessible
-desktop or unavailable renderer returns BLOCKED. Native preflight prevents
-a graphical launch when only audible audio devices are available.
+| Profile | Contents | Where |
+| --- | --- | --- |
+| Quick | Compilation, unit tests, static checks, packaging verification, headless server GameTests | Every relevant push and pull request in GitHub Actions; locally before committing |
+| Acceptance | Autonomous gameplay, graphical, packaged-runtime, LAN and TCP scenarios | Locally on the PO's desktop with hardware graphics; hosted adapters on demand |
+| Release | The full applicable compatibility and acceptance matrix from a clean commit | Before REL1 and any release candidate, on every advertised tuple |
+
+Quick, locally (narrow the Gradle tasks to the affected modules while
+working):
+
+```sh
+./gradlew build collectJars verifyDistNegative      # compile, unit tests, packaging guard
+python3 -m unittest discover -s tests/acceptance    # runner result handling
+python3 -I tests/packaged/test_gate.py              # instance gate
+python3 .github/scripts/check_workflow_triggers.py  # workflow trigger matrix
+git diff --check
+```
+
+Acceptance, locally:
+
+```sh
+python3 tests/acceptance/runner.py --profile acceptance             # every AT2 and AT3 case
+python3 tests/acceptance/runner.py --online --profile acceptance    # also fetch Paper, LuckPerms, natives
+python3 tests/acceptance/runner.py --verify-probes AT1-FAILURE AT1-EULA AT1-TIMEOUT   # after runner changes
+```
+
+`--profile release` selects the same cases and refuses to start unless
+the tracked working tree is clean, so every verdict names one commit.
+Release acceptance also needs every advertised Minecraft, loader and
+platform tuple. Only 26.3 Fabric and Paper exist today, so the current
+profile is necessary but not sufficient for REL1. Any FAIL, BLOCKED or
+unexecuted case keeps a profile from passing, and the exit code is
+nonzero.
+
+`results.json` records `source` (commit and whether the tracked tree was
+dirty), `profile`, the SHA-256 of every input and, per case, the graphics
+`renderers` Minecraft reported. Mesa llvmpipe and other software
+rasterizers are flagged and the console prints a note. A software-rendered
+run is valid evidence for a functional case, but local hardware graphics
+are preferred. Every restriction still applies: silent audio, the instance
+gate, 30 FPS, timeouts, HDMI-A-1 placement and the EULA fixtures.
+
+## Hosted adapters (on demand)
+
+The client workflow's acceptance jobs run only from `workflow_dispatch`:
+Actions, *client*, *Run workflow*, or `gh workflow run client.yml --ref main`.
+Pushes and pull requests run only its Quick build job, including the runner
+unit tests. The Linux job runs the CI suite and `--suite at3-ci` (the
+integrated-server network cases with the production client and Fabric
+companion JARs) under Xvfb with Mesa software rendering, and uploads the
+JSON, JUnit, log and screenshot evidence. The Windows job checks the runner
+unit tests, the Job Object timeout probe and the graphical smoke, which
+remains BLOCKED on hosted Windows. An inaccessible desktop or unavailable
+renderer returns BLOCKED. Native preflight prevents a graphical launch when
+only audible audio devices are available.
 
 ## AT3 network cases
 
@@ -128,5 +174,5 @@ lists every scenario and limitation.
 
 The runner never creates a fixture and never writes, copies or synthesizes
 `eula.txt`. It only creates and removes disposable worlds, logs and
-configuration inside an authorized fixture. Hosted CI has no fixture and
-runs only the integrated AT3 cases.
+configuration inside an authorized fixture. Hosted adapters have no fixture
+and run only the integrated AT3 cases.

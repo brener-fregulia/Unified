@@ -112,6 +112,33 @@ class RunnerTest(unittest.TestCase):
         self.assertTrue((evidence / "phase-1/screenshots/acceptance-complete.png").exists())
 
 
+class ProfileTest(unittest.TestCase):
+    def test_renderers_are_recorded_and_software_rasterizers_flagged(self):
+        with tempfile.TemporaryDirectory() as name:
+            evidence = Path(name)
+            (evidence / "host").mkdir()
+            (evidence / "launch.log").write_text(
+                "[Render thread/INFO] (Minecraft) Using graphics device: AMD Radeon RX 9070 (radeonsi) (AMD)\n")
+            (evidence / "host" / "launch.log").write_text(
+                "[Render thread/INFO] (Minecraft) Using graphics device: llvmpipe (LLVM 20.1.2, 256 bits) (Mesa)\n")
+            self.assertEqual({"AMD": False, "llvmpipe": True},
+                             {r["device"].split()[0]: r["software"] for r in runner.read_renderers(evidence)})
+
+    def test_profiles_cover_every_formal_acceptance_case_but_no_probe(self):
+        manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
+        for profile, suites in runner.PROFILES.items():
+            selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
+            formal = {c["id"] for c in manifest["cases"] if c["expected"] == "PASS" or "at3" in c["suites"]}
+            self.assertEqual(formal - {"AT1-FAILURE", "AT1-EULA", "AT1-TIMEOUT"}, selected, profile)
+
+    def test_release_profile_refuses_an_uncommitted_tree(self):
+        with patch.object(runner, "source_state", return_value={"commit": "abc", "dirty": True}), \
+                patch.object(runner.sys, "argv", ["runner.py", "--profile", "release"]), \
+                self.assertRaises(SystemExit) as stop:
+            runner.main()
+        self.assertEqual(2, stop.exception.code)
+
+
 class FixtureTest(unittest.TestCase):
     """AT3: authorized fixtures block, lock, clean only run-created entries and never write eula.txt."""
 

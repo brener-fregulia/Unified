@@ -449,12 +449,13 @@ def timeout_probe(evidence):
     return "FAIL", "timeout/descendant cleanup proof failed"
 
 
-def write_reports(directory, results, fixtures=None):
+def write_reports(directory, results, fixtures=None, source=None, profile=None):
     networks = {network: {status: sum(r["status"] == status and r.get("network", "client") == network
                                        for r in results) for status in ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")}
                 for network in NETWORKS if any(r.get("network", "client") == network for r in results)}
     (directory / "results.json").write_text(json.dumps(
-        {"schema": 2, "fixtures": fixtures or {}, "networks": networks, "results": results}, indent=2) + "\n",
+        {"schema": 2, "source": source or {}, "profile": profile, "fixtures": fixtures or {}, "networks": networks,
+         "results": results}, indent=2) + "\n",
         encoding="utf-8")
     suite = ET.Element("testsuite", name="Unified acceptance", tests=str(len(results)),
                        failures=str(sum(r["status"] == "FAIL" for r in results)),
@@ -482,6 +483,34 @@ def proof_matches(case, result):
     return True
 
 
+SOFTWARE_RENDERERS = ("llvmpipe", "softpipe", "swrast", "lavapipe", "microsoft basic render", "swiftshader")
+PROFILES = {"acceptance": ("at2", "at3"), "release": ("at2", "at3")}
+
+
+def read_renderers(evidence):
+    """Graphics devices Minecraft reported in this case's launch logs; software rasterizers are flagged."""
+    devices = []
+    for log in sorted(evidence.rglob("launch.log")):
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            marker = "Using graphics device: "
+            if marker in line:
+                device = line.split(marker, 1)[1].strip()
+                devices.append({"device": device,
+                                "software": any(name in device.lower() for name in SOFTWARE_RENDERERS)})
+    return devices
+
+
+def source_state():
+    """Commit and working-tree state for traceability; None values when git is unavailable."""
+    def git(*args):
+        try:
+            return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    status = git("status", "--porcelain", "--untracked-files=no")
+    return {"commit": git("rev-parse", "HEAD"), "dirty": None if status is None else bool(status)}
+
+
 def main():
     manifest = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
     cases = manifest["cases"]
@@ -489,6 +518,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
     parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci"), help="select a manifest suite")
+    parser.add_argument("--profile", choices=tuple(PROFILES),
+                        help="validation profile: every AT2 and AT3 case; release also needs a clean commit")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
     parser.add_argument("--timeout", type=int, default=1800, help="whole Gradle invocation limit, in seconds")
     parser.add_argument("--window-output", default=os.environ.get("UNIFIED_TEST_OUTPUT", "HDMI-A-1"))
@@ -498,14 +529,22 @@ def main():
     by_id = {case["id"]: case for case in cases}
     if args.timeout <= 0 or any(case not in by_id for case in args.cases):
         parser.error("provide a positive timeout and IDs listed in cases.json")
-    if args.cases and args.suite:
-        parser.error("select cases or a suite")
+    if sum(map(bool, (args.cases, args.suite, args.profile))) > 1:
+        parser.error("select cases, a suite or a profile")
+    if args.profile and args.verify_probes:
+        parser.error("probes are verified by case ID, not inside a profile")
+    source = source_state()
+    if args.profile == "release" and source["dirty"] is not False:
+        parser.error("the release profile needs a committed, clean working tree for traceability")
+    suites = PROFILES[args.profile] if args.profile else (args.suite or "at1",)
     selected = ([by_id[case] for case in dict.fromkeys(args.cases)] if args.cases else
-                [case for case in cases if (args.suite or "at1") in case["suites"]])
+                [case for case in cases if set(suites) & set(case["suites"])])
     parent = ROOT / "build/acceptance"
     parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Evidence directory: {directory}", flush=True)
+    print(f"Source: {source['commit']} ({'dirty' if source['dirty'] else 'clean'})"
+          + (f", profile {args.profile}" if args.profile else ""), flush=True)
     results = []
     fixtures = {fixture: fixture_status(fixture) for fixture in sorted(manifest.get("fixtures", {}))
                 if any(case.get("fixture") == fixture for case in selected)}
@@ -537,11 +576,14 @@ def main():
                   "references": case["references"], "os": platform.system(),
                   "network": case.get("network", "client"), "fixture": case.get("fixture"),
                   "server": case.get("server"), "inputs": read_inputs(evidence),
+                  "renderers": read_renderers(evidence),
                   "evidence": sorted(p.relative_to(directory).as_posix() for p in evidence.rglob("*") if p.is_file())}
         result["matches_expected"] = proof_matches(case, result)
         results.append(result)
-        write_reports(directory, results, fixtures)
+        write_reports(directory, results, fixtures, source, args.profile)
         print(f"{case['id']} [{result['network']}] {status} - {detail}", flush=True)
+        if any(renderer["software"] for renderer in result["renderers"]):
+            print(f"  note: software renderer ({result['renderers'][0]['device']})", flush=True)
         if detail == "run interrupted":
             return 130
     for network in NETWORKS:
