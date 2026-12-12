@@ -31,6 +31,7 @@ import unified.optimizations.fastquit.PendingSaves;
 import unified.settings.ui.FeatureSwitch;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceNavigation;
+import unified.test.acceptance.AcceptanceEvidence;
 
 /**
  * Focused client game tests for Unified: Optimizations. Scenario from {@code unified_optimizations.test.scenario}:
@@ -62,6 +63,10 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         ctx = context;
+        AcceptanceEvidence.run(context, this::runScenario);
+    }
+
+    private void runScenario() {
         ctx.waitForScreen(TitleScreen.class);
         String scenario = System.getProperty("unified_optimizations.test.scenario", "fastipping");
         if (scenario.equals("fastquit")) {

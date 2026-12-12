@@ -43,6 +43,10 @@ public final class CoreGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         ctx = context;
+        AcceptanceEvidence.run(context, this::runScenario);
+    }
+
+    private void runScenario() {
         scenario = System.getProperty(DevFixtures.SCENARIO_PROPERTY, "main");
         ctx.waitForScreen(TitleScreen.class);
         switch (scenario) {
@@ -63,7 +67,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "settingsrestart" -> new SettingsWorkspaceGameTest(ctx).afterRestart();
             case "shulkerpreview" -> new ShulkerPreviewGameTest(ctx).run();
             case "targetinfo_jade" -> new TargetInfoGameTest(ctx).compareWithJade();
-            case "soundcontrol" -> AcceptanceEvidence.run(ctx, () -> new SoundControlGameTest(ctx).run());
+            case "soundcontrol" -> new SoundControlGameTest(ctx).run();
             case "soundcontrolrestart" -> new SoundControlGameTest(ctx).restart();
             case "zoom" -> new ZoomGameTest(ctx).run();
             case "mousetweaks" -> new MouseTweaksGameTest(ctx).run();

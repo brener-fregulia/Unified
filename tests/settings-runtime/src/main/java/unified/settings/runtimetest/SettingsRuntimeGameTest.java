@@ -70,6 +70,9 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         legacyKeyMigration();
         optionsButtonAtEveryScale(scenario);
         navigation(scenario);
+        if (scenario.equals("Modmenu") && !FabricLoader.getInstance().isModLoaded("modmenu")) {
+            AcceptanceEvidence.blocked("pinned Mod Menu fixture did not load");
+        }
         modMenu();
         keyInWorld();
         LOGGER.info("[settings-runtime] {} passed", scenario);

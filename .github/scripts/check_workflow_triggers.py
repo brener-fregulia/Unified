@@ -130,6 +130,8 @@ MATRIX = [
      {"server", "client", "dist"}),
     ("Paper source", ["plugins/paper/src/main/java/unified/server/paper/PaperCompanion.java"], {"paper", "dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),
+    ("Acceptance runner and manifest", ["tests/acceptance/runner.py", "tests/acceptance/cases.json"], {"client"}),
+    ("Acceptance documentation", ["tests/acceptance/README.md"], set()),
     ("Settings runtime tests", ["tests/settings-runtime/src/main/java/unified/settings/runtimetest/SettingsRuntimeGameTest.java"],
      {"client"}),
     ("Server runtime tests", ["tests/server-runtime/src/main/java/unified/server/runtimetest/PaperScenario.java"],

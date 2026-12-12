@@ -66,3 +66,35 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual("1", root.get("failures"))
         self.assertEqual("2", root.get("skipped"))
         self.assertEqual(["BLOCKED", "NOT_APPLICABLE"], [e.get("type") for e in root.findall(".//skipped")])
+
+
+    def test_renderer_startup_failure_is_blocked(self):
+        (self.evidence / "launch.log").write_text("Failed to create window\n")
+        self.assertEqual("BLOCKED", self.result(code=1))
+
+    def test_restart_requires_its_own_completion_and_preserves_config(self):
+        profile = self.evidence / "profile"
+        profile.mkdir()
+        evidence = self.evidence / "evidence"
+        evidence.mkdir()
+        case = {"id": "AT2-RESTART", "tasks": ["first", "second"]}
+
+        def launch(command, log, timeout, env):
+            log.write_text("OpenAL initialized on device No Output\n")
+            if command[-1] == "first":
+                (profile / "config.json").write_text("kept")
+                (profile / "verdict.txt").write_text("AT2-RESTART PASS\n")
+                screenshots = profile / "screenshots"
+                screenshots.mkdir()
+                (screenshots / "acceptance-complete.png").touch()
+            else:
+                self.assertEqual("kept", (profile / "config.json").read_text())
+                self.assertFalse((profile / "verdict.txt").exists())
+                self.assertFalse((profile / "screenshots").exists())
+            return 0, False, True
+
+        with patch.object(runner, "launch", side_effect=launch):
+            status, reason = runner.run_phases(case, evidence, profile, 30, {}, False)
+        self.assertEqual("FAIL", status)
+        self.assertIn("second", reason)
+        self.assertTrue((evidence / "phase-1/screenshots/acceptance-complete.png").exists())

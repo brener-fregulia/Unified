@@ -4,7 +4,7 @@ name: client
 # Optimizations and Settings, the interim client/neoforge Settings adapter) and compiles the runtime-test projects that
 # load the client JAR. Replaces the former qol, optimizations and settings workflows with the same coverage: QoL 429,
 # Optimizations and Settings unit tests, the development source sets (fixtures, game tests, DNS probe) and both
-# Settings runtime-test mods. Graphical game tests are not run here (Q-R12: no Xvfb job yet). Runs for client sources,
+# Settings runtime-test mods. AT2 adds the isolated graphical acceptance job below. Runs for client sources,
 # the protocol it nests, those test projects, shared build files or this file; Markdown never triggers it.
 # Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
@@ -15,6 +15,7 @@ on:
       - 'libs/protocol/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
+      - 'tests/acceptance/**'
       - 'tests/settings-neoforge-runtime/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
@@ -31,6 +32,7 @@ on:
       - 'libs/protocol/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
+      - 'tests/acceptance/**'
       - 'tests/settings-neoforge-runtime/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
@@ -77,3 +79,59 @@ jobs:
             client/*/build/reports/tests/
             client/*/build/test-results/
           if-no-files-found: ignore
+
+
+  acceptance-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      SDL_VIDEO_DRIVER: x11
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Provision isolated CI graphics
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Test acceptance result handling
+        run: python3 -m unittest discover -s tests/acceptance
+      - name: Run autonomous graphical acceptance
+        run: >-
+          xvfb-run -a -s '-screen 0 2560x1440x24'
+          python3 tests/acceptance/runner.py --online --window-output none --timeout 300 --suite ci
+      - name: Upload verdicts and evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: acceptance-linux
+          path: build/acceptance/
+          if-no-files-found: warn
+
+  acceptance-windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test acceptance reporting and Job Object timeout cleanup
+        run: |
+          python -m unittest discover -s tests/acceptance
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/acceptance/runner.py --verify-probes AT1-TIMEOUT
+      - name: Run Windows graphical smoke if requested
+        if: github.event_name == 'workflow_dispatch'
+        run: python tests/acceptance/runner.py --online --window-output none --timeout 300 AT1-SETTINGS AT1-SOUND
+      - name: Upload verdicts and evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: acceptance-windows
+          path: build/acceptance/
+          if-no-files-found: warn

@@ -30,6 +30,7 @@ val devFixtures: SourceSet by sourceSets.creating {
 }
 // Optimizations client game tests.
 val gametest: SourceSet by sourceSets.creating {
+    java.srcDir(rootProject.file("tests/acceptance/java"))
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
@@ -64,6 +65,15 @@ val prepareModMenuRuntime by tasks.registering(Sync::class) {
     doLast {
         modMenuConfig.parentFile.mkdirs()
         modMenuConfig.writeText("{\n  \"update_checker\": false\n}\n")
+    }
+}
+
+fun net.fabricmc.loom.configuration.ide.RunConfigSettings.acceptanceDirectory(defaultDir: String) {
+    val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
+    runDir(acceptanceProfile ?: defaultDir)
+    if (acceptanceProfile != null) {
+        property("unified.acceptance.case", providers.environmentVariable("UNIFIED_ACCEPTANCE_CASE").get())
+        property("org.lwjgl.openal.libname", providers.environmentVariable("UNIFIED_ACCEPTANCE_OPENAL").get())
     }
 }
 
@@ -119,14 +129,7 @@ loom {
                 client()
                 name("Game Test ($scenario)")
                 source(devFixtures)
-                val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
-                if (scenario == "soundcontrol" && acceptanceProfile != null) {
-                    runDir(acceptanceProfile)
-                    property("unified.acceptance.case", providers.environmentVariable("UNIFIED_ACCEPTANCE_CASE").get())
-                    property("org.lwjgl.openal.libname", providers.environmentVariable("UNIFIED_ACCEPTANCE_OPENAL").get())
-                } else {
-                    runDir(dir)
-                }
+                acceptanceDirectory(dir)
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "qol_unified_dev")
                 property("qol_unified.dev.scenario", scenario)
@@ -138,7 +141,7 @@ loom {
             client()
             name("Game Test (modmenu)")
             source(devFixtures)
-            runDir("build/run-gametest-modmenu")
+            acceptanceDirectory("build/run-gametest-modmenu")
             property("fabric.client.gametest")
             property("fabric.client.gametest.modid", "qol_unified_dev")
             property("qol_unified.dev.scenario", "modmenu")
@@ -151,7 +154,7 @@ loom {
                 client()
                 name("Game Test ($scenario)")
                 source(gametest)
-                runDir("build/run-gametest-$scenario")
+                acceptanceDirectory("build/run-gametest-$scenario")
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_optimizations_gametest")
                 property("unified_optimizations.test.scenario", scenario)

@@ -28,14 +28,15 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
-val clientJar = project(":client:fabric").tasks.named<Jar>("jar")
-val scenarios = mapOf(
-    "Client" to listOf(clientJar),
-)
+val fabricClient = project(":client:fabric")
+val clientJar = fabricClient.tasks.named<Jar>("jar")
+val modMenuVersion = providers.gradleProperty("modmenu_version").get()
+val modMenuJar = fabricClient.layout.buildDirectory.file("modmenu-runtime/modmenu-$modMenuVersion.jar")
+val scenarios = listOf("Client", "Modmenu")
 
 loom {
     runs {
-        scenarios.forEach { (name, jars) ->
+        scenarios.forEach { name ->
             register("gameTest$name") {
                 client()
                 name("Unified Settings runtime ($name)")
@@ -48,18 +49,21 @@ loom {
                 property("fabric.client.gametest.modid", "unified_settings_runtime_test")
                 property("unified_settings.test.scenario", name)
                 property("unified_client.test.version", project(":client").property("mod_version") as String)
-                property("fabric.addMods", jars.joinToString(File.pathSeparator) {
-                    it.get().archiveFile.get().asFile.absolutePath
-                })
+                val jars = listOf(clientJar.get().archiveFile.get().asFile) +
+                    if (name == "Modmenu") listOf(modMenuJar.get().asFile) else emptyList()
+                property("fabric.addMods", jars.joinToString(File.pathSeparator) { it.absolutePath })
                 ideConfigGenerated(false)
             }
         }
     }
 }
 
-scenarios.forEach { (name, jars) ->
+scenarios.forEach { name ->
     tasks.matching { it.name == "runGameTest$name" }.configureEach {
-        dependsOn(jars)
+        dependsOn(clientJar)
+        if (name == "Modmenu") {
+            dependsOn(":client:fabric:prepareModMenuRuntime")
+        }
         // Seed a fresh options.txt in which the former QoL settings key is bound to K, to test its migration. The data
         // version is Minecraft 26.3's, so the options load without being treated as a pre-1.13 file.
         val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")

@@ -241,3 +241,15 @@ No Windows or GitHub Actions runtime was exercised.
 
 The [runner guide](../../tests/acceptance/README.md) gives the commands and
 one-time manual EULA fixture setup.
+
+## AT2 migration [Approved by the AT2 brief]
+
+Extend the AT1 manifest and verdict bridge to the existing client fixtures,
+including restart sequences in a single disposable profile and the
+production-JAR Settings runtime. Keep raw case outcomes, process and
+framebuffer evidence, and the historical QA register. A passing scenario
+covers only the predicates it asserted. No dedicated server is launched
+by AT2. Keep the existing development resource limits and silent preflight.
+Windows requires an isolated interactive graphics session, one reserved
+runner slot and Job Object ownership of subprocesses. Linux CI runs in
+a virtual display with software rendering.

@@ -10,7 +10,15 @@
       "references": [
         "docs/architecture/unified-settings-integration.md#19",
         "docs/qa/pending-manual-tests.md#one-client-jar-r1--high-priority",
-        "SA-01 (Options layout)", "R1-02 (legacy key migration only)", "AC-7", "AC-9"
+        "SA-01 (Options layout)",
+        "R1-02 (legacy key migration only)",
+        "AC-7",
+        "AC-9"
+      ],
+      "suites": [
+        "at1",
+        "at2",
+        "ci"
       ]
     },
     {
@@ -19,7 +27,19 @@
       "task": ":client:fabric:runGameTestSoundcontrol",
       "module": "client/fabric",
       "expected": "PASS",
-      "references": ["docs/qol/specifications/sound-control-v1.md", "SC-AC-1", "SC-AC-9", "SC-AC-11", "SC-AC-18", "AC-21"]
+      "references": [
+        "docs/qol/specifications/sound-control-v1.md",
+        "SC-AC-1",
+        "SC-AC-9",
+        "SC-AC-11",
+        "SC-AC-18",
+        "AC-21"
+      ],
+      "suites": [
+        "at1",
+        "at2",
+        "ci"
+      ]
     },
     {
       "id": "AT1-FAILURE",
@@ -27,19 +47,399 @@
       "task": ":tests:settings-runtime:runGameTestClient",
       "module": "tests/settings-runtime",
       "expected": "FAIL",
-      "references": ["docs/architecture/autonomous-acceptance.md#at1-implementation-contract-approved-2026-12-11-at1-brief"]
+      "references": [
+        "docs/architecture/autonomous-acceptance.md#at1-implementation-contract-approved-2026-12-11-at1-brief"
+      ],
+      "suites": [
+        "at1"
+      ]
     },
     {
       "id": "AT1-EULA",
       "kind": "eula-preflight",
       "expected": "BLOCKED",
-      "references": ["docs/architecture/autonomous-acceptance.md#real-tcp-and-eula-proposed", "SC3-01", "SC3-03", "AC-12"]
+      "references": [
+        "docs/architecture/autonomous-acceptance.md#real-tcp-and-eula-proposed",
+        "SC3-01",
+        "SC3-03",
+        "AC-12"
+      ],
+      "suites": [
+        "at1"
+      ]
     },
     {
       "id": "AT1-TIMEOUT",
       "kind": "timeout",
       "expected": "FAIL",
-      "references": ["docs/architecture/autonomous-acceptance.md#shared-scenario-contract-proposed"]
+      "references": [
+        "docs/architecture/autonomous-acceptance.md#shared-scenario-contract-proposed"
+      ],
+      "suites": [
+        "at1"
+      ]
+    },
+    {
+      "id": "AT2-SETTINGS",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2",
+        "ci"
+      ],
+      "references": [
+        "docs/qol/design/settings-ux-v1.md",
+        "SA-04",
+        "FC-01",
+        "FC-02",
+        "FC-03",
+        "R23-01",
+        "R23-02"
+      ],
+      "tasks": [
+        ":client:fabric:runGameTestSettings",
+        ":client:fabric:runGameTestSettingsrestart"
+      ]
+    },
+    {
+      "id": "AT2-CONFIG",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/m0-platform-foundations.md",
+        "AC-9"
+      ],
+      "tasks": [
+        ":client:fabric:runGameTestMain",
+        ":client:fabric:runGameTestRestart"
+      ]
+    },
+    {
+      "id": "AT2-CONFIG-NEWER",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/m0-platform-foundations.md",
+        "AC-9"
+      ],
+      "task": ":client:fabric:runGameTestNewer"
+    },
+    {
+      "id": "AT2-CONFIG-CORRUPT",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/m0-platform-foundations.md",
+        "AC-9"
+      ],
+      "task": ":client:fabric:runGameTestCorrupt"
+    },
+    {
+      "id": "AT2-MODMENU-PACKAGED",
+      "kind": "game",
+      "module": "tests/settings-runtime",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/architecture/unified-settings-integration.md",
+        "SA-03"
+      ],
+      "task": ":tests:settings-runtime:runGameTestModmenu"
+    },
+    {
+      "id": "AT2-FOOD",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/food-hud-v1.md"
+      ],
+      "task": ":client:fabric:runGameTestFoodhud"
+    },
+    {
+      "id": "AT2-EFFECT",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2",
+        "ci"
+      ],
+      "references": [
+        "docs/qol/specifications/effect-hud-v1.md",
+        "EH-01",
+        "EH-02",
+        "EH-03",
+        "EH-04",
+        "EH-05",
+        "EH-06",
+        "EH-07",
+        "EH-08"
+      ],
+      "task": ":client:fabric:runGameTestEffecthud"
+    },
+    {
+      "id": "AT2-ARMOR",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2",
+        "ci"
+      ],
+      "references": [
+        "docs/qol/specifications/armor-hud-v1.md",
+        "AH-01",
+        "AH-02",
+        "AH-03",
+        "AH-04",
+        "AH-05",
+        "AH-07"
+      ],
+      "task": ":client:fabric:runGameTestArmorhud"
+    },
+    {
+      "id": "AT2-TOOLTIP",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/enhanced-item-tooltip-v1.md",
+        "ET-01",
+        "ET-02",
+        "ET-03",
+        "ET-04",
+        "ET-05",
+        "ET-07"
+      ],
+      "task": ":client:fabric:runGameTestItemtooltip"
+    },
+    {
+      "id": "AT2-SHULKER",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/shulker-preview-v1.md",
+        "SP-01",
+        "SP-02"
+      ],
+      "task": ":client:fabric:runGameTestShulkerpreview"
+    },
+    {
+      "id": "AT2-TARGET",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/target-info-v1.md",
+        "TI-06",
+        "TI-07",
+        "TI-08",
+        "TI-09",
+        "TI-13",
+        "TI-14",
+        "TI-15",
+        "TI-16",
+        "TI-17",
+        "TI-18"
+      ],
+      "task": ":client:fabric:runGameTestTargetinfo"
+    },
+    {
+      "id": "AT2-INVENTORY-SEARCH",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/inventory-search-v1.md",
+        "IS-10",
+        "IS-11",
+        "R22-01"
+      ],
+      "task": ":client:fabric:runGameTestInventorysearch"
+    },
+    {
+      "id": "AT2-UNIFIED-SEARCH",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2",
+        "ci"
+      ],
+      "references": [
+        "docs/qol/specifications/unified-search-v1.md",
+        "US-01",
+        "US-02",
+        "US-03",
+        "US-04"
+      ],
+      "task": ":client:fabric:runGameTestUnifiedsearch"
+    },
+    {
+      "id": "AT2-MOUSE",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/mouse-tweaks-v1.md",
+        "MT-01"
+      ],
+      "task": ":client:fabric:runGameTestMousetweaks"
+    },
+    {
+      "id": "AT2-KEYBOARD",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/keymap-v1.md"
+      ],
+      "task": ":client:fabric:runGameTestKeyboardmap"
+    },
+    {
+      "id": "AT2-CHAT",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/chat-heads-v1.md"
+      ],
+      "task": ":client:fabric:runGameTestChatheads"
+    },
+    {
+      "id": "AT2-ZOOM",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/zoom-v1.md"
+      ],
+      "task": ":client:fabric:runGameTestZoom"
+    },
+    {
+      "id": "AT2-STATS",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/enhanced-statistics-v1.md",
+        "R22-03"
+      ],
+      "task": ":client:fabric:runGameTestEnhancedstats"
+    },
+    {
+      "id": "AT2-SOUND-RESTART",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/sound-control-v1.md",
+        "AC-21"
+      ],
+      "tasks": [
+        ":client:fabric:runGameTestSoundcontrol",
+        ":client:fabric:runGameTestSoundcontrolrestart"
+      ]
+    },
+    {
+      "id": "AT2-FAST-PING",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/optimizations/specifications/fast-ip-ping-v1.md",
+        "R21-02"
+      ],
+      "task": ":client:fabric:runGameTestFastipping"
+    },
+    {
+      "id": "AT2-FASTQUIT",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/optimizations/specifications/fastquit-v1.md",
+        "R21-01"
+      ],
+      "task": ":client:fabric:runGameTestFastquit"
+    },
+    {
+      "id": "AT2-TABS",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/inventory-tabs-v1.md",
+        "IT-01",
+        "IT-02",
+        "IT-04",
+        "IT-05",
+        "IT-06",
+        "IT-12",
+        "IT-13",
+        "IT-14",
+        "R22-02"
+      ],
+      "task": ":client:fabric:runGameTestInventorytabs"
     }
   ]
 }
