@@ -56,6 +56,10 @@ final class FoodHudGameTest {
             server.runCommand("time set noon");
             singleplayer();
         }
+        if (System.getProperty("unified.acceptance.case") != null) {
+            // AT2 covers the integrated fixture. AT3 owns dedicated-server scenarios.
+            return;
+        }
         // The dedicated server only starts once the Minecraft EULA is accepted in this game directory. Accepting
         // it is the developer's decision, so the test never writes eula.txt itself.
         if (!eulaAccepted()) {

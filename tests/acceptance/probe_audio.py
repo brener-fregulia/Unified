@@ -3,6 +3,8 @@
 import ctypes
 import sys
 
+NULL_DEVICES = ("No Output", "OpenAL Soft on No Output")
+
 
 def main():
     library = ctypes.CDLL(sys.argv[1])
@@ -18,13 +20,14 @@ def main():
     if not device:
         raise SystemExit("OpenAL did not open a playback device")
     try:
-        if library.alcGetString(device, 0x1013) != b"No Output":
-            raise SystemExit("OpenAL playback device was not No Output")
+        name = (library.alcGetString(device, 0x1013) or b"").decode("utf-8", errors="replace")
+        if name not in NULL_DEVICES:
+            raise SystemExit(f"OpenAL playback device is not a verified null device: {name!r}")
         context = library.alcCreateContext(device, None)
         if not context:
             raise SystemExit("OpenAL could not create a null-output mixer context")
         library.alcDestroyContext(context)
-        print("OpenAL Soft mixer context available on No Output")
+        print(f"OpenAL Soft mixer context available on {name}")
     finally:
         library.alcCloseDevice(device)
 

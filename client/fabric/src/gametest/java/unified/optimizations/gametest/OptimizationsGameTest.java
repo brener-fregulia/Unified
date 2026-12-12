@@ -167,6 +167,9 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
             check(Optimizations.setEnabled(FAST_IP_PING, true) == null, "switched on again");
             Result again = ping("127.0.0.1:" + port);
             check(again.ok && again.reverse == 0, "on again: no reverse lookup: " + again);
+            if (!ipv6.ok && System.getProperty("unified.acceptance.case") != null) {
+                AcceptanceEvidence.blocked("IPv6 loopback is unavailable for the LAN ping fixture");
+            }
         }
     }
 

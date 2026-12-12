@@ -33,6 +33,8 @@ class RunnerTest(unittest.TestCase):
         screenshots.mkdir()
         (screenshots / "0000_acceptance-complete.png").touch()
         self.assertEqual("PASS", self.result())
+        (self.evidence / "launch.log").write_text("OpenAL initialized on device OpenAL Soft on No Output\n")
+        self.assertEqual("PASS", self.result())
         self.assertEqual("FAIL", self.result(code=1))
         self.assertEqual("FAIL", self.result(timed_out=True))
         self.assertEqual("FAIL", self.result(cleaned=False))

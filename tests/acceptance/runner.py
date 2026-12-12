@@ -19,6 +19,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
+from probe_audio import NULL_DEVICES
 import windows
 
 HERE = Path(__file__).resolve().parent
@@ -149,7 +150,8 @@ def resolve_game_result(case, code, timed_out, cleaned, evidence):
         return status, reason
     if code:
         return "FAIL", f"game reported completion but launcher exited {code}"
-    if "OpenAL initialized on device No Output" not in log:
+    if not any(line.endswith(f"OpenAL initialized on device {device}")
+               for line in log.splitlines() for device in NULL_DEVICES):
         return "BLOCKED", "game did not confirm the null-output sound device"
     if not any((evidence / "screenshots").rglob("*acceptance-complete*.png")):
         return "FAIL", "completion screenshot missing"
@@ -175,7 +177,7 @@ def run_game(case, evidence, timeout, output, online=False):
                     "ALSOFT_LOGFILE"):
             env.pop(key, None)
         env.update(UNIFIED_ACCEPTANCE_CASE=case["id"], UNIFIED_ACCEPTANCE_PROFILE=str(profile),
-                   UNIFIED_TEST_OUTPUT=output)
+                   UNIFIED_TEST_OUTPUT="none" if sys.platform == "win32" else output)
         try:
             if problem := prepare_audio(profile, evidence, env, online):
                 return "BLOCKED", problem
