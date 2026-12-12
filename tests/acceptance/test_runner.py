@@ -147,6 +147,7 @@ class FixtureTest(unittest.TestCase):
         (self.fixture / "eula.txt").symlink_to(real)
         self.assertEqual("BLOCKED", runner.with_fixture(self.case, self.evidence, lambda d: ("PASS", ""))[0])
 
+    @unittest.skipUnless(runner.sys.platform == "linux", "AT3 fixtures run on Linux; elsewhere they are BLOCKED")
     def test_run_state_is_removed_and_eula_kept(self):
         self.authorize()
         (self.fixture / "notes").mkdir()
@@ -162,6 +163,7 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual("eula=true\n", (self.fixture / "eula.txt").read_text())
         self.assertTrue((self.evidence / "fixture.json").is_file())
 
+    @unittest.skipUnless(runner.sys.platform == "linux", "AT3 fixtures run on Linux; elsewhere they are BLOCKED")
     def test_changed_eula_fails_and_failure_still_cleans(self):
         self.authorize()
 
@@ -173,6 +175,7 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual("FAIL", runner.with_fixture(self.case, self.evidence, body)[0])
         self.assertFalse((self.fixture / "server.properties").exists())
 
+    @unittest.skipUnless(runner.sys.platform == "linux", "AT3 fixtures run on Linux; elsewhere they are BLOCKED")
     def test_interrupted_run_is_recovered_from_runner_state(self):
         self.authorize()
         (self.fixture / "world").mkdir()
@@ -183,6 +186,14 @@ class FixtureTest(unittest.TestCase):
         runner.with_fixture(self.case, self.evidence, lambda d: (seen.append(sorted(p.name for p in d.iterdir())),
                                                                   ("PASS", ""))[1])
         self.assertEqual([["eula.txt"]], seen)
+
+    def test_authorized_fixture_is_blocked_off_linux_and_left_untouched(self):
+        self.authorize()
+        with patch.object(runner.sys, "platform", "win32"):
+            status, detail = runner.with_fixture(self.case, self.evidence, lambda d: ("PASS", "ran"))
+        self.assertEqual("BLOCKED", status)
+        self.assertIn("Linux", detail)
+        self.assertEqual(["eula.txt"], [p.name for p in self.fixture.iterdir()])
 
     def test_planned_adapters_and_offline_inputs_block(self):
         adapters = {"neoforge-dedicated": {"status": "planned"}, "ok": {"status": "implemented"}}

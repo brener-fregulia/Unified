@@ -330,6 +330,9 @@ marked passed by these runs.
 | QA1-03 | — | Unexecuted | The PO's own Paper server. Excluded: AT3 never touches personal servers. |
 | QA1-05 | — | Unexecuted | As QA1-03. |
 
+Hosted Linux CI: AT3-INTEGRATED-COMPANION and AT3-INTEGRATED-HOST PASS
+([client run 49023046519](https://github.com/brener-fregulia/Unified/actions/runs/49023046519)).
+
 Specification criteria: SC2-AC-1 to SC2-AC-8 and TI-AC-13 map to
 AT3-FABRIC-TCP and AT3-FABRIC-NO-COMPANION (BLOCKED (fixture `fabric-26.3` missing)). FH-AC-13, KM-AC-18,
 SP-AC-8 and SC-AC-15 still need feature-specific dedicated fixtures and

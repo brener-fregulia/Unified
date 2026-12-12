@@ -396,7 +396,12 @@ No dedicated server, Paper process or LuckPerms instance ran, so the
 dedicated scenario code is compiled but **unexecuted**: its first run with
 the PO fixtures may still find test defects. Regression checks after the
 runner changes: AT1 probes matched their expected outcomes, AT2-FAST-PING
-passed and the runner unit tests passed (16). No NOT_APPLICABLE verdicts.
+passed and the runner unit tests passed. No NOT_APPLICABLE verdicts.
+Hosted Linux CI ran AT3-INTEGRATED-COMPANION and AT3-INTEGRATED-HOST
+under Xvfb with Mesa llvmpipe, and both passed
+([client run 49023046519](https://github.com/brener-fregulia/Unified/actions/runs/49023046519)).
+In that run the Windows job failed: three new fixture unit tests assumed
+Linux. They now skip off Linux, where fixtures are BLOCKED by design.
 
 ### Remaining limitations
 
