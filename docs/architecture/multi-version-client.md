@@ -87,7 +87,7 @@ and debug-overlay changes against existing HUD placement.
 | `enhanced_statistics` | Stat and registry identities, packet/lifecycle, settings and screen layout. Verify totals, filters, sorting and persistence |
 | `effect_hud` | Effects registry, amplifier and duration, screen/HUD phases. Assert bars, scale and Roman limits |
 | `armor_hud` | Equipment slot rendering, durability, GUI scale and hotbar anchors. Check slot positions, backgrounds, durability and overlap |
-| `enhanced_item_tooltip` | NBT vs components, attributes, enchantment registries and tooltip hooks. Check max levels, damage and absent attributes |
+| `enhanced_item_tooltip` | NBT vs components, attributes, enchantment registries and tooltip hooks: item tooltips (T-2) and the enchanting table offer clue (T-3, ET1.1 regression). Check max levels in both, damage and absent attributes; run the ET1.1 offer step (costs, uncertainty, hidden offers, en_us and pt_br) on every port |
 | `unified_search` | Vanilla index lifecycle, creative/recipe book, language, item name/registry extraction and optional viewer APIs. Verify corpus, syntax and off-path behavior |
 | `fast_ip_ping` | Resolver and server-list ping internals, literal IP parsing fallback. Assert vanilla behavior for unsupported cases |
 | `fast_quit` | Integrated world shutdown and save barriers, client re-entry, filesystem. Assert completion before world reopen and save integrity after failure |

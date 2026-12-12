@@ -390,6 +390,11 @@ Implemented 2026-12-10 (FR1, [spec](../qol/specifications/enhanced-item-tooltip-
   - Steps: in a world with a datapack that changes `minecraft:sharpness`'s `minecraft:damage` effect (for example `base` 2) or adds a damage enchantment, hover a sword with it; check the Unified Settings sample too.
   - Expected: the bonus follows the datapack's definition (Sharpness I with base 2: 8 + 2 = 10); an effect with requirements adds nothing; no crash or doubled line.
   - Observations / evidence:
+- [ ] **ET-09 — Enchanting table offers (ET1.1 regression)** · High · Status: Pending
+  - Steps: survival, a table with bookshelves, an enchantable item and lapis; hover each offer with **Usar números romanos** off, then on; turn **Mostrar nível máximo dos encantamentos** off; turn the feature off; repeat in English; compare with an enchanted book of the offered enchantment.
+  - Expected: "Estocada 3/3 . . . ?" (or the offered enchantment and level, with its own maximum), Roman "III/III", vanilla "Estocada III . . . ?" with maximum levels or the feature off; costs, the level requirement, gray/red availability and the "?" unchanged; offers without a clue show no tooltip.
+  - Automated: AT2-TOOLTIP (ET1.1 step, `run-oswg42nq`, PASS) with synchronized-offer fixtures; real random offers and bookshelf layouts remain for this check.
+  - Observations / evidence:
 - [ ] **ET-06 — Modded or datapack enchantments (optional)** · Low · Status: Pending
   - Steps: with a mod or datapack that adds enchantments, hover an item carrying one.
   - Expected: its localized name with level/maximum from its own definition.

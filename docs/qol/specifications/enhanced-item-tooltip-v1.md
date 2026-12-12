@@ -65,8 +65,8 @@ greyed out and has no effect, and its saved value is kept.
   ("Sharpness X/V").
 - **ET-R7.** Localized names, vanilla's order (the tooltip-order tag first),
   colours (gray, red for curses) and visibility rules are preserved; enchanted
-  books are covered. The enchanting table, anvil and other screens keep their
-  own text.
+  books are covered. The anvil and other screens keep their own text; the
+  enchanting table follows ET-R11 (ET1.1, 2026-12-12).
 - **ET-R8.** "Use Roman numerals" on: Roman numerals for both numbers;
   off: Arabic ("Unbreaking 3/3"). The format applies to these lines only.
 - **ET-R9.** With "Show maximum enchantment levels" off, the line is vanilla's
@@ -74,10 +74,30 @@ greyed out and has no effect, and its saved value is kept.
 - **ET-R10.** Lines are built at the construction boundary, never by parsing
   translated text.
 
+### 4.1 ET1.1: enchanting table offers [Approved 2026-12-12, PO brief]
+
+Regression found by the PO in gameplay: enchanted books read "Estocada 3/3"
+but the enchanting table offer read "Estocada III . . . ?".
+
+- **ET-R11.** The enchantment in each enchanting table offer tooltip (vanilla's
+  clue, "%s . . . ?") uses the same formatter as ET-R5 to ET-R9, with the same
+  settings: "Estocada 3/3 . . . ?" (Arabic), "Estocada III/III . . . ?"
+  (Roman), vanilla's "Estocada III . . . ?" with maximum levels or the feature
+  off. The maximum comes from the loaded registry (ET-R6), custom and
+  datapack enchantments included.
+- **ET-R12.** Only that name and level change. The uncertainty suffix, the
+  lapis and level costs, the level requirement, availability colours (gray or
+  red), the white clue line and its gray (or red, for curses) name, and every
+  translation stay vanilla's.
+- **ET-R13.** The offer is the one the server synchronized. Nothing is
+  predicted or computed client-side, offers without a clue stay hidden, and
+  no server query is added.
+
 ## 5. Out of scope
 
 Other advanced-tooltip details, tooltip layout changes, other screens'
-enchantment text.
+enchantment text (the anvil, villager trades); the enchanting table is in
+scope since ET1.1.
 
 ## 6. Implementation
 
@@ -91,6 +111,15 @@ enchantment text.
   `getFullname`: the definition's description, merged with gray or red
   (curse tag), then the level text. Enchanted books use the same component
   type (stored enchantments), so they are covered.
+- `EnchantmentScreenClueMixin` (T-3, ET1.1): a `@WrapOperation` on the single
+  `Enchantment.getFullname` call in `EnchantmentScreen.extractRenderState`
+  (the offer clue), delegating to the same `ItemTooltipLines.enchantment`;
+  verified against the 26.3 bytecode (one call, inside the clue's
+  `container.enchant.clue` component).
+- **Multi-version ports:** T-2 and T-3 are both part of this feature's
+  port surface. Every port re-applies T-3 to that version's offer-clue
+  construction and runs the ET1.1 game-test step
+  ([portability table](../../architecture/multi-version-client.md#existing-feature-portability)).
 - Numerals: the shared `core/text/RomanNumerals` (1 to 3999, Arabic outside
   that range; component levels are 1 to 255, so always Roman when chosen).
 - Durability: the shared `core/item/ItemDurability`.
@@ -116,12 +145,26 @@ enchantment text.
   shipped only in the development fixtures); Arabic at once; maximum levels
   off gives vanilla's lines in the same order; the Arabic preference kept;
   feature off.
+- ET1.1 (same game test, AT2-TOOLTIP): a survival player at level 30 opens a
+  real enchanting table with three lapis. The offers are set on the client
+  menu as the server's data slots deliver them: Lunge 3 (maximum), Sharpness 2
+  (not maximum) and the datapack Test Focus 3 of 7 (cost 31, unaffordable).
+  A development-only Mixin captures the exact tooltip the screen hands to the
+  renderer. The test asserts Arabic "Lunge 3/3 . . . ?", "Sharpness 2/5",
+  "Test Focus 3/7", Roman "III/III", "II/V", "III/VII", vanilla clues with
+  maximum levels off (both numeral settings) and with the feature off. The
+  enchanted book "Lunge 3/3" matches. Every non-clue line equals vanilla's
+  ("1 Lapis Lazuli", "1 Enchantment Level", "Level Requirement: 31"), every
+  part keeps vanilla's colour and the uncertainty suffix stays. A clue-less offer
+  shows no tooltip. In pt_br, "Estocada 3/3 . . . ?", "Afiação 2/5",
+  "1 Lápis-Lazúli", vanilla "Estocada III . . . ?". Screenshots 15 to 18.
 - Screenshots: `client/fabric/build/run-gametest-itemtooltip/screenshots/`.
 
 ## 8. Limitations
 
 - Mods that build enchantment lines without `ItemEnchantments.addToTooltip`
-  (custom tooltips) are not changed.
+  (custom tooltips) are not changed, and neither are enchanting screens
+  that replace vanilla's offer tooltip.
 - Tooltips shown before a world is loaded have no enchantment registry; they
   are not affected.
 
