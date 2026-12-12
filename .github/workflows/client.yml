@@ -4,8 +4,10 @@ name: client
 # Optimizations and Settings, the interim client/neoforge Settings adapter) and compiles the runtime-test projects that
 # load the client JAR. Replaces the former qol, optimizations and settings workflows with the same coverage: QoL 429,
 # Optimizations and Settings unit tests, the development source sets (fixtures, game tests, DNS probe) and both
-# Settings runtime-test mods. AT2 adds the isolated graphical acceptance job below; AT3 adds its integrated-server
-# network cases there (no dedicated server: hosted runners have no PO-authorized EULA fixture). Runs for client sources,
+# Settings runtime-test mods. Pushes and pull requests run the Quick profile (build, unit tests, runner unit tests).
+# The AT2/AT3 graphical acceptance jobs (Linux Xvfb, Windows Job Object and graphical smoke) are on-demand adapters:
+# they run only from workflow_dispatch (local-first acceptance, PO direction 2026-12-12). No dedicated server runs
+# here: hosted runners have no PO-authorized EULA fixture. Runs for client sources,
 # the protocol it nests, those test projects, shared build files or this file; Markdown never triggers it.
 # Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
@@ -63,6 +65,8 @@ jobs:
         run: >-
           ./gradlew :client:common:build :client:fabric:build :client:neoforge:build
           :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
+      - name: Test acceptance runner result handling (Quick)
+        run: python3 -m unittest discover -s tests/acceptance
       - name: Upload client JAR
         uses: actions/upload-artifact@v7
         with:
@@ -83,6 +87,7 @@ jobs:
 
 
   acceptance-linux:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -117,6 +122,7 @@ jobs:
           if-no-files-found: warn
 
   acceptance-windows:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -131,8 +137,7 @@ jobs:
           python -m unittest discover -s tests/acceptance
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/acceptance/runner.py --verify-probes AT1-TIMEOUT
-      - name: Run Windows graphical smoke if requested
-        if: github.event_name == 'workflow_dispatch'
+      - name: Run Windows graphical smoke
         run: python tests/acceptance/runner.py --online --window-output none --timeout 300 AT1-SETTINGS AT1-SOUND
       - name: Upload verdicts and evidence
         if: always()

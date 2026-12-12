@@ -226,6 +226,37 @@ def parse_triggers(path):
     return patterns, errors
 
 
+# Local-first validation [PO direction 2026-12-12]: pushes run the Quick profile (compilation, unit tests, static
+# checks, packaging). A job that launches graphical or runtime acceptance (a virtual display, the acceptance runner
+# beyond its unit tests, a client game test) runs only on workflow_dispatch. Headless server GameTests
+# (runGameTestServer) need no display or EULA fixture and stay on push.
+ACCEPTANCE_MARKERS = ("xvfb-run", "tests/acceptance/runner.py", "runGameTestClient", "runGameTestCompanion",
+                      "runGameTestPaper", "runGameTestLan", "runClientGameTest")
+DISPATCH_ONLY = "    if: github.event_name == 'workflow_dispatch'"
+
+
+def acceptance_gating(path):
+    """Errors for jobs that launch acceptance scenarios without being limited to workflow_dispatch."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if "jobs:" not in lines:
+        return [f"{path.name}: no jobs: section"]
+    jobs, name = {}, None
+    for line in lines[lines.index("jobs:") + 1:]:
+        if re.match(r"^  [A-Za-z0-9_-]+:\s*$", line):
+            name = line.strip().rstrip(":")
+            jobs[name] = []
+        elif name and (line.startswith("    ") or not line.strip()):
+            jobs[name].append(line)
+        elif line.strip():
+            name = None
+    errors = []
+    for job, body in jobs.items():
+        launches = any(marker in line for line in body for marker in ACCEPTANCE_MARKERS)
+        if launches and DISPATCH_ONLY not in body:
+            errors.append(f"{path.name}: job {job} runs acceptance scenarios but is not limited to workflow_dispatch")
+    return errors
+
+
 def triggered(filters, files):
     return {name for name, patterns in filters.items() if any(included(patterns, f) for f in files)}
 
@@ -251,6 +282,7 @@ def main():
         patterns, errors = parse_triggers(wf)
         filters[wf.stem] = patterns
         failures += errors
+        failures += acceptance_gating(wf)
         if not included(patterns, f".github/workflows/{wf.name}"):
             failures.append(f"{wf.name}: does not watch its own file")
     if set(filters) != ALL:
