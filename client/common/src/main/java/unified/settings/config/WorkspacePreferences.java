@@ -294,7 +294,7 @@ public final class WorkspacePreferences {
             throw new IOException("config.json was written by a newer version; not overwritten");
         }
         if (status == LoadStatus.INVALID && Files.exists(file)) {
-            Files.move(file, file.resolveSibling("config.json.invalid"), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(file, freeInvalidName(file));
             root = new JsonObject();
         }
         JsonObject next = root.deepCopy();
@@ -333,5 +333,20 @@ public final class WorkspacePreferences {
 
     private static @Nullable Integer integer(@Nullable JsonElement e) {
         return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsNumber().intValue() : null;
+    }
+
+    /**
+     * Where an unreadable file is moved aside (configuration compatibility contract, MV1): {@code config.json.invalid},
+     * or {@code config.json.invalid.2}, {@code .3}, ... when earlier ones exist, so no earlier copy is ever replaced.
+     */
+    static Path freeInvalidName(Path file) throws IOException {
+        Path first = file.resolveSibling(file.getFileName() + ".invalid");
+        for (int i = 1; i <= 1000; i++) {
+            Path candidate = i == 1 ? first : first.resolveSibling(first.getFileName() + "." + i);
+            if (!Files.exists(candidate, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                return candidate;
+            }
+        }
+        throw new IOException("too many unreadable copies of " + file.getFileName() + "; not moved");
     }
 }

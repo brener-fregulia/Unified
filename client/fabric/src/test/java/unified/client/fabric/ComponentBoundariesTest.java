@@ -67,6 +67,16 @@ class ComponentBoundariesTest {
         assertEquals(List.of(), offending(sources("common/src/main", "client"), forbidden));
     }
 
+    /** MV1: Unified Core is plain Java shared by every target and loader (libs/core, Java 21 floor). */
+    @Test
+    void coreNeverImportsMinecraftLoadersOrTheClient() {
+        List<Path> core = Stream.of("qol", "optimizations", "core")
+                .flatMap(pkg -> sources("../libs/core/src/main", pkg).stream()).toList();
+        assertTrue(core.size() > 30);
+        assertEquals(List.of(), offending(core, "net.minecraft", "com.mojang", "net.fabricmc", "net.neoforged",
+                "net.minecraftforge", "unified.client", "unified.settings"));
+    }
+
     @Test
     void componentsNeverImportTheAdapter() {
         assertEquals(List.of(), offending(sources("fabric/src/main", "qol"), "unified.client.fabric"));

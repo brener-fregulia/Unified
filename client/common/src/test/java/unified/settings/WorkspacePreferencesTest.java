@@ -114,6 +114,17 @@ class WorkspacePreferencesTest {
         assertEquals(OpeningBehavior.LAST_FEATURE, new WorkspacePreferences(file()).getOpeningBehavior());
     }
 
+    /** MV1 configuration contract: a second unreadable file never replaces the first set-aside copy. */
+    @Test
+    void earlierUnreadableCopiesAreNeverReplaced() throws IOException {
+        write("{ first");
+        new WorkspacePreferences(file()).setOpeningBehavior(OpeningBehavior.LAST_FEATURE);
+        write("{ second");
+        new WorkspacePreferences(file()).setOpeningBehavior(OpeningBehavior.LAST_FEATURE);
+        assertEquals("{ first", Files.readString(file().resolveSibling("config.json.invalid")));
+        assertEquals("{ second", Files.readString(file().resolveSibling("config.json.invalid.2")));
+    }
+
     @Test
     void aNewerFileIsReadButNeverOverwritten() throws IOException {
         String text = "{\"schemaVersion\":99,\"opening_behavior\":\"last_feature\",\"last_module\":\"a\","

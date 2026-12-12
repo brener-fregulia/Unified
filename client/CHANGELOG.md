@@ -117,6 +117,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Unreadable settings files are never lost** (MV1). When the Optimizations or Unified Settings file cannot be read
+  more than once, each unreadable copy is now kept (`config.json.invalid`, then `config.json.invalid.2`, ...) instead
+  of the newest replacing the previous one.
+
 - **Enhanced Item Tooltip: enchanting table offers** (ET1.1). The enchantment shown in an enchanting table offer
   now uses the same level format as item and book tooltips ("Lunge 3/3 . . . ?", Portuguese "Estocada 3/3 . . . ?"),
   following "Show maximum enchantment levels" and "Use Roman numerals", with each enchantment's own maximum (custom

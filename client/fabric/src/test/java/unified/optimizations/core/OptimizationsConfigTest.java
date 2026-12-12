@@ -95,6 +95,19 @@ class OptimizationsConfigTest {
         assertTrue(Files.readString(file).contains("fast_quit"));
     }
 
+    /** MV1 configuration contract: a second unreadable file never replaces the first set-aside copy. */
+    @Test
+    void earlierUnreadableCopiesAreNeverReplaced() throws Exception {
+        Path file = file();
+        Files.createDirectories(file.getParent());
+        Files.writeString(file.resolveSibling("config.json.invalid"), "first");
+        Files.writeString(file, "{ second");
+        Optimizations.startForTest(file);
+        assertNull(Optimizations.setEnabled("fast_quit", true));
+        assertEquals("first", Files.readString(file.resolveSibling("config.json.invalid")));
+        assertEquals("{ second", Files.readString(file.resolveSibling("config.json.invalid.2")));
+    }
+
     @Test
     void aNewerFileIsNeverRewrittenAndTheChangeIsNotApplied() throws Exception {
         Path file = file();

@@ -60,6 +60,8 @@ public final class Migrations {
     }
 
     static final class MigrationException extends Exception {
+        private static final long serialVersionUID = 1L;
+
         MigrationException(String message, Throwable cause) {
             super(message, cause);
         }

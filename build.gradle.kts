@@ -488,6 +488,10 @@ val distContract: List<String> = buildList {
         "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
         "--forbid-reference", "kotlinx/", "--forbid-dependency", "fabric-language-kotlin",
         "--forbid-dependency", "kotlinforforge",
+        // MV1: Unified Core's shared plain Java (libs/core, Java 21 floor) is compiled into the client, not nested.
+        "--require", "unified/qol/core/config/ConfigurationService.class",
+        "--require", "unified/core/version/UnifiedVersion.class",
+        "--require", "unified/core/version/minecraft-releases.txt",
         // SC8: the integrated-server host (IntegratedHost) runs the nested companion core.
         "--require", "unified/qol/core/companion/IntegratedHost.class",
         "--nested", "unified-protocol-*.jar") +

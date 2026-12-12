@@ -18,6 +18,11 @@ base {
 sourceSets.main {
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")
+    // MV1: Unified Core's plain Java (feature lifecycle, configuration, Optimizations config, Sound Control rules,
+    // versions), compiled into the client like the common sources. :libs:core builds the same sources at the Java 21
+    // floor, so they stay usable by the 1.21.x targets.
+    java.srcDir("../../libs/core/src/main/java")
+    resources.srcDir("../../libs/core/src/main/resources")
 }
 
 // Development-only source sets; never in the distributable JAR (the jar task packages only main, and verifyDist
@@ -216,8 +221,6 @@ dependencies {
     compileOnly("com.terraformersmc:modmenu:$modMenuVersion")
     modMenuRuntime("com.terraformersmc:modmenu:$modMenuVersion")
 
-    // MV1: Fabric Loader's reading of Unified versions (FabricVersionOrderTest).
-    testImplementation(project(":libs:core"))
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -232,6 +235,7 @@ tasks.test {
     // ComponentBoundariesTest reads the client sources (import direction between packages).
     systemProperty("unified.clientDir", rootProject.projectDir.resolve("client").path)
     inputs.dir("../common/src/main").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../../libs/core/src/main").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 java {
