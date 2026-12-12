@@ -783,6 +783,66 @@
         "tests/server-runtime/build/paper/paper-26.3-273.jar",
         "spikes/multiloader/universal/server/build/libs/unified-uspike-server-0.0.0-r01.jar"
       ]
+    },
+    {
+      "id": "MV1-26.4-FABRIC",
+      "kind": "client-probe",
+      "script": "targets/probe/run.py",
+      "target": "mc26_4",
+      "loader": "fabric",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/multi-version-client.md#mv1-results-2026-12-12",
+        "C4-C6"
+      ],
+      "suites": [
+        "mv1"
+      ]
+    },
+    {
+      "id": "MV1-26.4-NEOFORGE",
+      "kind": "client-probe",
+      "script": "targets/probe/run.py",
+      "target": "mc26_4",
+      "loader": "neoforge",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/multi-version-client.md#mv1-results-2026-12-12",
+        "C4-C6"
+      ],
+      "suites": [
+        "mv1"
+      ]
+    },
+    {
+      "id": "MV1-1.21.11-FABRIC",
+      "kind": "client-probe",
+      "script": "targets/probe/run.py",
+      "target": "mc1_21_11",
+      "loader": "fabric",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/multi-version-client.md#mv1-results-2026-12-12",
+        "C4-C6"
+      ],
+      "suites": [
+        "mv1"
+      ]
+    },
+    {
+      "id": "MV1-1.21.11-NEOFORGE",
+      "kind": "client-probe",
+      "script": "targets/probe/run.py",
+      "target": "mc1_21_11",
+      "loader": "neoforge",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/multi-version-client.md#mv1-results-2026-12-12",
+        "C4-C6"
+      ],
+      "suites": [
+        "mv1"
+      ]
     }
   ],
   "fixtures": {

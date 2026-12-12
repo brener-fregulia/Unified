@@ -1,6 +1,7 @@
 package unified.mv1probe;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,13 +15,15 @@ import unified.mv1probe.mixin.SoundManagerAccessor;
  */
 public final class Probe {
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_mv1probe");
+    private static int titleTicks;
     private static boolean done;
 
     private Probe() {
     }
 
     public static void onTitleScreen() {
-        if (done) {
+        // Wait for the title screen to render before capturing the framebuffer.
+        if (done || ++titleTicks < 60) {
             return;
         }
         done = true;
@@ -41,7 +44,9 @@ public final class Probe {
         }
         LOGGER.info("MV1 probe finished: {}", pass ? "PASS" : "FAIL");
         if (Boolean.getBoolean("unified_mv1probe.autoExit")) {
-            Minecraft.getInstance().stop();
+            Minecraft minecraft = Minecraft.getInstance();
+            Screenshot.grab(minecraft.gameDirectory, EraFramebuffer.main(minecraft),
+                    message -> minecraft.execute(minecraft::stop));
         }
     }
 

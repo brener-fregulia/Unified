@@ -1,0 +1,21 @@
+// Isolated compile proof only. See docs/architecture/multi-version-client.md#mv1-results-2026-12-12.
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:26.4-67.0.4')
+}
+sourceSets.main.java.srcDirs '../../libs/core/src/main/java', '../probe/core/java',
+    '../probe/minecraft/java', '../probe/era-modern/java'
+
+// No Forge runtime artifact or support claim.
+jar.enabled = false

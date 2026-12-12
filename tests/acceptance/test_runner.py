@@ -128,8 +128,8 @@ class ProfileTest(unittest.TestCase):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         for profile, suites in runner.PROFILES.items():
             selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
-            # Development spikes (R4-S0 "server-spike" cases) are evidence for a discovery, not formal acceptance.
-            formal = {c["id"] for c in manifest["cases"] if c["kind"] != "server-spike"
+            # Development spikes (R4-S0 and MV1) are evidence for a discovery, not formal acceptance.
+            formal = {c["id"] for c in manifest["cases"] if c["kind"] not in ("server-spike", "client-probe")
                       and (c["expected"] == "PASS" or "at3" in c["suites"])}
             self.assertEqual(formal - {"AT1-FAILURE", "AT1-EULA", "AT1-TIMEOUT"}, selected, profile)
 
@@ -246,6 +246,16 @@ class FixtureTest(unittest.TestCase):
         root = ET.parse(self.evidence / "junit.xml").getroot()
         self.assertEqual({"unified.acceptance.integrated", "unified.acceptance.dedicated-tcp",
                           "unified.acceptance.lan"}, {c.get("classname") for c in root.iter("testcase")})
+
+    def test_mv1_is_exactly_the_isolated_anchor_matrix(self):
+        manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
+        probes = [c for c in manifest["cases"] if "mv1" in c["suites"] or c["kind"] == "client-probe"]
+        self.assertCountEqual([(t, l) for t in ("mc26_4", "mc1_21_11") for l in ("fabric", "neoforge")],
+                              [(c["target"], c["loader"]) for c in probes])
+        for case in probes:
+            self.assertEqual("client-probe", case["kind"])
+            self.assertEqual(["mv1"], case["suites"])
+            self.assertTrue((runner.ROOT / case["script"]).is_file())
 
     def test_spike_cases_stay_outside_every_profile(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())

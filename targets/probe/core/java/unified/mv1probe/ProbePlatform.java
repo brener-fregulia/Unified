@@ -4,7 +4,7 @@ import java.nio.file.Path;
 
 /** What the loader entry point tells the shared probe (MV1). Plain Java; one implementation per loader. */
 public interface ProbePlatform {
-    /** "fabric" or "neoforge". */
+    /** "fabric", "neoforge" or "forge". */
     String loader();
 
     /** The loader's own version string. */

@@ -179,3 +179,88 @@ build target and lists every validated release), with the parsing rules, in
 the [versioning policy](../development/versioning.md#parsing-and-comparison-approved-2026-12-12-mv1-brief);
 **[Open]** server product consolidation (one server version instead of
 the Fabric and Paper companions' separate lines) with R4.
+
+## MV1 results (2026-12-12)
+
+**[Approved 2026-12-12, MV1 continuation]** The PO accepted the versioning
+work, [C1–C12](unified-config-portability.md#31-rules-approved-2026-12-12-mv1-addendum),
+Java 21 shared core and checksum-verified Temurin 21 in the isolated cache.
+Loom 1.20.2 is authorized for the anchor builds and ForgeGradle for the
+isolated build proof. Configuration import/export UI remains **[Deferred]**.
+
+### Build evidence
+
+- The cached Loom implementation matches [Fabric's checksum](https://maven.fabricmc.net/net/fabricmc/fabric-loom/1.20.2/fabric-loom-1.20.2.jar.sha1)
+  (SHA-1 `1de0cff763b8cd20bdd4328e2892e86dcd519ce4`).
+  Root Loom 1.19.4 failed parsing 26.4's LWJGL version. With Gradle 9.9.2
+  and Java 25, the isolated 1.20.2 build produced both direct 26.4 and
+  remapped 1.21.11 Fabric JARs. ModDevGradle 2.0.149 built both NeoForge
+  JARs. See the [catalog](../../targets/gradle.properties) and
+  [run instructions](../../tests/acceptance/README.md#mv1-anchor-proofs).
+- The [Forge 26.4-67.0.4 MDK](https://maven.minecraftforge.net/net/minecraftforge/forge/26.4-67.0.4/forge-26.4-67.0.4-mdk.zip)
+  matched the [official SHA-1](https://maven.minecraftforge.net/net/minecraftforge/forge/26.4-67.0.4/forge-26.4-67.0.4-mdk.zip.sha1)
+  `86fb4446c2fa16e74841838a34b6a6b04026a31e`. It requests Java 25 and
+  ForgeGradle [7.0.17,8). The [7.0.42 marker](https://maven.minecraftforge.net/net/minecraftforge/gradle/net.minecraftforge.gradle.gradle.plugin/7.0.42/net.minecraftforge.gradle.gradle.plugin-7.0.42.pom)
+  selects `net.minecraftforge:forgegradle:7.0.42`. Its [POM](https://maven.minecraftforge.net/net/minecraftforge/forgegradle/7.0.42/forgegradle-7.0.42.pom)
+  identifies [MinecraftForge/ForgeGradle](https://github.com/MinecraftForge/ForgeGradle)
+  and LGPL-2.1-only. The resolved plugin matched the [publisher checksum](https://maven.minecraftforge.net/net/minecraftforge/forgegradle/7.0.42/forgegradle-7.0.42.jar.sha1)
+  `5e62ab99682917da59749d561d494baf11b730df`.
+- **Forge compile PASS** with the same wrapper and Java 25. The separate
+  [build](../../targets/forge/build.gradle) compiled the shared core, probe,
+  modern adapters and Mixin sources against Forge. The entry adapter uses
+  static `ModList.getModContainerById` where NeoForge uses `ModList.get()`.
+  The JAR task is disabled. No runtime library, loader launch, Mixin
+  application, metadata compatibility or universal packaging claim follows.
+  Keep the separate Forge packaging constraint from R4-S0.
+
+### NeoForge payload ownership (Q-MDA20 / Q-R7)
+
+**[Open]** The anchor has no networking. A successful loader entry cannot
+decide ownership. NeoForge rejects duplicate registrations, and an integrated
+server shares the client's process. See [options a and b](../discovery/unified-consolidation-java-rust.md#132-q-mda20-one-payload-owner-on-neoforge-open).
+
+**[Proposed]** In the later R4 proof, test option b with one shared protocol
+class identity. During registration the first participant installs a single
+optional bidirectional `unified:companion` codec and forwards raw V1 frames
+to side-specific handlers. The second fills only its slot. Avoid client
+class references on dedicated servers. Check channel availability before
+sending, require the existing V1 handshake before enabling companion data,
+ignore absent handlers and clear per-connection state on disconnect.
+Client-only integrated play can announce a channel without a server handler.
+It must time out to client-only behaviour. Test both load orders, each
+product alone, integrated restart, dedicated, vanilla and Paper peers.
+Require one registration, one delivery per frame and no stale state. If
+class identity or ordering fails, bring option a (shared transport mod)
+back for approval. No owner or new dependency selected in MV1.
+
+### Paper nested libraries (Q-U6)
+
+**[Approved, conditional]** [Q-U6 gates](../discovery/universal-jar-feasibility.md#243-paper-nested-libraries-against-q-u6)
+remain prerequisites for universal packaging. **[Proposed]** Specify the
+following loader behaviour before implementation.
+
+1. At packaging, record each allowed embedded library's fixed basename,
+   byte length and SHA-256 in the outer artifact. Have `verifyDist` recompute
+   them and reject duplicates, omissions and extra libraries. The trusted
+   outer JAR is the trust boundary. A digest stored inside cannot authenticate
+   a modified outer JAR.
+2. Under an exclusive cache lock in the plugin data directory, resolve only
+   the fixed cache path and digest-qualified filenames. Reject traversal,
+   absolute names, separators in basenames, symlinks and non-regular files.
+   Verify the exact nested entry against the manifest with bounded reads.
+   On mismatch stop before changing the cache or registering libraries.
+3. Rehash an existing file on each start. On length and digest match, reuse
+   it without rewriting or extracting. Otherwise stream to a unique new
+   sibling, verify size and SHA-256, flush, force and close. Publish by
+   atomic replacement on the same filesystem, then recheck the final file
+   before exposing any library to Paper's isolated class loader.
+4. On failure, including unsupported atomic move, fail plugin loading,
+   report the affected library and clean up only owned temporary files.
+   Never truncate the destination or use a partially verified classpath.
+   Ignore abandoned temporary files on restart. Release locks and streams
+   on every exit.
+5. Require autonomous cold start, unchanged warm start (zero extraction),
+   truncated and same-size corrupt cache repair, tampered nested entry,
+   unsafe path, interrupted write, competing starts and denied replacement.
+   Assert hashes, unchanged valid files, isolated classes and clean shutdown.
+   Retain separate Paper packaging with flattened protocol as the fallback.

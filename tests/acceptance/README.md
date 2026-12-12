@@ -202,3 +202,23 @@ The runner never creates a fixture and never writes, copies or synthesizes
 `eula.txt`. It only creates and removes disposable worlds, logs and
 configuration inside an authorized fixture. Hosted adapters have no fixture
 and run only the integrated AT3 cases.
+
+## MV1 anchor proofs
+
+Development-only, outside the 26.3 profiles and CI. From the repository
+root with Java 25 as JAVA_HOME and the verified Temurin 21 cache installed:
+
+```sh
+./gradlew -p targets -Porg.gradle.java.installations.paths="$HOME/.cache/unified/jdks/extract/jdk-21.0.13.1+2" build
+python3 tests/acceptance/runner.py --suite mv1 --online
+./gradlew -p targets/forge compileJava
+```
+
+The first run provisions official installers and isolated profiles under
+`targets/run`. Omit `--online` once provisioned. The packaged launcher may
+still fetch missing vanilla assets. Run one suite at a time. The four
+title-screen cases check exact loader, Minecraft and Java major, configuration
+round trip, volume Mixin, silent output and framebuffer capture. No world
+or server is needed. Inspect `results.json`, `junit.xml` and each case's
+`artifact.json`, `title.png`, config snapshots, report and logs under the
+printed evidence directory. Forge is a separate compile check only.

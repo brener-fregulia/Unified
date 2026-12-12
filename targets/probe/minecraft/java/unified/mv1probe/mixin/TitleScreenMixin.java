@@ -10,8 +10,8 @@ import unified.mv1probe.Probe;
 /** Runs the probe on the first title screen (the same hook on every loader). */
 @Mixin(TitleScreen.class)
 abstract class TitleScreenMixin {
-    @Inject(method = "init()V", at = @At("TAIL"))
-    private void unified_mv1probe$init(CallbackInfo ci) {
+    @Inject(method = "tick()V", at = @At("TAIL"))
+    private void unified_mv1probe$tick(CallbackInfo ci) {
         Probe.onTitleScreen();
     }
 }
