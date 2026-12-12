@@ -586,7 +586,7 @@ validation (Q-U2, BL-R8) are unchanged and still blocked on the EULA.
 ## 23. MV0 follow-up (2026-12-11)
 
 The evidence above applies to the exact 26.3 Fabric/NeoForge spike and its
-tested environments. [MV0](../architecture/multi-version-client.md#product-versions-and-packaging-proposed)
+tested environments. [MV0](../architecture/multi-version-client.md#product-versions-and-packaging)
 proposes per-loader artifacts as the initial multi-version distribution,
 subject to PO approval before changing Q-U1 or Q-U3. Forge, legacy mapping
 eras and cross-patch compatibility require new packaged evidence. Q-U2

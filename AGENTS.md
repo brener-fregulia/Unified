@@ -228,6 +228,16 @@ speed.
   companion architecture. Supported companion platforms and Minecraft
   versions need separate PO approval and real-network evidence.
 
+- **Modern-first sequencing [Approved 2026-12-12]:** Minecraft 26.x is
+  the active development and continuous acceptance scope; 1.21.11 is the
+  Legacy architectural reference (shared code, configuration, loader
+  adapters and packaging proven on both API eras). Do not port the whole
+  historical acceptance matrix or every feature to older versions now:
+  the remaining 1.21.x ports and their acceptance belong to the late
+  pre-release milestone MV-Legacy. Write reusable, target-parameterized
+  scenarios and platform adapters, without implementing the complete
+  Legacy runtime matrix early. Every advertised REL1 target still passes
+  applicable acceptance before publication.
 - Follow the [roadmap](ROADMAP.md) and the
   [release plan](docs/development/release-plan.md); each milestone still
   needs its own PO brief.
@@ -266,7 +276,9 @@ speed.
   update at the EOL transition. Current receives new features. Supported
   lines receive fixes and compatible improvements. Legacy and EOL updates
   are discretionary. The PO reviews changes in Mojang's cadence or naming.
-- All advertised REL1 tuples must pass autonomous acceptance. After REL1,
+- All advertised REL1 tuples must pass autonomous acceptance. Legacy
+  targets receive full applicable acceptance before their initial
+  publication and discretionary maintenance afterwards. After REL1,
   keep continuous CI for Current and Supported. Retain reproducible build
   inputs, adapters and archived downloads for Legacy and EOL.
   See the [lifecycle policy](docs/development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).
@@ -309,9 +321,17 @@ output before a graphical launch and preserve the development limits above.
 
 Full policy: [docs/development/versioning.md](docs/development/versioning.md).
 
-- Versions are `MC_MAJOR.MC_MINOR.MOD_REVISION[-PRERELEASE]`, one per product
-  (Q-R4): the client in `client/gradle.properties`, the server companions in
-  their own `gradle.properties`; changing one never touches another.
+- Versions are `<minecraft_version>.<unified_revision>[-prerelease]`
+  ([Approved 2026-12-12]; e.g. `26.4.0`, `26.4.0-alpha.1`, `1.21.11.0`):
+  the exact Minecraft release, then a revision kept independently per
+  Minecraft target. They are not SemVer: parse and compare them only by the
+  [versioning rules](docs/development/versioning.md#product-version-scheme-approved-2026-12-12).
+  Preferred files are `unified-client-<version>.jar` and
+  `unified-server-<version>.jar`, with a loader suffix only where universal
+  packaging is not technically safe. Configuration schemas and Protocol V1
+  keep their own versions. One version per product (Q-R4): the client in
+  `client/gradle.properties`, the server companions in their own
+  `gradle.properties`; changing one never touches another.
   Published versions are immutable and never reused. Tags are namespaced:
   `client/v…`, `server/v…`.
 - Never create tags or releases unless the task explicitly asks.

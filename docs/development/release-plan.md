@@ -55,6 +55,18 @@ revoked. Evidenced nonexistent upstream combinations are inapplicable.
 Unverified availability, beta classification and failed mandatory checks
 require a documented disposition before release. RM3 authorizes no public mod release or tag.
 
+**Modern-first sequencing [Approved 2026-12-12, PO decision].** Minecraft
+26.x is the active development and continuous acceptance scope; 1.21.11 is
+the Legacy architectural reference that proves shared code, configuration,
+loader adapters and packaging across both API eras. The remaining 1.21.x
+ports and their autonomous acceptance move to the late pre-release
+milestone **MV-Legacy**; the historical acceptance matrix and every feature
+are not ported to older versions now. The REL1 target range (1.21–26.4),
+Fabric, Forge and NeoForge, applicable JEI/REI/EMI integrations and the
+rolling support lifecycle are unchanged, and **every advertised REL1
+target still passes its applicable acceptance before publication**: this
+decision changes implementation order, not release acceptance.
+
 See the [compatibility census](../discovery/mv0-compatibility.md), [client
 architecture](../architecture/multi-version-client.md), [autonomous
 acceptance](../architecture/autonomous-acceptance.md), [feature
@@ -242,7 +254,17 @@ release-blocking. Q-EX1 and Q-EX2 stay open for its eventual return.
 
 ## 5. Universal distribution (R4)
 
-The historical R4 direction remains the approved packaging policy pending a decision on the [MV0 distribution proposal](../architecture/multi-version-client.md#product-versions-and-packaging-proposed). It does not cover Forge or cross-version packaging. R4 originally specified
+Product versions follow `<minecraft_version>.<unified_revision>[-prerelease]`
+with revisions independent per Minecraft target, and the preferred files are
+`unified-client-<version>.jar` and `unified-server-<version>.jar`, with a
+loader suffix only where universal packaging is not technically safe
+([versioning policy](versioning.md#product-version-scheme-approved-2026-12-12),
+[packaging](../architecture/multi-version-client.md#product-versions-and-packaging),
+approved 2026-12-12). R4-S0 (2026-12-12) found the server JAR viable on
+dedicated Fabric and Paper 26.3, NeoForge BLOCKED on a fixture, and Forge a
+suffixed separate artifact until proven otherwise
+([§24](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)).
+The historical R4 direction specified
 ([universal JARs §18–§20](../discovery/universal-jar-feasibility.md#18-recommended-final-artifact-layout)):
 
 - one universal client JAR for Fabric and NeoForge;
@@ -499,6 +521,11 @@ PO decisions:
   real-network results), and under which maturity.
 - **Q-REL6 [Open]** Which Windows hardware and which Paper server setup
   count as the reference for AC-11 and AC-13.
+- **Q-VER1 [Open]** Display of versions whose Minecraft part is a patch
+  release (`26.1.1` is Minecraft 26.1 revision 1; Minecraft 26.1.1
+  revision 0 is `26.1.1.0`) ([versioning](versioning.md#parsing-and-comparison-proposed-2026-12-12-for-po-review)).
+- **Q-VER2 [Open]** Version of one artifact validated on several patch
+  releases of a line (same reference).
 - **Q-REL7 [Open]** Website base URL (GitHub Pages default or a custom
   domain) and the credits content.
 
@@ -557,7 +584,10 @@ defines Current, Supported, Legacy and EOL. For REL1, the planned
 classifications are 26.4 Current, 26.1–26.3 Supported, and 1.21.x Legacy,
 subject to validated availability. Every advertised combination must pass
 autonomous acceptance before REL1, regardless of its subsequent maintenance
-class. Maintain continuous automated coverage for Current and Supported
+class. Under modern-first sequencing (2026-12-12) the 1.21.x Legacy targets
+other than the 1.21.11 reference are ported and accepted in MV-Legacy, late
+before REL1; Legacy targets receive full applicable acceptance before their
+initial publication and discretionary maintenance afterwards. Maintain continuous automated coverage for Current and Supported
 after REL1 and preserve reproducible builds, test adapters and archived
 downloads for Legacy and EOL. Future website presentation will expose these
 classifications independently of product version and build maturity.

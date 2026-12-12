@@ -63,6 +63,7 @@ upscaling or LOD.
 | R2.1–R2.4 | Java-only client; no Kotlin runtime | [consolidation discovery §21–§25](docs/discovery/unified-consolidation-java-rust.md#25-r24-implementation-record-no-kotlin-runtime) |
 | B0, B1 | Mobile and desktop reference baselines on Minecraft 26.3; B1 closed on reduced unlimited-FPS data (PO, 2026-12-09) | [benchmarks](docs/benchmarks/README.md) |
 | RM0 | This roadmap, the [release plan](docs/development/release-plan.md) and the [Unified Search brief](docs/qol/product/unified-search.md) | 2026-12-10 |
+| AT3.1, R4-S0 | Every AT3 dedicated case passes with the PO's fixtures (Fabric in its own JVM with a real restart; one Paper console fix); the universal server spike JAR passed dedicated Fabric and Paper from the same SHA, NeoForge BLOCKED (fixture) | [AT3.1](docs/architecture/autonomous-acceptance.md#at31-dedicated-execution-desktop-2026-12-12), [R4-S0](docs/discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12), 2026-12-12 |
 | US0 | Unified Search [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved by the PO with Q-USR1–Q-USR11) | 2026-12-10 |
 
 ## First release path [Approved RM3 scope, 2026-12-11]
@@ -77,17 +78,30 @@ minimum-priority roadmap work. The earlier planning sequence follows as a
 historical record. The 26.4 client work proceeds independently of the
 availability of stable Paper.
 
+**Modern-first sequencing [Approved 2026-12-12, PO decision].** Minecraft
+26.x is the active development and continuous acceptance scope. 1.21.11 is
+the Legacy architectural reference: it proves that shared code,
+configuration, loader adapters and packaging support both API eras,
+without porting every feature or the historical acceptance matrix. The
+remaining 1.21.x ports and their autonomous acceptance move to
+**MV-Legacy**, a late pre-release milestone. Every advertised REL1 target
+still passes applicable acceptance before publication; Fabric, Forge,
+NeoForge, applicable viewer integrations and the rolling support lifecycle
+are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-prerelease]`
+([versioning](docs/development/versioning.md#product-version-scheme-approved-2026-12-12)).
+
 | Batch | Deliverable and dependencies | Status |
 | --- | --- | --- |
 | RM3 + MV0 + AT0 | Scope, upstream census, feature and testing discovery | **Completed**, implementation decisions pending |
 | AT1 | Shared case manifest, production Settings and Sound Control, evidence, verdicts, silent audio and EULA preflight on the current 26.3 Fabric target | **Implemented**, [runner guide](tests/acceptance/README.md) |
-| MV1 | Prove 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization. Before any production port: the cross-version configuration compatibility audit and contract (addendum below) | **[Proposed]**; configuration addendum **[Approved 2026-12-12]** |
+| MV1 | Prove the 26.4 toolchains (modern) and the 1.21.11 Legacy reference (shared code, configuration, loader adapters, packaging and packaged loader entry on both eras; not a full port). Requires separate authorization. Before any production port: the cross-version configuration compatibility audit and contract (addendum below) | **[Proposed]**; configuration addendum **[Approved 2026-12-12]** |
 | AT2 | Migrate existing 26.3 Fabric functional, graphical and production-JAR cases. Add Windows supervision and hosted acceptance lanes | **Implemented for the migrated cases**, [coverage and residual QA](docs/qa/at2-acceptance-coverage.md) |
-| MV2 | Port approved behavior by API family after anchor proof and validate exact REL1 targets, preserving R3 packaging | **[Proposed]** |
+| MV2 | Port approved behavior to the 26.x targets after the anchor proof and keep them under continuous acceptance, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
 | ISort1–3, Light1–3, CA1–3 | Implement and validate the three mandatory QoL features | **[Proposed]**, after AT1 and individual feature approvals |
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
-| Packaging and versioning | Decide R4 and product version scheme, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | **[Proposed]** |
+| Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules [Proposed], Q-VER1/Q-VER2 open); R4 packaging **[Proposed]** |
+| MV-Legacy | Late pre-release: port the remaining 1.21.x targets from the adapters proven on 1.21.11 and run their full applicable autonomous acceptance, reusing the target-parameterized scenarios and platform adapters | **[Approved]** sequencing (2026-12-12), needs its brief |
 | AT4 + QA1 | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
 | REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
 

@@ -48,31 +48,123 @@ product separately**:
   Optimizations starts at `26.3.0-alpha.1-SNAPSHOT`; Unified: Graphics
   defines its own when created.
 
-## Version structure [Approved]
+## Product version scheme [Approved 2026-12-12]
+
+PO decision "Modern-First Development and Versioning".
+
+Supersedes the MV0 proposal of a Minecraft-independent product version and
+generalizes the earlier `MC_MAJOR.MC_MINOR.MOD_REVISION` structure (every
+version valid under it keeps its meaning, including the current
+`26.3.0-alpha.1-SNAPSHOT`).
 
 ```text
-MC_MAJOR.MC_MINOR.MOD_REVISION[-PRERELEASE]
+<minecraft_version>.<unified_revision>[-prerelease]
 ```
-
-The scheme is SemVer-compatible and aligned with Minecraft release lines.
 
 | Component | Meaning |
 | --- | --- |
-| `MC_MAJOR.MC_MINOR` | Target Minecraft release line (e.g. `26.3`). |
-| `MOD_REVISION` | Mod revision within that line; starts at `0` for each new line. |
-| `PRERELEASE` | Optional `alpha.N`, `beta.N` or `rc.N`. |
+| `minecraft_version` | The exact Minecraft Java release the artifact targets, written exactly as Mojang publishes it: `1.21`, `1.21.11`, `26.1`, `26.1.1`, `26.4` |
+| `unified_revision` | Unified's revision for that target, starting at `0` |
+| `prerelease` | Optional `alpha.N`, `beta.N` or `rc.N` (N ≥ 1) |
 
-Examples, in release order:
+Examples: `26.4.0`, `26.4.1`, `26.4.0-alpha.1`, `1.21.11.0`.
 
-| Version | Meaning |
-| --- | --- |
-| `26.3.0-alpha.1` | First alpha for the 26.3 line (first intended distributable version) |
-| `26.3.0-alpha.2` | Second alpha |
-| `26.3.0-beta.1` | First beta |
-| `26.3.0-rc.1` | First release candidate |
-| `26.3.0` | First stable release for the 26.3 line |
-| `26.3.1` | Next mod revision for the 26.3 line |
-| `26.4.0` | First stable release for the 26.4 line; revision reset to `0` |
+- **Revisions are independent per Minecraft target.** `26.3.4` and
+  `26.4.1` say nothing about each other; the same fix may carry different
+  revisions on different targets, and a revision number is never
+  coordinated across targets.
+- **Distribution file names [Approved].** Preferred:
+  `unified-client-<version>.jar` and `unified-server-<version>.jar`, for
+  example `unified-client-26.4.0.jar`. Where universal packaging is not
+  technically safe, a loader or platform suffix is added:
+  `unified-<product>-<version>-<loader>.jar`, with `<loader>` one of
+  `fabric`, `neoforge`, `forge`, `paper` (for example
+  `unified-server-26.4.0-paper.jar`, the Q-U2 fallback, or a Forge client
+  per [R4-S0](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)).
+  Which artifacts need a suffix is decided per target by packaging
+  evidence (R4), never assumed.
+- **Independent version lines [Approved].** Configuration schema versions
+  (MV1 addendum), the Unified Protocol V1 wire version (negotiated at run
+  time) and the internal protocol library version are independent of the
+  product version and never derived from it.
+- **Not SemVer [Approved].** Do not assume ordinary SemVer compatibility.
+  A version with a three-part Minecraft release has four numeric
+  components and is not valid SemVer; a revision change carries no
+  compatibility promise; SemVer range operators are never used for
+  Unified versions. Tools parse and compare them only by the rules below.
+
+### Parsing and comparison [Proposed 2026-12-12, for PO review]
+
+The PO asked for these rules to be documented; the details below are the
+implementation agent's proposal.
+
+**Grammar.**
+
+```text
+version    = minecraft "." revision [ "-" stage "." number ] [ "-SNAPSHOT" ]
+minecraft  = numeric ( "." numeric )+        ; an exact Minecraft release identifier
+revision   = numeric
+stage      = "alpha" | "beta" | "rc"
+number     = positive integer
+numeric    = "0" | [1-9][0-9]*               ; no leading zeros
+```
+
+**Parsing.** Remove a trailing `-SNAPSHOT` (local builds only, never
+published). Split the rest at the first `-` into core and prerelease. Split
+the core on `.`: there must be at least three numeric components; the
+**last one is always the Unified revision** and everything before it is the
+Minecraft release. The Minecraft part must match an entry of the reviewed
+target catalog exactly (string equality, never padded: `26.1` is never
+written `26.1.0`). Anything else (build metadata `+…`, other stage names,
+leading zeros, Minecraft snapshots or pre-releases such as `26.5-pre1`) is
+invalid.
+
+| Version | Minecraft target | Revision | Prerelease |
+| --- | --- | --- | --- |
+| `26.4.0` | 26.4 | 0 | — |
+| `26.4.0-alpha.1` | 26.4 | 0 | alpha 1 |
+| `26.1.1.0` | 26.1.1 (patch release) | 0 | — |
+| `26.1.1` | 26.1 | 1 | — |
+| `1.21.11.0` | 1.21.11 | 0 | — |
+| `1.21.1` | 1.21 | 1 | — |
+
+**Patch releases.** Each exact Minecraft release (26.1, 26.1.1, 26.1.2) is
+its own target with its own revision sequence. The support lifecycle still
+groups them into one modern line ("26.1 including its patch releases").
+
+**Comparison.** Two versions are ordered only when their Minecraft target
+is identical. Within one target: compare the revision numerically; for
+equal revisions, `alpha` < `beta` < `rc` < release (no suffix), and stage
+numbers compare numerically (`alpha.2` < `alpha.10`); `X-SNAPSHOT` sorts
+just before `X`. Versions for different targets have **no** upgrade or
+compatibility relation; lists may order them by Minecraft release
+chronology taken from the target catalog, never by numeric comparison of
+the whole string.
+
+| Ordered within 26.4 |
+| --- |
+| `26.4.0-alpha.1` < `26.4.0-alpha.2` < `26.4.0-beta.1` < `26.4.0-rc.1` < `26.4.0` < `26.4.1-alpha.1` < `26.4.1` |
+
+**Loader metadata.** The same string is written into `fabric.mod.json`,
+`neoforge.mods.toml`, Forge `mods.toml` and `paper-plugin.yml`. How each
+loader itself orders four-component and prerelease versions (Fabric
+Loader's version parser, Maven `ComparableVersion` on NeoForge and Forge)
+must be verified before the first multi-version build; dependency
+declarations between Unified artifacts must not rely on loader ordering
+across targets.
+
+**[Open] Q-VER1 (display):** `26.1.1` (Minecraft 26.1, revision 1) and
+`26.1.1.0` (Minecraft 26.1.1, revision 0) are unambiguous to the parser
+but easy to misread. Proposal: every website entry, release title and
+metadata description names the Minecraft version separately ("Unified
+26.1.1 for Minecraft 26.1").
+
+**[Open] Q-VER2 (one artifact, several patch releases):** if the same bytes
+pass acceptance on several patch releases of a line, does one artifact
+carry the lowest validated release, does each release get its own
+version, or does the line name it? Proposal: the version names the exact
+release the artifact is built against, and metadata lists every other
+exact release validated with the same SHA-256; no range is inferred.
 
 ## Release stages [Approved]
 
@@ -101,17 +193,19 @@ a local build version when one becomes necessary. It is never published.
 
 ## Git tags [Approved]
 
-- Release tags use the module prefix and `v`: `qol/v26.3.0-alpha.1`,
-  `optimizations/v26.3.0` (see Independent module versions). No tag was ever
+- Release tags use the product prefix and `v`: `client/v26.4.0`,
+  `server/v1.21.11.0` (see Independent module versions; the earlier
+  `qol/…` and `optimizations/…` forms were never created). No tag was ever
   created with the earlier unprefixed form.
 - Commits never create releases or tags automatically.
 - Tags and GitHub Releases are created only as part of a prepared release.
 
 ## Minecraft compatibility [Approved]
 
-- The version string identifies a release line, not exact compatibility.
-- Exact supported Minecraft versions are declared in Fabric metadata
-  (`fabric.mod.json`) and in the release information.
+- The version string names the exact Minecraft target it was built for;
+  it does not by itself claim compatibility with any other release.
+- Exact supported Minecraft versions are declared in each loader's
+  metadata and in the release information.
 - No automatic compatibility claims are made for future Minecraft releases.
 
 ## Public changelog and feature history [Approved 2026-12-10]
@@ -166,13 +260,12 @@ Automation (CI builds, tag-triggered publishing, changelog checks) may be
 added later with approval. It must keep releases explicit: no release or
 tag from an ordinary commit. Nothing is automated yet.
 
-## MV0 multi-version proposal (2026-12-11)
+## MV0 multi-version proposal (2026-12-11) [Superseded 2026-12-12]
 
-**[Proposed]** Give each product an independent Minecraft-neutral version
-and identify exact game and loader/platform targets in artifact names,
-metadata and a manifest. See the [proposal and R4 review](../architecture/multi-version-client.md#product-versions-and-packaging-proposed).
-Current coordinates and tags are governed by the approved policy above
-until the PO decides. Published versions stay immutable.
+The proposal of an independent Minecraft-neutral product version is
+**superseded** by the [product version scheme](#product-version-scheme-approved-2026-12-12).
+Its other parts (exact targets in metadata and a manifest, maturity kept
+separate) continue in the [multi-version architecture](../architecture/multi-version-client.md#product-versions-and-packaging).
 
 
 ## Minecraft support lifecycle [Approved 2026-12-11, PO clarification]
@@ -216,9 +309,18 @@ advertised initial-release combination.
 
 Support status is tracked per Minecraft line, independently of Unified
 product versions, loader compatibility and build maturity
-(Development, Preview, Production and public release channel). Independent
-product numbering is preferred. Exact coordinates and artifact grouping
-remain the [MV0 proposal](../architecture/multi-version-client.md#product-versions-and-packaging-proposed).
+(Development, Preview, Production and public release channel). Product
+versions follow the [Minecraft-aligned scheme](#product-version-scheme-approved-2026-12-12);
+artifact grouping follows the R4 packaging evidence.
+
+**Modern-first sequencing [Approved 2026-12-12].** Development and
+continuous acceptance concentrate on Minecraft 26.x; 1.21.11 is the Legacy
+architectural reference; the remaining 1.21.x ports and their autonomous
+acceptance move to the late pre-release milestone MV-Legacy. This changes
+the order of work only: every advertised REL1 target still passes its
+applicable acceptance before publication. **Legacy targets receive full
+applicable acceptance before their initial publication and discretionary
+maintenance afterwards.**
 
 Keep continuous automated acceptance coverage for Current and Supported
 lines after REL1. Use targeted historical jobs when changing shared code

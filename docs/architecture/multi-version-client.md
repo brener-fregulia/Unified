@@ -10,8 +10,29 @@ build and the demonstrated 26.3 Fabric/NeoForge packaging experiment.
 REL1 targets the 18 releases from 1.21 through 26.4 on officially available,
 technically applicable client loaders. Java 21 and Java 25 are required.
 The 1.20.x/Java 17 investigations below are historical options for separately
-authorized future work. Use 1.21.1 and 26.4 as the proposed REL1 anchors,
-with the working 26.3 baseline. This does not authorize ports.
+authorized future work. This does not authorize ports.
+
+## Modern-first sequencing [Approved 2026-12-12, PO decision]
+
+- **Active scope:** Minecraft 26.x is the active development and
+  continuous acceptance scope, starting from the working 26.3 baseline.
+- **Legacy reference:** 1.21.11 is the Legacy architectural reference
+  (it replaces 1.21.1 as the proposed Legacy anchor). Its proof shows that
+  shared code, configuration, loader adapters and packaging support both
+  the unobfuscated Java 25 line and the last obfuscated, remapped Java 21
+  line. It is a proof of architecture, not a port of every feature or of
+  the historical acceptance matrix.
+- **MV-Legacy:** the remaining 1.21.x ports (1.21 through 1.21.10) and
+  their autonomous acceptance move to MV-Legacy, a late pre-release
+  milestone. Every advertised REL1 target still passes applicable
+  acceptance before publication; only the order changes.
+- **Tests:** scenarios and platform adapters are written once and
+  parameterized by target (the AT manifest, fixtures and server adapters
+  already are). The complete Legacy runtime matrix is not implemented
+  before MV-Legacy.
+- **Unchanged:** Fabric, Forge and NeoForge where officially available and
+  technically applicable, applicable JEI, REI and EMI integrations, and
+  the rolling one-year support lifecycle.
 
 Keep compatibility and maintenance policy as independent manifest data.
 Record exact Minecraft/loader/viewer/Java tuples and evidence at release.
@@ -57,7 +78,8 @@ use their own coverage record.
 | Anchor | Question it answers | Initial proof |
 | --- | --- | --- |
 | 1.20.1 (optional research) | Can Java 17 and pre-components NBT share core with modern builds? What can the legacy NeoForged fork actually load? | Fabric and Forge client bootstrap, config, vanilla click, one HUD and recipe viewer. Isolated legacy NeoForged fork smoke if approved |
-| 1.21.1 | Can a Java 21 component-era core span Fabric, Forge and mainstream NeoForge on distinct loader/mapping toolchains? | Same scenario set with component equality, typed networking and viewer adapters |
+| 1.21.11 (Legacy reference, modern-first) | Can a Java 21, obfuscated and remapped core span Fabric, Forge and NeoForge next to the unobfuscated 26.x line, with shared configuration, adapters and packaging? | Bootstrap, configuration round trip, one HUD, vanilla click, typed networking and one viewer adapter per available loader; the full feature set and matrix wait for MV-Legacy |
+| 1.21.1 and the other 1.21.x rows (MV-Legacy) | Which 1.21.x API deltas (1.21.2–1.21.5 items and registries, 1.21.6–1.21.10 GUI and render state) need their own adapters? | Ported and accepted late, in MV-Legacy, from the adapters proven on 1.21.11 |
 | 26.4 | Can the unobfuscated Java 25 line support the latest rendering/input changes and current upstream beta dependencies? | Current 26.3 behavior baseline, then verified 26.4 deltas on all available loader builds. Paper separate |
 | All remaining matrix rows | Which changes require their own source adapters and which patches can share tested bytes? | Compile, package and run per-row acceptance. Cross-check candidates before widening metadata |
 
@@ -117,40 +139,42 @@ by the PO, with a safe fallback and a test of that fallback.
 [ReplayMod](https://github.com/ReplayMod/ReplayMod),
 [Gradle composite builds](https://docs.gradle.org/current/userguide/composite_builds.html).
 
-## Product versions and packaging [Proposed]
+## Product versions and packaging
 
-Assign each product its own Minecraft-independent `MAJOR.MINOR.PATCH[-prerelease]`.
-Use `unified-client-<productVersion>-mc<exactVersion>-<loader>.jar` and
-`unified-server-<productVersion>-mc<exactVersion>-<platform>.jar`.
-A manifest identifies exact supported Minecraft versions, loader/API ranges,
-Java floor, package profile, digest and source commit. Share artifact bytes
-only after the matrix gate, with an explicit tested-version family token and
-exact versions in metadata. Keep Development outside distribution and
-Preview distinct. Pin checksums and run `verifyDist` per final artifact,
+**[Approved 2026-12-12]** Product versions are
+`<minecraft_version>.<unified_revision>[-prerelease]` (for example
+`26.4.0`, `26.4.0-alpha.1`, `1.21.11.0`), with revisions independent per
+Minecraft target. Preferred files are `unified-client-<version>.jar` and
+`unified-server-<version>.jar`; a loader suffix (`-fabric`, `-neoforge`,
+`-forge`, `-paper`) is added only where universal packaging is not
+technically safe. Configuration schemas and Protocol V1 keep their own
+versions. This supersedes the MV0 proposal of a Minecraft-independent
+product version. Parsing and comparison rules, including patch releases
+and prerelease ordering, are in the
+[versioning policy](../development/versioning.md#product-version-scheme-approved-2026-12-12).
+
+**[Proposed]** A manifest identifies exact supported Minecraft versions,
+loader/API ranges, Java floor, package profile, digest and source commit.
+Share artifact bytes across targets only after the matrix gate, with exact
+versions in metadata. Keep Development outside distribution and Preview
+distinct. Pin checksums and run `verifyDist` per final artifact,
 including a missing/foreign dependency and unsupported version negative case.
-One product version identifies the complete immutable artifact set.
 
-R4's same-JAR objective has evidence on a 26.3 Fabric/NeoForge spike. Legacy
-runtime namespaces and loader scanning differ, Forge adds its own
-metadata/entry points, and neither patch nor loader sharing reduces the
-number of runtime scenarios. Default to per-loader delivery if the PO
-approves replacing Q-U1, then evaluate a same-version Fabric/NeoForge
-assembly only if every packaged scenario passes from the same SHA. Hold
-Q-U2's conditional server strategy for separate approval after supported
-platforms and dedicated runtime proofs are known. Keep separate Fabric/Paper
-companions available in the architecture.
-
-R4-S0 (2026-12-12) ran the 26.3 spike server JAR, unchanged, on dedicated
+R4's same-JAR objective has evidence on a 26.3 Fabric/NeoForge spike, and
+R4-S0 (2026-12-12) ran the 26.3 spike server JAR unchanged on dedicated
 Fabric and Paper servers: each initialized only its own adapter, and on
 Paper the `PluginLoader` extraction and class-loader isolation held.
-NeoForge dedicated is BLOCKED on a PO fixture, Paper still lacks the
-Q-U6 loader behaviour, and Forge reads `META-INF/mods.toml`, takes Mixin
+NeoForge dedicated is BLOCKED on a PO fixture, Paper still lacks the Q-U6
+loader behaviour, and Forge reads `META-INF/mods.toml`, takes Mixin
 configurations from the manifest and bundles a Mixin without `JAVA_25`.
-Forge is therefore a separate-artifact case until a Forge runtime run
-exists ([R4-S0](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)).
-Production server artifacts are unchanged.
+Forge is therefore a suffixed separate artifact until a Forge runtime run
+proves otherwise ([R4-S0](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)).
+Legacy runtime namespaces and loader scanning differ, so the 1.21.11
+reference must show its own packaging evidence. Production server artifacts
+are unchanged until R4.
 
-**[Open]** Approve independent product numbering and namespace/collision
-policy for the two optional companion artifacts, grouping criteria, exact
-version selection on distribution sites, and the relationship to R4/UPD1.
-Until approval the existing versioning and packaging policy governs builds.
+**[Open]** Q-VER1 (display of versions whose Minecraft part is a patch
+release) and Q-VER2 (one artifact validated on several patch releases), in
+the [versioning policy](../development/versioning.md#parsing-and-comparison-proposed-2026-12-12-for-po-review);
+server product consolidation (one server version instead of the Fabric
+and Paper companions' separate lines) with R4.
