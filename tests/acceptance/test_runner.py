@@ -74,6 +74,16 @@ class RunnerTest(unittest.TestCase):
         (self.evidence / "launch.log").write_text("Failed to create window\n")
         self.assertEqual("BLOCKED", self.result(code=1))
 
+    def test_windows_native_graphics_failure_is_blocked_only_during_startup(self):
+        error = ("No context is current or a function that is not available in the current context\n"
+                 "at com.mojang.renderpearl.backend.opengl.GlBackend.createDevice\n")
+        log = self.evidence / "launch.log"
+        with patch.object(runner.sys, "platform", "win32"):
+            log.write_text(error)
+            self.assertEqual("BLOCKED", self.result(code=1))
+            log.write_text("Using graphics backend OpenGL\n" + error)
+            self.assertEqual("FAIL", self.result(code=1))
+
     def test_restart_requires_its_own_completion_and_preserves_config(self):
         profile = self.evidence / "profile"
         profile.mkdir()

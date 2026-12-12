@@ -303,21 +303,26 @@ final class InventoryTabsGameTest {
         int stone = stoneEverywhere();
         openByHand();
         List<BlockPos> cycle = List.of(DOUBLE_L, BARREL, SHULKER, COPPER, CHEST);
+        boolean measure = System.getProperty("unified.acceptance.case") == null;
         long ticks = 0;
         int switches = 0;
         for (int round = 0; round < 6; round++) {
             for (BlockPos target : cycle) {
-                long start = ctx.computeOnClient(mc -> mc.level.getGameTime());
+                long start = measure ? ctx.computeOnClient(mc -> mc.level.getGameTime()) : 0;
                 clickTab(target);
                 waitActive(target);
-                ticks += ctx.computeOnClient(mc -> mc.level.getGameTime()) - start;
+                if (measure) {
+                    ticks += ctx.computeOnClient(mc -> mc.level.getGameTime()) - start;
+                }
                 switches++;
             }
         }
         synced();
         check(stoneEverywhere() == stone, "stone total " + stone + " → " + stoneEverywhere());
-        LOGGER.info("[inventorytabs] {} switches, mean {} ticks from click to the new screen (integrated server)",
-                switches, String.format(java.util.Locale.ROOT, "%.2f", ticks / (double) switches));
+        if (measure) {
+            LOGGER.info("[inventorytabs] {} switches, mean {} ticks from click to the new screen (integrated server)",
+                    switches, String.format(java.util.Locale.ROOT, "%.2f", ticks / (double) switches));
+        }
         close();
     }
 

@@ -271,7 +271,10 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.waitFor(mc -> !locked(worldDir), 1200); // the harness defers vanilla's own wait as well
 
         check(Optimizations.setEnabled(FAST_QUIT, true) == null, "FastQuit enabled again");
+        // The deferred disconnect can still install the saving screen after releasing the world lock.
+        ctx.waitTicks(2);
         ctx.setScreen(TitleScreen::new);
+        ctx.waitForScreen(TitleScreen.class);
     }
 
     private void open(String levelId) {

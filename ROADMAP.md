@@ -82,7 +82,8 @@ availability of stable Paper.
 | RM3 + MV0 + AT0 | Scope, upstream census, feature and testing discovery | **Completed**, implementation decisions pending |
 | AT1 | Shared case manifest, production Settings and Sound Control, evidence, verdicts, silent audio and EULA preflight on the current 26.3 Fabric target | **Implemented**, [runner guide](tests/acceptance/README.md) |
 | MV1 | Prove 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization | **[Proposed]** |
-| MV2 + AT2 | Port approved existing feature and configuration behavior by API family, validate exact targets and migrate formal cases, keep R3 package exclusion | **[Proposed]**, after anchor proof |
+| AT2 | Migrate existing 26.3 Fabric functional, graphical and production-JAR cases. Add Windows supervision and hosted acceptance lanes | **Implemented for the migrated cases**, [coverage and residual QA](docs/qa/at2-acceptance-coverage.md) |
+| MV2 | Port approved behavior by API family after anchor proof and validate exact REL1 targets, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
 | ISort1–3, Light1–3, CA1–3 | Implement and validate the three mandatory QoL features | **[Proposed]**, after AT1 and individual feature approvals |
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **[Proposed]**, prerequisites open |

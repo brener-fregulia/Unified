@@ -253,3 +253,43 @@ by AT2. Keep the existing development resource limits and silent preflight.
 Windows requires an isolated interactive graphics session, one reserved
 runner slot and Job Object ownership of subprocesses. Linux CI runs in
 a virtual display with software rendering.
+
+### AT2 validation
+
+The [coverage matrix](../qa/at2-acceptance-coverage.md) maps all 168 QA
+register IDs and the applicable specification criteria to evidence or
+remaining prerequisites. The manifest runs 25 local gameplay cases on
+the current 26.3 Fabric target. Both Settings production-JAR runs verified
+the file SHA-256 against the client artifact in `dist/`. Geometry,
+state, saved configuration and input assertions supply verdicts.
+Screenshots record the observed frame at each checkpoint.
+
+- **Development laptop:** 25 cases passed across the complete run and
+  follow-up. The first FastQuit run failed the Fabric title-screen
+  postcondition after the gameplay assertions. The rerun passed after
+  waiting for the deferred disconnect and checking the title screen.
+  The first Inventory Tabs run logged a legacy tick statistic during
+  stack conservation checks. The rerun omits that statistic and retains
+  the conservation and paging assertions. Historical timing probes are
+  bypassed in acceptance mode.
+- **Linux CI:** six graphical scenarios passed under Xvfb with Mesa
+  llvmpipe and the OpenAL null output. The actual renderer, mixer startup,
+  verdicts and screenshots are in the artifact.
+  [Linux job](https://github.com/brener-fregulia/Unified/actions/runs/48917202318/job/150447054977).
+- **Windows CI:** Job Object timeout cleanup was validated. The retried
+  graphical smoke created the native OpenAL null mixer context using the
+  Windows device label, then both launches aborted during Minecraft's
+  OpenGL framebuffer initialization. This renderer prerequisite is
+  classified BLOCKED by the updated runner. The retained CI report records
+  the original FAIL verdicts before that classifier update. Windows
+  gameplay remains unverified and requires an interactive host with a
+  compatible renderer.
+  [Windows retry and artifacts](https://github.com/brener-fregulia/Unified/actions/runs/48918748460).
+- **Other checks:** the client unit test tasks completed, runner unit tests
+  passed and distribution verification rejected all 36 negative archive
+  cases. No dedicated server launched. Local LAN status pings used the
+  integrated fixture. AT3 owns dedicated network coverage.
+
+The [runner guide](../../tests/acceptance/README.md) lists exact commands
+and evidence paths. The rolling support policy and production features
+remain governed by their existing specifications.

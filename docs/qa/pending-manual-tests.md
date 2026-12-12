@@ -1507,3 +1507,12 @@ legacy key migration in an isolated profile. It does not close the broader
 PO profile migration, Mod Menu, or companion cases. The EULA probe checks
 prerequisites only. Keep existing case statuses pending full case migration
 and evidence review.
+
+
+### AT2 automation traceability
+
+The [AT2 coverage matrix](at2-acceptance-coverage.md) links each register
+ID to its runnable scenario or remaining fixture work, with execution
+outcomes and evidence locations. Existing manual statuses and PO reports
+are preserved. A successful fixture run can provide partial evidence for
+a larger case. Dedicated and Paper network scenarios remain AT3 work.

@@ -69,7 +69,7 @@ scenarios.forEach { name ->
         val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")
         doFirst {
             runDir.mkdirs()
-            runDir.resolve("options.txt").writeText("version:5023\nmaxFps:30\nshowSubtitles:true\nkey_key.qol_unified.open_settings:key.keyboard.k\n")
+            runDir.resolve("options.txt").writeText("version:5023\nmaxFps:30\nshowSubtitles:true\nnarrator:0\nkey_key.qol_unified.open_settings:key.keyboard.k\n")
         }
     }
 }

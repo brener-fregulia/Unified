@@ -135,6 +135,10 @@ def resolve_game_result(case, code, timed_out, cleaned, evidence):
         if any(message in log for message in ("Failed to initialize SDL", "Failed to create window",
                                               "No available video device", "No suitable graphics device")):
             return "BLOCKED", "Minecraft could not initialize the configured graphical session"
+        if (sys.platform == "win32" and "Using graphics backend" not in log
+                and "No context is current or a function that is not available" in log
+                and "renderpearl.backend.opengl.GlBackend.createDevice" in log):
+            return "BLOCKED", "Windows renderer could not provide the OpenGL context required by Minecraft"
         if "No cached version" in log and "available for offline mode" in log:
             return "BLOCKED", "required Gradle dependency unavailable in the offline fixture cache"
         return "FAIL", f"missing in-game verdict (exit {code})"
@@ -183,7 +187,7 @@ def run_game(case, evidence, timeout, output, online=False):
                 return "BLOCKED", problem
         except (OSError, zipfile.BadZipFile, KeyError) as error:
             return "BLOCKED", f"OpenAL preflight unavailable: {error}"
-        (profile / "options.txt").write_text("version:5023\nmaxFps:30\nshowSubtitles:true\n", encoding="utf-8")
+        (profile / "options.txt").write_text("version:5023\nmaxFps:30\nshowSubtitles:true\nnarrator:0\n", encoding="utf-8")
         slot = windows.graphical_slot(timeout) if sys.platform == "win32" else nullcontext()
         with slot:
             return run_phases(case, evidence, profile, timeout, env, online)

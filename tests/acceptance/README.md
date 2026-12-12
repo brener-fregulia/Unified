@@ -45,7 +45,9 @@ timeout have logs but can lack a framebuffer.
 
 Audio preflight takes the exact platform x64 OpenAL 3.4.3 native from the local
 Gradle cache and verifies its archive SHA-1 against the
-[Mojang 26.3 launcher metadata](https://piston-meta.mojang.com/v1/packages/a49f7d618fe9028d0a983d6dc24c8194b0e5dfb7/26.3.json). The preflight creates an OpenAL context on `No Output`.
+[Mojang 26.3 launcher metadata](https://piston-meta.mojang.com/v1/packages/a49f7d618fe9028d0a983d6dc24c8194b0e5dfb7/26.3.json). The preflight creates an OpenAL null context and verifies the platform
+name, either `No Output` or `OpenAL Soft on No Output`. The test profiles
+leave spoken narration off while retaining accessibility subtitles.
 Minecraft is pinned to the same extracted library, with
 `ALSOFT_DRIVERS=null` and a profile-local config. The runner requires the
 game's own confirmation of the null device for PASS. Sound Control enables
@@ -55,6 +57,10 @@ mute and restoration. Output is discarded after mixing. The existing automated G
 launchers also select null audio by default. AT1 performs the native and
 in-game device checks for its formal graphical cases.
 [OpenAL Soft backend configuration](https://github.com/kcat/openal-soft/blob/master/alsoftrc.sample).
+
+The [AT2 coverage matrix](../../docs/qa/at2-acceptance-coverage.md) records
+the per-case results and the fixtures still needed. A passing integrated
+case provides evidence for that fixture. Dedicated-server cases remain AT3.
 
 ## Hosted CI
 
