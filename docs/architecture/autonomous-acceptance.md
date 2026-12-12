@@ -293,3 +293,130 @@ Screenshots record the observed frame at each checkpoint.
 The [runner guide](../../tests/acceptance/README.md) lists exact commands
 and evidence paths. The rolling support policy and production features
 remain governed by their existing specifications.
+
+## AT3 dedicated-server and TCP acceptance [Implemented by the AT3 brief, 2026-12-12]
+
+AT3 extends the same manifest, runner, verdict bridge, silent preflight,
+screenshot capture, process-group cleanup and timeouts to network cases on
+Minecraft 26.3. Results carry a `network` field and are reported separately
+as `integrated`, `lan` and `dedicated-tcp`, in `results.json` (per-network
+counts) and as JUnit class names. AT1 and AT2 cases report `client`.
+
+### EULA fixtures and isolation
+
+The runner reuses the persistent PO authorization of AT1: each fixture is a
+directory the PO creates by hand beside the original one, under
+`~/.local/share/unified/acceptance/eula/`, holding one `eula.txt` with a
+single `eula=true` entry. The [runner guide](../../tests/acceptance/README.md#one-time-eula-setup-for-the-po)
+gives the exact steps.
+
+| Fixture ID | Platform | Used as |
+| --- | --- | --- |
+| `fabric-26.3` | Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, in-process dedicated server | The client game directory and the server working directory (vanilla reads `eula.txt` from there) |
+| `paper-26.3` | Paper 26.3 build 273, separate process | The Paper working directory; the client keeps a disposable profile |
+
+No other server runtime needs a fixture in AT3. The LuckPerms case runs
+inside `paper-26.3`.
+
+- A missing directory, a symlink, an unreadable file or anything other than
+  exactly one `eula=true` makes the case BLOCKED before any launch. The
+  runner never creates the directory and never writes, copies or synthesizes
+  `eula.txt`. Paper's EULA system property is never used.
+- One run uses a fixture at a time (a lock outside the fixture). Before the
+  launch the runner records the fixture's existing entries and the
+  `eula.txt` SHA-256 in runner-owned state under `build/acceptance-fixtures/`.
+  Afterwards it removes only the entries the run created, including after
+  a failure. It also recovers after an interrupted run from that state. A
+  changed `eula.txt` turns the case into FAIL.
+- Servers bind `127.0.0.1` on a free port, never 25565; query and RCON are
+  off; online mode is off and no external authentication service is
+  contacted. Paperclip's Mojang server and libraries live in a runner-owned
+  cache (`bundlerRepoDir`) outside the fixture. The PO's personal servers
+  and profiles are never touched.
+
+### Server adapters
+
+`cases.json` lists server adapters. Only `implemented` adapters launch;
+any other status yields BLOCKED with the adapter name.
+
+| Adapter | Status | Notes |
+| --- | --- | --- |
+| `fabric-inprocess-26.3` | Implemented | Fabric's `TestWorldBuilder.createServer(Properties)`, production `unified-server-fabric` JAR through `fabric.addMods` |
+| `paper-process-26.3-273` | Implemented | Pinned Paper JAR (SHA-256 checked), production `unified-server-paper` JAR in `plugins/` |
+| `fabric-dedicated-process` | Planned | Separate Fabric server install per Minecraft version, after ports are approved |
+| `neoforge-dedicated`, `forge-dedicated` | Planned | Vanilla-authority targets; no companion port is approved |
+| `paper-process-other` | Planned | Needs separate PO companion approval and real-network evidence |
+
+Adding a version or loader means a new fixture ID, a new adapter entry and
+cases referencing both. No production port is implied.
+
+### Scenarios
+
+All scenarios are test-only code in `tests/server-runtime` and the Fabric
+`gametest` source set. Production JARs are loaded from their `build/libs`
+archives. Each run records every input's SHA-256 in `production-jars.txt` and in
+`results.json`, comparing it with `dist/` when the same file exists.
+
+| Case | Network | Covers |
+| --- | --- | --- |
+| AT3-INTEGRATED-COMPANION | integrated | Client and Fabric companion JARs together: one protocol and core copy, the companion instead of the local host, exact cooldown, no repeated queries, Shulker summary for the host, `status`, `validate`, `player`, namespaced label |
+| AT3-INTEGRATED-HOST | integrated | Unified Client alone: integrated host session, cooldown, Shulker summary |
+| AT3-INTEGRATED-VANILLA | integrated | Companion JAR without Unified Client: never negotiates or queries; `player` shows no HELLO |
+| AT3-LAN | lan | Two client processes: host session and authoritative lines on the host; the guest is never offered the companion, sees client-only lines and, after opening the box with the real use key, "Contents as last seen" |
+| AT3-FABRIC-TCP | dedicated-tcp | Negotiation, exact and replaced cooldowns, query suppression (stone, grass, pig), frozen ticks, console diagnostics, permission levels over the network (command tree, refusals, bold headings, green PASS lines, audit naming the player), live `config set`, refused range, hand edit plus `reload` keeping unknown keys, invalid JSON refusal, provider off live, flood and low-limit recovery, live disable and enable, reconnect with the new grant, locked box, disconnect cleanup, server restart |
+| AT3-FABRIC-NO-COMPANION | dedicated-tcp | Unified Client without a companion: no session, client-only lines, last-seen fallback |
+| AT3-FABRIC-VANILLA | dedicated-tcp | A client without Unified on a companion server: no HELLO, no queries |
+| AT3-FABRIC-MULTIPLAYER | dedicated-tcp | Fast IP Ping status pings of a controlled dedicated endpoint (literal and hostname, on and off) and FastQuit leaving and rejoining a remote server without tracking a local save |
+| AT3-PAPER-TCP | dedicated-tcp | The SC4 Paper flow (negotiation, cooldown variants, frozen ticks, malformed frames, flood, reconnect, invalid config, stop while connected, provider off, plugin absent), BUG-SC8-01 Shulker summary, query suppression, console diagnostics, disabled start, live enable, provider off, low limits, live disable and audit lines |
+| AT3-PAPER-VANILLA | dedicated-tcp | A client without Unified on Paper with the plugin: never contacted |
+| AT3-PAPER-LUCKPERMS | dedicated-tcp | LuckPerms 5.5.95: no permission, `unified.admin` alone (read-only, bold chat headings), operator without `unified.admin.config`, granted (applied, audit names the player), revoked online (refused) |
+
+Graphical instances: one per case by default. Paper cases reserve two
+slots through the existing gate (client plus Paper). The LAN case runs two
+clients as two concurrent builds, each holding one machine-wide slot. Rate
+limiting is a functional flood and low-limit check, not a load campaign.
+
+### AT3 validation (desktop, 2026-12-12)
+
+Linux x64, KWin, Java 25, Minecraft 26.3 and Fabric Loader 0.20.1. Every
+launch used the 30 FPS cap and the OpenAL null output, and opened on
+HDMI-A-1.
+
+| Case | Verdict | Evidence (`build/acceptance/`) |
+| --- | --- | --- |
+| AT3-INTEGRATED-COMPANION | PASS | `run-y0ajzqm3` |
+| AT3-INTEGRATED-HOST | PASS | `run-nvixc0z6` |
+| AT3-INTEGRATED-VANILLA | PASS (first attempt FAIL: a test assertion expected a session for a client without Unified; fixed in the test) | `run-scwmin4_` (`run-nvixc0z6` holds the FAIL) |
+| AT3-LAN | PASS | `run-rofu1dff` |
+| AT3-FABRIC-TCP, -NO-COMPANION, -VANILLA, -MULTIPLAYER | BLOCKED: fixture `fabric-26.3` missing | `run-oo7ghoc9` |
+| AT3-PAPER-TCP, -VANILLA, -LUCKPERMS | BLOCKED: fixture `paper-26.3` missing | `run-oo7ghoc9` |
+
+The loaded client and Fabric companion JAR SHA-256 values matched `dist/`.
+No dedicated server, Paper process or LuckPerms instance ran, so the
+dedicated scenario code is compiled but **unexecuted**: its first run with
+the PO fixtures may still find test defects. Regression checks after the
+runner changes: AT1 probes matched their expected outcomes, AT2-FAST-PING
+passed and the runner unit tests passed (16). No NOT_APPLICABLE verdicts.
+
+### Remaining limitations
+
+- Windows graphical execution remains BLOCKED (AT2), and AT3 fixtures are
+  Linux-only. LAN on Windows is BLOCKED because the Windows runner
+  serializes games.
+- The Fabric dedicated server shares the client's JVM (the client also
+  loads the companion JAR). A restart therefore keeps the companion's
+  in-memory configuration. A separate-process Fabric server install remains
+  the planned adapter.
+- Not automated: a 200 ms latency proxy (SC3-01 step 7), server switching
+  between two servers, chunk unload by walking away, `/tick rate`, several
+  real clients on a dedicated server (SC3-02, SC4-05; their spark profiling
+  part is a suspended benchmark), other common plugins and `/reload` plugin
+  disable (SC4-03, SC4-04), label conflicts (SC7-04 (2)), read-only file
+  permissions (SC9.1-05 (1)), Tailscale and MagicDNS routes (FIP-01, FIP-02),
+  the PO's own Paper server (QA1-03, QA1-05) and release-candidate packages.
+- LuckPerms downloads its runtime libraries into the disposable fixture
+  state, so that case needs `--online`. Paper needs `--online` once to fill
+  its cache.
+- Mapping a historical QA ID to an AT3 case does not complete it. Partial
+  and unexecuted cases stay listed in the
+  [coverage matrix](../qa/at2-acceptance-coverage.md#at3-network-coverage).

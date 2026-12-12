@@ -113,40 +113,40 @@ Restart cases have separate evidence for each launch phase.
 | IT-12 | Horizontal layout, stable order and paging | Pending | AT2-TABS | PASS | Related predicates only — Development fixture. Reconcile each original menu, layout and refusal condition. | `run-lju0sgvm/AT2-TABS` |
 | IT-14 | Tabs above Search (MG3 shared layout) | Pending | AT2-TABS | PASS | Related predicates only — Development fixture. Reconcile each original menu, layout and refusal condition. | `run-lju0sgvm/AT2-TABS` |
 | IT-13 | Experimental gate and kept preference | Pending | AT2-TABS | PASS | Related predicates only — Development fixture. Reconcile each original menu, layout and refusal condition. | `run-lju0sgvm/AT2-TABS` |
-| SC2-01 | Exact cooldown on a dedicated server | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC2-02 | Vanilla client on a companion server | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC2-03 | QoL on servers without the companion | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
+| SC2-01 | Exact cooldown on a dedicated server | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC2-02 | Vanilla client on a companion server | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC2-03 | QoL on servers without the companion | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | SC2-04 | Singleplayer with and without the companion | Pending | AT2-TARGET | PASS | Related predicates only — Integrated host suspend/enable predicates. Add packaged companion install. | `run-eh15yr47/AT2-TARGET` |
-| SC2-05 | Server configuration | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC2-06 | Tick freeze and tick rate | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC2-07 | Disconnect, server switch, chunk unload | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC2-08 | Production install | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC3-01 | Real-network interoperability | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC3-03 | Recovery after overload on a real network | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC3-02 | Several real clients | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC4-01 | QoL client on Paper with the plugin (real network) | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC4-02 | Unmodded client on Paper with the plugin | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC4-03 | Alongside other plugins | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC4-04 | Plugin disable and server restart | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC4-05 | Several clients and load on Paper | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
+| SC2-05 | Server configuration | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC2-06 | Tick freeze and tick rate | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC2-07 | Disconnect, server switch, chunk unload | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC2-08 | Production install | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC3-01 | Real-network interoperability | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC3-03 | Recovery after overload on a real network | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC3-02 | Several real clients | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC4-01 | QoL client on Paper with the plugin (real network) | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC4-02 | Unmodded client on Paper with the plugin | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC4-03 | Alongside other plugins | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC4-04 | Plugin disable and server restart | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC4-05 | Several clients and load on Paper | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | SC4-06 | In-server Paper benchmark (SC4.1) | Pending (blocked until the EULA is accepted by the user) | — | Unexecuted | Unmigrated — Benchmark suspended under repository policy. | — |
-| SC7-01 | Paper console diagnostics | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC7-02 | Paper permission and player states | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC7-03 | Fabric server diagnostics | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC7-04 | Disabled companion and label conflict | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
+| SC7-01 | Paper console diagnostics | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC7-02 | Paper permission and player states | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC7-03 | Fabric server diagnostics | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC7-04 | Disabled companion and label conflict | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | SC8-01 | Singleplayer with Unified Client alone | Pending | AT2-TARGET | PASS | Related predicates only — Integrated host and authoritative Shulker only. Add the exact installed profile. | `run-eh15yr47/AT2-TARGET` |
-| SC8-02 | Singleplayer with Unified Server Fabric too | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC8-03 | LAN host and LAN guest | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC8-04 | Remote Fabric server, opt-in | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC8-05 | Remote Paper server, opt-in | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC8.1-01 | BUG-SC8-01 regression: remote Paper answers | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
+| SC8-02 | Singleplayer with Unified Server Fabric too | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC8-03 | LAN host and LAN guest | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC8-04 | Remote Fabric server, opt-in | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC8-05 | Remote Paper server, opt-in | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC8.1-01 | BUG-SC8-01 regression: remote Paper answers | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | SC8-06 | Fallback and Target Info off | Pending | AT2-TARGET | PASS | Related predicates only — Local companion fallback only. External fixtures remain AT3. | `run-eh15yr47/AT2-TARGET` |
-| SC9.1-01 | Fabric: change, reload and audit | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC9.1-02 | Fabric: disable and enable live | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC9.1-03 | Paper: live enable, provider off and limits | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC9.1-04 | Paper: `unified.admin.config` with a permission plugin | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC9.1-05 | File safety | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
-| SC9.1-06 | Fabric and Paper chat readability (SC9.1.1) | Pending | — | Unexecuted | Unmigrated — AT3 companion runtime, applicable server platform and authorized EULA fixture. | — |
+| SC9.1-01 | Fabric: change, reload and audit | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC9.1-02 | Fabric: disable and enable live | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC9.1-03 | Paper: live enable, provider off and limits | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC9.1-04 | Paper: `unified.admin.config` with a permission plugin | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC9.1-05 | File safety | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
+| SC9.1-06 | Fabric and Paper chat readability (SC9.1.1) | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | SET-ML-01 | Fabric: nothing changed for players | Pending | AT1-SETTINGS | PASS | Related predicates only — 26.3 Fabric evidence. Add the Settings-only migration fixture. | `run-eh15yr47/AT1-SETTINGS` |
 | SET-ML-02 | NeoForge: Options button and workspace look | Pending | — | Unexecuted | Unmigrated — Wrap interim NeoForge test with verdict and audio adapters. | — |
 | SET-ML-03 | NeoForge: key in a world and in Controls | Pending | — | Unexecuted | Unmigrated — Add the NeoForge installed-runtime input adapter. | — |
@@ -158,7 +158,7 @@ Restart cases have separate evidence for each launch phase.
 | R1-02 | Every choice kept | Pending | AT1-SETTINGS | PASS | Related predicates only — Legacy key covered. Add the full legacy configuration corpus. | `run-eh15yr47/AT1-SETTINGS` |
 | R1-03 | Daily features unchanged | Pending | AT1-SETTINGS | PASS | Related predicates only — Some daily features run with the production JAR. Add the full historical workflow. | `run-eh15yr47/AT1-SETTINGS` |
 | R1-04 | Old JAR left installed | Pending | — | Unexecuted | Unmigrated — Wrap duplicate-legacy-JAR loader rejection. | — |
-| R1-05 | Server companion with the new client | Pending | — | Unexecuted | Unmigrated — AT3 isolated companion and TCP acceptance. | — |
+| R1-05 | Server companion with the new client | Pending | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | R21-01 | FastQuit with the Java build | Pending | AT2-FASTQUIT | PASS | Related predicates only — Integrated-world flow. Add exact packaged and historical worlds. | `run-lju0sgvm/AT2-FASTQUIT` |
 | R21-02 | Fast IP Ping and the settings panel with the Java build | Pending | AT2-FAST-PING | PASS | Related predicates only — Local LAN and Settings. External address variants need fixtures. | `run-eh15yr47/AT2-FAST-PING` |
 | R22-01 | Inventory Search and the shared layout with the Java build | Pending | AT2-INVENTORY-SEARCH | PASS | Related predicates only — Geometry and nested contents. Add exact packaged upgrade profile. | `run-eh15yr47/AT2-INVENTORY-SEARCH` |
@@ -186,7 +186,7 @@ Restart cases have separate evidence for each launch phase.
 | FQ-04 | Exit the game during a background save | Passed | AT2-FASTQUIT | PASS | Related predicates only — Integrated shutdown. Add a real menu exit while a save is blocked. | `run-lju0sgvm/AT2-FASTQUIT` |
 | FQ-05 | Data persistence | Passed | AT2-FASTQUIT | PASS | Related predicates only — Integrated save/reopen predicates. Reconcile original sequence. | `run-lju0sgvm/AT2-FASTQUIT` |
 | FQ-06 | Vanilla comparison | Passed | AT2-FASTQUIT | PASS | Related predicates only — Integrated save/reopen predicates. Reconcile original sequence. | `run-lju0sgvm/AT2-FASTQUIT` |
-| FQ-07 | Multiplayer | Passed | — | Unexecuted | Unmigrated — AT3 remote-multiplayer behavior. | — |
+| FQ-07 | Multiplayer | Passed | — | Unexecuted | See [AT3 network coverage](#at3-network-coverage). | — |
 | FQ-08 | Other world operations while saving | Passed | AT2-FASTQUIT | PASS | Related predicates only — Integrated save/reopen predicates. Reconcile original sequence. | `run-lju0sgvm/AT2-FASTQUIT` |
 | FQ-09 | Logs and errors | Passed | AT2-FASTQUIT | PASS | Related predicates only — Integrated save/reopen predicates. Reconcile original sequence. | `run-lju0sgvm/AT2-FASTQUIT` |
 | FQ-10 | Open to LAN | Passed | AT2-FASTQUIT | PASS | Related predicates only — Integrated save/reopen predicates. Reconcile original sequence. | `run-lju0sgvm/AT2-FASTQUIT` |
@@ -257,6 +257,83 @@ predicates are covered.
 | [fast-ip-ping](../optimizations/specifications/fast-ip-ping-v1.md) | Named feature criteria | AT2-FAST-PING | PASS | Use the feature-specific backlog rows and fixture assertions. | `run-eh15yr47/AT2-FAST-PING` |
 | [m0-platform-foundations](../qol/specifications/m0-platform-foundations.md) | TX-T1, TX-T2, TX-T3, TX-T4, TX-T5, TX-T6, TX-T7, TX-T9, TX-T10, TX-T11, TX-T12 | AT2-CONFIG | PASS | Review remaining predicates and external variants in the specification. | `run-eh15yr47/AT2-CONFIG` |
 | [m0-platform-foundations](../qol/specifications/m0-platform-foundations.md) | TX-T8 | AT2-CONFIG-NEWER | PASS | Read-only newer-schema protection. | `run-eh15yr47/AT2-CONFIG-NEWER` |
+
+
+## AT3 network coverage
+
+Minecraft 26.3, Linux desktop, 2026-12-12. The
+[AT3 architecture](../architecture/autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12)
+describes the fixtures and scenarios. Integrated, LAN and dedicated TCP
+verdicts are separate. A BLOCKED case did not launch. A mapped QA ID is not
+complete unless its remaining work is empty, and no QA register case is
+marked passed by these runs.
+
+| Case | Network | Verdict | Evidence |
+| --- | --- | --- | --- |
+| AT3-INTEGRATED-COMPANION | integrated | PASS | `run-y0ajzqm3/AT3-INTEGRATED-COMPANION` |
+| AT3-INTEGRATED-HOST | integrated | PASS | `run-nvixc0z6/AT3-INTEGRATED-HOST` |
+| AT3-INTEGRATED-VANILLA | integrated | PASS (first attempt FAIL from a test defect, fixed) | `run-scwmin4_/AT3-INTEGRATED-VANILLA` |
+| AT3-LAN | lan | PASS | `run-rofu1dff/AT3-LAN` |
+| AT3-FABRIC-TCP | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
+| AT3-FABRIC-NO-COMPANION | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
+| AT3-FABRIC-VANILLA | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
+| AT3-FABRIC-MULTIPLAYER | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
+| AT3-PAPER-TCP | dedicated-tcp | BLOCKED (fixture `paper-26.3` missing) | `run-oo7ghoc9` |
+| AT3-PAPER-VANILLA | dedicated-tcp | BLOCKED (fixture `paper-26.3` missing) | `run-oo7ghoc9` |
+| AT3-PAPER-LUCKPERMS | dedicated-tcp | BLOCKED (fixture `paper-26.3` missing) | `run-oo7ghoc9` |
+
+| QA ID | AT3 case | Verdict | Coverage and remaining work |
+| --- | --- | --- | --- |
+| SC2-01 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Direct predicates for normal and ominous exact cooldowns over loopback TCP. Counting down over time and a real trial are not asserted. |
+| SC2-02 | AT3-FABRIC-VANILLA; AT3-INTEGRATED-VANILLA | integrated PASS; TCP BLOCKED (fixture `fabric-26.3` missing) | No HELLO, no session, no queries. An unmodded (non-Fabric) client is not used: the test client carries Fabric and the companion JAR. |
+| SC2-03 | AT3-FABRIC-NO-COMPANION; AT3-PAPER-TCP (plugin absent) | BLOCKED (fixture `fabric-26.3` missing); BLOCKED (fixture `paper-26.3` missing) | Client-only lines. The client log line check is not asserted. |
+| SC2-04 | AT3-INTEGRATED-COMPANION; AT3-INTEGRATED-HOST | PASS | Production JARs in one profile and Unified Client alone. Prism profiles are not used. |
+| SC2-05 | AT3-FABRIC-TCP; AT3-PAPER-TCP | BLOCKED (fixture `fabric-26.3` missing); BLOCKED (fixture `paper-26.3` missing) | Live equivalents (disable, provider off, broken JSON refused); the restart-with-file variants run on Paper. Fabric's in-process restart keeps the in-memory configuration. |
+| SC2-06 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Tick freeze and unfreeze. `/tick rate` is unmigrated. |
+| SC2-07 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Reconnect and target change only. Server switching and chunk unload are unmigrated. |
+| SC2-08 | AT3-INTEGRATED-COMPANION | PASS | One protocol and core copy with both production JARs on the client. A separate dedicated install is the planned adapter. |
+| SC3-01 | AT3-FABRIC-TCP; AT3-FABRIC-NO-COMPANION; AT3-FABRIC-VANILLA | BLOCKED (fixture `fabric-26.3` missing) | Steps 1–4, 6 (live) and 8 (restart, not kill). Step 5 (server switch) and step 7 (latency proxy) are unmigrated. |
+| SC3-03 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Flood, very low live limits and recovery with the restored defaults. |
+| SC3-02 | — | Unexecuted | Several real clients and the spark profile. The profiling part falls under the benchmark suspension. |
+| SC4-01 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Every SC4-01 step, including plugin removal. |
+| SC4-02 | AT3-PAPER-VANILLA | BLOCKED (fixture `paper-26.3` missing) | The client carries Fabric without Unified, not a vanilla launcher client. |
+| SC4-03 | AT3-PAPER-LUCKPERMS | BLOCKED (fixture `paper-26.3` missing) | With a permission plugin only. A world-protection plugin is unmigrated. |
+| SC4-04 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Server stop while connected and restart. `/reload` plugin disable is unmigrated. |
+| SC4-05 | — | Unexecuted | Several clients and spark (benchmark part suspended). |
+| SC4-06 | — | Unexecuted | Benchmark suspended under repository policy. |
+| SC7-01 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Start-up lines, help, status, validate, stats and the namespaced label. Tab completion is unmigrated. |
+| SC7-02 | AT3-PAPER-TCP; AT3-PAPER-LUCKPERMS | BLOCKED (fixture `paper-26.3` missing) | Player states from the console and permission states with LuckPerms. |
+| SC7-03 | AT3-INTEGRATED-COMPANION; AT3-FABRIC-TCP | integrated PASS; TCP BLOCKED (fixture `fabric-26.3` missing) | Status, validate, player and the namespaced label. |
+| SC7-04 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Step 1, disabled start. Step 2, label conflict, is unmigrated. |
+| SC8-01 | AT3-INTEGRATED-HOST | PASS | Host session, cooldown and summary with the production JAR. Hopper updates and the content-icon setting stay with AT2-TARGET. |
+| SC8-02 | AT3-INTEGRATED-COMPANION | PASS | Status Shulker line, validate 0 FAIL, one companion. The duplicate-channel log check is not asserted. |
+| SC8-03 | AT3-LAN | PASS | Host and guest lines and the guest's last-seen contents after a real open. |
+| SC8-04 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Default off, live opt-in after reconnect and the locked box. The start-up warning after a restart is not asserted in-process. |
+| SC8-05 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Opt-in summary. The spawn-protection non-operator case is unmigrated. |
+| SC8.1-01 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Summary over real Paper, cooldown, stats and irrelevant targets with no queries. The SC8 client JAR repeat is not run. |
+| SC8-06 | AT3-FABRIC-NO-COMPANION | BLOCKED (fixture `fabric-26.3` missing) | Step 1. Step 2 stays with AT2-TARGET. |
+| SC9.1-01 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Every step, from the console and a level 3 and level 4 player. |
+| SC9.1-02 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Disable and enable. Returning without a reconnect is logged as an observation only. |
+| SC9.1-03 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Every step. |
+| SC9.1-04 | AT3-PAPER-LUCKPERMS | BLOCKED (fixture `paper-26.3` missing) | Every step, plus `unified.admin` granted through LuckPerms alone. Completion is not asserted. |
+| SC9.1-05 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Invalid JSON refused and restored, no `.tmp` left. The read-only file is unmigrated. |
+| SC9.1-06 | AT3-FABRIC-TCP; AT3-PAPER-LUCKPERMS | BLOCKED (fixture `fabric-26.3` missing); BLOCKED (fixture `paper-26.3` missing) | Bold headings and section order in chat, green PASS lines. Chat width and console readability are not asserted. |
+| R1-05 | AT3-FABRIC-TCP; AT3-INTEGRATED-COMPANION | integrated PASS; TCP BLOCKED (fixture `fabric-26.3` missing) | Current client and companion JARs together. |
+| QA1-04 | AT3-FABRIC-NO-COMPANION | BLOCKED (fixture `fabric-26.3` missing) | Development artifacts only. No release candidate exists. |
+| FQ-07 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | Leave and rejoin a remote server without a tracked save. |
+| FIP-05 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | Joining a controlled dedicated endpoint after the pings. |
+| R21-01 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | The multiplayer part. |
+| R21-02 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | Controlled dedicated endpoint ping. |
+| TI-12 | — | Unexecuted | Paper parity of client-only Target Info data needs a Paper Target Info fixture. AT3-PAPER-TCP covers only the trial-spawner and Shulker lines. |
+| IT-09 | — | Unexecuted | Inventory Tabs is Development-only and has no Paper protection fixture. |
+| ES-02 | — | Unexecuted | Enhanced Statistics on Paper is not part of the AT3 brief. |
+| QA1-03 | — | Unexecuted | The PO's own Paper server. Excluded: AT3 never touches personal servers. |
+| QA1-05 | — | Unexecuted | As QA1-03. |
+
+Specification criteria: SC2-AC-1 to SC2-AC-8 and TI-AC-13 map to
+AT3-FABRIC-TCP and AT3-FABRIC-NO-COMPANION (BLOCKED (fixture `fabric-26.3` missing)). FH-AC-13, KM-AC-18,
+SP-AC-8 and SC-AC-15 still need feature-specific dedicated fixtures and
+remain unexecuted.
 
 ## Hosted evidence
 

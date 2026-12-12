@@ -277,7 +277,9 @@ Run the initial formal checks through
 `python3 tests/acceptance/runner.py AT1-SETTINGS AT1-SOUND`.
 Use the [case manifest](tests/acceptance/cases.json) for traceability and the
 [runner guide](tests/acceptance/README.md) for the diagnostic probes and PO
-EULA setup. Include JSON/JUnit verdicts and evidence in test reports. A
+EULA setup. AT3 network cases run with `--suite at3` (fixtures
+`fabric-26.3` and `paper-26.3`, created only by the PO; `--suite at3-ci`
+needs none). Include JSON/JUnit verdicts and evidence in test reports. A
 blocked or unexecuted scenario never passes. The runner must verify silent
 output before a graphical launch and preserve the development limits above.
 

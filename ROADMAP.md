@@ -81,15 +81,38 @@ availability of stable Paper.
 | --- | --- | --- |
 | RM3 + MV0 + AT0 | Scope, upstream census, feature and testing discovery | **Completed**, implementation decisions pending |
 | AT1 | Shared case manifest, production Settings and Sound Control, evidence, verdicts, silent audio and EULA preflight on the current 26.3 Fabric target | **Implemented**, [runner guide](tests/acceptance/README.md) |
-| MV1 | Prove 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization | **[Proposed]** |
+| MV1 | Prove 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization. Before any production port: the cross-version configuration compatibility audit and contract (addendum below) | **[Proposed]**; configuration addendum **[Approved 2026-12-12]** |
 | AT2 | Migrate existing 26.3 Fabric functional, graphical and production-JAR cases. Add Windows supervision and hosted acceptance lanes | **Implemented for the migrated cases**, [coverage and residual QA](docs/qa/at2-acceptance-coverage.md) |
 | MV2 | Port approved behavior by API family after anchor proof and validate exact REL1 targets, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
 | ISort1–3, Light1–3, CA1–3 | Implement and validate the three mandatory QoL features | **[Proposed]**, after AT1 and individual feature approvals |
-| AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **[Proposed]**, prerequisites open |
+| AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated and LAN cases pass; Fabric and Paper TCP cases BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
 | Packaging and versioning | Decide R4 and product version scheme, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | **[Proposed]** |
 | AT4 + QA1 | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
 | REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
+
+**MV1 addendum: cross-version configuration compatibility [Approved
+2026-12-12, PO brief].** Configuration portability is a mandatory REL1
+requirement. Before multi-version ports, audit the configuration services
+and record a formal compatibility contract, extending the
+[portability audit](docs/architecture/unified-config-portability.md).
+Schemas are independent of Minecraft versions, loaders and product
+versions. Parsing, validation, migration and persistence are shared across
+loader adapters. Existing paths, feature and setting IDs and user
+overrides are preserved, as are unknown fields, unavailable features'
+settings and unavailable registry identifiers. Upgrades, downgrades,
+loader changes and the Development, Preview and Production profiles stay
+safe. Schema evolution is additive by preference. Newer incompatible
+schemas are protected against destructive writes. Persistence stays
+atomic, with backups and recovery. Client and server configuration
+ownership stays separate, and configuration stays instance-local by default. The audit
+also covers Minecraft keybindings in `options.txt` and feature data
+outside the primary files. It investigates user-controlled import and
+export through Unified Settings as a small pre-release feature, and adds
+autonomous cross-version, cross-loader and cross-profile round-trip
+scenarios. No automatic global sharing, cloud synchronization or external
+service. Specification first; not started, and it does not change the AT3
+scope.
 
 See the [release plan](docs/development/release-plan.md),
 [MV0 matrix](docs/discovery/mv0-compatibility.md),

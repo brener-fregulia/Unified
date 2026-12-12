@@ -1479,3 +1479,10 @@ scope decision. The [census](../discovery/mv0-compatibility.md) records Paper
 availability independently. Use the [AT0 isolated TCP design](autonomous-acceptance.md#real-tcp-and-eula-proposed)
 for formal acceptance, subject to explicit PO EULA fixture setup. Historical
 PO-run observations remain evidence for their original environments.
+
+AT3 (2026-12-12) implements those isolated fixtures for Fabric 26.3 (in-process
+dedicated server) and Paper 26.3 build 273. Every case uses loopback TCP,
+the production companion JARs and runner-verified PO `eula.txt` fixtures,
+and the dedicated cases are BLOCKED until the PO creates the fixtures. See the
+[AT3 section](autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12).
+No companion target, protocol or production behaviour changed.

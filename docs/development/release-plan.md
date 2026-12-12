@@ -532,7 +532,11 @@ Q-USR13 semantics require decisions as tracked in the linked discoveries.
 The PO technically accepted the RM3, MV0 and AT0 discoveries and approved
 the AT1 runner baseline. The
 [AT1 manifest](../../tests/acceptance/cases.json) establishes baseline
-case traceability. Full acceptance remains pending AT2 and AT3.
+case traceability. AT2 migrated the 26.3 Fabric client cases. AT3
+(2026-12-12) added integrated, LAN and dedicated TCP cases. Its Fabric and
+Paper TCP cases stay BLOCKED until the PO creates their EULA fixtures
+([AT3 coverage](../qa/at2-acceptance-coverage.md#at3-network-coverage)), so
+full acceptance remains pending.
 
 ## 15. Minecraft support lifecycle [Approved 2026-12-11, PO clarification]
 
