@@ -11,6 +11,7 @@ import unified.qol.ui.UiKeys;
 import unified.qol.ui.screen.QolWorkspace;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceKeys;
+import unified.test.acceptance.AcceptanceEvidence;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,7 +63,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "settingsrestart" -> new SettingsWorkspaceGameTest(ctx).afterRestart();
             case "shulkerpreview" -> new ShulkerPreviewGameTest(ctx).run();
             case "targetinfo_jade" -> new TargetInfoGameTest(ctx).compareWithJade();
-            case "soundcontrol" -> new SoundControlGameTest(ctx).run();
+            case "soundcontrol" -> AcceptanceEvidence.run(ctx, () -> new SoundControlGameTest(ctx).run());
             case "soundcontrolrestart" -> new SoundControlGameTest(ctx).restart();
             case "zoom" -> new ZoomGameTest(ctx).run();
             case "mousetweaks" -> new MouseTweaksGameTest(ctx).run();

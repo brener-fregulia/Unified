@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "AT1-SETTINGS",
+      "kind": "game",
+      "task": ":tests:settings-runtime:runGameTestClient",
+      "module": "tests/settings-runtime",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/unified-settings-integration.md#19",
+        "docs/qa/pending-manual-tests.md#one-client-jar-r1--high-priority",
+        "SA-01 (Options layout)", "R1-02 (legacy key migration only)", "AC-7", "AC-9"
+      ]
+    },
+    {
+      "id": "AT1-SOUND",
+      "kind": "game",
+      "task": ":client:fabric:runGameTestSoundcontrol",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "references": ["docs/qol/specifications/sound-control-v1.md", "SC-AC-1", "SC-AC-9", "SC-AC-11", "SC-AC-18", "AC-21"]
+    },
+    {
+      "id": "AT1-FAILURE",
+      "kind": "game",
+      "task": ":tests:settings-runtime:runGameTestClient",
+      "module": "tests/settings-runtime",
+      "expected": "FAIL",
+      "references": ["docs/architecture/autonomous-acceptance.md#at1-implementation-contract-approved-2026-12-11-at1-brief"]
+    },
+    {
+      "id": "AT1-EULA",
+      "kind": "eula-preflight",
+      "expected": "BLOCKED",
+      "references": ["docs/architecture/autonomous-acceptance.md#real-tcp-and-eula-proposed", "SC3-01", "SC3-03", "AC-12"]
+    },
+    {
+      "id": "AT1-TIMEOUT",
+      "kind": "timeout",
+      "expected": "FAIL",
+      "references": ["docs/architecture/autonomous-acceptance.md#shared-scenario-contract-proposed"]
+    }
+  ]
+}

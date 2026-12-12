@@ -78,7 +78,8 @@ availability of stable Paper.
 | Batch | Deliverable and dependencies | Status |
 | --- | --- | --- |
 | RM3 + MV0 + AT0 | Scope, upstream census, feature and testing discovery | **Completed**, implementation decisions pending |
-| MV1 + AT1 | Prove 1.20.1, 1.21.1 and 26.4 toolchains, packaged loader entry and silent test lane. Needs PO approval of upstream policy and runner trials | **[Proposed]** |
+| AT1 | Shared case manifest, production Settings and Sound Control, evidence, verdicts, silent audio and EULA preflight on the current 26.3 Fabric target | **Implemented**, [runner guide](tests/acceptance/README.md) |
+| MV1 | Prove 1.20.1, 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization | **[Proposed]** |
 | MV2 + AT2 | Port approved existing feature and configuration behavior by API family, validate exact targets and migrate formal cases, keep R3 package exclusion | **[Proposed]**, after anchor proof |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
 | ISort1–3, Light1–3, CA1–3 | Implement and validate the three mandatory QoL features | **[Proposed]**, after AT1 and individual feature approvals |
@@ -91,6 +92,10 @@ See the [release plan](docs/development/release-plan.md),
 [MV0 matrix](docs/discovery/mv0-compatibility.md),
 [MV0 architecture](docs/architecture/multi-version-client.md) and
 [AT0 migration plan](docs/architecture/autonomous-acceptance.md).
+
+The PO technically accepted the RM3/MV0/AT0 discoveries in the AT1 brief.
+The [AT1 product direction](docs/architecture/autonomous-acceptance.md#product-direction-pending-ratification-proposed)
+records the availability and artifact-policy proposals pending PO ratification.
 
 ### Historical RM0–RM2 planning baseline
 

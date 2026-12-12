@@ -126,3 +126,11 @@ rows are optional companion candidates and do not add a client build.
 - **[Open]** Approve toolchain trials, patch-sharing gates, packaging policy
   and a companion support matrix separate from the client scope. Confirm supported
   dependency ranges and handling of unmaintained upstreams before publishing.
+
+
+## AT1 follow-up
+
+The AT1 brief technically accepts this census. Its
+[proposed availability policy](../architecture/autonomous-acceptance.md#product-direction-pending-ratification-proposed)
+awaits PO ratification. The matrix remains publication evidence; AT1
+exercises Minecraft 26.3 Fabric only.

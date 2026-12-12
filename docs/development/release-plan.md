@@ -522,3 +522,15 @@ Q-USR13 semantics require decisions as tracked in the linked discoveries.
 | BL-B7/BL-B8 before further campaigns | **Kept**, now milestone BI1; not a release prerequisite |
 | RM0 release-path order RM0 → V1 → R3 → R4 → US0–US2 → RM1 → RM2 → QA1 → REL1 | **Superseded 2026-12-10 (US0 brief)**: RM0 → US0 → US1 → US2 → RM1 → RM2 → V1 → R3 → R4 → QA1 → REL1; V1 waits for a stable Paper 26.4 ([roadmap](../../ROADMAP.md)) |
 | Short, focused performance checkpoints during release preparation (§11) | **Superseded 2026-12-10**: all campaigns suspended ([benchmark policy](../benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10)) |
+
+
+## 14. AT1 follow-up
+
+The PO technically accepted the RM3, MV0 and AT0 discoveries and approved
+the AT1 runner baseline. The
+[proposed direction for ratification](../architecture/autonomous-acceptance.md#product-direction-pending-ratification-proposed)
+keeps the complete Minecraft release range and proposes treating nonexistent
+loader combinations as inapplicable. Beta/legacy classifications, optional
+companion coverage, versioning and packaging policy await PO ratification.
+The [AT1 manifest](../../tests/acceptance/cases.json) establishes baseline
+case traceability. Full acceptance remains pending AT2 and AT3.

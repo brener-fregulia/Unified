@@ -373,3 +373,11 @@ client target. [MV0](multi-version-client.md) proposes shared feature
 sources with version and loader adapters. [AT0](autonomous-acceptance.md)
 proposes a shared scenario contract and isolated runtime adapters.
 Production layouts and commands require an approved implementation brief.
+
+
+### AT1 runner
+
+The [acceptance runner guide](../../tests/acceptance/README.md) documents
+the manifest, real production Settings JAR test, Sound Control test and
+runner probes. The shared Java evidence helper compiles only into the
+Fabric development fixtures and Settings runtime test source sets.

@@ -1496,3 +1496,14 @@ proposes mapping each applicable case ID to a runnable scenario, with
 machine-readable verdict and linked evidence. An existing manual pass
 does not establish cross-version automated coverage. No case status was
 changed in this discovery.
+
+
+### AT1 baseline evidence
+
+The [AT1 case manifest](../../tests/acceptance/cases.json) links the first
+automated baseline to existing Settings and Sound Control requirements.
+The Settings production smoke checks the covered Options geometry and
+legacy key migration in an isolated profile. It does not close the broader
+PO profile migration, Mod Menu, or companion cases. The EULA probe checks
+prerequisites only. Keep existing case statuses pending full case migration
+and evidence review.

@@ -24,6 +24,7 @@ sourceSets.main {
 // rejects any file that main did not produce).
 // QoL fixture mod: sample features and the QoL client game tests.
 val devFixtures: SourceSet by sourceSets.creating {
+    java.srcDir(rootProject.file("tests/acceptance/java"))
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
@@ -118,7 +119,14 @@ loom {
                 client()
                 name("Game Test ($scenario)")
                 source(devFixtures)
-                runDir(dir)
+                val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
+                if (scenario == "soundcontrol" && acceptanceProfile != null) {
+                    runDir(acceptanceProfile)
+                    property("unified.acceptance.case", providers.environmentVariable("UNIFIED_ACCEPTANCE_CASE").get())
+                    property("org.lwjgl.openal.libname", providers.environmentVariable("UNIFIED_ACCEPTANCE_OPENAL").get())
+                } else {
+                    runDir(dir)
+                }
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "qol_unified_dev")
                 property("qol_unified.dev.scenario", scenario)

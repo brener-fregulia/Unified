@@ -7,6 +7,11 @@ plugins {
 // copy that runs is the one Fabric loads from that JAR.
 version = "0.0.0"
 
+sourceSets.main {
+    java.srcDir(rootProject.file("tests/acceptance/java"))
+}
+val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
+
 dependencies {
     minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
@@ -34,7 +39,11 @@ loom {
             register("gameTest$name") {
                 client()
                 name("Unified Settings runtime ($name)")
-                runDir("build/run-gametest-$name")
+                runDir(acceptanceProfile ?: "build/run-gametest-$name")
+                if (acceptanceProfile != null) {
+                    property("unified.acceptance.case", providers.environmentVariable("UNIFIED_ACCEPTANCE_CASE").get())
+                    property("org.lwjgl.openal.libname", providers.environmentVariable("UNIFIED_ACCEPTANCE_OPENAL").get())
+                }
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_settings_runtime_test")
                 property("unified_settings.test.scenario", name)
@@ -53,10 +62,10 @@ scenarios.forEach { (name, jars) ->
         dependsOn(jars)
         // Seed a fresh options.txt in which the former QoL settings key is bound to K, to test its migration. The data
         // version is Minecraft 26.3's, so the options load without being treated as a pre-1.13 file.
-        val runDir = layout.projectDirectory.dir("build/run-gametest-$name").asFile
+        val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")
         doFirst {
             runDir.mkdirs()
-            runDir.resolve("options.txt").writeText("version:5023\nkey_key.qol_unified.open_settings:key.keyboard.k\n")
+            runDir.resolve("options.txt").writeText("version:5023\nmaxFps:30\nshowSubtitles:true\nkey_key.qol_unified.open_settings:key.keyboard.k\n")
         }
     }
 }

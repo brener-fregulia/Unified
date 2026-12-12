@@ -150,8 +150,8 @@ integrated, Fabric TCP and Paper TCP as separate case outcomes.
 
 | Batch | Acceptance gate |
 | --- | --- |
-| AT1 runner baseline | Create case manifest linking AC-1 through AC-21 and all applicable backlog/spec IDs. Convert Settings production smoke and Sound Control to structured verdicts. Demonstrate failures, blocked audio, screenshots, cleanup and renderer preflight on Linux and Windows |
-| AT2 scenarios | Move current graphical, headless and packaged assertions into adapters incrementally. Port existing QA including FQ/FIP, TI/SC, IS/MT/SP, EH/AH/ET, FC/SA, migration/R1–R2.4 and US-01–06. Keep IT Development coverage. Replace subjective layout checks with geometry and stable screenshot predicates |
+| AT1 runner baseline | Create the shared manifest with initial spec/QA references. Convert Settings production smoke and Sound Control. Demonstrate failure, blocking, evidence and cleanup on the available Linux laptop. Document Windows and CI prerequisites |
+| AT2 scenarios | Extend manifest coverage to AC-1 through AC-21 and applicable backlog/spec IDs. Move current graphical, headless and packaged assertions into adapters incrementally. Port existing QA including FQ/FIP, TI/SC, IS/MT/SP, EH/AH/ET, FC/SA, migration/R1–R2.4 and US-01–06. Keep IT Development coverage. Replace subjective layout checks with geometry and stable screenshot predicates |
 | AT3 real network | Split integrated and TCP results, add Forge/NeoForge fixture servers and isolated Paper, following EULA authorization. Port SC2–SC9.1 and QA1 cases and prove lack of companion, denied actions, vanilla coexistence and cleanup |
 | AT4 expanded acceptance | Add RM3 features and independent/coexistence viewer cases. Track coverage by version/loader/platform/OS/backend/case ID. Require every applicable formal scenario before release |
 
@@ -179,3 +179,62 @@ configurations. Exploratory testing can still find defects outside them.
 scope and CI hosts, visual baselines and release-blocking flake policy.
 Confirm treatment of the historical personal-server QA checkpoint as
 supplementary evidence under RM3.
+
+## AT1 implementation contract [Approved 2026-12-11, AT1 brief]
+
+Retain Fabric's existing Settings production-JAR and Sound Control game
+tests behind one manifest-driven runner. Report PASS only after an explicit
+in-game completion signal, normal process exit and required screenshots.
+Report assertion failures and timeouts as FAIL, prerequisite gaps as
+BLOCKED, and reserve NOT_APPLICABLE for a documented applicability rule.
+The controlled failure remains a real FAIL. Its expected verdict is
+checked independently. Capture screenshots through Minecraft's framebuffer
+on test checkpoints and on caught assertions. Early startup failure and
+hard timeout may only yield logs.
+
+Use a fresh profile per invocation. The existing Gradle launch gate owns
+Minecraft reservations, FPS and monitor placement. The AT1 runner owns
+process supervision, the disposable profile and evidence retention.
+Require a verified OpenAL Soft null output before launching, then verify
+sound event descriptions and mixer assertions inside Sound Control. No
+global audio changes. Dedicated EULA preflight reads only a manually
+authorized fixture. Dedicated launch and platform-specific network
+scenarios are AT3 work.
+
+### Product direction pending ratification [Proposed]
+
+Every Minecraft release from 1.20 through 26.4 stays in scope, including
+legacy releases. Require every officially available and technically usable
+Fabric, Forge and NeoForge combination. Nonexistent combinations are
+NOT_APPLICABLE. Beta combinations require validation and explicit
+classification. Prefer independent Unified product versions, accept
+separate loader/version artifacts and allow universal JARs where proven
+safe. JEI, REI and EMI stay mandatory where applicable. Track server
+companion coverage separately. All formal scenarios remain autonomous and
+silent by default. These proposals do not authorize multi-version ports.
+
+### AT1 validation on the development laptop
+
+Linux x64, KWin, Java 25, Minecraft 26.3 and Fabric Loader 0.20.1.
+The existing gate ran one game at a time with the 30 FPS profile cap.
+KWin recorded placement of all three graphical runs on HDMI-A-1.
+
+| Case | Observed verdict | Evidence |
+| --- | --- | --- |
+| AT1-SETTINGS | PASS | Loaded production JAR SHA-256 recorded, 12 framebuffer captures |
+| AT1-SOUND | PASS | 16 checks, zero skipped, 13 captures. Observed Pig oinks accessibility description, plus actual gain and mute assertions with OpenAL No Output |
+| AT1-FAILURE | FAIL (expected) | Controlled assertion and one failure screenshot |
+| AT1-EULA | BLOCKED (expected) | No PO-accepted fixture found and no dedicated server launched |
+| AT1-TIMEOUT | FAIL (expected) | Synthetic launcher and descendant stopped after deadline |
+
+The five-case probe command exited successfully with the expected raw verdicts
+in JSON and JUnit. A separate missing-native run blocked Sound Control before
+Minecraft launch. No test processes or disposable game profiles remained.
+Runner unit tests, packaged-launcher unit tests, targeted Gradle client tests,
+distribution verification and all 36 negative archive cases passed.
+AT2 extends formal-case migration and validates Windows and CI launch
+adapters. AT3 adds dedicated network scenarios after fixture authorization.
+No Windows or GitHub Actions runtime was exercised.
+
+The [runner guide](../../tests/acceptance/README.md) gives the commands and
+one-time manual EULA fixture setup.

@@ -14,6 +14,7 @@ import unified.qol.mixin.SoundManagerAccessor;
 import unified.qol.ui.SettingsDraft;
 import unified.qol.ui.UiKeys;
 import unified.settings.ui.WorkspaceKeys;
+import unified.test.acceptance.AcceptanceEvidence;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -87,6 +88,12 @@ final class SoundControlGameTest {
 
         commit(Map.of(VILLAGER, new SoundRule(100, true), CHICKEN, new SoundRule(25, false),
                 COW, new SoundRule(50, false)));
+        if (System.getProperty("unified.acceptance.case") != null) {
+            if (!audio) {
+                AcceptanceEvidence.blocked("OpenAL mixer did not initialize");
+            }
+            subtitleEvent();
+        }
         factors();
         playResults();
         history();
@@ -101,6 +108,30 @@ final class SoundControlGameTest {
         check(ctx.computeOnClient(mc -> SoundControlHooks.publishedFactor(Identifier.parse(CHICKEN))) == 0f,
                 "muted chicken");
         report();
+    }
+
+    private void subtitleEvent() {
+        ctx.runOnClient(mc -> {
+            mc.options.showSubtitles().set(true);
+            check(mc.options.showSubtitles().get(), "accessibility subtitles enabled");
+            var subtitles = new LinkedHashMap<String, String>();
+            SoundEventListener listener = (sound, events, range) -> {
+                if (events.getSubtitle() != null) {
+                    subtitles.put(sound.getIdentifier().toString(), events.getSubtitle().getString());
+                }
+            };
+            var manager = mc.getSoundManager();
+            manager.addListener(listener);
+            try {
+                check(manager.play(sound(mc, PIG, SoundSource.NEUTRAL, false)) == SoundEngine.PlayResult.STARTED,
+                        "subtitle probe sound started");
+                String subtitle = subtitles.get(PIG);
+                check(subtitle != null && !subtitle.isBlank(), "accessibility sound description for " + PIG);
+                LOGGER.info("Acceptance subtitle: {} -> {}", PIG, subtitle);
+            } finally {
+                manager.removeListener(listener);
+            }
+        });
     }
 
     /** SC-AC-2/3: the hooked gain equals vanilla's gain times 0, 0.25, 0.5 and 1; unrelated events are untouched. */

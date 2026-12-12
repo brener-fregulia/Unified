@@ -351,6 +351,9 @@ subprojects {
         doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed, windowOutput, windowPlacer))
         doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
+            if (gameDir.isPresent) {
+                environment("ALSOFT_DRIVERS", "null")
+            }
             timeout = Duration.ofMinutes(timeoutMinutes)
         }
     }

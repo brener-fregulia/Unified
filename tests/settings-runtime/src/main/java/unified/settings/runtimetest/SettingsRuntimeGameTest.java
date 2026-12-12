@@ -1,8 +1,15 @@
 package unified.settings.runtimetest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -24,6 +31,7 @@ import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.qol.feature.inventorysearch.InventorySearchHolder;
+import unified.test.acceptance.AcceptanceEvidence;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
@@ -49,6 +57,10 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         ctx = context;
+        AcceptanceEvidence.run(context, this::checkSettings);
+    }
+
+    private void checkSettings() {
         String scenario = System.getProperty("unified_settings.test.scenario", "?");
         qol = true;
         optimizations = true;
@@ -73,11 +85,29 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             String actual = clients.getFirst().getMetadata().getVersion().getFriendlyString();
             check(actual.equals(expected), "client " + expected + ", was " + actual);
             check(clients.getFirst().getContainingMod().isEmpty(), "not nested in another mod");
+            if (System.getProperty("unified.acceptance.case") != null) {
+                var paths = clients.getFirst().getOrigin().getPaths();
+                check(paths.size() == 1 && paths.getFirst().toString().endsWith(".jar"),
+                        "production archive origin: " + paths);
+                recordProductionJar(paths.getFirst());
+            }
             for (String legacy : List.of(QOL, OPTIMIZATIONS, "unified_settings")) {
                 check(!FabricLoader.getInstance().isModLoaded(legacy), "no legacy mod " + legacy);
             }
             log("client", actual);
         });
+    }
+
+    private static void recordProductionJar(Path jar) {
+        Path evidence = Path.of(System.getenv("UNIFIED_ACCEPTANCE_PROFILE")).resolve("production-jar.txt");
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar));
+            Files.writeString(evidence, HexFormat.of().formatHex(digest) + "  " + jar.getFileName() + "\n");
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        } catch (NoSuchAlgorithmException error) {
+            throw new AssertionError(error);
+        }
     }
 
     /** One shared key, default physical U; QoL's legacy key is gone (M2.1.2). */

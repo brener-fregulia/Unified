@@ -518,6 +518,7 @@ def main():
     for kv in a.env:
         key, _, value = kv.partition("=")
         env[key] = value
+    env["ALSOFT_DRIVERS"] = "null"
     (instance / "launch-command.txt").write_text("\n".join(command) + "\n")
     print(f"launching {a.version}: {len(classpath)} class-path entries, assets {asset_index} "
           f"({linked} linked, {downloaded} downloaded)", flush=True)
