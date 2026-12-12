@@ -201,7 +201,7 @@ global audio changes. Dedicated EULA preflight reads only a manually
 authorized fixture. Dedicated launch and platform-specific network
 scenarios are AT3 work.
 
-### Product direction pending ratification [Proposed]
+### Historical AT1 product proposals [Superseded where revised]
 
 Every Minecraft release from 1.20 through 26.4 stays in scope, including
 legacy releases. Require every officially available and technically usable
@@ -211,7 +211,10 @@ classification. Prefer independent Unified product versions, accept
 separate loader/version artifacts and allow universal JARs where proven
 safe. JEI, REI and EMI stay mandatory where applicable. Track server
 companion coverage separately. All formal scenarios remain autonomous and
-silent by default. These proposals do not authorize multi-version ports.
+silent by default. See the later
+[PO compatibility and lifecycle direction](../development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification)
+for the operative REL1 range and CI cadence. These proposals do not
+authorize multi-version ports.
 
 ### AT1 validation on the development laptop
 

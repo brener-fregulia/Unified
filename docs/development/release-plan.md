@@ -37,10 +37,12 @@ production Rust, native acceleration, custom shaders, upscaling or LOD.
 
 ## 2. First release scope
 
-**[Approved 2026-12-11, RM3].** REL1 covers Minecraft Java Edition **1.20
-through 26.4**, with **Fabric, NeoForge and Forge** clients. **JEI, REI and
-EMI** integration is mandatory wherever the corresponding upstream mod is
-available for a supported tuple. **Inventory Sort** for player inventories
+**[Approved 2026-12-11, RM3 and PO compatibility clarification].** REL1
+covers every Minecraft Java Edition release from **1.21 through 26.4**.
+**Fabric, NeoForge and Forge** client combinations are required wherever
+officially available and technically applicable. **JEI, REI and EMI**
+integration is mandatory where applicable. Minecraft 1.20.x is optional
+future work. Java 21 and 25 cover the mandatory client targets. **Inventory Sort** for player inventories
 and containers, **numeric Light Overlay** with configurable hotkey, and
 **Container Access** through attached signs and item frames are mandatory.
 **Screenshot Manager** enters the roadmap at minimum priority, outside
@@ -49,8 +51,9 @@ REL1's gates.
 Every formal acceptance case is fully autonomous and silent by default.
 Preserve the existing website, bilingual documentation, optional server
 companion architecture and pre-release Protocol V1. The freeze remains
-revoked. Missing upstream targets or failed required checks block release
-pending a PO decision. RM3 authorizes no public mod release or tag.
+revoked. Evidenced nonexistent upstream combinations are inapplicable.
+Unverified availability, beta classification and failed mandatory checks
+require a documented disposition before release. RM3 authorizes no public mod release or tag.
 
 See the [compatibility census](../discovery/mv0-compatibility.md), [client
 architecture](../architecture/multi-version-client.md), [autonomous
@@ -151,8 +154,8 @@ preserves historical QA evidence.
 
 | # | Criterion | Notes |
 | --- | --- | --- |
-| AC-1 | Validated Minecraft 1.20–26.4 | Track every official release in the MV0 matrix and surface upstream blockers |
-| AC-2 | Validated Fabric, NeoForge and Forge | Exact packaged targets and upstream availability recorded. Only advertise validated support |
+| AC-1 | Validated Minecraft 1.21–26.4 | Track all 18 releases in the MV0 census. Keep 1.20.x as optional historical research |
+| AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification. Advertise only combinations that pass autonomous acceptance |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
 | AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 lifecycle semantics pending |
@@ -528,9 +531,18 @@ Q-USR13 semantics require decisions as tracked in the linked discoveries.
 
 The PO technically accepted the RM3, MV0 and AT0 discoveries and approved
 the AT1 runner baseline. The
-[proposed direction for ratification](../architecture/autonomous-acceptance.md#product-direction-pending-ratification-proposed)
-keeps the complete Minecraft release range and proposes treating nonexistent
-loader combinations as inapplicable. Beta/legacy classifications, optional
-companion coverage, versioning and packaging policy await PO ratification.
-The [AT1 manifest](../../tests/acceptance/cases.json) establishes baseline
+[AT1 manifest](../../tests/acceptance/cases.json) establishes baseline
 case traceability. Full acceptance remains pending AT2 and AT3.
+
+## 15. Minecraft support lifecycle [Approved 2026-12-11, PO clarification]
+
+The [rolling support policy](versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification)
+defines Current, Supported, Legacy and EOL. For REL1, the planned
+classifications are 26.4 Current, 26.1–26.3 Supported, and 1.21.x Legacy,
+subject to validated availability. Every advertised combination must pass
+autonomous acceptance before REL1, regardless of its subsequent maintenance
+class. Maintain continuous automated coverage for Current and Supported
+after REL1 and preserve reproducible builds, test adapters and archived
+downloads for Legacy and EOL. Future website presentation will expose these
+classifications independently of product version and build maturity.
+Optional companion coverage is decided independently.

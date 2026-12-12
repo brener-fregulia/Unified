@@ -113,7 +113,7 @@ boundaries always start separate. Fabric/Forge/NeoForge adapters and
 compilation stay isolated even if packaging later combines outputs. Paper
 rows are optional companion candidates and do not add a client build.
 
-## Blockers and PO decisions
+## Historical MV0 blockers and PO decisions
 
 - **[Open]** Confirm how literal three-loader coverage applies to those
   absent upstream. Forge has no catalog entry for 1.20.5 or 1.21.2 and
@@ -131,6 +131,27 @@ rows are optional companion candidates and do not add a client build.
 ## AT1 follow-up
 
 The AT1 brief technically accepts this census. Its
-[proposed availability policy](../architecture/autonomous-acceptance.md#product-direction-pending-ratification-proposed)
-awaits PO ratification. The matrix remains publication evidence; AT1
-exercises Minecraft 26.3 Fabric only.
+historical availability proposal was followed by the approved PO direction
+below. The matrix remains publication evidence. AT1 exercised Minecraft
+26.3 Fabric only.
+
+## REL1 application [Approved 2026-12-11, PO clarification]
+
+| Census subset | Exact releases | REL1 disposition | Java |
+| --- | ---: | --- | --- |
+| 1.20–1.20.6 | 7 | Optional future work. Historical research retained | 17 or 21 |
+| 1.21–1.21.11 | 12 | Mandatory wherever officially available and technically applicable. Planned Legacy after launch | 21 |
+| 26.1–26.1.2 | 3 | Mandatory. Planned Supported, maintained until Unified 27.1 | 25 |
+| 26.2 and 26.3 | 2 | Mandatory. Planned Supported, maintained until Unified 27.2 and 27.3 respectively | 25 |
+| 26.4 | 1 | Mandatory. Planned Current for REL1, maintenance through Unified availability on 27.4 | 25 |
+
+Across the 18 included rows, there are 54 nominal client-loader cells.
+Forge 1.21.2 is absent in the captured upstream catalog and is
+inapplicable on that evidence. The remaining 53 publication candidates
+need exact technical applicability and autonomous runtime validation.
+Beta and stability-unverified publications remain separately classified.
+Viewer requirements apply to each validated tuple with upstream availability.
+The next-year transitions apply to Unified launches and are not implied
+by this publication census. Paper and other optional companion targets
+remain separate.
+[Support lifecycle and distribution policy](../development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).

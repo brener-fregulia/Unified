@@ -67,9 +67,11 @@ upscaling or LOD.
 
 ## First release path [Approved RM3 scope, 2026-12-11]
 
-RM3 expands REL1 to Minecraft Java 1.20–26.4, Fabric, NeoForge, Forge,
-applicable JEI/REI/EMI, Inventory Sort, numeric Light Overlay and Container
-Access, with autonomous silent acceptance. Website, bilingual documentation,
+The PO compatibility clarification sets REL1 at Minecraft Java 1.21–26.4,
+with Fabric, NeoForge and Forge wherever officially available and
+technically applicable. Applicable JEI/REI/EMI, Inventory Sort, numeric
+Light Overlay and Container Access remain mandatory, with autonomous
+silent acceptance. Minecraft 1.20.x is optional future legacy work. Website, bilingual documentation,
 optional companions and Protocol V1 remain in scope. Screenshot Manager is
 minimum-priority roadmap work. The earlier planning sequence follows as a
 historical record. The 26.4 client work proceeds independently of the
@@ -79,7 +81,7 @@ availability of stable Paper.
 | --- | --- | --- |
 | RM3 + MV0 + AT0 | Scope, upstream census, feature and testing discovery | **Completed**, implementation decisions pending |
 | AT1 | Shared case manifest, production Settings and Sound Control, evidence, verdicts, silent audio and EULA preflight on the current 26.3 Fabric target | **Implemented**, [runner guide](tests/acceptance/README.md) |
-| MV1 | Prove 1.20.1, 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization | **[Proposed]** |
+| MV1 | Prove 1.21.1 and 26.4 toolchains and packaged loader entry. Requires separate authorization | **[Proposed]** |
 | MV2 + AT2 | Port approved existing feature and configuration behavior by API family, validate exact targets and migrate formal cases, keep R3 package exclusion | **[Proposed]**, after anchor proof |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
 | ISort1–3, Light1–3, CA1–3 | Implement and validate the three mandatory QoL features | **[Proposed]**, after AT1 and individual feature approvals |
@@ -94,8 +96,19 @@ See the [release plan](docs/development/release-plan.md),
 [AT0 migration plan](docs/architecture/autonomous-acceptance.md).
 
 The PO technically accepted the RM3/MV0/AT0 discoveries in the AT1 brief.
-The [AT1 product direction](docs/architecture/autonomous-acceptance.md#product-direction-pending-ratification-proposed)
-records the availability and artifact-policy proposals pending PO ratification.
+The [matrix disposition](docs/discovery/mv0-compatibility.md#rel1-application-approved-2026-12-11-po-clarification)
+keeps 18 Minecraft releases in scope for REL1 and preserves all 25 MV0
+rows as research.
+
+### Post-REL1 compatibility maintenance [Approved 2026-12-11, PO clarification]
+
+Keep continuous CI for Current and Supported lines. Each of 26.1, 26.2,
+26.3 and 26.4 receives a final planned update when Unified becomes
+available for 27.1, 27.2, 27.3 and 27.4 respectively. Apply that rolling rule
+to subsequent modern lines. The PO reviews changes to Mojang's naming or
+cadence. Archive Legacy and EOL builds and their validation inputs.
+Adding the classifications to website presentation requires its own brief.
+See the [lifecycle policy](docs/development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).
 
 ### Historical RM0–RM2 planning baseline
 

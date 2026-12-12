@@ -5,11 +5,29 @@ target and the evidence available for it. The [monorepo](monorepo.md) and
 [R0.1 spike](../discovery/universal-jar-feasibility.md) describe the current
 build and the demonstrated 26.3 Fabric/NeoForge packaging experiment.
 
+## Release scope overlay [Approved 2026-12-11, PO clarification]
+
+REL1 targets the 18 releases from 1.21 through 26.4 on officially available,
+technically applicable client loaders. Java 21 and Java 25 are required.
+The 1.20.x/Java 17 investigations below are historical options for separately
+authorized future work. Use 1.21.1 and 26.4 as the proposed REL1 anchors,
+with the working 26.3 baseline. This does not authorize ports.
+
+Keep compatibility and maintenance policy as independent manifest data.
+Record exact Minecraft/loader/viewer/Java tuples and evidence at release.
+Add a per-line support classification and next-year Unified availability
+trigger for the post-release lifecycle. Track build maturity and product
+version separately. Feed continuous CI from Current and Supported entries.
+Retain pinned builds, test adapters and archived download evidence for
+Legacy and EOL, with targeted jobs as needed. Optional companion targets
+use their own coverage record.
+[Lifecycle policy](../development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).
+
 ## Source and build layout
 
 - Keep plain Java rules, configuration, locale-independent search, planner
-  and Protocol V1 codec in reusable code, targeting Java 17 where they serve
-  all runtimes. Keep production feature ownership in its existing component.
+  and Protocol V1 codec in reusable code with bytecode compatible with the
+  lowest approved runtime they serve. Keep production feature ownership in its existing component.
   Move only audited code out of Fabric. Reuse existing core and settings
   interfaces where they already cover a seam.
 - Share Minecraft-facing source within verified API families. Isolate render
@@ -38,7 +56,7 @@ build and the demonstrated 26.3 Fabric/NeoForge packaging experiment.
 
 | Anchor | Question it answers | Initial proof |
 | --- | --- | --- |
-| 1.20.1 | Can Java 17 and pre-components NBT share core with modern builds? What can the legacy NeoForged fork actually load? | Fabric and Forge client bootstrap, config, vanilla click, one HUD and recipe viewer. Isolated legacy NeoForged fork smoke if approved |
+| 1.20.1 (optional research) | Can Java 17 and pre-components NBT share core with modern builds? What can the legacy NeoForged fork actually load? | Fabric and Forge client bootstrap, config, vanilla click, one HUD and recipe viewer. Isolated legacy NeoForged fork smoke if approved |
 | 1.21.1 | Can a Java 21 component-era core span Fabric, Forge and mainstream NeoForge on distinct loader/mapping toolchains? | Same scenario set with component equality, typed networking and viewer adapters |
 | 26.4 | Can the unobfuscated Java 25 line support the latest rendering/input changes and current upstream beta dependencies? | Current 26.3 behavior baseline, then verified 26.4 deltas on all available loader builds. Paper separate |
 | All remaining matrix rows | Which changes require their own source adapters and which patches can share tested bytes? | Compile, package and run per-row acceptance. Cross-check candidates before widening metadata |

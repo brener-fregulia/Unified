@@ -211,9 +211,10 @@ speed.
 
 ## First release scope [Approved 2026-12-11, RM3]
 
-- The mandatory client scope covers Minecraft Java 1.20 through 26.4,
-  Fabric, NeoForge and Forge, and JEI, REI and EMI wherever upstream is
-  available. Inventory Sort, numeric Light Overlay and Container Access
+- The mandatory client scope covers Minecraft Java 1.21 through 26.4 on
+  Fabric, NeoForge and Forge wherever officially available and technically
+  applicable, with JEI, REI and EMI where applicable. Java 21 and 25 cover
+  the required client targets. Minecraft 1.20.x is optional future work. Inventory Sort, numeric Light Overlay and Container Access
   are release requirements. Screenshot Manager is minimum-priority roadmap
   work. See the [release plan](docs/development/release-plan.md#2-first-release-scope)
   and [matrix](docs/discovery/mv0-compatibility.md).
@@ -255,6 +256,20 @@ speed.
   R3); do not reintroduce it into distributed artifacts.
 - Never claim a loader, server platform or integration as supported unless
   it was actually validated.
+
+## Minecraft support lifecycle [Approved 2026-12-11, PO clarification]
+
+- Classify game releases as Current, Supported, Legacy or EOL. Track this
+  independently of Unified product versions and build maturity.
+- Each modern line stays maintained until Unified is available on the
+  corresponding next-year line. Provide its final planned maintenance
+  update at the EOL transition. Current receives new features. Supported
+  lines receive fixes and compatible improvements. Legacy and EOL updates
+  are discretionary. The PO reviews changes in Mojang's cadence or naming.
+- All advertised REL1 tuples must pass autonomous acceptance. After REL1,
+  keep continuous CI for Current and Supported. Retain reproducible build
+  inputs, adapters and archived downloads for Legacy and EOL.
+  See the [lifecycle policy](docs/development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).
 
 ## Autonomous acceptance (AT1)
 

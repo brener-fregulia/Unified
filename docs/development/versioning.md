@@ -173,3 +173,63 @@ and identify exact game and loader/platform targets in artifact names,
 metadata and a manifest. See the [proposal and R4 review](../architecture/multi-version-client.md#product-versions-and-packaging-proposed).
 Current coordinates and tags are governed by the approved policy above
 until the PO decides. Published versions stay immutable.
+
+
+## Minecraft support lifecycle [Approved 2026-12-11, PO clarification]
+
+REL1 targets every Minecraft Java release from 1.21 through 26.4, including
+patch releases. Fabric, Forge and NeoForge are required wherever officially
+available and technically applicable. Record absent upstream combinations
+as inapplicable with evidence. Record unverified compatibility separately
+and validate every advertised combination, including explicitly classified
+beta combinations. JEI, REI and EMI are required where applicable. Maintain
+a separate matrix for optional server companions. Minecraft 1.20.x is
+optional future work. Java 21 and 25 cover the mandatory client matrix.
+
+| Classification | Meaning | Maintenance |
+| --- | --- | --- |
+| Current | Latest supported Minecraft release | Active feature development and fixes |
+| Supported | Older modern release lines inside their rolling support windows | Maintained fixes and compatible improvements |
+| Legacy | Retroactive REL1 targets without a guaranteed maintenance window | Discretionary updates, including exceptional security fixes |
+| EOL | Previously supported lines past their rolling support windows | Discretionary updates, including exceptional security fixes |
+
+Modern lines have independent rolling one-year windows tied to **Unified's
+availability on the corresponding next-year Minecraft line**. The upstream
+Minecraft launch or the passage of a calendar year alone does not close a
+window. At the transition, provide a final planned maintenance update for
+the outgoing line and mark it EOL.
+
+| Modern line | Ends when Unified is available for |
+| --- | --- |
+| 26.1 (including its patch releases) | 27.1 |
+| 26.2 | 27.2 |
+| 26.3 | 27.3 |
+| 26.4 | 27.4 |
+
+Continue this rule for subsequent modern lines. If Mojang changes release
+cadence or version numbering, the PO reviews the policy. At REL1, plan
+26.4 as Current, 26.1–26.3 as Supported and the retroactive 1.21.x set as
+Legacy, subject to exact runtime validation and actual release availability.
+Features and improvements added after REL1 are mandatory for Current.
+The REL1 feature and autonomous-acceptance gates still apply to every
+advertised initial-release combination.
+
+Support status is tracked per Minecraft line, independently of Unified
+product versions, loader compatibility and build maturity
+(Development, Preview, Production and public release channel). Independent
+product numbering is preferred. Exact coordinates and artifact grouping
+remain the [MV0 proposal](../architecture/multi-version-client.md#product-versions-and-packaging-proposed).
+
+Keep continuous automated acceptance coverage for Current and Supported
+lines after REL1. Use targeted historical jobs when changing shared code
+or preparing an older-line update. Preserve historical build inputs,
+dependency pins, compatible toolchains, runnable test adapters and
+archived downloads for Legacy and EOL artifacts. A per-commit full
+historical runtime sweep is outside the maintenance cadence.
+
+**[Proposed]** Future website and artifact metadata should expose exact
+Minecraft versions, loader, Java requirement, Unified product version,
+build maturity, support classification, archived artifact/checksum links
+and applicable maintenance transition. Derive lifecycle presentation from
+a reviewed record of Unified availability and transitions, with dates
+when known. Website and publishing implementation require separate approval.
