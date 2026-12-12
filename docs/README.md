@@ -101,3 +101,12 @@ official release). Technical, per product:
 [Optimizations](../client/history/optimizations-CHANGELOG.md), [Settings](../client/history/settings-CHANGELOG.md)) ·
 [Unified Server Fabric](../mods/server/CHANGELOG.md) ·
 [Unified Server Paper](../plugins/paper/CHANGELOG.md)
+
+## RM3, MV0 and AT0
+
+- [Official first release requirements](development/release-plan.md#2-first-release-scope)
+- [Minecraft, Java, loader and viewer census](discovery/mv0-compatibility.md)
+- [Client portability, builds and distribution](architecture/multi-version-client.md)
+- [Autonomous acceptance and silent audio](architecture/autonomous-acceptance.md)
+- [RM3 QoL feature briefs](qol/specifications/rm3-features.md)
+- [Recipe viewer compatibility](discovery/rm3-recipe-viewers.md)

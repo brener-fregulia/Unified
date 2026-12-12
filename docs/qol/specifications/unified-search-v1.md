@@ -944,3 +944,11 @@ Cases US-01 to US-06 in the
 [manual QA backlog](../../qa/pending-manual-tests.md#unified-search-unified_search-us2):
 pending since US2 (2026-12-10) until the PO runs them; US-05 (JEI) stays
 blocked on Q-USR13.
+
+## RM3 follow-up (2026-12-11)
+
+**[Approved]** JEI, REI and EMI integration is required at REL1 wherever
+available on supported Minecraft/loader tuples. Q-USR13 still governs
+the unresolved lifecycle choice. Deferring JEI as a whole no longer
+satisfies the release scope. See the [RV plan](../../discovery/rm3-recipe-viewers.md)
+for public API alternatives and autonomous migration of US-05.

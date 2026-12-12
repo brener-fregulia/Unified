@@ -1487,3 +1487,12 @@ commits, so none are recorded here.
   - Expected: accent-insensitive matches; the hint, value and count are
     narrated.
   - Observations / evidence: Passed in the PO's manual QA session on Windows 11, reported to the agent on 2026-11-30. The PO reported the result only; no logs, screenshots or timings were supplied.
+
+## RM3 automation migration (2026-12-11)
+
+**[Approved]** Formal release cases must execute autonomously. Preserve
+historical statuses and PO reports. [AT0](../architecture/autonomous-acceptance.md#migration-and-execution-proposed)
+proposes mapping each applicable case ID to a runnable scenario, with
+machine-readable verdict and linked evidence. An existing manual pass
+does not establish cross-version automated coverage. No case status was
+changed in this discovery.

@@ -37,12 +37,32 @@ production Rust, native acceleration, custom shaders, upscaling or LOD.
 
 ## 2. First release scope
 
-**[Approved 2026-12-10].** Only functionality that passes its applicable
-acceptance criteria (§3) may be distributed; a listed feature that fails
-them is left out rather than shipped unvalidated.
+**[Approved 2026-12-11, RM3].** REL1 covers Minecraft Java Edition **1.20
+through 26.4**, with **Fabric, NeoForge and Forge** clients. **JEI, REI and
+EMI** integration is mandatory wherever the corresponding upstream mod is
+available for a supported tuple. **Inventory Sort** for player inventories
+and containers, **numeric Light Overlay** with configurable hotkey, and
+**Container Access** through attached signs and item frames are mandatory.
+**Screenshot Manager** enters the roadmap at minimum priority, outside
+REL1's gates.
+
+Every formal acceptance case is fully autonomous and silent by default.
+Preserve the existing website, bilingual documentation, optional server
+companion architecture and pre-release Protocol V1. The freeze remains
+revoked. Missing upstream targets or failed required checks block release
+pending a PO decision. RM3 authorizes no public mod release or tag.
+
+See the [compatibility census](../discovery/mv0-compatibility.md), [client
+architecture](../architecture/multi-version-client.md), [autonomous
+acceptance](../architecture/autonomous-acceptance.md), [feature
+briefs](../qol/specifications/rm3-features.md) and [recipe viewer
+plan](../discovery/rm3-recipe-viewers.md). The table below carries forward
+the existing product scope.
 
 | Component | Feature | Id | Specification |
 | --- | --- | --- | --- |
+| QoL | Inventory Sort, numeric Light Overlay and Container Access | IDs pending | [RM3 briefs](../qol/specifications/rm3-features.md) |
+| Integration | JEI, REI and EMI on applicable client targets | `unified_search` integration details pending | [viewer plan](../discovery/rm3-recipe-viewers.md) |
 | QoL | Food HUD | `food_hud` | [food-hud-v1](../qol/specifications/food-hud-v1.md) |
 | QoL | Chat Heads | `chat_heads` | [chat-heads-v1](../qol/specifications/chat-heads-v1.md) |
 | QoL | Keyboard Map | `keyboard_map` | [keymap-v1](../qol/specifications/keymap-v1.md) |
@@ -88,8 +108,8 @@ improvements, UX refinements and small enhancements. Rules:
   the former freeze**; previously deferred milestones are re-evaluated
   when the PO asks.
 - Unchanged: all pre-release protocol work stays under **Protocol V1**;
-  the **benchmark suspension** stays; **manual QA and the release
-  acceptance criteria** stay; no public release or tag without the PO.
+  the **benchmark suspension** stays. Keep historical QA and migrate formal
+  acceptance gates under AT0; no public release or tag without the PO.
 
 The freeze history below is kept as a record.
 
@@ -124,30 +144,34 @@ release infrastructure under it.
 
 ## 3. First release acceptance criteria
 
-**[Approved 2026-12-10].** Every item must hold before REL1. QA1 checks and
-reports each one.
+The acceptance criteria incorporate **[Approved 2026-12-11, RM3]**
+scope, automation and silent defaults. Detailed automation design awaits PO
+approval. QA1 tracks machine-readable results against these criteria and
+preserves historical QA evidence.
 
 | # | Criterion | Notes |
 | --- | --- | --- |
-| AC-1 | Validated target Minecraft version | After V1 (26.4); exact versions verified from official sources |
-| AC-2 | Validated advertised loaders | Only loaders actually validated are advertised (Fabric; NeoForge only if R4 validates it) |
+| AC-1 | Validated Minecraft 1.20–26.4 | Track every official release in the MV0 matrix and surface upstream blockers |
+| AC-2 | Validated Fabric, NeoForge and Forge | Exact packaged targets and upstream availability recorded. Only advertise validated support |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
-| AC-4 | All distributed features pass applicable QA | [Manual QA backlog](../qa/pending-manual-tests.md): no `Pending`, `Failed` or `Blocked` case of a distributed feature that QA1 classifies as release-relevant |
-| AC-5 | Unified Search V1 validated within its approved final scope | US0 fixes the scope; US1–US2 implemented and game-tested (2026-12-10); open: manual QA US-01–US-06 and the JEI decision Q-USR13 |
+| AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
+| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 lifecycle semantics pending |
 | AC-6 | Inventory Tabs physically absent from distributed artifacts | Demonstrated by packaging verification (§4) |
 | AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
 | AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |
 | AC-9 | Configuration compatibility | Existing configuration files, ids and preferences preserved (Q-R8) |
-| AC-10 | Linux validation | Packaged install on the PO's Linux machines |
-| AC-11 | Windows validation | Packaged install on real Windows hardware ([consolidation §17.3](../discovery/unified-consolidation-java-rust.md#173-windows-checkpoints-proposed)) |
+| AC-10 | Linux validation | Autonomous packaged install in isolated profiles, including local runner support |
+| AC-11 | Windows validation | Autonomous packaged install in an isolated Windows runtime with verified renderer and audio routing |
 | AC-12 | Relevant real-network validation | Companion over TCP; Fast IP Ping and FastQuit on real servers |
-| AC-13 | PO server-side QA | PO's personal Paper server, under its own authorisation (§6) |
+| AC-13 | Companion deployment scenario | Automate on isolated instances. PO to confirm disposition of the historical personal-server checkpoint (§6) |
 | AC-14 | Functional official website | RM1 (§7) |
 | AC-15 | Bilingual documentation | en-US and pt-BR for every distributed feature (§8) |
 | AC-16 | English root changelog | [CHANGELOG.md](../../CHANGELOG.md) (§9) |
 | AC-17 | Public feature history policy | §9 in effect on the website |
 | AC-18 | Defined project licensing | PO decision pending (Q-V1, Q-MDA25) |
 | AC-19 | No known release-blocking defects | Known issues reviewed in QA1 |
+| AC-20 | Inventory Sort, numeric Light Overlay and Container Access pass required scenarios | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
+| AC-21 | Silent sound acceptance verifies actual mixing | Subtitles plus programmatic sound events, gain and mute assertions under isolated output |
 
 The release version and maturity classification are **undecided**: the
 first official release is not assumed to be stable (it may be an alpha,
@@ -203,7 +227,7 @@ release-blocking. Q-EX1 and Q-EX2 stay open for its eventual return.
 
 ## 5. Universal distribution (R4)
 
-The approved R4 direction is preserved
+The historical R4 direction remains the approved packaging policy pending a decision on the [MV0 distribution proposal](../architecture/multi-version-client.md#product-versions-and-packaging-proposed). It does not cover Forge or cross-version packaging. R4 originally specified
 ([universal JARs §18–§20](../discovery/universal-jar-feasibility.md#18-recommended-final-artifact-layout)):
 
 - one universal client JAR for Fabric and NeoForge;
@@ -219,8 +243,11 @@ support.
 
 ## 6. Server Companion release validation
 
-**[Approved 2026-12-10].** The PO intends to test the companion on the
-personal Paper server before publication. QA1 includes:
+**[Approved 2026-12-11, RM3].** The companion remains optional. Target
+platforms and versions await separate PO approval. All formal runtime
+acceptance uses isolated automatically controlled fixtures. The historical
+personal Paper QA checkpoint needs separate authorization and a PO decision
+on its release role. QA1 includes:
 
 - integrated-server validation (singleplayer with the companion);
 - dedicated-server validation on every advertised platform;
@@ -232,7 +259,7 @@ personal Paper server before publication. QA1 includes:
 - Trial Spawner cooldown reporting;
 - reconnection behavior;
 - safe request handling;
-- server performance observations;
+- functional server observations;
 - compatibility with relevant installed plugins.
 
 Constraints:
@@ -469,7 +496,7 @@ Technical uncertainties (answered by the named milestone):
   absence of Inventory Tabs without code changes outside it.
 - R4: NeoForge payload ownership (Q-MDA20), Mixin verification on NeoForge
   (BL-MDA9), real dedicated-server behavior (BL-R8, EULA).
-- US2: JEI availability for the target Minecraft version and whether its
+- Historical US2 review: JEI availability for the original target Minecraft version and whether its
   search can be extended through a public API. **Answered 2026-12-10:**
   JEI 31.24 for 26.3 exists and its public alias API is registration-only,
   so an integration cannot follow the feature switch; JEI is not shipped
@@ -477,6 +504,12 @@ Technical uncertainties (answered by the named milestone):
 - RM1: PO visual approval of the site identity (§7).
 
 ## 13. Superseded and affected decisions
+
+**RM3 [Approved 2026-12-11].** Narrow client support, viewer deferral and
+manual game control as a formal gate are superseded by §2 and §3. Current
+version numbering and R4 have proposals awaiting approval. The published
+scope, server platform targets, EULA fixtures, project licensing and
+Q-USR13 semantics require decisions as tracked in the linked discoveries.
 
 | Earlier decision | Now |
 | --- | --- |

@@ -205,3 +205,6 @@ Settings).
   matching.)* *(Resolved in the specification §14: not
   in V1; revised by the PO on 2026-12-10, US2.1: Inventory Search reuses the
   matching.)*
+
+**RM3 [Approved 2026-12-11].** The earlier release boundary is superseded.
+See the [recipe viewer compatibility plan](../../discovery/rm3-recipe-viewers.md).

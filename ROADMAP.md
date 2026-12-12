@@ -65,17 +65,34 @@ upscaling or LOD.
 | RM0 | This roadmap, the [release plan](docs/development/release-plan.md) and the [Unified Search brief](docs/qol/product/unified-search.md) | 2026-12-10 |
 | US0 | Unified Search [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved by the PO with Q-USR1–Q-USR11) | 2026-12-10 |
 
-## First release path [Approved 2026-12-10 as a planning baseline]
+## First release path [Approved RM3 scope, 2026-12-11]
 
-Prerequisites of the first official release, in order (**revised by the PO
-on 2026-12-10, US0 brief**). RM1 may progress in parallel where appropriate.
+RM3 expands REL1 to Minecraft Java 1.20–26.4, Fabric, NeoForge, Forge,
+applicable JEI/REI/EMI, Inventory Sort, numeric Light Overlay and Container
+Access, with autonomous silent acceptance. Website, bilingual documentation,
+optional companions and Protocol V1 remain in scope. Screenshot Manager is
+minimum-priority roadmap work. The earlier planning sequence follows as a
+historical record. The 26.4 client work proceeds independently of the
+availability of stable Paper.
 
-**V1 waits for a stable Paper 26.4 [Approved 2026-12-10].** Minecraft 26.4
-has been released, but the migration waits until Paper 26.4 leaves its
-experimental stage and is officially available as a stable, supported
-build. Meanwhile work continues on milestones that do not depend on 26.4.
-V1 is reconsidered once such a Paper build exists, after the milestone then
-in progress and with PO approval.
+| Batch | Deliverable and dependencies | Status |
+| --- | --- | --- |
+| RM3 + MV0 + AT0 | Scope, upstream census, feature and testing discovery | **Completed**, implementation decisions pending |
+| MV1 + AT1 | Prove 1.20.1, 1.21.1 and 26.4 toolchains, packaged loader entry and silent test lane. Needs PO approval of upstream policy and runner trials | **[Proposed]** |
+| MV2 + AT2 | Port approved existing feature and configuration behavior by API family, validate exact targets and migrate formal cases, keep R3 package exclusion | **[Proposed]**, after anchor proof |
+| RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
+| ISort1–3, Light1–3, CA1–3 | Implement and validate the three mandatory QoL features | **[Proposed]**, after AT1 and individual feature approvals |
+| AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **[Proposed]**, prerequisites open |
+| Packaging and versioning | Decide R4 and product version scheme, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | **[Proposed]** |
+| AT4 + QA1 | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
+| REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
+
+See the [release plan](docs/development/release-plan.md),
+[MV0 matrix](docs/discovery/mv0-compatibility.md),
+[MV0 architecture](docs/architecture/multi-version-client.md) and
+[AT0 migration plan](docs/architecture/autonomous-acceptance.md).
+
+### Historical RM0–RM2 planning baseline
 
 | # | Milestone | Scope | Status |
 | --- | --- | --- | --- |
@@ -112,7 +129,7 @@ regression fixes and the quality of existing features come first; small,
 clear improvements need no separate discovery, substantial architectural
 changes and large features do; items deferred only because of the freeze
 are re-evaluated when the PO asks. Protocol V1 until REL1, the benchmark
-suspension, manual QA and the acceptance criteria are unchanged, and every
+suspension continues, QA records stay available for AT0 migration, and every
 implementation still needs its own PO brief
 ([release plan §2](docs/development/release-plan.md#2-first-release-scope)).
 The paragraphs below are kept as history.
@@ -155,19 +172,22 @@ REL1 requirements.
 | Real-network validation of both server companions (BL-SC1) and the in-server Paper benchmark (BL-SC2); dedicated-server runs of the universal server JAR (BL-R8) | A person must accept the Minecraft EULA by hand in the isolated run directories; agents never do | [technical backlog](docs/development/technical-backlog.md) |
 | PO Paper server QA of the companion | Separate explicit PO authorisation; the PO installs and tests; backup and rollback first | [release plan §6](docs/development/release-plan.md#6-server-companion-release-validation) |
 | Defined project licensing | PO decision (Q-V1, Q-MDA25) | [vision](docs/qol/product/vision.md#open-questions) |
-| V1 (Minecraft 26.4) | A stable, supported Paper 26.4 build (PO decision 2026-12-10) | above |
+| 26.4 Paper companion | Stable Paper availability and companion target policy | [MV0 matrix](docs/discovery/mv0-compatibility.md) |
+| Full client matrix | Missing upstream cells, preview policy and unresolved viewer APIs | [MV0](docs/discovery/mv0-compatibility.md), [viewer plan](docs/discovery/rm3-recipe-viewers.md) |
 
-## First release scope [Approved 2026-12-10]
+## First release scope [Approved 2026-12-11, RM3]
 
 Only functionality that passes its applicable acceptance criteria is
 distributed. Full list and criteria: [release plan §2](docs/development/release-plan.md#2-first-release-scope).
 
 - **QoL:** Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control,
   Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Enhanced
-  Statistics, and Unified Search after implementation and validation.
+  Statistics, Effect HUD, Armor HUD, Enhanced Item Tooltip, Unified Search,
+  Inventory Sort, Light Overlay and Container Access.
 - **Optimizations:** Fast IP Ping, FastQuit.
 - **Infrastructure:** Unified Settings; the optional Unified Server
   Companion, subject to real-network validation and PO QA.
+- **Required integration:** JEI, REI and EMI on applicable tuples.
 - **Excluded:** Inventory Tabs (Development-only from R3).
 
 ## Parallel and post-release work
@@ -197,8 +217,9 @@ release-critical need arises.
 | **UPD2, UPD3** Update notification, user-authorized download | UPD2 after the first release (client opt-in, server off by default); UPD3 (download and installation) deferred; automatic installation not planned | **Proposed** / **Deferred** | same |
 | **SC5, SC6** Further server companion work | As recorded in the companion architecture | **Proposed** | [server companion](docs/architecture/unified-server-companion.md) |
 | Inventory Tabs development | Continues in Development builds only (BL-IT1–BL-IT4, IT QA) | **Approved** (Development-only) | [Inventory Tabs spec](docs/qol/specifications/inventory-tabs-v1.md) |
-| **US3+** Further Unified Search integrations | REI, EMI and other searchable item interfaces; fuzzy and folding inside JEI | **Proposed** | [Unified Search brief](docs/qol/product/unified-search.md) |
-| M2 and M4 feature lines | Inventory sorting, item transfer, protected slots, maps and navigation | **Approved** as product milestones; scheduling re-evaluated on PO request (pre-release development policy, 2026-12-11) | [vision](docs/qol/product/vision.md#milestones-approved) |
+| Further Unified Search integrations | Other searchable interfaces and expanded viewer search semantics beyond RM3 | **[Proposed]** | [Viewer plan](docs/discovery/rm3-recipe-viewers.md) |
+| **Screenshot Manager** | Local world/server organization and in-game gallery | **[Approved]** roadmap, minimum priority, outside REL1 | [RM3 briefs](docs/qol/specifications/rm3-features.md) |
+| M2 and M4 feature lines | Item transfer, protected slots outside Inventory Sort, maps and navigation | **Approved** as product milestones; scheduling re-evaluated on PO request (pre-release development policy, 2026-12-11) | [vision](docs/qol/product/vision.md#milestones-approved) |
 | Configuration export and import | Portability contract | **Proposed** | [config portability](docs/architecture/unified-config-portability.md) |
 
 ## Deferred

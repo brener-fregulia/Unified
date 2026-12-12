@@ -49,6 +49,7 @@ commit message or the document.
 
 | Path | Content |
 | --- | --- |
+| RM3 / MV0 / AT0 | [Release scope](docs/development/release-plan.md#2-first-release-scope), [compatibility census](docs/discovery/mv0-compatibility.md), [client architecture](docs/architecture/multi-version-client.md), [autonomous acceptance](docs/architecture/autonomous-acceptance.md) |
 | `docs/README.md` | Documentation index: start here to find any document |
 | `ROADMAP.md` | Official roadmap: first release path, parallel, post-release and deferred work (RM0, 2026-12-10) |
 | `docs/development/release-plan.md` | First release scope, acceptance criteria, R3 maturity (Inventory Tabs Development-only), Server Companion validation, website, i18n, public changelog and feature history |
@@ -72,7 +73,7 @@ commit message or the document.
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
 | `docs/qol/product/vision.md` | Unified: QoL goals, principles, milestones |
 | `docs/qol/product/feature-catalog.md` | Unified: QoL features and identifiers |
-| `docs/qol/product/unified-search.md` | Unified Search product brief (last new feature before the first release); US0 [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved 2026-12-10; US1 approved, US2 implemented 2026-12-10, manual QA pending, JEI blocked on Q-USR13) |
+| `docs/qol/product/unified-search.md` | Unified Search product brief; US0 [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved 2026-12-10; US1 approved, US2 implemented 2026-12-10, manual QA pending, JEI blocked on Q-USR13) |
 | `docs/qol/architecture/` | Unified: QoL overview, configuration, diagnostics |
 | `docs/qol/design/`, `docs/qol/discovery/` | UX designs and closed investigations |
 | `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature |
@@ -208,7 +209,23 @@ speed.
   the complete game-test suite only for milestone closure or large
   integration changes.
 
-## First release scope [Approved 2026-12-10]
+## First release scope [Approved 2026-12-11, RM3]
+
+- The mandatory client scope covers Minecraft Java 1.20 through 26.4,
+  Fabric, NeoForge and Forge, and JEI, REI and EMI wherever upstream is
+  available. Inventory Sort, numeric Light Overlay and Container Access
+  are release requirements. Screenshot Manager is minimum-priority roadmap
+  work. See the [release plan](docs/development/release-plan.md#2-first-release-scope)
+  and [matrix](docs/discovery/mv0-compatibility.md).
+- Every formal acceptance case must be autonomous. Automated tests must be
+  silent by default, preserve sound processing under test and enable
+  accessibility subtitles in test profiles. Respect the existing resource
+  limits, isolate profiles and report missing prerequisites as BLOCKED.
+  Only the PO may accept the EULA in an isolated fixture.
+  See [AT0](docs/architecture/autonomous-acceptance.md).
+- Preserve the website, bilingual documentation and optional server
+  companion architecture. Supported companion platforms and Minecraft
+  versions need separate PO approval and real-network evidence.
 
 - Follow the [roadmap](ROADMAP.md) and the
   [release plan](docs/development/release-plan.md); each milestone still
@@ -232,8 +249,8 @@ speed.
     the former freeze**; previously deferred milestones are re-evaluated
     when the PO asks.
   - Unchanged: all pre-release protocol work stays under **Protocol V1**;
-    the **benchmark suspension** stays; **manual QA and the release
-    acceptance criteria** stay; no public release or tag without the PO.
+    the **benchmark suspension** stays. Keep historical QA and migrate formal
+    gates to automated scenarios; no public release or tag without the PO.
 - Inventory Tabs is excluded from the first release (Development-only from
   R3); do not reintroduce it into distributed artifacts.
 - Never claim a loader, server platform or integration as supported unless

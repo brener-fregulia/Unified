@@ -364,3 +364,12 @@ redirects), and the sources moved into `mods/qol` with their history (`git log
 On 2026-12-08 (R1) `mods/qol`, `mods/optimizations` and `libs/settings` moved
 into `client/` (one product, `unified_client`) with their history: the
 sources with `git mv`, so `git log --follow` still finds them.
+
+## RM3 / MV0 / AT0 (2026-12-11)
+
+The module table records the current repository, which targets 26.3.
+[RM3](../development/release-plan.md#2-first-release-scope) expands the
+client target. [MV0](multi-version-client.md) proposes shared feature
+sources with version and loader adapters. [AT0](autonomous-acceptance.md)
+proposes a shared scenario contract and isolated runtime adapters.
+Production layouts and commands require an approved implementation brief.

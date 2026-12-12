@@ -1,0 +1,128 @@
+# MV0 — Multi-version client architecture [Proposed]
+
+The [compatibility census](../discovery/mv0-compatibility.md) defines every
+target and the evidence available for it. The [monorepo](monorepo.md) and
+[R0.1 spike](../discovery/universal-jar-feasibility.md) describe the current
+build and the demonstrated 26.3 Fabric/NeoForge packaging experiment.
+
+## Source and build layout
+
+- Keep plain Java rules, configuration, locale-independent search, planner
+  and Protocol V1 codec in reusable code, targeting Java 17 where they serve
+  all runtimes. Keep production feature ownership in its existing component.
+  Move only audited code out of Fabric. Reuse existing core and settings
+  interfaces where they already cover a seam.
+- Share Minecraft-facing source within verified API families. Isolate render
+  callbacks, input routing, stack access, resource reload, networking,
+  mapping-sensitive Mixins and access metadata in small era adapters.
+  Start with explicit source directories and narrowly typed boundary
+  interfaces. Keep direct Minecraft types inside the family code.
+- Isolate loader events, key registration, networking registration,
+  metadata and optional mod discovery per loader. Keep viewer SPI bindings
+  compile-only and initialized through that viewer's supported entry point.
+  A missing viewer must never resolve its classes on the main startup path.
+- Store game, loader, API, mapping, plugin, wrapper, Java and viewer pins
+  in a reviewed target catalog. Drive packaging and CI selection from the
+  same entries. Start with independent Gradle invocations per toolchain
+  family and explicit modules inside compatible invocations. Reuse local
+  sources or an immutable local build artifact. Introduce composites only
+  when involved builds can run under the same Gradle/JVM.
+- Preserve feature IDs, config paths, translations and user overrides.
+  Decode old configs, preserve unknown keys, test upgrade and downgrade
+  with disposable copies, and avoid writing unsupported newer schemas.
+  Keep Protocol V1 payload meaning, resource IDs, vectors and capability
+  negotiation. Adapt legacy custom payload and newer typed codecs at the
+  boundary. Same Unified protocol does not imply cross-version vanilla login.
+
+## Anchors and rollout
+
+| Anchor | Question it answers | Initial proof |
+| --- | --- | --- |
+| 1.20.1 | Can Java 17 and pre-components NBT share core with modern builds? What can the legacy NeoForged fork actually load? | Fabric and Forge client bootstrap, config, vanilla click, one HUD and recipe viewer. Isolated legacy NeoForged fork smoke if approved |
+| 1.21.1 | Can a Java 21 component-era core span Fabric, Forge and mainstream NeoForge on distinct loader/mapping toolchains? | Same scenario set with component equality, typed networking and viewer adapters |
+| 26.4 | Can the unobfuscated Java 25 line support the latest rendering/input changes and current upstream beta dependencies? | Current 26.3 behavior baseline, then verified 26.4 deltas on all available loader builds. Paper separate |
+| All remaining matrix rows | Which changes require their own source adapters and which patches can share tested bytes? | Compile, package and run per-row acceptance. Cross-check candidates before widening metadata |
+
+API-family review starts at 1.20.5 (components, Java and networking),
+1.21.2–1.21.5 (item/registry and GUI deltas), 1.21.6–1.21.11 (GUI and
+render-state changes) and 26.1 (unobfuscated distribution). Branch on
+observed API changes. In 26.4 validate the presentation/backend options
+and debug-overlay changes against existing HUD placement.
+[Minecraft 1.20.5 release](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5),
+[Minecraft 26.4 release](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
+
+## Existing feature portability
+
+| Feature or component | Boundary and required regression probe |
+| --- | --- |
+| Core, Settings workspace and Mod Menu | Loader lifecycle and UI entry point, GUI extraction/rendering, fonts, config and provider discovery. Verify navigation, drafts, persistence, bilingual reload, sidebar and optional Mod Menu presence |
+| `food_hud` | Legacy food properties vs components, tooltip and HUD ordering. Compare main/off-hand preview, hunger and saturation |
+| `chat_heads` | Signed chat, profiles, skin cache and text layout; no extra network fetching. Check sender attribution, missing skins and message wrapping |
+| `keyboard_map` | GLFW input mappings, action registration, conflicts, scancodes, mouse buttons and unbound state. Reopen and verify saved controls |
+| `target_info` | Raycast, entity variant and registry IDs, state properties, ownership visibility, 1.21 trial spawners, server policy and Jade overlap. Check client-only fallback, new/absent vanilla objects and server response invalidation |
+| `sound_control` | Sound engine hooks, sound category and identifier changes, OpenAL gain and subtitles. Assert engine state, live gain and mute with silent output |
+| `shulker_preview` | NBT vs item components, nested stack limits, rendering and authoritative summary. Verify no hidden contents inferred, revisions and capacity bars |
+| `zoom` | FOV, smoothing, scroll routing and renderer hooks. Check input priority and state reset across screens/world changes |
+| `mouse_tweaks` | Menu state IDs, slots, drag/scroll and cursor sync. Assert vanilla server count conservation and compatibility with sorting |
+| `inventory_search` | Slot geometry, NBT vs components, bundle availability and optional overlay collision. Check nested matches, bounded traversal and field focus |
+| `inventory_tabs` | Development-only. Menu switch, position, raycast and vanilla packet behavior. Verify exclusion in every production artifact |
+| `enhanced_statistics` | Stat and registry identities, packet/lifecycle, settings and screen layout. Verify totals, filters, sorting and persistence |
+| `effect_hud` | Effects registry, amplifier and duration, screen/HUD phases. Assert bars, scale and Roman limits |
+| `armor_hud` | Equipment slot rendering, durability, GUI scale and hotbar anchors. Check slot positions, backgrounds, durability and overlap |
+| `enhanced_item_tooltip` | NBT vs components, attributes, enchantment registries and tooltip hooks. Check max levels, damage and absent attributes |
+| `unified_search` | Vanilla index lifecycle, creative/recipe book, language, item name/registry extraction and optional viewer APIs. Verify corpus, syntax and off-path behavior |
+| `fast_ip_ping` | Resolver and server-list ping internals, literal IP parsing fallback. Assert vanilla behavior for unsupported cases |
+| `fast_quit` | Integrated world shutdown and save barriers, client re-entry, filesystem. Assert completion before world reopen and save integrity after failure |
+| Optimizations foundation and startup diagnostics | Configuration and diagnostic hooks, JDK differences. Functional smoke only. Fast Startup remains future work |
+| Integrated host and optional Fabric/Paper companions | Integrated/dedicated lifecycle, configuration/permissions, packet registration, Bukkit inventory/world APIs. Verify vanilla coexistence, policy, negotiation, caches and disconnects |
+| GL/backend-dependent visuals, Graphics and Horizon | Existing overlays use version render adapters. Graphics, native bridge and other catalog proposals have no production parity claim |
+
+Sources for the audit are the [feature catalog](../qol/product/feature-catalog.md),
+[Optimizations catalog](../optimizations/README.md), [Settings architecture](unified-settings-integration.md)
+and [companion architecture](unified-server-companion.md). Legacy vanilla
+features absent from a version need an explicit applicability rule approved
+by the PO, with a safe fallback and a test of that fallback.
+
+## Tooling trade-offs
+
+| Option | Maintenance, isolation and licensing |
+| --- | --- |
+| Native loader plugins plus explicit modules | Recommended first. Familiar mappings and lifecycle, small reviewable adapters, per-target CI and authoritative MDKs. Some Gradle duplication. Separate invocations avoid incompatible wrappers and Gradle plugins |
+| Custom Gradle source sets | Useful for source reuse within a compatible build. A source set alone cannot isolate conflicting plugin setup, run configs or remappers. Avoid custom bytecode transforms |
+| Separate and composite builds | Separate wrappers isolate JDKs/plugins and reduce CI configuration cost. Consistent pin catalog and cache keys prevent drift. Composites improve local workspace reuse where the embedding build's Gradle version supports all participants |
+| Stonecutter | LGPL-3.0 build plugin and version graph with source preprocessing. Reduces repetitive maintenance if differences are small. Adds a plugin and source switching, and still needs loader pipelines and isolated toolchains. Validate IDE workflow and license/version before considering adoption |
+| Architectury Loom / Architectury plugin | Architectury Loom is MIT, supports several loader workflows. Evaluate build-only tooling before any optional Architectury API runtime dependency. Verify 26.4 and legacy remapping against official plugins. Centralizes build logic but adds reliance on fork and release cadence |
+| ReplayMod-style preprocessing | Established example under GPL-3.0-or-later. Preprocessing can reduce duplicated source but hurts branch readability, makes IDE state target-dependent and can conceal untested paths. No adoption or code reuse proposed |
+
+[Stonecutter](https://github.com/stonecutter-versioning/stonecutter),
+[Architectury Loom](https://github.com/architectury/architectury-loom),
+[ReplayMod](https://github.com/ReplayMod/ReplayMod),
+[Gradle composite builds](https://docs.gradle.org/current/userguide/composite_builds.html).
+
+## Product versions and packaging [Proposed]
+
+Assign each product its own Minecraft-independent `MAJOR.MINOR.PATCH[-prerelease]`.
+Use `unified-client-<productVersion>-mc<exactVersion>-<loader>.jar` and
+`unified-server-<productVersion>-mc<exactVersion>-<platform>.jar`.
+A manifest identifies exact supported Minecraft versions, loader/API ranges,
+Java floor, package profile, digest and source commit. Share artifact bytes
+only after the matrix gate, with an explicit tested-version family token and
+exact versions in metadata. Keep Development outside distribution and
+Preview distinct. Pin checksums and run `verifyDist` per final artifact,
+including a missing/foreign dependency and unsupported version negative case.
+One product version identifies the complete immutable artifact set.
+
+R4's same-JAR objective has evidence on a 26.3 Fabric/NeoForge spike. Legacy
+runtime namespaces and loader scanning differ, Forge adds its own
+metadata/entry points, and neither patch nor loader sharing reduces the
+number of runtime scenarios. Default to per-loader delivery if the PO
+approves replacing Q-U1, then evaluate a same-version Fabric/NeoForge
+assembly only if every packaged scenario passes from the same SHA. Hold
+Q-U2's conditional server strategy for separate approval after supported
+platforms and dedicated runtime proofs are known. Keep separate Fabric/Paper
+companions available in the architecture.
+
+**[Open]** Approve independent product numbering and namespace/collision
+policy for the two optional companion artifacts, grouping criteria, exact
+version selection on distribution sites, and the relationship to R4/UPD1.
+Until approval the existing versioning and packaging policy governs builds.

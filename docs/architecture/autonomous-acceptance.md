@@ -1,0 +1,181 @@
+# AT0 — Autonomous acceptance
+
+**[Approved 2026-12-11, RM3 brief]** Every formal acceptance scenario runs
+without manual game control. Automated tests emit no audible sound by
+default and use subtitles plus programmatic sound assertions when
+applicable. Existing instance, FPS, timeout and personal-profile rules apply.
+EULA acceptance remains an explicit PO action.
+
+## Baseline audit
+
+Evidence is source inspection at `5a41471`. Existing reports keep their
+original environment and verdict.
+
+| Layer | Current evidence and gaps |
+| --- | --- |
+| Unit | Client common bootstrap, settings and text; Fabric feature logic, localization, config, search corpus, optimization and compatibility guards; Protocol codec, vectors, fuzz, negotiation, limits and caches; Fabric config, server common and Paper adapter/fake tests. Retain for fast feedback. Fake adapter calls do not prove a live connection |
+| Server GameTests | `mods/server/src/gametest` covers Fabric companion, Shulker, administration, security and live config. CI runs `runGameTestServer`. Audit each fixture's exact prerequisites and reuse server-state assertions |
+| Graphical clients | Fabric `client/fabric/src/devFixtures` contains gameplay, HUD, Search, Settings/Mod Menu, inventory and Sound Control scenarios. Fabric production-source gametests cover Optimizations. Existing client screenshots are evidence, with device-dependent skips in Sound Control. Benchmark fixtures remain outside acceptance |
+| Packaged | `verifyDist`, negative archive checks and the historical universal spike validate archive structure and selected runtime combinations. `tests/settings-runtime` exercises the production Fabric JAR. `tests/settings-neoforge-runtime` and `tests/packaged/settings.sh` exercise the interim adapter and installed settings cases. `mclaunch.py`, `test_gate.py` and `test_kwin_place.py` cover launch, gating and desktop placement. Extend to exact final bytes, full feature scope and all loaders |
+| Real network | `tests/server-runtime` has Companion, QolOnly, ServerOnly, Paper and PaperNoQol. It distinguishes integrated and dedicated sessions internally. A missing Fabric EULA can emit SKIPPED for dedicated and then log the larger scenario as passed. Paper can log BLOCKED and return normally. Neither is sufficient for a formal network PASS. Paper PO reported a Shulker result after SC8.1, limited to that case. Forge and NeoForge dedicated paths need adapters |
+| CI | Client builds/unit tests, Protocol tests, Fabric server GameTests, Paper builds/unit tests and distribution checks exist. Website workflow checks its own delivery. Full graphical Linux/Windows, packaged cross-version, viewer and real TCP acceptance have no current full CI lane |
+| Manual backlog | Preserve case IDs, status and PO observations. Convert formal gates to runnable cases. Personal installations and discretionary exploration remain separate evidence and need their own authorization |
+
+[Monorepo test commands](monorepo.md),
+[manual QA register](../qa/pending-manual-tests.md),
+[server validation history](unified-server-companion.md).
+
+## Shared scenario contract [Proposed]
+
+A test-only scenario is a version-independent sequence of fixture creation,
+player actions, observable predicates and evidence checkpoints. Give each
+one a stable case ID linked to its spec and backlog. Its capability
+requirements declare world mode, GUI, viewer, audio and separate-server
+needs. Version/loader adapters translate game-facing actions. A host runner
+starts processes, allocates slots, tracks deadlines and collects evidence.
+Use existing test modules first, with no new framework dependency in AT0.
+
+1. Build fresh profiles beneath an owned run root with exact JAR checksums,
+   deterministic world seed, fixtures, time/weather, language, resolution,
+   GUI scale, resource packs and settings. Use fresh saves and controlled
+   inventories. Keep deliberate locale/reload/restart cases explicit.
+2. On the server tick thread set blocks, spawn entities, equip players and
+   place them. Drive movement and aim with input callbacks and yaw/pitch or
+   target geometry. Use teleportation for fixture setup only. Drive
+   interactions via real key transitions, Minecraft's input dispatch, and
+   actual screen and menu callbacks with in-game widget/slot identity.
+   Screen-local coordinates can be derived from widget bounds where the
+   event requires them. No OS pointer or desktop screen coordinates.
+3. Wait for explicit predicates such as screen class, state sequence,
+   server readiness, matching hit result or client chunk visibility. Use
+   bounded ticks and wall-clock deadlines. Exercise the same action path
+   players use. Read state on its owning client/server/sound thread.
+4. Assert both authoritative and client-visible inventories, HUD state,
+   options, menu snapshots, permissions, packet effects and persisted
+   configuration where applicable. Verify disconnect/reconnect and shutdown.
+5. Capture the framebuffer and game logs by checkpoint and failure. Emit
+   one JSON result per case and JUnit XML projection. Include case ID,
+   tuple, OS/backend, input JAR hashes, fixture revision, phase, attempt,
+   prerequisite verdict, assertion messages and evidence paths. Required
+   cases get PASS, FAIL or BLOCKED. A version with an approved absent
+   vanilla or third-party capability gets a separately reported
+   NOT_APPLICABLE with rule and evidence. Timeouts, missing reports and
+   mismatched evidence prevent PASS. The aggregate gate fails on FAIL,
+   BLOCKED or missing required cases.
+6. Gracefully shut down owned children, escalate to terminating only
+   their process trees on timeout, release reservations, retain selected
+   evidence and delete ephemeral profiles. Cancel and crash handling must
+   reap marked descendants across independently running invocations.
+
+## Runtime choices and graphical isolation [Proposed]
+
+| Facility | Role and validation needed |
+| --- | --- |
+| Vanilla GameTests | Procedural world and server assertions, fixtures and headless runs. Confirm exact suite registration, structure format and exit semantics by era |
+| Fabric Client GameTests | Preferred on versions with the API. Reuse keyboard/world helpers and production runtime execution. On older versions with missing client API use a test-only loader mod and tick/screen adapter |
+| Forge GameTests | Use Forge registration and `gameTestServer` for server predicates. Use an isolated test-side client mod for UI, input and screenshots. Pin per-era API and MDK |
+| NeoForge Test Framework | Use where available for structure, event and side tests. Exercise actual client UI via test adapter where the runner has no end-to-end UI contract. Treat the 1.20.1 fork separately |
+| Paper | Test plugin or fixture-side commands for setup and authoritative observations, real Paper process for acceptance. A Fabric/Forge/NeoForge client runs its own scripted scenario |
+| Linux and GitHub Actions | Xvfb with a fixed screen mode and Mesa llvmpipe/OpenGL where supported. Test lavapipe only for scenarios requiring Vulkan and verify backend selection. Prefer images with prerequisites, no installation in AT0 |
+| Windows | Use isolated GitHub-hosted or owned test session with functioning graphics and a process Job Object or verified equivalent for child cleanup. Probe a supported renderer and use approved GPU-backed workers for backend-specific coverage if hosted graphics fail. Any Windows software rendering candidate needs a dedicated validation spike |
+| Local KWin | Retain existing per-PID no-focus placement on HDMI-A-1, marker and desktop behavior for graphical launches. Remote CI display and audio stay scoped to the worker |
+
+Reuse machine-wide reservation semantics. Default one process. A required
+client+server scenario reserves two together by explicit test invocation,
+with the existing opt-in and hard maximum of three. A packaged test using
+more than one client must count the server too. Write `maxFps:30` before
+every client launch and preserve the default 30-minute timeout. Maintain
+durable ownership markers and test cancellation, timeout, concurrent
+launches and orphan recovery on Linux and Windows.
+
+[Fabric automated testing](https://docs.fabricmc.net/develop/automatic-testing),
+[Forge GameTests](https://docs.minecraftforge.net/en/latest/misc/gametest/),
+[NeoForge Test Framework](https://github.com/neoforged/neoforge/blob/26.2.x/docs/TESTFRAMEWORK.md),
+[Mesa software renderer](https://docs.mesa3d.org/drivers/llvmpipe.html),
+[Windows Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects).
+
+## Silent audio [Proposed mechanism]
+
+Preflight and confine output before game startup. Trial OpenAL Soft
+`ALSOFT_DRIVERS=null` in each child environment, including exact LWJGL
+natives on Windows and Linux. Require positive proof of backend and
+working context, with fallback to physical devices excluded. If the
+bundled library cannot prove output confinement, evaluate a private
+PipeWire/PulseAudio server with a null sink on Linux, or a test-only
+OpenAL loopback context and discarded samples. On Windows evaluate the
+same OpenAL null/loopback paths or a disposable guest with no host audio
+passthrough and a virtual endpoint. Per-app muting after launch leaves
+startup emissions possible. Global mixer changes and blanket in-game
+master mute do not satisfy the contract. Failure to obtain a proven silent
+context blocks any launch that could emit sound.
+
+Enable vanilla accessibility subtitles before startup. Trigger known
+sound events under controlled distance/category and correlate event ID
+with subtitle ID or translated accessibility text. Record subtitle presence
+when expected and suppression when applicable. Independently assert
+Sound Control rule, mute state, event handling, category/master factors,
+calculated gain and actual OpenAL source gain or no source for muted events.
+Cover unrelated sounds, loops updated live, restoration, restart and shared
+event IDs. For loopback, use deterministic nonzero samples and known gain
+tolerance as additional evidence. The current Sound Control test already
+has play-result, recent-event and channel-gain assertions to migrate.
+Audio prerequisite failure must become BLOCKED. No listening or screenshot
+interpretation enters the verdict.
+[OpenAL Soft backend configuration](https://github.com/kcat/openal-soft/blob/master/alsoftrc.sample).
+
+## Real TCP and EULA [Proposed]
+
+Use version-matched Fabric, Forge, NeoForge and Paper dedicated runtimes
+where upstream exists. Pin server installers/builds and game artifacts,
+bind loopback, allocate a unique port, wait for a successful status/login
+probe and record handshake plus authoritative and client-visible outcomes.
+Use a disposable network namespace or private worker for any offline
+test identity. Keep vanilla/no-companion controls and test negotiated
+capabilities, denied requests, reconnect and fallback. Paper covers its
+plugin when in scope. Forge/NeoForge may be vanilla-authority targets even
+where no Unified companion is approved.
+
+The PO reads the [Minecraft EULA](https://www.minecraft.net/en-us/eula)
+and manually places accepted `eula.txt` in an explicitly authorized,
+persistent isolated fixture for each runner/platform scope used. A
+one-time setup can cover multiple documented fixture IDs with the PO's
+explicit authorization. Keep this outside source control and never create,
+edit, copy into new scopes or synthesize acceptance in the runner.
+Launch disposable worlds and logs inside the authorized isolated fixture.
+Unapproved hosted runners report BLOCKED. Use an approved private fixture
+on a controlled runner for formal real-network acceptance. Track Fabric
+integrated, Fabric TCP and Paper TCP as separate case outcomes.
+
+## Migration and execution [Proposed]
+
+| Batch | Acceptance gate |
+| --- | --- |
+| AT1 runner baseline | Create case manifest linking AC-1 through AC-21 and all applicable backlog/spec IDs. Convert Settings production smoke and Sound Control to structured verdicts. Demonstrate failures, blocked audio, screenshots, cleanup and renderer preflight on Linux and Windows |
+| AT2 scenarios | Move current graphical, headless and packaged assertions into adapters incrementally. Port existing QA including FQ/FIP, TI/SC, IS/MT/SP, EH/AH/ET, FC/SA, migration/R1–R2.4 and US-01–06. Keep IT Development coverage. Replace subjective layout checks with geometry and stable screenshot predicates |
+| AT3 real network | Split integrated and TCP results, add Forge/NeoForge fixture servers and isolated Paper, following EULA authorization. Port SC2–SC9.1 and QA1 cases and prove lack of companion, denied actions, vanilla coexistence and cleanup |
+| AT4 expanded acceptance | Add RM3 features and independent/coexistence viewer cases. Track coverage by version/loader/platform/OS/backend/case ID. Require every applicable formal scenario before release |
+
+Fast local lane runs host-independent unit, vector, config, corpus, changed
+loader compile and packaging checks. Targeted per-commit CI adds affected
+anchors and focused game scenarios. Scheduled compatibility CI covers
+every matrix row with packaged installs and rotating feature groups.
+Pre-release runs every advertised client tuple, both OSes, formal scenario
+groups, independent viewers, upstream-supported coexistence and approved
+companion combinations. Run website/documentation and packaging criteria
+automatically where measurable. Licensing and release authorization remain
+PO decisions. A known failing test stays visible until fixed or the PO
+changes applicability.
+
+Freeze visual inputs, capture per-platform/backend golden baselines for
+reviewed checkpoints, use bounded pixel/region tolerances plus semantic
+layout assertions, and save diffs. Detect flakes with first-attempt failure
+reporting and bounded diagnostic reruns. Record every attempt and do not
+turn a failure into a clean PASS via retries. Resume from finished shards
+only if artifact, fixture, toolchain, runner fingerprint and scenario hashes
+match. Tests demonstrate coverage of specified behavior and observed
+configurations. Exploratory testing can still find defects outside them.
+
+**[Open]** Approve the runner and isolated audio/render proof, EULA fixture
+scope and CI hosts, visual baselines and release-blocking flake policy.
+Confirm treatment of the historical personal-server QA checkpoint as
+supplementary evidence under RM3.

@@ -165,3 +165,11 @@ are undecided (Q-REL1); it is not assumed to be stable.
 Automation (CI builds, tag-triggered publishing, changelog checks) may be
 added later with approval. It must keep releases explicit: no release or
 tag from an ordinary commit. Nothing is automated yet.
+
+## MV0 multi-version proposal (2026-12-11)
+
+**[Proposed]** Give each product an independent Minecraft-neutral version
+and identify exact game and loader/platform targets in artifact names,
+metadata and a manifest. See the [proposal and R4 review](../architecture/multi-version-client.md#product-versions-and-packaging-proposed).
+Current coordinates and tags are governed by the approved policy above
+until the PO decides. Published versions stay immutable.

@@ -1,0 +1,128 @@
+# MV0 — Minecraft compatibility census
+
+Upstream publication evidence captured 2026-12-11. Unified runtime support is
+a separate claim. Baseline `5a41471` targets Minecraft 26.3, with the
+production Fabric client, a Settings-only NeoForge adapter, Fabric server
+companion and Paper plugin. Forge client work starts from discovery.
+
+## Exact release matrix
+
+The Mojang launcher manifest supplies the complete ordered set of 25
+`release` IDs and each linked version JSON supplies its bundled Java major.
+Fabric Meta returned stable Loader **0.20.1** for every exact row. Fabric API
+lists an exact suffix for every row. Its column gives the last matching Maven
+publication in repository order. These are pin candidates.
+[Mojang launcher manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json),
+[Fabric Loader metadata](https://meta.fabricmc.net/v2/versions/loader),
+[Fabric API Maven](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml).
+
+**S** = stable publication, or Forge Recommended. **B** = explicitly beta.
+**A** = explicitly alpha. **U** = publication exists, stability unverified
+(Forge Latest without Recommended). **L** = historical NeoForged Forge
+fork, verified publication with compatibility and support still open.
+**—** = unavailable in the authoritative platform catalog checked.
+**?** = viewer tuple unverified, with no matching file tags in the publisher's
+Modrinth index. Cross-listing on CurseForge, Maven-only builds and legacy
+Forge-tagged files on the NeoForged fork need individual confirmation.
+Viewer order is **Fabric / NeoForge / Forge**. Prefer stable, then beta,
+then alpha, and list the first published file version in that channel as
+returned by the API. These are exact upstream version labels, not a
+declaration that all dependencies or APIs resolve. Paper lists the first
+downloadable build in the best available channel.
+[Forge promotions](https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json),
+[Forge Maven](https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml),
+[NeoForge Maven](https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml),
+[NeoForged legacy fork](https://maven.neoforged.net/releases/net/neoforged/forge/maven-metadata.xml),
+[Paper project and build API](https://fill.papermc.io/v3/projects/paper),
+[JEI publisher index](https://api.modrinth.com/v2/project/jei/version),
+[REI publisher index](https://api.modrinth.com/v2/project/rei/version),
+[EMI publisher index](https://api.modrinth.com/v2/project/emi/version).
+
+| Minecraft | Java | Fabric API | Forge | NeoForge | Paper | JEI F/N/G | REI F/N/G | EMI F/N/G |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.20 | 17 | 0.83.0+1.20 | U 46.0.14 | — | S #17 | B 14.0.0.11 / ? / B 14.0.0.11 | S 12.1.785+fabric / ? / B 12.1.785+forge | S 1.0.3+1.20+fabric / ? / S 1.0.3+1.20+forge |
+| 1.20.1 | 17 | 0.92.13+1.20.1 | S 47.4.28 | L 1.20.1-47.1.106 | S #196 | S 15.75.0.244 / ? / S 15.75.0.244 | S 12.1.785+fabric / ? / B 12.1.785+forge | S 1.1.24+1.20.1+fabric / ? / S 1.1.24+1.20.1+forge |
+| 1.20.2 | 17 | 0.91.6+1.20.2 | S 48.1.0 | S 20.2.93 | S #318 | B 16.0.0.2 / ? / B 16.0.0.2 | S 13.1.773+fabric / B 13.1.773+neoforge / B 13.1.773+forge | S 1.1.22+1.20.2+fabric / ? / S 1.1.22+1.20.2+forge |
+| 1.20.3 | 17 | 0.91.1+1.20.3 | U 49.0.2 | B 20.3.8-beta | — | ? / ? / ? | S 14.0.680+fabric / ? / ? | ? / ? / ? |
+| 1.20.4 | 17 | 0.97.3+1.20.4 | S 49.2.13 | S 20.4.253 | S #499 | B 17.3.1.5 / B 17.3.1.5 / B 17.3.1.5 | S 14.1.786+fabric / B 14.1.786+neoforge / B 14.1.786+forge | S 1.1.22+1.20.4+fabric / S 1.1.22+1.20.4+neoforge / ? |
+| 1.20.5 | 21 | 0.97.8+1.20.5 | — | B 20.5.21-beta | A #22 | ? / ? / ? | S 15.0.787+fabric / B 15.0.787+neoforge / ? | ? / ? / ? |
+| 1.20.6 | 21 | 0.100.8+1.20.6 | S 50.2.14 | S 20.6.144 | S #151 | B 18.0.0.66 / B 18.0.0.66 / B 18.0.0.66 | S 15.0.787+fabric / B 15.0.787+neoforge / ? | S 1.1.22+1.20.6+fabric / S 1.1.22+1.20.6+neoforge / ? |
+| 1.21 | 21 | 0.102.0+1.21 | U 51.0.33 | S 21.0.167 | S #130 | S 19.76.1.484 / S 19.76.1.484 / S 19.76.1.484 | S 16.0.799+fabric / B 16.0.799+neoforge / ? | S 1.1.12+1.21+fabric / S 1.1.12+1.21+neoforge / ? |
+| 1.21.1 | 21 | 0.116.19+1.21.1 | S 52.1.20 | S 21.1.268 | S #133 | S 19.76.1.484 / S 19.76.1.484 / S 19.76.1.484 | S 16.0.799+fabric / B 16.0.799+neoforge / ? | S 1.1.24+1.21.1+fabric / S 1.1.24+1.21.1+neoforge / ? |
+| 1.21.2 | 21 | 0.106.1+1.21.2 | — | B 21.2.1-beta | — | ? / ? / ? | S 17.0.807+fabric / B 17.0.807+neoforge / ? | ? / ? / ? |
+| 1.21.3 | 21 | 0.114.1+1.21.3 | S 53.1.16 | S 21.3.100 | S #83 | ? / ? / ? | S 17.0.807+fabric / B 17.0.807+neoforge / ? | ? / ? / ? |
+| 1.21.4 | 21 | 0.119.4+1.21.4 | S 54.1.22 | S 21.4.161 | S #232 | ? / B 20.0.0.4 / ? | S 18.0.815+fabric / B 18.0.815+neoforge / ? | ? / ? / ? |
+| 1.21.5 | 21 | 0.128.2+1.21.5 | S 55.1.18 | S 21.5.101 | A #114 | ? / B 21.4.0.27 / ? | S 19.0.809+fabric / B 19.0.809+neoforge / ? | ? / ? / ? |
+| 1.21.6 | 21 | 0.128.2+1.21.6 | U 56.0.9 | B 21.6.20-beta | S #48 | ? / ? / ? | S 20.0.811+fabric / B 20.0.811+neoforge / ? | ? / ? / ? |
+| 1.21.7 | 21 | 0.129.0+1.21.7 | U 57.0.3 | B 21.7.25-beta | S #32 | ? / B 23.1.0.8 / ? | S 20.0.811+fabric / B 20.0.811+neoforge / ? | ? / ? / ? |
+| 1.21.8 | 21 | 0.136.1+1.21.8 | S 58.1.26 | S 21.8.57 | S #60 | ? / B 24.2.0.6 / ? | S 20.0.811+fabric / B 20.0.811+neoforge / ? | ? / ? / ? |
+| 1.21.9 | 21 | 0.134.1+1.21.9 | U 59.0.5 | B 21.9.16-beta | A #59 | ? / B 26.1.1.24 / ? | S 21.9.813+fabric / B 21.9.813+neoforge / ? | ? / ? / ? |
+| 1.21.10 | 21 | 0.138.4+1.21.10 | S 60.1.18 | S 21.10.64 | S #130 | B 26.3.0.31 / B 26.3.0.31 / ? | S 21.9.813+fabric / B 21.9.813+neoforge / ? | ? / ? / ? |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | S 61.2.4 | S 21.11.48 | S #132 | S 27.55.0.122 / S 27.55.0.122 / ? | S 21.11.816+fabric / B 21.11.816+neoforge / ? | ? / ? / ? |
+| 26.1 | 25 | 0.145.1+26.1 | U 62.0.9 | B 26.1.0.19-beta | — | S 29.54.0.123 / S 29.54.0.123 / ? | S 26.1.819+fabric / ? / ? | ? / ? / ? |
+| 26.1.1 | 25 | 0.145.4+26.1.1 | U 63.0.2 | B 26.1.1.15-beta | A #29 | S 29.54.0.123 / S 29.54.0.123 / ? | S 26.1.819+fabric / ? / ? | ? / ? / ? |
+| 26.1.2 | 25 | 0.155.4+26.1.2 | S 64.1.5 | S 26.1.2.130 | S #74 | S 29.54.0.123 / S 29.54.0.123 / ? | S 26.1.819+fabric / B 26.1.819+neoforge / ? | ? / ? / ? |
+| 26.2 | 25 | 0.161.1+26.2 | S 65.1.7 | S 26.2.0.95 | S #135 | S 30.42.0.236 / S 30.42.0.236 / ? | S 26.2.820+fabric / B 26.2.820+neoforge / ? | ? / ? / ? |
+| 26.3 | 25 | 0.169.0+26.3 | S 66.1.11 | S 26.3.0.119 | S #273 | S 31.24.0.132 / S 31.24.0.132 / ? | S 26.3.824+fabric / B 26.3.824+neoforge / ? | ? / ? / ? |
+| 26.4 | 25 | 0.169.3+26.4 | U 67.0.4 | B 26.4.0.21-beta | A #64 | B 32.2.0.2 / B 32.2.0.2 / ? | ? / ? / ? | ? / ? / ? |
+
+## Toolchains and mapping boundaries
+
+| Target set | Fabric | Forge | NeoForge | Paper companion toolchain |
+| --- | --- | --- | --- | --- |
+| 1.20–1.20.4 | Remapping Loom, Mojang names recommended for Unified source, Intermediary at runtime. Yarn is an alternative source namespace | ForgeGradle, Mojang names in development, legacy reobfuscation and MCPConfig/SRG runtime path per MDK | Legacy fork at 1.20.1 needs its own Forge-era MDK verification. NeoGradle/NeoForm for available subsequent releases, pin via version MDK | Bukkit API where possible. Older server runtime uses Spigot names for internals. Paper currently recommends Java 21 even for these legacy game versions |
+| 1.20.5–1.21.11 | Same remapping model, Java 21 | ForgeGradle, validate mappings, access transformers, Mixin refmaps and reobfuscation against each pinned MDK | NeoForm with Mojang names. ModDevGradle or NeoGradle where versioned MDK supports it. Java 21 | Mojang-mapped runtime from 1.20.5. Paperweight userdev only if internal access is necessary |
+| 26.1–26.4 | Unobfuscated Loom and normal Java dependencies, no remapJar. Java 25. Fabric documents Loom 1.15 and Gradle 9.4.0 at the 26.1 transition | ForgeGradle 7 candidate for modern targets. Unobfuscated Mojang names, validate the exact MDK and runtime metadata | Unobfuscated NeoForm. 26.1 release notes pin MDG 2.0.141 or NeoGradle 7.1.21 at launch. Use per-version MDK and Java 25 | Mojang names, removed Spigot plugin remapping path. Pin exact Paper build and Java 25 |
+
+[Fabric 26.1 toolchain](https://www.fabricmc.net/2026/03/14/261.html),
+[Forge 1.20.1 MDK and Java](https://docs.minecraftforge.net/en/1.20.1/gettingstarted/),
+[ForgeGradle 6](https://docs.minecraftforge.net/en/fg-6.x/gettingstarted/),
+[ForgeGradle 7](https://github.com/MinecraftForge/ForgeGradle/blob/FG_7.0/docs/Overview.md),
+[NeoForge MDKs by version](https://github.com/NeoForgeMDKs),
+[NeoForge 26.1 toolchain](https://neoforged.net/news/26.1release/),
+[NeoForge legacy guidance](https://docs.neoforged.net/user/docs/),
+[Paper Java requirements](https://docs.papermc.io/paper/getting-started/),
+[Paper mapping eras](https://docs.papermc.io/paper/dev/userdev/).
+
+Gradle's compatibility table allows running on Java 17 from 7.3, Java 21
+from 8.5 and Java 25 from 9.1. These are Gradle bounds. MDK wrapper, plugin
+version, Gradle daemon JVM, compiler `--release`, game JVM and test JVM are
+separate pins. The current repo uses Gradle 9.9.2, Loom 1.19.4 and MDG
+2.0.149 for 26.3. Exact plugin/wrapper tuples outside the published examples
+and current repository pins remain unverified for Unified. Require a
+clean offline-after-resolution build and launch before freezing each tuple.
+[Gradle compatibility](https://docs.gradle.org/current/userguide/compatibility.html).
+
+## Build and sharing disposition [Proposed]
+
+Budget one independently compiled and packaged target for **every populated
+Fabric, NeoForge and Forge cell** above, including historical and preview
+cells pending PO policy. Fabric applies to every row. Every dash remains a
+blocked release coverage cell under the literal three-loaders-per-release
+reading. No cross-row or cross-loader sharing has been verified. Viewer
+build sharing in the table establishes upstream metadata overlap only.
+
+First investigate same-loader sharing for 1.20/1.20.1, 1.20.3/1.20.4,
+1.20.5/1.20.6, 1.21/1.21.1, 1.21.2/1.21.3, 1.21.6–1.21.8,
+1.21.9/1.21.10 and 26.1–26.1.2. Keep 1.20.2, 1.21.4, 1.21.5,
+1.21.11, 26.2, 26.3 and 26.4 standalone in the initial plan. Require the
+same final SHA to pass every advertised exact runtime, with compatible
+metadata ranges, dependency resolution, signatures, access changes, Mixin
+application, assets and applicable viewer tests. Mapping-era and Java-major
+boundaries always start separate. Fabric/Forge/NeoForge adapters and
+compilation stay isolated even if packaging later combines outputs. Paper
+rows are optional companion candidates and do not add a client build.
+
+## Blockers and PO decisions
+
+- **[Open]** Confirm how literal three-loader coverage applies to those
+  absent upstream. Forge has no catalog entry for 1.20.5 or 1.21.2 and
+  NeoForge has none for 1.20. Keep the requested 25-release range and carry
+  these cells as release blockers until explicitly resolved.
+- **[Open]** Decide whether official alpha, beta, Latest-only and historical
+  fork builds may satisfy REL1, including NeoForge and Paper on 26.4.
+  Confirm whether compatible Forge-tagged viewer builds on NeoForge 1.20.1
+  count after testing. Paper 26.4 alpha does not gate client work.
+- **[Open]** Approve toolchain trials, patch-sharing gates, packaging policy
+  and a companion support matrix separate from the client scope. Confirm supported
+  dependency ranges and handling of unmaintained upstreams before publishing.

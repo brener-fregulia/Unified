@@ -1467,3 +1467,15 @@ platforms.
   runs on every command.
 - External edits to the file apply only on `/unified reload`; there is no
   file watcher.
+
+## RM3 / MV0 / AT0 scope (2026-12-11)
+
+**[Approved]** Keep the companion optional and preserve Protocol V1 before
+REL1. Client loader coverage and companion coverage are separate product
+decisions. **[Open]** Choose exact Fabric and Paper companion targets,
+whether NeoForge or Forge companions enter REL1, and whether a stable-only
+server policy applies. Cross-version client/server pairing needs a separate
+scope decision. The [census](../discovery/mv0-compatibility.md) records Paper
+availability independently. Use the [AT0 isolated TCP design](autonomous-acceptance.md#real-tcp-and-eula-proposed)
+for formal acceptance, subject to explicit PO EULA fixture setup. Historical
+PO-run observations remain evidence for their original environments.
