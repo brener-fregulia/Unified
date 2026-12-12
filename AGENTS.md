@@ -271,6 +271,28 @@ speed.
   inputs, adapters and archived downloads for Legacy and EOL.
   See the [lifecycle policy](docs/development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).
 
+## Validation profiles: local-first [PO direction, 2026-12-12]
+
+- **Quick:** compilation, unit tests, static checks and packaging
+  verification. GitHub Actions runs it automatically on relevant pushes and
+  pull requests. Run the affected part locally before committing.
+- **Acceptance:** autonomous gameplay, graphical, packaged-runtime, LAN and
+  TCP scenarios. Run it locally on the PO's desktop, preferring hardware
+  graphics:
+  `python3 tests/acceptance/runner.py --profile acceptance`. The hosted
+  Linux and Windows acceptance jobs stay available only through
+  `workflow_dispatch`. Do not make a graphical or runtime acceptance job run
+  on push; `check_workflow_triggers.py` rejects it.
+- **Release:** the full applicable compatibility and acceptance matrix
+  (`--profile release` from a clean commit, on every advertised tuple).
+  Local-first never weakens release acceptance: all REL1 criteria apply.
+- Every profile keeps silent audio, autonomous input and assertions,
+  screenshots, structured reports, the instance, FPS and timeout limits,
+  secondary-monitor placement, EULA authorization, commit and artifact
+  SHA-256 traceability, and explicit PASS, FAIL, BLOCKED and NOT_APPLICABLE
+  verdicts. Commands are in the
+  [runner guide](tests/acceptance/README.md#validation-profiles-local-first-po-direction-2026-12-12).
+
 ## Autonomous acceptance (AT1)
 
 Run the initial formal checks through

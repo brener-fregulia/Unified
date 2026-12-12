@@ -217,9 +217,14 @@ compiles its development-only benchmarks. `client.yml` (R1, replacing
 builds and unit-tests `:client:common`, `:client:fabric` (including its
 development source sets) and `:client:neoforge`, compiles
 `tests/settings-runtime` and builds the NeoForge test mod. No workflow runs a
-test that needs the Minecraft EULA, and none opens a game window: an optional
-Xvfb smoke job (Q-R12) was evaluated in R1 and not added (see the
-[consolidation discovery](../discovery/unified-consolidation-java-rust.md#20-r1-implementation-record)).
+test that needs the Minecraft EULA. On push and pull request no workflow opens
+a game window. This is the Quick profile of the
+[local-first validation profiles](autonomous-acceptance.md#local-first-validation-profiles-po-direction-2026-12-12)
+(PO direction, 2026-12-12). `client.yml` also has AT2/AT3 Linux (Xvfb) and
+Windows acceptance jobs that run only from `workflow_dispatch`, and the
+trigger checker rejects any acceptance job that would run on push. The R1
+evaluation of an optional Xvfb smoke job (Q-R12) is in the
+[consolidation discovery](../discovery/unified-consolidation-java-rust.md#20-r1-implementation-record).
 
 ### Triggers (2026-12-08, R1)
 

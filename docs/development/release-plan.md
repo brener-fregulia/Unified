@@ -176,6 +176,18 @@ preserves historical QA evidence.
 | AC-20 | Inventory Sort, numeric Light Overlay and Container Access pass required scenarios | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
 | AC-21 | Silent sound acceptance verifies actual mixing | Subtitles plus programmatic sound events, gain and mute assertions under isolated output |
 
+**Validation profiles [PO direction, 2026-12-12].** Day-to-day
+validation is local-first. Quick (compilation, unit tests, static checks,
+packaging) runs automatically in GitHub Actions on relevant pushes.
+Acceptance (gameplay, graphical, packaged-runtime and TCP scenarios) runs
+locally on the PO's desktop, and the hosted Linux and Windows adapters
+run through `workflow_dispatch`. Release is the full applicable matrix
+above, from a clean commit, with every case's verdict, the commit and each
+artifact SHA-256 recorded. Moving hosted acceptance off push changes when
+it runs, not what REL1 requires: every criterion above, including AC-10
+and AC-11, still needs its evidence
+([profiles](../architecture/autonomous-acceptance.md#local-first-validation-profiles-po-direction-2026-12-12)).
+
 The release version and maturity classification are **undecided**: the
 first official release is not assumed to be stable (it may be an alpha,
 beta or release candidate under the [versioning policy](versioning.md)).

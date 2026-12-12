@@ -18,7 +18,7 @@ original environment and verdict.
 | Graphical clients | Fabric `client/fabric/src/devFixtures` contains gameplay, HUD, Search, Settings/Mod Menu, inventory and Sound Control scenarios. Fabric production-source gametests cover Optimizations. Existing client screenshots are evidence, with device-dependent skips in Sound Control. Benchmark fixtures remain outside acceptance |
 | Packaged | `verifyDist`, negative archive checks and the historical universal spike validate archive structure and selected runtime combinations. `tests/settings-runtime` exercises the production Fabric JAR. `tests/settings-neoforge-runtime` and `tests/packaged/settings.sh` exercise the interim adapter and installed settings cases. `mclaunch.py`, `test_gate.py` and `test_kwin_place.py` cover launch, gating and desktop placement. Extend to exact final bytes, full feature scope and all loaders |
 | Real network | `tests/server-runtime` has Companion, QolOnly, ServerOnly, Paper and PaperNoQol. It distinguishes integrated and dedicated sessions internally. A missing Fabric EULA can emit SKIPPED for dedicated and then log the larger scenario as passed. Paper can log BLOCKED and return normally. Neither is sufficient for a formal network PASS. Paper PO reported a Shulker result after SC8.1, limited to that case. Forge and NeoForge dedicated paths need adapters |
-| CI | Client builds/unit tests, Protocol tests, Fabric server GameTests, Paper builds/unit tests and distribution checks exist. Website workflow checks its own delivery. Full graphical Linux/Windows, packaged cross-version, viewer and real TCP acceptance have no current full CI lane |
+| CI | Client builds/unit tests, Protocol tests, Fabric server GameTests, Paper builds/unit tests and distribution checks exist. Website workflow checks its own delivery. Full graphical Linux/Windows, packaged cross-version, viewer and real TCP acceptance have no current full CI lane. Since 2026-12-12 hosted graphical acceptance is on demand only ([local-first profiles](#local-first-validation-profiles-po-direction-2026-12-12)) |
 | Manual backlog | Preserve case IDs, status and PO observations. Convert formal gates to runnable cases. Personal installations and discretionary exploration remain separate evidence and need their own authorization |
 
 [Monorepo test commands](monorepo.md),
@@ -425,3 +425,33 @@ Linux. They now skip off Linux, where fixtures are BLOCKED by design.
 - Mapping a historical QA ID to an AT3 case does not complete it. Partial
   and unexecuted cases stay listed in the
   [coverage matrix](../qa/at2-acceptance-coverage.md#at3-network-coverage).
+
+## Local-first validation profiles [PO direction, 2026-12-12]
+
+Acceptance runs locally first. Hosted runners are on-demand adapters.
+
+| Profile | Scope | Trigger |
+| --- | --- | --- |
+| Quick | Compilation, unit tests (runner tests included), static checks such as the workflow trigger matrix, `verifyDist` and `verifyDistNegative`, headless Fabric server GameTests | Automatic on relevant pushes and pull requests (path filters unchanged); locally before commits |
+| Acceptance | Autonomous gameplay, graphical, packaged-runtime, integrated, LAN and dedicated TCP scenarios (`--profile acceptance`: every AT2 and AT3 case) | Local desktop by default, hardware graphics preferred; hosted Linux (Xvfb) and Windows jobs through `workflow_dispatch` only |
+| Release | Full applicable compatibility and acceptance matrix (`--profile release`, clean commit) on every advertised tuple | Before REL1 and release candidates; PO-directed |
+
+- **Enforcement.** `.github/scripts/check_workflow_triggers.py` fails when a
+  workflow job launches acceptance scenarios on push or pull request. It
+  detects a virtual display, the acceptance runner beyond its unit tests,
+  or a client game-test task, and accepts the job only with
+  `if: github.event_name == 'workflow_dispatch'`. Headless server GameTests
+  need neither a display nor an EULA fixture and stay in Quick.
+- **Traceability.** `results.json` records the commit and whether the
+  tracked tree was dirty, the profile, every input's SHA-256 (compared with
+  `dist/`) and the graphics devices Minecraft reported. Software
+  rasterizers are flagged. The release profile refuses a dirty tree.
+- **Unchanged restrictions.** Silent audio by default, autonomous input and
+  assertions, screenshots, JSON and JUnit reports, the instance gate, the
+  30 FPS cap and timeouts, HDMI-A-1 placement, PO-only EULA fixtures, and
+  explicit PASS, FAIL, BLOCKED and NOT_APPLICABLE verdicts with BLOCKED never
+  passing.
+- **Release requirements are not weakened.** The Windows graphical blocker
+  and every partial or unmigrated case stay open. A hosted job not running
+  on push does not remove a release criterion: AC-10 and AC-11 still need
+  their Linux and Windows evidence, whether local, owned or dispatched.
