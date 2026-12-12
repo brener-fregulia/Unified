@@ -63,7 +63,7 @@ public final class ItemTooltipLines {
 
     /**
      * Mixin entry point for each enchantment line of an item's or book's tooltip ({@code ItemEnchantments.addToTooltip},
-     * which calls {@code Enchantment.getFullname}): {@code vanilla} unchanged unless "Show maximum enchantment levels" is
+     * which calls {@code Enchantment.getFullname}) and for the enchanting table's offer clue (ET1.1): {@code vanilla} unchanged unless "Show maximum enchantment levels" is
      * on; then the same name and colour (gray, red for curses) followed by the level and the enchantment's registered
      * maximum, {@code Unbreaking III/III}, single-level ones included ({@code Mending I/I}).
      */

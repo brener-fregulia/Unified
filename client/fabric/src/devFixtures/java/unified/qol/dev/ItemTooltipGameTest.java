@@ -47,6 +47,7 @@ final class ItemTooltipGameTest {
             });
             durability();
             enchantments();
+            enchantingTable();
             attackDamage();
         }
     }
@@ -152,6 +153,187 @@ final class ItemTooltipGameTest {
                 .contains("Test Focus III"), "feature off: vanilla");
         setEnabled(true);
         ctx.setScreen(() -> null);
+    }
+
+    // ---- ET1.1: enchanting table offers (enhanced-item-tooltip-v1.md §4, ET-R11 to ET-R13) ----
+
+    /** The offers set on the client menu: enchantment, level and cost per button (what the server would sync). */
+    private static final String[] OFFER_ENCHANTMENTS = {"minecraft:lunge", "minecraft:sharpness",
+            "qol_unified_dev:test_focus"};
+    private static final int[] OFFER_LEVELS = {3, 2, 3};
+    private static final int[] OFFER_COSTS = {5, 12, 31};
+
+    private void enchantingTable() {
+        server.runCommand("experience set @a 30 levels");
+        openTable();
+        // Arabic, maximum levels on: the PO's reported case (enchanted book "Lunge 3/3").
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, true)
+                .with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, false));
+        List<List<Component>> arabic = offers();
+        check(clues(arabic).equals(List.of("Lunge 3/3 . . . ?", "Sharpness 2/5 . . . ?", "Test Focus 3/7 . . . ?")),
+                "Arabic offers, maximum and non-maximum, custom maximum from the registry: " + clues(arabic));
+        give(0, "enchanted_book[stored_enchantments={lunge:3}]");
+        ctx.waitTicks(3);
+        check(lines(0, false).contains("Lunge 3/3"), "the book reads the same: " + lines(0, false));
+        hoverOffer(0);
+        shot("15-enchanting-table-arabic");
+
+        apply(s -> s.with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, true));
+        List<List<Component>> roman = offers();
+        check(clues(roman).equals(List.of("Lunge III/III . . . ?", "Sharpness II/V . . . ?",
+                "Test Focus III/VII . . . ?")), "Roman offers: " + clues(roman));
+        hoverOffer(1);
+        shot("16-enchanting-table-roman");
+
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, false));
+        List<List<Component>> vanilla = offers();
+        check(clues(vanilla).equals(List.of("Lunge III . . . ?", "Sharpness II . . . ?", "Test Focus III . . . ?")),
+                "maximum levels off: vanilla clues: " + clues(vanilla));
+        apply(s -> s.with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, false));
+        check(clues(offers()).equals(clues(vanilla)), "maximum levels off: vanilla regardless of the numerals");
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, true));
+        setEnabled(false);
+        check(clues(offers()).equals(clues(vanilla)), "feature off: vanilla clues");
+        hoverOffer(2);
+        shot("17-enchanting-table-vanilla");
+        setEnabled(true);
+        sameApartFromTheLevel(arabic, vanilla, "en_us");
+        check(text(vanilla.get(2)).stream().anyMatch(l -> l.equals("Level Requirement: 31")),
+                "an unaffordable offer keeps vanilla's requirement line: " + text(vanilla.get(2)));
+        check(text(arabic.get(0)).equals(List.of("Lunge 3/3 . . . ?", "", "1 Lapis Lazuli", "1 Enchantment Level")),
+                "costs and availability: " + text(arabic.get(0)));
+
+        // A hidden offer (no clue from the server) shows nothing, enhanced or not.
+        ctx.runOnClient(mc -> ((net.minecraft.world.inventory.EnchantmentMenu) mc.player.containerMenu)
+                .enchantClue[1] = -1);
+        check(offer(1) == null, "a hidden offer stays hidden");
+        setOffers();
+
+        language("pt_br");
+        openTable();
+        List<List<Component>> portuguese = offers();
+        check(clues(portuguese).equals(List.of("Estocada 3/3 . . . ?", "Afiação 2/5 . . . ?", "Test Focus 3/7 . . . ?")),
+                "pt_br offers: " + clues(portuguese));
+        check(text(portuguese.get(0)).contains("1 Lápis-Lazúli"), "pt_br costs: " + text(portuguese.get(0)));
+        hoverOffer(0);
+        shot("18-enchanting-table-pt-br");
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, false));
+        List<List<Component>> portugueseVanilla = offers();
+        check(clues(portugueseVanilla).get(0).equals("Estocada III . . . ?"), "pt_br vanilla: "
+                + clues(portugueseVanilla));
+        sameApartFromTheLevel(portuguese, portugueseVanilla, "pt_br");
+        apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, true)
+                .with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, true));
+        language("en_us");
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(2);
+    }
+
+    /** Every line but the clue is vanilla's, and every part of every line keeps vanilla's colour. */
+    private void sameApartFromTheLevel(List<List<Component>> enhanced, List<List<Component>> vanilla, String language) {
+        for (int i = 0; i < 3; i++) {
+            List<String> a = text(enhanced.get(i));
+            List<String> b = text(vanilla.get(i));
+            check(a.subList(1, a.size()).equals(b.subList(1, b.size())), language + " offer " + i
+                    + ": costs and availability unchanged: " + a + " / " + b);
+            for (int line = 0; line < a.size(); line++) {
+                check(colours(enhanced.get(i).get(line)).equals(colours(vanilla.get(i).get(line))), language + " offer "
+                        + i + " line " + line + ": colours " + colours(enhanced.get(i).get(line)) + " / "
+                        + colours(vanilla.get(i).get(line)));
+            }
+            check(a.get(0).endsWith(" . . . ?"), "the uncertainty suffix is kept: " + a.get(0));
+        }
+    }
+
+    private static List<net.minecraft.network.chat.TextColor> colours(Component line) {
+        return line.toFlatList().stream().filter(part -> !part.getString().isEmpty())
+                .map(part -> part.getStyle().getColor()).toList();
+    }
+
+    private static List<String> text(List<Component> tooltip) {
+        return tooltip.stream().map(Component::getString).toList();
+    }
+
+    private static List<String> clues(List<List<Component>> offers) {
+        return offers.stream().map(tooltip -> tooltip.get(0).getString()).toList();
+    }
+
+    /** Places an enchanting table, opens it as the player (survival), with three lapis, then sets the offers. */
+    private void openTable() {
+        server.runOnServer(s -> {
+            var player = s.getPlayerList().getPlayers().get(0);
+            var pos = player.blockPosition().offset(2, 0, 0);
+            player.level().setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.ENCHANTING_TABLE
+                    .defaultBlockState());
+            player.openMenu(player.level().getBlockState(pos).getMenuProvider(player.level(), pos));
+        });
+        ctx.waitForScreen(net.minecraft.client.gui.screens.inventory.EnchantmentScreen.class);
+        server.runOnServer(s -> {
+            var menu = s.getPlayerList().getPlayers().get(0).containerMenu;
+            menu.getSlot(1).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 3));
+            menu.broadcastChanges();
+        });
+        ctx.waitTicks(5);
+        setOffers();
+    }
+
+    /**
+     * The offers on the client menu, as the server's data slots would deliver them. With no item in the table the
+     * server's own values stay 0 and are never resent, so these stay while the screen is open.
+     */
+    private void setOffers() {
+        ctx.runOnClient(mc -> {
+            var menu = (net.minecraft.world.inventory.EnchantmentMenu) mc.player.containerMenu;
+            var registry = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            for (int i = 0; i < 3; i++) {
+                var enchantment = registry.getValue(net.minecraft.resources.Identifier.parse(OFFER_ENCHANTMENTS[i]));
+                check(enchantment != null, "registered: " + OFFER_ENCHANTMENTS[i]);
+                menu.enchantClue[i] = registry.getId(enchantment);
+                menu.levelClue[i] = OFFER_LEVELS[i];
+                menu.costs[i] = OFFER_COSTS[i];
+            }
+        });
+        ctx.waitTicks(2);
+    }
+
+    private List<List<Component>> offers() {
+        List<List<Component>> offers = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            List<Component> tooltip = offer(i);
+            check(tooltip != null && !tooltip.isEmpty(), "offer " + i + " has a tooltip");
+            offers.add(tooltip);
+        }
+        return offers;
+    }
+
+    /** The tooltip the screen built while the cursor is over offer {@code index}, or {@code null}. */
+    private List<Component> offer(int index) {
+        hoverOffer(index);
+        EnchantingOfferTooltip.reset();
+        ctx.waitTicks(3);
+        return ctx.computeOnClient(mc -> EnchantingOfferTooltip.last());
+    }
+
+    /** Enchanting table: 176 × 166; offer button i at (60, 14 + 19i), 108 × 17. */
+    private void hoverOffer(int index) {
+        double[] pos = ctx.computeOnClient(mc -> {
+            int w = mc.getWindow().getGuiScaledWidth();
+            int h = mc.getWindow().getGuiScaledHeight();
+            double scale = mc.getWindow().getGuiScale();
+            return new double[] {((w - 176) / 2 + 60 + 54) * scale, ((h - 166) / 2 + 14 + 19 * index + 8) * scale};
+        });
+        ctx.getInput().setCursorPos(pos[0], pos[1]);
+        ctx.waitTicks(2);
+    }
+
+    private void language(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
     }
 
     // ---- FR1.1: enchantment-adjusted attack damage (enhanced-item-tooltip-v1.md §10) ----

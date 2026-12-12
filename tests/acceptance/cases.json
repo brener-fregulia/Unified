@@ -245,7 +245,8 @@
         "ET-03",
         "ET-04",
         "ET-05",
-        "ET-07"
+        "ET-07",
+        "ET-09"
       ],
       "task": ":client:fabric:runGameTestItemtooltip"
     },

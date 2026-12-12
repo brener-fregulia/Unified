@@ -117,6 +117,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Enhanced Item Tooltip: enchanting table offers** (ET1.1). The enchantment shown in an enchanting table offer
+  now uses the same level format as item and book tooltips ("Lunge 3/3 . . . ?", Portuguese "Estocada 3/3 . . . ?"),
+  following "Show maximum enchantment levels" and "Use Roman numerals", with each enchantment's own maximum (custom
+  and datapack enchantments included). Costs, the "?" uncertainty, colours and hidden offers are unchanged, and
+  nothing is predicted or asked of the server.
+
 - **Server data on Paper servers** (SC8.1, BUG-SC8-01). Unified now starts the companion handshake only after it has
   told the server which channels it listens on. Before, the handshake could reach a Paper server first and Paper
   silently dropped the answer, so the exact trial spawner cooldown and Shulker Box summaries never appeared on Paper

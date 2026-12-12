@@ -13,7 +13,8 @@ import unified.qol.feature.itemtooltip.ItemTooltipLines;
 /**
  * Enhanced Item Tooltip Mixin T-2 (enhanced-item-tooltip-v1.md §4): both {@code Enchantment.getFullname} calls of
  * {@code ItemEnchantments.addToTooltip} (the enchantments in the tooltip-order tag, then the others), so only item and
- * enchanted-book tooltips change, in vanilla's order; the enchanting table and anvil keep their own text.
+ * enchanted-book tooltips change, in vanilla's order. The enchanting table's offer clue is T-3
+ * ({@code EnchantmentScreenClueMixin}); the anvil keeps its own text.
  */
 @Mixin(ItemEnchantments.class)
 abstract class ItemEnchantmentsTooltipMixin {
