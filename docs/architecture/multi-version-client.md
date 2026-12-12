@@ -264,3 +264,50 @@ following loader behaviour before implementation.
    unsafe path, interrupted write, competing starts and denied replacement.
    Assert hashes, unchanged valid files, isolated classes and clean shutdown.
    Retain separate Paper packaging with flattened protocol as the fallback.
+
+### Runtime and regression evidence
+
+The four packaged probes ran on Linux at clean commit
+`84f65ad292b16ca65dc878843f3cb63969fa5c49`. Each reached the title
+screen, confirmed null OpenAL output, captured an 854 × 480 framebuffer,
+loaded and saved the seeded configuration and measured the same volume
+change from 0.25 to 0.10. All four saved files were byte-identical
+(SHA-256 `cdcb6208b2e5aca2b10800b4453ceb4e4883dacc096e49fa2345f4a8925996b1`).
+The unknown top-level value, inactive feature and both original sound rules
+survived the added toast rule. Each instance started from its own seed.
+Moving an actual profile between targets remains outside MV1.
+
+| Minecraft | Java | Loader | Verdict | Probe SHA-256 |
+| --- | --- | --- | --- | --- |
+| 26.4 | 25 | Fabric 0.20.1 | PASS | `cf4e1c52bf037458c07a79346264e02bf120c994d843035e0bcd037b8d3be0ed` |
+| 26.4 | 25 | NeoForge 26.4.0.25-beta | PASS | `dfdfad982a28c6d0cc7453b2c8a2b95c125feeea8504692ab7b0a25a82722e62` |
+| 1.21.11 | 21 | Fabric 0.20.1 | PASS | `36b2c4d9ffa131bac28ecb52f0f923e8d0d0b51f1804264f19d387edd8d77dc9` |
+| 1.21.11 | 21 | NeoForge 21.11.48 | PASS | `307ebc69c26d9da9dd39d5a61f05c2cb6d4759d0b2299f92f48a2ff1babee32d` |
+
+Archive inspection found no duplicate entries or CRC failures. Class
+versions were 69 and 65 respectively. Legacy Fabric's title hook targets
+`class_442.method_25393` directly in bytecode. No separate refmap shipped.
+These are loader-specific development JARs. No production port or new
+distribution target is implied.
+
+Local reports under `build/acceptance/` contain `results.json` and
+`junit.xml` alongside screenshots, logs and per-case evidence.
+
+- `run-_agv0n4z` (initial development run) recorded three passes and one
+  failure when a vanilla asset download disconnected before NeoForge 26.4
+  launched. Reusing the matching Fabric asset cache avoided a second fetch.
+- `run-8lpmladi` (clean commit above, `--suite mv1 --online`) passed 4/4
+  with the rebuilt probes and screenshot checks.
+- `run-7flzzy4f` (26.3 `--profile acceptance`, started at `8713317`
+  with MV1 edits present) recorded 25 client, three integrated, one LAN and
+  six dedicated TCP passes. Paper LuckPerms was BLOCKED offline because it
+  downloads libraries into the disposable fixture.
+- `run-i8u4gd1m` (clean `84f65ad`, `AT3-PAPER-LUCKPERMS --online`)
+  passed the remaining TCP case. Together the runs cover 36/36 cases on
+  26.3. The original offline report retains its BLOCKED verdict.
+
+Quick checks passed for `:libs:core:test` (16), `:client:common:test`
+(68), `:client:fabric:test` (664), `:client:neoforge:test` (3, up to date),
+`verifyDist`, 22 acceptance runner tests and the workflow trigger guard.
+Protocol V1, release profiles, production artifacts and CI triggers remain
+unchanged.

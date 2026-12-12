@@ -1,6 +1,6 @@
 // MV1 anchor: Minecraft 1.21.11 (Legacy reference) on Fabric. Obfuscated: Loom's remapping variant compiles against
-// Mojang's official mappings and remaps the JAR (and the Mixin references, through a generated refmap) to the
-// intermediary names Fabric runs with.
+// Mojang's official mappings and remaps the JAR to intermediary names. In the MV1 artifact Loom
+// remapped Mixin references directly in bytecode, with no separate refmap.
 plugins {
     id("net.fabricmc.fabric-loom-remap")
 }
