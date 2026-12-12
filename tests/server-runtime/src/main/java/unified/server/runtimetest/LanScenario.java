@@ -53,6 +53,7 @@ final class LanScenario {
     private void host() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             test.server = world.getServer();
+            test.side = ServerSide.inProcess(test.server, test.companion);
             world.getConnection().waitForChunksRender();
             int port = ServerRuntimeGameTest.freePort();
             test.server.runOnServer(s -> {
@@ -123,8 +124,7 @@ final class LanScenario {
         ctx.waitTicks(20);
         FabricTcpScenario.openAndCloseTarget(ctx);
         check(test.waitForLine("Contents as last seen", 100), "guest: last seen " + test.lines());
-        ctx.runOnClient(mc -> mc.disconnect(new TitleScreen(), false));
-        ctx.waitForScreen(TitleScreen.class);
+        ServerRuntimeGameTest.leaveServer(ctx);
         signal("guest-done");
         await("host-done");
         LOGGER.info("[server-runtime] LAN guest finished");

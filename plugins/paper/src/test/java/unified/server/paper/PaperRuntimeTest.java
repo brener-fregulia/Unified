@@ -157,6 +157,24 @@ class PaperRuntimeTest {
     }
 
     @Test
+    void theConsoleAlwaysMayChangeTheConfigurationAsBukkitDeniesDefaultFalseToIt() throws Exception {
+        PaperRuntime runtime = runtime("{}");
+        PaperAdminCommand command = new PaperAdminCommand(new PaperDiagnostics(owner, () -> runtime.live().loaded(),
+                runtime::companion, runtime::live));
+        List<String> lines = new ArrayList<>();
+        // As on a real Paper server (AT3.1): the console holds unified.admin (default op) but hasPermission is false
+        // for unified.admin.config (default false), with or without a permission plugin.
+        CommandSender console = sender(ConsoleCommandSender.class, Set.of(PaperAdminCommand.PERMISSION), lines);
+        command.run(console, new String[] {"config", "set", "providers.shulker_summary", "true"});
+        assertTrue(runtime.live().config().shulkerSummary(), lines.toString());
+        assertEquals("Config updated (revision 2)", lines.getFirst());
+        assertEquals(List.of("get", "set"), List.copyOf(command.suggest(console, new String[] {"config", ""})));
+        lines.clear();
+        command.run(console, new String[] {"reload"});
+        assertEquals("Reloaded config (revision 2)", lines.getFirst());
+    }
+
+    @Test
     void changingNeedsTheConfigurationPermissionWhichNoOneHasByDefault() throws Exception {
         try (InputStream in = getClass().getResourceAsStream("/paper-plugin.yml")) {
             String yml = new String(in.readAllBytes(), StandardCharsets.UTF_8);

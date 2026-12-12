@@ -262,7 +262,10 @@ predicates are covered.
 
 ## AT3 network coverage
 
-Minecraft 26.3, Linux desktop, 2026-12-12. The
+Minecraft 26.3, Linux desktop, 2026-12-12. AT3.1 executed the dedicated
+cases with the PO's fixtures; the confirmation run `run-x7j5wwaj` passed
+all eleven AT3 cases (see the
+[AT3.1 record](../architecture/autonomous-acceptance.md#at31-dedicated-execution-desktop-2026-12-12)). The
 [AT3 architecture](../architecture/autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12)
 describes the fixtures and scenarios. Integrated, LAN and dedicated TCP
 verdicts are separate. A BLOCKED case did not launch. A mapped QA ID is not
@@ -271,60 +274,60 @@ marked passed by these runs.
 
 | Case | Network | Verdict | Evidence |
 | --- | --- | --- | --- |
-| AT3-INTEGRATED-COMPANION | integrated | PASS | `run-y0ajzqm3/AT3-INTEGRATED-COMPANION` |
-| AT3-INTEGRATED-HOST | integrated | PASS | `run-nvixc0z6/AT3-INTEGRATED-HOST` |
-| AT3-INTEGRATED-VANILLA | integrated | PASS (first attempt FAIL from a test defect, fixed) | `run-scwmin4_/AT3-INTEGRATED-VANILLA` |
-| AT3-LAN | lan | PASS | `run-rofu1dff/AT3-LAN` |
-| AT3-FABRIC-TCP | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
-| AT3-FABRIC-NO-COMPANION | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
-| AT3-FABRIC-VANILLA | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
-| AT3-FABRIC-MULTIPLAYER | dedicated-tcp | BLOCKED (fixture `fabric-26.3` missing) | `run-oo7ghoc9` |
-| AT3-PAPER-TCP | dedicated-tcp | BLOCKED (fixture `paper-26.3` missing) | `run-oo7ghoc9` |
-| AT3-PAPER-VANILLA | dedicated-tcp | BLOCKED (fixture `paper-26.3` missing) | `run-oo7ghoc9` |
-| AT3-PAPER-LUCKPERMS | dedicated-tcp | BLOCKED (fixture `paper-26.3` missing) | `run-oo7ghoc9` |
+| AT3-INTEGRATED-COMPANION | integrated | PASS | `run-x7j5wwaj/AT3-INTEGRATED-COMPANION` |
+| AT3-INTEGRATED-HOST | integrated | PASS | `run-x7j5wwaj/AT3-INTEGRATED-HOST` |
+| AT3-INTEGRATED-VANILLA | integrated | PASS (first attempt FAIL from a test defect, fixed) | `run-x7j5wwaj/AT3-INTEGRATED-VANILLA` |
+| AT3-LAN | lan | PASS | `run-x7j5wwaj/AT3-LAN` |
+| AT3-FABRIC-TCP | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-FABRIC-TCP` |
+| AT3-FABRIC-NO-COMPANION | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-FABRIC-NO-COMPANION` |
+| AT3-FABRIC-VANILLA | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-FABRIC-VANILLA` |
+| AT3-FABRIC-MULTIPLAYER | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-FABRIC-MULTIPLAYER` |
+| AT3-PAPER-TCP | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-PAPER-TCP` |
+| AT3-PAPER-VANILLA | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-PAPER-VANILLA` |
+| AT3-PAPER-LUCKPERMS | dedicated-tcp | PASS (AT3.1) | `run-x7j5wwaj/AT3-PAPER-LUCKPERMS` |
 
 | QA ID | AT3 case | Verdict | Coverage and remaining work |
 | --- | --- | --- | --- |
-| SC2-01 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Direct predicates for normal and ominous exact cooldowns over loopback TCP. Counting down over time and a real trial are not asserted. |
-| SC2-02 | AT3-FABRIC-VANILLA; AT3-INTEGRATED-VANILLA | integrated PASS; TCP BLOCKED (fixture `fabric-26.3` missing) | No HELLO, no session, no queries. An unmodded (non-Fabric) client is not used: the test client carries Fabric and the companion JAR. |
-| SC2-03 | AT3-FABRIC-NO-COMPANION; AT3-PAPER-TCP (plugin absent) | BLOCKED (fixture `fabric-26.3` missing); BLOCKED (fixture `paper-26.3` missing) | Client-only lines. The client log line check is not asserted. |
+| SC2-01 | AT3-FABRIC-TCP | PASS (AT3.1) | Direct predicates for normal and ominous exact cooldowns over loopback TCP. Counting down over time and a real trial are not asserted. |
+| SC2-02 | AT3-FABRIC-VANILLA; AT3-INTEGRATED-VANILLA | integrated PASS; TCP PASS (AT3.1) | No HELLO, no session, no queries. An unmodded (non-Fabric) client is not used: the test client carries Fabric and the companion JAR. |
+| SC2-03 | AT3-FABRIC-NO-COMPANION; AT3-PAPER-TCP (plugin absent) | PASS (AT3.1) | Client-only lines. The client log line check is not asserted. |
 | SC2-04 | AT3-INTEGRATED-COMPANION; AT3-INTEGRATED-HOST | PASS | Production JARs in one profile and Unified Client alone. Prism profiles are not used. |
-| SC2-05 | AT3-FABRIC-TCP; AT3-PAPER-TCP | BLOCKED (fixture `fabric-26.3` missing); BLOCKED (fixture `paper-26.3` missing) | Live equivalents (disable, provider off, broken JSON refused); the restart-with-file variants run on Paper. Fabric's in-process restart keeps the in-memory configuration. |
-| SC2-06 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Tick freeze and unfreeze. `/tick rate` is unmigrated. |
-| SC2-07 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Reconnect and target change only. Server switching and chunk unload are unmigrated. |
+| SC2-05 | AT3-FABRIC-TCP; AT3-PAPER-TCP | PASS (AT3.1) | Live equivalents (disable, provider off, broken JSON refused); the restart-with-file variants run on Paper. Since AT3.1 Fabric restarts as a real process and reads a file hand-edited while stopped. |
+| SC2-06 | AT3-FABRIC-TCP | PASS (AT3.1) | Tick freeze and unfreeze. `/tick rate` is unmigrated. |
+| SC2-07 | AT3-FABRIC-TCP | PASS (AT3.1) | Reconnect and target change only. Server switching and chunk unload are unmigrated. |
 | SC2-08 | AT3-INTEGRATED-COMPANION | PASS | One protocol and core copy with both production JARs on the client. A separate dedicated install is the planned adapter. |
-| SC3-01 | AT3-FABRIC-TCP; AT3-FABRIC-NO-COMPANION; AT3-FABRIC-VANILLA | BLOCKED (fixture `fabric-26.3` missing) | Steps 1–4, 6 (live) and 8 (restart, not kill). Step 5 (server switch) and step 7 (latency proxy) are unmigrated. |
-| SC3-03 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Flood, very low live limits and recovery with the restored defaults. |
+| SC3-01 | AT3-FABRIC-TCP; AT3-FABRIC-NO-COMPANION; AT3-FABRIC-VANILLA | PASS (AT3.1) | Steps 1–4, 6 (live) and 8 (restart, not kill). Step 5 (server switch) and step 7 (latency proxy) are unmigrated. |
+| SC3-03 | AT3-FABRIC-TCP | PASS (AT3.1) | Flood, very low live limits and recovery with the restored defaults. |
 | SC3-02 | — | Unexecuted | Several real clients and the spark profile. The profiling part falls under the benchmark suspension. |
-| SC4-01 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Every SC4-01 step, including plugin removal. |
-| SC4-02 | AT3-PAPER-VANILLA | BLOCKED (fixture `paper-26.3` missing) | The client carries Fabric without Unified, not a vanilla launcher client. |
-| SC4-03 | AT3-PAPER-LUCKPERMS | BLOCKED (fixture `paper-26.3` missing) | With a permission plugin only. A world-protection plugin is unmigrated. |
-| SC4-04 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Server stop while connected and restart. `/reload` plugin disable is unmigrated. |
+| SC4-01 | AT3-PAPER-TCP | PASS (AT3.1) | Every SC4-01 step, including plugin removal. |
+| SC4-02 | AT3-PAPER-VANILLA | PASS (AT3.1) | The client carries Fabric without Unified, not a vanilla launcher client. |
+| SC4-03 | AT3-PAPER-LUCKPERMS | PASS (AT3.1) | With a permission plugin only. A world-protection plugin is unmigrated. |
+| SC4-04 | AT3-PAPER-TCP | PASS (AT3.1) | Server stop while connected and restart. `/reload` plugin disable is unmigrated. |
 | SC4-05 | — | Unexecuted | Several clients and spark (benchmark part suspended). |
 | SC4-06 | — | Unexecuted | Benchmark suspended under repository policy. |
-| SC7-01 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Start-up lines, help, status, validate, stats and the namespaced label. Tab completion is unmigrated. |
-| SC7-02 | AT3-PAPER-TCP; AT3-PAPER-LUCKPERMS | BLOCKED (fixture `paper-26.3` missing) | Player states from the console and permission states with LuckPerms. |
-| SC7-03 | AT3-INTEGRATED-COMPANION; AT3-FABRIC-TCP | integrated PASS; TCP BLOCKED (fixture `fabric-26.3` missing) | Status, validate, player and the namespaced label. |
-| SC7-04 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Step 1, disabled start. Step 2, label conflict, is unmigrated. |
+| SC7-01 | AT3-PAPER-TCP | PASS (AT3.1) | Start-up lines, help, status, validate, stats and the namespaced label. Tab completion is unmigrated. |
+| SC7-02 | AT3-PAPER-TCP; AT3-PAPER-LUCKPERMS | PASS (AT3.1) | Player states from the console and permission states with LuckPerms. |
+| SC7-03 | AT3-INTEGRATED-COMPANION; AT3-FABRIC-TCP | integrated PASS; TCP PASS (AT3.1) | Status, validate, player and the namespaced label. |
+| SC7-04 | AT3-PAPER-TCP | PASS (AT3.1) | Step 1, disabled start. Step 2, label conflict, is unmigrated. |
 | SC8-01 | AT3-INTEGRATED-HOST | PASS | Host session, cooldown and summary with the production JAR. Hopper updates and the content-icon setting stay with AT2-TARGET. |
 | SC8-02 | AT3-INTEGRATED-COMPANION | PASS | Status Shulker line, validate 0 FAIL, one companion. The duplicate-channel log check is not asserted. |
 | SC8-03 | AT3-LAN | PASS | Host and guest lines and the guest's last-seen contents after a real open. |
-| SC8-04 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Default off, live opt-in after reconnect and the locked box. The start-up warning after a restart is not asserted in-process. |
-| SC8-05 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Opt-in summary. The spawn-protection non-operator case is unmigrated. |
-| SC8.1-01 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Summary over real Paper, cooldown, stats and irrelevant targets with no queries. The SC8 client JAR repeat is not run. |
-| SC8-06 | AT3-FABRIC-NO-COMPANION | BLOCKED (fixture `fabric-26.3` missing) | Step 1. Step 2 stays with AT2-TARGET. |
-| SC9.1-01 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Every step, from the console and a level 3 and level 4 player. |
-| SC9.1-02 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Disable and enable. Returning without a reconnect is logged as an observation only. |
-| SC9.1-03 | AT3-PAPER-TCP | BLOCKED (fixture `paper-26.3` missing) | Every step. |
-| SC9.1-04 | AT3-PAPER-LUCKPERMS | BLOCKED (fixture `paper-26.3` missing) | Every step, plus `unified.admin` granted through LuckPerms alone. Completion is not asserted. |
-| SC9.1-05 | AT3-FABRIC-TCP | BLOCKED (fixture `fabric-26.3` missing) | Invalid JSON refused and restored, no `.tmp` left. The read-only file is unmigrated. |
-| SC9.1-06 | AT3-FABRIC-TCP; AT3-PAPER-LUCKPERMS | BLOCKED (fixture `fabric-26.3` missing); BLOCKED (fixture `paper-26.3` missing) | Bold headings and section order in chat, green PASS lines. Chat width and console readability are not asserted. |
-| R1-05 | AT3-FABRIC-TCP; AT3-INTEGRATED-COMPANION | integrated PASS; TCP BLOCKED (fixture `fabric-26.3` missing) | Current client and companion JARs together. |
-| QA1-04 | AT3-FABRIC-NO-COMPANION | BLOCKED (fixture `fabric-26.3` missing) | Development artifacts only. No release candidate exists. |
-| FQ-07 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | Leave and rejoin a remote server without a tracked save. |
-| FIP-05 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | Joining a controlled dedicated endpoint after the pings. |
-| R21-01 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | The multiplayer part. |
-| R21-02 | AT3-FABRIC-MULTIPLAYER | BLOCKED (fixture `fabric-26.3` missing) | Controlled dedicated endpoint ping. |
+| SC8-04 | AT3-FABRIC-TCP | PASS (AT3.1) | Default off, live opt-in after reconnect and the locked box. The opt-in survives a real process restart (AT3.1); the start-up warning line is not asserted. |
+| SC8-05 | AT3-PAPER-TCP | PASS (AT3.1) | Opt-in summary. The spawn-protection non-operator case is unmigrated. |
+| SC8.1-01 | AT3-PAPER-TCP | PASS (AT3.1) | Summary over real Paper, cooldown, stats and irrelevant targets with no queries. The SC8 client JAR repeat is not run. |
+| SC8-06 | AT3-FABRIC-NO-COMPANION | PASS (AT3.1) | Step 1. Step 2 stays with AT2-TARGET. |
+| SC9.1-01 | AT3-FABRIC-TCP | PASS (AT3.1) | Every step, from the console and a level 3 and level 4 player. |
+| SC9.1-02 | AT3-FABRIC-TCP | PASS (AT3.1) | Disable and enable. Returning without a reconnect is logged as an observation only. |
+| SC9.1-03 | AT3-PAPER-TCP | PASS (AT3.1) | Every step. |
+| SC9.1-04 | AT3-PAPER-LUCKPERMS | PASS (AT3.1) | Every step, plus `unified.admin` granted through LuckPerms alone. Completion is not asserted. |
+| SC9.1-05 | AT3-FABRIC-TCP | PASS (AT3.1) | Invalid JSON refused and restored, no `.tmp` left. The read-only file is unmigrated. |
+| SC9.1-06 | AT3-FABRIC-TCP; AT3-PAPER-LUCKPERMS | PASS (AT3.1) | Bold headings and section order in chat, green PASS lines. Chat width and console readability are not asserted. |
+| R1-05 | AT3-FABRIC-TCP; AT3-INTEGRATED-COMPANION | integrated PASS; TCP PASS (AT3.1) | Current client and companion JARs together. |
+| QA1-04 | AT3-FABRIC-NO-COMPANION | PASS (AT3.1) | Development artifacts only. No release candidate exists. |
+| FQ-07 | AT3-FABRIC-MULTIPLAYER | PASS (AT3.1) | Leave and rejoin a remote server without a tracked save. |
+| FIP-05 | AT3-FABRIC-MULTIPLAYER | PASS (AT3.1) | Joining a controlled dedicated endpoint after the pings. |
+| R21-01 | AT3-FABRIC-MULTIPLAYER | PASS (AT3.1) | The multiplayer part. |
+| R21-02 | AT3-FABRIC-MULTIPLAYER | PASS (AT3.1) | Controlled dedicated endpoint ping. |
 | TI-12 | — | Unexecuted | Paper parity of client-only Target Info data needs a Paper Target Info fixture. AT3-PAPER-TCP covers only the trial-spawner and Shulker lines. |
 | IT-09 | — | Unexecuted | Inventory Tabs is Development-only and has no Paper protection fixture. |
 | ES-02 | — | Unexecuted | Enhanced Statistics on Paper is not part of the AT3 brief. |
@@ -335,7 +338,7 @@ Hosted Linux CI: AT3-INTEGRATED-COMPANION and AT3-INTEGRATED-HOST PASS
 ([client run 49023046519](https://github.com/brener-fregulia/Unified/actions/runs/49023046519)).
 
 Specification criteria: SC2-AC-1 to SC2-AC-8 and TI-AC-13 map to
-AT3-FABRIC-TCP and AT3-FABRIC-NO-COMPANION (BLOCKED (fixture `fabric-26.3` missing)). FH-AC-13, KM-AC-18,
+AT3-FABRIC-TCP and AT3-FABRIC-NO-COMPANION (PASS (AT3.1)). FH-AC-13, KM-AC-18,
 SP-AC-8 and SC-AC-15 still need feature-specific dedicated fixtures and
 remain unexecuted.
 

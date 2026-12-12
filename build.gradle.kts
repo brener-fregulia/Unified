@@ -341,10 +341,11 @@ subprojects {
     tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
         usesService(slots)
         jvmArgumentProviders.add(TestInstanceMarker(path))
-        // A Paper scenario's client starts a Paper server process: two instances. A benchmark takes every slot.
+        // A Paper or Fabric dedicated scenario's client starts a server process: two instances. A benchmark takes
+        // every slot.
         val needed = when {
             benchmarkFps != null -> TestLimits.MAX_INSTANCES
-            name.startsWith("runGameTestPaper") -> 2
+            name.startsWith("runGameTestPaper") || name.startsWith("runGameTestFabricDedicated") -> 2
             else -> 1
         }
         val gameDir = project.clientGameDir(this)

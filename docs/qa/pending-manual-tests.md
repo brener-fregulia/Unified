@@ -531,9 +531,10 @@ from `dist/server/` (since SC3; never put it in a client's mods folder
 unless that profile is meant to host singleplayer worlds with it).
 
 AT3 (2026-12-12): autonomous network scenarios and their current verdicts are in the
-[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage); dedicated-server
-cases stay BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures. Statuses
-below are unchanged.
+[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage). AT3.1 (2026-12-12):
+with the PO's `fabric-26.3` and `paper-26.3` fixtures the dedicated-server cases ran and pass
+(Fabric in its own JVM with a real restart). These are autonomous results; the manual statuses
+below are unchanged until the PO reports them.
 
 - [ ] **SC2-01 — Exact cooldown on a dedicated server** · High · Status: Pending
   - Preconditions: companion on the server; QoL on the client.
@@ -594,9 +595,10 @@ Automated coverage: [architecture §9](../architecture/unified-server-companion.
 runtime test needs the EULA accepted by the user, §8.4).
 
 AT3 (2026-12-12): autonomous network scenarios and their current verdicts are in the
-[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage); dedicated-server
-cases stay BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures. Statuses
-below are unchanged.
+[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage). AT3.1 (2026-12-12):
+with the PO's `fabric-26.3` and `paper-26.3` fixtures the dedicated-server cases ran and pass
+(Fabric in its own JVM with a real restart). These are autonomous results; the manual statuses
+below are unchanged until the PO reports them.
 
 - [ ] **SC3-01 — Real-network interoperability** · High · Status: Pending (blocked until the EULA is accepted by the user)
   - Preconditions: a local Fabric 26.3 dedicated test server you accepted
@@ -643,9 +645,10 @@ Paper server but run only after you accept the EULA in their isolated
 directory, `tests/server-runtime/build/run-paper/eula.txt`).
 
 AT3 (2026-12-12): autonomous network scenarios and their current verdicts are in the
-[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage); dedicated-server
-cases stay BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures. Statuses
-below are unchanged.
+[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage). AT3.1 (2026-12-12):
+with the PO's `fabric-26.3` and `paper-26.3` fixtures the dedicated-server cases ran and pass
+(Fabric in its own JVM with a real restart). These are autonomous results; the manual statuses
+below are unchanged until the PO reports them.
 
 - [ ] **SC4-01 — QoL client on Paper with the plugin (real network)** · High · Status: Pending (blocked until the EULA is accepted by the user)
   - Preconditions: a local Paper 26.3 test server (not a personal one) you
@@ -715,9 +718,10 @@ after the PO authorises that deployment and makes the backup in the
 the commands are read-only.
 
 AT3 (2026-12-12): autonomous network scenarios and their current verdicts are in the
-[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage); dedicated-server
-cases stay BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures. Statuses
-below are unchanged.
+[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage). AT3.1 (2026-12-12):
+with the PO's `fabric-26.3` and `paper-26.3` fixtures the dedicated-server cases ran and pass
+(Fabric in its own JVM with a real restart). These are autonomous results; the manual statuses
+below are unchanged until the PO reports them.
 
 - [ ] **SC7-01 — Paper console diagnostics** · High · Status: Pending
   - Preconditions: a Paper 26.3 server you started yourself (EULA accepted
@@ -779,9 +783,10 @@ real LAN guest and real-network servers. Use a new, isolated test world,
 never a personal one.
 
 AT3 (2026-12-12): autonomous network scenarios and their current verdicts are in the
-[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage); dedicated-server
-cases stay BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures. Statuses
-below are unchanged.
+[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage). AT3.1 (2026-12-12):
+with the PO's `fabric-26.3` and `paper-26.3` fixtures the dedicated-server cases ran and pass
+(Fabric in its own JVM with a real restart). These are autonomous results; the manual statuses
+below are unchanged until the PO reports them.
 
 - [ ] **SC8-01 — Singleplayer with Unified Client alone** · High · Status: Pending
   - Preconditions: the production client JAR only (no Unified Server
@@ -879,9 +884,10 @@ server, permission plugins. Use test servers you started yourself (EULA
 accepted by you), never a personal server without a backup.
 
 AT3 (2026-12-12): autonomous network scenarios and their current verdicts are in the
-[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage); dedicated-server
-cases stay BLOCKED until the PO creates the `fabric-26.3` and `paper-26.3` fixtures. Statuses
-below are unchanged.
+[AT3 network coverage](at2-acceptance-coverage.md#at3-network-coverage). AT3.1 (2026-12-12):
+with the PO's `fabric-26.3` and `paper-26.3` fixtures the dedicated-server cases ran and pass
+(Fabric in its own JVM with a real restart). These are autonomous results; the manual statuses
+below are unchanged until the PO reports them.
 
 - [ ] **SC9.1-01 — Fabric: change, reload and audit** · High · Status: Pending
   - Preconditions: a Fabric dedicated test server with Unified Server Fabric;

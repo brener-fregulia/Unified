@@ -6,34 +6,21 @@ import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import unified.protocol.NamespacedId;
-import unified.protocol.Revision;
-import unified.protocol.Target;
-import unified.protocol.message.CapabilityQuery;
-import unified.protocol.message.Codec;
-import unified.protocol.message.Direction;
-import unified.protocol.message.Message;
 
 /**
- * AT3 over a real loopback TCP connection to Fabric's in-process dedicated server, which runs in the PO-authorized
- * fixture directory. Adds to the SC2 dedicated checks: query suppression, frozen ticks, console and player
+ * AT3 over a real loopback TCP connection to a Fabric dedicated server running in its own JVM (AT3.1) in the
+ * PO-authorized fixture directory, driven only through its console. Adds to the SC2 dedicated checks: query suppression, frozen ticks, console and player
  * administration (permission levels, command tree, chat presentation), live configuration with audit and file
- * persistence, flood and low-limit recovery, live disable and enable, reconnect, disconnect cleanup and a server restart.
+ * persistence, flood and low-limit recovery, live disable and enable, reconnect, disconnect cleanup, and a real process
+ * restart that must load the configuration and ops.json changed on disk while the server was stopped.
  * Also: the vanilla client's {@code /unified player} state and Unified Client's last-seen fallback without a companion.
  */
 final class FabricTcpScenario {
@@ -44,6 +31,11 @@ final class FabricTcpScenario {
 
     private final ServerRuntimeGameTest test;
     private final ClientGameTestContext ctx;
+    /** The player's offline name and UUID, captured while connected (for ops.json while the server is down). */
+    private String player;
+    private String uuid;
+    /** The burst value written to the file while the server was stopped. */
+    private static final String STOPPED_BURST = "7";
 
     FabricTcpScenario(ServerRuntimeGameTest test) {
         this.test = test;
@@ -75,6 +67,8 @@ final class FabricTcpScenario {
 
     /** With the first connection still open. */
     void connected() {
+        player = playerName();
+        uuid = ctx.computeOnClient(mc -> mc.player.getUUID().toString());
         if (test.qol && test.companion) {
             querySuppression();
             frozenTicks();
@@ -91,56 +85,65 @@ final class FabricTcpScenario {
     }
 
     /** After the first connection was closed, the server still running. */
-    void afterDisconnect(TestDedicatedServerContext dedicated) {
+    void afterDisconnect(int port) {
         if (!test.companion) {
             return;
         }
-        ctx.waitTicks(10);
-        check(test.server.computeOnServer(s -> CompanionProbe.sessions()) == 0,
-                "dedicated: the disconnect removed the session");
+        check(sessionsBecome(0), "dedicated: the disconnect removed the session");
         if (!test.qol) {
             return;
         }
         // Reconnect: the provider enabled live is offered to the new session (§15.3), and the default
         // trial-spawner provider answers again.
-        try (TestDedicatedServerConnection connection = dedicated.connect()) {
-            connection.waitForChunksRender();
-            test.setUp();
-            ctx.waitTicks(40);
-            check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "reconnect: negotiated again");
-            check(test.server.computeOnServer(s -> CompanionProbe.sessions()) == 1, "reconnect: one session");
-            test.shulker("reconnect", true);
-            // SC8-04 (3): a locked box shows no contents at all.
-            test.server.runCommand("data merge block 0 100 2 {lock:{items:\"minecraft:diamond\"}}");
-            ctx.waitTicks(40);
-            check(test.lines().stream().noneMatch(l -> l.startsWith("Contents")),
-                    "locked box: no contents, " + test.lines());
-            test.coolingSpawner(2_400);
-            int seconds = test.waitForExact("reconnect");
-            check(seconds > 60 && seconds <= 120, "reconnect: exact cooldown, was " + seconds);
-            ctx.takeScreenshot("at3-fabric-reconnected");
-        }
-        ctx.waitTicks(10);
-        check(test.server.computeOnServer(s -> CompanionProbe.sessions()) == 0, "second disconnect: no session");
+        test.connect(port);
+        test.setUp();
+        ctx.waitTicks(40);
+        check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "reconnect: negotiated again");
+        check(sessionsBecome(1), "reconnect: one session");
+        test.shulker("reconnect", true);
+        // SC8-04 (3): a locked box shows no contents at all.
+        test.side.command("data merge block 0 100 2 {lock:{items:\"minecraft:diamond\"}}");
+        ctx.waitTicks(40);
+        check(test.lines().stream().noneMatch(l -> l.startsWith("Contents")), "locked box: no contents, " + test.lines());
+        test.coolingSpawner(2_400);
+        int seconds = test.waitForExact("reconnect");
+        check(seconds > 60 && seconds <= 120, "reconnect: exact cooldown, was " + seconds);
+        ctx.takeScreenshot("at3-fabric-reconnected");
+        test.disconnect();
+        check(sessionsBecome(0), "second disconnect: no session");
     }
 
-    /** A new dedicated server in the same fixture after the first one stopped. */
-    void afterRestart(TestDedicatedServerContext restarted) {
-        check(restarted.computeOnServer(s -> CompanionProbe.sessions()) == 0, "restart: a fresh companion");
-        try (TestDedicatedServerConnection connection = restarted.connect()) {
-            connection.waitForChunksRender();
-            test.setUp();
-            ctx.waitTicks(40);
-            check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "restart: negotiated");
-            check(ctx.computeOnClient(mc -> QolProbe.hasShulkerGrant()), "restart: the saved opt-in still applies");
-            test.coolingSpawner(1_200);
-            check(test.waitForExact("restart") <= 60, "restart: exact cooldown");
-            String file = read(configFile());
-            check(file.contains("\"shulker_summary\": true") && file.contains("\"note\""),
-                    "restart: the saved file kept the change and the unknown key: " + file);
-        }
-        ctx.waitTicks(10);
-        check(restarted.computeOnServer(s -> CompanionProbe.sessions()) == 0, "restart: disconnect cleanup");
+    /**
+     * The server process has stopped: an administrator edits the configuration file by hand (a new burst, the unknown
+     * key kept) and gives the player permission level 3 in ops.json. Only a new process can pick these up.
+     */
+    void whileStopped(Path dir) {
+        Path file = dir.resolve("config").resolve("unified-server.json");
+        String saved = read(file);
+        check(saved.contains("\"shulker_summary\": true") && saved.contains("\"note\""),
+                "stopped: the file kept the live change and the unknown key: " + saved);
+        check(!Files.exists(file.resolveSibling(file.getFileName() + ".tmp")), "stopped: no .tmp left");
+        write(file, saved.replaceFirst("\"burst\": \\d+", "\"burst\": " + STOPPED_BURST));
+        write(dir.resolve("ops.json"), "[{\"uuid\": \"" + uuid + "\", \"name\": \"" + player
+                + "\", \"level\": 3, \"bypassesPlayerLimit\": false}]\n");
+    }
+
+    /** A new server process in the same fixture after the first one stopped. */
+    void afterRestart(int port) {
+        check(test.side.sessions() == 0, "restart: a fresh companion");
+        check(config("limits.burst").equals(STOPPED_BURST), "restart: the hand-edited file was loaded");
+        check(config("providers.shulker_summary").equals("true"), "restart: the saved opt-in was loaded");
+        test.connect(port);
+        test.setUp();
+        ctx.waitTicks(40);
+        check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "restart: negotiated");
+        check(ctx.computeOnClient(mc -> QolProbe.hasShulkerGrant()), "restart: the saved opt-in applies");
+        test.coolingSpawner(1_200);
+        check(test.waitForExact("restart") <= 60, "restart: exact cooldown");
+        levelThree();
+        check(read(configFile()).contains("\"note\""), "restart: the unknown key is still kept");
+        test.disconnect();
+        check(sessionsBecome(0), "restart: disconnect cleanup");
     }
 
     // ---- Companion and Unified Client ----
@@ -149,27 +152,28 @@ final class FabricTcpScenario {
         test.coolingSpawner(36_000);
         test.waitForExact("suppression");
         long before = queries();
-        test.server.runCommand("setblock 0 100 2 stone");
+        test.side.command("setblock 0 100 2 stone");
         ctx.waitTicks(60);
         check(queries() == before, "stone: no query, sent " + (queries() - before));
-        test.server.runCommand("setblock 0 100 2 air");
-        test.server.runCommand("summon minecraft:pig 0.5 100 2.5 {NoAI:1b,Silent:1b,Tags:[\"at3\"]}");
+        test.side.command("setblock 0 100 2 air");
+        test.side.command("summon minecraft:pig 0.5 100 2.5 {NoAI:1b,Silent:1b,Tags:[\"at3\"]}");
         ctx.waitTicks(60);
         check(queries() == before, "pig: no query, sent " + (queries() - before));
-        test.server.runCommand("kill @e[type=minecraft:pig,tag=at3]");
-        test.server.runCommand("setblock 0 100 2 grass_block");
+        test.side.command("kill @e[type=minecraft:pig,tag=at3]");
+        test.side.command("setblock 0 100 2 grass_block");
         ctx.waitTicks(60);
         check(queries() == before, "grass: no query, sent " + (queries() - before));
-        test.server.runCommand("setblock 0 100 2 air");
+        test.side.command("setblock 0 100 2 air");
     }
 
     private void frozenTicks() {
         test.coolingSpawner(6_000);
         test.waitForExact("freeze");
-        test.server.runCommand("tick freeze");
+        test.side.command("tick freeze");
         check(test.waitForLine("Cooldown paused, ", 20 * 15), "frozen ticks shown as paused: " + test.lines());
-        test.server.runCommand("tick unfreeze");
-        test.waitForExact("unfreeze");
+        test.side.command("tick unfreeze");
+        // The paused answer is revalidated when it ages out (10 s TTL plus grace), so wait longer than that.
+        test.waitForExact("unfreeze", 20 * 25);
     }
 
     private void consoleDiagnostics() {
@@ -197,13 +201,12 @@ final class FabricTcpScenario {
     /** SC9.1-01 and SC9.1-05 (refusals) from the console, audit lines from the server log. */
     private void liveConfiguration() {
         Path file = configFile();
-        LogCapture.clear();
+        int log = test.process.mark();
         List<String> set = console("unified config set providers.shulker_summary true");
         check(set.getFirst().startsWith("Config updated (revision "), "set applied: " + set);
         has(set, "providers.shulker_summary: false -> true", "set change line");
-        check(LogCapture.lines().stream().anyMatch(l -> l.startsWith("INFO Unified Server configuration revision ")
-                && l.contains("providers.shulker_summary false -> true by console via console")),
-                "audit line: " + LogCapture.lines());
+        check(audit(log).stream().anyMatch(l -> l.contains("providers.shulker_summary false -> true by console via"
+                + " console")), "audit line: " + audit(log));
         check(read(file).contains("\"shulker_summary\": true"), "saved: " + read(file));
         check(Files.exists(file.resolveSibling(file.getFileName() + ".bak")), ".bak written");
         check(!Files.exists(file.resolveSibling(file.getFileName() + ".tmp")), "no .tmp left");
@@ -247,17 +250,36 @@ final class FabricTcpScenario {
         console("unified config set providers.trial_spawner_cooldown true");
     }
 
-    /** SC7-02-like over the network and SC9.1-06: tree, refusals, chat presentation, an audit line naming the player. */
+    /**
+     * SC7-02-like over the network and SC9.1-06, first process: no operator level, then operator (level 4 from the
+     * console's /op): the command tree, the configuration change and an audit line naming the player.
+     */
     private void playerPermissions() {
         String name = playerName();
-        setLevel(name, null);
+        test.side.command("deop " + name);
         ctx.waitFor(mc -> !hasNode(mc, "unified"), 200);
         ChatCapture.clear();
         send("unified status");
         ctx.waitFor(mc -> !ChatCapture.messages().isEmpty(), 200);
         check(ChatCapture.texts().stream().noneMatch(l -> l.contains("Companion:")), "non-operator: nothing reported");
 
-        setLevel(name, LevelBasedPermissionSet.ADMIN);
+        test.side.command("op " + name);
+        ctx.waitFor(mc -> hasNode(mc, "unified", "config", "set"), 200);
+        String burst = config("limits.burst");
+        int log = test.process.mark();
+        ChatCapture.clear();
+        send("unified config set limits.burst 4");
+        ctx.waitFor(mc -> ChatCapture.texts().stream().anyMatch(t -> t.startsWith("Config updated")), 200);
+        check(config("limits.burst").equals("4"), "level 4 changed the configuration");
+        check(audit(log).stream().anyMatch(l -> l.contains("limits.burst " + burst + " -> 4 by " + name)
+                && l.endsWith("via command")), "audit names the player: " + audit(log));
+        console("unified config set limits.burst " + burst);
+        test.side.command("deop " + name);
+        ctx.waitFor(mc -> !hasNode(mc, "unified"), 200);
+    }
+
+    /** SC9.1-06 and level 3 after the restart: ops.json, written while the server was down, gave level 3. */
+    private void levelThree() {
         ctx.waitFor(mc -> hasNode(mc, "unified"), 200);
         check(ctx.computeOnClient(mc -> !hasNode(mc, "unified", "config", "set") && !hasNode(mc, "unified", "reload")),
                 "level 3: set and reload not offered");
@@ -273,23 +295,9 @@ final class FabricTcpScenario {
         check(ChatCapture.messages().stream().filter(c -> c.getString().startsWith("[PASS]"))
                 .allMatch(c -> TextColor.fromLegacyFormat(ChatFormatting.GREEN).equals(c.getStyle().getColor())),
                 "PASS lines are green");
-        String burst = config("limits.burst");
         send("unified config set limits.burst 4");
         ctx.waitTicks(20);
-        check(config("limits.burst").equals(burst), "level 3 cannot change the configuration");
-
-        setLevel(name, LevelBasedPermissionSet.OWNER);
-        ctx.waitFor(mc -> hasNode(mc, "unified", "config", "set"), 200);
-        LogCapture.clear();
-        ChatCapture.clear();
-        send("unified config set limits.burst 4");
-        ctx.waitFor(mc -> ChatCapture.texts().stream().anyMatch(t -> t.startsWith("Config updated")), 200);
-        check(config("limits.burst").equals("4"), "level 4 changed the configuration");
-        check(LogCapture.lines().stream().anyMatch(l -> l.contains("limits.burst " + burst + " -> 4 by " + name)
-                && l.endsWith("via command")), "audit names the player: " + LogCapture.lines());
-        console("unified config set limits.burst " + burst);
-        setLevel(name, null);
-        ctx.waitFor(mc -> !hasNode(mc, "unified"), 200);
+        check(config("limits.burst").equals(STOPPED_BURST), "level 3 cannot change the configuration");
         ctx.takeScreenshot("at3-fabric-admin-chat");
     }
 
@@ -297,15 +305,8 @@ final class FabricTcpScenario {
     private void floodAndLimits() {
         long[] before = counters();
         ctx.runOnClient(mc -> {
-            for (int i = 1; i <= FLOOD; i++) {
-                ClientPlayNetworking.send(new RawFrame(Codec.encode(new Message.Query(2_000_000 + i,
-                        NamespacedId.parse("minecraft:overworld"), new Target.Block(0, 100, 2,
-                        NamespacedId.parse("minecraft:trial_spawner")),
-                        List.of(new CapabilityQuery(0, Revision.NONE))), Direction.SERVERBOUND)));
-            }
-            for (int i = 0; i < 50; i++) {
-                ClientPlayNetworking.send(new RawFrame(new byte[] {(byte) 0x7F, 1, 2, 3, (byte) i}));
-            }
+            Frames.queries(FLOOD, 2_000_001);
+            Frames.garbage(50);
         });
         ctx.waitTicks(40);
         check(ctx.computeOnClient(mc -> mc.player != null && mc.level != null), "flood: still connected");
@@ -358,13 +359,13 @@ final class FabricTcpScenario {
     /** SC8-06 (1), TI-AC-13: no session, then the box opened through the real use key shows last-seen contents. */
     private void lastSeenFallback() {
         check(ctx.computeOnClient(mc -> QolProbe.session()) == null, "no companion: no session");
-        test.server.runCommand("setblock 0 100 2 shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:16}]}");
+        test.side.command("setblock 0 100 2 shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:16}]}");
         ctx.waitTicks(20);
         check(test.lines().stream().noneMatch(l -> l.startsWith("Contents")), "not opened: no contents");
         openAndCloseTarget(ctx);
         check(test.waitForLine("Contents as last seen", 100), "last seen after opening: " + test.lines());
         ctx.takeScreenshot("at3-fabric-last-seen");
-        test.server.runCommand("setblock 0 100 2 air");
+        test.side.command("setblock 0 100 2 air");
     }
 
     /** SC2-02, SC3-01 (3): the server reports no HELLO and no queries for a client without Unified. */
@@ -387,9 +388,15 @@ final class FabricTcpScenario {
     // ---- helpers ----
 
     private List<String> console(String command) {
-        List<String> lines = test.server.computeOnServer(s -> ConsoleCommands.run(s, command));
+        List<String> lines = test.side.console(command);
         LOGGER.info("[server-runtime] console /{} -> {}", command, lines);
         return lines;
+    }
+
+    /** Unified Server audit lines (INFO) the server process logged since {@code mark}. */
+    private List<String> audit(int mark) {
+        return test.process.rawSince(mark).stream()
+                .filter(l -> l.contains("/INFO]") && l.contains("Unified Server configuration revision ")).toList();
     }
 
     private void validate(String where) {
@@ -411,8 +418,19 @@ final class FabricTcpScenario {
                 .orElseThrow(() -> new AssertionError("no " + prefix.strip() + " in " + lines));
     }
 
+    /** Polls the server's session count (over the console) until it equals {@code expected}, up to 10 seconds. */
+    private boolean sessionsBecome(int expected) {
+        for (int i = 0; i < 20; i++) {
+            if (test.side.sessions() == expected) {
+                return true;
+            }
+            ctx.waitTicks(10);
+        }
+        return test.side.sessions() == expected;
+    }
+
     private long queries() {
-        return test.server.computeOnServer(s -> CompanionProbe.queries());
+        return test.side.queries();
     }
 
     /** queries, answers, busy, dropped. */
@@ -427,18 +445,6 @@ final class FabricTcpScenario {
 
     private String playerName() {
         return ctx.computeOnClient(mc -> mc.getUser().getName());
-    }
-
-    private void setLevel(String name, LevelBasedPermissionSet level) {
-        test.server.runOnServer(s -> {
-            ServerPlayer player = s.getPlayerList().getPlayerByName(name);
-            check(player != null, "online: " + name);
-            s.getPlayerList().deop(player.nameAndId());
-            if (level != null) {
-                s.getPlayerList().op(player.nameAndId(), Optional.of(level), Optional.of(false));
-            }
-            s.getPlayerList().sendPlayerPermissionLevel(player);
-        });
     }
 
     private void send(String command) {
@@ -467,8 +473,10 @@ final class FabricTcpScenario {
         check(lines.contains(expected), where + ": \"" + expected + "\" in " + lines);
     }
 
+    /** The dedicated server's configuration file in the fixture (its game directory). */
     static Path configFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("unified-server.json");
+        return Path.of(System.getProperty("unified_server.test.fabric.dir")).resolve("config")
+                .resolve("unified-server.json");
     }
 
     static String read(Path path) {

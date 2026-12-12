@@ -124,7 +124,7 @@ only audible audio devices are available.
 ```sh
 python3 tests/acceptance/runner.py --suite at3-ci          # integrated cases, no EULA needed
 python3 tests/acceptance/runner.py AT3-LAN                 # two clients: LAN host and guest
-python3 tests/acceptance/runner.py AT3-FABRIC-TCP AT3-FABRIC-NO-COMPANION AT3-FABRIC-VANILLA AT3-FABRIC-MULTIPLAYER
+python3 tests/acceptance/runner.py --online AT3-FABRIC-TCP AT3-FABRIC-NO-COMPANION AT3-FABRIC-VANILLA AT3-FABRIC-MULTIPLAYER
 python3 tests/acceptance/runner.py --online AT3-PAPER-TCP AT3-PAPER-VANILLA AT3-PAPER-LUCKPERMS
 python3 tests/acceptance/runner.py --online --suite at3     # everything
 ```
@@ -136,15 +136,22 @@ and per-case `inputs` (SHA-256 of every production JAR, the pinned Paper
 build and LuckPerms). Dedicated cases need a PO fixture, below. A missing
 fixture, an unimplemented server adapter or an input that offline mode
 cannot fetch is BLOCKED and never launches a game. The Paper JAR and
-Paperclip cache (`tests/server-runtime/build/paper*`) need `--online`
-once. LuckPerms needs `--online` on every run because it downloads its
+Paperclip cache (`tests/server-runtime/build/paper*`) and the Fabric
+server install (`tests/server-runtime/build/fabric-server/`, from the
+pinned Fabric installer 1.1.2, SHA-256 checked; the Mojang `server.jar`
+SHA-1 checked) need `--online` once. LuckPerms needs `--online` on every run because it downloads its
 libraries into the disposable fixture state.
 
 The runner locks a fixture for one run and records its prior contents and
 `eula.txt` SHA-256 under `build/acceptance-fixtures/`. It removes only what
 the run created, and a changed `eula.txt` is a FAIL. Paper server logs are
-copied into `server-logs/`. Fabric's in-process server logs are part of
-the client log. The LAN case writes `host/` and `guest/` evidence. The
+copied into `server-logs/`. Since AT3.1 the AT3-FABRIC-TCP,
+-NO-COMPANION and -VANILLA servers run in their own JVM with the fixture
+as working directory (the client has a disposable profile); their logs
+are copied the same way and also echoed into the client log. AT3-FABRIC-MULTIPLAYER
+keeps the in-process endpoint, whose log is part of the client log.
+Server JVMs run with `-Duser.language=en -Duser.country=US`, so console
+replies do not depend on the desktop locale. The LAN case writes `host/` and `guest/` evidence. The
 [architecture](../../docs/architecture/autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12)
 lists every scenario and limitation.
 

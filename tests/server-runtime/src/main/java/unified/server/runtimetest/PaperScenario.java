@@ -9,14 +9,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import unified.protocol.NamespacedId;
-import unified.protocol.Revision;
-import unified.protocol.Target;
-import unified.protocol.message.CapabilityQuery;
-import unified.protocol.message.Codec;
-import unified.protocol.message.Direction;
-import unified.protocol.message.Message;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -41,7 +33,7 @@ final class PaperScenario {
     final Path paperJar = Path.of(System.getProperty("unified_server.test.paper.server"));
     final Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
     final Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
-    PaperServer paper;
+    ServerProcess paper;
 
     PaperScenario(ClientGameTestContext ctx, boolean qol) {
         this.ctx = ctx;
@@ -53,7 +45,7 @@ final class PaperScenario {
         if (!AcceptanceInputs.acceptance()) {
             Files.createDirectories(dir); // the development directory; an AT3 fixture is created only by the PO
         }
-        if (!Files.isDirectory(dir) || !PaperServer.eulaAccepted(dir)) {
+        if (!Files.isDirectory(dir) || !ServerProcess.eulaAccepted(dir)) {
             LOGGER.warn("[server-runtime] {}: BLOCKED, not run: eula.txt in {} does not say eula=true. The test never"
                     + " accepts the Minecraft EULA; the person running it does, in that isolated directory.",
                     scenario, dir.toAbsolutePath());
@@ -81,7 +73,7 @@ final class PaperScenario {
     }
 
     private void withPlugin() throws Exception {
-        paper = PaperServer.start(paperJar, dir, plugin, null);
+        paper = ServerProcess.startPaper(paperJar, dir, plugin, null);
         try {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "paper: negotiated (HELLO and WELCOME)");
@@ -117,26 +109,15 @@ final class PaperScenario {
             paper.command("tick freeze");
             check(waitForLine("Cooldown paused, "), "paper: frozen ticks shown as paused");
             paper.command("tick unfreeze");
-            waitForExact();
+            waitForExact(20 * 25);
 
             // Malformed frames over the connection: answered at most with FAILURE, never a disconnect.
-            ctx.runOnClient(mc -> {
-                for (int i = 0; i < 50; i++) {
-                    ClientPlayNetworking.send(new RawFrame(new byte[] {(byte) 0x7F, 1, 2, 3, (byte) i}));
-                }
-            });
+            ctx.runOnClient(mc -> Frames.garbage(50));
             ctx.waitTicks(40);
             check(ctx.computeOnClient(mc -> mc.player != null && mc.level != null), "paper: connected after garbage");
 
             // Overload over the real connection: 2,000 queries in one client tick, then normal use again.
-            ctx.runOnClient(mc -> {
-                for (int i = 1; i <= FLOOD; i++) {
-                    ClientPlayNetworking.send(new RawFrame(Codec.encode(new Message.Query(1_000_000 + i,
-                            NamespacedId.parse("minecraft:overworld"), new Target.Block(0, 100, 2,
-                            NamespacedId.parse("minecraft:trial_spawner")),
-                            List.of(new CapabilityQuery(0, Revision.NONE))), Direction.SERVERBOUND)));
-                }
-            });
+            ctx.runOnClient(mc -> Frames.queries(FLOOD, 1_000_001));
             ctx.waitTicks(40);
             check(ctx.computeOnClient(mc -> mc.player != null && mc.level != null), "paper: still connected");
             coolingSpawner(4_800);
@@ -149,7 +130,16 @@ final class PaperScenario {
             coolingSpawner(1_200);
             check(waitForExact() <= 60, "paper: answered after reconnect");
             leave();
-        } finally {
+        } catch (Throwable failure) {
+            // Stop the server without letting the counter checks below hide the original failure.
+            try {
+                stop();
+            } catch (Throwable stopFailure) {
+                failure.addSuppressed(stopFailure);
+            }
+            throw failure;
+        }
+        {
             Matcher stats = stop();
             check(Integer.parseInt(stats.group(1)) == 0, "paper: disconnect cleared every session");
             long busy = Long.parseLong(stats.group(4));
@@ -163,7 +153,7 @@ final class PaperScenario {
 
     /** An unreadable config.json: the plugin warns, keeps the file and runs with the defaults. */
     private void invalidConfig() throws Exception {
-        paper = PaperServer.start(paperJar, dir, plugin, "{ this is not json");
+        paper = ServerProcess.startPaper(paperJar, dir, plugin, "{ this is not json");
         try {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "invalid config: negotiated on defaults");
@@ -180,7 +170,7 @@ final class PaperScenario {
     }
 
     private void providerDisabled() throws Exception {
-        paper = PaperServer.start(paperJar, dir, plugin,
+        paper = ServerProcess.startPaper(paperJar, dir, plugin,
                 "{\"providers\": {\"trial_spawner_cooldown\": false}}");
         try {
             join();
@@ -202,7 +192,7 @@ final class PaperScenario {
      * stayed client-only although the server listed a session.
      */
     private void shulkerSummary() throws Exception {
-        paper = PaperServer.start(paperJar, dir, plugin, "{\"providers\": {\"shulker_summary\": true}}");
+        paper = ServerProcess.startPaper(paperJar, dir, plugin, "{\"providers\": {\"shulker_summary\": true}}");
         try {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "shulker: negotiated (HELLO and WELCOME)");
@@ -233,7 +223,7 @@ final class PaperScenario {
     }
 
     private void withoutPlugin() throws Exception {
-        paper = PaperServer.start(paperJar, dir, null, null);
+        paper = ServerProcess.startPaper(paperJar, dir, null, null);
         try {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) == null, "no plugin: no session");
@@ -248,7 +238,7 @@ final class PaperScenario {
     }
 
     private void clientWithoutUnified() throws Exception {
-        paper = PaperServer.start(paperJar, dir, plugin, null);
+        paper = ServerProcess.startPaper(paperJar, dir, plugin, null);
         try {
             join();
             coolingSpawner(36_000);
@@ -279,7 +269,7 @@ final class PaperScenario {
         ctx.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null, 20 * 120);
         paper.command("gamemode creative @a");
         paper.command("difficulty peaceful");
-        paper.command("gamerule randomTickSpeed 0");
+        paper.command("gamerule random_tick_speed 0");
         paper.command("fill -3 99 -3 3 99 5 stone");
         paper.command("fill -3 100 -3 3 103 5 air");
         // Eye height 1.62: yaw 0 faces south; pitch 29 aims at the centre of the block two metres ahead.
@@ -288,8 +278,7 @@ final class PaperScenario {
     }
 
     void leave() {
-        ctx.runOnClient(mc -> mc.disconnect(new TitleScreen(), false));
-        ctx.waitForScreen(TitleScreen.class);
+        ServerRuntimeGameTest.leaveServer(ctx);
         ctx.waitTicks(20);
         if (qol) {
             check(ctx.computeOnClient(mc -> QolProbe.session()) == null, "no session after leaving Paper");
@@ -299,13 +288,25 @@ final class PaperScenario {
     void coolingSpawner(long ticks) {
         long now = paper.gameTime();
         paper.command("setblock 0 100 2 air");
+        if (qol) {
+            // Let the client see the air first: a new target, so no earlier answer stands in for the new spawner
+            // until its revalidation (a same-tick replacement looks like the same target to the client).
+            for (int i = 0; i < 100 && lines().stream().anyMatch(l -> l.startsWith("State:")); i++) {
+                ctx.waitTicks(1);
+            }
+        }
         paper.command("setblock 0 100 2 trial_spawner[trial_spawner_state=cooldown]{cooldown_ends_at:"
                 + (now + ticks) + "L}");
         ctx.waitTicks(10);
     }
 
     int waitForExact() {
-        for (int i = 0; i < 200; i++) {
+        return waitForExact(200);
+    }
+
+    /** Longer waits where only the client's revalidation (10 s TTL plus grace) can bring the new answer. */
+    int waitForExact(int ticks) {
+        for (int i = 0; i < ticks; i++) {
             for (String line : lines()) {
                 Matcher m = EXACT.matcher(line);
                 if (m.matches()) {

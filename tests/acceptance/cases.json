@@ -535,7 +535,7 @@
     {
       "id": "AT3-FABRIC-TCP",
       "kind": "game",
-      "task": ":tests:server-runtime:runGameTestCompanion",
+      "task": ":tests:server-runtime:runGameTestFabricDedicated",
       "module": "tests/server-runtime",
       "expected": "PASS",
       "network": "dedicated-tcp",
@@ -544,7 +544,7 @@
         "SC2-05 (live equivalents)",
         "SC2-06 (tick freeze)",
         "SC2-07 (reconnect only)",
-        "SC3-01 (1, 4, 8 restart)",
+        "SC3-01 (1, 4, 8 real process restart)",
         "SC3-03",
         "SC7-03",
         "SC8-04",
@@ -560,16 +560,17 @@
         "at3"
       ],
       "fixture": "fabric-26.3",
-      "fixture_role": "profile",
-      "server": "fabric-inprocess-26.3",
-      "env": {
-        "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"
-      }
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
     },
     {
       "id": "AT3-FABRIC-NO-COMPANION",
       "kind": "game",
-      "task": ":tests:server-runtime:runGameTestQolOnly",
+      "task": ":tests:server-runtime:runGameTestFabricDedicatedNoCompanion",
       "module": "tests/server-runtime",
       "expected": "PASS",
       "network": "dedicated-tcp",
@@ -584,16 +585,17 @@
         "at3"
       ],
       "fixture": "fabric-26.3",
-      "fixture_role": "profile",
-      "server": "fabric-inprocess-26.3",
-      "env": {
-        "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"
-      }
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
     },
     {
       "id": "AT3-FABRIC-VANILLA",
       "kind": "game",
-      "task": ":tests:server-runtime:runGameTestServerOnly",
+      "task": ":tests:server-runtime:runGameTestFabricDedicatedVanilla",
       "module": "tests/server-runtime",
       "expected": "PASS",
       "network": "dedicated-tcp",
@@ -605,11 +607,12 @@
         "at3"
       ],
       "fixture": "fabric-26.3",
-      "fixture_role": "profile",
-      "server": "fabric-inprocess-26.3",
-      "env": {
-        "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"
-      }
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
     },
     {
       "id": "AT3-FABRIC-MULTIPLAYER",
@@ -711,9 +714,9 @@
   ],
   "fixtures": {
     "fabric-26.3": {
-      "platform": "Fabric dedicated server (in-process with the test client, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3)",
+      "platform": "Fabric dedicated server (Fabric Loader 0.20.1, Fabric API 0.166.2+26.3): its own JVM since AT3.1; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
       "minecraft": "26.3",
-      "role": "client game directory and server working directory",
+      "role": "server working directory (AT3.1 process cases); client game directory for AT3-FABRIC-MULTIPLAYER",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     },
     "paper-26.3": {
@@ -724,11 +727,18 @@
     }
   },
   "server_adapters": {
+    "fabric-process-26.3": {
+      "status": "implemented",
+      "fixture": "fabric-26.3",
+      "launcher": "Fabric installer 1.1.2 server launcher in its own JVM, fixture as game directory; server.jar and bundled libraries outside it (fabric.gameJarPath, bundlerRepoDir); real stop and restart",
+      "companion": "unified-server-fabric production JAR and Fabric API via fabric.addMods on the server process"
+    },
     "fabric-inprocess-26.3": {
       "status": "implemented",
       "fixture": "fabric-26.3",
       "launcher": "fabric-client-gametest-api-v1 TestWorldBuilder.createServer(Properties), loopback free port",
-      "companion": "unified-server-fabric production JAR via fabric.addMods"
+      "companion": "unified-server-fabric production JAR via fabric.addMods",
+      "note": "AT3-FABRIC-MULTIPLAYER only: a controlled endpoint for client features; companion cases use fabric-process-26.3 since AT3.1"
     },
     "paper-process-26.3-273": {
       "status": "implemented",
@@ -739,7 +749,7 @@
     "fabric-dedicated-process": {
       "status": "planned",
       "fixture": "fabric-<minecraft>",
-      "note": "separate Fabric server launcher install per Minecraft version; future versions only after their ports are approved"
+      "note": "other Minecraft versions of fabric-process-26.3; only after their ports are approved"
     },
     "neoforge-dedicated": {
       "status": "planned",

@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import unified.protocol.server.AdminCommand;
 import unified.protocol.server.LiveConfig;
@@ -19,7 +20,9 @@ import unified.protocol.server.CompanionDiagnostics;
  * checks {@link #permission()} ({@value #PERMISSION}, declared in paper-plugin.yml with {@code default: op}) before
  * running or suggesting it. {@code config set} and {@code reload} also need {@value #CONFIG_PERMISSION}, declared with
  * {@code default: false} (Q-SC19: Bukkit exposes no operator level, and {@code op} would grant every operator), so it
- * is granted explicitly through a permission plugin such as LuckPerms; the console has every permission.
+ * is granted explicitly through a permission plugin such as LuckPerms. The server console always may change the
+ * configuration (administration spec): Bukkit evaluates a {@code default: false} permission as false even for the
+ * console, so the console is recognized by type (AT3.1 finding, 2026-12-12).
  */
 final class PaperAdminCommand implements BasicCommand {
     static final String PERMISSION = "unified.admin";
@@ -67,7 +70,12 @@ final class PaperAdminCommand implements BasicCommand {
         LiveConfig.Actor actor = sender instanceof Player player
                 ? LiveConfig.Actor.player(player.getName(), player.getUniqueId())
                 : new LiveConfig.Actor(sender.getName() == null ? "console" : sender.getName(), null, "console");
-        return new AdminCommand.Caller(actor, sender.hasPermission(CONFIG_PERMISSION));
+        return new AdminCommand.Caller(actor, mayChange(sender));
+    }
+
+    /** {@value #CONFIG_PERMISSION}, or the server console, which always passes. */
+    static boolean mayChange(CommandSender sender) {
+        return sender instanceof ConsoleCommandSender || sender.hasPermission(CONFIG_PERMISSION);
     }
 
     private static NamedTextColor color(String line, boolean success) {
@@ -98,6 +106,6 @@ final class PaperAdminCommand implements BasicCommand {
                 }
             }
         }
-        return AdminCommand.suggest(names, sender.hasPermission(CONFIG_PERMISSION), args);
+        return AdminCommand.suggest(names, mayChange(sender), args);
     }
 }

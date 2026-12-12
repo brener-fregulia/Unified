@@ -38,6 +38,9 @@ released yet.
 
 ### Fixed
 
+- The server console could not use `/unified config set` or `/unified reload` on a real server, although the console
+  always may: Bukkit denies a `default: false` permission (`unified.admin.config`) to the console too. The console is
+  now recognized directly. Found by the AT3.1 dedicated acceptance run.
 - **Answers to clients that register the channel late** (SC8.1, BUG-SC8-01). A reply to a player who had not yet
   registered `unified:companion` was silently dropped by Paper, so such a player had a session but never received
   WELCOME and no query ever arrived. The reply is now held (one per player) and sent when Paper reports the player's

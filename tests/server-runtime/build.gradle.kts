@@ -56,10 +56,73 @@ val scenarios = mapOf(
     "PaperNoQol" to listOf(),
     // AT3: an isolated LuckPerms fixture next to Unified Server Paper (permissions only; never distributed).
     "PaperLuckperms" to listOf(qolJar),
+    // AT3.1: a Fabric dedicated server in its own JVM (serverMods below); the client carries Unified Client or nothing.
+    "FabricDedicated" to listOf(qolJar),
+    "FabricDedicatedNoCompanion" to listOf(qolJar),
+    "FabricDedicatedVanilla" to listOf(),
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
 )
+// AT3.1: the mods of the Fabric dedicated server process: the production Unified Server Fabric JAR (or not) and the
+// Fabric API release the companion is built against, both unchanged through fabric.addMods.
+val fabricApiRuntime = configurations.detachedConfiguration(
+    dependencies.create("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}"),
+).apply { isTransitive = false }
+val serverMods = mapOf(
+    "FabricDedicated" to true,
+    "FabricDedicatedNoCompanion" to false,
+    "FabricDedicatedVanilla" to true,
+)
+
+// AT3.1: a production Fabric server install for 26.3 and Loader 0.20.1, made by the official Fabric installer 1.1.2
+// (the latest stable on meta.fabricmc.net/v2/versions/installer, checked 2026-12-12; maven.fabricmc.net SHA-1
+// 74685b5a0178c4dabd4be741a276d35c59b5ec96, same file as the SHA-256 below). The installer downloads Mojang's
+// server.jar (SHA-1 33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c in Mojang's 26.3 version manifest, checked below) and the
+// launcher libraries into this runner-owned directory; the bundled vanilla libraries go to bundler/ at first start.
+// Never inside an EULA fixture, never the PO's own server.
+val fabricInstaller = layout.buildDirectory.file("fabric/fabric-installer-1.1.2.jar")
+val fabricServerInstall = layout.buildDirectory.dir("fabric-server/26.3-0.20.1")
+val installFabricServer by tasks.registering {
+    description = "Installs the pinned Fabric 26.3 server launcher for the AT3.1 dedicated cases (checksums verified)."
+    val installer = fabricInstaller
+    val install = fabricServerInstall
+    val javaExe = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+        .map { it.executablePath.asFile.absolutePath }
+    outputs.dir(install)
+    doLast {
+        fun sha(file: File, algorithm: String) = MessageDigest.getInstance(algorithm).digest(file.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        val jar = installer.get().asFile
+        if (!jar.exists() || sha(jar, "SHA-256") != "61e035bf7bf70153e127440ce34de47c9036f0a2d0c65d1529454bd35ceefe4f") {
+            jar.parentFile.mkdirs()
+            val temporary = File(jar.path + ".part")
+            URI("https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar").toURL()
+                .openStream().use { Files.copy(it, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+            val actual = sha(temporary, "SHA-256")
+            if (actual != "61e035bf7bf70153e127440ce34de47c9036f0a2d0c65d1529454bd35ceefe4f") {
+                temporary.delete()
+                throw GradleException("Fabric installer checksum mismatch: $actual")
+            }
+            Files.move(temporary.toPath(), jar.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        val dir = install.get().asFile
+        dir.mkdirs()
+        val process = ProcessBuilder(javaExe.get(), "-jar", jar.absolutePath, "server", "-mcversion", "26.3",
+            "-loader", "0.20.1", "-dir", dir.absolutePath, "-downloadMinecraft")
+            .redirectErrorStream(true).start()
+        process.outputStream.close()
+        val output = process.inputStream.bufferedReader().readText()
+        if (process.waitFor() != 0) {
+            throw GradleException("Fabric installer failed:\n$output")
+        }
+        val server = File(dir, "server.jar")
+        if (sha(server, "SHA-1") != "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c") {
+            throw GradleException("Minecraft 26.3 server.jar does not match Mojang's SHA-1")
+        }
+    }
+}
+
 // AT3: Paperclip's Mojang server, patched JAR and libraries, kept outside every EULA fixture (bundlerRepoDir).
 val paperCache = layout.buildDirectory.dir("paper-cache/26.3-273")
 
@@ -142,6 +205,14 @@ loom {
                         it.get().archiveFile.get().asFile.absolutePath
                     })
                 }
+                serverMods[name]?.let { withCompanion ->
+                    property("unified_server.test.fabric.install", fabricServerInstall.get().asFile.absolutePath)
+                    property("unified_server.test.fabric.dir",
+                        acceptanceServerDir ?: layout.buildDirectory.dir("run-fabric-server").get().asFile.absolutePath)
+                    val mods = (if (withCompanion) listOf(serverJar.get().archiveFile.get().asFile) else listOf()) +
+                        fabricApiRuntime.singleFile
+                    property("unified_server.test.fabric.mods", mods.joinToString(File.pathSeparator) { it.absolutePath })
+                }
                 if (name.startsWith("Paper")) {
                     property("unified_server.test.paper.server", paperServer.get().asFile.absolutePath)
                     property("unified_server.test.paper.plugin",
@@ -167,6 +238,9 @@ scenarios.forEach { (name, jars) ->
         }
         if (name == "PaperLuckperms") {
             dependsOn(downloadLuckPerms)
+        }
+        if (name in serverMods) {
+            dependsOn(installFabricServer, serverJar)
         }
     }
 }

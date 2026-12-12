@@ -1,20 +1,21 @@
 package unified.server.runtimetest;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
-import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Properties;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.test.acceptance.AcceptanceEvidence;
@@ -23,14 +24,16 @@ import unified.test.acceptance.AcceptanceEvidence;
  * Runtime checks for SC2 with the real production JARs (docs/architecture/unified-server-companion.md §8). Scenario
  * from {@code unified_server.test.scenario}: Companion (QoL and Unified Server Fabric), QolOnly, ServerOnly, and since
  * SC4 Paper and PaperNoQol ({@link PaperScenario}: a real Paper server with Unified Server Paper). Each
- * scenario runs a singleplayer world (integrated server; in-memory connection) and an in-process dedicated server that
- * the client joins over a real local network connection. QoL and companion classes are touched only through
- * {@link QolProbe} and {@link CompanionProbe}, and only when that mod is installed.
+ * scenario runs a singleplayer world (integrated server; in-memory connection). QoL and companion classes are touched
+ * only through {@link QolProbe} and {@link CompanionProbe}, and only when that mod is installed in this JVM.
  *
  * <p>AT3 (docs/architecture/autonomous-acceptance.md): under the acceptance runner ({@code unified.acceptance.case})
- * {@code unified_server.test.network} selects the integrated or the dedicated part, a missing PO-accepted EULA is
- * BLOCKED instead of a silent skip, the dedicated server binds a free loopback port, and the dedicated Companion,
- * QolOnly and ServerOnly parts add the {@link FabricTcpScenario} checks. LanHost and LanGuest run {@link LanScenario}.
+ * a missing PO-accepted EULA is BLOCKED instead of a silent skip. LanHost and LanGuest run {@link LanScenario}.
+ *
+ * <p>AT3.1: FabricDedicated, FabricDedicatedNoCompanion and FabricDedicatedVanilla run a Fabric dedicated server in its
+ * own JVM ({@link ServerProcess#startFabric}) in the PO's fixture, with the production Unified Server Fabric JAR (or
+ * not) on the server and Unified Client (or not) on the client; the client joins it over loopback TCP like any player,
+ * and a real process restart re-reads the configuration written to disk while the server was stopped.
  */
 public final class ServerRuntimeGameTest implements FabricClientGameTest {
     static final Logger LOGGER = LoggerFactory.getLogger("unified_server_runtime_test");
@@ -39,8 +42,14 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
     static final Pattern EXACT = Pattern.compile("Cooldown ends in (\\d+):(\\d\\d)");
 
     ClientGameTestContext ctx;
+    /** The integrated server (singleplayer and LAN); not set for a dedicated process. */
     TestServerContext server;
+    /** The server under test, wherever it runs. */
+    ServerSide side;
+    /** The dedicated server process (AT3.1), or null. */
+    ServerProcess process;
     boolean qol;
+    /** Unified Server runs on the server under test (in this JVM for integrated runs, in the server's for dedicated). */
     boolean companion;
 
     @Override
@@ -71,6 +80,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             boolean ran;
             try {
                 ran = new PaperScenario(ctx, qol).run(scenario);
+            } catch (RuntimeException e) {
+                throw e; // includes BLOCKED evidence, which must keep its verdict
             } catch (Exception e) {
                 throw new AssertionError(scenario + " failed", e);
             }
@@ -78,6 +89,19 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             if (!ran && AcceptanceInputs.acceptance()) {
                 AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Paper 26.3 fixture");
             }
+            return;
+        }
+        if (scenario.startsWith("FabricDedicated")) {
+            check(!companion, "dedicated: no server companion inside the client");
+            check(qol == !scenario.equals("FabricDedicatedVanilla"), "Unified Client installed: " + qol);
+            companion = !scenario.equals("FabricDedicatedNoCompanion");
+            ctx.waitForScreen(TitleScreen.class);
+            try {
+                dedicatedProcess();
+            } catch (IOException e) {
+                throw new AssertionError("Fabric dedicated server failed to start", e);
+            }
+            LOGGER.info("[server-runtime] {} passed", scenario);
             return;
         }
         if (scenario.startsWith("Lan")) {
@@ -97,24 +121,15 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         check(cores == 1, "one companion core copy (SC8), found " + cores);
         ctx.waitForScreen(TitleScreen.class);
 
-        if (!network.equals("dedicated")) {
-            try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-                server = world.getServer();
-                run("singleplayer", world.getConnection());
-                if (AcceptanceInputs.acceptance() && companion) {
-                    new FabricTcpScenario(this).integratedDiagnostics();
-                }
-            }
-        }
-        if (!network.equals("integrated")) {
-            if (eulaAccepted()) {
-                dedicated(scenario);
-            } else if (AcceptanceInputs.acceptance()) {
-                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Fabric 26.3 fixture");
-            } else {
-                // The test never accepts the Minecraft EULA on anyone's behalf; the person running it does.
-                LOGGER.warn("[server-runtime] {}: dedicated-server (real network) part SKIPPED: eula.txt in {} does"
-                        + " not say eula=true", scenario, FabricLoader.getInstance().getGameDir());
+        // Dedicated servers run in their own JVM since AT3.1 (the FabricDedicated scenarios).
+        check(!network.equals("dedicated"), "the dedicated part is the FabricDedicated scenarios");
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            side = ServerSide.inProcess(server, companion);
+            world.getConnection().waitForChunksRender();
+            run("singleplayer");
+            if (AcceptanceInputs.acceptance() && companion) {
+                new FabricTcpScenario(this).integratedDiagnostics();
             }
         }
         if (qol) {
@@ -124,47 +139,85 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         LOGGER.info("[server-runtime] {} passed", scenario);
     }
 
-    private void dedicated(String scenario) {
-        Properties properties = loopback();
-        FabricTcpScenario at3 = new FabricTcpScenario(this);
-        try (TestDedicatedServerContext dedicated = ctx.worldBuilder().createServer(properties)) {
-            server = dedicated;
-            try (TestDedicatedServerConnection connection = dedicated.connect()) {
-                run("dedicated", connection);
-                if (AcceptanceInputs.acceptance()) {
-                    at3.connected();
-                }
-            }
+    /**
+     * AT3.1: the Fabric dedicated server in its own JVM, in the PO-authorized fixture. First process: the SC2 checks
+     * and the AT3 checks with the first connection, then disconnect, reconnect and cleanup. Then the process stops; the
+     * configuration file and ops.json are changed on disk while it is down, and a second process must load them.
+     */
+    private void dedicatedProcess() throws IOException {
+        Path dir = Path.of(System.getProperty("unified_server.test.fabric.dir"));
+        if (!ServerProcess.eulaAccepted(dir)) {
             if (AcceptanceInputs.acceptance()) {
-                at3.afterDisconnect(dedicated);
+                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Fabric 26.3 fixture");
+            }
+            LOGGER.warn("[server-runtime] dedicated part SKIPPED: {} has no eula=true written by a person", dir);
+            return;
+        }
+        Path install = Path.of(System.getProperty("unified_server.test.fabric.install"));
+        List<Path> mods = Arrays.stream(System.getProperty("unified_server.test.fabric.mods", "")
+                .split(File.pathSeparator)).filter(m -> !m.isBlank()).map(Path::of).toList();
+        check(mods.stream().anyMatch(m -> m.getFileName().toString().startsWith("unified-server-fabric-"))
+                == companion, "server mods match the scenario: " + mods);
+        if (AcceptanceInputs.acceptance()) {
+            for (Path mod : mods) {
+                AcceptanceInputs.record("fabric-server-mod", mod);
+            }
+            AcceptanceInputs.record("fabric-server-launcher", install.resolve("fabric-server-launch.jar"));
+            AcceptanceInputs.record("minecraft-server", install.resolve("server.jar"));
+        }
+        int port = freePort();
+        FabricTcpScenario at3 = new FabricTcpScenario(this);
+        try (ServerProcess first = ServerProcess.startFabric(install, dir, mods, port)) {
+            use(first);
+            connect(port);
+            run("dedicated");
+            at3.connected();
+            disconnect();
+            at3.afterDisconnect(port);
+        }
+        if (qol && companion) {
+            at3.whileStopped(dir);
+            try (ServerProcess second = ServerProcess.startFabric(install, dir, mods, port)) {
+                use(second);
+                at3.afterRestart(port);
             }
         }
-        if (AcceptanceInputs.acceptance() && qol && companion) {
-            // Server restart in the same fixture: the persisted world and configuration, a fresh companion.
-            try (TestDedicatedServerContext restarted = ctx.worldBuilder().createServer(properties)) {
-                server = restarted;
-                at3.afterRestart(restarted);
-            }
-        }
+        process = null;
+    }
+
+    private void use(ServerProcess started) {
+        check(started.pid() != ProcessHandle.current().pid(), "the server runs in its own JVM");
+        LOGGER.info("[server-runtime] Fabric dedicated server process {} (client {})", started.pid(),
+                ProcessHandle.current().pid());
+        process = started;
+        side = ServerSide.process(started, companion);
+    }
+
+    /** Joins the dedicated server over loopback TCP through the multiplayer connect screen, like a player. */
+    void connect(int port) {
+        String address = "127.0.0.1:" + port;
+        ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
+                new ServerData("Unified AT3.1", address, ServerData.Type.OTHER), false, null));
+        ctx.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null, 20 * 120);
+        ctx.waitTicks(40);
+    }
+
+    void disconnect() {
+        leaveServer(ctx);
     }
 
     /**
-     * The dedicated server's properties: loopback only, on a free port, never the default 25565 a personal server may
-     * use. Fabric adds online-mode=false and whitelists this client.
+     * Leaves a remote server as the pause menu's Disconnect button does ({@code Minecraft.disconnectFromWorld}), which
+     * closes the network connection; {@code Minecraft.disconnect} alone left it open until the server timed it out or
+     * the same player logged in again. Returns on the title screen.
      */
-    static Properties loopback() {
-        Properties properties = new Properties();
-        properties.setProperty("server-ip", "127.0.0.1");
-        properties.setProperty("server-port", String.valueOf(freePort()));
-        properties.setProperty("motd", "Unified AT3 acceptance");
-        properties.setProperty("enable-query", "false");
-        properties.setProperty("enable-rcon", "false");
-        properties.setProperty("level-type", "minecraft:flat");
-        properties.setProperty("generate-structures", "false");
-        properties.setProperty("spawn-monsters", "false");
-        properties.setProperty("view-distance", "4");
-        properties.setProperty("simulation-distance", "4");
-        return properties;
+    static void leaveServer(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal(
+                "Unified acceptance: leaving")));
+        ctx.waitFor(mc -> mc.level == null && mc.getConnection() == null, 20 * 30);
+        ctx.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+        ctx.waitForScreen(TitleScreen.class);
+        ctx.waitTicks(10);
     }
 
     static int freePort() {
@@ -175,27 +228,17 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         }
     }
 
-    private static boolean eulaAccepted() {
-        try {
-            return Files.readString(FabricLoader.getInstance().getGameDir().resolve("eula.txt"))
-                    .lines().anyMatch(l -> l.strip().equals("eula=true"));
-        } catch (IOException e) {
-            return false;
-        }
-    }
-
     void setUp() {
-        server.runCommand("gamemode creative @a");
-        server.runCommand("difficulty peaceful");
-        server.runCommand("gamerule randomTickSpeed 0");
-        server.runCommand("fill -3 99 -3 3 99 7 stone");
-        server.runCommand("fill -3 100 -3 3 103 7 air");
+        side.command("gamemode creative @a");
+        side.command("difficulty peaceful");
+        side.command("gamerule random_tick_speed 0");
+        side.command("fill -3 99 -3 3 99 7 stone");
+        side.command("fill -3 100 -3 3 103 7 air");
         // Eye height 1.62: yaw 0 faces south; pitch 29 aims at the centre of the block two metres ahead.
-        server.runCommand("tp @a 0.5 100 0.5 0 29");
+        side.command("tp @a 0.5 100 0.5 0 29");
     }
 
-    private void run(String where, TestServerConnection connection) {
-        connection.waitForChunksRender();
+    private void run(String where) {
         setUp();
         ctx.waitTicks(40); // longer than the channel announcement and handshake take
         coolingSpawner(36_000);
@@ -205,7 +248,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         if (qol && (companion || host)) {
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, where + ": negotiated");
             if (companion) {
-                check(server.computeOnServer(s -> CompanionProbe.sessions()) == 1, where + ": one server session");
+                check(side.sessions() == 1, where + ": one server session");
                 if (qol && where.equals("singleplayer")) {
                     check(server.computeOnServer(s -> QolProbe.hostSessions()) == -1,
                             where + ": no local host while Unified Server Fabric serves the world");
@@ -217,16 +260,16 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             check(seconds > 29 * 60 && seconds <= 30 * 60, where + ": 30 minutes left, was " + seconds + " s");
             expectLine("State: Cooling down", where);
             if (companion) {
-                long queriesBefore = server.computeOnServer(s -> CompanionProbe.queries());
+                long queriesBefore = side.queries();
                 ctx.waitTicks(60);
-                long queries = server.computeOnServer(s -> CompanionProbe.queries()) - queriesBefore;
+                long queries = side.queries() - queriesBefore;
                 check(queries == 0, where + ": no repeated queries while the answer is fresh, sent " + queries);
             }
 
             // The spawner changes: the old exact value must not be shown for the new cooldown.
-            server.runCommand("setblock 0 100 2 trial_spawner[trial_spawner_state=waiting_for_players]");
-            ctx.waitTicks(3);
-            check(lines().stream().noneMatch(l -> l.startsWith("Cooldown")), where + ": no cooldown line when idle");
+            side.command("setblock 0 100 2 trial_spawner[trial_spawner_state=waiting_for_players]");
+            check(waitUntil(l -> l.stream().noneMatch(x -> x.startsWith("Cooldown")), 100),
+                    where + ": no cooldown line when idle, " + lines());
             coolingSpawner(1_200);
             int newSeconds = waitForExact(where);
             check(newSeconds <= 60, where + ": the new, shorter cooldown, was " + newSeconds + " s");
@@ -240,11 +283,10 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             shulker(where, false);
         } else {
             ctx.waitTicks(20);
-            check(server.computeOnServer(s -> CompanionProbe.sessions()) == 0,
-                    where + ": a client without QoL never negotiates");
-            check(server.computeOnServer(s -> CompanionProbe.queries()) == 0, where + ": and never queries");
+            check(side.sessions() == 0, where + ": a client without QoL never negotiates");
+            check(side.queries() == 0, where + ": and never queries");
         }
-        server.runCommand("setblock 0 100 2 air");
+        side.command("setblock 0 100 2 air");
         ctx.takeScreenshot("server-runtime-" + where);
     }
 
@@ -253,8 +295,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
      * Unified Server Fabric); on the dedicated server the default policy file keeps the provider off.
      */
     void shulker(String where, boolean answered) {
-        server.runCommand("setblock 0 100 2 air");
-        server.runCommand("setblock 0 100 2 shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:2},"
+        side.command("setblock 0 100 2 air");
+        side.command("setblock 0 100 2 shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:2},"
                 + "{Slot:4b,id:\"minecraft:stone\",count:1}]}");
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> QolProbe.hasShulkerGrant()) == answered,
@@ -272,15 +314,27 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
 
     /** A trial spawner in the cooldown state ending {@code ticks} from now; the time is set through its own NBT. */
     void coolingSpawner(long ticks) {
-        long now = server.computeOnServer(s -> s.overworld().getGameTime());
-        server.runCommand("setblock 0 100 2 air");
-        server.runCommand("setblock 0 100 2 trial_spawner[trial_spawner_state=cooldown]{cooldown_ends_at:"
+        long now = side.gameTime();
+        side.command("setblock 0 100 2 air");
+        if (qol) {
+            // Let the client see the air first: a new target, so no earlier answer stands in for the new spawner
+            // until its revalidation (a same-tick replacement looks like the same target to the client).
+            for (int i = 0; i < 100 && lines().stream().anyMatch(l -> l.startsWith("State:")); i++) {
+                ctx.waitTicks(1);
+            }
+        }
+        side.command("setblock 0 100 2 trial_spawner[trial_spawner_state=cooldown]{cooldown_ends_at:"
                 + (now + ticks) + "L}");
         ctx.waitTicks(3);
     }
 
     int waitForExact(String where) {
-        for (int i = 0; i < 200; i++) {
+        return waitForExact(where, 200);
+    }
+
+    /** Longer waits for cases where only the client's revalidation (10 s TTL plus grace) can bring the new answer. */
+    int waitForExact(String where, int ticks) {
+        for (int i = 0; i < ticks; i++) {
             for (String line : lines()) {
                 var m = EXACT.matcher(line);
                 if (m.matches()) {
@@ -290,6 +344,17 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             ctx.waitTicks(1);
         }
         throw new AssertionError(where + ": no exact cooldown line in " + lines());
+    }
+
+    /** Polls the drawn Target Info lines until {@code condition} holds (the server may be across a real socket). */
+    boolean waitUntil(java.util.function.Predicate<List<String>> condition, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            if (condition.test(lines())) {
+                return true;
+            }
+            ctx.waitTicks(1);
+        }
+        return condition.test(lines());
     }
 
     boolean waitForLine(String prefix, int ticks) {

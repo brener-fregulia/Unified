@@ -30,7 +30,7 @@ final class PaperAdminScenario {
     }
 
     /** With a QoL client connected to the plugin on its defaults. */
-    static void consoleDiagnostics(PaperServer server, ClientGameTestContext ctx) {
+    static void consoleDiagnostics(ServerProcess server, ClientGameTestContext ctx) {
         List<String> start = server.since(0);
         check(start.stream().anyMatch(l -> l.contains("Unified Server Paper ") && l.contains(" enabled: protocol 1")),
                 "paper: start-up line");
@@ -57,7 +57,7 @@ final class PaperAdminScenario {
                 .anyMatch(l -> l.startsWith("Queries: ")), "paper: namespaced label");
     }
 
-    static long queries(PaperServer server) {
+    static long queries(ServerProcess server) {
         Matcher m = QUERIES.matcher(String.join("\n", server.console("unified stats", "Last query outcome")));
         check(m.find(), "paper: stats counters");
         return Long.parseLong(m.group(1));
@@ -65,8 +65,8 @@ final class PaperAdminScenario {
 
     /** SC7-04 and SC9.1-03: a disabled start, live enable, provider off, low limits, live disable. */
     void liveConfiguration() throws Exception {
-        paper.paper = PaperServer.start(paper.paperJar, paper.dir, paper.plugin, "{\"enabled\": false}");
-        PaperServer server = paper.paper;
+        paper.paper = ServerProcess.startPaper(paper.paperJar, paper.dir, paper.plugin, "{\"enabled\": false}");
+        ServerProcess server = paper.paper;
         Path file = paper.dir.resolve("plugins/UnifiedServer/config.json");
         try {
             check(server.since(0).stream().anyMatch(l -> l.contains("disabled by config.json")),
@@ -124,18 +124,29 @@ final class PaperAdminScenario {
 
     /** SC9.1-04, SC7-02 and SC9.1-06 with LuckPerms. */
     void luckPerms(Path luckPermsJar) throws Exception {
-        paper.paper = PaperServer.start(paper.paperJar, paper.dir, paper.plugin, null, List.of(luckPermsJar));
-        PaperServer server = paper.paper;
+        paper.paper = ServerProcess.startPaper(paper.paperJar, paper.dir, paper.plugin, null, List.of(luckPermsJar));
+        ServerProcess server = paper.paper;
         try {
             List<String> info;
             try {
-                info = server.console("lp info", "Platform");
+                // "Bukkit" (the platform value) is never translated; the labels are, and on a fresh fixture
+                // LuckPerms prints raw translation keys until its downloaded translations are loaded.
+                info = server.console("lp info", "Bukkit");
             } catch (AssertionError e) {
+                if (server.since(0).stream().anyMatch(l -> l.contains("[LuckPerms] Successfully enabled"))) {
+                    throw e; // it started: a wrong expectation, not a missing prerequisite
+                }
                 AcceptanceEvidence.blocked("LuckPerms did not start in the fixture (it downloads its own libraries"
                         + " on first start; check network access for that fixture)");
                 return;
             }
             check(info.stream().anyMatch(l -> l.contains("5.5.95")), "LuckPerms 5.5.95 running: " + info);
+            // Later steps match LuckPerms replies that carry their arguments: wait for the translated messages.
+            for (int i = 0; i < 60 && info.stream().anyMatch(l -> l.contains("luckperms.command.")); i++) {
+                ctx.waitTicks(20);
+                info = server.console("lp info", "Bukkit");
+            }
+            check(info.stream().noneMatch(l -> l.contains("luckperms.command.")), "LuckPerms translations: " + info);
             paper.join();
             String name = ctx.computeOnClient(mc -> mc.getUser().getName());
 
@@ -190,17 +201,24 @@ final class PaperAdminScenario {
             server.console("unified config set limits.burst " + burst, "limits.burst");
             ctx.takeScreenshot("at3-paper-luckperms");
             paper.leave();
-        } finally {
-            int open = paper.stopAndCountSessions();
-            check(open == 0, "luckperms: every session cleared, " + open);
+        } catch (Throwable failure) {
+            // Stop the server without letting the session check below hide the original failure.
+            try {
+                paper.stopAndCountSessions();
+            } catch (Throwable stopFailure) {
+                failure.addSuppressed(stopFailure);
+            }
+            throw failure;
         }
+        int open = paper.stopAndCountSessions();
+        check(open == 0, "luckperms: every session cleared, " + open);
     }
 
     private void send(String command) {
         ctx.runOnClient(mc -> mc.getConnection().sendCommand(command));
     }
 
-    private static String config(PaperServer server, String key) {
+    private static String config(ServerProcess server, String key) {
         return server.console("unified config get " + key, "Accepted:").stream()
                 .filter(l -> l.startsWith("  Current: ")).map(l -> l.substring("  Current: ".length())).findFirst()
                 .orElseThrow(() -> new AssertionError("paper: no current value for " + key));

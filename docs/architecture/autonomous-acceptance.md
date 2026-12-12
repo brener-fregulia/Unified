@@ -312,7 +312,7 @@ gives the exact steps.
 
 | Fixture ID | Platform | Used as |
 | --- | --- | --- |
-| `fabric-26.3` | Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, in-process dedicated server | The client game directory and the server working directory (vanilla reads `eula.txt` from there) |
+| `fabric-26.3` | Fabric Loader 0.20.1, Fabric API 0.166.2+26.3, dedicated server in its own JVM since AT3.1 | The server working directory (vanilla reads `eula.txt` from there); the client keeps a disposable profile. AT3-FABRIC-MULTIPLAYER still uses it as the client game directory with the in-process endpoint |
 | `paper-26.3` | Paper 26.3 build 273, separate process | The Paper working directory; the client keeps a disposable profile |
 
 No other server runtime needs a fixture in AT3. The LuckPerms case runs
@@ -341,7 +341,8 @@ any other status yields BLOCKED with the adapter name.
 
 | Adapter | Status | Notes |
 | --- | --- | --- |
-| `fabric-inprocess-26.3` | Implemented | Fabric's `TestWorldBuilder.createServer(Properties)`, production `unified-server-fabric` JAR through `fabric.addMods` |
+| `fabric-process-26.3` | Implemented (AT3.1) | Fabric installer 1.1.2 server launcher (`fabric-server-launch.jar`, Loader 0.20.1) in a separate JVM, fixture as working directory; the Mojang `server.jar` (SHA-1 checked) and its bundled libraries stay in `tests/server-runtime/build/fabric-server/` (`fabric.gameJarPath`, `bundlerRepoDir`); production `unified-server-fabric` JAR and Fabric API through `fabric.addMods`; a real stop and a second process prove restart persistence |
+| `fabric-inprocess-26.3` | Implemented | Fabric's `TestWorldBuilder.createServer(Properties)`; since AT3.1 only the AT3-FABRIC-MULTIPLAYER controlled endpoint, which needs no companion and no restart |
 | `paper-process-26.3-273` | Implemented | Pinned Paper JAR (SHA-256 checked), production `unified-server-paper` JAR in `plugins/` |
 | `fabric-dedicated-process` | Planned | Separate Fabric server install per Minecraft version, after ports are approved |
 | `neoforge-dedicated`, `forge-dedicated` | Planned | Vanilla-authority targets; no companion port is approved |
@@ -363,7 +364,7 @@ archives. Each run records every input's SHA-256 in `production-jars.txt` and in
 | AT3-INTEGRATED-HOST | integrated | Unified Client alone: integrated host session, cooldown, Shulker summary |
 | AT3-INTEGRATED-VANILLA | integrated | Companion JAR without Unified Client: never negotiates or queries; `player` shows no HELLO |
 | AT3-LAN | lan | Two client processes: host session and authoritative lines on the host; the guest is never offered the companion, sees client-only lines and, after opening the box with the real use key, "Contents as last seen" |
-| AT3-FABRIC-TCP | dedicated-tcp | Negotiation, exact and replaced cooldowns, query suppression (stone, grass, pig), frozen ticks, console diagnostics, permission levels over the network (command tree, refusals, bold headings, green PASS lines, audit naming the player), live `config set`, refused range, hand edit plus `reload` keeping unknown keys, invalid JSON refusal, provider off live, flood and low-limit recovery, live disable and enable, reconnect with the new grant, locked box, disconnect cleanup, server restart |
+| AT3-FABRIC-TCP | dedicated-tcp | Negotiation, exact and replaced cooldowns, query suppression (stone, grass, pig), frozen ticks, console diagnostics, permission levels over the network (command tree, refusals, bold headings, green PASS lines, audit naming the player), live `config set`, refused range, hand edit plus `reload` keeping unknown keys, invalid JSON refusal, provider off live, flood and low-limit recovery, live disable and enable, reconnect with the new grant, locked box, disconnect cleanup; since AT3.1 a real server process restart: a burst limit hand-edited and an `ops.json` level 3 entry written while the server is stopped are read by the new process, the Shulker opt-in and unknown keys survive, and a level 3 player is refused writes |
 | AT3-FABRIC-NO-COMPANION | dedicated-tcp | Unified Client without a companion: no session, client-only lines, last-seen fallback |
 | AT3-FABRIC-VANILLA | dedicated-tcp | A client without Unified on a companion server: no HELLO, no queries |
 | AT3-FABRIC-MULTIPLAYER | dedicated-tcp | Fast IP Ping status pings of a controlled dedicated endpoint (literal and hostname, on and off) and FastQuit leaving and rejoining a remote server without tracking a local save |
@@ -402,6 +403,63 @@ under Xvfb with Mesa llvmpipe, and both passed
 ([client run 49023046519](https://github.com/brener-fregulia/Unified/actions/runs/49023046519)).
 In that run the Windows job failed: three new fixture unit tests assumed
 Linux. They now skip off Linux, where fixtures are BLOCKED by design.
+
+### AT3.1 dedicated execution (desktop, 2026-12-12)
+
+The PO created the `fabric-26.3` and `paper-26.3` fixtures; both were
+AUTHORIZED, and after every run they again held only `eula.txt` (SHA-256
+`ee27072e…` for Fabric, unchanged). Linux x64, KWin, Java 25, hardware
+graphics, 30 FPS cap, OpenAL null output, HDMI-A-1, gate slots as above.
+
+**Fabric in its own JVM.** AT3-FABRIC-TCP, -NO-COMPANION and -VANILLA now
+start the official Fabric server launcher (installer 1.1.2, Loader
+0.20.1) as a separate process with the fixture as working directory;
+`server.jar` and its libraries stay in the build directory. The test
+drives it through stdin and a console reply delimiter, joins it over
+loopback TCP, stops it and starts a second process for the restart.
+AT3-FABRIC-MULTIPLAYER keeps the in-process controlled endpoint (no
+companion, no restart).
+
+Defects found while executing the seven cases, all fixed:
+
+| Defect | Kind | Fix |
+| --- | --- | --- |
+| Paper console refused `/unified config set` and `reload`: Bukkit denies a `default: false` permission to the console | **Production** (Paper plugin, against the approved administration spec) | The console is recognized by type; unit test added; [changelog](../../plugins/paper/CHANGELOG.md) |
+| 26.3 renamed `randomTickSpeed` to `random_tick_speed`; the old name was silently rejected | Test | Renamed; world-setup commands now fail on a syntax error |
+| Vanilla console feedback is logged as `System chat: …`, game time as `The game time is N tick(s)`, and mod log lines (the audit line) interleave with replies | Test | Reply parser keeps only command feedback; both time formats |
+| `Minecraft.disconnect` left the TCP connection open until the server timed it out | Test | Leave like the pause menu (`disconnectFromWorld`) in every network scenario |
+| Session counts and Target Info lines were read once across a real socket | Test | Polled with a bound |
+| After `tick unfreeze` and after replacing a spawner in the same tick, only the client's 10 s revalidation brings the new answer | Test | Waits cover TTL plus grace; the spawner is replaced after the client sees air |
+| Paper colours its console with ANSI escapes; 26.3 servers whitelist by default | Test | Escapes stripped; `white-list=false` |
+| `finally` blocks replaced the original failure with a session-count failure | Test | Stop on failure, rethrow the original |
+| Protocol classes referenced from a test that runs without the protocol (`NoClassDefFoundError` on a vanilla client) | Test | Isolated in `Frames` |
+| LuckPerms follows the JVM locale and prints raw translation keys until its downloaded translations load | Test | Server JVMs pinned to `en_US`; wait on an untranslated token and for translations |
+| A BLOCKED verdict raised inside the Paper scenario was reported as FAIL | Test | Propagated unchanged |
+
+Final confirmation run, `build/acceptance/run-x7j5wwaj` (source
+`3eab85a` plus the AT3.1 working tree, committed right after):
+
+| Case | Network | Verdict |
+| --- | --- | --- |
+| AT3-INTEGRATED-COMPANION, -HOST, -VANILLA | integrated | PASS |
+| AT3-LAN | lan | PASS |
+| AT3-FABRIC-TCP, -NO-COMPANION, -VANILLA, -MULTIPLAYER | dedicated-tcp | PASS |
+| AT3-PAPER-TCP, -VANILLA, -LUCKPERMS | dedicated-tcp | PASS |
+| AT2-TOOLTIP (ET1.1 regression) | client | PASS |
+
+Loaded artifact SHA-256 (`production-jars.txt`); the three production
+JARs are byte-identical to `dist/` after `collectJars`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `c42f0f9ae72aed2ea9aaf9ec2a30b41d38d07ba739bafb88e722f69c9c234420` |
+| `unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` | `a1341bb77de0d11b85840dc720f959284a7259328c03341210ff8f228963ac1a` |
+| `unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` | `605a5a82d449cd8d571d4ee494c00cb4a2584f81b5392af15563366bfe813f17` |
+| `fabric-api-0.166.2+26.3.jar` | `e8acacc7836f39237c83c2a664b039647ee36f93822797acc40cda44666002ea` |
+| `fabric-server-launch.jar` (installer 1.1.2, Loader 0.20.1) | `5aea7e06ad45fc0d533dd5411070899837cc900ec77c5897e5ac11dd62861354` |
+| Mojang `server.jar` 26.3 | `d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64` |
+| `paper-26.3-273.jar` | `2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364` |
+| `LuckPerms-Bukkit-5.5.95.jar` | `f559bad1effa0eaa00f44191d13512dcce962f271186043ed7ee1c10f39f36cf` |
 
 ### Remaining limitations
 
