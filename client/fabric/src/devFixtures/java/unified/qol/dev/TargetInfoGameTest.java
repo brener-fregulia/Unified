@@ -75,7 +75,9 @@ final class TargetInfoGameTest {
             queryDiscipline();
             authoritativeShulkers();
             serverOwners();
+            set(x -> x.with(TargetInfoSettings.SHOW_ENTITY_TIMERS, true));
             serverProgress();
+            serverTimers();
         }
     }
 
@@ -124,24 +126,28 @@ final class TargetInfoGameTest {
         check(queriesSent() == start, "no QUERY for a trial spawner outside its cooldown");
         place("minecraft:air");
         start = queriesSent();
-        server.runCommand("summon pig 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+        // A zombie: no owner, no timers (TI-E1 asks only ageable mobs and curing zombie villagers).
+        server.runCommand("summon zombie 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
         ctx.waitTicks(3);
-        check(drawn().name().getString().equals("Pig"), "the pig is targeted: " + drawn().name().getString());
+        check(drawn().name().getString().equals("Zombie"), "the zombie is targeted: " + drawn().name().getString());
         queriesWhileWatching(30);
         check(queriesSent() == start, "no QUERY for an entity no capability covers");
-        server.runCommand("kill @e[type=pig]");
+        server.runCommand("kill @e[type=zombie]");
         ctx.waitTicks(2);
-        // TP4 (§24): every new row is client-synced; none of them asks the companion.
+        // TP4 (§24): every TP4 row is client-synced. TI-E1 (§27): these ageable mobs are asked once for their timers.
         start = queriesSent();
         for (String entity : List.of("villager", "horse", "llama")) {
+            long one = queriesSent();
             String name = entity.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + entity.substring(1);
             server.runCommand("summon " + entity + " 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
             boolean rows = waitFor(() -> drawn().name().getString().equals(name) && !drawn().lines().isEmpty());
             log(entity + " (host)", drawn());
             check(rows, entity + " shows TP4 rows");
             queriesWhileWatching(20);
+            check(queriesSent() - one <= 1, entity + ": at most one timers query: " + (queriesSent() - one));
             remove(entity);
         }
+        start = queriesSent();
         // TI-B1 (§26): a lectern holding a book asks for its page; a jukebox never asks.
         for (String block : List.of("jukebox[has_record=true]")) {
             place(block);
@@ -1225,6 +1231,8 @@ final class TargetInfoGameTest {
                 .map(s -> s.supports(unified.protocol.capability.EntityOwner.ID)).orElse(false))),
                 "the host's session grants unified:entity_owner (on by default)");
         String player = ctx.computeOnClient(mc -> mc.player.getName().getString());
+        // Timers off for this scene: its counts are owner queries only (serverTimers covers timer traffic, batching).
+        set(x -> x.with(TargetInfoSettings.SHOW_ENTITY_TIMERS, false));
         lookAtTarget();
         place("minecraft:air");
         // Local first: a wolf of the local player is named from the client alone; an untamed horse is never asked.
@@ -1300,6 +1308,71 @@ final class TargetInfoGameTest {
     private String lineStarting(String prefix) {
         return drawn().lines().stream().map(Component::getString).filter(l -> l.startsWith(prefix)).findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * TI-E1 (§27) on the integrated host: a growing calf counts down locally; the timers setting and entity details
+     * gate the query; an age-locked calf shows the lock from synced data; a tamed horse's owner and timers share one
+     * QUERY; the provider turned off live removes the rows.
+     */
+    private void serverTimers() {
+        check(waitFor(() -> ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.session()
+                .map(s -> s.supports(unified.protocol.capability.EntityTimers.ID)).orElse(false))),
+                "the host's session grants unified:entity_timers (on by default)");
+        place("minecraft:air");
+        lookAtTarget();
+        long start = queriesSent();
+        server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,Rotation:[180f,0f]}");
+        check(waitFor(() -> hasLineStarting("Grows up in ")), "calf countdown: " + drawn().lines());
+        String before = lineStarting("Grows up in ");
+        queriesWhileWatching(60);
+        check(queriesSent() - start <= 1, "calf: one query in 3 s: " + (queriesSent() - start));
+        check(!before.equals(lineStarting("Grows up in ")), "counts down locally: " + before);
+        log("calf timers (host)", drawn());
+        shot("46-calf-timers");
+        remove("cow");
+
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_TIMERS, false));
+        start = queriesSent();
+        server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,Rotation:[180f,0f]}");
+        queriesWhileWatching(40);
+        check(queriesSent() == start && !hasLineStarting("Grows up in "), "timers setting off: zero queries");
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_TIMERS, true).with(TargetInfoSettings.SHOW_ENTITY_DETAILS,
+                false));
+        remove("cow");
+        server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,Rotation:[180f,0f]}");
+        queriesWhileWatching(40);
+        check(queriesSent() == start && !hasLineStarting("Grows up in "), "entity details off: zero queries");
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_DETAILS, true));
+        remove("cow");
+
+        server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,AgeLocked:1b,Rotation:[180f,0f]}");
+        check(waitFor(() -> hasLineStarting("Age locked")), "age locked: " + drawn().lines());
+        queriesWhileWatching(40);
+        check(!hasLineStarting("Grows up in "), "locked: no countdown " + drawn().lines());
+        remove("cow");
+
+        start = queriesSent();
+        server.runCommand("summon horse 0.5 100 2.5 {NoAI:1b,Silent:1b,Tame:1b,Age:6000,Rotation:[180f,0f]}");
+        check(waitFor(() -> hasLineStarting("Can breed again in ")), "horse cooldown: " + drawn().lines());
+        queriesWhileWatching(20);
+        check(queriesSent() - start == 1, "owner and timers in one QUERY: " + (queriesSent() - start));
+        log("horse owner and timers (host)", drawn());
+        remove("horse");
+
+        unified.server.common.CompanionServer host = unified.qol.core.companion.IntegratedHost.current();
+        unified.protocol.server.CompanionConfig d = unified.protocol.server.CompanionConfig.defaults();
+        server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),
+                d.trialSpawnerCooldown(), d.shulkerSummary(), d.requestsPerSecond(), d.burst(), d.requestsPerTick(),
+                d.maxTickMicros(), d.logRejections(), d.entityOwner(), d.entityOwnerNames(), d.blockProgress(),
+                false)));
+        // The open session keeps its grants; the server now answers UNSUPPORTED, and no row is shown.
+        ctx.waitTicks(5);
+        server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,Rotation:[180f,0f]}");
+        queriesWhileWatching(40);
+        check(!hasLineStarting("Grows up in "), "provider off: no countdown " + drawn().lines());
+        remove("cow");
+        server.runOnServer(s -> host.reconfigure(d));
     }
 
     private void serverProgress() {

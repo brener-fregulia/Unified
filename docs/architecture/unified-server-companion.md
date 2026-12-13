@@ -1556,5 +1556,17 @@ integrated host (`BlockProgressProvider`) and by Unified Server Paper 26.3
 (`BlockProgressReader`, public API only). Live key
 `providers.block_progress`, on by default; `/unified status` shows
 `block_progress on`. Platform differences: Paper has no furnace total burn
-time (sent as unknown) and no comparator output (answered `DENIED`).
-Paper 26.4 remains blocked (MV2.2).
+time (sent as unknown) and no comparator output (answered `UNAVAILABLE`
+since TI-E1). Paper 26.4 remains blocked (MV2.2).
+
+## 19. TI-E1: entity timers (2026-12-13)
+
+`unified:entity_timers` ([Protocol V1 §18](../specifications/unified-server-protocol-v1.md#18-capability-unifiedentity_timers-schema-1-ti-e1))
+is served by the shared core on Unified Server Fabric 26.3 and 26.4 and the
+integrated host (`EntityTimersProvider`) and by Unified Server Paper 26.3
+(`EntityTimersReader`, public API only). Live key `providers.entity_timers`,
+on by default; `/unified status` shows `entity_timers on`; `/unified
+config` lists twelve keys. The client may batch `entity_owner` and
+`entity_timers` items for one entity in a single QUERY. Platform
+differences: Paper has no armadillo scute timer, and its age lock is
+Bukkit's flag. Paper 26.4 remains blocked (MV2.2).

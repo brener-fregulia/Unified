@@ -13,8 +13,10 @@ released yet.
 
 ### Added
 
+- Entity timers (TI-E1): `unified:entity_timers` through the Paper API only; no armadillo scute timer. New live key
+  `providers.entity_timers`, on by default; `/unified config` now lists twelve keys.
 - Block progress (TI-B1): `unified:block_progress` through the Paper API only. Paper has no furnace total burn time
-  (sent as unknown) and no comparator output (answered as denied). New live key `providers.block_progress`, on by
+  (sent as unknown) and no comparator output (answered as unavailable since TI-E1; earlier as denied). New live key `providers.block_progress`, on by
   default; `/unified config` now lists eleven keys.
 - Entity owners (TI-O1): `unified:entity_owner` through the Paper API only (`getOwnerUniqueId`, names from online
   players and `PlayerProfile.completeFromCache`; no profile request, no player file, no NMS). New live keys

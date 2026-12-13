@@ -37,6 +37,17 @@ class BlockProgressTest {
     }
 
     @Test
+    void aStalledCookIsSentPausedWithAStableRevision() {
+        BlockProgress.Furnace stalled = BlockProgress.furnace(1000, false, true, 1500, 1600, 50, 200);
+        assertTrue(stalled.cook().frozen(), "the cook snapshot stands still");
+        assertFalse(stalled.fuel().frozen(), "the fuel keeps burning");
+        // 40 ticks later the timer has not moved: same revision.
+        assertEquals(stalled.revision(), BlockProgress.furnace(1040, false, true, 1460, 1600, 50, 200).revision());
+        // Unblocked: counting again, a different revision.
+        assertNotEquals(stalled.revision(), BlockProgress.furnace(1040, false, false, 1460, 1600, 50, 200).revision());
+    }
+
+    @Test
     void brewingHiveComparatorAndLectern() {
         BlockProgress.Brewing idle = BlockProgress.brewing(5, false, 20, 0, 400);
         assertFalse(idle.brewing());

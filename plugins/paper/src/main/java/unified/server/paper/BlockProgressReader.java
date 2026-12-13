@@ -22,19 +22,14 @@ final class BlockProgressReader {
     private BlockProgressReader() {
     }
 
-    /** Blocks of the capability; a comparator is one, but Paper cannot read it, see {@link #readable}. */
+    /**
+     * Blocks Paper can answer. A comparator is not one: its output has no public API (D6), so a query for it fails the
+     * type check and is answered UNAVAILABLE (technically unavailable, not refused by policy).
+     */
     static boolean eligible(Block block) {
         BlockState state = block.getState(false);
         return state instanceof Furnace || state instanceof BrewingStand || state instanceof Beehive
-                || state instanceof Lectern || state instanceof org.bukkit.block.Comparator;
-    }
-
-    /**
-     * False for a comparator: its output has no public API (D6), so the query is answered DENIED and the client does
-     * not ask about that target again while it keeps looking at it, instead of retrying an UNAVAILABLE answer.
-     */
-    static boolean readable(Block block) {
-        return !(block.getState(false) instanceof org.bukkit.block.Comparator);
+                || state instanceof Lectern;
     }
 
     static Extracted read(Block block, ServerTickManager ticks) {
@@ -46,7 +41,7 @@ final class BlockProgressReader {
         long now = block.getWorld().getGameTime();
         boolean frozen = ticks.isFrozen() && !ticks.isStepping();
         return switch (block.getState(false)) {
-            case Furnace f -> BlockProgress.furnace(now, frozen, f.getBurnTime(), 0, f.getCookTime(),
+            case Furnace f -> BlockProgress.furnace(now, frozen, stalled(f), f.getBurnTime(), 0, f.getCookTime(),
                     f.getCookTimeTotal());
             case BrewingStand s -> BlockProgress.brewing(now, frozen, s.getFuelLevel(), s.getBrewingTime(),
                     s.getRecipeBrewTime());
@@ -57,6 +52,22 @@ final class BlockProgressReader {
             case Lectern l -> lectern(l);
             default -> null;
         };
+    }
+
+    /**
+     * The part of vanilla's {@code canBurn} the public API can decide: the input has no cooking recipe, or the result
+     * slot is already a full stack. A result slot holding a different item is not detected (it would need a recipe
+     * scan), so such a furnace still counts down on Paper. Nothing of the items is sent.
+     */
+    static boolean stalled(Furnace furnace) {
+        org.bukkit.inventory.FurnaceInventory inventory = furnace.getInventory();
+        ItemStack input = inventory.getSmelting();
+        if (input == null || input.isEmpty()) {
+            return false;
+        }
+        ItemStack result = inventory.getResult();
+        return !inventory.canSmelt(input)
+                || result != null && !result.isEmpty() && result.getAmount() >= result.getMaxStackSize();
     }
 
     private static BlockProgress lectern(Lectern lectern) {

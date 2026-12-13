@@ -179,7 +179,8 @@ public sealed interface BlockProgress {
 
     private static void snapshot(WireWriter out, TimedSnapshot s, boolean stable) {
         if (stable) {
-            out.i64(s.referenceTick() + s.remainingTicks()).u8(s.frozen() ? 1 : 0);
+            // Counting: the end tick is constant. Frozen or stalled: the remaining ticks are.
+            out.i64(s.frozen() ? s.remainingTicks() : s.referenceTick() + s.remainingTicks()).u8(s.frozen() ? 1 : 0);
         } else {
             s.write(out);
         }
@@ -196,10 +197,20 @@ public sealed interface BlockProgress {
      */
     static Furnace furnace(long gameTime, boolean frozen, int litRemaining, int litTotal, int cookSpent,
             int cookTotal) {
+        return furnace(gameTime, frozen, false, litRemaining, litTotal, cookSpent, cookTotal);
+    }
+
+    /**
+     * As above; {@code stalled} when the furnace burns but cannot cook (no recipe for the input, or the result slot
+     * cannot take the result): its timer stands still, so the cook snapshot is sent frozen (shown as paused) while
+     * the fuel keeps counting down.
+     */
+    static Furnace furnace(long gameTime, boolean frozen, boolean stalled, int litRemaining, int litTotal,
+            int cookSpent, int cookTotal) {
         boolean lit = litRemaining > 0;
         boolean cooking = lit && cookTotal > 0 && cookSpent > 0 && cookSpent <= cookTotal;
         return new Furnace(lit ? at(gameTime, litRemaining, frozen) : null, lit ? Math.max(0, litTotal) : 0,
-                cooking ? at(gameTime, cookTotal - cookSpent, frozen) : null, cooking ? cookTotal : 0);
+                cooking ? at(gameTime, cookTotal - cookSpent, frozen || stalled) : null, cooking ? cookTotal : 0);
     }
 
     /** {@code brewTime} counts down while brewing; 0 when idle. {@code brewTotal} 0 means unknown. */

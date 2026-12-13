@@ -33,23 +33,32 @@ import unified.protocol.ProtocolLimits;
  * name from the server's local cache. Both apply to every player, the integrated server's owner included.
  *
  * <p>{@code providers.block_progress} is on by default [TI-B1, 2026-12-13]: furnace, brewing, beehive, comparator and
- * lectern progress of a targeted block; never items or book text.
+ * lectern progress of a targeted block; never items or book text. {@code providers.entity_timers} is on by default
+ * [TI-E1, 2026-12-13]: growth, breeding, love, conversion, egg and scute timers and villager restocks.
  */
 public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary,
         int requestsPerSecond, int burst,
         int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
-        boolean entityOwnerNames, boolean blockProgress) {
+        boolean entityOwnerNames, boolean blockProgress, boolean entityTimers) {
     public static final int MIN_RPS = 1, MAX_RPS = 20;
     public static final int MIN_BURST = 1, MAX_BURST = 64;
     public static final int MIN_PER_TICK = 1, MAX_PER_TICK = 256;
     public static final int MIN_MICROS = 50, MAX_MICROS = 5_000;
+
+    /** A configuration with entity timers at their default (on), as before TI-E1. */
+    public CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary, int requestsPerSecond,
+            int burst, int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
+            boolean entityOwnerNames, boolean blockProgress) {
+        this(enabled, trialSpawnerCooldown, shulkerSummary, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
+                logRejections, entityOwner, entityOwnerNames, blockProgress, true);
+    }
 
     /** A configuration with block progress at its default (on), as before TI-B1. */
     public CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary, int requestsPerSecond,
             int burst, int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
             boolean entityOwnerNames) {
         this(enabled, trialSpawnerCooldown, shulkerSummary, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
-                logRejections, entityOwner, entityOwnerNames, true);
+                logRejections, entityOwner, entityOwnerNames, true, true);
     }
 
     /** A configuration with the entity owner provider and names at their defaults (on), as before TI-O1. */
@@ -62,7 +71,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
     public static CompanionConfig defaults() {
         return new CompanionConfig(true, true, false, ProtocolLimits.DEFAULT_REQUESTS_PER_SECOND, ProtocolLimits.DEFAULT_BURST,
                 ProtocolLimits.DEFAULT_REQUESTS_PER_TICK, (int) (ProtocolLimits.DEFAULT_NANOS_PER_TICK / 1_000), false,
-                true, true, true);
+                true, true, true, true);
     }
 
     /** Where the configuration in use came from, for startup logs and {@code /unified validate} (SC7). */
@@ -165,7 +174,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
         Map<?, ?> limits = section(o, "limits", warnings);
         Map<?, ?> diagnostics = section(o, "diagnostics", warnings);
         unknown(providers, Set.of("trial_spawner_cooldown", "shulker_summary", "entity_owner", "entity_owner_names",
-                "block_progress"),
+                "block_progress", "entity_timers"),
                 "providers.", warnings);
         unknown(limits, Set.of("requests_per_second", "burst", "requests_per_tick", "max_tick_micros"), "limits.",
                 warnings);
@@ -181,7 +190,8 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                 bool(diagnostics, "log_rejections", d.logRejections(), warnings),
                 bool(providers, "entity_owner", d.entityOwner(), warnings),
                 bool(providers, "entity_owner_names", d.entityOwnerNames(), warnings),
-                bool(providers, "block_progress", d.blockProgress(), warnings));
+                bool(providers, "block_progress", d.blockProgress(), warnings),
+                bool(providers, "entity_timers", d.entityTimers(), warnings));
     }
 
     private static Map<?, ?> section(Map<?, ?> o, String key, List<String> warnings) {
@@ -241,7 +251,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
     /** This configuration with the Shulker summary provider on or off (an integrated server's host, SC8). */
     public CompanionConfig withShulkerSummary(boolean on) {
         return new CompanionConfig(enabled, trialSpawnerCooldown, on, requestsPerSecond, burst, requestsPerTick,
-                maxTickMicros, logRejections, entityOwner, entityOwnerNames, blockProgress);
+                maxTickMicros, logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers);
     }
 
     public String toJson() {
@@ -253,7 +263,8 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                     "shulker_summary": %s,
                     "entity_owner": %s,
                     "entity_owner_names": %s,
-                    "block_progress": %s
+                    "block_progress": %s,
+                    "entity_timers": %s
                   },
                   "limits": {
                     "requests_per_second": %d,
@@ -265,7 +276,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                     "log_rejections": %s
                   }
                 }
-                """.formatted(enabled, trialSpawnerCooldown, shulkerSummary, entityOwner, entityOwnerNames, blockProgress, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
+                """.formatted(enabled, trialSpawnerCooldown, shulkerSummary, entityOwner, entityOwnerNames, blockProgress, entityTimers, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
                 logRejections);
     }
 }

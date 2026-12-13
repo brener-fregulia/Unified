@@ -13,11 +13,17 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Target Info: mob timers from a Unified server** (TI-E1). Babies show when they grow up, parents when they can breed
+  again and how long they stay in love, zombie villagers being cured an upper bound for the cure, chickens their next
+  egg, armadillos their next scute (Fabric servers) and villagers how many times they restocked today. Age-locked mobs
+  say so, even without a companion. A new "Entity timers" setting hides these rows. When a horse needs both its owner
+  and its timers, one request carries both.
 - **Target Info: block progress from a Unified server** (TI-B1). Furnaces, blast furnaces and smokers show cooking
   progress and remaining fuel; brewing stands brewing progress and fuel uses; beehives and bee nests how many bees are
   inside; comparators their output (Fabric servers); lecterns the current page. Percentages appear only when the
   server knows the total, and times count down locally. Never items, recipes or book text. A new "Block progress"
-  setting hides these rows; without a companion nothing changes.
+  setting hides these rows; without a companion nothing changes. A furnace that cannot smelt (full output) no longer
+  shows a countdown; a Paper server's comparator is no longer re-asked on every look.
 - **Target Info: owners from a Unified server** (TI-O1). When the game itself cannot name a tamed animal's owner
   (horses, donkeys, mules and other horse-family animals never send one), Target Info asks a Unified server companion
   for that one animal and shows `Owner: <name>`. Owners the client already knows are never asked for, nothing is asked

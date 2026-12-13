@@ -293,9 +293,39 @@ final class TargetResolver {
             for (DetailLine line : EntityProviders.lines(living)) {
                 lines.add(text(line));
             }
+            for (DetailLine line : timerLines(entity, settings.getBoolean(TargetInfoSettings.SHOW_ENTITY_TIMERS))) {
+                lines.add(text(line));
+            }
         }
+        // One QUERY for this entity's owner and timers when both ask (TI-E1); nothing when neither does.
+        EntityQueries.flush();
         return new TargetView(null, icon, name, source, List.of(), ToolAdvice.Mark.NONE, List.copyOf(lines), health,
                 false);
+    }
+
+    /**
+     * Age lock from the synced vanilla flag (no companion needed), then the companion's timers (§27) when the setting
+     * is on and the mob can have any: an ageable mob, or a zombie villager being cured. Nothing else is ever asked.
+     */
+    private static List<DetailLine> timerLines(Entity entity, boolean timers) {
+        boolean synced = entity instanceof net.minecraft.world.entity.AgeableMob mob && mob.isAgeLocked();
+        java.util.Optional<unified.protocol.capability.EntityTimers> server = java.util.Optional.empty();
+        if (timers && (entity instanceof net.minecraft.world.entity.AgeableMob
+                || entity instanceof net.minecraft.world.entity.monster.zombie.ZombieVillager zombie
+                        && zombie.isConverting())) {
+            server = ServerTimers.INSTANCE.lookup(entity, TargetInfoRenderer.resolutions());
+        }
+        List<DetailLine> lines = new ArrayList<>(EntityTimerLines.ageLocked(
+                synced || server.map(unified.protocol.capability.EntityTimers::ageLocked).orElse(false)));
+        if (server.isPresent()) {
+            EntityTimerLines.Lay lay = entity instanceof net.minecraft.world.entity.animal.chicken.Chicken
+                    ? EntityTimerLines.Lay.EGG
+                    : entity instanceof net.minecraft.world.entity.animal.armadillo.Armadillo
+                            ? EntityTimerLines.Lay.SCUTE : EntityTimerLines.Lay.NONE;
+            lines.addAll(EntityTimerLines.of(server.get(), lay, synced, entity.level().getGameTime(),
+                    entity.level().tickRateManager().tickrate()));
+        }
+        return lines;
     }
 
     /**

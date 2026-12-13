@@ -209,15 +209,16 @@ final class PaperScenario {
                     paper.command("setblock 0 100 2 " + target);
                     ctx.waitTicks(60);
                 }
-                paper.command("summon minecraft:pig 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+                paper.command("summon minecraft:husk 0.5 100 2.5 {NoAI:1b,Silent:1b}");
                 ctx.waitTicks(100);
                 long after = PaperAdminScenario.queries(paper);
-                check(after == before, "paper: no query for stone, grass or a pig, sent " + (after - before));
-                paper.command("kill @e[type=minecraft:pig]");
+                check(after == before, "paper: no query for stone, grass or a husk, sent " + (after - before));
+                paper.command("kill @e[type=minecraft:husk]");
             }
             paper.command("setblock 0 100 2 air");
             OwnerScenario.run(ctx, paper::command, this::lines, "paper");
             ProgressScenario.run(ctx, paper::command, this::lines, "paper", true);
+            TimersScenario.run(ctx, paper::command, this::lines, "paper");
             paper.command("setblock 0 100 2 stone");
             leave();
         } finally {

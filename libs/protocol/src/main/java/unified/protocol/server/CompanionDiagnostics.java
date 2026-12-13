@@ -126,7 +126,8 @@ public final class CompanionDiagnostics {
                 + ", shulker_summary " + shulkerState(config, endpoint)
                 + ", entity_owner " + (config.entityOwner() ? "on" : "off")
                 + " (names " + (config.entityOwnerNames() ? "on" : "off") + ")"
-                + ", block_progress " + (config.blockProgress() ? "on" : "off");
+                + ", block_progress " + (config.blockProgress() ? "on" : "off")
+                + ", entity_timers " + (config.entityTimers() ? "on" : "off");
     }
 
     static String shulkerState(CompanionConfig config, CompanionEndpoint<?> endpoint) {

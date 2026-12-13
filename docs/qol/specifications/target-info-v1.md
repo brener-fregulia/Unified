@@ -1337,9 +1337,23 @@ second capability.
 
 **Limitations.** A change the block state does not show (input removed
 from a lit furnace, a bee entering, a comparator's input, a turned page)
-appears after at most one TTL. A lit furnace whose output slot is full
-keeps its timer still; the client counts down to zero, omits the row and
-re-asks. Paper: no fuel percentage and no comparator row.
+appears after at most one TTL. Paper: no fuel percentage and no comparator
+row.
+
+**TI-E1 corrections (2026-12-13).** *Stalled furnace:* vanilla resets the
+cook progress of a lit furnace that cannot smelt (full or mismatched
+result slot, no recipe) on its next tick, so the server sends no cook
+snapshot and the cooking row disappears within one TTL instead of counting
+down. In the single tick before that reset, Fabric detects the stall
+exactly (vanilla's own check through the public recipe API) and sends the
+cook snapshot frozen, shown `(paused)`; Paper detects it partially
+(`FurnaceInventory.canSmelt` or a full result stack; a different item in
+the result slot is not seen), so a Paper answer from that one tick may
+still count down. *Paper comparator:* answered `UNAVAILABLE` (the
+information is technically unavailable, not denied by policy); the client
+keeps a bounded negative cache (at most 256 places, 60 s) for comparator
+`UNAVAILABLE` answers only, so it does not re-ask on every look; every
+other `UNAVAILABLE` still retries after 5 s.
 
 **Validation (2026-12-13).** Vectors and codec tests; formatter tests;
 `BlockProgressGameTest` on Fabric 26.3 and 26.4 (furnace cycles,
@@ -1347,3 +1361,66 @@ interruption, exhausted fuel, brewing, bees, comparator changes, lectern
 pages without text, revisions, invalid and stale targets, live switch);
 the host scene in AT2-TARGET; `ProgressScenario` over real TCP in
 AT3-FABRIC-TCP (26.3, 26.4) and AT3-PAPER-TCP (26.3). Manual case TI-23.
+
+## 27. TI-E1: server entity timers [Implemented 2026-12-13]
+
+Batch TI-E1 of [TI-D2](../../discovery/target-info-provider-discovery-ti-d2.md)
+(§5.3, §6; D5, D6), from the PO's brief "TI-E1 — Target Info Entity
+Timers" (2026-12-13). Rows follow the client-synced entity rows (§24), only
+with **Entity details** and the new **Entity timers** setting
+(`show_entity_timers`, default on) both on.
+
+| Rows (English) | Mob | Source |
+| --- | --- | --- |
+| `Grows up in 18:20` | growing baby (not age-locked) | server |
+| `Can breed again in 4:10` | adult animal after breeding | server |
+| `In love: 0:25 left` | animal in love mode | server |
+| `Cured in at most 2:40` | zombie villager being cured | server (an upper bound: iron bars and beds speed it up at random) |
+| `Next egg in 3:05` / `Next scute in 6:00` | adult chicken (not a jockey) / armadillo (Fabric servers) | server |
+| `Restocks today: 1` | villager with a trading profession | server |
+| `Age locked` | mob locked with a golden dandelion | synced flag (no companion needed), or the server |
+
+Portuguese: `Cresce em`, `Pode procriar de novo em`, `Apaixonado: faltam`,
+`Curado em no máximo`, `Próximo ovo em`, `Próxima escama em`,
+`Reabastecimentos hoje`, `Idade travada`.
+
+**Rules.** An absent field gives no row; nothing is guessed. Countdowns
+follow §22 (`TimedSnapshot`): extrapolated locally, omitted once run out or
+inconsistent, `(paused)` on a frozen server. A synced vanilla age lock
+always suppresses the growing-up row. Never UUIDs, NBT or player data.
+
+**Traffic.** Asked only for an ageable mob or a zombie villager being
+cured, only while it is shown, never for other entities. Cached per entity
+UUID (at most 256): revision revalidation after 10 s while a countdown is
+present, 30 s for counters only (restocks, lock); re-asked 1 s after a
+countdown elapses; `UNAVAILABLE` and timeouts retry after 5 s; `DENIED` and
+`UNSUPPORTED` stop for that entity. **Batching:** when the owner (§25) and
+the timers of the same entity both need asking in one resolution, they go
+in one QUERY with two items (shared target key and request id); each
+answer goes to its own cache, revision and TTL.
+
+**Platform differences.** Paper (public API only): no armadillo scute row;
+the age lock is Bukkit's own flag (the client's synced vanilla flag still
+governs the growing-up row). Paper 26.4 remains blocked (MV2.2).
+
+**Validation (2026-12-13).** Vectors and codec tests; formatter tests;
+`EntityTimersGameTest` on Fabric 26.3 and 26.4 (growing and locked babies,
+breeding and love, conversion, chicken and armadillo, restocks, batched
+owner and timers, invalid targets, live switch); the host scene in
+AT2-TARGET; `TimersScenario` over real TCP in AT3-FABRIC-TCP and
+AT3-PAPER-TCP. Manual case TI-24.
+
+**Acceptance evidence (2026-12-13, local-first runner, frozen artifacts,
+source 54a2856 plus the TI-E1 working tree).** Server game tests 49/49 on
+26.3 and 26.4. AT2-TARGET PASS on 26.3 (`run-mztw06rx`) and 26.4
+(`run-cgdv1345`); AT3-FABRIC-TCP PASS on 26.3 (`run-3dyvdfgx`) and 26.4
+(`run-ppjyiokn`, `--online`); AT3-PAPER-TCP PASS on 26.3 (`run-3dyvdfgx`).
+Paper 26.4 BLOCKED (MV2.2). SHA-256:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `fc75042d4defaffb347248416191fafd00cf1da5560c367d66934bec70ed9d56` |
+| `unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` | `a1cd0cf8392496568bee34e7a5d33e19ea4d2c19f083d32f1bc43174f5d9efcd` |
+| `unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` | `e0bf216484bf83c6270ae6d6d0838cca2d79fbac1bc0cd1ac298c668f2f0b4be` |
+| `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` | `ca03ab4a2d98b77eeab06796cac8e3d9751da045b970e00bbe4a24a8b31dcfe3` |
+| `unified-server-fabric-26.4.0-alpha.1-SNAPSHOT.jar` | `07fd405090a2c583fa8c57b5ef567fa63a1536c3276e818c8fa4dbab39ddce9b` |

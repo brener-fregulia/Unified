@@ -34,6 +34,10 @@ final class QolProbe {
         return CompanionClient.session().map(s -> s.supports(Capabilities.ENTITY_OWNER)).orElse(false);
     }
 
+    static boolean hasTimersGrant() {
+        return CompanionClient.session().map(s -> s.supports(Capabilities.ENTITY_TIMERS)).orElse(false);
+    }
+
     static boolean hasProgressGrant() {
         return CompanionClient.session().map(s -> s.supports(Capabilities.BLOCK_PROGRESS)).orElse(false);
     }

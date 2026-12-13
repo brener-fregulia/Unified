@@ -16,6 +16,7 @@ import unified.protocol.NamespacedId;
 import unified.protocol.Target;
 import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
+import unified.protocol.capability.EntityTimers;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.CapabilityQuery;
@@ -99,9 +100,12 @@ public final class VanillaTargetChecks implements TargetChecks {
     @Override
     public boolean typeMatches(Target target, Grant capability) {
         if (target instanceof Target.Entity e) {
-            return entity != null && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()
-                    .equals(e.entityType().toString())
-                    && capability.id().equals(EntityOwner.ID) && EntityOwnerProvider.eligible(entity);
+            if (entity == null || !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()
+                    .equals(e.entityType().toString())) {
+                return false;
+            }
+            return capability.id().equals(EntityOwner.ID) ? EntityOwnerProvider.eligible(entity)
+                    : capability.id().equals(EntityTimers.ID) && EntityTimersProvider.eligible(entity);
         }
         if (!(target instanceof Target.Block block) || chunk == null) {
             return false;
@@ -130,6 +134,9 @@ public final class VanillaTargetChecks implements TargetChecks {
         if (capability.id().equals(EntityOwner.ID)) {
             return config.entityOwner();
         }
+        if (capability.id().equals(EntityTimers.ID)) {
+            return config.entityTimers();
+        }
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return config.trialSpawnerCooldown();
         }
@@ -146,6 +153,9 @@ public final class VanillaTargetChecks implements TargetChecks {
     public Extracted extract(Target target, Grant capability, CapabilityQuery query) {
         if (capability.id().equals(EntityOwner.ID) && entity != null) {
             return EntityOwnerProvider.read(level().getServer(), entity, config.entityOwnerNames());
+        }
+        if (capability.id().equals(EntityTimers.ID) && entity != null) {
+            return EntityTimersProvider.read(level(), entity);
         }
         if (capability.id().equals(TrialSpawnerCooldown.ID) && blockEntity instanceof TrialSpawnerBlockEntity spawner) {
             return TrialSpawnerProvider.read(level(), state, spawner);

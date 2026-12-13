@@ -106,7 +106,7 @@ class CompanionEndpointTest {
         negotiate(e, p);
         Message.Welcome welcome = (Message.Welcome) p.last();
         assertEquals(List.of(TrialSpawnerCooldown.GRANT, unified.protocol.capability.EntityOwner.GRANT,
-                unified.protocol.capability.BlockProgress.GRANT),
+                unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT),
                 welcome.grants());
         e.receive(p, query(1), tick);
         Message.Result result = assertInstanceOf(Message.Result.class, p.last());
@@ -117,7 +117,7 @@ class CompanionEndpointTest {
 
     @Test
     void aDisabledProviderIsNotOfferedAndItsIndexIsUnsupported() {
-        CompanionEndpoint<Player> e = endpoint(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, false));
+        CompanionEndpoint<Player> e = endpoint(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, false, false));
         Player p = new Player();
         negotiate(e, p);
         assertEquals(List.of(), ((Message.Welcome) p.last()).grants());
@@ -260,7 +260,7 @@ class CompanionEndpointTest {
         e.receive(p, query(1), tick);
         assertEquals(Status.OK, ((Message.Result) p.last()).answers().getFirst().status());
 
-        e.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, false));
+        e.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, false, false));
         clock.advanceMillis(1_000);
         e.receive(p, query(2), tick);
         Message.Result refused = assertInstanceOf(Message.Result.class, p.last());
@@ -270,7 +270,7 @@ class CompanionEndpointTest {
         negotiate(e, late);
         assertEquals(List.of(), ((Message.Welcome) late.last()).grants());
 
-        e.reconfigure(new CompanionConfig(true, true, false, 4, 8, 64, 5_000, false, false, false, false));
+        e.reconfigure(new CompanionConfig(true, true, false, 4, 8, 64, 5_000, false, false, false, false, false));
         clock.advanceMillis(1_000);
         e.receive(p, query(3), tick);
         assertEquals(Status.OK, ((Message.Result) p.last()).answers().getFirst().status());

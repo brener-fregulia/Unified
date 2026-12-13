@@ -39,6 +39,8 @@ final class TargetInfoHooks {
                 unified.protocol.capability.EntityOwner.ID, ServerOwners.INSTANCE);
         unified.qol.core.companion.CompanionClient.addListener(
                 unified.protocol.capability.BlockProgress.ID, ServerBlockProgress.INSTANCE);
+        unified.qol.core.companion.CompanionClient.addListener(
+                unified.protocol.capability.EntityTimers.ID, ServerTimers.INSTANCE);
         unified.qol.core.companion.CompanionClient.install(() -> TargetInfoFeature.activeSettings() != null);
     }
 }

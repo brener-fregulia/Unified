@@ -55,7 +55,7 @@ public class BlockProgressGameTest {
     static Rig rig(GameTestHelper h, String name) {
         ManualClock clock = new ManualClock();
         CompanionServer c = new CompanionServer(h.getLevel().getServer(),
-                new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, true), LOGGER, clock);
+                new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, true, false), LOGGER, clock);
         FakePlayer p = player(h, name, h.absolutePos(AT), 2);
         hello(h, c, p);
         return new Rig(c, p, clock);
@@ -136,6 +136,44 @@ public class BlockProgressGameTest {
         });
     }
 
+    /** TI-E1 stage 1: a furnace that burns but cannot cook is sent paused, by vanilla's own condition. */
+    @GameTest(maxTicks = 100)
+    public void stalledCookingIsPaused(GameTestHelper h) {
+        Rig r = rig(h, "progress-stalled");
+        h.setBlock(AT, Blocks.FURNACE);
+        AbstractFurnaceBlockEntity furnace = h.getBlockEntity(AT, AbstractFurnaceBlockEntity.class);
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
+        furnace.setItem(1, new ItemStack(Items.COAL));
+        h.runAfterDelay(20, () -> {
+            BlockProgress.Furnace f = (BlockProgress.Furnace) data(h, ask(h, r, Revision.NONE));
+            h.assertTrue(f.cooking() && !f.cook().frozen(), "cooking normally: " + f);
+            furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 64)); // the result slot is full
+            // Before the furnace ticks again its progress is still there: sent paused, never counting.
+            f = (BlockProgress.Furnace) data(h, ask(h, r, Revision.NONE));
+            h.assertTrue(f.cooking() && f.cook().frozen() && !f.fuel().frozen(), "full result: cook paused " + f);
+        });
+        Answer[] stalled = new Answer[1];
+        h.runAfterDelay(30, () -> {
+            // Vanilla then resets a lit furnace's progress when it cannot smelt: no cooking row, fuel still burns.
+            stalled[0] = ask(h, r, Revision.NONE);
+            BlockProgress.Furnace f = (BlockProgress.Furnace) data(h, stalled[0]);
+            h.assertTrue(!f.cooking() && f.lit() && !f.fuel().frozen(), "stalled: no cook progress " + f);
+        });
+        h.runAfterDelay(50, () -> {
+            h.assertValueEqual(Status.NOT_MODIFIED, ask(h, r, stalled[0].revision()).status(),
+                    "still stalled 20 ticks later: NOT_MODIFIED");
+            furnace.setItem(2, new ItemStack(Items.GOLD_INGOT)); // a different item: vanilla cannot stack the result
+            BlockProgress.Furnace f = (BlockProgress.Furnace) data(h, ask(h, r, Revision.NONE));
+            h.assertTrue(!f.cooking(), "mismatched result: no cook progress " + f);
+            furnace.setItem(2, ItemStack.EMPTY);
+        });
+        h.runAfterDelay(60, () -> {
+            BlockProgress.Furnace f = (BlockProgress.Furnace) data(h, ask(h, r, Revision.NONE));
+            h.assertTrue(f.cooking() && !f.cook().frozen(), "unblocked: counting again " + f);
+            h.succeed();
+        });
+    }
+
     @GameTest(maxTicks = 100)
     public void brewingCountsDownAndReportsFuel(GameTestHelper h) {
         Rig r = rig(h, "progress-brewing");
@@ -207,7 +245,7 @@ public class BlockProgressGameTest {
                 "wrong block type (stale target)");
         h.assertValueEqual(Status.OK, ask(h, r, Revision.NONE).status(), "the real furnace");
         r.companion().reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false,
-                false));
+                false, false));
         h.assertValueEqual(Status.UNSUPPORTED, ask(h, r, Revision.NONE).status(), "turned off live");
         FakePlayer far = player(h, "progress-far", h.absolutePos(AT), 40);
         Rig other = rig(h, "progress-far-session");

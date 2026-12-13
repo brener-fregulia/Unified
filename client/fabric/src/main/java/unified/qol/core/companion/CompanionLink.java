@@ -60,10 +60,10 @@ final class CompanionLink {
     private final Logger logger;
     private final ClientHandshake handshake;
     private final RequestTracker tracker;
-    /** Capability of each pending request id, bounded like the tracker's pending ids. */
-    private final Map<Integer, NamespacedId> pending = new LinkedHashMap<>() {
+    /** Capabilities of each pending request id (several when batched), bounded like the tracker's pending ids. */
+    private final Map<Integer, List<NamespacedId>> pending = new LinkedHashMap<>() {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, NamespacedId> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<Integer, List<NamespacedId>> eldest) {
             return size() > 2 * ProtocolLimits.MAX_PENDING_REQUESTS;
         }
     };
@@ -129,12 +129,28 @@ final class CompanionLink {
      * spent, or the transport cannot or did not send it.
      */
     boolean query(TargetKey key, NamespacedId capability, Revision known) {
+        return query(key, List.of(capability), List.of(known));
+    }
+
+    /**
+     * Sends one QUERY for several capabilities of the same target (TI-E1 batching: owner and timers of one entity).
+     * One request id, one rate token; each answer still goes to its own capability's listener. All or nothing: if any
+     * capability was not negotiated, nothing is sent.
+     */
+    boolean query(TargetKey key, List<NamespacedId> capabilities, List<Revision> known) {
         Optional<ClientSession> session = session();
-        if (session.isEmpty() || session.get().sessionId() != key.sessionId()) {
+        if (session.isEmpty() || session.get().sessionId() != key.sessionId() || capabilities.isEmpty()) {
             return false;
         }
-        OptionalInt index = session.get().grantIndex(capability);
-        if (index.isEmpty() || !backoff.allows(clock.nanos()) || !transport.canSend()) {
+        List<CapabilityQuery> items = new ArrayList<>();
+        for (int i = 0; i < capabilities.size(); i++) {
+            OptionalInt index = session.get().grantIndex(capabilities.get(i));
+            if (index.isEmpty()) {
+                return false;
+            }
+            items.add(new CapabilityQuery(index.getAsInt(), known.get(i)));
+        }
+        if (!backoff.allows(clock.nanos()) || !transport.canSend()) {
             return false; // after BUSY: nothing until the wait ends, for any target
         }
         if (bucket == null) {
@@ -144,12 +160,11 @@ final class CompanionLink {
             return false;
         }
         int id = tracker.issue(key);
-        if (!send(new Message.Query(id, key.dimension(), key.target(),
-                List.of(new CapabilityQuery(index.getAsInt(), known))))) {
+        if (!send(new Message.Query(id, key.dimension(), key.target(), items))) {
             tracker.match(id); // forget it: a request the transport did not take is never pending
             return false;
         }
-        pending.put(id, capability);
+        pending.put(id, List.copyOf(capabilities));
         queriesSent++;
         return true;
     }
@@ -217,10 +232,15 @@ final class CompanionLink {
 
     private void noAnswer(int requestId, long retryMillis) {
         RequestTracker.Match match = tracker.match(requestId);
-        NamespacedId capability = pending.remove(requestId);
-        CompanionClient.Listener listener = capability == null ? null : listeners.get(capability);
-        if (match.kind() != RequestTracker.Match.Kind.UNKNOWN && listener != null) {
-            listener.onNoAnswer(match.key(), retryMillis);
+        List<NamespacedId> capabilities = pending.remove(requestId);
+        if (match.kind() == RequestTracker.Match.Kind.UNKNOWN || capabilities == null) {
+            return;
+        }
+        for (NamespacedId capability : capabilities) {
+            CompanionClient.Listener listener = listeners.get(capability);
+            if (listener != null) {
+                listener.onNoAnswer(match.key(), retryMillis);
+            }
         }
     }
 

@@ -13,6 +13,7 @@ import unified.protocol.NamespacedId;
 import unified.protocol.Target;
 import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
+import unified.protocol.capability.EntityTimers;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.CapabilityQuery;
@@ -97,8 +98,11 @@ final class PaperTargetChecks implements TargetChecks {
     @Override
     public boolean typeMatches(Target target, Grant capability) {
         if (target instanceof Target.Entity e) {
-            return entity != null && entity.getType().getKey().toString().equals(e.entityType().toString())
-                    && capability.id().equals(EntityOwner.ID) && EntityOwnerReader.eligible(entity);
+            if (entity == null || !entity.getType().getKey().toString().equals(e.entityType().toString())) {
+                return false;
+            }
+            return capability.id().equals(EntityOwner.ID) ? EntityOwnerReader.eligible(entity)
+                    : capability.id().equals(EntityTimers.ID) && EntityTimersReader.eligible(entity);
         }
         if (!(target instanceof Target.Block b) || block == null) {
             return false;
@@ -121,11 +125,14 @@ final class PaperTargetChecks implements TargetChecks {
         if (capability.id().equals(EntityOwner.ID)) {
             return config.entityOwner();
         }
+        if (capability.id().equals(EntityTimers.ID)) {
+            return config.entityTimers();
+        }
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return config.trialSpawnerCooldown();
         }
         if (capability.id().equals(BlockProgress.ID)) {
-            return config.blockProgress() && block != null && BlockProgressReader.readable(block);
+            return config.blockProgress();
         }
         return capability.id().equals(ShulkerBoxSummary.ID) && config.shulkerSummary() && block != null
                 && ShulkerSummaryReader.mayView(player, block);
@@ -135,6 +142,9 @@ final class PaperTargetChecks implements TargetChecks {
     public Extracted extract(Target target, Grant capability, CapabilityQuery query) {
         if (capability.id().equals(EntityOwner.ID)) {
             return entity == null ? null : EntityOwnerReader.read(player.getServer(), entity, config.entityOwnerNames());
+        }
+        if (capability.id().equals(EntityTimers.ID)) {
+            return entity == null ? null : EntityTimersReader.read(entity, player.getServer().getServerTickManager());
         }
         if (block == null) {
             return null;

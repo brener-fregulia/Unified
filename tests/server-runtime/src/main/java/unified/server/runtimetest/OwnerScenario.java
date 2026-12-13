@@ -28,7 +28,8 @@ final class OwnerScenario {
         long start = sent(ctx);
         command.accept(SUMMON);
         ctx.waitTicks(60);
-        check(sent(ctx) == start, where + ": untamed horse, no query");
+        // TI-E1: an untamed horse is asked for its timers only (one QUERY), never for an owner.
+        check(sent(ctx) - start <= 1, where + ": untamed horse, at most the timers query, was " + (sent(ctx) - start));
         command.accept(KILL);
 
         start = sent(ctx);
@@ -36,6 +37,7 @@ final class OwnerScenario {
         check(waitFor(ctx, lines, "Owner: " + name), where + ": horse owner named, lines " + lines.get());
         ctx.waitTicks(60);
         long asked = sent(ctx) - start;
+        // Owner and timers of the same horse travel in one QUERY (TI-E1 batching).
         check(asked >= 1 && asked <= 2, where + ": a tamed horse is asked once (or one retry), was " + asked);
         ctx.takeScreenshot("at3-" + where + "-horse-owner");
         command.accept(KILL);

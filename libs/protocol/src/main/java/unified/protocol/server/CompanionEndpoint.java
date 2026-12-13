@@ -143,6 +143,9 @@ public final class CompanionEndpoint<P> {
         if (config.blockProgress()) {
             grants.add(unified.protocol.capability.BlockProgress.GRANT);
         }
+        if (config.entityTimers()) {
+            grants.add(unified.protocol.capability.EntityTimers.GRANT);
+        }
         return List.copyOf(grants);
     }
 

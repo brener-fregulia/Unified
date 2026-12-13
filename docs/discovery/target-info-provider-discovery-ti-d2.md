@@ -474,4 +474,17 @@ Differences from the §5.2 sketch, **flagged for PO approval**: kind 2 adds
 `brew_total varint` after the brew snapshot (0 = unknown) so a percentage
 is shown only with a known total; the lectern's "no book" case is
 `has_book = false`; Paper answers a comparator `DENIED` (no public API, D6)
-so the client does not keep retrying an `UNAVAILABLE` answer.
+so the client does not keep retrying an `UNAVAILABLE` answer. *Superseded in
+TI-E1 (PO brief, 2026-12-13):* Paper answers `UNAVAILABLE`, and the client
+keeps a bounded 60 s negative cache for comparators only.
+
+**TI-E1 implemented (2026-12-13)** in [target-info-v1 §27](../qol/specifications/target-info-v1.md#27-ti-e1-server-entity-timers-implemented-2026-12-13)
+and [Protocol V1 §18](../specifications/unified-server-protocol-v1.md#18-capability-unifiedentity_timers-schema-1-ti-e1).
+Differences from the §5.3 sketch, **flagged for PO approval**: bit 4 is one
+`lay` snapshot whose meaning (egg or scute) follows the entity type; bit 7
+is reserved; the conversion snapshot is documented and shown as an upper
+bound ("Cured in at most"); the age-lock row also comes from the synced
+vanilla flag without a companion, and that flag always suppresses the
+growing-up row; a breeding cooldown is sent even when the mob is
+age-locked (vanilla keeps counting it down); timers apply to every ageable
+mob (villagers and other non-animal ageable mobs get growing up only).

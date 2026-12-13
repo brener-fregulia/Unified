@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
+import unified.protocol.capability.EntityTimers;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Answer;
@@ -119,6 +120,14 @@ class VectorsTest {
             Map.entry("block_progress_comparator", new BlockProgress.Comparator(15)),
             Map.entry("block_progress_lectern", new BlockProgress.Lectern(2, 5)),
             Map.entry("block_progress_lectern_empty", new BlockProgress.Lectern(0, 0)),
+            Map.entry("entity_timers_none", EntityTimers.none()),
+            Map.entry("entity_timers_baby", new EntityTimers(snap(24000, false), null, null, null, null, -1, false)),
+            Map.entry("entity_timers_locked", new EntityTimers(null, null, null, null, null, -1, true)),
+            Map.entry("entity_timers_parent", new EntityTimers(null, snap(6000, false), snap(600, true), null,
+                    snap(300, false), -1, false)),
+            Map.entry("entity_timers_converting", new EntityTimers(null, null, null, snap(3600, false), null, -1,
+                    false)),
+            Map.entry("entity_timers_villager", new EntityTimers(null, null, null, null, null, 2, false)),
             Map.entry("shulker_full_same", new ShulkerBoxSummary(27, 27, 1728, 10_000,
                     NamespacedId.parse("minecraft:stone"), NamespacedId.parse("minecraft:stone"))));
 
@@ -127,6 +136,9 @@ class VectorsTest {
     }
 
     static Object decode(Vector v) {
+        if (v.direction().equals("ENTITY_TIMERS")) {
+            return EntityTimers.decode(v.bytes());
+        }
         if (v.direction().equals("BLOCK_PROGRESS")) {
             return BlockProgress.decode(v.bytes());
         }
@@ -154,6 +166,9 @@ class VectorsTest {
         }
         if (value instanceof EntityOwner owner) {
             return owner.encode();
+        }
+        if (value instanceof EntityTimers timers) {
+            return timers.encode();
         }
         if (value instanceof BlockProgress progress) {
             return progress.encode();

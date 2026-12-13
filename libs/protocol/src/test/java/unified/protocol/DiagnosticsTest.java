@@ -243,7 +243,7 @@ class DiagnosticsTest {
 
     @Test
     void validateWarnsWhenEveryProviderIsOff() {
-        Source s = new Source(new CompanionConfig(true, false, false, 4, 8, 64, 500, false, false, false, false));
+        Source s = new Source(new CompanionConfig(true, false, false, 4, 8, 64, 500, false, false, false, false, false));
         assertEquals(Result.WARN, find(CompanionDiagnostics.checks(s), "Capabilities").result());
     }
 
@@ -315,7 +315,7 @@ class DiagnosticsTest {
         assertEquals("Alex: negotiated Unified session", alex.get(0));
         assertEquals("Protocol: 1", alex.get(1));
         assertEquals("Granted capabilities: unified:trial_spawner_cooldown (schema 1), unified:entity_owner (schema 1), "
-                + "unified:block_progress (schema 1)", alex.get(2));
+                + "unified:block_progress (schema 1), unified:entity_timers (schema 1)", alex.get(2));
         assertFalse(alex.stream().anyMatch(l -> l.contains(negotiated.id().toString())), "no UUID shown");
 
         assertTrue(CompanionDiagnostics.player(s, "Old").getFirst().contains("no active session, but a HELLO"));
@@ -373,8 +373,8 @@ class DiagnosticsTest {
         CompanionConfig.Loaded on = new CompanionConfig.Loaded(FILE, CompanionConfig.defaults(),
                 CompanionConfig.Origin.FILE, List.of());
         assertEquals("Unified Server Test 1.0 enabled: protocol 1, channel unified:companion, capabilities "
-                + "unified:trial_spawner_cooldown (schema 1), unified:entity_owner (schema 1), unified:block_progress (schema 1)",
-                CompanionDiagnostics.startupLine("Unified Server Test",
+                + "unified:trial_spawner_cooldown (schema 1), unified:entity_owner (schema 1), unified:block_progress (schema 1), "
+                + "unified:entity_timers (schema 1)", CompanionDiagnostics.startupLine("Unified Server Test",
                         "1.0", on));
         CompanionConfig.Loaded off = new CompanionConfig.Loaded(FILE,
                 new CompanionConfig(false, true, false, 4, 8, 64, 500, false), CompanionConfig.Origin.CREATED, List.of());
@@ -417,11 +417,12 @@ class DiagnosticsTest {
                 "  shulker_summary = false | boolean | default false",
                 "  entity_owner = true | boolean | default true",
                 "  entity_owner_names = true | boolean | default true",
-                "  block_progress = true | boolean | default true", "Limits",
+                "  block_progress = true | boolean | default true",
+                "  entity_timers = true | boolean | default true", "Limits",
                 "  requests_per_second = 4 | integer | default 4", "  burst = 8 | integer | default 8",
                 "  requests_per_tick = 64 | integer | default 64", "  max_tick_micros = 500 | integer | default 500",
                 "Diagnostics", "  log_rejections = false | boolean | default false"), listing.lines());
-        assertEquals(Set.of(0, 1, 3, 9, 14), listing.headings());
+        assertEquals(Set.of(0, 1, 3, 10, 15), listing.headings());
         assertEquals(List.of("enabled", "  Current: true", "  Type: boolean", "  Default: true",
                 "  Accepted: true or false"), AdminCommand.run(s, steve, "unified", "config", "get", "enabled").lines());
         assertEquals(List.of("limits.burst", "  Current: 8", "  Type: integer",

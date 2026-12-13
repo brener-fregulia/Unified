@@ -54,7 +54,7 @@ class TargetInfoFeatureTest {
             defaults.put(s.key(), s.defaultValue());
         }
         assertEquals(List.of("show_blocks", "show_entities", "show_tools", "show_mining_progress",
-                "show_block_details", "show_block_progress", "show_health", "show_owner", "show_entity_details", "show_source"), List.copyOf(defaults.keySet()));
+                "show_block_details", "show_block_progress", "show_health", "show_owner", "show_entity_details", "show_entity_timers", "show_source"), List.copyOf(defaults.keySet()));
         assertTrue(defaults.values().stream().allMatch(Boolean.TRUE::equals));
         assertEquals(List.of("jade", "wthit"), d.conflicts().stream().map(ConflictDescriptor::modId).toList());
     }

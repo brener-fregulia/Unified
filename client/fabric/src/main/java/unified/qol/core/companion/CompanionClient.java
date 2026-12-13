@@ -47,7 +47,8 @@ public final class CompanionClient {
     private static final Map<NamespacedId, Integer> UNDERSTOOD = Map.of(TrialSpawnerCooldown.ID,
             TrialSpawnerCooldown.SCHEMA, ShulkerBoxSummary.ID, ShulkerBoxSummary.SCHEMA,
             unified.protocol.capability.EntityOwner.ID, unified.protocol.capability.EntityOwner.SCHEMA,
-            unified.protocol.capability.BlockProgress.ID, unified.protocol.capability.BlockProgress.SCHEMA);
+            unified.protocol.capability.BlockProgress.ID, unified.protocol.capability.BlockProgress.SCHEMA,
+            unified.protocol.capability.EntityTimers.ID, unified.protocol.capability.EntityTimers.SCHEMA);
     private static final MonotonicClock CLOCK = MonotonicClock.system();
 
     private static final Map<NamespacedId, Listener> LISTENERS = new HashMap<>();
@@ -151,6 +152,12 @@ public final class CompanionClient {
      */
     public static boolean query(TargetKey key, NamespacedId capability, Revision known) {
         return link != null && link.query(key, capability, known);
+    }
+
+    /** One QUERY frame for several capabilities of the same target (batching, TI-E1); same rules as above. */
+    public static boolean query(TargetKey key, java.util.List<NamespacedId> capabilities,
+            java.util.List<Revision> known) {
+        return link != null && link.query(key, capabilities, known);
     }
 
     /** Development game tests only: QUERY frames this client has sent since start (Target Info data traffic). */

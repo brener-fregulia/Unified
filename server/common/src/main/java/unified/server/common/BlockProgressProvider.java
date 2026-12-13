@@ -51,7 +51,7 @@ final class BlockProgressProvider {
         return switch (be) {
             case AbstractFurnaceBlockEntity furnace -> {
                 CompoundTag t = furnace.saveCustomOnly(level.registryAccess());
-                yield BlockProgress.furnace(now, frozen, t.getIntOr("lit_time_remaining", 0),
+                yield BlockProgress.furnace(now, frozen, stalled(level, furnace), t.getIntOr("lit_time_remaining", 0),
                         t.getIntOr("lit_total_time", 0), t.getIntOr("cooking_time_spent", 0),
                         t.getIntOr("cooking_total_time", 0));
             }
@@ -67,6 +67,36 @@ final class BlockProgressProvider {
             case LecternBlockEntity lectern -> lectern(lectern);
             default -> null;
         };
+    }
+
+    /**
+     * Vanilla's own {@code canBurn} condition, server-side only (TI-E1 stage 1): no cooking recipe of this furnace's
+     * type for the input, or a result slot that cannot take the result. Nothing of the items is sent.
+     */
+    static boolean stalled(ServerLevel level, AbstractFurnaceBlockEntity furnace) {
+        ItemStack input = furnace.getItem(0);
+        if (input.isEmpty()) {
+            return false;
+        }
+        net.minecraft.world.item.crafting.RecipeType<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe>
+                type = furnace instanceof net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity
+                        ? net.minecraft.world.item.crafting.RecipeType.BLASTING
+                        : furnace instanceof net.minecraft.world.level.block.entity.SmokerBlockEntity
+                                ? net.minecraft.world.item.crafting.RecipeType.SMOKING
+                                : net.minecraft.world.item.crafting.RecipeType.SMELTING;
+        net.minecraft.world.item.crafting.SingleRecipeInput recipeInput =
+                new net.minecraft.world.item.crafting.SingleRecipeInput(input);
+        var recipe = level.recipeAccess().getRecipeFor(type, recipeInput, level);
+        if (recipe.isEmpty()) {
+            return true;
+        }
+        ItemStack result = recipe.get().value().assemble(recipeInput);
+        ItemStack output = furnace.getItem(2);
+        if (result.isEmpty() || output.isEmpty()) {
+            return result.isEmpty();
+        }
+        return !ItemStack.isSameItemSameComponents(output, result)
+                || output.getCount() + result.getCount() > Math.min(furnace.getMaxStackSize(), output.getMaxStackSize());
     }
 
     private static BlockProgress lectern(LecternBlockEntity lectern) {

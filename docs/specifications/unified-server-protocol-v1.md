@@ -527,6 +527,28 @@ other NBT on the wire. Fabric reads the furnace and brewing counters from
 the block entity's in-memory save output (no disk, no Mixin) and the
 lectern's page count from the book component's page list size. Paper uses
 public API only: furnace `fuel_total` is 0 (unknown) and comparators are
-answered `DENIED` (D6).
+answered `UNAVAILABLE` (D6; corrected in TI-E1: technically unavailable,
+not denied by policy). A lit furnace that cannot smelt sends its cook
+snapshot frozen (exact on Fabric, partial on Paper); vanilla then resets
+its progress, so no cook snapshot follows.
 
 Vectors: `block_progress_*` in `vectors-v1.txt`.
+
+## 18. Capability `unified:entity_timers`, schema 1 (TI-E1)
+
+**[Implemented 2026-12-13]** ([TI-D2 §5.3](../discovery/target-info-provider-discovery-ti-d2.md)).
+Target kind: entity. **On by default** (`providers.entity_timers`).
+
+Data: `u8 mask`, then each present field in bit order: bit 0 `grow_up`
+TS, bit 1 `breed_cooldown` TS, bit 2 `in_love` TS, bit 3 `conversion` TS
+(an upper bound), bit 4 `lay` TS (chicken egg or armadillo scute, by entity
+type), bit 5 `restocks_today u8`, bit 6 `age_locked` (flag only), bit 7
+reserved (`BAD_VALUE`). TS is the §5 `TimedSnapshot` in level game time; at
+most 78 bytes. Revision: FNV-1a with each snapshot replaced by its end tick
+(counting) or remaining ticks (frozen) and its frozen flag.
+
+Server rules: loaded entity, network id and UUID match, exact type, an
+ageable mob or a zombie villager; never a player. Read-only. Fabric uses
+public getters and the entity's in-memory save output for the private
+conversion, scute and restock counters. Paper: public API only, no scute
+(D6). Vectors: `entity_timers_*`.

@@ -26,6 +26,8 @@ public final class TargetInfoSettings {
     public static final String SHOW_ENTITY_DETAILS = "show_entity_details";
     /** TI-B1 (§26): server block progress; only with block details on. */
     public static final String SHOW_BLOCK_PROGRESS = "show_block_progress";
+    /** TI-E1 (§27): server entity timers; only with entity details on. */
+    public static final String SHOW_ENTITY_TIMERS = "show_entity_timers";
 
     public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.HUD_INFORMATION,
             true, ApplyMode.LIVE,
@@ -39,6 +41,7 @@ public final class TargetInfoSettings {
                     new BooleanSetting(SHOW_HEALTH, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_OWNER, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_ENTITY_DETAILS, true, ApplyMode.LIVE),
+                    new BooleanSetting(SHOW_ENTITY_TIMERS, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_SOURCE, true, ApplyMode.LIVE)),
             List.of(new ConflictDescriptor(JADE, "qol_unified.feature.target_info.conflict.jade"),
                     new ConflictDescriptor(WTHIT, "qol_unified.feature.target_info.conflict.wthit")));

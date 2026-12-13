@@ -42,6 +42,22 @@ final class ServerBlockProgress implements CompanionClient.Listener {
     static final long RETRY_NANOS = 5_000_000_000L;
     /** After a countdown elapsed: the next item or bottle usually starts at once. */
     static final long ELAPSED_RETRY_NANOS = 1_000_000_000L;
+    /**
+     * A comparator answered UNAVAILABLE is most likely on a platform that cannot read comparators (Paper, D6), not a
+     * transient failure: that one block is not asked again for this long, across looks and generations. Other blocks
+     * keep the ordinary 5 s retry. Bounded by {@link #MAX_ENTRIES}; cleared when the session ends.
+     */
+    static final long COMPARATOR_UNAVAILABLE_NANOS = 60_000_000_000L;
+    private static final NamespacedId COMPARATOR = NamespacedId.of("minecraft", "comparator");
+
+    /** A block identity without the generation: what the negative cache remembers. */
+    private record Place(long session, NamespacedId dimension, Target target) {
+        static Place of(TargetKey key) {
+            return new Place(key.sessionId(), key.dimension(), key.target());
+        }
+    }
+
+    private final Map<Place, Long> unavailableUntil = lru();
 
     record Reading(BlockProgress data, long gameTime) {
     }
@@ -64,10 +80,10 @@ final class ServerBlockProgress implements CompanionClient.Listener {
     private ServerBlockProgress() {
     }
 
-    private static <V> Map<TargetKey, V> lru() {
+    private static <K, V> Map<K, V> lru() {
         return new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<TargetKey, V> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
                 return size() > MAX_ENTRIES;
             }
         };
@@ -131,7 +147,11 @@ final class ServerBlockProgress implements CompanionClient.Listener {
             return true;
         }
         Long retry = retryAt.get(key);
-        return retry != null && now < retry;
+        if (retry != null && now < retry) {
+            return true;
+        }
+        Long negative = unavailableUntil.get(Place.of(key));
+        return negative != null && now < negative;
     }
 
     private TargetKey key(long session, Level level, BlockPos pos, BlockState state, long resolution) {
@@ -178,6 +198,9 @@ final class ServerBlockProgress implements CompanionClient.Listener {
             case UNAVAILABLE -> {
                 answers.remove(key);
                 retryAt.put(key, now + RETRY_NANOS);
+                if (key.target() instanceof Target.Block block && COMPARATOR.equals(block.blockType())) {
+                    unavailableUntil.put(Place.of(key), now + COMPARATOR_UNAVAILABLE_NANOS);
+                }
             }
             case DENIED, UNSUPPORTED -> {
                 answers.remove(key);
@@ -198,6 +221,7 @@ final class ServerBlockProgress implements CompanionClient.Listener {
     public void onSessionEnd() {
         answers.clear();
         retryAt.clear();
+        unavailableUntil.clear();
         inFlight = null;
         lastPos = null;
         lastState = null;
@@ -205,5 +229,10 @@ final class ServerBlockProgress implements CompanionClient.Listener {
 
     int cachedEntries() {
         return answers.size();
+    }
+
+    /** Development game tests only: blocks currently in the negative cache. */
+    public static int negativeEntriesForDevelopment() {
+        return INSTANCE.unavailableUntil.size();
     }
 }

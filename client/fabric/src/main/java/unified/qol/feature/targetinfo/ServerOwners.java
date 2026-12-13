@@ -4,12 +4,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
-import unified.protocol.NamespacedId;
 import unified.protocol.ProtocolException;
 import unified.protocol.Revision;
-import unified.protocol.Target;
 import unified.protocol.capability.EntityOwner;
 import unified.protocol.message.Answer;
 import unified.protocol.negotiation.ClientSession;
@@ -43,11 +40,6 @@ final class ServerOwners implements CompanionClient.Listener {
     private TargetKey inFlight;
     private long inFlightAt;
 
-    private long generation;
-    private long lastSession;
-    private int lastNetworkId = -1;
-    private UUID lastUuid;
-    private long lastResolution = Long.MIN_VALUE;
 
     private ServerOwners() {
     }
@@ -70,17 +62,17 @@ final class ServerOwners implements CompanionClient.Listener {
         if (session.isEmpty() || !session.get().supports(EntityOwner.ID)) {
             return Optional.empty();
         }
-        TargetKey key = key(session.get().sessionId(), animal, resolution);
+        TargetKey key = EntityQueries.key(session.get().sessionId(), animal, resolution);
         animals.put(key, animal.getUUID());
-        CompanionClient.observe(key);
         long now = System.nanoTime();
         Entry entry = answers.get(animal.getUUID());
         if ((entry == null || now - entry.receivedAt() >= TTL_NANOS) && !waiting(key, animal.getUUID(), now)) {
             Revision known = entry == null ? Revision.NONE : entry.revision();
-            if (CompanionClient.query(key, EntityOwner.ID, known)) {
+            // Sent with the timers of the same animal in one QUERY when both ask (TI-E1 batching).
+            EntityQueries.request(key, EntityOwner.ID, known, () -> {
                 inFlight = key;
                 inFlightAt = now;
-            }
+            });
         }
         // An expired entry is still shown while its revalidation runs: an owner does not change silently.
         return entry == null ? Optional.empty() : Optional.of(entry.data());
@@ -92,21 +84,6 @@ final class ServerOwners implements CompanionClient.Listener {
         }
         Long retry = retryAt.get(animal);
         return retry != null && now < retry;
-    }
-
-    /** A new generation whenever the target changes or was not resolved on the previous resolution. */
-    private TargetKey key(long session, Entity animal, long resolution) {
-        if (session != lastSession || animal.getId() != lastNetworkId || !animal.getUUID().equals(lastUuid)
-                || resolution != lastResolution + 1) {
-            generation++;
-            lastSession = session;
-            lastNetworkId = animal.getId();
-            lastUuid = animal.getUUID();
-        }
-        lastResolution = resolution;
-        NamespacedId type = NamespacedId.parse(BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType()).toString());
-        return new TargetKey(session, NamespacedId.parse(animal.level().dimension().identifier().toString()),
-                new Target.Entity(animal.getId(), animal.getUUID(), type), generation);
     }
 
     @Override
@@ -167,8 +144,7 @@ final class ServerOwners implements CompanionClient.Listener {
         retryAt.clear();
         animals.clear();
         inFlight = null;
-        lastUuid = null;
-        lastNetworkId = -1;
+        EntityQueries.sessionEnded();
     }
 
     int cachedEntries() {

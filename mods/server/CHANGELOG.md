@@ -13,6 +13,10 @@ released yet.
 
 ### Added
 
+- Entity timers (TI-E1): `unified:entity_timers` answers growing up, breeding cooldown, love, zombie villager
+  conversion (an upper bound), chicken egg, armadillo scute, villager restocks today and age lock for the mob a Unified
+  client is looking at. Read-only. New live key `providers.entity_timers`, on by default. Also on the integrated server.
+  A lit furnace that cannot smelt now sends its cooking progress as paused.
 - Block progress (TI-B1): `unified:block_progress` answers furnace-family and brewing-stand progress and fuel,
   beehive occupants, comparator output and lectern page for the block a Unified client is looking at. Read-only, no
   items or book text. New live key `providers.block_progress`, on by default. Also on the integrated server.

@@ -33,7 +33,30 @@ final class ProgressScenario {
         long asked = sent(ctx) - start;
         check(asked <= 1, where + ": furnace asked at most once in 3 s, was " + asked);
         ctx.takeScreenshot("at3-" + where + "-furnace-progress");
+        // TI-E1 stage 1: a full result slot stalls the furnace. Vanilla resets the progress of a lit furnace that
+        // cannot smelt, so the cooking row goes away (within the 10 s revalidation) instead of counting down.
+        command.accept("item replace block 0 100 2 container.2 with iron_ingot 64");
+        check(waitForNone(ctx, lines, l -> l.startsWith("Cooking: ")),
+                where + ": stalled furnace shows no cooking countdown, lines " + lines.get());
 
+        command.accept("setblock 0 100 2 air");
+        // Comparator: a row on Fabric; on Paper UNAVAILABLE once, then the negative cache keeps it silent.
+        command.accept("tp @a 0.5 100 0.5 0 39");
+        command.accept("setblock 0 100 2 comparator");
+        if (paper) {
+            start = sent(ctx);
+            ctx.waitTicks(40);
+            command.accept("tp @a 0.5 100 0.5 180 0"); // look away and back: a new generation
+            ctx.waitTicks(10);
+            command.accept("tp @a 0.5 100 0.5 0 39");
+            ctx.waitTicks(120);
+            long comparator = sent(ctx) - start;
+            check(comparator == 1, where + ": comparator asked once despite looking away and back, was " + comparator);
+            check(lines.get().stream().noneMatch(l -> l.startsWith("Output")), where + ": no comparator row");
+        } else {
+            check(waitFor(ctx, lines, l -> l.startsWith("Output: ")), where + ": comparator row, " + lines.get());
+        }
+        command.accept("tp @a 0.5 100 0.5 0 29");
         command.accept("setblock 0 100 2 air");
         command.accept("setblock 0 100 2 beehive");
         check(waitFor(ctx, lines, l -> l.equals("Bees: 0/3")), where + ": bees row, lines " + lines.get());
@@ -69,6 +92,18 @@ final class ProgressScenario {
             java.util.function.Predicate<String> line) {
         for (int i = 0; i < 100; i++) {
             if (lines.get().stream().anyMatch(line)) {
+                return true;
+            }
+            ctx.waitTicks(2);
+        }
+        return false;
+    }
+
+    /** Up to 15 s: a row disappears once the cached answer is revalidated. */
+    private static boolean waitForNone(ClientGameTestContext ctx, Supplier<List<String>> lines,
+            java.util.function.Predicate<String> line) {
+        for (int i = 0; i < 150; i++) {
+            if (lines.get().stream().noneMatch(line)) {
                 return true;
             }
             ctx.waitTicks(2);

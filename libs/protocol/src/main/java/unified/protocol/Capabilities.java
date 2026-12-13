@@ -23,4 +23,9 @@ public final class Capabilities {
      * brewing stand countdowns, beehive occupants, comparator output and lectern page. Never items or book text.
      */
     public static final NamespacedId BLOCK_PROGRESS = NamespacedId.of("unified", "block_progress");
+    /**
+     * Timers of a targeted mob ({@code unified.protocol.capability.EntityTimers}, TI-E1): growing up, breeding
+     * cooldown, love, zombie villager conversion, egg or scute, villager restocks, age lock.
+     */
+    public static final NamespacedId ENTITY_TIMERS = NamespacedId.of("unified", "entity_timers");
 }

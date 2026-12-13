@@ -50,6 +50,7 @@ file format is unchanged (Fabric `config/unified-server.json`, Paper
 | `providers.entity_owner` | BOOL | `true` | — | `unified:providers` | yes (TI-O1, [Approved 2026-12-13, D3]) |
 | `providers.entity_owner_names` | BOOL | `true` | — | `unified:providers` | yes; applies from the next query (TI-O1, D3) |
 | `providers.block_progress` | BOOL | `true` | — | `unified:providers` | yes (TI-B1, 2026-12-13) |
+| `providers.entity_timers` | BOOL | `true` | — | `unified:providers` | yes (TI-E1, 2026-12-13) |
 | `limits.requests_per_second` | INT | 4 | 1–20 | `unified:limits` | yes |
 | `limits.burst` | INT | 8 | 1–64 | `unified:limits` | yes |
 | `limits.requests_per_tick` | INT | 64 | 1–256 | `unified:limits` | yes |

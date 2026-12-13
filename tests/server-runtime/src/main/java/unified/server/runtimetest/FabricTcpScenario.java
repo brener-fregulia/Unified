@@ -48,7 +48,7 @@ final class FabricTcpScenario {
         List<String> status = console("unified status");
         has(status, "Companion: enabled and running", "integrated status");
         has(status, "Providers: trial_spawner_cooldown on, shulker_summary off for remote players; on for this"
-                + " integrated server's host, entity_owner on (names on), block_progress on",
+                + " integrated server's host, entity_owner on (names on), block_progress on, entity_timers on",
                 "integrated status: provider states");
         validate("integrated");
         String name = playerName();
@@ -75,6 +75,7 @@ final class FabricTcpScenario {
             querySuppression();
             OwnerScenario.run(ctx, test.side::command, test::lines, "fabric");
             ProgressScenario.run(ctx, test.side::command, test::lines, "fabric", false);
+            TimersScenario.run(ctx, test.side::command, test::lines, "fabric");
             frozenTicks();
             consoleDiagnostics();
             liveConfiguration();
@@ -160,10 +161,10 @@ final class FabricTcpScenario {
         ctx.waitTicks(60);
         check(queries() == before, "stone: no query, sent " + (queries() - before));
         test.side.command("setblock 0 100 2 air");
-        test.side.command("summon minecraft:pig 0.5 100 2.5 {NoAI:1b,Silent:1b,Tags:[\"at3\"]}");
+        test.side.command("summon minecraft:husk 0.5 100 2.5 {NoAI:1b,Silent:1b,Tags:[\"at3\"]}");
         ctx.waitTicks(60);
-        check(queries() == before, "pig: no query, sent " + (queries() - before));
-        test.side.command("kill @e[type=minecraft:pig,tag=at3]");
+        check(queries() == before, "husk (no owner, no timers): no query, sent " + (queries() - before));
+        test.side.command("kill @e[type=minecraft:husk,tag=at3]");
         test.side.command("setblock 0 100 2 grass_block");
         ctx.waitTicks(60);
         check(queries() == before, "grass: no query, sent " + (queries() - before));
@@ -186,7 +187,7 @@ final class FabricTcpScenario {
         has(status, "Companion: enabled and running", "status");
         has(status, "Active sessions: 1", "status");
         has(status, "Providers: trial_spawner_cooldown on, shulker_summary off (default; opt-in), entity_owner on"
-                + " (names on), block_progress on", "status");
+                + " (names on), block_progress on, entity_timers on", "status");
         validate("dedicated");
         check(QUERIES.matcher(String.join("\n", console("unified stats"))).find(), "stats counters");
         String name = playerName();
