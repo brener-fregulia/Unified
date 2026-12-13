@@ -10,6 +10,7 @@
       "unified.server.gametest.CompanionServerGameTest",
       "unified.server.gametest.CompanionSecurityGameTest",
       "unified.server.gametest.CompanionAdminGameTest",
+      "unified.server.gametest.AdminProtocolGameTest",
       "unified.server.gametest.ShulkerSummaryGameTest",
       "unified.server.gametest.CompanionLiveConfigGameTest",
       "unified.server.gametest.EntityOwnerGameTest",

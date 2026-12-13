@@ -1,5 +1,14 @@
 package unified.protocol.message;
 
+import unified.protocol.admin.AdminCodec;
+import unified.protocol.admin.AdminDetail;
+import unified.protocol.admin.AdminStatus;
+import unified.protocol.message.Message.AdminRequest;
+import unified.protocol.message.Message.AdminResult;
+import unified.protocol.message.Message.OfferChanged;
+import unified.protocol.message.Message.SchemaSet;
+import unified.protocol.message.Message.Schemas;
+
 import java.util.ArrayList;
 import java.util.List;
 import unified.protocol.ProtocolException;
@@ -73,6 +82,28 @@ public final class Codec {
             case Failure failure -> out.varint(failure.requestId()).u8(failure.code().code());
             case Bye bye -> {
             }
+            case OfferChanged changed -> {
+            }
+            case Schemas schemas -> {
+                out.varint(schemas.sets().size());
+                for (SchemaSet set : schemas.sets()) {
+                    out.varint(set.grantIndex()).varint(set.schemas().size());
+                    set.schemas().forEach(out::varint);
+                }
+            }
+            case AdminRequest request -> {
+                out.varint(request.requestId());
+                AdminCodec.writeOp(out, request.op());
+            }
+            case AdminResult result -> {
+                out.varint(result.requestId()).u8(result.op()).u8(result.status().code()).i64(result.revision());
+                if (result.detail() != null) {
+                    out.u8(result.detail().code());
+                }
+                if (result.payload() != null) {
+                    AdminCodec.writePayload(out, result.op(), result.payload());
+                }
+            }
         }
         return out.toByteArray();
     }
@@ -136,6 +167,31 @@ public final class Codec {
             case BUSY -> new Busy(in.varint(), in.varint());
             case FAILURE -> new Failure(in.varint(), FailureCode.byCode(in.u8()));
             case BYE -> new Bye();
+            case OFFER_CHANGED -> new OfferChanged();
+            case SCHEMAS -> {
+                int count = in.count(Schemas.MAX_SETS, 2);
+                List<SchemaSet> sets = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    int index = in.varint();
+                    int n = in.count(SchemaSet.MAX_SCHEMAS, 1);
+                    List<Integer> schemas = new ArrayList<>(n);
+                    for (int j = 0; j < n; j++) {
+                        schemas.add(in.varint());
+                    }
+                    sets.add(new SchemaSet(index, schemas));
+                }
+                yield new Schemas(sets);
+            }
+            case ADMIN_REQUEST -> new AdminRequest(in.varint(), AdminCodec.readOp(in));
+            case ADMIN_RESULT -> {
+                int requestId = in.varint();
+                int op = in.u8();
+                AdminStatus status = AdminStatus.byCode(in.u8());
+                long revision = in.i64();
+                AdminDetail detail = status == AdminStatus.INVALID ? AdminDetail.byCode(in.u8()) : null;
+                yield new AdminResult(requestId, op, status, revision, detail,
+                        status == AdminStatus.OK ? AdminCodec.readPayload(in, op) : null);
+            }
         };
         in.end();
         return message;

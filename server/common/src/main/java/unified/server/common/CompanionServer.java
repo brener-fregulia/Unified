@@ -34,6 +34,8 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
     private Consumer<byte[]> reply;
     /** The sender for frames not answering a received one ({@link #byeAll}); set for the duration of that call. */
     private BiConsumer<ServerPlayer, byte[]> direct;
+    /** The adapter's sender for frames answering nothing (SC9.2 {@code OFFER_CHANGED}); {@code null} sends none. */
+    private BiConsumer<ServerPlayer, byte[]> outbound;
 
     public CompanionServer(MinecraftServer server, CompanionConfig config, Logger logger) {
         this(server, config, logger, MonotonicClock.system());
@@ -97,7 +99,29 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
             reply.accept(frame);
         } else if (direct != null) {
             direct.accept(player, frame);
+        } else if (outbound != null) {
+            outbound.accept(player, frame);
         }
+    }
+
+    @Override
+    public ServerPlayer online(UUID id) {
+        return server.getPlayerList().getPlayer(id);
+    }
+
+    /** SC9.2: how frames that answer nothing reach a player (the adapter's payload sender). */
+    public void outbound(BiConsumer<ServerPlayer, byte[]> sender) {
+        this.outbound = sender;
+    }
+
+    /** Once per server tick: deferred {@code OFFER_CHANGED} frames (SC9.2; cheap when none is pending). */
+    public void tick() {
+        endpoint.tick();
+    }
+
+    /** SC9.2: offers {@code unified:admin} through {@code backend} ({@code null} withdraws it). */
+    public void attachAdmin(unified.protocol.server.AdminDesk.Backend<ServerPlayer> backend) {
+        endpoint.attachAdmin(backend);
     }
 
     /**

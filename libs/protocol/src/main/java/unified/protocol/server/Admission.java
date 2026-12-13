@@ -25,6 +25,7 @@ public final class Admission {
 
     private static final int HELLO = MessageType.HELLO.code();
     private static final int QUERY = MessageType.QUERY.code();
+    private static final int ADMIN_REQUEST = MessageType.ADMIN_REQUEST.code();
 
     /** What to do with a frame. No allocation: the adapter builds a reply only for the {@code BUSY_*} verdicts. */
     public enum Verdict {
@@ -38,6 +39,8 @@ public final class Admission {
         BUSY_SERVER,
         /** A query within every budget: decode and answer it (steps 4–10). */
         QUERY_ADMITTED,
+        /** An admin request over the server's per-tick budgets: decoded only to answer BUSY (SC9.2). */
+        ADMIN_BUSY,
         /** HELLO, BYE or an unknown type from a session, or a HELLO without one: decode and classify it. */
         DECODE
     }
@@ -65,6 +68,13 @@ public final class Admission {
         long now = clock.nanos();
         if (session.quietAt(now)) {
             return Verdict.DROP_QUIET;
+        }
+        if (type == ADMIN_REQUEST && !session.closed()) {
+            // SC9.2: admin frames pass the global budgets before decoding; the per-session admin bucket comes after.
+            if (!time.hasRemaining(tick) || !requests.tryAcquire(tick)) {
+                return Verdict.ADMIN_BUSY;
+            }
+            return Verdict.DECODE;
         }
         if (type != QUERY || session.closed()) {
             return Verdict.DECODE;

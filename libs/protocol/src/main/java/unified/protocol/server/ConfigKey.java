@@ -42,6 +42,16 @@ public enum ConfigKey {
         return key;
     }
 
+    /** The schema category (administration specification §1): the section, or {@code unified:general}. */
+    public unified.protocol.NamespacedId category() {
+        return unified.protocol.NamespacedId.of("unified", section() == null ? "general" : section());
+    }
+
+    /** Whether the client shows its own security warning for this key (§5.4 flag {@code SENSITIVE}). */
+    public boolean sensitive() {
+        return this == SHULKER_SUMMARY;
+    }
+
     /** The JSON section holding the key, or {@code null} for a top-level key. */
     String section() {
         int dot = key.indexOf('.');

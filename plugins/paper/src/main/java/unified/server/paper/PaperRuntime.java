@@ -92,6 +92,12 @@ final class PaperRuntime {
         }
         PaperCompanion created = new PaperCompanion(owner, config, logger, clock);
         created.register();
+        // SC9.2: typed administration with the same permissions and LiveConfig as /unified.
+        created.endpoint().attachAdmin(new unified.protocol.server.SourceAdmin<>(
+                () -> new PaperDiagnostics(owner, () -> live().loaded(), this::companion, this::live),
+                unified.protocol.NamespacedId.of("unified", "paper"),
+                player -> player.hasPermission(PaperAdminCommand.PERMISSION),
+                player -> player.hasPermission(PaperAdminCommand.CONFIG_PERMISSION)));
         companion = created;
     }
 

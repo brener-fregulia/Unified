@@ -298,9 +298,16 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
 - **SC9.1 (2026-12-11, Q-SC18 [Approved]):** `UNSUPPORTED` also means "no
   longer offered" for a provider turned off while the server runs; a
   policy denial stays `DENIED`. No wire change: frames, codes and vectors
-  are unchanged. Proposed V1 extensions (`OFFER_CHANGED`, `SCHEMAS`,
-  administration) are in the administration specification §5 (SC9.2,
-  after the first release).
+  are unchanged.
+- **SC9.2 (2026-12-13, PO brief):** additive V1 extensions implemented:
+  `OFFER_CHANGED` (`0x21`), `SCHEMAS` (`0x22`), `ADMIN_REQUEST` (`0x30`)
+  and `ADMIN_RESULT` (`0x31`), each negotiated as an extension capability
+  (`unified:offer_changed`, `unified:schemas`, `unified:admin`) in the
+  `WELCOME` grants. `HELLO`, `WELCOME`, `QUERY` and every V1 code are
+  unchanged; a V1 client ignores the extension ids (E3) and is never sent
+  an extension frame. Wire details, limits and decisions: the
+  [administration specification §5](unified-server-administration-v1.md#5-protocol-extensions-sc92);
+  vectors in the SC9.2 section of `vectors-v1.txt`.
 
 ### 1.1 Fabric payload and channel discovery (SC2, Verified)
 

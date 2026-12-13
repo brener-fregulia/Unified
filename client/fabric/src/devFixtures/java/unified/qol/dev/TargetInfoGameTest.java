@@ -1273,13 +1273,14 @@ final class TargetInfoGameTest {
                 sharedCache ? "Owner: CachedOwner" : "Tamed (owner name unavailable)", 20);
         shot("42-mule-name-withheld");
         remove("mule");
-        // Provider off (live): UNSUPPORTED, so the horse family is back to "Tamed" and the animal is not asked again.
+        // Provider off (live): SC9.2 OFFER_CHANGED renegotiates before the horse appears, so the owner is no longer
+        // granted, the horse family is back to "Tamed" and the animal is never asked.
         server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),
                 d.trialSpawnerCooldown(), d.shulkerSummary(), d.requestsPerSecond(), d.burst(), d.requestsPerTick(),
                 d.maxTickMicros(), d.logRejections(), false, true)));
         sent = ownedAnimal("horse", (s, e) -> ((AbstractHorse) e).tameWithName(s.getPlayerList().getPlayers()
                 .getFirst()), "Tamed", 60);
-        check(sent == 1, "provider off: one UNSUPPORTED answer, then silence: " + sent);
+        check(sent == 0, "provider off: renegotiated, never asked: " + sent);
         remove("horse");
         server.runOnServer(s -> host.reconfigure(d));
         // show_owner off: no ownership row, no query.

@@ -6,7 +6,10 @@ Status, by section:
   on Fabric and Paper; the text describes the implementation.
 - §5–§6 (protocol evolution): revised on 2026-12-11 for the PO decision
   "Protocol V1 until REL1" (Q-SC17, [Approved 2026-12-11]); the policy in
-  §6 is approved, the frame details in §5 stay **[Proposed]** for SC9.2.
+  §6 is approved. SC9.2 (PO brief 2026-12-13) **implemented** §5 on the
+  Fabric server, Paper, the integrated host and Unified Client; the frames
+  of §5.1–§5.6 are the approved brief's scope, and the details SC9.2 had
+  to decide are listed in §5.7 as **[Proposed]** for PO review.
 - §7 (Settings module) and §8 (updates): **[Proposed]**; the three-page
   structure (Q-SC22) and the update-discovery direction (Q-UPD1–Q-UPD5,
   D§15) are approved, the details are not.
@@ -216,8 +219,9 @@ not even visible). There is no separate audit file (Q-SC20).
 
 ## 5. Protocol extensions (SC9.2)
 
-**[Proposed]**, after the first release. Revised 2026-12-11: these frames
-are additive extensions **of Protocol V1**, not a Protocol V2 (§6, Q-SC17).
+Implemented by SC9.2 (PO brief, 2026-12-13); details decided then are in
+§5.7, **[Proposed]**. Revised 2026-12-11: these frames are additive
+extensions **of Protocol V1**, not a Protocol V2 (§6, Q-SC17).
 
 ### 5.1 Negotiation
 
@@ -315,7 +319,7 @@ category ids are translated by the client; unknown ids are shown raw.
 | --- | --- | --- |
 | `OK` | 0 | Done |
 | `DENIED` | 1 | No permission (no values follow) |
-| `INVALID` | 2 | Followed by `u8 detail`: 1 type, 2 range, 3 choice, 4 file (reload) |
+| `INVALID` | 2 | Followed by `u8 detail`: 1 type, 2 range, 3 choice, 4 file (reload), 5 request id (SC9.2-D7) |
 | `CONFLICT` | 3 | Base revision is stale; the header carries the current one |
 | `BUSY` | 4 | Admin rate limit; retry later |
 | `UNKNOWN_KEY` | 5 | Key not in the registry |
@@ -332,6 +336,31 @@ category ids are translated by the client; unknown ids are shown raw.
 - The server remembers the last 16 admin request ids per session with
   their results. A repeated id gets the remembered result and is not
   applied again. Ids must increase; a lower, unremembered id is `INVALID`.
+
+### 5.7 SC9.2 implementation details
+
+**[Proposed]**, decided during SC9.2 (2026-12-13) where §5 left a detail
+open or was ambiguous; each awaits PO review. Vectors:
+`libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt` (SC9.2
+section, from an independent encoder).
+
+| # | Detail | Implemented |
+| --- | --- | --- |
+| SC9.2-D1 | Extension grant kind | `unified:offer_changed`, `unified:schemas` and `unified:admin` are granted with schema 1 and target kind `BLOCK`. V1 clients decode the kind strictly, so a new kind code would make them reject the whole `WELCOME`; the kind of an extension grant means nothing. |
+| SC9.2-D2 | How a client declares support (§5.1 open detail) | `SCHEMAS` doubles as the declaration: listing an extension grant (with a schema the server reads) declares that the client uses it. Unified Client lists `unified:offer_changed` and, when granted, `unified:admin`. §5.2 said `SCHEMAS` lists only unreadable grants; this widens it. |
+| SC9.2-D3 | Querying an extension like a provider (§5.1 open detail) | `UNSUPPORTED`, as proposed. |
+| SC9.2-D4 | Extension frames without the grant | A `SCHEMAS` or `ADMIN_REQUEST` from a session that was not granted it is malformed (`FAILURE MALFORMED`, the session ends), like any frame a session may not send. Without a session it is ignored. |
+| SC9.2-D5 | How the version reaches non-administrators (Q-SC23 open detail) | `INFO` is open to every session that negotiated `unified:admin`. `SCHEMA` and `DIAGNOSTICS` need `admin`; `SET` and `RELOAD` need `admin.config`. |
+| SC9.2-D6 | Revision for players without `admin` | `0` in every result (the revision is configuration state). |
+| SC9.2-D7 | Request order | Remembered id → its result; lower unremembered id → `INVALID` with new detail **5 `REQUEST_ID`**; request bucket or write slot → `BUSY` (not remembered: the same id may be retried); then no live configuration → `UNSUPPORTED_OPERATION`, permission → `DENIED`, key → `UNKNOWN_KEY`, type and range → `INVALID`, base revision → `CONFLICT`, apply. |
+| SC9.2-D8 | Write slot | Only a `SET` or `RELOAD` that reached the live configuration (`OK` or `FAILED`) spends the one-per-second write slot; refusals spend only a request token. |
+| SC9.2-D9 | `DIAGNOSTICS` result | Starts with `u8 kind` (the request's), then the list, so a result decodes without the request. |
+| SC9.2-D10 | Global budgets | An `ADMIN_REQUEST` passes the endpoint's per-tick request and time budgets before decoding; over them it is decoded (≤ 256 bytes) only to echo its id in `BUSY`. |
+| SC9.2-D11 | Writes and audit | `SET` and `RELOAD` go through the same `LiveConfig` as `/unified config set` and `/unified reload` (validation, atomic write, rollback); the audit line names the player and ends `via protocol`. |
+| SC9.2-D12 | `OFFER_CHANGED` | Sent when the granted list changes (providers, or `unified:admin` attached or removed), not for limit-only changes. At most once per second per session; a later change is flushed by a once-per-tick check that returns at once when nothing is pending. Sending it lets the invited `HELLO` through the tick-based HELLO throttle, so a renegotiation the server asked for is never dropped. |
+| SC9.2-D13 | Integrated host | Offers `unified:admin` with `INFO` only (platform `unified:integrated`); every other op is `UNSUPPORTED_OPERATION`, since the host has no file to administer. |
+| SC9.2-D14 | Schema entries | `SCHEMA` lists every key in registry order, 16 per page, with category `unified:general` or `unified:<section>`, `LIVE` on every key, `WRITABLE` only for `admin.config`, and `SENSITIVE` on `providers.shulker_summary`. Values carry the key's type and INT range; no ENUM key exists yet. |
+| SC9.2-D15 | Checks and counters | Check ids are the `/unified validate` check names in lowercase id form (`unified:companion_endpoint`, …); counters are endpoint totals (`unified:sessions`, `unified:queries`, …), never per-player data. |
 
 ## 6. Protocol versioning and compatibility
 

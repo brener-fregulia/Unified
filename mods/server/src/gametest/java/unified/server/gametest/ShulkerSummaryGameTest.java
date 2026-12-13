@@ -19,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import unified.protocol.negotiation.Extensions;
 import unified.protocol.NamespacedId;
 import unified.protocol.Revision;
 import unified.protocol.Target;
@@ -88,10 +89,10 @@ public class ShulkerSummaryGameTest {
     public void offeredOnlyWhenTheAdministratorOptsIn(GameTestHelper h) {
         box(h, new ItemStack(Items.DIRT, 3));
         FakePlayer player = player(h, "shulker-default", h.absolutePos(BOX), 2);
-        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT), hello(h, companion(h, false), player).grants(),
+        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS), hello(h, companion(h, false), player).grants(),
                 "off by default on a dedicated server");
         FakePlayer other = player(h, "shulker-opt-in", h.absolutePos(BOX), 2);
-        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, ShulkerBoxSummary.GRANT),
+        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, ShulkerBoxSummary.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS),
                 hello(h, companion(h, true), other).grants(), "offered after opting in");
         h.succeed();
     }

@@ -80,6 +80,8 @@ final class FabricTcpScenario {
             consoleDiagnostics();
             liveConfiguration();
             playerPermissions();
+            AdminProtocolScenario.run(ctx, test.side::command, this::console, this::config, test.process::mark,
+                    this::audit, playerName(), "fabric");
             floodAndLimits();
             disableAndEnable();
         } else if (test.qol) {
@@ -216,8 +218,9 @@ final class FabricTcpScenario {
         check(read(file).contains("\"shulker_summary\": true"), "saved: " + read(file));
         check(Files.exists(file.resolveSibling(file.getFileName() + ".bak")), ".bak written");
         check(!Files.exists(file.resolveSibling(file.getFileName() + ".tmp")), "no .tmp left");
-        // An open session is not offered a provider enabled later (§15.3).
-        check(!ctx.computeOnClient(mc -> QolProbe.hasShulkerGrant()), "open session keeps its grants");
+        // SC9.2: the open session hears OFFER_CHANGED and renegotiates, so the provider enabled later is granted.
+        ctx.waitFor(mc -> QolProbe.hasShulkerGrant(), 200);
+        check(ctx.computeOnClient(mc -> QolProbe.offerChanges()) >= 1, "renegotiated after OFFER_CHANGED");
 
         String burst = config("limits.burst");
         List<String> refused = console("unified config set limits.burst 99");
@@ -248,6 +251,7 @@ final class FabricTcpScenario {
 
         // Provider off live: the open session gets UNSUPPORTED and the client falls back to client-only lines.
         console("unified config set providers.trial_spawner_cooldown false");
+        ctx.waitFor(mc -> QolProbe.session() != null && !QolProbe.hasCooldownGrant(), 200); // SC9.2: renegotiated
         test.coolingSpawner(36_000);
         ctx.waitTicks(60);
         test.expectLine("State: Cooling down", "provider off");

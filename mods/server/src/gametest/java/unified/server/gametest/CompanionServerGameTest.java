@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
 import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.protocol.negotiation.Extensions;
 import unified.protocol.NamespacedId;
 import unified.protocol.ProtocolLimits;
 import unified.protocol.Revision;
@@ -118,7 +119,7 @@ public class CompanionServerGameTest {
     public void companionStartsOnTheDedicatedServer(GameTestHelper h) {
         CompanionServer running = UnifiedServerFabric.current();
         h.assertTrue(running != null, "the registered companion runs on this dedicated server");
-        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, unified.protocol.capability.EntityOwner.GRANT, unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT), running.offer().enabled(), "advertised capabilities");
+        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, unified.protocol.capability.EntityOwner.GRANT, unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS, Extensions.ADMIN), running.offer().enabled(), "advertised capabilities (SC9.2 extensions last)");
         h.succeed();
     }
 
@@ -140,7 +141,7 @@ public class CompanionServerGameTest {
 
         FakePlayer unified = player(h, "unified", pos, 2);
         Message.Welcome welcome = hello(h, companion, unified);
-        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT), welcome.grants(), "grants");
+        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS), welcome.grants(), "grants");
         h.assertValueEqual(new ServerLimits(4, 8, 8), welcome.limits(), "limits");
         h.assertValueEqual(List.of(), send(companion, unified, new Message.Hello(1, 1)),
                 "a second HELLO within a second is ignored");
@@ -165,7 +166,7 @@ public class CompanionServerGameTest {
         CompanionServer companion = new CompanionServer(h.getLevel().getServer(),
                 new CompanionConfig(true, false, false, 4, 8, 64, 500, false, false, false, false, false), LOGGER, new ManualClock());
         FakePlayer player = player(h, "disabled-provider", h.absolutePos(SPAWNER), 2);
-        h.assertValueEqual(List.of(), hello(h, companion, player).grants(), "nothing advertised");
+        h.assertValueEqual(List.of(Extensions.OFFER_CHANGED, Extensions.SCHEMAS), hello(h, companion, player).grants(), "no provider advertised");
         Answer answer = answer(h, send(companion, player, query(1, h.getLevel(), coolingSpawner(h, false, 100))));
         h.assertValueEqual(Status.UNSUPPORTED, answer.status(), "an unadvertised capability is unsupported");
         h.succeed();

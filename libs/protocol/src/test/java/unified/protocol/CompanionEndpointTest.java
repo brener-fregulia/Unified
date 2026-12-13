@@ -27,6 +27,9 @@ import unified.protocol.server.ValidationStep;
  * negotiation, answers, early drops, HELLO throttle, flood bounds, malformed sessions, cleanup and identity.
  */
 class CompanionEndpointTest {
+    static final List<unified.protocol.message.Grant> EXTENSIONS = List.of(
+            unified.protocol.negotiation.Extensions.OFFER_CHANGED, unified.protocol.negotiation.Extensions.SCHEMAS);
+
     private final FakeClock clock = new FakeClock();
     private final List<String> log = new ArrayList<>();
     private long tick;
@@ -106,7 +109,8 @@ class CompanionEndpointTest {
         negotiate(e, p);
         Message.Welcome welcome = (Message.Welcome) p.last();
         assertEquals(List.of(TrialSpawnerCooldown.GRANT, unified.protocol.capability.EntityOwner.GRANT,
-                unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT),
+                unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT,
+                unified.protocol.negotiation.Extensions.OFFER_CHANGED, unified.protocol.negotiation.Extensions.SCHEMAS),
                 welcome.grants());
         e.receive(p, query(1), tick);
         Message.Result result = assertInstanceOf(Message.Result.class, p.last());
@@ -120,7 +124,7 @@ class CompanionEndpointTest {
         CompanionEndpoint<Player> e = endpoint(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, false, false, false));
         Player p = new Player();
         negotiate(e, p);
-        assertEquals(List.of(), ((Message.Welcome) p.last()).grants());
+        assertEquals(EXTENSIONS, ((Message.Welcome) p.last()).grants(), "no provider; the extensions only");
         e.receive(p, query(1), tick);
         assertEquals(Status.UNSUPPORTED,
                 assertInstanceOf(Message.Result.class, p.last()).answers().getFirst().status());
@@ -268,7 +272,7 @@ class CompanionEndpointTest {
         assertTrue(e.hasSession(p.id), "the session stays open");
         Player late = new Player();
         negotiate(e, late);
-        assertEquals(List.of(), ((Message.Welcome) late.last()).grants());
+        assertEquals(EXTENSIONS, ((Message.Welcome) late.last()).grants());
 
         e.reconfigure(new CompanionConfig(true, true, false, 4, 8, 64, 5_000, false, false, false, false, false));
         clock.advanceMillis(1_000);

@@ -18,6 +18,9 @@ import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.ConfigFile;
 import unified.protocol.server.LiveConfig;
+import unified.protocol.server.SourceAdmin;
+import unified.protocol.NamespacedId;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import unified.protocol.wire.FrameCarrier;
 import unified.server.common.CompanionServer;
 
@@ -112,6 +115,12 @@ public final class UnifiedServerFabric implements ModInitializer {
             stop(false);
             running = null;
         });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            CompanionServer companion = current;
+            if (companion != null) {
+                companion.tick(); // SC9.2: deferred OFFER_CHANGED only; returns at once when none is pending
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             CompanionServer companion = current;
             if (companion != null) {
@@ -135,7 +144,32 @@ public final class UnifiedServerFabric implements ModInitializer {
     }
 
     private static void start(MinecraftServer server, CompanionConfig config) {
-        current = new CompanionServer(server, config, LOGGER);
+        CompanionServer companion = new CompanionServer(server, config, LOGGER);
+        companion.outbound(UnifiedServerFabric::sendFrame);
+        companion.attachAdmin(adminBackend(server));
+        current = companion;
+    }
+
+    /**
+     * SC9.2: typed administration with the same permissions ({@code unified:admin}, {@code unified:admin.config}),
+     * checks and LiveConfig as {@code /unified}; permissions are evaluated on every request.
+     */
+    public static SourceAdmin<ServerPlayer> adminBackend(MinecraftServer server) {
+        return adminBackend(server, ServerPlayer::createCommandSourceStack);
+    }
+
+    /** {@link #adminBackend(MinecraftServer)} with the command source a player's permissions are read from. */
+    public static SourceAdmin<ServerPlayer> adminBackend(MinecraftServer server,
+            java.util.function.Function<ServerPlayer, net.minecraft.commands.CommandSourceStack> source) {
+        return new SourceAdmin<>(() -> new FabricDiagnostics(server), NamespacedId.of("unified", "fabric"),
+                player -> FabricAdminCommand.permission().test(source.apply(player)),
+                player -> FabricAdminCommand.configPermission().test(source.apply(player)));
+    }
+
+    private static void sendFrame(ServerPlayer player, byte[] frame) {
+        if (ServerPlayNetworking.canSend(player, CompanionPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new CompanionPayload(frame));
+        }
     }
 
     /** Drops the running companion; {@code bye} first ends every session with a BYE (live disable). */
@@ -143,11 +177,7 @@ public final class UnifiedServerFabric implements ModInitializer {
         CompanionServer companion = current;
         current = null;
         if (companion != null && bye) {
-            companion.byeAll((player, frame) -> {
-                if (ServerPlayNetworking.canSend(player, CompanionPayload.TYPE)) {
-                    ServerPlayNetworking.send(player, new CompanionPayload(frame));
-                }
-            });
+            companion.byeAll(UnifiedServerFabric::sendFrame);
         }
     }
 

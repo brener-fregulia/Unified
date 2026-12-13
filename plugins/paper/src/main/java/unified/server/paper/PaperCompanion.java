@@ -57,11 +57,21 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
         this.endpoint = new CompanionEndpoint<>(config, clock, log, this);
     }
 
+    /** SC9.2: deferred OFFER_CHANGED frames, once per tick (returns at once when none is pending). */
+    private org.bukkit.scheduler.BukkitTask ticker;
+
     /** Registers the channel and listeners with {@code owner}'s server. */
     void register() {
         owner.getServer().getMessenger().registerIncomingPluginChannel(owner, ProtocolLimits.CHANNEL, this);
         owner.getServer().getMessenger().registerOutgoingPluginChannel(owner, ProtocolLimits.CHANNEL);
         owner.getServer().getPluginManager().registerEvents(this, owner);
+        ticker = owner.getServer().getScheduler().runTaskTimer(owner, endpoint::tick, 1L, 1L);
+    }
+
+    @Override
+    public Player online(UUID id) {
+        Player player = owner.getServer().getPlayer(id);
+        return player != null && player.isOnline() ? player : null;
     }
 
     /**
@@ -70,6 +80,10 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
      * {@code CraftPlayer.sendSupportedChannels}), so connected clients are not told; the BYE sent first stops them.
      */
     void unregister() {
+        if (ticker != null) {
+            ticker.cancel();
+            ticker = null;
+        }
         owner.getServer().getMessenger().unregisterIncomingPluginChannel(owner, ProtocolLimits.CHANNEL, this);
         owner.getServer().getMessenger().unregisterOutgoingPluginChannel(owner, ProtocolLimits.CHANNEL);
         HandlerList.unregisterAll(this);

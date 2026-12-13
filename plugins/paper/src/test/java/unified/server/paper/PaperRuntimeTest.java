@@ -70,9 +70,20 @@ class PaperRuntimeTest {
             "isIncomingChannelRegistered", a -> incoming.contains((String) a[1]),
             "isOutgoingChannelRegistered", a -> outgoing.contains((String) a[1])));
     private final PluginManager plugins = fakes.of(PluginManager.class, Map.of());
+    /** The server tick the fake reports; constant unless a test advances it. */
+    private int currentTick = 100;
+
+    /** SC9.2: the companion's once-per-tick task (deferred OFFER_CHANGED); the test runs it by hand. */
+    private final List<Runnable> tickTasks = new ArrayList<>();
+    private final org.bukkit.scheduler.BukkitScheduler scheduler = fakes.of(org.bukkit.scheduler.BukkitScheduler.class,
+            Map.of("runTaskTimer", a -> {
+                Runnable task = (Runnable) a[1];
+                tickTasks.add(task);
+                return fakes.of(org.bukkit.scheduler.BukkitTask.class, Map.of("cancel", b -> tickTasks.remove(task)));
+            }));
     private final Server server = fakes.of(Server.class, Map.of(
-            "isPrimaryThread", a -> true, "getCurrentTick", a -> 100, "getMessenger", a -> messenger,
-            "getPluginManager", a -> plugins, "getPlayer", a -> online.get((UUID) a[0]),
+            "isPrimaryThread", a -> true, "getCurrentTick", a -> currentTick, "getMessenger", a -> messenger,
+            "getPluginManager", a -> plugins, "getScheduler", a -> scheduler, "getPlayer", a -> online.get((UUID) a[0]),
             "getName", a -> "Paper", "getVersion", a -> "26.3-273", "getMinecraftVersion", a -> "26.3",
             "getOnlinePlayers", a -> List.copyOf(online.values())));
     private final PluginMeta meta = fakes.of(PluginMeta.class, Map.of("getVersion", a -> "26.3.0-test"));
@@ -99,6 +110,74 @@ class PaperRuntimeTest {
                 "getListeningPluginChannels", a -> Set.of(ProtocolLimits.CHANNEL), "sendPluginMessage", a -> frames.add(Codec.decode((byte[]) a[2], Direction.CLIENTBOUND))));
         online.put(id, p);
         return p;
+    }
+
+    private Player join(String name, boolean admin, boolean config) {
+        UUID id = UUID.randomUUID();
+        List<Message> frames = new ArrayList<>();
+        received.put(id, frames);
+        Player p = fakes.of(Player.class, Map.of("getUniqueId", a -> id, "getName", a -> name, "isOnline", a -> true,
+                "getListeningPluginChannels", a -> Set.of(ProtocolLimits.CHANNEL),
+                "sendPluginMessage", a -> frames.add(Codec.decode((byte[]) a[2], Direction.CLIENTBOUND)),
+                "hasPermission", a -> PaperAdminCommand.PERMISSION.equals(a[0]) ? admin
+                        : PaperAdminCommand.CONFIG_PERMISSION.equals(a[0]) && config));
+        online.put(id, p);
+        return p;
+    }
+
+    private void frame(PaperRuntime runtime, Player p, Message m) {
+        currentTick++; // one frame per tick: the per-tick budgets never carry over between them
+        runtime.companion().onPluginMessageReceived(ProtocolLimits.CHANNEL, p, Codec.encode(m, Direction.SERVERBOUND));
+    }
+
+    /** SC9.2: HELLO, then SCHEMAS declaring offer_changed and admin. */
+    private void declare(PaperRuntime runtime, Player p) {
+        hello(runtime, p);
+        Message.Welcome welcome = (Message.Welcome) last(p);
+        List<Message.SchemaSet> sets = new ArrayList<>();
+        for (int i = 0; i < welcome.grants().size(); i++) {
+            var grant = welcome.grants().get(i).id();
+            if (grant.equals(unified.protocol.Capabilities.OFFER_CHANGED) || grant.equals(unified.protocol.Capabilities.ADMIN)) {
+                sets.add(new Message.SchemaSet(i, List.of(1)));
+            }
+        }
+        assertEquals(2, sets.size(), welcome.grants().toString());
+        frame(runtime, p, new Message.Schemas(sets));
+        assertEquals(welcome.sessionId(), ((Message.Welcome) last(p)).sessionId());
+    }
+
+    @Test
+    void adminRequestsUseBukkitPermissionsAndTheLiveConfiguration() throws IOException {
+        PaperRuntime runtime = runtime("{\"enabled\": true}");
+        Player guest = join("Guest", false, false);
+        Player reader = join("Reader", true, false);
+        Player admin = join("Admin", true, true);
+        declare(runtime, guest);
+        declare(runtime, reader);
+        declare(runtime, admin);
+        frame(runtime, guest, new Message.AdminRequest(1, new unified.protocol.admin.AdminOp.Info()));
+        Message.AdminResult guestInfo = (Message.AdminResult) last(guest);
+        assertEquals(unified.protocol.admin.AdminStatus.OK, guestInfo.status());
+        assertEquals("unified:paper", ((unified.protocol.admin.AdminPayload.Info) guestInfo.payload()).platform()
+                .toString());
+        frame(runtime, guest, new Message.AdminRequest(2, new unified.protocol.admin.AdminOp.Diagnostics(2)));
+        assertEquals(unified.protocol.admin.AdminStatus.DENIED, ((Message.AdminResult) last(guest)).status());
+        long revision = runtime.live().revision();
+        frame(runtime, reader, new Message.AdminRequest(1, new unified.protocol.admin.AdminOp.Set(revision,
+                "providers.entity_timers", new unified.protocol.admin.AdminValue.Bool(false))));
+        assertEquals(unified.protocol.admin.AdminStatus.DENIED, ((Message.AdminResult) last(reader)).status());
+        frame(runtime, admin, new Message.AdminRequest(1, new unified.protocol.admin.AdminOp.Set(revision,
+                "providers.entity_timers", new unified.protocol.admin.AdminValue.Bool(false))));
+        Message.AdminResult set = (Message.AdminResult) last(admin);
+        assertEquals(unified.protocol.admin.AdminStatus.OK, set.status(), set.toString());
+        assertTrue(!runtime.live().config().entityTimers());
+        assertTrue(Files.readString(file()).contains("entity_timers"), "persisted");
+        // Every declared session hears that the offer changed (the first one at once).
+        for (Player p : List.of(guest, reader, admin)) {
+            assertTrue(received.get(p.getUniqueId()).stream().anyMatch(Message.OfferChanged.class::isInstance),
+                    p.getName());
+        }
+        assertEquals(1, tickTasks.size(), "one tick task while the companion runs");
     }
 
     private void hello(PaperRuntime runtime, Player p) {

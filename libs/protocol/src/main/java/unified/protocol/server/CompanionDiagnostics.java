@@ -206,7 +206,7 @@ public final class CompanionDiagnostics {
         checks.add(source.outgoingChannelRegistered()
                 ? Check.pass("Outgoing channel", ProtocolLimits.CHANNEL + " registered")
                 : Check.fail("Outgoing channel", ProtocolLimits.CHANNEL + " not registered"));
-        if (endpoint != null && endpoint.offer().enabled().isEmpty()) {
+        if (endpoint != null && providers(endpoint.offer().enabled()).isEmpty()) {
             checks.add(Check.warn("Capabilities", "every provider is disabled by " + file
                     + "; clients can negotiate but get no answers"));
         }
@@ -324,7 +324,13 @@ public final class CompanionDiagnostics {
         return out;
     }
 
-    static String capabilities(List<Grant> grants) {
+    /** The provider grants only: SC9.2 extension capabilities are protocol plumbing, not data a player can see. */
+    static List<Grant> providers(List<Grant> grants) {
+        return grants.stream().filter(g -> !unified.protocol.negotiation.Extensions.isExtension(g.id())).toList();
+    }
+
+    static String capabilities(List<Grant> all) {
+        List<Grant> grants = providers(all);
         if (grants.isEmpty()) {
             return "none";
         }

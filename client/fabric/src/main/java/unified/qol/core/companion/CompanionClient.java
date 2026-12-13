@@ -171,6 +171,21 @@ public final class CompanionClient {
     }
 
     /** Development game tests only: requests waiting for an answer on this connection. */
+    /** SC9.2, development game tests only (no GUI before SC9.3): sends one admin request; 0 when none was sent. */
+    public static int adminForDevelopment(unified.protocol.admin.AdminOp op) {
+        return link == null ? 0 : link.admin(op);
+    }
+
+    /** SC9.2, development only: the last admin results on this connection. */
+    public static java.util.List<unified.protocol.message.Message.AdminResult> adminResultsForDevelopment() {
+        return link == null ? java.util.List.of() : link.adminResults();
+    }
+
+    /** SC9.2, development only: OFFER_CHANGED renegotiations on this connection. */
+    public static long offerChangesForDevelopment() {
+        return link == null ? 0 : link.offerChanges();
+    }
+
     public static int pendingForDevelopment() {
         return link == null ? 0 : link.pendingCount();
     }

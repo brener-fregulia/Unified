@@ -63,6 +63,12 @@ public final class ClientHandshake {
 
     /** Handles a negotiation frame; anything else is ignored here. */
     public void receive(Message message) {
+        if (state() == State.READY && message instanceof Welcome again && session != null
+                && again.sessionId() == session.sessionId() && again.protocol() == session.protocol()) {
+            // SC9.2: the answer to SCHEMAS regrants the same session; anything else in READY is ignored.
+            session = ClientSession.from(again, understood);
+            return;
+        }
         if (state() != State.AWAITING) {
             return;
         }

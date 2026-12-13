@@ -1570,3 +1570,48 @@ config` lists twelve keys. The client may batch `entity_owner` and
 `entity_timers` items for one entity in a single QUERY. Platform
 differences: Paper has no armadillo scute timer, and its age lock is
 Bukkit's flag. Paper 26.4 remains blocked (MV2.2).
+
+## 20. SC9.2: Protocol V1 extensions (2026-12-13)
+
+Implements [administration specification §5](../specifications/unified-server-administration-v1.md#5-protocol-extensions-sc92)
+(details SC9.2-D1–D15 in §5.7, **[Proposed]**).
+
+| Part | Where |
+| --- | --- |
+| Frames and codec | `libs/protocol`: `MessageType` 0x21/0x22/0x30/0x31, `Message.{OfferChanged,Schemas,AdminRequest,AdminResult}`, `admin/` (ops, values, payloads, statuses), `negotiation/Extensions` |
+| Server endpoint | `CompanionEndpoint` offers the extension grants after the providers, answers `SCHEMAS` with a same-session `WELCOME`, paces `OFFER_CHANGED` (`tick()`), and hands `ADMIN_REQUEST` to `AdminDesk` |
+| Administration | `AdminDesk` (order, permissions per request, revisions, remembered results, limits) over a platform `AdminDesk.Backend`; `SourceAdmin` is the dedicated companions' backend (version and checks from the `/unified` diagnostics source, the running `LiveConfig`, two permission predicates) |
+| Fabric server | `UnifiedServerFabric.adminBackend`: `unified:admin` / `unified:admin.config` (op levels 3 / 4) on the player's command source; out-of-band sender and `END_SERVER_TICK` hook |
+| Paper | `PaperRuntime` attaches `SourceAdmin` with `unified.admin` / `unified.admin.config`; `PaperCompanion` runs the tick task and finds online players |
+| Integrated host | `IntegratedHost.HostAdmin`: `INFO` only |
+| Client | `ClientHandshake` accepts the same-session regrant; `CompanionLink` declares `unified:offer_changed` (and `unified:admin` when granted) through `SCHEMAS`, renegotiates on `OFFER_CHANGED`, and keeps the last 16 admin results; the admin request API is development-only until SC9.3 |
+
+Old peers: a V1 client never declares an extension, so it gets no extension
+frame and the extension ids in its `WELCOME` are ignored (E3). A new client
+on an old server is never granted `unified:schemas`, so it sends nothing new.
+Target Info query discipline is unchanged: renegotiation sends one `HELLO`,
+and queries follow the new grants.
+
+Tests: protocol vectors (SC9.2 section), `AdminEndpointTest` (negotiation,
+pacing, authorization, malformed and replayed requests, conflicts, rate
+limits, reconnects), `CompanionLinkTest`, `PaperRuntimeTest`, and the Fabric
+server game test `AdminProtocolGameTest` (real permission predicates and
+LiveConfig). Acceptance: AT3-FABRIC-TCP (renegotiation, guest and operator
+administration over TCP, audit `via protocol`), AT3-PAPER-TCP
+(renegotiation, guest administration), AT3-INTEGRATED-HOST (host `INFO`),
+AT2-TARGET. Evidence: §20.1. Paper 26.4 stays blocked (MV2.2).
+
+### 20.1 Evidence (2026-12-13)
+
+Local-first runner, frozen artifacts (SHA-256), desktop concurrency 2.
+
+| Target | Artifacts | Verdicts |
+| --- | --- | --- |
+| 26.3 | client `41656cba948c9cd8bb362069debf0436ce4bb858c43017a6c322a6a29fa419a7`, Fabric server `8a55c2d266ec318d337dc904167c2229ac7434b6de9e3d6c2180b5bdb21e4e6b`, Paper `53bad3c6872f9a8f102afca3314b84f8a56be351c92b0523e711353be8cc2352` | AT3-FABRIC-TCP, AT3-PAPER-TCP, AT3-INTEGRATED-HOST, AT3-INTEGRATED-COMPANION PASS (`run-1td4uvb6`); AT2-TARGET PASS (`run-05zff19k`) |
+| 26.4 | client `a96d70fe3b83349ffe9075244b0be4c07bf3173aa22af8627733dd18d4874e2e`, Fabric server `485b2cd073ab8e2bce6d0aa9b5120c6111becf52aa737675440e9a3d6330a3e4` | AT3-INTEGRATED-HOST, AT3-INTEGRATED-COMPANION PASS (`run-o3g7e3uu`); AT2-TARGET PASS (`run-179093ij`); AT3-FABRIC-TCP PASS (`run-sf6moeoq`, after an `--online` fetch of the pinned Fabric server launcher) |
+
+The first AT2-TARGET run failed on an intended change: with a provider
+turned off live, the client now renegotiates before asking, so the owner
+check expects no query instead of one `UNSUPPORTED` answer (the fixture
+was updated; the artifacts are unchanged). Server game tests: 52/52 on
+26.3 and 26.4. Paper 26.4: blocked (MV2.2).

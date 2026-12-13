@@ -96,12 +96,17 @@ final class PaperAdminScenario {
             int seconds = paper.waitForExact();
             check(seconds > 60 && seconds <= 120, "paper: exact after live enable, was " + seconds);
 
+            AdminProtocolScenario.guest(ctx, "paper"); // SC9.2 over Paper's plugin channel
             server.console("unified config set providers.trial_spawner_cooldown false", "trial_spawner_cooldown");
+            // SC9.2: OFFER_CHANGED, then a new session without the provider.
+            ctx.waitFor(mc -> QolProbe.session() != null && !QolProbe.hasCooldownGrant(), 200);
+            check(ctx.computeOnClient(mc -> QolProbe.offerChanges()) >= 1, "paper: renegotiated after OFFER_CHANGED");
             paper.coolingSpawner(36_000);
             ctx.waitTicks(60);
             paper.expectLine("State: Cooling down");
             check(paper.lines().stream().noneMatch(l -> l.startsWith("Cooldown ends")), "paper: provider off live");
             server.console("unified config set providers.trial_spawner_cooldown true", "trial_spawner_cooldown");
+            ctx.waitFor(mc -> QolProbe.hasCooldownGrant(), 200);
 
             server.console("unified config set limits.requests_per_second 1", "requests_per_second");
             for (int i = 0; i < 6; i++) {

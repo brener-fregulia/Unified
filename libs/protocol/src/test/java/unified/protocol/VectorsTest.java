@@ -20,6 +20,12 @@ import org.junit.jupiter.api.TestFactory;
 import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.EntityTimers;
+import unified.protocol.admin.AdminDetail;
+import unified.protocol.admin.AdminOp;
+import unified.protocol.admin.AdminPayload;
+import unified.protocol.admin.AdminStatus;
+import unified.protocol.admin.AdminValue;
+import unified.protocol.negotiation.Extensions;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Answer;
@@ -100,6 +106,41 @@ class VectorsTest {
             Map.entry("busy", new Message.Busy(7, 250)),
             Map.entry("failure", new Message.Failure(0, FailureCode.MALFORMED)),
             Map.entry("bye_clientbound", new Message.Bye()),
+            Map.entry("offer_changed", new Message.OfferChanged()),
+            Map.entry("schemas", new Message.Schemas(List.of(new Message.SchemaSet(5, List.of(1)),
+                    new Message.SchemaSet(6, List.of(1, 2))))),
+            Map.entry("welcome_extensions", new Message.Welcome(1, 0x1122334455667788L,
+                    List.of(Extensions.OFFER_CHANGED, Extensions.SCHEMAS, Extensions.ADMIN),
+                    new ServerLimits(4, 8, 8))),
+            Map.entry("admin_info", new Message.AdminRequest(1, new AdminOp.Info())),
+            Map.entry("admin_schema", new Message.AdminRequest(2, new AdminOp.Schema(0))),
+            Map.entry("admin_set_int", new Message.AdminRequest(3, new AdminOp.Set(7, "limits.burst",
+                    new AdminValue.Int(16)))),
+            Map.entry("admin_set_bool", new Message.AdminRequest(4, new AdminOp.Set(7, "providers.entity_timers",
+                    new AdminValue.Bool(false)))),
+            Map.entry("admin_reload", new Message.AdminRequest(5, new AdminOp.Reload(7))),
+            Map.entry("admin_diagnostics", new Message.AdminRequest(6, new AdminOp.Diagnostics(2))),
+            Map.entry("admin_unknown_op", new Message.AdminRequest(300, new AdminOp.Unknown(9))),
+            Map.entry("admin_result_info", new Message.AdminResult(1, 1, AdminStatus.OK, 0, null,
+                    new AdminPayload.Info("26.3.0-alpha.1", NamespacedId.of("unified", "fabric"), "26.3", 1, 1))),
+            Map.entry("admin_result_schema", new Message.AdminResult(2, 2, AdminStatus.OK, 7, null,
+                    new AdminPayload.SchemaPage(0, 1, List.of(
+                            new AdminPayload.Entry("enabled", NamespacedId.of("unified", "general"), 3,
+                                    new AdminValue.Bool(true), 0, 0, List.of()),
+                            new AdminPayload.Entry("limits.burst", NamespacedId.of("unified", "limits"), 3,
+                                    new AdminValue.Int(8), 1, 64, List.of()))))),
+            Map.entry("admin_result_set_ok", new Message.AdminResult(3, 3, AdminStatus.OK, 8, null,
+                    new AdminPayload.None())),
+            Map.entry("admin_result_conflict", Message.AdminResult.of(4, 3, AdminStatus.CONFLICT, 8)),
+            Map.entry("admin_result_invalid", new Message.AdminResult(5, 3, AdminStatus.INVALID, 7,
+                    AdminDetail.RANGE, null)),
+            Map.entry("admin_result_denied", Message.AdminResult.of(6, 3, AdminStatus.DENIED, 0)),
+            Map.entry("admin_result_counters", new Message.AdminResult(6, 5, AdminStatus.OK, 7, null,
+                    new AdminPayload.Counters(List.of(new AdminPayload.Counter(NamespacedId.of("unified", "queries"),
+                            42))))),
+            Map.entry("admin_result_checks", new Message.AdminResult(7, 5, AdminStatus.OK, 7, null,
+                    new AdminPayload.Checks(List.of(new AdminPayload.Check(NamespacedId.of("unified", "protocol"),
+                            0))))),
             Map.entry("timed_snapshot_frozen",
                     new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, -5, Integer.MAX_VALUE, true)),
             Map.entry("cooldown_cooling", TrialSpawnerCooldown.coolingDown(1000, 1600, false)),

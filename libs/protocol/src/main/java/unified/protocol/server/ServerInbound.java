@@ -40,6 +40,17 @@ public final class ServerInbound {
         /** Answer with {@link QueryPipeline}. */
         record QueryReceived(Query query) implements Inbound {
         }
+
+        record SchemasReceived(unified.protocol.message.Message.Schemas schemas) implements Inbound {
+        }
+
+        record AdminReceived(unified.protocol.message.Message.AdminRequest request) implements Inbound {
+        }
+    }
+
+    private static Inbound malformed(ServerSession session) {
+        boolean close = session.recordMalformed();
+        return new Inbound.Malformed(new Failure(0, close ? FailureCode.NOT_NEGOTIATED : FailureCode.MALFORMED), close);
     }
 
     public static Inbound classify(ServerSession session, byte[] frame) {
@@ -60,6 +71,15 @@ public final class ServerInbound {
             case Query query -> session == null
                     ? new Inbound.Ignored(ValidationStep.SESSION)
                     : new Inbound.QueryReceived(query);
+            // SC9.2: an extension frame only from a session that negotiated it; otherwise it counts as malformed.
+            case unified.protocol.message.Message.Schemas schemas -> session == null
+                    ? new Inbound.Ignored(ValidationStep.SESSION)
+                    : session.granted(unified.protocol.Capabilities.SCHEMAS) ? new Inbound.SchemasReceived(schemas)
+                    : malformed(session);
+            case unified.protocol.message.Message.AdminRequest request -> session == null
+                    ? new Inbound.Ignored(ValidationStep.SESSION)
+                    : session.granted(unified.protocol.Capabilities.ADMIN) ? new Inbound.AdminReceived(request)
+                    : malformed(session);
             default -> throw new IllegalStateException("clientbound frame decoded as serverbound: " + message.type());
         };
     }

@@ -1,0 +1,30 @@
+package unified.protocol.negotiation;
+
+import java.util.List;
+import unified.protocol.Capabilities;
+import unified.protocol.NamespacedId;
+import unified.protocol.TargetKind;
+import unified.protocol.message.Grant;
+
+/**
+ * SC9.2 extension capabilities (administration specification §5.1): announced in {@code WELCOME} like providers, each
+ * with its own id and schema, so a V1 peer that does not know an id ignores it (V1 E3). They describe no target, but a
+ * grant's kind byte is decoded strictly by every V1 client, so extension grants carry {@link TargetKind#BLOCK}; the
+ * kind of an extension grant means nothing and is ignored. A QUERY naming an extension grant is answered
+ * {@code UNSUPPORTED}.
+ */
+public final class Extensions {
+    private Extensions() {
+    }
+
+    public static final int SCHEMA = 1;
+    public static final Grant OFFER_CHANGED = new Grant(Capabilities.OFFER_CHANGED, SCHEMA, TargetKind.BLOCK);
+    public static final Grant SCHEMAS = new Grant(Capabilities.SCHEMAS, SCHEMA, TargetKind.BLOCK);
+    public static final Grant ADMIN = new Grant(Capabilities.ADMIN, SCHEMA, TargetKind.BLOCK);
+    public static final List<NamespacedId> IDS = List.of(Capabilities.OFFER_CHANGED, Capabilities.SCHEMAS,
+            Capabilities.ADMIN);
+
+    public static boolean isExtension(NamespacedId id) {
+        return IDS.contains(id);
+    }
+}

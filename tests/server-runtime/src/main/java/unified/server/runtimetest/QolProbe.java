@@ -42,6 +42,26 @@ final class QolProbe {
         return CompanionClient.session().map(s -> s.supports(Capabilities.BLOCK_PROGRESS)).orElse(false);
     }
 
+    /** SC9.2: OFFER_CHANGED renegotiations on this connection. */
+    static long offerChanges() {
+        return CompanionClient.offerChangesForDevelopment();
+    }
+
+    static boolean hasAdminGrant() {
+        return CompanionClient.session().map(s -> s.supports(Capabilities.ADMIN)).orElse(false);
+    }
+
+    /** SC9.2: sends one admin request; its id, or 0 when nothing was sent. */
+    static int admin(unified.protocol.admin.AdminOp op) {
+        return CompanionClient.adminForDevelopment(op);
+    }
+
+    /** SC9.2: the result for {@code id}, or {@code null} while none arrived. */
+    static unified.protocol.message.Message.AdminResult adminResult(int id) {
+        return CompanionClient.adminResultsForDevelopment().stream().filter(r -> r.requestId() == id).findFirst()
+                .orElse(null);
+    }
+
     /** QUERY frames this client has sent (development counter). */
     static long queriesSent() {
         return CompanionClient.queriesSentForDevelopment();

@@ -292,4 +292,48 @@ class CompanionLinkTest {
         assertTrue(other.session().isEmpty());
         assertInstanceOf(Message.Hello.class, transport.sent.getLast());
     }
+
+    // SC9.2 extensions (administration specification §5).
+
+    private static final List<unified.protocol.message.Grant> WITH_EXTENSIONS = List.of(TrialSpawnerCooldown.GRANT,
+            unified.protocol.negotiation.Extensions.OFFER_CHANGED, unified.protocol.negotiation.Extensions.SCHEMAS,
+            unified.protocol.negotiation.Extensions.ADMIN);
+
+    @Test
+    void anOldServerGetsNoExtensionFrame() {
+        CompanionLink link = ready(link());
+        assertEquals(1, transport.sent.size(), "HELLO only");
+        assertEquals(0, link.admin(new unified.protocol.admin.AdminOp.Info()), "admin not granted: nothing sent");
+    }
+
+    @Test
+    void declaresTheExtensionsOnceAndKeepsTheSessionOnTheRegrant() {
+        CompanionLink link = link();
+        link.tick();
+        welcome(link, WITH_EXTENSIONS, 4, 8);
+        Message.Schemas schemas = (Message.Schemas) transport.sent.getLast();
+        assertEquals(List.of(new Message.SchemaSet(1, List.of(1)), new Message.SchemaSet(3, List.of(1))),
+                schemas.sets());
+        welcome(link, WITH_EXTENSIONS, 4, 8);
+        assertEquals(1, transport.count(Message.Schemas.class), "the regrant is not answered again");
+        assertTrue(link.session().isPresent());
+        int id = link.admin(new unified.protocol.admin.AdminOp.Info());
+        assertEquals(1, id);
+        link.receive(Codec.encode(Message.AdminResult.of(1, 1, unified.protocol.admin.AdminStatus.DENIED, 0),
+                Direction.CLIENTBOUND));
+        assertEquals(1, link.adminResults().size());
+    }
+
+    @Test
+    void offerChangedRenegotiatesWithANewHello() {
+        CompanionLink link = link();
+        link.tick();
+        welcome(link, WITH_EXTENSIONS, 4, 8);
+        link.receive(Codec.encode(new Message.OfferChanged(), Direction.CLIENTBOUND));
+        assertTrue(link.session().isEmpty());
+        assertEquals(List.of("end"), cooldowns.events);
+        link.tick();
+        assertEquals(2, transport.count(Message.Hello.class), "a new HELLO on the next tick");
+        assertEquals(1, link.offerChanges());
+    }
 }

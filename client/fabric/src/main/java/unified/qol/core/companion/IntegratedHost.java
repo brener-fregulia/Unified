@@ -53,6 +53,12 @@ public final class IntegratedHost {
                 current.disconnect(handler.player.getUUID());
             }
         });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            CompanionServer host = current;
+            if (host != null && currentServer == server) {
+                host.tick(); // SC9.2: deferred OFFER_CHANGED only; returns at once when none is pending
+            }
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             if (currentServer == server) {
                 current = null;
@@ -68,6 +74,9 @@ public final class IntegratedHost {
         if (currentServer != server) {
             // The host's own file is not read: the defaults, with the Shulker summary added for the host by the core.
             current = new CompanionServer(server, CompanionConfig.defaults(), LOGGER);
+            current.outbound(IntegratedHost::sendFrame);
+            // SC9.2: the host offers unified:admin with INFO only (it has no file to administer).
+            current.attachAdmin(new HostAdmin());
             currentServer = server;
         }
         CompanionServer host = current;
@@ -80,6 +89,44 @@ public final class IntegratedHost {
                 });
             }
         });
+    }
+
+    private static void sendFrame(ServerPlayer player, byte[] frame) {
+        if (ServerPlayNetworking.canSend(player, CompanionPayload.TYPE)) {
+            ServerPlayNetworking.send(player, new CompanionPayload(frame));
+        }
+    }
+
+    /** INFO only: no live configuration (other operations are UNSUPPORTED_OPERATION), so no permission gives more. */
+    private static final class HostAdmin implements unified.protocol.server.AdminDesk.Backend<ServerPlayer> {
+        @Override
+        public unified.protocol.admin.AdminPayload.Info info() {
+            String version = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("unified_client")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
+            return unified.protocol.server.SourceAdmin.info(version,
+                    unified.protocol.NamespacedId.of("unified", "integrated"),
+                    net.minecraft.SharedConstants.getCurrentVersion().name());
+        }
+
+        @Override
+        public boolean mayRead(ServerPlayer player) {
+            return false;
+        }
+
+        @Override
+        public boolean mayChange(ServerPlayer player) {
+            return false;
+        }
+
+        @Override
+        public unified.protocol.server.LiveConfig live() {
+            return null;
+        }
+
+        @Override
+        public java.util.List<unified.protocol.admin.AdminPayload.Check> checks() {
+            return java.util.List.of();
+        }
     }
 
     /**

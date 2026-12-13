@@ -57,6 +57,14 @@ public final class CompanionEndpoint<P> {
 
         /** Sends one clientbound frame to this player only. */
         void send(P player, byte[] frame);
+
+        /**
+         * The online player with this id, or {@code null}; used only for frames that answer nothing a player sent
+         * ({@code OFFER_CHANGED}, SC9.2). The default finds nobody, so such frames are simply not sent.
+         */
+        default P online(UUID id) {
+            return null;
+        }
     }
 
     /** At most one answered HELLO per player per second (20 ticks). */
@@ -74,18 +82,51 @@ public final class CompanionEndpoint<P> {
     private final Map<UUID, Long> helloTicks = new HashMap<>();
     private long queries, answered, busy, ignored, dropped, malformed, providerFailures, processedNanos;
     private ValidationStep lastStep;
+    /** SC9.2: administration, when the platform supplies it ({@link #attachAdmin}). */
+    private AdminDesk<P> admin;
+    private CompanionConfig config;
+    private boolean offerChangedPending;
 
     public CompanionEndpoint(CompanionConfig config, MonotonicClock clock, RateLimitedLog log, Platform<P> platform) {
-        this.offer = offer(config);
+        this.config = config;
+        this.offer = offer(config, false);
         this.admission = admission(config, clock);
         this.clock = clock;
         this.log = log;
         this.platform = platform;
     }
 
-    private static ServerOffer offer(CompanionConfig config) {
-        return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants(config),
+    private static ServerOffer offer(CompanionConfig config, boolean admin) {
+        return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, offered(config, admin),
                 new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
+    }
+
+    /**
+     * The WELCOME grants: the enabled providers ({@link #grants}), then the SC9.2 extension capabilities
+     * {@code unified:offer_changed} and {@code unified:schemas}, and {@code unified:admin} when administration is
+     * attached. Older clients ignore the extension ids (V1 E3).
+     */
+    public static List<Grant> offered(CompanionConfig config, boolean admin) {
+        List<Grant> grants = new ArrayList<>(grants(config));
+        grants.add(unified.protocol.negotiation.Extensions.OFFER_CHANGED);
+        grants.add(unified.protocol.negotiation.Extensions.SCHEMAS);
+        if (admin) {
+            grants.add(unified.protocol.negotiation.Extensions.ADMIN);
+        }
+        return List.copyOf(grants);
+    }
+
+    /**
+     * Attaches administration (SC9.2): {@code unified:admin} is offered from the next WELCOME, and open sessions that
+     * declared {@code unified:offer_changed} are told. {@code null} detaches it.
+     */
+    public void attachAdmin(AdminDesk.Backend<P> backend) {
+        admin = backend == null ? null : new AdminDesk<>(backend);
+        changeOffer(offer(config, admin != null));
+    }
+
+    public AdminDesk<P> admin() {
+        return admin;
     }
 
     private static Admission admission(CompanionConfig config, MonotonicClock clock) {
@@ -102,13 +143,73 @@ public final class CompanionEndpoint<P> {
      */
     public void reconfigure(CompanionConfig config) {
         ServerLimits before = offer.limits();
-        offer = offer(config);
+        this.config = config;
+        changeOffer(offer(config, admin != null));
         admission = admission(config, clock);
         log.rejections(config.logRejections());
         if (before.requestsPerSecond() != config.requestsPerSecond() || before.burst() != config.burst()) {
             for (ServerSession session : participants.values()) {
                 session.limits(config.requestsPerSecond(), config.burst(), clock);
             }
+        }
+    }
+
+    /**
+     * Replaces the offer; when its grants changed, every session that declared {@code unified:offer_changed} gets
+     * {@code OFFER_CHANGED} now, or within a second if it got one less than a second ago (SC9.2, §5.2).
+     */
+    private void changeOffer(ServerOffer next) {
+        boolean changed = offer == null || !offer.enabled().equals(next.enabled());
+        offer = next;
+        if (!changed) {
+            return;
+        }
+        long now = clock.nanos();
+        for (Map.Entry<UUID, ServerSession> entry : participants.entrySet()) {
+            ServerSession session = entry.getValue();
+            if (session.declared(unified.protocol.Capabilities.OFFER_CHANGED)) {
+                if (session.offerChangedNow(now)) {
+                    offerChanged(entry.getKey());
+                } else {
+                    offerChangedPending = true;
+                }
+            }
+        }
+    }
+
+    /**
+     * Once per server tick (cheap when nothing is pending): sends the {@code OFFER_CHANGED} frames deferred by the
+     * one-per-second pacing.
+     */
+    public void tick() {
+        if (!offerChangedPending) {
+            return;
+        }
+        long now = clock.nanos();
+        boolean still = false;
+        for (Map.Entry<UUID, ServerSession> entry : participants.entrySet()) {
+            ServerSession session = entry.getValue();
+            if (session.offerChangedDue(now)) {
+                offerChanged(entry.getKey());
+            }
+            still |= session.offerChangedPending();
+        }
+        offerChangedPending = still;
+    }
+
+    /**
+     * Sends {@code OFFER_CHANGED} and lets the HELLO it invites through the one-HELLO-per-second throttle: the throttle
+     * counts ticks, the pacing counts time, and a renegotiation the server asked for must not be dropped.
+     */
+    private void offerChanged(UUID id) {
+        helloTicks.remove(id);
+        sendOut(id, new Message.OfferChanged());
+    }
+
+    private void sendOut(UUID id, Message message) {
+        P player = platform.online(id);
+        if (player != null) {
+            send(player, message);
         }
     }
 
@@ -176,6 +277,19 @@ public final class CompanionEndpoint<P> {
                 log.rejection(ValidationStep.RATE_LIMIT);
                 return;
             }
+            case ADMIN_BUSY -> {
+                // SC9.2: over the server's budgets; decoded (at most 256 bytes) only to echo its id in BUSY.
+                busy++;
+                try {
+                    if (Codec.decode(frame, Direction.SERVERBOUND) instanceof Message.AdminRequest request
+                            && session.granted(unified.protocol.Capabilities.ADMIN)) {
+                        send(player, AdminDesk.busy(request));
+                    }
+                } catch (unified.protocol.ProtocolException e) {
+                    dropped++;
+                }
+                return;
+            }
             case QUERY_ADMITTED, DECODE -> {
             }
         }
@@ -225,6 +339,22 @@ public final class CompanionEndpoint<P> {
                 send(player, answer);
             }
             case Inbound.ByeReceived bye -> participants.remove(id);
+            case Inbound.SchemasReceived schemas -> {
+                if (!session.acceptSchemas()) {
+                    ignored++; // at most one SCHEMAS after each WELCOME
+                    return;
+                }
+                session.regrant(negotiateSchemas(session, schemas.schemas()));
+                send(player, new Message.Welcome(session.protocol(), session.id(), session.grants(), offer.limits()));
+            }
+            case Inbound.AdminReceived request -> {
+                Message.AdminResult result = admin == null
+                        ? Message.AdminResult.of(request.request().requestId(), request.request().op().code(),
+                                unified.protocol.admin.AdminStatus.UNSUPPORTED_OPERATION, 0)
+                        : admin.answer(session, player, id, platform.name(player), request.request(), clock.nanos(),
+                                () -> AdminDesk.counters(stats(), participants.size()));
+                send(player, result);
+            }
             case Inbound.QueryReceived query -> {
                 queries++;
                 QueryPipeline.Outcome outcome = QueryPipeline.answerAdmitted(session, query.query(), platform.checks(player),
@@ -244,6 +374,45 @@ public final class CompanionEndpoint<P> {
                 log.rejection(outcome.step());
             }
         }
+    }
+
+    /**
+     * SC9.2 §5.2: for each listed grant, the highest schema both sides read (this server reads exactly the schema it
+     * offers); a listed grant with no common schema is omitted; listing an extension declares that the client uses it.
+     */
+    private List<Grant> negotiateSchemas(ServerSession session, Message.Schemas schemas) {
+        Map<Integer, List<Integer>> listed = new HashMap<>();
+        for (Message.SchemaSet set : schemas.sets()) {
+            listed.put(set.grantIndex(), set.schemas());
+        }
+        List<Grant> next = new ArrayList<>();
+        for (int i = 0; i < session.grants().size(); i++) {
+            Grant grant = session.grants().get(i);
+            List<Integer> readable = listed.get(i);
+            if (readable == null) {
+                next.add(grant);
+                continue;
+            }
+            int common = supportedSchema(grant.id());
+            if (common == 0 || !readable.contains(common)) {
+                continue; // no common schema: omitted
+            }
+            if (unified.protocol.negotiation.Extensions.isExtension(grant.id())) {
+                session.declare(grant.id());
+            }
+            next.add(new Grant(grant.id(), common, grant.kind()));
+        }
+        return next;
+    }
+
+    /** The schema this server reads for an id it offers now, or 0. */
+    private int supportedSchema(unified.protocol.NamespacedId id) {
+        for (Grant grant : offer.enabled()) {
+            if (grant.id().equals(id)) {
+                return grant.schema();
+            }
+        }
+        return 0;
     }
 
     private void send(P player, Message message) {

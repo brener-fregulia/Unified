@@ -13,6 +13,13 @@ released yet.
 
 ### Added
 
+- Protocol V1 extensions (SC9.2): `OFFER_CHANGED` tells declared sessions when the offered capabilities change live,
+  so open clients renegotiate; `SCHEMAS` lets a client declare the extensions it uses; `ADMIN_REQUEST` /
+  `ADMIN_RESULT` carry typed administration (version info for every Unified client; schema and diagnostics with
+  `unified:admin`; `SET` and `RELOAD` with `unified:admin.config`), checked on every request and applied through the
+  same validation, atomic write, rollback and audit as `/unified config set` (audit lines end `via protocol`).
+  Revisions detect concurrent changes; repeated request ids replay their result; per-session rate limits apply. Never
+  command text. Older clients see no difference. The integrated server answers version info only.
 - Entity timers (TI-E1): `unified:entity_timers` answers growing up, breeding cooldown, love, zombie villager
   conversion (an upper bound), chicken egg, armadillo scute, villager restocks today and age lock for the mob a Unified
   client is looking at. Read-only. New live key `providers.entity_timers`, on by default. Also on the integrated server.

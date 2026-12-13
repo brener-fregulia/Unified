@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
+import unified.protocol.negotiation.Extensions;
 import unified.protocol.ProtocolLimits;
 import unified.protocol.message.Answer;
 import unified.protocol.message.Status;
@@ -104,12 +105,14 @@ public class CompanionLiveConfigGameTest {
                     CompanionServerGameTest.query(2, h.getLevel(), pos)));
             h.assertValueEqual(Status.UNSUPPORTED, after.status(), "never answered from the old grant");
             h.assertValueEqual(List.of(unified.protocol.capability.EntityOwner.GRANT, unified.protocol.capability.BlockProgress.GRANT,
-                    unified.protocol.capability.EntityTimers.GRANT), running.offer().enabled(), "not offered to new sessions");
+                    unified.protocol.capability.EntityTimers.GRANT, Extensions.OFFER_CHANGED,
+                    Extensions.SCHEMAS, Extensions.ADMIN),
+                    running.offer().enabled(), "not offered to new sessions");
         } finally {
             console(h, "unified config set providers.trial_spawner_cooldown true");
             running.disconnect(player.getUUID());
         }
-        h.assertValueEqual(4, running.offer().enabled().size(), "restored");
+        h.assertValueEqual(7, running.offer().enabled().size(), "restored (four providers, three SC9.2 extensions)");
         h.succeed();
     }
 

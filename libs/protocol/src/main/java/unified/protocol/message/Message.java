@@ -125,6 +125,85 @@ public sealed interface Message {
         }
     }
 
+    /** Server → client (extension {@code unified:offer_changed}). The offer changed; send a new HELLO. */
+    record OfferChanged() implements Message {
+        @Override
+        public MessageType type() {
+            return MessageType.OFFER_CHANGED;
+        }
+    }
+
+    /**
+     * Client → server (extension {@code unified:schemas}): for each listed grant, the schemas the client reads (at most
+     * four, each at least 1, unique). Listing an extension grant declares that the client uses it.
+     */
+    record Schemas(List<SchemaSet> sets) implements Message {
+        public static final int MAX_SETS = ProtocolLimits.MAX_CAPABILITIES;
+
+        public Schemas {
+            sets = bounded(sets, MAX_SETS, SchemaSet::grantIndex);
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.SCHEMAS;
+        }
+    }
+
+    record SchemaSet(int grantIndex, List<Integer> schemas) {
+        public static final int MAX_SCHEMAS = 4;
+
+        public SchemaSet {
+            if (grantIndex < 0 || grantIndex >= ProtocolLimits.MAX_CAPABILITIES) {
+                throw new ProtocolException(Reason.BAD_VALUE, "grant index " + grantIndex);
+            }
+            schemas = bounded(schemas, MAX_SCHEMAS, s -> s);
+            if (schemas.isEmpty() || schemas.stream().anyMatch(s -> s < 1)) {
+                throw new ProtocolException(Reason.BAD_VALUE, "schemas");
+            }
+        }
+    }
+
+    /** Client → server (extension {@code unified:admin}). One typed operation; never command text. */
+    record AdminRequest(int requestId, unified.protocol.admin.AdminOp op) implements Message {
+        public AdminRequest {
+            checkRequestId(requestId, false);
+            if (op == null) {
+                throw new ProtocolException(Reason.BAD_VALUE, "no op");
+            }
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.ADMIN_REQUEST;
+        }
+    }
+
+    /**
+     * Server → client (extension {@code unified:admin}). {@code detail} follows only {@code INVALID}; {@code payload}
+     * only {@code OK}.
+     */
+    record AdminResult(int requestId, int op, unified.protocol.admin.AdminStatus status, long revision,
+            unified.protocol.admin.AdminDetail detail, unified.protocol.admin.AdminPayload payload) implements Message {
+        public AdminResult {
+            checkRequestId(requestId, false);
+            if (op < 0 || op > 255 || status == null
+                    || (status == unified.protocol.admin.AdminStatus.INVALID) != (detail != null)
+                    || (status == unified.protocol.admin.AdminStatus.OK) != (payload != null)) {
+                throw new ProtocolException(Reason.BAD_VALUE, "admin result");
+            }
+        }
+
+        public static AdminResult of(int requestId, int op, unified.protocol.admin.AdminStatus status, long revision) {
+            return new AdminResult(requestId, op, status, revision, null, null);
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.ADMIN_RESULT;
+        }
+    }
+
     /** Either direction. Ends the session; a disconnect ends it too. */
     record Bye() implements Message {
         @Override

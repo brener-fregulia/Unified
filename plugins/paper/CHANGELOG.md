@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- Protocol V1 extensions (SC9.2): live `OFFER_CHANGED`, `SCHEMAS` and typed administration (`ADMIN_REQUEST` /
+  `ADMIN_RESULT`) with the `unified.admin` and `unified.admin.config` permissions checked on every request, through the
+  same live configuration, audit and limits as the Fabric companion. Older clients see no difference.
 - Entity timers (TI-E1): `unified:entity_timers` through the Paper API only; no armadillo scute timer. New live key
   `providers.entity_timers`, on by default; `/unified config` now lists twelve keys.
 - Block progress (TI-B1): `unified:block_progress` through the Paper API only. Paper has no furnace total burn time

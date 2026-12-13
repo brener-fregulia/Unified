@@ -102,13 +102,14 @@ public final class QueryPipeline {
                 : !checks.withinReach(query.target()) ? ValidationStep.REACH
                 : null;
         if (failed != null) {
-            return new Outcome(failed, allUnavailable(query), 0);
+            return new Outcome(failed, allUnavailable(query, session), 0);
         }
         List<Answer> answers = new ArrayList<>(query.items().size());
         int failures = 0;
         for (CapabilityQuery item : query.items()) {
             Grant grant = session.grant(item.grantIndex());
-            if (grant == null || offered != null && !offered.contains(grant)) {
+            if (grant == null || unified.protocol.negotiation.Extensions.isExtension(grant.id())
+                    || offered != null && offered.stream().noneMatch(g -> g.id().equals(grant.id()))) {
                 answers.add(Answer.of(item.grantIndex(), Status.UNSUPPORTED));
             } else if (grant.kind() != query.target().kind() || !checks.typeMatches(query.target(), grant)) {
                 answers.add(Answer.of(item.grantIndex(), Status.UNAVAILABLE));
@@ -138,10 +139,12 @@ public final class QueryPipeline {
         return Answer.ok(item.grantIndex(), data.revision(), data.data());
     }
 
-    private static Result allUnavailable(Query query) {
+    private static Result allUnavailable(Query query, ServerSession session) {
         List<Answer> answers = new ArrayList<>(query.items().size());
         for (CapabilityQuery item : query.items()) {
-            answers.add(Answer.of(item.grantIndex(), Status.UNAVAILABLE));
+            Grant grant = session.grant(item.grantIndex());
+            boolean extension = grant != null && unified.protocol.negotiation.Extensions.isExtension(grant.id());
+            answers.add(Answer.of(item.grantIndex(), extension ? Status.UNSUPPORTED : Status.UNAVAILABLE));
         }
         return new Result(query.requestId(), answers);
     }

@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Unified Server: live capability changes** (SC9.2). When a Unified server turns a provider on or off, the client
+  renegotiates at once instead of waiting for the next connection. The client also speaks the server's typed
+  administration messages; there is no administration screen yet (SC9.3).
 - **Target Info: mob timers from a Unified server** (TI-E1). Babies show when they grow up, parents when they can breed
   again and how long they stay in love, zombie villagers being cured an upper bound for the cure, chickens their next
   egg, armadillos their next scute (Fabric servers) and villagers how many times they restocked today. Age-locked mobs

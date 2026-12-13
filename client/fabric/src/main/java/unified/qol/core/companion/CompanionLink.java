@@ -8,7 +8,10 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
+import unified.protocol.Capabilities;
 import unified.protocol.MonotonicClock;
+import unified.protocol.admin.AdminOp;
+import unified.protocol.negotiation.Extensions;
 import unified.protocol.NamespacedId;
 import unified.protocol.ProtocolException;
 import unified.protocol.ProtocolLimits;
@@ -73,6 +76,10 @@ final class CompanionLink {
     private boolean awaitingLogged;
     private long hellosSent;
     private long queriesSent;
+    static final int ADMIN_RESULTS_KEPT = 16;
+    private final java.util.ArrayDeque<Message.AdminResult> adminResults = new java.util.ArrayDeque<>();
+    private int adminRequestId;
+    private long offerChanges;
 
     CompanionLink(Transport transport, MonotonicClock clock, Map<NamespacedId, Integer> understood,
             Map<NamespacedId, CompanionClient.Listener> listeners, BooleanSupplier wanted, Logger logger) {
@@ -81,8 +88,12 @@ final class CompanionLink {
         this.listeners = listeners;
         this.wanted = wanted;
         this.logger = logger;
+        Map<NamespacedId, Integer> withExtensions = new java.util.HashMap<>(understood);
+        for (NamespacedId extension : Extensions.IDS) {
+            withExtensions.put(extension, Extensions.SCHEMA);
+        }
         this.handshake = new ClientHandshake(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION,
-                understood, clock);
+                withExtensions, clock);
         this.tracker = new RequestTracker(clock);
     }
 
@@ -192,9 +203,28 @@ final class CompanionLink {
         }
         switch (message) {
             case Message.Welcome welcome -> {
+                boolean regrant = session().map(s -> s.sessionId() == welcome.sessionId()).orElse(false);
                 handshake.receive(welcome);
-                session().ifPresent(s -> logger.info("Unified Server companion available (protocol {})",
-                        s.protocol()));
+                if (!regrant) {
+                    session().ifPresent(s -> {
+                        logger.info("Unified Server companion available (protocol {})", s.protocol());
+                        declareExtensions(s);
+                    });
+                }
+            }
+            case Message.OfferChanged changed -> {
+                // SC9.2: the server's capabilities changed; negotiate again (HELLO on the next tick).
+                if (session().isPresent()) {
+                    closeSession();
+                    handshake.reset();
+                    offerChanges++;
+                }
+            }
+            case Message.AdminResult result -> {
+                if (adminResults.size() == ADMIN_RESULTS_KEPT) {
+                    adminResults.removeFirst();
+                }
+                adminResults.addLast(result);
             }
             case Message.VersionMismatch mismatch -> {
                 handshake.receive(mismatch);
@@ -228,6 +258,47 @@ final class CompanionLink {
             default -> {
             }
         }
+    }
+
+    /**
+     * SC9.2 §5.2: when the server granted {@code unified:schemas}, one SCHEMAS frame declares the extensions this
+     * client uses ({@code unified:offer_changed}, and {@code unified:admin} when granted); the server answers with a
+     * WELCOME for the same session. Old servers never grant it, so nothing extra is sent to them.
+     */
+    private void declareExtensions(ClientSession session) {
+        if (!session.supports(Capabilities.SCHEMAS)) {
+            return;
+        }
+        List<Message.SchemaSet> sets = new ArrayList<>();
+        for (NamespacedId extension : List.of(Capabilities.OFFER_CHANGED, Capabilities.ADMIN)) {
+            session.grantIndex(extension).ifPresent(i -> sets.add(new Message.SchemaSet(i, List.of(Extensions.SCHEMA))));
+        }
+        if (!sets.isEmpty()) {
+            send(new Message.Schemas(sets));
+        }
+    }
+
+    /**
+     * SC9.2: sends one typed administration request, if {@code unified:admin} was granted. Returns its request id, or
+     * 0 when nothing was sent. Results arrive in {@link #adminResults()}. Development and tests only until SC9.3.
+     */
+    int admin(AdminOp op) {
+        Optional<ClientSession> session = session();
+        if (session.isEmpty() || !session.get().supports(Capabilities.ADMIN)) {
+            return 0;
+        }
+        int id = ++adminRequestId;
+        return send(new Message.AdminRequest(id, op)) ? id : 0;
+    }
+
+    /** The last administration results received, oldest first. */
+    List<Message.AdminResult> adminResults() {
+        return List.copyOf(adminResults);
+    }
+
+    /** OFFER_CHANGED frames that restarted negotiation on this connection. */
+    long offerChanges() {
+        return offerChanges;
     }
 
     private void noAnswer(int requestId, long retryMillis) {

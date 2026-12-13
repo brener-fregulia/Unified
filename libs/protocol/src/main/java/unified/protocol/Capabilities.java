@@ -28,4 +28,10 @@ public final class Capabilities {
      * cooldown, love, zombie villager conversion, egg or scute, villager restocks, age lock.
      */
     public static final NamespacedId ENTITY_TIMERS = NamespacedId.of("unified", "entity_timers");
+    /** SC9.2 extension capability: the server may send {@code OFFER_CHANGED}. Never queried like a provider. */
+    public static final NamespacedId OFFER_CHANGED = NamespacedId.of("unified", "offer_changed");
+    /** SC9.2 extension capability: the client may send {@code SCHEMAS}. */
+    public static final NamespacedId SCHEMAS = NamespacedId.of("unified", "schemas");
+    /** SC9.2 extension capability: typed administration requests ({@code ADMIN_REQUEST}, {@code ADMIN_RESULT}). */
+    public static final NamespacedId ADMIN = NamespacedId.of("unified", "admin");
 }
