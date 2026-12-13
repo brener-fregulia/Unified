@@ -247,3 +247,28 @@ added to the build.
 
 - TAB (CH-AC-16): singleplayer shows no player list for one player. No code touches TAB; check it on the server.
 - Custom skins and other players (CH-AC-2, QA 1–2), Paper and signed secure chat (CH-AC-4, CH-AC-11), the report screen (QA 8), opacity and fading, and Portuguese in game (QA 10) remain in the manual QA checklist (§11).
+
+### 13.8 Settings preview skins (fixed 2026-12-13)
+
+The PO found that the settings preview's sample messages from Alex and
+Steve showed other players' default faces. Cause: the samples were offline
+profiles with name-derived UUIDs (`OfflinePlayer:<name>`), and vanilla
+chooses an offline profile's default skin from a hash of its UUID across all
+eighteen default skins (F-3), not from the name; the two UUIDs hash to other
+entries. Fix: each sample profile names its vanilla default skin explicitly
+(`entity/player/slim/alex`, `entity/player/wide/steve`, with the matching
+model), decoded through vanilla's `ResolvableProfile` codec with the same
+`texture` and `model` fields a `player_head` profile accepts. The game's own
+textures are used; nothing is looked up or bundled. Layout and gameplay
+heads (`ChatHeadComponents.head(GameProfile)`, real senders) are unchanged.
+Regression: `SettingsWorkspaceGameTest.chatHeadsSampleSkins` resolves both
+profiles through the game's skin render cache, asserts the textures and
+models, and captures `21f-chat-heads-preview-alex-steve` (AT2-SETTINGS on
+26.3 and 26.4).
+
+Evidence (2026-12-13, local-first runner, frozen artifacts, source `35fefd8`
+plus this change): AT2-SETTINGS PASS on 26.3 (`run-o1dtru8u`, client
+`d3203adfe99c0604cc4eb06aa58669da0c66c3a88b27f445c91583ec52ebc704`) and
+26.4 (`run-204lnkle`, client
+`75847b946e3cde5aeb10e66aaf5450298a9c523c22ae82500c488f1243f7caea`); both
+contain `0070_settings-21f-chat-heads-preview-alex-steve.png`.

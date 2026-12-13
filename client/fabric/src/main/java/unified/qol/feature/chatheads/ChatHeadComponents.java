@@ -27,7 +27,13 @@ public final class ChatHeadComponents {
      */
     public static Component head(GameProfile sender) {
         Objects.requireNonNull(sender, "sender");
-        return Component.object(new PlayerSprite(ResolvableProfile.createResolved(sender), true), Component.empty())
+        return head(ResolvableProfile.createResolved(sender));
+    }
+
+    /** The same head for a profile that may carry an explicit skin (the settings preview's samples). */
+    public static Component head(ResolvableProfile profile) {
+        Objects.requireNonNull(profile, "profile");
+        return Component.object(new PlayerSprite(profile, true), Component.empty())
                 .withStyle(style -> style.withColor(ChatFormatting.WHITE).withItalic(false).withBold(false));
     }
 

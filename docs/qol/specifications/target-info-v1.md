@@ -1366,7 +1366,9 @@ AT3-FABRIC-TCP (26.3, 26.4) and AT3-PAPER-TCP (26.3). Manual case TI-23.
 
 Batch TI-E1 of [TI-D2](../../discovery/target-info-provider-discovery-ti-d2.md)
 (§5.3, §6; D5, D6), from the PO's brief "TI-E1 — Target Info Entity
-Timers" (2026-12-13). Rows follow the client-synced entity rows (§24), only
+Timers" (2026-12-13); accepted by the PO on 2026-12-13 with its six design
+deviations ([TI-D2](../../discovery/target-info-provider-discovery-ti-d2.md),
+[Approved 2026-12-13]). Rows follow the client-synced entity rows (§24), only
 with **Entity details** and the new **Entity timers** setting
 (`show_entity_timers`, default on) both on.
 

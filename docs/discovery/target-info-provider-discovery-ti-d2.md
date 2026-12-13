@@ -480,7 +480,8 @@ keeps a bounded 60 s negative cache for comparators only.
 
 **TI-E1 implemented (2026-12-13)** in [target-info-v1 §27](../qol/specifications/target-info-v1.md#27-ti-e1-server-entity-timers-implemented-2026-12-13)
 and [Protocol V1 §18](../specifications/unified-server-protocol-v1.md#18-capability-unifiedentity_timers-schema-1-ti-e1).
-Differences from the §5.3 sketch, **flagged for PO approval**: bit 4 is one
+Differences from the §5.3 sketch, **[Approved 2026-12-13]** by the PO with
+TI-E1's acceptance (all six, and the TI-B1 corrections): bit 4 is one
 `lay` snapshot whose meaning (egg or scute) follows the entity type; bit 7
 is reserved; the conversion snapshot is documented and shown as an upper
 bound ("Cured in at most"); the age-lock row also comes from the synced

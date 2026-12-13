@@ -945,6 +945,23 @@ final class SettingsWorkspaceGameTest {
         check(locate(WorkspaceKeys.HOME).isPresent(), where + ": Home reachable after scrolling the sidebar");
     }
 
+    /**
+     * Regression (2026-12-13): the Chat Heads preview names Alex and Steve, so their heads are vanilla's own Alex (slim)
+     * and Steve (wide) default skins, resolved by the game's skin cache, not whichever default skin a UUID hashes to.
+     */
+    private void chatHeadsSampleSkins() {
+        List<String> skins = ctx.computeOnClient(mc -> unified.qol.feature.chatheads.ChatHeadsComparison
+                .profilesForDevelopment().stream().map(p -> {
+                    var skin = mc.playerSkinRenderCache().getOrDefault(p).playerSkin();
+                    return skin.body().texturePath() + " " + skin.model();
+                }).toList());
+        check(skins.equals(List.of("minecraft:textures/entity/player/slim/alex.png SLIM",
+                "minecraft:textures/entity/player/wide/steve.png WIDE")), "Alex and Steve wear their own skins: " + skins);
+        selectFeature("chat_heads");
+        scrollPanel();
+        shot("21f-chat-heads-preview-alex-steve");
+    }
+
     // ---- Comparisons in a world (items are only available there) ----
 
     private void comparisonsInWorld() {
@@ -986,6 +1003,7 @@ final class SettingsWorkspaceGameTest {
                 shot("21d-" + id + "-comparison-qol-side");
             }
         }
+        chatHeadsSampleSkins(); // the settings screen is open here
         // Samples follow the settings: Arabic levels, numeric durability, nested search off.
         retune("effect_hud", "use_roman_numerals", false);
         retune("armor_hud", "show_numeric_durability", true);
