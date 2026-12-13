@@ -1,6 +1,7 @@
 package unified.qol.feature.foodhud;
 
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
@@ -20,7 +21,7 @@ final class FoodDebugEntry implements DebugScreenEntry {
             return;
         }
         var food = player.getFoodData();
-        displayer.addLine(I18n.get(FoodHudSettings.DEBUG_LINE_KEY, food.getFoodLevel(),
+        EraClient.debugLine(displayer, I18n.get(FoodHudSettings.DEBUG_LINE_KEY, food.getFoodLevel(),
                 String.format(Locale.ROOT, "%.1f", food.getSaturationLevel())));
     }
 }

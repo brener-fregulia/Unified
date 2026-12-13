@@ -1,5 +1,7 @@
 package unified.qol.dev;
 
+import unified.test.era.TestEra;
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import com.terraformersmc.modmenu.gui.ModsScreen;
@@ -93,7 +95,7 @@ final class ModMenuGameTest {
         ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
                     && row.getRow().moduleId().equals("qol_unified")) {
-                w.keyPressed(new KeyEvent(InputConstants.KEY_LEFT, 0, 0));
+                w.keyPressed(TestEra.key(InputConstants.KEY_LEFT, 0, 0));
             }
         }));
         ctx.waitTicks(2);
@@ -124,7 +126,7 @@ final class ModMenuGameTest {
         ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
                     && row.getRow().moduleId().equals("qol_unified")) {
-                w.keyPressed(new KeyEvent(InputConstants.KEY_RIGHT, 0, 0));
+                w.keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0));
             }
         }));
         ctx.waitTicks(2);
@@ -139,7 +141,7 @@ final class ModMenuGameTest {
             List<AbstractWidget> found = new ArrayList<>();
             visit(mc.gui.screen(), w -> {
                 // The search row's filter toggle is a sprite button too; Configure is in the details pane (right).
-                if (w instanceof SpriteIconButton && w.visible && w.active && w.getX() >= mc.gui.screen().width / 2) {
+                if (w instanceof SpriteIconButton && EraWidgets.visible(w) && w.active && w.getX() >= mc.gui.screen().width / 2) {
                     found.add(w);
                 }
             });
@@ -179,7 +181,7 @@ final class ModMenuGameTest {
         double[] at = ctx.computeOnClient(mc -> {
             List<AbstractWidget> found = new ArrayList<>();
             visit(mc.gui.screen(), w -> {
-                if (w.visible && w.active && w.getMessage().getContents() instanceof TranslatableContents t
+                if (EraWidgets.visible(w) && w.active && w.getMessage().getContents() instanceof TranslatableContents t
                         && t.getKey().equals(key)) {
                     found.add(w);
                 }

@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -233,12 +233,12 @@ public final class TargetInfoRenderer {
         int containers = (health.maxHalves() + 1) / 2;
         for (int i = 0; i < containers; i++) {
             int hx = x + i * HEART_STEP;
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER, hx, y, HEART, HEART);
+            EraGui.sprite(g, HEART_CONTAINER, hx, y, HEART, HEART);
             int halves = health.halves() - i * 2;
             if (halves >= 2) {
-                g.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL, hx, y, HEART, HEART);
+                EraGui.sprite(g, HEART_FULL, hx, y, HEART, HEART);
             } else if (halves == 1) {
-                g.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_HALF, hx, y, HEART, HEART);
+                EraGui.sprite(g, HEART_HALF, hx, y, HEART, HEART);
             }
         }
     }

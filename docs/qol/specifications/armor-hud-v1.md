@@ -116,7 +116,7 @@ modded maximums.
 
 - `feature/armorhud/`: `ArmorHudSettings`, `ArmorHudFeature`,
   `ArmorHudLayout` (pure geometry), `ArmorHudRenderer`, `ArmorHudComparison`.
-- `mixin/HudArmorMixin` (`Hud.extractItemHotbar`, at return) in
+- `mixin/HudEraMixin` (per Minecraft target since MV2.2; `Hud.extractItemHotbar`, at return) in
   `qol_unified.mixins.json`.
 - Shared: `core/item/ItemDurability` (remaining and maximum durability, also
   used by Enhanced Item Tooltip).

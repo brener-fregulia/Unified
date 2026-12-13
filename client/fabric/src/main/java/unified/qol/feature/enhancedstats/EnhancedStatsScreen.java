@@ -21,7 +21,7 @@ import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -420,7 +420,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
     @Override
     protected void extractMenuBackground(GuiGraphicsExtractor graphics) {
         int header = tabBar == null ? 24 : tabBar.getRectangle().bottom();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CreateWorldScreen.TAB_HEADER_BACKGROUND, 0, 0, 0.0F, 0.0F, width,
+        EraGui.blit(graphics, CreateWorldScreen.TAB_HEADER_BACKGROUND, 0, 0, 0.0F, 0.0F, width,
                 header, 16, 16);
         extractMenuBackground(graphics, 0, header, width, height);
     }
@@ -551,10 +551,10 @@ public final class EnhancedStatsScreen extends StatsScreen {
             }
             for (int c = 0; c < COLUMN_SPRITES.length; c++) {
                 int x = columnRight(this, c) - 18;
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEADER_SLOT, x, getContentY() + 1, 18, 18);
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, COLUMN_SPRITES[c], x, getContentY() + 1, 18, 18);
+                EraGui.sprite(graphics, HEADER_SLOT, x, getContentY() + 1, 18, 18);
+                EraGui.sprite(graphics, COLUMN_SPRITES[c], x, getContentY() + 1, 18, 18);
                 if (view.sort().column() == ItemColumn.ENTRIES.get(c)) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, view.descending() ? SORT_DOWN : SORT_UP,
+                    EraGui.sprite(graphics, view.descending() ? SORT_DOWN : SORT_UP,
                             x - 18, getContentY() + 1, 18, 18);
                 }
                 if (mouseX >= x && mouseX < x + 18 && mouseY >= getContentY() && mouseY < getContentY() + 20) {
@@ -633,7 +633,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
         public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
             int x = getContentX();
             int y = getContentY();
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("container/slot"), x, y,
+            EraGui.sprite(graphics, Identifier.withDefaultNamespace("container/slot"), x, y,
                     18, 18);
             ItemStack icon = (ItemStack) stat.payload();
             if (icon != null && !icon.isEmpty()) {

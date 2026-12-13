@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -148,7 +148,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
         for (int i = 0; i < ShulkerSummary.SLOTS; i++) {
             int sx = x + (i % 9) * SLOT_SIZE;
             int sy = y + (i / 9) * SLOT_SIZE;
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
+            EraGui.sprite(g, SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
             Slot<ItemStack> slot = slots.get(i);
             if (!slot.empty()) {
                 // The original stack, as a container draws it: count, durability bar and glint.

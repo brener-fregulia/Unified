@@ -1,31 +1,37 @@
 --- a/unified/settings/ui/FeatureSwitch.java
 +++ b/unified/settings/ui/FeatureSwitch.java
-@@ -63,5 +63,5 @@
+@@ -62,7 +62,7 @@
+     }
 
      @Override
 -    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 +    protected void extractContents(GuiGraphicsExtractor g) {
          Font font = Minecraft.getInstance().font;
          int x = getX();
+         int y = getY();
 --- a/unified/settings/ui/HomeList.java
 +++ b/unified/settings/ui/HomeList.java
-@@ -136,5 +136,5 @@
+@@ -135,14 +135,14 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
              int right = getContentRight();
              for (int i = widgets.size() - 1; i >= 0; i--) {
-@@ -143,5 +143,5 @@
+                 AbstractWidget widget = widgets.get(i);
+                 right -= widget.getWidth();
                  widget.setX(right);
                  widget.setY(getContentY() + gapAbove + (getContentHeight() - gapAbove - widget.getHeight()) / 2);
 -                widget.extractRenderState(g, mouseX, mouseY, delta);
 +                widget.extractRenderState(g);
                  right -= 4;
              }
+             int textHeight = lines.size() * (font.lineHeight + 1);
 --- a/unified/settings/ui/NavList.java
 +++ b/unified/settings/ui/NavList.java
-@@ -105,9 +105,9 @@
+@@ -104,11 +104,11 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
@@ -37,17 +43,13 @@
 +            button.extractRenderState(g);
          }
 
-@@ -157,5 +157,5 @@
+         @Override
+@@ -156,7 +156,7 @@
+         }
 
          @Override
 -        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 +        protected void extractContents(GuiGraphicsExtractor g) {
              int x = getX();
              int y = getY();
-@@ -165,5 +165,5 @@
-                 g.fill(x, y, x + w, y + h, SELECTED_BG);
-                 g.fill(x, y, x + 2, y + h, CATEGORY); // accent bar on the selected feature
--            } else if (isHoveredOrFocused() && active) {
-+            } else if ((isHovered() || isFocused()) && active) {
-                 g.fill(x, y, x + w, y + h, HOVER_BG);
-             }
+             int w = getWidth();

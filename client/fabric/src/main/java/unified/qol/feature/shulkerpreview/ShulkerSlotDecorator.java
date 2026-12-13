@@ -2,7 +2,7 @@ package unified.qol.feature.shulkerpreview;
 
 import unified.qol.core.SettingsSnapshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 
@@ -56,9 +56,9 @@ public final class ShulkerSlotDecorator {
         if (!stack.isBarVisible()) {
             int bx = x + 2;
             int by = y + 13;
-            g.fill(RenderPipelines.GUI, bx, by, bx + ShulkerSummary.BAR_WIDTH, by + 2, 0xFF000000);
-            g.fill(RenderPipelines.GUI, bx, by, bx + summary.barWidth(), by + 1, summary.full() ? BAR_FULL : BAR);
-            g.fill(RenderPipelines.GUI, bx, by + 1, bx + summary.slotBarWidth(), by + 2, SLOT_BAR);
+            EraGui.fill(g, bx, by, bx + ShulkerSummary.BAR_WIDTH, by + 2, 0xFF000000);
+            EraGui.fill(g, bx, by, bx + summary.barWidth(), by + 1, summary.full() ? BAR_FULL : BAR);
+            EraGui.fill(g, bx, by + 1, bx + summary.slotBarWidth(), by + 2, SLOT_BAR);
         }
     }
 

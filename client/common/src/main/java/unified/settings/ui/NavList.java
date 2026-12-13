@@ -164,7 +164,7 @@ public final class NavList extends ContainerObjectSelectionList<NavList.Entry> {
             if (row.selected()) {
                 g.fill(x, y, x + w, y + h, SELECTED_BG);
                 g.fill(x, y, x + 2, y + h, CATEGORY); // accent bar on the selected feature
-            } else if (isHoveredOrFocused() && active) {
+            } else if ((isHovered() || isFocused()) && active) {
                 g.fill(x, y, x + w, y + h, HOVER_BG);
             }
             if (isFocused()) {

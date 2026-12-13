@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
@@ -515,7 +516,7 @@ final class SoundControlGameTest {
         double[] position = ctx.computeOnClient(mc -> {
             var sliders = new ArrayList<AbstractWidget>();
             visit(mc.gui.screen(), w -> {
-                if (w instanceof net.minecraft.client.gui.components.AbstractSliderButton && w.visible) {
+                if (w instanceof net.minecraft.client.gui.components.AbstractSliderButton && EraWidgets.visible(w)) {
                     sliders.add(w);
                 }
             });
@@ -782,7 +783,7 @@ final class SoundControlGameTest {
     private static Optional<AbstractWidget> widget(Screen screen, String key) {
         var found = new ArrayList<AbstractWidget>();
         visit(screen, w -> {
-            if (w.visible && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
+            if (EraWidgets.visible(w) && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
                     && t.getKey().equals(key) && w.getY() >= 0 && w.getY() < screen.height) {
                 found.add(w);
             }

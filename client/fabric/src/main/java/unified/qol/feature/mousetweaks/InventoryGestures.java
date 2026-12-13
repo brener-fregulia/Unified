@@ -1,6 +1,7 @@
 package unified.qol.feature.mousetweaks;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.qol.core.era.SlotLookup;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -216,7 +217,7 @@ final class InventoryGestures {
             return true;
         }
         var accessor = (ContainerScreenSlotsAccessor) screen;
-        if (accessor.qolUnified$itemSlotMouseActions().stream().anyMatch(a -> a.matches(slot))) {
+        if (SlotLookup.vanillaWheel(accessor, slot)) {
             return true; // bundles keep vanilla's own wheel behavior
         }
         Section section = section(slot);
@@ -451,7 +452,7 @@ final class InventoryGestures {
     }
 
     private Slot slotAt(double x, double y) {
-        return ((ContainerScreenSlotsAccessor) screen).qolUnified$slotAt(x, y);
+        return SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
     }
 
     private void begin(Mode newMode, int mouseButton, Slot slot) {

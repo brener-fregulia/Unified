@@ -1,5 +1,7 @@
 package unified.qol.dev;
 
+import unified.test.era.TestEra;
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.FeatureCategory;
@@ -418,14 +420,14 @@ final class SettingsWorkspaceGameTest {
         selectFeature("chat_heads");
         boolean toggled = ctx.computeOnClient(mc -> {
             FeatureSwitch toggle = find(mc.gui.screen(), FeatureSwitch.class).orElseThrow();
-            toggle.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            toggle.keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
             return !draft(mc).choice("chat_heads").enabled();
         });
         check(toggled && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("INACTIVE"),
                 "Enter toggles and applies");
         boolean space = ctx.computeOnClient(mc -> {
             FeatureSwitch toggle = find(mc.gui.screen(), FeatureSwitch.class).orElseThrow();
-            toggle.keyPressed(new KeyEvent(InputConstants.KEY_SPACE, 0, 0));
+            toggle.keyPressed(TestEra.key(InputConstants.KEY_SPACE, 0, 0));
             return draft(mc).choice("chat_heads").enabled();
         });
         check(space && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("ACTIVE"),
@@ -669,7 +671,7 @@ final class SettingsWorkspaceGameTest {
             if (w instanceof unified.settings.ui.NavList.RowButton row
                     && row.getRow().kind() == unified.settings.ui.WorkspaceNavigation.Kind.MODULE
                     && row.getRow().moduleId().equals(moduleId)) {
-                w.keyPressed(new KeyEvent(key, 0, 0));
+                w.keyPressed(TestEra.key(key, 0, 0));
             }
         });
     }
@@ -729,7 +731,7 @@ final class SettingsWorkspaceGameTest {
                 "then the first grid button");
         ctx.runOnClient(mc -> {
             mc.gui.screen().setFocused(optionsButtonWidget(mc));
-            optionsButtonWidget(mc).keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            optionsButtonWidget(mc).keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
         });
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
@@ -795,7 +797,7 @@ final class SettingsWorkspaceGameTest {
                 return "not centered: " + geometry;
             }
             for (AbstractWidget w : others) {
-                if (w.visible && b.getRectangle().intersects(w.getRectangle())) {
+                if (EraWidgets.visible(w) && b.getRectangle().intersects(w.getRectangle())) {
                     return "overlaps " + w.getMessage().getString() + ": " + geometry;
                 }
             }
@@ -855,7 +857,7 @@ final class SettingsWorkspaceGameTest {
                     == unified.settings.ui.WorkspaceNavigation.Kind.HOME)) {
                 return "Home is also a scrolling row";
             }
-            if (home.getBottom() > list.getY() || home.getY() < 0 || !home.visible) {
+            if (home.getBottom() > list.getY() || home.getY() < 0 || !EraWidgets.visible(home)) {
                 return "Home at " + home.getY() + " is not above the list at " + list.getY();
             }
             return null;
@@ -1088,7 +1090,7 @@ final class SettingsWorkspaceGameTest {
         visit(mc.gui.screen(), w -> {
             if (w.getMessage().getContents() instanceof TranslatableContents t
                     && t.getKey().equals(UiKeys.category(category))) {
-                w.keyPressed(new KeyEvent(key, 0, 0));
+                w.keyPressed(TestEra.key(key, 0, 0));
             }
         });
     }
@@ -1120,7 +1122,7 @@ final class SettingsWorkspaceGameTest {
         return ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
             visit(mc.gui.screen(), w -> {
-                if (w.visible && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
+                if (EraWidgets.visible(w) && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
                         && t.getKey().equals(key) && w.getY() >= 0 && w.getY() < mc.gui.screen().height) {
                     found.add(w);
                 }

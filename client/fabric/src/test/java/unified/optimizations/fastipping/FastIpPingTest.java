@@ -1,5 +1,6 @@
 package unified.optimizations.fastipping;
 
+import unified.test.era.TestEra;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -69,7 +70,7 @@ class FastIpPingTest {
     @BeforeEach
     void reset() throws Exception {
         // Load Minecraft's classes and logging first: their one-time setup resolves the local host name.
-        new ServerAddress("warm.up", 1);
+        TestEra.address("warm.up", 1);
         ResolvedServerAddress.from(new InetSocketAddress(InetAddress.getByAddress(new byte[] {1, 2, 3, 4}), 1));
         ServerAddressResolver.LOGGER.isDebugEnabled();
         CountingResolverProvider.reset();
@@ -78,7 +79,7 @@ class FastIpPingTest {
     @Test
     void vanillaReverseResolvesALiteralForTheBlocklist() {
         RecordingCheck check = new RecordingCheck();
-        vanilla(new ServerAddress("192.168.1.20", 25565), check);
+        vanilla(TestEra.address("192.168.1.20", 25565), check);
         assertEquals(1, CountingResolverProvider.REVERSE.get(), "the problem: one PTR query per ping");
         assertTrue(check.asked.getFirst().startsWith("resolved:") && check.asked.getFirst().endsWith("/192.168.1.20"));
     }
@@ -93,7 +94,7 @@ class FastIpPingTest {
             int port = c.getValue();
             reset();
             RecordingCheck check = new RecordingCheck();
-            Optional<ResolvedServerAddress> result = FastIpPing.resolve(new ServerAddress(host, port), check);
+            Optional<ResolvedServerAddress> result = FastIpPing.resolve(TestEra.address(host, port), check);
             assertNotNull(result, host);
             assertEquals(0, CountingResolverProvider.REVERSE.get(), host + ": no reverse lookup");
             assertEquals(0, CountingResolverProvider.FORWARD.get(), host + ": no forward lookup");
@@ -109,7 +110,7 @@ class FastIpPingTest {
     @Test
     void blockedAddressesAreStillRefused() {
         assertEquals(Optional.empty(),
-                FastIpPing.resolve(new ServerAddress("192.168.1.20", 25565), new RecordingCheck(Set.of("192.168.1.20"))));
+                FastIpPing.resolve(TestEra.address("192.168.1.20", 25565), new RecordingCheck(Set.of("192.168.1.20"))));
         assertEquals(0, CountingResolverProvider.REVERSE.get());
     }
 
@@ -117,17 +118,17 @@ class FastIpPingTest {
     void publicLiteralsHostnamesAndInvalidTextKeepVanilla() {
         for (String host : List.of("8.8.8.8", "2001:db8::1", "localhost", "mc.example.com", "999.1.1.1", "1..2.3",
                 "127.1", "fe80::1%eth0", "")) {
-            assertNull(FastIpPing.resolve(new ServerAddress(host, 25565), new RecordingCheck()), host);
+            assertNull(FastIpPing.resolve(TestEra.address(host, 25565), new RecordingCheck()), host);
             assertEquals(0, lookups(), "after " + host);
         }
         assertEquals(0, lookups(), "deciding to fall back performs no lookup");
         // A hostname then resolves as in vanilla: one forward lookup, the name kept, no reverse lookup.
         RecordingCheck check = new RecordingCheck();
-        Optional<ResolvedServerAddress> result = vanilla(new ServerAddress("localhost", 25565), check);
+        Optional<ResolvedServerAddress> result = vanilla(TestEra.address("localhost", 25565), check);
         assertTrue(result.isPresent());
         assertEquals(1, CountingResolverProvider.FORWARD.get());
         assertEquals(0, CountingResolverProvider.REVERSE.get());
         // An unknown name fails resolution, where vanilla would try its SRV record next.
-        assertFalse(vanilla(new ServerAddress("no-such-host.invalid", 25565), new RecordingCheck()).isPresent());
+        assertFalse(vanilla(TestEra.address("no-such-host.invalid", 25565), new RecordingCheck()).isPresent());
     }
 }

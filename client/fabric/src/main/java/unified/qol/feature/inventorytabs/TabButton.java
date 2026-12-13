@@ -94,7 +94,7 @@ public final class TabButton extends AbstractButton {
         if (busy) {
             g.fill(x + 1, y + 1, x + w - 1, y + h - 1, BUSY);
         }
-        if (isHoveredOrFocused() && !selected && active) {
+        if ((isHovered() || isFocused()) && !selected && active) {
             g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x30FFFFFF);
         }
         if (isFocused()) {

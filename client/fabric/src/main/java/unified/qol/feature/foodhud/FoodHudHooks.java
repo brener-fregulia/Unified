@@ -1,7 +1,7 @@
 package unified.qol.feature.foodhud;
 
 import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import unified.qol.core.era.EraClient;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -17,8 +17,6 @@ final class FoodHudHooks {
     static void install() {
         ClientTooltipComponentCallback.EVENT.register(data ->
                 data instanceof FoodTooltip food ? new FoodTooltipComponent(food) : null);
-        if (DebugScreenEntries.getEntry(DEBUG_ENTRY) == null) {
-            DebugScreenEntries.register(DEBUG_ENTRY, new FoodDebugEntry());
-        }
+        EraClient.registerDebugEntry(DEBUG_ENTRY, new FoodDebugEntry());
     }
 }

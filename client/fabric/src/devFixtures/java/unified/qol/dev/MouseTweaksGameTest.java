@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.qol.core.era.SlotLookup;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -550,7 +551,7 @@ final class MouseTweaksGameTest {
             Map<Integer, int[]> bounds = new HashMap<>();
             for (int x = 0; x < screen.width; x++) {
                 for (int y = 0; y < screen.height; y++) {
-                    Slot slot = accessor.qolUnified$slotAt(x + 0.5, y + 0.5);
+                    Slot slot = SlotLookup.at(accessor, x + 0.5, y + 0.5);
                     if (slot != null) {
                         int px = x;
                         int py = y;

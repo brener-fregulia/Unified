@@ -1,5 +1,6 @@
 package unified.qol.feature.inventorytabs;
 
+import unified.qol.core.era.EraWidgets;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -153,8 +154,8 @@ public final class InventoryTabsSession {
         Minecraft mc = Screens.getMinecraft(screen);
         for (int i = 0; i < buttons.size(); i++) {
             TabButton b = buttons.get(i);
-            b.visible = i < visible;
-            if (!b.visible) {
+            EraWidgets.setVisible(b, i < visible);
+            if (!EraWidgets.visible(b)) {
                 continue;
             }
             TabTarget t = tabs.get(from + i);
@@ -170,8 +171,8 @@ public final class InventoryTabsSession {
                     Component.translatable(b.selected ? InventoryTabsTexts.SELECTED : InventoryTabsTexts.NOT_SELECTED));
             b.setTooltip(Tooltip.create(tooltip(mc, t, name, b.selected)));
         }
-        previousButton.visible = paged;
-        nextButton.visible = paged;
+        EraWidgets.setVisible(previousButton, paged);
+        EraWidgets.setVisible(nextButton, paged);
         if (paged) {
             Component pageText = Component.translatable(InventoryTabsTexts.PAGE, page + 1, pages);
             pageButton(previousButton, InventoryTabsTexts.PREVIOUS_PAGE, pageText, 0, page > 0);
@@ -234,7 +235,7 @@ public final class InventoryTabsSession {
 
     private void press(TabButton button) {
         TabTarget t = button.target;
-        if (t == null || !button.visible) {
+        if (t == null || !EraWidgets.visible(button)) {
             return;
         }
         boolean selected = t.isPlayer() ? inventory : t.key().equals(activeKey);
@@ -280,7 +281,7 @@ public final class InventoryTabsSession {
     }
 
     public List<TabButton> visibleButtons() {
-        return buttons.stream().filter(b -> b.visible).toList();
+        return buttons.stream().filter(b -> EraWidgets.visible(b)).toList();
     }
 
     public TabButton previousButton() {

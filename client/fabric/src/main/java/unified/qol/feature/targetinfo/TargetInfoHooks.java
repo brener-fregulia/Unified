@@ -2,9 +2,8 @@ package unified.qol.feature.targetinfo;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.resources.Identifier;
+import unified.qol.core.era.EraClient;
 
 /**
  * Registers the overlay once, on the first enable, right after the vanilla boss bars. Fabric offers no way to remove
@@ -24,7 +23,7 @@ final class TargetInfoHooks {
     }
 
     static void install() {
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, ELEMENT, TargetInfoRenderer::extract);
+        EraClient.hudAfterBossBar(ELEMENT, TargetInfoRenderer::extract);
         ShulkerSnapshots.register();
         // Counted here, not in the renderer, so ticking before resources load never initializes rendering classes.
         ClientTickEvents.END_CLIENT_TICK.register(mc -> clientTicks++);

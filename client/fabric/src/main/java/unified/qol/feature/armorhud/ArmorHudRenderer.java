@@ -4,7 +4,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -15,7 +15,7 @@ import unified.qol.core.item.ItemDurability;
 
 /**
  * Draws Armor HUD next to the offhand slot (armor-hud-v1.md §3–§4, §10), right after vanilla drew the hotbar
- * ({@code HudArmorMixin}), so it follows vanilla's rules for when the hotbar exists: not with F1 (hidden HUD), not in
+ * ({@code HudEraMixin}), so it follows vanilla's rules for when the hotbar exists: not with F1 (hidden HUD), not in
  * spectator mode. Uses the real equipped stacks and vanilla item drawing (model, glint, durability bar), and the
  * hotbar sprite behind the slots only when slot backgrounds are on; nothing of vanilla's is moved or redrawn.
  */
@@ -78,9 +78,9 @@ public final class ArmorHudRenderer {
         int y = origin.y();
         if (style.backgrounds()) {
             // The hotbar's own sprite: its left border and four slots, then its right border.
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, 0, 0, x, y,
+            EraGui.sprite(g, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, 0, 0, x, y,
                     ArmorHudLayout.WIDTH - 1, ArmorHudLayout.HEIGHT);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, HOTBAR_WIDTH - 1,
+            EraGui.sprite(g, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, HOTBAR_WIDTH - 1,
                     0, x + ArmorHudLayout.WIDTH - 1, y, 1, ArmorHudLayout.HEIGHT);
         }
         StringBuilder numbersShown = new StringBuilder();

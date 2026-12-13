@@ -98,7 +98,7 @@ public final class ShulkerContents {
         if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock box) {
             DyeColor color = box.getColor();
             if (color != null) {
-                return 0xFF000000 | color.getTextureDiffuseColor();
+                return 0xFF000000 | unified.qol.core.era.EraClient.dyeColor(color);
             }
         }
         return 0xFF8E648E;

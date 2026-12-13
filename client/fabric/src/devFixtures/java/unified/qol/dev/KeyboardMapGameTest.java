@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
@@ -440,7 +441,7 @@ final class KeyboardMapGameTest {
     }
 
     private void pressButton(AbstractWidget button) {
-        check(ctx.computeOnClient(mc -> button.visible && button.active), "button usable: " + button.getMessage()
+        check(ctx.computeOnClient(mc -> EraWidgets.visible(button) && button.active), "button usable: " + button.getMessage()
                 .getString());
         click(ctx.computeOnClient(mc -> new int[] {button.getX() + button.getWidth() / 2,
                 button.getY() + button.getHeight() / 2}));

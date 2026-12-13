@@ -1,5 +1,8 @@
 package unified.qol.dev;
 
+import unified.qol.core.era.SlotLookup;
+import unified.test.era.TestEra;
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -144,7 +147,7 @@ final class InventoryTabsGameTest {
         check(!keys.contains(FAR), "a chest beyond reach has no tab");
         check(keys.size() == 8, "player + 7 containers, was " + keys);
         check(s.placement().side() == TabLayout.Side.ABOVE, "a row above at GUI scale 2");
-        check(s.nextButton().visible && s.previousButton().visible, "8 tabs on a 7-slot row: Previous and Next");
+        check(EraWidgets.visible(s.nextButton()) && EraWidgets.visible(s.previousButton()), "8 tabs on a 7-slot row: Previous and Next");
         check(!s.previousButton().active || s.page() > 0, "Previous is inactive on the first page");
         order = keys;
         List<BlockPos> sorted = new ArrayList<>(keys.subList(1, keys.size()));
@@ -235,8 +238,8 @@ final class InventoryTabsGameTest {
         ctx.runOnClient(mc -> {
             InventoryTabsSession s = session(mc);
             TabButton b = button(s, BARREL);
-            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
-            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            b.onPress(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
+            b.onPress(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
         });
         check(TabSwitcher.requests() == before + 1, "two presses, one request");
         waitActive(BARREL);
@@ -333,7 +336,7 @@ final class InventoryTabsGameTest {
         InventoryTabsSession s = session();
         check(s.shown(), "tabs on the inventory");
         List<AbstractWidget> others = ctx.computeOnClient(mc -> mc.gui.screen().children().stream()
-                .filter(c -> c instanceof AbstractWidget w && w.visible && !(w instanceof TabButton))
+                .filter(c -> c instanceof AbstractWidget w && EraWidgets.visible(w) && !(w instanceof TabButton))
                 .map(c -> (AbstractWidget) c).toList());
         for (TabButton b : s.visibleButtons()) {
             for (AbstractWidget w : others) {
@@ -345,7 +348,7 @@ final class InventoryTabsGameTest {
         ctx.runOnClient(mc -> {
             var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
             long window = mc.getWindow().handle();
-            var event = new net.minecraft.client.input.KeyEvent(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
+            var event = TestEra.key(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
             keyboard.invokeKeyPress(window, InputConstants.PRESS, event);
             keyboard.invokeKeyPress(window, InputConstants.RELEASE, event);
         });
@@ -466,7 +469,7 @@ final class InventoryTabsGameTest {
             var screen = mc.gui.screen();
             for (TabButton b : session(mc).visibleButtons()) {
                 for (var child : screen.children()) {
-                    if (child instanceof AbstractWidget w && w != b && w.visible && !(w instanceof TabButton)) {
+                    if (child instanceof AbstractWidget w && w != b && EraWidgets.visible(w) && !(w instanceof TabButton)) {
                         check(!overlaps(b, w), what + ": tab at " + b.getX() + "," + b.getY() + " overlaps "
                                 + w.getClass().getSimpleName() + " at " + w.getX() + "," + w.getY());
                     }
@@ -565,7 +568,7 @@ final class InventoryTabsGameTest {
             measureDiscoveryAndLayout();
         }
         InventoryTabsSession many = session();
-        check(many.nextButton().visible, "many containers: paged");
+        check(EraWidgets.visible(many.nextButton()), "many containers: paged");
         int pageBefore = many.page();
         check(button(CHEST) != null && button(CHEST).isSelected(), "the open chest's page is shown");
         shot("05-many-containers");
@@ -662,7 +665,7 @@ final class InventoryTabsGameTest {
         return ctx.computeOnClient(mc -> {
             var w = ((unified.qol.feature.inventorysearch.InventorySearchHolder) mc.gui.screen())
                     .qolUnified$searchSession().fieldWidget();
-            check(w.visible, "search field shown");
+            check(EraWidgets.visible(w), "search field shown");
             return new int[] {w.getX(), w.getY(), w.getWidth(), w.getHeight()};
         });
     }
@@ -719,7 +722,7 @@ final class InventoryTabsGameTest {
                 return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
             }
             InventoryTabsSession s = session();
-            check(s.nextButton().visible, "tab " + key + " not shown and no page buttons");
+            check(EraWidgets.visible(s.nextButton()), "tab " + key + " not shown and no page buttons");
             // Forward to the last page, then back from there: every page is seen without wrapping.
             TabButton page = s.nextButton().active && i < 4 ? s.nextButton() : s.previousButton();
             check(page.active, "tab " + key + " on no page");
@@ -830,7 +833,7 @@ final class InventoryTabsGameTest {
             var accessor = (ContainerScreenSlotsAccessor) screen;
             for (int x = 0; x < screen.width; x += 2) {
                 for (int y = 0; y < screen.height; y += 2) {
-                    Slot slot = accessor.qolUnified$slotAt(x + 0.5, y + 0.5);
+                    Slot slot = SlotLookup.at(accessor, x + 0.5, y + 0.5);
                     if (slot != null && !centers.containsKey(slot.index)) {
                         centers.put(slot.index, new double[] {x + 8, y + 8});
                     }

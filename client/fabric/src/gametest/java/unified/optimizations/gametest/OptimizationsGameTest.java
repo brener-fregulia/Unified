@@ -1,5 +1,6 @@
 package unified.optimizations.gametest;
 
+import unified.test.era.TestEra;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -111,12 +112,12 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).select("unified_optimizations", FAST_QUIT));
         ctx.waitTicks(2);
         boolean before = ctx.computeOnClient(mc -> Optimizations.isEnabled(FAST_QUIT));
-        ctx.runOnClient(mc -> switchOf(mc).onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0)));
+        ctx.runOnClient(mc -> switchOf(mc).onPress(TestEra.key(257, 0, 0)));
         ctx.waitTicks(2);
         check(Optimizations.isEnabled(FAST_QUIT) != before, "the switch applies at once");
         check(read(configFile()).contains("\"fast_quit\""), "and is saved to config/unified_optimizations");
         ctx.takeScreenshot("optimizations-settings-fast-quit");
-        ctx.runOnClient(mc -> switchOf(mc).onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0)));
+        ctx.runOnClient(mc -> switchOf(mc).onPress(TestEra.key(257, 0, 0)));
         ctx.waitTicks(2);
         check(Optimizations.isEnabled(FAST_QUIT) == before, "switched back");
         ctx.setScreen(TitleScreen::new);

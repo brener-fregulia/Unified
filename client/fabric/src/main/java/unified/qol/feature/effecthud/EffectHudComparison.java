@@ -4,7 +4,7 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
@@ -51,8 +51,8 @@ public final class EffectHudComparison implements FeatureComparisons.Comparison 
         SettingsSnapshot settings = active != null ? active : SettingsSnapshot.defaults(EffectHudSettings.DESCRIPTOR);
         int px = x;
         for (Sample sample : SAMPLES) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND, px, y, PANEL, PANEL);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(sample.effect()), px + 3, y + 3, 18, 18);
+            EraGui.sprite(g, BACKGROUND, px, y, PANEL, PANEL);
+            EraGui.sprite(g, Hud.getMobEffectSprite(sample.effect()), px + 3, y + 3, 18, 18);
             if (qol) {
                 if (settings.getBoolean(EffectHudSettings.SHOW_DURATION_BAR)) {
                     EffectHudRenderer.drawBar(g, sample.remaining(), px, y);

@@ -93,7 +93,7 @@ added.
 
 ## 5. Rendering [Approved 2026-12-10]
 
-- **Hook (`HudEffectsMixin`):** one MixinExtras `@WrapOperation` on the
+- **Hook (`HudEraMixin`, per Minecraft target since MV2.2):** one MixinExtras `@WrapOperation` on the
   tinted `blitSprite` call in `Hud.extractEffects`, the icon. The original
   call is made unchanged, then `EffectHudRenderer.decorate` draws on the
   same panel (panel origin = icon position − 3). Panels vanilla skips
@@ -146,7 +146,7 @@ and rejects other values.
   `EffectHudHooks` (tick and connection callbacks, installed on first
   enable), `EffectHudState`, `EffectDurationTracker`, `EffectLevels`,
   `EffectHudRenderer`.
-- `mixin/HudEffectsMixin` in `qol_unified.mixins.json` (the packaging
+- `mixin/HudEraMixin` (per Minecraft target, MV2.2) in `qol_unified.mixins.json` (the packaging
   contract requires the configuration file, unchanged).
 - `core/FeatureDescriptor.requires`, `ui/screen/SettingRows`.
 - Since FR1 (2026-12-10) `EffectLevels` delegates to the shared

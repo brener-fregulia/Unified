@@ -3,7 +3,7 @@ package unified.qol.feature.inventorysearch;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -59,7 +59,7 @@ public final class InventorySearchComparison implements FeatureComparisons.Compa
         int sx = x;
         for (int i = 0; i < COUNT; i++) {
             ItemStack stack = stacks.get(i);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
+            EraGui.sprite(g, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
             g.item(stack, sx + 1, y + 1);
             if (i != 2) {
                 // Stack counts only: the box would pick up Shulker Preview's live slot overlay, also on the vanilla side.

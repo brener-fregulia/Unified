@@ -15,8 +15,11 @@ base {
     archivesName = property("archives_base_name") as String
 }
 
+// MV2.2: version-specific adapter classes (same names, one directory per Minecraft target) isolate the API
+// differences between 26.3 and 26.4; feature logic stays in the shared sources (docs/architecture/multi-version-client.md).
+val eraDir = rootProject.file("targets/mc" + (extra["clientMinecraft"] as String).replace('.', '_') + "/client")
 sourceSets.main {
-    if (project.extra["clientMinecraft"] == "26.4") java.srcDir(rootProject.file("targets/mc26_4/client/java"))
+    java.srcDir(eraDir.resolve("java"))
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")
     // MV1: Unified Core's plain Java (feature lifecycle, configuration, Optimizations config, Sound Control rules,
@@ -31,18 +34,21 @@ sourceSets.main {
 // QoL fixture mod: sample features and the QoL client game tests.
 val devFixtures: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
+    java.srcDir(eraDir.resolve("test-java"))
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
 // Optimizations client game tests.
 val gametest: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
+    java.srcDir(eraDir.resolve("test-java"))
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
+sourceSets.test { java.srcDir(eraDir.resolve("test-java")) }
 
 // MV2.1 acceptance runs the production archive alongside the development test mod.
 val packagedAcceptance = extra["clientMinecraft"] == "26.4" &&

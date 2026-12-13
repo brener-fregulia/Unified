@@ -15,6 +15,7 @@ import unified.qol.feature.itemtooltip.ItemTooltipLines;
  * call of the enchanting table's offer tooltip, the clue that vanilla wraps in "%s . . . ?". Only the enchantment name
  * and level change, through the same formatter as item tooltips; the clue the server sent, the uncertainty suffix, the
  * costs, availability, colours and translations stay vanilla's, and hidden offers (no clue) are never reached.
+ * 26.3 builds the clue in {@code extractRenderState} (MV2.2 adapter).
  */
 @Mixin(EnchantmentScreen.class)
 abstract class EnchantmentScreenClueMixin {

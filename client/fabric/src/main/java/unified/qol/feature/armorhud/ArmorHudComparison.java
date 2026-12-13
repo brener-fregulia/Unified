@@ -2,7 +2,7 @@ package unified.qol.feature.armorhud;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -60,7 +60,7 @@ public final class ArmorHudComparison implements FeatureComparisons.Comparison {
         // As on the HUD: the offhand sprite one pixel above the hotbar-height strip.
         int offhandX = x + ArmorHudLayout.WIDTH + ArmorHudLayout.GAP;
         int top = y + NUMBERS;
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, OFFHAND, offhandX, top, OFFHAND_WIDTH, OFFHAND_HEIGHT);
+        EraGui.sprite(g, OFFHAND, offhandX, top, OFFHAND_WIDTH, OFFHAND_HEIGHT);
         g.item(shield, offhandX + 3, top + 4);
         if (qol) {
             SettingsSnapshot settings = ArmorHudFeature.activeSettings();

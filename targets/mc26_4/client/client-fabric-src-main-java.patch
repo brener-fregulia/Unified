@@ -1,95 +1,7 @@
---- a/unified/qol/core/gui/InventoryLayouts.java
-+++ b/unified/qol/core/gui/InventoryLayouts.java
-@@ -67,4 +67,16 @@
-     }
-
-+    /** In 26.4 a handled widget press can still become an outside-container drop. */
-+    public static boolean overControl(Screen screen, double x, double y) {
-+        for (var child : screen.children()) {
-+            if (child instanceof AbstractWidget w && OWNED.contains(w) && w.isVisible()
-+                    && x >= w.getX() && x < w.getX() + w.getWidth()
-+                    && y >= w.getY() && y < w.getY() + w.getHeight()) {
-+                return true;
-+            }
-+        }
-+        return false;
-+    }
-+
-     /**
-      * The screen's current snapshot, recomputed if anything it depends on changed. When it changed, every provider but
-@@ -108,5 +120,8 @@
-         List<GuiRect> out = new ArrayList<>();
-         for (var child : screen.children()) {
--            if (child instanceof AbstractWidget w && w.visible && w.getWidth() > 0 && w.getHeight() > 0
-+            // 26.4 makes slot groups screen widgets. Their bounding box spans empty space (the player model), and slots
-+            // were never obstacles: the container geometry keeps contributions out of the slot area, as on 26.3.
-+            if (child instanceof AbstractWidget w && w.isVisible() && w.getWidth() > 0 && w.getHeight() > 0
-+                    && !(w instanceof net.minecraft.client.gui.components.inventory.SlotGroup)
-                     && !OWNED.contains(w)) {
-                 out.add(new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight()));
---- a/unified/qol/feature/armorhud/ArmorHudComparison.java
-+++ b/unified/qol/feature/armorhud/ArmorHudComparison.java
-@@ -3,5 +3,5 @@
- import net.minecraft.client.gui.Font;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.core.component.DataComponents;
- import net.minecraft.resources.Identifier;
-@@ -61,5 +61,5 @@
-         int offhandX = x + ArmorHudLayout.WIDTH + ArmorHudLayout.GAP;
-         int top = y + NUMBERS;
--        g.blitSprite(RenderPipelines.GUI_TEXTURED, OFFHAND, offhandX, top, OFFHAND_WIDTH, OFFHAND_HEIGHT);
-+        g.blitSprite(GuiPipeline.TEXTURED, OFFHAND, offhandX, top, OFFHAND_WIDTH, OFFHAND_HEIGHT);
-         g.item(shield, offhandX + 3, top + 4);
-         if (qol) {
---- a/unified/qol/feature/armorhud/ArmorHudRenderer.java
-+++ b/unified/qol/feature/armorhud/ArmorHudRenderer.java
-@@ -5,5 +5,5 @@
- import net.minecraft.client.gui.Font;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.resources.Identifier;
- import net.minecraft.world.entity.EquipmentSlot;
-@@ -79,7 +79,7 @@
-         if (style.backgrounds()) {
-             // The hotbar's own sprite: its left border and four slots, then its right border.
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, 0, 0, x, y,
-+            g.blitSprite(GuiPipeline.TEXTURED, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, 0, 0, x, y,
-                     ArmorHudLayout.WIDTH - 1, ArmorHudLayout.HEIGHT);
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, HOTBAR_WIDTH - 1,
-+            g.blitSprite(GuiPipeline.TEXTURED, HOTBAR, HOTBAR_WIDTH, ArmorHudLayout.HEIGHT, HOTBAR_WIDTH - 1,
-                     0, x + ArmorHudLayout.WIDTH - 1, y, 1, ArmorHudLayout.HEIGHT);
-         }
---- a/unified/qol/feature/effecthud/EffectHudComparison.java
-+++ b/unified/qol/feature/effecthud/EffectHudComparison.java
-@@ -5,5 +5,5 @@
- import net.minecraft.client.gui.GuiGraphicsExtractor;
- import net.minecraft.client.gui.Hud;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.core.Holder;
- import net.minecraft.resources.Identifier;
-@@ -52,6 +52,6 @@
-         int px = x;
-         for (Sample sample : SAMPLES) {
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND, px, y, PANEL, PANEL);
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(sample.effect()), px + 3, y + 3, 18, 18);
-+            g.blitSprite(GuiPipeline.TEXTURED, BACKGROUND, px, y, PANEL, PANEL);
-+            g.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(sample.effect()), px + 3, y + 3, 18, 18);
-             if (qol) {
-                 if (settings.getBoolean(EffectHudSettings.SHOW_DURATION_BAR)) {
 --- a/unified/qol/feature/enhancedstats/EnhancedStatsScreen.java
 +++ b/unified/qol/feature/enhancedstats/EnhancedStatsScreen.java
-@@ -22,5 +22,5 @@
- import net.minecraft.client.input.KeyEvent;
- import net.minecraft.client.input.MouseButtonEvent;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.client.resources.language.I18n;
- import net.minecraft.network.chat.CommonComponents;
-@@ -102,8 +102,8 @@
+@@ -101,10 +101,10 @@
+                 (unit, number) -> I18n.get(KEY + "unit." + unit, number));
          TabManager tabManager = new TabManager(this::addRenderableWidget, this::removeWidget, this::onTabSelected,
                  tab -> { });
 -        Tab[] tabs = {new GridLayoutTab(Component.translatable("stat.generalButton")),
@@ -102,7 +14,9 @@
 +                .addTab(Component.translatable("stat.mobsButton"), new GridLayoutTab()).build();
          addRenderableWidget(tabBar);
          tabBar.arrangeElements(width);
-@@ -405,6 +405,6 @@
+         initializing = true;
+@@ -404,8 +404,8 @@
+     // ---- Drawing ----
 
      @Override
 -    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
@@ -111,28 +25,27 @@
 +        super.extractRenderState(graphics);
          int middle = (listTop + listBottom) / 2;
          if (data == null) {
-@@ -421,5 +421,5 @@
-     protected void extractMenuBackground(GuiGraphicsExtractor graphics) {
-         int header = tabBar == null ? 24 : tabBar.getRectangle().bottom();
--        graphics.blit(RenderPipelines.GUI_TEXTURED, CreateWorldScreen.TAB_HEADER_BACKGROUND, 0, 0, 0.0F, 0.0F, width,
-+        graphics.blit(GuiPipeline.TEXTURED, CreateWorldScreen.TAB_HEADER_BACKGROUND, 0, 0, 0.0F, 0.0F, width,
-                 header, 16, 16);
-         extractMenuBackground(graphics, 0, header, width, height);
-@@ -476,5 +476,5 @@
+             graphics.centeredText(font, Component.translatable("multiplayer.downloadingStats"), width / 2, middle,
+@@ -475,7 +475,7 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 +        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
              graphics.text(font, title, getContentX() + 2, textY(), HEADER_COLOR);
          }
-@@ -509,5 +509,5 @@
+
+@@ -508,7 +508,7 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 +        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
              int color = total ? HEADER_COLOR : color();
              String fitted = font.plainSubstrByWidth(name, getContentWidth() - font.width(value) - 12);
-@@ -544,5 +544,7 @@
+             graphics.text(font, fitted, getContentX() + 2, textY(), color);
+@@ -543,7 +543,9 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
@@ -141,26 +54,18 @@
 +            int mouseY = graphics.mouseY();
              TabView view = prefs.view(StatsTab.ITEMS);
              if (nameWidth(this) > 0) {
-@@ -552,8 +554,8 @@
-             for (int c = 0; c < COLUMN_SPRITES.length; c++) {
-                 int x = columnRight(this, c) - 18;
--                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HEADER_SLOT, x, getContentY() + 1, 18, 18);
--                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, COLUMN_SPRITES[c], x, getContentY() + 1, 18, 18);
-+                graphics.blitSprite(GuiPipeline.TEXTURED, HEADER_SLOT, x, getContentY() + 1, 18, 18);
-+                graphics.blitSprite(GuiPipeline.TEXTURED, COLUMN_SPRITES[c], x, getContentY() + 1, 18, 18);
-                 if (view.sort().column() == ItemColumn.ENTRIES.get(c)) {
--                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, view.descending() ? SORT_DOWN : SORT_UP,
-+                    graphics.blitSprite(GuiPipeline.TEXTURED, view.descending() ? SORT_DOWN : SORT_UP,
-                             x - 18, getContentY() + 1, 18, 18);
-                 }
-@@ -594,5 +596,5 @@
+                 graphics.text(font, Component.translatable(KEY + "column.name"), getContentX() + 22, textY(),
+@@ -593,7 +595,7 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 +        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
              int nameWidth = nameWidth(this);
              if (nameWidth > 0) {
-@@ -631,8 +633,10 @@
+                 graphics.text(font, font.plainSubstrByWidth(name(), nameWidth), getContentX() + 22, textY(),
+@@ -630,7 +632,9 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
@@ -169,71 +74,29 @@
 +            int mouseY = graphics.mouseY();
              int x = getContentX();
              int y = getContentY();
--            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("container/slot"), x, y,
-+            graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("container/slot"), x, y,
-                     18, 18);
-             ItemStack icon = (ItemStack) stat.payload();
-@@ -682,5 +686,5 @@
+             EraGui.sprite(graphics, Identifier.withDefaultNamespace("container/slot"), x, y,
+@@ -681,7 +685,7 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 +        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
              TabView view = prefs.view(StatsTab.MOBS);
              header(graphics, Component.translatable(KEY + "column.name"), getContentX() + 2, false,
-@@ -739,5 +743,5 @@
+                     view.sort() == SortKey.NAME, view.descending());
+@@ -738,7 +742,7 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
 +        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
              int color = total ? HEADER_COLOR : color();
              int right = getContentRight() - 4;
---- a/unified/qol/feature/foodhud/FoodDebugEntry.java
-+++ b/unified/qol/feature/foodhud/FoodDebugEntry.java
-@@ -21,5 +21,5 @@
-         }
-         var food = player.getFoodData();
--        displayer.addLine(I18n.get(FoodHudSettings.DEBUG_LINE_KEY, food.getFoodLevel(),
-+        displayer.addPriorityLine(I18n.get(FoodHudSettings.DEBUG_LINE_KEY, food.getFoodLevel(),
-                 String.format(Locale.ROOT, "%.1f", food.getSaturationLevel())));
-     }
---- a/unified/qol/feature/foodhud/FoodHudHooks.java
-+++ b/unified/qol/feature/foodhud/FoodHudHooks.java
-@@ -2,5 +2,6 @@
-
- import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
--import net.minecraft.client.gui.components.debug.DebugScreenEntries;
-+import net.minecraft.client.core.registries.BuiltInClientRegistries;
-+import net.minecraft.core.Registry;
- import net.minecraft.resources.Identifier;
-
-@@ -18,6 +19,6 @@
-         ClientTooltipComponentCallback.EVENT.register(data ->
-                 data instanceof FoodTooltip food ? new FoodTooltipComponent(food) : null);
--        if (DebugScreenEntries.getEntry(DEBUG_ENTRY) == null) {
--            DebugScreenEntries.register(DEBUG_ENTRY, new FoodDebugEntry());
-+        if (!BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.containsKey(DEBUG_ENTRY)) {
-+            Registry.register(BuiltInClientRegistries.DEBUG_SCREEN_ENTRY, DEBUG_ENTRY, new FoodDebugEntry());
-         }
-     }
---- a/unified/qol/feature/foodhud/FoodHudRenderer.java
-+++ b/unified/qol/feature/foodhud/FoodHudRenderer.java
-@@ -4,5 +4,5 @@
- import unified.qol.feature.foodhud.FoodMath.Prediction;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.resources.Identifier;
- import net.minecraft.util.Mth;
-@@ -198,5 +198,5 @@
-
-     static void blit(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, float alpha) {
--        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, ICON_SIZE, ICON_SIZE, alpha);
-+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, ICON_SIZE, ICON_SIZE, alpha);
-     }
-
+             graphics.text(font, font.plainSubstrByWidth(name, getContentWidth() - 2 * MOB_COLUMN - 8),
 --- a/unified/qol/feature/inventorysearch/InventorySearchBox.java
 +++ b/unified/qol/feature/inventorysearch/InventorySearchBox.java
-@@ -41,6 +41,6 @@
+@@ -40,8 +40,8 @@
+     }
 
      @Override
 -    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
@@ -242,158 +105,33 @@
 +        super.extractWidgetRenderState(graphics);
          if (isVisible() && !countText.isEmpty()) {
              int x = getX() + getWidth() - 4 - font.width(countText);
---- a/unified/qol/feature/inventorysearch/InventorySearchComparison.java
-+++ b/unified/qol/feature/inventorysearch/InventorySearchComparison.java
-@@ -4,5 +4,5 @@
- import net.minecraft.client.gui.Font;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.core.component.DataComponents;
- import net.minecraft.resources.Identifier;
-@@ -60,5 +60,5 @@
-         for (int i = 0; i < COUNT; i++) {
-             ItemStack stack = stacks.get(i);
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
-+            g.blitSprite(GuiPipeline.TEXTURED, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
-             g.item(stack, sx + 1, y + 1);
-             if (i != 2) {
+             int y = getY() + (getHeight() - 8) / 2;
 --- a/unified/qol/feature/inventorysearch/InventorySearchHooks.java
 +++ b/unified/qol/feature/inventorysearch/InventorySearchHooks.java
-@@ -73,5 +73,5 @@
+@@ -72,7 +72,7 @@
+                 return consumed;
              });
              ScreenEvents.afterTick(screen).register(sc -> s.tick());
 -            ScreenEvents.beforeExtract(screen).register((sc, graphics, mouseX, mouseY, a) -> s.beforeScreenDraw());
 +            ScreenEvents.beforeExtract(screen).register((sc, graphics) -> s.beforeScreenDraw());
              ScreenEvents.remove(screen).register(sc -> holder.qolUnified$setSearchSession(null));
          });
---- a/unified/qol/feature/inventorysearch/InventorySearchSession.java
-+++ b/unified/qol/feature/inventorysearch/InventorySearchSession.java
-@@ -118,6 +118,6 @@
-             fieldShown = false;
-             toggleShown = false;
--            field.visible = false;
--            toggle.visible = false;
-+            field.setVisible(false);
-+            toggle.setVisible(false);
-             if (field.isFocused()) {
-                 unfocus();
-@@ -144,6 +144,6 @@
-         fieldShown = shown && (inRow || onRequest != null);
-         toggleShown = shown && !fieldShown && placement == SearchFieldLayout.Placement.ICON;
--        field.visible = fieldShown;
--        toggle.visible = toggleShown;
-+        field.setVisible(fieldShown);
-+        toggle.setVisible(toggleShown);
-         if (!fieldShown && field.isFocused()) {
-             unfocus();
-@@ -283,5 +283,5 @@
-
-     private void focus() {
--        if (!field.visible) {
-+        if (!field.isVisible()) {
-             return;
-         }
-@@ -309,14 +309,14 @@
-      */
-     void beforeScreenDraw() {
--        field.visible = false;
--        toggle.visible = false;
-+        field.setVisible(false);
-+        toggle.setVisible(false);
      }
-
-     /** From ContainerScreenSearchMixin at the end of extractContents: after labels and slots, before tooltips. */
-     public void drawWidgets(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
--        field.visible = fieldShown;
--        toggle.visible = toggleShown;
--        field.extractRenderState(graphics, mouseX, mouseY, a);
--        toggle.extractRenderState(graphics, mouseX, mouseY, a);
-+        field.setVisible(fieldShown);
-+        toggle.setVisible(toggleShown);
-+        field.extractRenderState(graphics);
-+        toggle.extractRenderState(graphics);
-     }
-
-@@ -381,9 +381,9 @@
-
-     public boolean fieldVisible() {
--        return field.visible;
-+        return field.isVisible();
-     }
-
-     public boolean iconVisible() {
--        return toggle.visible;
-+        return toggle.isVisible();
-     }
-
---- a/unified/qol/feature/inventorytabs/InventoryTabsSession.java
-+++ b/unified/qol/feature/inventorytabs/InventoryTabsSession.java
-@@ -154,6 +154,6 @@
-         for (int i = 0; i < buttons.size(); i++) {
-             TabButton b = buttons.get(i);
--            b.visible = i < visible;
--            if (!b.visible) {
-+            b.setVisible(i < visible);
-+            if (!b.isVisible()) {
-                 continue;
-             }
-@@ -171,6 +171,6 @@
-             b.setTooltip(Tooltip.create(tooltip(mc, t, name, b.selected)));
-         }
--        previousButton.visible = paged;
--        nextButton.visible = paged;
-+        previousButton.setVisible(paged);
-+        nextButton.setVisible(paged);
-         if (paged) {
-             Component pageText = Component.translatable(InventoryTabsTexts.PAGE, page + 1, pages);
-@@ -235,5 +235,5 @@
-     private void press(TabButton button) {
-         TabTarget t = button.target;
--        if (t == null || !button.visible) {
-+        if (t == null || !button.isVisible()) {
-             return;
-         }
-@@ -281,5 +281,5 @@
-
-     public List<TabButton> visibleButtons() {
--        return buttons.stream().filter(b -> b.visible).toList();
-+        return buttons.stream().filter(b -> b.isVisible()).toList();
-     }
-
 --- a/unified/qol/feature/inventorytabs/TabButton.java
 +++ b/unified/qol/feature/inventorytabs/TabButton.java
-@@ -68,5 +68,5 @@
+@@ -67,7 +67,7 @@
+     }
 
      @Override
 -    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 +    protected void extractContents(GuiGraphicsExtractor g) {
          int x = getX();
          int y = getY();
-@@ -95,5 +95,5 @@
-             g.fill(x + 1, y + 1, x + w - 1, y + h - 1, BUSY);
-         }
--        if (isHoveredOrFocused() && !selected && active) {
-+        if ((isHovered() || isFocused()) && !selected && active) {
-             g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x30FFFFFF);
-         }
---- a/unified/qol/feature/inventorytabs/TabSwitcher.java
-+++ b/unified/qol/feature/inventorytabs/TabSwitcher.java
-@@ -93,7 +93,9 @@
-     /** A vanilla quick-craft drag, or any mouse button still held (a Mouse Tweaks gesture). */
-     private static boolean dragging(Minecraft mc, AbstractContainerScreen<?> screen) {
-+        int buttons = org.lwjgl.sdl.SDLMouse.nSDL_GetMouseState(0, 0);
-         return ((ContainerScreenTabsAccessor) screen).qolUnified$tabsQuickCrafting()
--                || mc.mouseHandler.isLeftPressed() && mc.mouseHandler.isRightPressed()
--                || mc.mouseHandler.isMiddlePressed();
-+                || (buttons & org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LMASK) != 0
-+                        && (buttons & org.lwjgl.sdl.SDLMouse.SDL_BUTTON_RMASK) != 0
-+                || (buttons & org.lwjgl.sdl.SDLMouse.SDL_BUTTON_MMASK) != 0;
-     }
-
+         int w = getWidth();
 --- a/unified/qol/feature/keyboardmap/KeyboardMapScreen.java
 +++ b/unified/qol/feature/keyboardmap/KeyboardMapScreen.java
-@@ -624,5 +624,7 @@
+@@ -623,7 +623,9 @@
+     // ---- Drawing ----
 
      @Override
 -    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
@@ -402,111 +140,20 @@
 +        int mouseY = g.mouseY();
          hovered = session.state() == RemapSession.State.IDLE && controlsVisible() && !filtersOpen
                  ? inputAt(mouseX, mouseY) : null;
-@@ -647,5 +649,5 @@
+         if (controlsVisible()) {
+@@ -646,7 +648,7 @@
+             g.fill(filters.getX(), geometry.toolbarY() + 22, filters.getX() + Math.min(160,
                      width - filters.getX() - geometry.margin()), geometry.toolbarY() + 74, 0xF0101010);
          }
 -        super.extractRenderState(g, mouseX, mouseY, partialTick);
 +        super.extractRenderState(g);
          if (hovered != null) {
              drawHoverLabel(g, hovered, mouseX, mouseY);
---- a/unified/qol/feature/mousetweaks/InventoryGestures.java
-+++ b/unified/qol/feature/mousetweaks/InventoryGestures.java
-@@ -217,5 +217,5 @@
          }
-         var accessor = (ContainerScreenSlotsAccessor) screen;
--        if (accessor.qolUnified$itemSlotMouseActions().stream().anyMatch(a -> a.matches(slot))) {
-+        if (new net.minecraft.client.gui.BundleMouseActions(net.minecraft.client.Minecraft.getInstance()).matches(slot)) {
-             return true; // bundles keep vanilla's own wheel behavior
-         }
-@@ -452,5 +452,5 @@
-
-     private Slot slotAt(double x, double y) {
--        return ((ContainerScreenSlotsAccessor) screen).qolUnified$slotAt(x, y);
-+        return unified.qol.core.gui.SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
-     }
-
---- a/unified/qol/feature/shulkerpreview/ShulkerComparison.java
-+++ b/unified/qol/feature/shulkerpreview/ShulkerComparison.java
-@@ -8,5 +8,5 @@
- import net.minecraft.client.gui.Font;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.core.component.DataComponents;
- import net.minecraft.resources.Identifier;
-@@ -75,5 +75,5 @@
-         int sx = x;
-         for (ItemStack box : boxes()) {
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
-+            g.blitSprite(GuiPipeline.TEXTURED, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
-             // Only the item: the vanilla side must not pick up the live slot decoration.
-             g.item(box, sx + 1, y + 1);
---- a/unified/qol/feature/shulkerpreview/ShulkerContents.java
-+++ b/unified/qol/feature/shulkerpreview/ShulkerContents.java
-@@ -99,5 +99,5 @@
-             DyeColor color = box.getColor();
-             if (color != null) {
--                return 0xFF000000 | color.getTextureDiffuseColor();
-+                return 0xFF000000 | net.minecraft.client.color.ColorLerper.Type.SHEEP.getColor(color);
-             }
-         }
---- a/unified/qol/feature/shulkerpreview/ShulkerSlotDecorator.java
-+++ b/unified/qol/feature/shulkerpreview/ShulkerSlotDecorator.java
-@@ -3,5 +3,5 @@
- import unified.qol.core.SettingsSnapshot;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.util.ARGB;
- import net.minecraft.world.item.ItemStack;
-@@ -57,7 +57,7 @@
-             int bx = x + 2;
-             int by = y + 13;
--            g.fill(RenderPipelines.GUI, bx, by, bx + ShulkerSummary.BAR_WIDTH, by + 2, 0xFF000000);
--            g.fill(RenderPipelines.GUI, bx, by, bx + summary.barWidth(), by + 1, summary.full() ? BAR_FULL : BAR);
--            g.fill(RenderPipelines.GUI, bx, by + 1, bx + summary.slotBarWidth(), by + 2, SLOT_BAR);
-+            g.fill(GuiPipeline.DEFAULT, bx, by, bx + ShulkerSummary.BAR_WIDTH, by + 2, 0xFF000000);
-+            g.fill(GuiPipeline.DEFAULT, bx, by, bx + summary.barWidth(), by + 1, summary.full() ? BAR_FULL : BAR);
-+            g.fill(GuiPipeline.DEFAULT, bx, by + 1, bx + summary.slotBarWidth(), by + 2, SLOT_BAR);
-         }
-     }
---- a/unified/qol/feature/shulkerpreview/ShulkerTooltipComponent.java
-+++ b/unified/qol/feature/shulkerpreview/ShulkerTooltipComponent.java
-@@ -7,5 +7,5 @@
- import net.minecraft.client.gui.GuiGraphicsExtractor;
- import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.network.chat.Component;
- import net.minecraft.resources.Identifier;
-@@ -149,5 +149,5 @@
-             int sx = x + (i % 9) * SLOT_SIZE;
-             int sy = y + (i / 9) * SLOT_SIZE;
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
-+            g.blitSprite(GuiPipeline.TEXTURED, SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
-             Slot<ItemStack> slot = slots.get(i);
-             if (!slot.empty()) {
---- a/unified/qol/feature/soundcontrol/SoundControlHooks.java
-+++ b/unified/qol/feature/soundcontrol/SoundControlHooks.java
-@@ -46,5 +46,5 @@
-             new RecentSounds<>(SoundControlSettings.RECENT_CAPACITY);
-     // Vanilla notifies listeners before its zero-volume check, so muted sounds are recorded too (§3.2).
--    private static final SoundEventListener LISTENER = (sound, events, range) ->
-+    private static final SoundEventListener LISTENER = (sound, events, range, streaming) ->
-             RECENT.record(sound.getIdentifier(), sound.getSource(), System.nanoTime() / 1_000_000L);
-     private static boolean historyWanted;
 --- a/unified/qol/feature/soundcontrol/SoundControlScreen.java
 +++ b/unified/qol/feature/soundcontrol/SoundControlScreen.java
-@@ -332,6 +332,6 @@
-             info = Component.translatable(SoundControlTexts.COUNT, total);
-         }
--        emptyAction.visible = tab == Tab.RECENT && recentOrder.isEmpty() && !filtering
--                && SoundControlHooks.audioAvailable();
-+        emptyAction.setVisible(tab == Tab.RECENT && recentOrder.isEmpty() && !filtering
-+                && SoundControlHooks.audioAvailable());
-     }
-
-@@ -457,6 +457,6 @@
+@@ -457,8 +457,8 @@
+     // ---- Rendering ----
 
      @Override
 -    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
@@ -515,7 +162,9 @@
 +        super.extractRenderState(g);
          g.centeredText(font, title, width / 2, 8, TEXT);
          g.text(font, fit(info.getString(), width - 2 * M), M, listTop - font.lineHeight - 2, GREY);
-@@ -599,6 +599,7 @@
+         if (list.children().isEmpty()) {
+@@ -599,15 +599,16 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
@@ -525,219 +174,70 @@
 +            int mouseY = graphics.mouseY();
              int right = getContentRight();
              for (int i = widgets.size() - 1; i >= 0; i--) {
-@@ -607,5 +608,5 @@
+                 AbstractWidget widget = widgets.get(i);
+                 right -= widget.getWidth();
                  widget.setX(right);
                  widget.setY(getContentY() + (getContentHeight() - widget.getHeight()) / 2);
 -                widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
 +                widget.extractRenderState(graphics);
                  right -= 2;
              }
---- a/unified/qol/feature/targetinfo/TargetInfoHooks.java
-+++ b/unified/qol/feature/targetinfo/TargetInfoHooks.java
-@@ -25,5 +25,5 @@
-
-     static void install() {
--        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, ELEMENT, TargetInfoRenderer::extract);
-+        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, ELEMENT, g -> TargetInfoRenderer.extract(g, g.deltaTracker()));
-         ShulkerSnapshots.register();
-         // Counted here, not in the renderer, so ticking before resources load never initializes rendering classes.
---- a/unified/qol/feature/targetinfo/TargetInfoRenderer.java
-+++ b/unified/qol/feature/targetinfo/TargetInfoRenderer.java
-@@ -10,5 +10,5 @@
- import net.minecraft.client.gui.GuiGraphicsExtractor;
- import net.minecraft.client.multiplayer.MultiPlayerGameMode;
--import net.minecraft.client.renderer.RenderPipelines;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.network.chat.Component;
- import net.minecraft.resources.Identifier;
-@@ -234,10 +234,10 @@
-         for (int i = 0; i < containers; i++) {
-             int hx = x + i * HEART_STEP;
--            g.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_CONTAINER, hx, y, HEART, HEART);
-+            g.blitSprite(GuiPipeline.TEXTURED, HEART_CONTAINER, hx, y, HEART, HEART);
-             int halves = health.halves() - i * 2;
-             if (halves >= 2) {
--                g.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_FULL, hx, y, HEART, HEART);
-+                g.blitSprite(GuiPipeline.TEXTURED, HEART_FULL, hx, y, HEART, HEART);
-             } else if (halves == 1) {
--                g.blitSprite(RenderPipelines.GUI_TEXTURED, HEART_HALF, hx, y, HEART, HEART);
-+                g.blitSprite(GuiPipeline.TEXTURED, HEART_HALF, hx, y, HEART, HEART);
-             }
-         }
---- a/unified/qol/mixin/ContainerScreenSearchMixin.java
-+++ b/unified/qol/mixin/ContainerScreenSearchMixin.java
-@@ -36,21 +36,36 @@
-     protected AbstractContainerMenu menu;
-
-+    @Inject(method = "hasClickedOutside(DD)Z", at = @At("HEAD"), cancellable = true)
-+    private void qolUnified$protectControls(double x, double y,
-+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> result) {
-+        if (unified.qol.core.gui.InventoryLayouts.overControl((AbstractContainerScreen<?>) (Object) this, x, y)) {
-+            result.setReturnValue(false);
-+        }
-+    }
-+
-     @Unique
-     private InventorySearchSession qolUnified$searchSession;
-
--    @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("TAIL"))
--    private void qolUnified$drawSearch(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
-+    @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
-+    private void qolUnified$drawSearch(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-         InventorySearchSession session = qolUnified$searchSession;
-         if (session != null) {
--            session.drawSlots(graphics, menu.slots);
-+            // 26.4 restores the screen pose before extracting slot widgets.
-+            graphics.pose().pushMatrix();
-+            try {
-+                graphics.pose().translate(leftPos, topPos);
-+                session.drawSlots(graphics, menu.slots);
-+            } finally {
-+                graphics.pose().popMatrix();
-+            }
-         }
-     }
-
--    @Inject(method = "extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("TAIL"))
--    private void qolUnified$drawSearchWidgets(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a,
-+    @Inject(method = "extractContents(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
-+    private void qolUnified$drawSearchWidgets(GuiGraphicsExtractor graphics,
-             CallbackInfo ci) {
-         InventorySearchSession session = qolUnified$searchSession;
-         if (session != null) {
--            session.drawWidgets(graphics, mouseX, mouseY, a);
-+            session.drawWidgets(graphics, graphics.mouseX(), graphics.mouseY(), graphics.deltaTracker().getGameTimeDeltaPartialTick(false));
-         }
-     }
---- a/unified/qol/mixin/ContainerScreenSlotsAccessor.java
-+++ b/unified/qol/mixin/ContainerScreenSlotsAccessor.java
-@@ -16,9 +16,6 @@
- @Mixin(AbstractContainerScreen.class)
- public interface ContainerScreenSlotsAccessor {
--    @Invoker("getHoveredSlot")
--    Slot qolUnified$slotAt(double x, double y);
--
--    @Accessor("itemSlotMouseActions")
--    List<ItemSlotMouseAction> qolUnified$itemSlotMouseActions();
-+    @Accessor("slotGroups")
-+    List<net.minecraft.client.gui.components.inventory.SlotGroup> qolUnified$groups();
-
-     /** Ends vanilla's drag-to-spread after a Shift + drag collection the gesture handled; no click is sent. */
---- a/unified/qol/mixin/EnchantmentScreenClueMixin.java
-+++ b/unified/qol/mixin/EnchantmentScreenClueMixin.java
-@@ -19,5 +19,5 @@
- @Mixin(EnchantmentScreen.class)
- abstract class EnchantmentScreenClueMixin {
--    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
-+    @WrapOperation(method = "getClue", at = @At(value = "INVOKE",
-             target = "Lnet/minecraft/world/item/enchantment/Enchantment;getFullname(Lnet/minecraft/core/Holder;I)Lnet/minecraft/network/chat/Component;"))
-     private Component qolUnified$clueLevel(Holder<Enchantment> enchantment, int level, Operation<Component> original) {
---- a/unified/qol/mixin/HudArmorMixin.java
-+++ b/unified/qol/mixin/HudArmorMixin.java
-@@ -25,5 +25,5 @@
-
-     @Inject(method = "extractItemHotbar", at = @At("RETURN"))
--    private void qolUnified$drawArmor(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
-+    private void qolUnified$drawArmor(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-         ArmorHudRenderer.render(graphics, getCameraPlayer());
-     }
---- a/unified/qol/mixin/HudEffectsMixin.java
-+++ b/unified/qol/mixin/HudEffectsMixin.java
-@@ -4,5 +4,5 @@
- import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
- import com.llamalad7.mixinextras.sugar.Local;
--import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-+import net.minecraft.client.gui.GuiPipeline;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
- import net.minecraft.client.gui.Hud;
-@@ -21,6 +21,6 @@
- abstract class HudEffectsMixin {
-     @WrapOperation(method = "extractEffects", at = @At(value = "INVOKE",
--            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V"))
--    private void qolUnified$decorateEffect(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite,
-+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V"))
-+    private void qolUnified$decorateEffect(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite,
-             int x, int y, int width, int height, int color, Operation<Void> original,
-             @Local MobEffectInstance instance) {
---- a/unified/qol/mixin/HudFoodMixin.java
-+++ b/unified/qol/mixin/HudFoodMixin.java
-@@ -3,5 +3,5 @@
- import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
- import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
--import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-+import net.minecraft.client.gui.GuiPipeline;
- import unified.qol.feature.foodhud.FoodHudRenderer;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
-@@ -28,6 +28,6 @@
-     // The first blitSprite call per icon draws its background at the final (shaken) position.
-     @WrapOperation(method = "extractFood", at = @At(value = "INVOKE", ordinal = 0,
--            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
--    private void qolUnified$recordFoodIcon(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite,
-+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-+    private void qolUnified$recordFoodIcon(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite,
-             int x, int y, int width, int height, Operation<Void> original) {
-         original.call(graphics, pipeline, sprite, x, y, width, height);
---- a/unified/qol/mixin/HudHeartsMixin.java
-+++ b/unified/qol/mixin/HudHeartsMixin.java
-@@ -3,5 +3,5 @@
- import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
- import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
--import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-+import net.minecraft.client.gui.GuiPipeline;
- import unified.qol.feature.foodhud.FoodHudRenderer;
- import net.minecraft.client.gui.GuiGraphicsExtractor;
-@@ -32,6 +32,6 @@
-
-     @WrapOperation(method = "extractHeart", at = @At(value = "INVOKE",
--            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
--    private void qolUnified$recordHeart(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite,
-+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
-+    private void qolUnified$recordHeart(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite,
-             int x, int y, int width, int height, Operation<Void> original) {
-         original.call(graphics, pipeline, sprite, x, y, width, height);
+             int textWidth = Math.max(20, right - getContentX() - 4);
 --- a/unified/qol/ui/screen/FeatureSwitch.java
 +++ b/unified/qol/ui/screen/FeatureSwitch.java
-@@ -63,5 +63,5 @@
+@@ -62,7 +62,7 @@
+     }
 
      @Override
 -    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 +    protected void extractContents(GuiGraphicsExtractor g) {
          Font font = Minecraft.getInstance().font;
          int x = getX();
+         int y = getY();
 --- a/unified/qol/ui/screen/PanelList.java
 +++ b/unified/qol/ui/screen/PanelList.java
-@@ -73,5 +73,5 @@
+@@ -72,7 +72,7 @@
+     static Row divider() {
          return new Row(7) {
              @Override
 -            public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +            public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
                  int y = getContentY() + 3;
                  g.fill(getContentX(), y, getContentRight(), y + 1, 0x30FFFFFF);
-@@ -107,5 +107,5 @@
+             }
+@@ -106,7 +106,7 @@
+         List<FormattedCharSequence> lines = font.split(text, Math.max(40, width));
          Row row = new Row(lines.size() * (font.lineHeight + 1) + 4) {
              @Override
 -            public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +            public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
                  int y = getContentY() + 1;
                  for (FormattedCharSequence line : lines) {
-@@ -160,5 +160,5 @@
+                     g.text(font, line, getContentX(), y, color, true);
+@@ -159,7 +159,7 @@
+         }
 
          @Override
 -        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
              if (System.currentTimeMillis() < highlightUntil) {
                  g.fill(getContentX() - 2, getContentY() - 1, getContentRight() + 2, getContentBottom() + 1,
-@@ -171,5 +171,5 @@
+                         HIGHLIGHT);
+@@ -170,7 +170,7 @@
+                 right -= widget.getWidth();
                  widget.setX(right);
                  widget.setY(getContentY() + (getContentHeight() - widget.getHeight()) / 2);
 -                widget.extractRenderState(g, mouseX, mouseY, delta);
 +                widget.extractRenderState(g);
                  right -= 4;
              }
-@@ -208,5 +208,5 @@
+             int lines = label.size() + detail.size();
+@@ -207,7 +207,7 @@
+         int height = comparison.available() ? (sideBySide ? one : 2 * one + GAP) + 4 : font.lineHeight + 8;
          return new Row(height) {
              @Override
 -            public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +            public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
                  int x = getContentX();
                  int y = getContentY();
+                 // Both boxes share one width, capped so they do not stretch across a wide panel.

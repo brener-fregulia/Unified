@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.test.era.TestEra;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -71,7 +72,7 @@ final class SettingsBenchmarkGameTest {
         // Pressed twice per iteration, so the stored choice ends where it started.
         double apply = ctx.computeOnClient(mc -> withWorkspace(mc, screen -> {
             screen.select(OPTIMIZATIONS, "fast_ip_ping");
-            KeyEvent enter = new KeyEvent(InputConstants.KEY_RETURN, 0, 0);
+            KeyEvent enter = TestEra.key(InputConstants.KEY_RETURN, 0, 0);
             return median(20, i -> {
                 long t = System.nanoTime();
                 featureSwitch(mc).onPress(enter);

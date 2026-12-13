@@ -1,5 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
+import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -117,8 +119,8 @@ public final class InventorySearchSession {
         if (!shown || snapshot.of(SearchFieldLayout.ID) == null) {
             fieldShown = false;
             toggleShown = false;
-            field.visible = false;
-            toggle.visible = false;
+            EraWidgets.setVisible(field, false);
+            EraWidgets.setVisible(toggle, false);
             if (field.isFocused()) {
                 unfocus();
             }
@@ -143,8 +145,8 @@ public final class InventorySearchSession {
         toggle.setPosition(box.x(), box.y());
         fieldShown = shown && (inRow || onRequest != null);
         toggleShown = shown && !fieldShown && placement == SearchFieldLayout.Placement.ICON;
-        field.visible = fieldShown;
-        toggle.visible = toggleShown;
+        EraWidgets.setVisible(field, fieldShown);
+        EraWidgets.setVisible(toggle, toggleShown);
         if (!fieldShown && field.isFocused()) {
             unfocus();
         }
@@ -282,7 +284,7 @@ public final class InventorySearchSession {
     }
 
     private void focus() {
-        if (!field.visible) {
+        if (!EraWidgets.visible(field)) {
             return;
         }
         screen.setFocused(field);
@@ -308,16 +310,16 @@ public final class InventorySearchSession {
      * {@link #drawWidgets} after the labels and slots instead. They are visible again for input right after.
      */
     void beforeScreenDraw() {
-        field.visible = false;
-        toggle.visible = false;
+        EraWidgets.setVisible(field, false);
+        EraWidgets.setVisible(toggle, false);
     }
 
     /** From ContainerScreenSearchMixin at the end of extractContents: after labels and slots, before tooltips. */
     public void drawWidgets(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        field.visible = fieldShown;
-        toggle.visible = toggleShown;
-        field.extractRenderState(graphics, mouseX, mouseY, a);
-        toggle.extractRenderState(graphics, mouseX, mouseY, a);
+        EraWidgets.setVisible(field, fieldShown);
+        EraWidgets.setVisible(toggle, toggleShown);
+        EraGui.extract(field, graphics, mouseX, mouseY, a);
+        EraGui.extract(toggle, graphics, mouseX, mouseY, a);
     }
 
     /**
@@ -380,11 +382,11 @@ public final class InventorySearchSession {
     }
 
     public boolean fieldVisible() {
-        return field.visible;
+        return EraWidgets.visible(field);
     }
 
     public boolean iconVisible() {
-        return toggle.visible;
+        return EraWidgets.visible(toggle);
     }
 
     public SearchFieldLayout.Placement placement() {

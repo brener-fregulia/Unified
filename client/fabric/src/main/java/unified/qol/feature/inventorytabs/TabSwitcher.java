@@ -93,8 +93,7 @@ public final class TabSwitcher {
     /** A vanilla quick-craft drag, or any mouse button still held (a Mouse Tweaks gesture). */
     private static boolean dragging(Minecraft mc, AbstractContainerScreen<?> screen) {
         return ((ContainerScreenTabsAccessor) screen).qolUnified$tabsQuickCrafting()
-                || mc.mouseHandler.isLeftPressed() && mc.mouseHandler.isRightPressed()
-                || mc.mouseHandler.isMiddlePressed();
+                || unified.qol.core.era.EraWidgets.dragButtonsHeld(mc);
     }
 
     /** A click on a tab; returns the refusal, or null when the request was sent (or the inventory opened). */

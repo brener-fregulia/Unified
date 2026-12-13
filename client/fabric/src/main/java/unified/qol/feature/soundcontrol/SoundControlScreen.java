@@ -1,5 +1,6 @@
 package unified.qol.feature.soundcontrol;
 
+import unified.qol.core.era.EraWidgets;
 import unified.qol.platform.ModNames;
 import unified.qol.search.SearchQuery;
 import unified.qol.ui.DraftScreen;
@@ -331,8 +332,8 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         } else {
             info = Component.translatable(SoundControlTexts.COUNT, total);
         }
-        emptyAction.visible = tab == Tab.RECENT && recentOrder.isEmpty() && !filtering
-                && SoundControlHooks.audioAvailable();
+        EraWidgets.setVisible(emptyAction, tab == Tab.RECENT && recentOrder.isEmpty() && !filtering
+                && SoundControlHooks.audioAvailable());
     }
 
     private Component emptyText() {

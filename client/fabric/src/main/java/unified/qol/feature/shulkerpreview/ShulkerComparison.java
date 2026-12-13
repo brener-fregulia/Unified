@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +74,7 @@ public final class ShulkerComparison implements FeatureComparisons.Comparison {
                 : settings.getEnum(ShulkerPreviewSettings.SLOT_ICON_SOURCE);
         int sx = x;
         for (ItemStack box : boxes()) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
+            EraGui.sprite(g, SLOT, sx, y, SLOT_SIZE, SLOT_SIZE);
             // Only the item: the vanilla side must not pick up the live slot decoration.
             g.item(box, sx + 1, y + 1);
             ShulkerSummary<ItemStack> summary = qol ? ShulkerContents.summary(box) : null;

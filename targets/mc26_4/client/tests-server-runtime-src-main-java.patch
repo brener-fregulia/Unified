@@ -1,6 +1,7 @@
 --- a/unified/server/runtimetest/FabricTcpScenario.java
 +++ b/unified/server/runtimetest/FabricTcpScenario.java
-@@ -452,11 +452,12 @@
+@@ -451,13 +451,14 @@
+         ctx.runOnClient(mc -> mc.getConnection().sendCommand(command));
      }
 
 -    private static boolean hasNode(Minecraft mc, String... path) {
@@ -16,9 +17,11 @@
 +            node = children == null ? null : children.get(name);
              if (node == null) {
                  return false;
+             }
 --- a/unified/server/runtimetest/PaperAdminScenario.java
 +++ b/unified/server/runtimetest/PaperAdminScenario.java
-@@ -156,10 +156,10 @@
+@@ -155,12 +155,12 @@
+             send("unified status");
              ctx.waitTicks(40);
              check(ChatCapture.texts().stream().noneMatch(t -> t.contains("Companion:")), "no permission: no report");
 -            check(ctx.computeOnClient(mc -> mc.getConnection().getCommands().getRoot().getChild("unified") == null),
@@ -31,3 +34,4 @@
 +            ctx.waitFor(mc -> FabricTcpScenario.hasNode(mc, "unified"), 200);
              ChatCapture.clear();
              send("unified config");
+             ctx.waitFor(mc -> ChatCapture.texts().stream().anyMatch(t -> t.startsWith("  log_rejections")), 200);

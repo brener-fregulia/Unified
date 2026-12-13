@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.test.era.TestEra;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Map;
@@ -193,7 +194,7 @@ final class EnhancedStatsGameTest {
                 .awardStat(Stats.CUSTOM.get(Stats.JUMP), 5));
         ctx.waitFor(mc -> screen().refreshButton().active, 200);
         int before = jumps();
-        ctx.runOnClient(mc -> screen().refreshButton().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
+        ctx.runOnClient(mc -> screen().refreshButton().onPress(TestEra.key(InputConstants.KEY_RETURN, 0, 0)));
         check(!ctx.computeOnClient(mc -> screen().refreshButton().active), "disabled right after a request");
         ctx.waitFor(mc -> jumps() == before + 5, 100);
         check(jumps() == before + 5, "the new value arrived and the rows were rebuilt");
@@ -356,8 +357,8 @@ final class EnhancedStatsGameTest {
         ctx.runOnClient(mc -> {
             var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
             long window = mc.getWindow().handle();
-            keyboard.invokeKeyPress(window, InputConstants.PRESS, new KeyEvent(key, code, modifiers));
-            keyboard.invokeKeyPress(window, InputConstants.RELEASE, new KeyEvent(key, code, modifiers));
+            keyboard.invokeKeyPress(window, InputConstants.PRESS, TestEra.key(key, code, modifiers));
+            keyboard.invokeKeyPress(window, InputConstants.RELEASE, TestEra.key(key, code, modifiers));
         });
         ctx.waitTicks(2);
     }

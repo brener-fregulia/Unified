@@ -3,7 +3,7 @@ package unified.qol.feature.foodhud;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.foodhud.FoodMath.Prediction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import unified.qol.core.era.EraGui;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
@@ -197,7 +197,7 @@ public final class FoodHudRenderer {
     }
 
     static void blit(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, float alpha) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, ICON_SIZE, ICON_SIZE, alpha);
+        EraGui.sprite(graphics, sprite, x, y, ICON_SIZE, ICON_SIZE, alpha);
     }
 
     /** Blinking opacity for previews, between 0.1 and 0.65, so they read as "would be", not "is". */

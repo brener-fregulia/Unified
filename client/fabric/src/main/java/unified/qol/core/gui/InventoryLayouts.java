@@ -1,5 +1,6 @@
 package unified.qol.core.gui;
 
+import unified.qol.core.era.EraWidgets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -66,6 +67,18 @@ public final class InventoryLayouts {
         OWNED.add(widget);
     }
 
+    /** Whether a point is over a visible Unified-owned control (MV2.1: such a press is never an outside drop). */
+    public static boolean overControl(Screen screen, double x, double y) {
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget w && OWNED.contains(w) && EraWidgets.visible(w)
+                    && x >= w.getX() && x < w.getX() + w.getWidth()
+                    && y >= w.getY() && y < w.getY() + w.getHeight()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * The screen's current snapshot, recomputed if anything it depends on changed. When it changed, every provider but
      * [requester] is asked to place its widgets again before this returns.
@@ -107,8 +120,10 @@ public final class InventoryLayouts {
     private static List<GuiRect> obstacles(Screen screen) {
         List<GuiRect> out = new ArrayList<>();
         for (var child : screen.children()) {
-            if (child instanceof AbstractWidget w && w.visible && w.getWidth() > 0 && w.getHeight() > 0
-                    && !OWNED.contains(w)) {
+            // 26.4 makes slot groups screen widgets. Their bounding box spans empty space (the player model), and slots
+            // were never obstacles: the container geometry keeps contributions out of the slot area, as on 26.3.
+            if (child instanceof AbstractWidget w && EraWidgets.visible(w) && w.getWidth() > 0 && w.getHeight() > 0
+                    && !EraWidgets.slotGroup(w) && !OWNED.contains(w)) {
                 out.add(new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight()));
             }
         }

@@ -1,5 +1,7 @@
 package unified.qol.dev;
 
+import unified.test.era.TestEra;
+import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
@@ -297,7 +299,7 @@ public final class CoreGameTest implements FabricClientGameTest {
     private java.util.Optional<AbstractWidget> widget(Minecraft mc, String key) {
         var found = new ArrayList<AbstractWidget>();
         visit(mc.gui.screen(), w -> {
-            if (w.visible && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
+            if (EraWidgets.visible(w) && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
                 found.add(w);
             }
         });
@@ -371,7 +373,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             boxes.removeIf(b -> mc.gui.screen().children().contains(b));
             check(boxes.size() == 1, "one integer field");
             boxes.getFirst().setValue(text);
-            boxes.getFirst().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            boxes.getFirst().keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
         });
         ctx.waitTicks(3);
     }

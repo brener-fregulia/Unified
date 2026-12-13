@@ -10,7 +10,7 @@ import unified.qol.core.SettingsSnapshot;
 
 /**
  * Draws Effect HUD's additions on one vanilla effect panel (effect-hud-v1.md §3–§5), right after vanilla drew its icon
- * ({@code HudEffectsMixin}): only panels vanilla shows, at vanilla's position, after its background and icon. Nothing
+ * ({@code HudEraMixin}): only panels vanilla shows, at vanilla's position, after its background and icon. Nothing
  * of vanilla's is moved, hidden or redrawn.
  *
  * <p>Panel geometry (the 24 × 24 {@code hud/effect_background} sprite): border rows and columns 0–1 and 22–23, the
