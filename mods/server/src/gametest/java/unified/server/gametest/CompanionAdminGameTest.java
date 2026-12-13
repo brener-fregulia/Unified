@@ -67,7 +67,7 @@ public class CompanionAdminGameTest {
 
     @GameTest
     public void commandAndNamespacedFallbackAreRegistered(GameTestHelper h) {
-        var root = h.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        var root = CommandTree.root();
         h.assertTrue(root.getChild("unified") != null, "/unified registered");
         h.assertTrue(root.getChild("unified_server:unified") != null, "/unified_server:unified registered");
         for (String sub : List.of("help", "status", "validate", "stats", "player")) {
@@ -79,7 +79,7 @@ public class CompanionAdminGameTest {
     @GameTest
     public void onlyAdministratorsMayRunIt(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
-        var node = server.getCommands().getDispatcher().getRoot().getChild("unified");
+        var node = CommandTree.root().getChild("unified");
         h.assertFalse(node.canUse(source(server, new Capture(), PermissionSet.NO_PERMISSIONS)), "a player");
         h.assertFalse(node.canUse(source(server, new Capture(), LevelBasedPermissionSet.GAMEMASTER)), "level 2");
         h.assertTrue(node.canUse(source(server, new Capture(), LevelBasedPermissionSet.ADMIN)), "level 3");

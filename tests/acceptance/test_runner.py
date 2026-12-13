@@ -155,6 +155,40 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("2-26.4-read: unexpected rewrite", detail)
 
 
+    def test_every_production_jar_of_a_target_is_frozen_and_selected(self):
+        """MV2.2: client and server companion JARs are frozen for every runtime run, on 26.3 as on 26.4."""
+        for name in ("unified-client-26.3.0.jar", "server/unified-server-fabric-26.3.0.jar",
+                     "server/unified-server-paper-26.3.0.jar"):
+            (self.evidence / "dist" / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.evidence / "dist" / name).write_bytes(name.encode())
+        (self.evidence / "build/26.4/dist/server").mkdir(parents=True)
+        (self.evidence / "build/26.4/dist/unified-client-26.4.0.jar").write_bytes(b"c")
+        (self.evidence / "build/26.4/dist/server/unified-server-fabric-26.4.0.jar").write_bytes(b"s")
+        self.addCleanup(runner.FROZEN.clear)
+        run = self.evidence / "run"
+        run.mkdir()
+        with patch.object(runner, "ROOT", self.evidence):
+            args = runner.freeze_artifacts(run, "26.3")
+            self.assertEqual(["clientJar", "serverJar", "paperJar"],
+                             [a.split("=")[0].rsplit(".", 1)[1] for a in args])
+            self.assertTrue(all(not Path(a.split("=", 1)[1]).stat().st_mode & 0o222 for a in args), "read-only")
+            args = runner.freeze_artifacts(run, "26.4")
+            self.assertEqual(2, len(args), "no Paper companion for 26.4")
+            inputs = [{"file": "unified-server-fabric-26.4.0.jar", "dist_match": False},
+                      {"file": "unified-client-26.4.0.jar", "dist_match": True},
+                      {"file": "LuckPerms.jar", "dist_match": None}]
+            self.assertEqual(["unified-server-fabric-26.4.0.jar"], runner.frozen_mismatches(inputs))
+
+    def test_a_26_3_case_ported_to_26_4_uses_the_26_4_fixture_and_server(self):
+        case = {"id": "AT3-FABRIC-TCP", "kind": "game", "fixture": "fabric-26.3", "server": "fabric-process-26.3",
+                "offline_inputs": ["tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"]}
+        ported = runner.port_case(case)
+        self.assertEqual(("fabric-26.4", "fabric-process-26.4", "26.4"),
+                         (ported["fixture"], ported["server"], ported["minecraft"]))
+        self.assertEqual(["tests/server-runtime/build/fabric-server/26.4-0.20.1/server.jar"], ported["offline_inputs"])
+        self.assertIn("-Punified.mc=26.4", ported["gradle_args"])
+        self.assertEqual("fabric-26.3", case["fixture"], "the manifest case is unchanged")
+
     def test_games_load_a_read_only_per_run_copy_and_a_rebuild_cannot_match_it(self):
         """MV2.1: the verified JAR is frozen once per run; later dist/ changes never pass as the tested bytes."""
         (self.evidence / "build/26.4/dist").mkdir(parents=True)

@@ -50,9 +50,9 @@ val gametest: SourceSet by sourceSets.creating {
 val dnsprobe: SourceSet by sourceSets.creating
 sourceSets.test { java.srcDir(eraDir.resolve("test-java")) }
 
-// MV2.1 acceptance runs the production archive alongside the development test mod.
-val packagedAcceptance = extra["clientMinecraft"] == "26.4" &&
-    providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").isPresent
+// MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
+// acceptance games always load the runner's frozen copy of the verified JAR.
+val packagedAcceptance = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").isPresent
 if (packagedAcceptance) {
     val frozen = extra["frozenClientJar"] as File?
     for (fixture in listOf(devFixtures, gametest)) {

@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'client/**'
+      - 'targets/mc26_3/client/**'
       - 'targets/mc26_4/client/**'
       - 'libs/protocol/**'
       - 'libs/core/**'
@@ -34,6 +35,7 @@ on:
   pull_request:
     paths:
       - 'client/**'
+      - 'targets/mc26_3/client/**'
       - 'targets/mc26_4/client/**'
       - 'libs/protocol/**'
       - 'libs/core/**'
@@ -113,6 +115,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers
       - name: Test acceptance result handling
         run: python3 -m unittest discover -s tests/acceptance
+      - name: Build and verify the distribution the runner freezes (MV2.2)
+        run: ./gradlew collectJars
       - name: Run autonomous graphical acceptance
         run: >-
           xvfb-run -a -s '-screen 0 2560x1440x24'
@@ -146,6 +150,8 @@ jobs:
           python -m unittest discover -s tests/acceptance
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/acceptance/runner.py --verify-probes AT1-TIMEOUT
+      - name: Build and verify the distribution the runner freezes (MV2.2)
+        run: ./gradlew collectJars
       - name: Run Windows graphical smoke
         run: python tests/acceptance/runner.py --online --window-output none --timeout 300 AT1-SETTINGS AT1-SOUND
       - name: Upload verdicts and evidence

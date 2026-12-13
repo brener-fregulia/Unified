@@ -13,6 +13,8 @@ on:
       - 'libs/protocol/**'
       - 'server/common/**'
       - 'tests/server-runtime/**'
+      - 'targets/mc26_3/server/**'
+      - 'targets/mc26_4/server/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -27,6 +29,8 @@ on:
       - 'libs/protocol/**'
       - 'server/common/**'
       - 'tests/server-runtime/**'
+      - 'targets/mc26_3/server/**'
+      - 'targets/mc26_4/server/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -54,6 +58,10 @@ jobs:
         run: ./gradlew :server:common:build :mods:server:build
       - name: Server game tests
         run: ./gradlew :mods:server:runGameTestServer
+      - name: Build, unit-test and game-test the 26.4 Fabric companion (MV2.2)
+        run: >-
+          ./gradlew --no-configuration-cache -Punified.mc=26.4
+          :server:common:build :mods:server:build :mods:server:runGameTestServer
       - name: Upload server JAR
         uses: actions/upload-artifact@v7
         with:

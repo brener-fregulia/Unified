@@ -518,11 +518,24 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
                 item["dist_match"] and item["file"].startswith("unified-client-26.4.")
                 for item in read_inputs(phase)):
             return "FAIL", f"{task}: 26.4 production archive missing or different from build/26.4/dist"
+        if mismatched := frozen_mismatches(read_inputs(phase)):
+            return "FAIL", f"{task}: loaded bytes differ from this run's frozen copy: {', '.join(mismatched)}"
         if index < len(phases):
             # Retain saved settings/worlds for the restart, but require fresh verdict and screenshots.
             (profile / "verdict.txt").unlink()
             shutil.rmtree(profile / "screenshots")
     return "PASS", detail if len(phases) == 1 else f"{len(phases)} launch phases passed"
+
+
+def port_case(case):
+    """A 26.3 case run on the 26.4 port: its target property and the 26.4 fixture, server adapter and inputs."""
+    ported = dict(case, minecraft="26.4", gradle_args=[*case.get("gradle_args", []), "-Punified.mc=26.4"])
+    for key in ("fixture", "server"):
+        if case.get(key):
+            ported[key] = case[key].replace("26.3", "26.4")
+    if case.get("offline_inputs"):
+        ported["offline_inputs"] = [path.replace("/26.3-0.20.1/", "/26.4-0.20.1/") for path in case["offline_inputs"]]
+    return ported
 
 
 def gradle_command(*args):
@@ -566,12 +579,50 @@ def freeze_client(directory, minecraft):
         raise FileNotFoundError(f"expected one verified unified-client-{minecraft} JAR in {distribution(minecraft)}; "
                                 f"build and verify it first (collectJars)")
     target = directory / "artifacts" / minecraft / jars[0].name
-    target.parent.mkdir(parents=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(jars[0], target)
     target.chmod(0o444)
     FROZEN[minecraft] = {"file": jars[0].name, "path": str(target),
                          "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
     return FROZEN[minecraft]
+
+
+# MV2.2: games of every runtime case load read-only per-run copies, never build outputs (PO decision 2026-12-12).
+# role: (folder inside the distribution, file pattern, Gradle property the build reads)
+ARTIFACTS = {
+    "client": ("", "unified-client-{mc}.*.jar", "unified.acceptance.clientJar"),
+    "server-fabric": ("server", "unified-server-fabric-{mc}.*.jar", "unified.acceptance.serverJar"),
+    "server-paper": ("server", "unified-server-paper-{mc}.*.jar", "unified.acceptance.paperJar"),
+}
+
+
+def freeze_artifacts(directory, minecraft):
+    """Freezes every production JAR the target's distribution holds; returns the Gradle arguments that select them."""
+    args = [f"-P{ARTIFACTS['client'][2]}={freeze_client(directory, minecraft)['path']}"]
+    for role in ("server-fabric", "server-paper"):
+        folder, pattern, prop = ARTIFACTS[role]
+        jars = sorted((distribution(minecraft) / folder).glob(pattern.format(mc=minecraft)))
+        if not jars:
+            continue  # e.g. no Paper companion for 26.4: its cases are never selected
+        if len(jars) != 1:
+            raise FileNotFoundError(f"expected one verified {pattern.format(mc=minecraft)} in "
+                                    f"{distribution(minecraft) / folder}; rebuild it (collectJars)")
+        key = f"{minecraft}:{role}"
+        if key not in FROZEN:
+            target = directory / "artifacts" / minecraft / jars[0].name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(jars[0], target)
+            target.chmod(0o444)
+            FROZEN[key] = {"file": jars[0].name, "path": str(target),
+                           "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
+        args.append(f"-P{prop}={FROZEN[key]['path']}")
+    return args
+
+
+def frozen_mismatches(inputs):
+    """Inputs that are one of this run's frozen JARs by name but were not loaded with its bytes."""
+    frozen = {entry["file"] for entry in FROZEN.values()}
+    return [item["file"] for item in inputs if item["file"] in frozen and not item["dist_match"]]
 
 
 def read_inputs(evidence):
@@ -595,7 +646,7 @@ def read_inputs(evidence):
             # The run's frozen copy is the reference: the bytes verified when the run started.
             item["dist_match"] = frozen[item["file"]] == item["sha256"]
             continue
-        root = distribution("26.4" if item["file"].startswith("unified-client-26.4.") else "26.3")
+        root = distribution("26.4" if re.search(r"-26\.4\.", item["file"]) else "26.3")
         dist = next(iter(sorted(root.rglob(item["file"]))), None)
         item["dist_match"] = (hashlib.sha256(dist.read_bytes()).hexdigest() == item["sha256"]) if dist else None
     return inputs
@@ -710,28 +761,32 @@ def main():
     if args.minecraft == "26.3" and any(c["kind"] in ("portability", "client-probe") for c in selected):
         parser.error("multi-version cases select their own targets")
     if args.minecraft == "26.4":
-        if args.profile or args.suite not in (None, "at1", "at2"):
-            parser.error("26.4 is limited to client, integrated host and LAN cases")
-        if not args.cases and args.suite != "at2":
+        # MV2.2: client, integrated, LAN and Fabric dedicated cases; Paper waits for a stable Paper 26.4 build.
+        if args.profile or args.suite not in (None, "at1", "at2", "at3"):
+            parser.error("26.4 runs the at1, at2 and at3 suites or listed cases")
+        if not args.cases and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
-        if any("at2" not in c["suites"] and c["id"] not in ("AT3-INTEGRATED-HOST", "AT3-LAN") for c in selected):
-            parser.error("case outside the 26.4 client port")
+        selected = [c for c in selected if args.cases or not c["id"].startswith("AT3-PAPER")]
+        if any(c["kind"] not in ("game", "lan") or c["id"].startswith("AT3-PAPER") for c in selected):
+            parser.error("case outside the 26.4 port (Paper 26.4 has no stable build; multi-version cases select "
+                         "their own targets)")
         source["minecraft"] = "26.4"
-        selected = [dict(c, minecraft="26.4", gradle_args=[*c.get("gradle_args", []), "-Punified.mc=26.4"])
-                    for c in selected]
+        selected = [port_case(c) for c in selected]
     parent = ROOT / "build/acceptance"
     parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Evidence directory: {directory}", flush=True)
     source["artifacts"] = FROZEN  # filled as targets are frozen; written with every report
-    if args.minecraft == "26.4":
+    if any(c["kind"] in ("game", "lan") for c in selected):
+        minecraft = args.minecraft or "26.3"
         try:
-            jar = freeze_client(directory, "26.4")
+            frozen_args = freeze_artifacts(directory, minecraft)
         except FileNotFoundError as error:
             parser.error(str(error))
-        print(f"Frozen 26.4 client: {jar['file']} {jar['sha256']}", flush=True)
-        selected = [dict(c, gradle_args=[*c["gradle_args"], f"-Punified.acceptance.clientJar={jar['path']}"])
-                    for c in selected]
+        for entry in FROZEN.values():
+            print(f"Frozen {minecraft}: {entry['file']} {entry['sha256']}", flush=True)
+        selected = [dict(c, gradle_args=[*c.get("gradle_args", []), *frozen_args])
+                    if c["kind"] in ("game", "lan") else c for c in selected]
     print(f"Source: {source['commit']} ({'dirty' if source['dirty'] else 'clean'})"
           + (f", profile {args.profile}" if args.profile else ""), flush=True)
     results = []

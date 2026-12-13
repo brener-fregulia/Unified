@@ -1,5 +1,6 @@
 package unified.server.runtimetest;
 
+import unified.test.era.TestEra;
 import static unified.server.runtimetest.ServerRuntimeGameTest.LOGGER;
 import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 
@@ -257,14 +258,14 @@ final class FabricTcpScenario {
     private void playerPermissions() {
         String name = playerName();
         test.side.command("deop " + name);
-        ctx.waitFor(mc -> !hasNode(mc, "unified"), 200);
+        ctx.waitFor(mc -> !TestEra.hasCommand(mc, "unified"), 200);
         ChatCapture.clear();
         send("unified status");
         ctx.waitFor(mc -> !ChatCapture.messages().isEmpty(), 200);
         check(ChatCapture.texts().stream().noneMatch(l -> l.contains("Companion:")), "non-operator: nothing reported");
 
         test.side.command("op " + name);
-        ctx.waitFor(mc -> hasNode(mc, "unified", "config", "set"), 200);
+        ctx.waitFor(mc -> TestEra.hasCommand(mc, "unified", "config", "set"), 200);
         String burst = config("limits.burst");
         int log = test.process.mark();
         ChatCapture.clear();
@@ -275,13 +276,13 @@ final class FabricTcpScenario {
                 && l.endsWith("via command")), "audit names the player: " + audit(log));
         console("unified config set limits.burst " + burst);
         test.side.command("deop " + name);
-        ctx.waitFor(mc -> !hasNode(mc, "unified"), 200);
+        ctx.waitFor(mc -> !TestEra.hasCommand(mc, "unified"), 200);
     }
 
     /** SC9.1-06 and level 3 after the restart: ops.json, written while the server was down, gave level 3. */
     private void levelThree() {
-        ctx.waitFor(mc -> hasNode(mc, "unified"), 200);
-        check(ctx.computeOnClient(mc -> !hasNode(mc, "unified", "config", "set") && !hasNode(mc, "unified", "reload")),
+        ctx.waitFor(mc -> TestEra.hasCommand(mc, "unified"), 200);
+        check(ctx.computeOnClient(mc -> !TestEra.hasCommand(mc, "unified", "config", "set") && !TestEra.hasCommand(mc, "unified", "reload")),
                 "level 3: set and reload not offered");
         ChatCapture.clear();
         send("unified config");
@@ -449,20 +450,6 @@ final class FabricTcpScenario {
 
     private void send(String command) {
         ctx.runOnClient(mc -> mc.getConnection().sendCommand(command));
-    }
-
-    private static boolean hasNode(Minecraft mc, String... path) {
-        if (mc.getConnection() == null) {
-            return false;
-        }
-        var node = (com.mojang.brigadier.tree.CommandNode<?>) mc.getConnection().getCommands().getRoot();
-        for (String name : path) {
-            node = node.getChild(name);
-            if (node == null) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static boolean bold(List<Component> messages, String text) {

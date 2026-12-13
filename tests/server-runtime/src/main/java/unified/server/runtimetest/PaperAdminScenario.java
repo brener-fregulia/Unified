@@ -1,5 +1,6 @@
 package unified.server.runtimetest;
 
+import unified.test.era.TestEra;
 import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 
 import java.nio.file.Path;
@@ -155,12 +156,12 @@ final class PaperAdminScenario {
             send("unified status");
             ctx.waitTicks(40);
             check(ChatCapture.texts().stream().noneMatch(t -> t.contains("Companion:")), "no permission: no report");
-            check(ctx.computeOnClient(mc -> mc.getConnection().getCommands().getRoot().getChild("unified") == null),
+            check(ctx.computeOnClient(mc -> !TestEra.hasCommand(mc, "unified")),
                     "no permission: /unified not in the command tree");
 
             // Granted unified.admin through LuckPerms only (not an operator): read-only.
             server.console("lp user " + name + " permission set unified.admin true", "unified.admin");
-            ctx.waitFor(mc -> mc.getConnection().getCommands().getRoot().getChild("unified") != null, 200);
+            ctx.waitFor(mc -> TestEra.hasCommand(mc, "unified"), 200);
             ChatCapture.clear();
             send("unified config");
             ctx.waitFor(mc -> ChatCapture.texts().stream().anyMatch(t -> t.startsWith("  log_rejections")), 200);

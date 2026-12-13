@@ -4,11 +4,16 @@ plugins {
 
 // Unified Server Fabric (docs/architecture/unified-server-companion.md). Java only: no Kotlin, so a server needs no
 // Fabric Language Kotlin.
-version = property("mod_version") as String
+version = property(if (extra["clientMinecraft"] == "26.4") "mod_version_26_4" else "mod_version") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
     archivesName = property("archives_base_name") as String
+}
+
+// MV2.2: version-specific adapter classes (same names, one directory per Minecraft target), as in the client.
+sourceSets.main {
+    java.srcDir(rootProject.file("targets/mc" + (project.extra["clientMinecraft"] as String).replace('.', '_') + "/server/java"))
 }
 
 // Development-only server game tests (headless dedicated server); never part of the distributable JAR.
@@ -67,9 +72,9 @@ loom {
 
 
 dependencies {
-    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     // Unified Protocol (Library): plain Java, nested (jar-in-jar). Fabric loads one copy for every Unified mod.
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
@@ -98,7 +103,7 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.processResources {
     val props = mapOf(
         "version" to project.version,
-        "minecraft_version" to providers.gradleProperty("minecraft_version").get(),
+        "minecraft_version" to project.extra["clientMinecraft"] as String,
         "loader_version" to providers.gradleProperty("loader_version").get(),
     )
     inputs.properties(props)

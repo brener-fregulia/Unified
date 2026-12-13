@@ -38,7 +38,7 @@ public class CompanionLiveConfigGameTest {
     @GameTest
     public void changingNeedsTheConfigurationPermission(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
-        var root = server.getCommands().getDispatcher().getRoot().getChild("unified");
+        var root = CommandTree.root().getChild("unified");
         var config = root.getChild("config");
         h.assertTrue(config != null && config.getChild("get") != null, "config and config get registered");
         var set = config.getChild("set");

@@ -18,7 +18,8 @@ require(clientTarget in setOf("26.3", "26.4"))
 val port = clientTarget == "26.4"
 val distribution = layout.projectDirectory.dir(if (port) "build/26.4/dist" else "dist")
 subprojects {
-    if (path in setOf(":client:common", ":client:fabric", ":server:common",
+    // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4).
+    if (path in setOf(":client:common", ":client:fabric", ":server:common", ":mods:server",
             ":tests:settings-runtime", ":tests:server-runtime")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir("build/26.4"))
         val suffix = if (port) "_26_4" else ""
@@ -28,6 +29,11 @@ subprojects {
         // MV2.1 artifact integrity: the acceptance runner passes a read-only copy of the verified distribution JAR,
         // made once per run. Games then load those bytes, never the build output a later build could rewrite.
         extra["frozenClientJar"] = providers.gradleProperty("unified.acceptance.clientJar").orNull
+            ?.let { file(it).also { jar -> require(jar.isFile && !jar.canWrite()) { "not a read-only JAR: $jar" } } }
+        // MV2.2: the same for the Unified Server Fabric and Paper JARs of the companion cases.
+        extra["frozenServerJar"] = providers.gradleProperty("unified.acceptance.serverJar").orNull
+            ?.let { file(it).also { jar -> require(jar.isFile && !jar.canWrite()) { "not a read-only JAR: $jar" } } }
+        extra["frozenPaperJar"] = providers.gradleProperty("unified.acceptance.paperJar").orNull
             ?.let { file(it).also { jar -> require(jar.isFile && !jar.canWrite()) { "not a read-only JAR: $jar" } } }
     }
 }
@@ -410,6 +416,8 @@ val distJars: Configuration by configurations.creating { productionJars() }
 
 /** Server-side companions: collected apart, in dist/server/, so they are never mistaken for the client. */
 val distServerJars: Configuration by configurations.creating { productionJars() }
+/** MV2.2: the 26.4 target ships Unified Server Fabric only. */
+val distPortServerJars: Configuration by configurations.creating { productionJars() }
 
 dependencies {
     // Unified Client (R1): the one client JAR. Fabric only for now; the interim NeoForge adapter is not distributed.
@@ -417,6 +425,7 @@ dependencies {
     // Unified Server Fabric and Unified Server Paper; the protocol library travels inside each (no separate download).
     distServerJars(project(":mods:server"))
     distServerJars(project(":plugins:paper"))
+    distPortServerJars(project(":mods:server"))
 }
 
 /**
@@ -427,7 +436,7 @@ val collectJars by tasks.registering(Sync::class) {
     group = "build"
     description = "Collects the production JARs into dist/ (Unified Client) and dist/server/ (server companions)."
     from(distJars)
-    if (!port) from(distServerJars) {
+    from(if (port) distPortServerJars else distServerJars) {
         into("server")
     }
     into(distribution)
@@ -471,7 +480,7 @@ val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.fin
  */
 val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
-    if (port) addAll(listOf("--expect", "unified-client-*.jar"))
+    if (port) listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar").forEach { addAll(listOf("--expect", it)) }
     else listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar")
         .forEach { addAll(listOf("--expect", it)) }
     addAll(developmentOutputArgs)
@@ -520,15 +529,15 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":client:fabric") + clientOnly)
-    if (port) return@buildList
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and has no Mixin since SC8
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
-    // protocol unpacked and never the Minecraft-based core.
+    // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
     addAll(listOf("--jar", "server/unified-server-fabric-*.jar", "--mod-id", "unified_server",
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
         "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":mods:server") + serverOnly)
+    if (port) return@buildList
     addAll(listOf("--jar", "server/unified-server-paper-*.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
         "--forbid-prefix", "unified/server/common/",
@@ -548,7 +557,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    if (port) inputs.files(mainOutputs(":client:fabric", ":libs:protocol", ":server:common"))
+    if (port) inputs.files(mainOutputs(":client:fabric", ":mods:server", ":libs:protocol", ":server:common"))
     else inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)
@@ -571,7 +580,7 @@ val verifyDistNegative by tasks.registering(Exec::class) {
     inputs.dir(verifierDir)
     outputs.upToDateWhen { false }
     executable = verifierJava.get()
-    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (port) "fabric-client" else "dist",
+    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (port) "fabric" else "dist",
         layout.buildDirectory.dir("tmp/verifyDistNegative").get().asFile.path) + distContract)
 }
 

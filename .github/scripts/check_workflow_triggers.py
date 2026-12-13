@@ -28,7 +28,10 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 # Gradle modules and the workflow that builds each (owner). Used for the repository-wide checks.
 MODULE_OWNERS = {
     "client/": "client",
+    "targets/mc26_3/client/": "client",
     "targets/mc26_4/client/": "client",
+    "targets/mc26_3/server/": "server",
+    "targets/mc26_4/server/": "server",
     "mods/server/": "server",
     "plugins/paper/": "paper",
     "libs/protocol/": "protocol",
@@ -102,6 +105,9 @@ MATRIX = [
     ("QoL unit test", ["client/fabric/src/test/java/unified/qol/core/CoreRuntimeTest.java"], {"client", "dist"}),
     ("QoL development fixture", ["client/fabric/src/devFixtures/java/unified/qol/dev/CoreGameTest.java"], {"client", "dist"}),
     ("26.4 client adapters", ["targets/mc26_4/client/adapters.gradle.kts"], {"client"}),
+    ("26.3 client adapter class", ["targets/mc26_3/client/java/unified/qol/core/era/EraGui.java"], {"client", "dist"}),
+    ("26.3 server adapter class", ["targets/mc26_3/server/java/unified/server/EraCommands.java"], {"server", "dist"}),
+    ("26.4 server adapter class", ["targets/mc26_4/server/java/unified/server/EraCommands.java"], {"server"}),
     ("client version", ["client/gradle.properties"], {"client", "dist"}),
     ("client Fabric build script", ["client/fabric/build.gradle.kts"], {"client", "dist"}),
     ("Optimizations source", ["client/fabric/src/main/java/unified/optimizations/OptimizationsPaths.java"], {"client", "dist"}),

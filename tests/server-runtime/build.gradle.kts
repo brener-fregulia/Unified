@@ -20,6 +20,9 @@ version = "0.0.0"
 // (a Paper case's authorized fixture), UNIFIED_ACCEPTANCE_NETWORK (integrated or dedicated) and the case id.
 sourceSets.main {
     java.srcDir(rootProject.file("tests/acceptance/java"))
+    // MV2.2: the client's test-only version adapters (unified.test.era).
+    java.srcDir(rootProject.file("targets/mc" + (project.extra["clientMinecraft"] as String).replace('.', '_') +
+        "/client/test-java"))
 }
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
 val acceptanceServerDir = providers.environmentVariable("UNIFIED_ACCEPTANCE_SERVER_DIR").orNull
@@ -44,8 +47,12 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
-// MV2.1: the runner's read-only copy of the verified JAR, when given (root build.gradle.kts).
+// MV2.1: the runner's read-only copy of the verified JAR, when given (root build.gradle.kts). MV2.2: the same for
+// Unified Server Fabric.
 val frozenClientJar = project.extra["frozenClientJar"] as File?
+val frozenServerJar = project.extra["frozenServerJar"] as File?
+val frozenPaperJar = project.extra["frozenPaperJar"] as File?
+val minecraft = project.extra["clientMinecraft"] as String
 val qolJar = project(":client:fabric").tasks.named<Jar>("jar")  // the Unified Client JAR (QoL inside)
 val serverJar = project(":mods:server").tasks.named<Jar>("jar")
 val paperPluginJar = project(":plugins:paper").tasks.named<Jar>("jar")
@@ -65,11 +72,17 @@ val scenarios = mapOf(
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
-).filterKeys { project.extra["clientMinecraft"] != "26.4" || it in setOf("QolOnly", "LanHost", "LanGuest") }
+).filterKeys { minecraft != "26.4" || !it.startsWith("Paper") } // MV2.2: no stable Paper 26.4 build
+/** The JAR a game loads: the runner's frozen copy when given, else the build output. */
+fun jarFile(jar: TaskProvider<Jar>): File = when {
+    jar == qolJar && frozenClientJar != null -> frozenClientJar
+    jar == serverJar && frozenServerJar != null -> frozenServerJar
+    else -> jar.get().archiveFile.get().asFile
+}
 // AT3.1: the mods of the Fabric dedicated server process: the production Unified Server Fabric JAR (or not) and the
 // Fabric API release the companion is built against, both unchanged through fabric.addMods.
 val fabricApiRuntime = configurations.detachedConfiguration(
-    dependencies.create("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}"),
+    dependencies.create("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}"),
 ).apply { isTransitive = false }
 val serverMods = mapOf(
     "FabricDedicated" to true,
@@ -83,12 +96,18 @@ val serverMods = mapOf(
 // server.jar (SHA-1 33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c in Mojang's 26.3 version manifest, checked below) and the
 // launcher libraries into this runner-owned directory; the bundled vanilla libraries go to bundler/ at first start.
 // Never inside an EULA fixture, never the PO's own server.
+// MV2.2: 26.4 uses the same installer and Loader (0.20.1 is the stable Loader on meta.fabricmc.net/v2/versions/loader/26.4,
+// checked 2026-12-12); Mojang's 26.4 version manifest gives the server.jar SHA-1 61082a6d523bb729ae1e775a0c3c74bdee576c27.
+val serverSha1 = mapOf("26.3" to "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
+    "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27").getValue(minecraft)
 val fabricInstaller = layout.buildDirectory.file("fabric/fabric-installer-1.1.2.jar")
-val fabricServerInstall = layout.buildDirectory.dir("fabric-server/26.3-0.20.1")
+val fabricServerInstall = layout.buildDirectory.dir("fabric-server/$minecraft-0.20.1")
 val installFabricServer by tasks.registering {
-    description = "Installs the pinned Fabric 26.3 server launcher for the AT3.1 dedicated cases (checksums verified)."
+    description = "Installs the pinned Fabric $minecraft server launcher for the AT3.1 dedicated cases (checksums verified)."
     val installer = fabricInstaller
     val install = fabricServerInstall
+    val mc = minecraft
+    val expectedSha1 = serverSha1
     val javaExe = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
         .map { it.executablePath.asFile.absolutePath }
     outputs.dir(install)
@@ -110,7 +129,7 @@ val installFabricServer by tasks.registering {
         }
         val dir = install.get().asFile
         dir.mkdirs()
-        val process = ProcessBuilder(javaExe.get(), "-jar", jar.absolutePath, "server", "-mcversion", "26.3",
+        val process = ProcessBuilder(javaExe.get(), "-jar", jar.absolutePath, "server", "-mcversion", mc,
             "-loader", "0.20.1", "-dir", dir.absolutePath, "-downloadMinecraft")
             .redirectErrorStream(true).start()
         process.outputStream.close()
@@ -119,8 +138,8 @@ val installFabricServer by tasks.registering {
             throw GradleException("Fabric installer failed:\n$output")
         }
         val server = File(dir, "server.jar")
-        if (sha(server, "SHA-1") != "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c") {
-            throw GradleException("Minecraft 26.3 server.jar does not match Mojang's SHA-1")
+        if (sha(server, "SHA-1") != expectedSha1) {
+            throw GradleException("Minecraft $mc server.jar does not match Mojang's SHA-1")
         }
     }
 }
@@ -203,23 +222,20 @@ loom {
                 property("fabric.client.gametest.modid", "unified_server_runtime_test")
                 property("unified_server.test.scenario", name)
                 if (jars.isNotEmpty()) {
-                    property("fabric.addMods", jars.joinToString(File.pathSeparator) {
-                        (if (it == qolJar) frozenClientJar else null)?.absolutePath
-                            ?: it.get().archiveFile.get().asFile.absolutePath
-                    })
+                    property("fabric.addMods", jars.joinToString(File.pathSeparator) { jarFile(it).absolutePath })
                 }
                 serverMods[name]?.let { withCompanion ->
                     property("unified_server.test.fabric.install", fabricServerInstall.get().asFile.absolutePath)
                     property("unified_server.test.fabric.dir",
                         acceptanceServerDir ?: layout.buildDirectory.dir("run-fabric-server").get().asFile.absolutePath)
-                    val mods = (if (withCompanion) listOf(serverJar.get().archiveFile.get().asFile) else listOf()) +
+                    val mods = (if (withCompanion) listOf(jarFile(serverJar)) else listOf()) +
                         fabricApiRuntime.singleFile
                     property("unified_server.test.fabric.mods", mods.joinToString(File.pathSeparator) { it.absolutePath })
                 }
                 if (name.startsWith("Paper")) {
                     property("unified_server.test.paper.server", paperServer.get().asFile.absolutePath)
                     property("unified_server.test.paper.plugin",
-                        paperPluginJar.get().archiveFile.get().asFile.absolutePath)
+                        (frozenPaperJar ?: paperPluginJar.get().archiveFile.get().asFile).absolutePath)
                     // Isolated: only this test uses it, and its eula.txt is accepted (or not) by a person, never here.
                     // AT3 passes the PO's authorized fixture instead.
                     property("unified_server.test.paper.dir",
@@ -235,15 +251,17 @@ loom {
 
 scenarios.forEach { (name, jars) ->
     tasks.matching { it.name == "runGameTest$name" }.configureEach {
-        dependsOn(jars.filter { it != qolJar || frozenClientJar == null })
+        dependsOn(jars.filter { (it != qolJar || frozenClientJar == null) && (it != serverJar || frozenServerJar == null) })
         if (name.startsWith("Paper")) {
-            dependsOn(downloadPaperServer, paperPluginJar)
+            dependsOn(downloadPaperServer)
+            if (frozenPaperJar == null) dependsOn(paperPluginJar)
         }
         if (name == "PaperLuckperms") {
             dependsOn(downloadLuckPerms)
         }
         if (name in serverMods) {
-            dependsOn(installFabricServer, serverJar)
+            dependsOn(installFabricServer)
+            if (frozenServerJar == null) dependsOn(serverJar)
         }
     }
 }

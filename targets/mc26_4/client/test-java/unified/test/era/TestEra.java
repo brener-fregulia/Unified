@@ -1,5 +1,6 @@
 package unified.test.era;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.QueryProperties;
@@ -14,5 +15,21 @@ public final class TestEra {
 
     public static ServerAddress address(String host, int port) {
         return new ServerAddress(host, port, QueryProperties.EMPTY);
+    }
+
+    /** Whether the command tree the server sent this client has the path (26.4: the suggestion box's report). */
+    public static boolean hasCommand(Minecraft mc, String... path) {
+        if (mc.getConnection() == null) {
+            return false;
+        }
+        var node = mc.getConnection().commandSuggestions().dumpReport();
+        for (String name : path) {
+            var children = node.getAsJsonObject().getAsJsonObject("children");
+            node = children == null ? null : children.get(name);
+            if (node == null) {
+                return false;
+            }
+        }
+        return true;
     }
 }

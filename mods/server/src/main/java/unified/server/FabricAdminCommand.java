@@ -1,15 +1,17 @@
 package unified.server;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -69,10 +71,9 @@ final class FabricAdminCommand {
                 root.then(Commands.literal(sub).requires(configPermission()).executes(c -> run(c, label, sub)));
             } else if (sub.equals("player")) {
                 root.then(Commands.literal(sub).executes(c -> run(c, label, sub))
-                        .then(Commands.argument("name", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                        c.getSource().getServer().getPlayerNames(), b))
-                                .executes(c -> run(c, label, sub, StringArgumentType.getString(c, "name")))));
+                        .then(Commands.argument("name", EraCommands.word())
+                                .suggests(EraCommands.suggest((server, c) -> java.util.Arrays.asList(server.getPlayerNames())))
+                                .executes(c -> run(c, label, sub, EraCommands.string(c, "name")))));
             } else {
                 root.then(Commands.literal(sub).executes(c -> run(c, label, sub)));
             }
@@ -83,21 +84,20 @@ final class FabricAdminCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> config(String label) {
         return Commands.literal("config").executes(c -> run(c, label, "config"))
                 .then(Commands.literal("get")
-                        .then(Commands.argument("key", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(ConfigKey.keys(), b))
-                                .executes(c -> run(c, label, "config", "get", StringArgumentType.getString(c, "key")))))
+                        .then(Commands.argument("key", EraCommands.word())
+                                .suggests(EraCommands.suggest((server, c) -> ConfigKey.keys()))
+                                .executes(c -> run(c, label, "config", "get", EraCommands.string(c, "key")))))
                 .then(Commands.literal("set").requires(configPermission())
-                        .then(Commands.argument("key", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(ConfigKey.keys(), b))
-                                .then(Commands.argument("value", StringArgumentType.word())
-                                        .suggests((c, b) -> {
-                                            ConfigKey key = ConfigKey.byKey(StringArgumentType.getString(c, "key"));
-                                            return key == null ? b.buildFuture()
-                                                    : SharedSuggestionProvider.suggest(key.suggestions(), b);
-                                        })
+                        .then(Commands.argument("key", EraCommands.word())
+                                .suggests(EraCommands.suggest((server, c) -> ConfigKey.keys()))
+                                .then(Commands.argument("value", EraCommands.word())
+                                        .suggests(EraCommands.suggest((server, c) -> {
+                                            ConfigKey key = ConfigKey.byKey(EraCommands.string(c, "key"));
+                                            return key == null ? java.util.List.of() : key.suggestions();
+                                        }))
                                         .executes(c -> run(c, label, "config", "set",
-                                                StringArgumentType.getString(c, "key"),
-                                                StringArgumentType.getString(c, "value"))))));
+                                                EraCommands.string(c, "key"),
+                                                EraCommands.string(c, "value"))))));
     }
 
     /** The caller as the audit line names it, and whether it holds the configuration permission. */
@@ -134,5 +134,39 @@ final class FabricAdminCommand {
             return ChatFormatting.GREEN;
         }
         return success ? ChatFormatting.WHITE : ChatFormatting.RED;
+    }
+
+    /**
+     * Brigadier completion with vanilla's matching rule: a candidate matches when the typed text, ignoring case, starts
+     * it or starts any part after '.', '_' or '/'. Plain Brigadier, so it is the same on every Minecraft version
+     * (26.4 removed {@code SharedSuggestionProvider}, MV2.2).
+     */
+    static CompletableFuture<Suggestions> suggest(Iterable<String> candidates, SuggestionsBuilder builder) {
+        String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
+        for (String candidate : candidates) {
+            if (matches(typed, candidate.toLowerCase(Locale.ROOT))) {
+                builder.suggest(candidate);
+            }
+        }
+        return builder.buildFuture();
+    }
+
+    static boolean matches(String typed, String candidate) {
+        int from = 0;
+        while (!candidate.startsWith(typed, from)) {
+            int next = -1;
+            for (int i = from; i < candidate.length(); i++) {
+                char c = candidate.charAt(i);
+                if (c == '.' || c == '_' || c == '/') {
+                    next = i;
+                    break;
+                }
+            }
+            if (next < 0) {
+                return false;
+            }
+            from = next + 1;
+        }
+        return true;
     }
 }

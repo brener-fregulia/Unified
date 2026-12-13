@@ -56,6 +56,8 @@ public final class ArchiveVerifierTest {
             case "dist" -> dist(PAPER);
             case "fabric-client" -> dist(CLIENT).stream()
                     .filter(s -> CLIENT.equals(s.jar()) || s.jar() == null).toList();
+            // MV2.2: the 26.4 distribution holds the client and Unified Server Fabric (no Paper companion).
+            case "fabric" -> dist(SERVER).stream().filter(s -> !PAPER.equals(s.jar())).toList();
             case "universal-client" -> universalClient();
             case "universal-server" -> universalServer();
             default -> throw new IllegalArgumentException("unknown suite " + suite);
