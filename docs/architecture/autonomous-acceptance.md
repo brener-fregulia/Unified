@@ -588,3 +588,42 @@ rebuilds them for the game. A phase that reports any of those files with
 other bytes fails. MV2.1 introduced this for the 26.4 client; MV2.2
 extends it to both targets and to the server companions
 ([runner guide](../../tests/acceptance/README.md#mv22-server-port-and-immutable-artifacts)).
+
+## Parallel acceptance on the desktop [Approved 2026-12-13, PO]
+
+The PO authorized up to two independent acceptance scenarios running
+concurrently on the desktop (`desktop-brener`). The runner implements it
+(`tests/acceptance/runner.py`: `concurrency_limit`, `resources`,
+`compatible`, `schedule`, `prepare_builds`, `ScenarioSlot`):
+
+- **Limit.** Two concurrent scenarios on `desktop-brener` (Linux, outside
+  CI); one everywhere else (laptop, any host with `CI` or
+  `GITHUB_ACTIONS`, Windows). `--jobs N` can only lower it. Machine-wide
+  scenario slots (flock files in `$XDG_RUNTIME_DIR/unified-acceptance-slots-<user>/`,
+  released by the OS if a runner dies) keep several runner processes
+  together within the limit.
+- **Instances.** The existing machine-wide instance gate still allows at
+  most three Minecraft instances across all tools; a multiplayer scenario
+  holds as many instance slots as it launches. FPS cap, silent audio,
+  hardware rendering and `HDMI-A-1` placement are unchanged per client.
+- **Isolation.** Each scenario has its own temporary profile (world,
+  options, configuration, logs) and evidence folder. Two scenarios never
+  overlap when they share a fixture, the network server ports (every
+  dedicated-TCP and LAN case holds one token, so two game servers never
+  listen at once), or a Gradle launch task. Portability, client probes,
+  server spikes, LAN, EULA and timeout probes run alone.
+- **Builds.** Before concurrent launches, one sequential prepare build per
+  argument set runs every launch task's dependencies (`-x <task>`), so the
+  launches find their outputs up to date and write nothing. Artifacts are
+  the run's frozen, SHA-256-verified copies (MV2.2); rebuilding `dist/`
+  during a run never changes what a running game loaded.
+- **Verdicts.** Each scenario keeps its own timeout, process-group cleanup
+  and PASS, FAIL, BLOCKED or NOT_APPLICABLE verdict; a runner error in one
+  scenario is that scenario's FAIL. Reports keep the manifest order.
+- **Fallback.** If the prepare build fails, or the host or platform cannot
+  guarantee isolation, the run is sequential; the runner prints the reason
+  (`Concurrency: N (...)`).
+
+Runner tests (`test_runner.py`, `ParallelAcceptanceTest`) cover the limits
+per host and CI, fixture, port and task isolation, the scheduler's peak,
+the sequential fallback, a crashed scenario's verdict and slot release.

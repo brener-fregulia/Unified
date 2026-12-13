@@ -378,3 +378,85 @@ class FixtureTest(unittest.TestCase):
                 self.assertEqual("server-only" if case["kind"] == "server-spike" else "dedicated-tcp",
                                  case["network"], case["id"])
             self.assertIn(case.get("network", "client"), runner.NETWORKS, case["id"])
+
+
+class ParallelAcceptanceTest(unittest.TestCase):
+    """PO decision 2026-12-13: at most two concurrent scenarios on desktop-brener, sequential elsewhere."""
+
+    def game(self, case_id, task, fixture=None, network="client"):
+        return {"id": case_id, "kind": "game", "task": task, "fixture": fixture, "network": network}
+
+    def test_concurrency_limit_per_host_and_ci(self):
+        self.assertEqual(2, runner.concurrency_limit(None, {}, "desktop-brener", "linux")[0])
+        self.assertEqual(2, runner.concurrency_limit(None, {}, "desktop-brener.local", "linux")[0])
+        self.assertEqual(1, runner.concurrency_limit(1, {}, "desktop-brener", "linux")[0])
+        self.assertEqual(2, runner.concurrency_limit(5, {}, "desktop-brener", "linux")[0], "never above the policy")
+        self.assertEqual(1, runner.concurrency_limit(None, {}, "laptop", "linux")[0])
+        self.assertEqual(1, runner.concurrency_limit(2, {"CI": "true"}, "desktop-brener", "linux")[0])
+        self.assertEqual(1, runner.concurrency_limit(2, {"GITHUB_ACTIONS": "true"}, "desktop-brener", "linux")[0])
+        self.assertEqual(1, runner.concurrency_limit(2, {}, "desktop-brener", "win32")[0])
+        with self.assertRaises(ValueError):
+            runner.concurrency_limit(0, {}, "desktop-brener", "linux")
+
+    def test_fixtures_ports_and_exclusive_kinds_never_overlap(self):
+        target = self.game("AT2-TARGET", ":client:fabric:runGameTestTargetinfo")
+        chat = self.game("AT2-CHAT", ":client:fabric:runGameTestChatheads")
+        fabric = self.game("AT3-FABRIC-TCP", ":t:fabric", "fabric-26.3", "dedicated-tcp")
+        fabric2 = self.game("AT3-FABRIC-VANILLA", ":t:vanilla", "fabric-26.3", "dedicated-tcp")
+        paper = self.game("AT3-PAPER-TCP", ":t:paper", "paper-26.3", "dedicated-tcp")
+        lan = {"id": "AT3-LAN", "kind": "lan", "network": "lan"}
+        self.assertTrue(runner.compatible(chat, [target]))
+        self.assertTrue(runner.compatible(fabric, [target]), "a client scenario beside one dedicated server")
+        self.assertFalse(runner.compatible(fabric2, [fabric]), "never the same fixture twice")
+        self.assertFalse(runner.compatible(paper, [fabric]), "one server on the network ports at a time")
+        self.assertFalse(runner.compatible(lan, [target]))
+        self.assertFalse(runner.compatible(target, [lan]))
+        self.assertFalse(runner.compatible(dict(target, id="AT2-TARGET-2"), [target]), "same Gradle task")
+        self.assertTrue(runner.compatible(lan, []))
+
+    def test_schedule_respects_the_limit_and_isolation(self):
+        import threading
+        import time as clock
+        lock = threading.Lock()
+        live, peak, overlaps = set(), [0], []
+        cases = [self.game("A", ":a"), self.game("B", ":b"), self.game("F1", ":f1", "fabric-26.3", "dedicated-tcp"),
+                 self.game("F2", ":f2", "fabric-26.3", "dedicated-tcp"), self.game("C", ":c")]
+
+        def run(case):
+            with lock:
+                for other in live:
+                    if not runner.compatible(case, [o for o in cases if o["id"] == other]):
+                        overlaps.append((case["id"], other))
+                live.add(case["id"])
+                peak[0] = max(peak[0], len(live))
+            clock.sleep(0.05)
+            with lock:
+                live.discard(case["id"])
+            return {"id": case["id"], "status": "PASS", "detail": "ok"}
+
+        done = []
+        results = runner.schedule(cases, 2, run, lambda case, result: done.append(case["id"]))
+        self.assertEqual(["A", "B", "F1", "F2", "C"], [r["id"] for r in results], "report order is the case order")
+        self.assertEqual(5, len(done))
+        self.assertLessEqual(peak[0], 2)
+        self.assertEqual([], overlaps)
+        peak[0] = 0
+        runner.schedule(cases, 1, run, lambda case, result: None)
+        self.assertEqual(1, peak[0], "sequential fallback")
+
+    def test_a_crashed_case_still_gets_a_verdict(self):
+        def run(case):
+            raise RuntimeError("boom")
+        results = runner.schedule([self.game("A", ":a"), self.game("B", ":b")], 2, run, lambda c, r: None)
+        self.assertEqual(["FAIL", "FAIL"], [r["status"] for r in results])
+
+    def test_scenario_slots_are_machine_wide_and_released(self):
+        with tempfile.TemporaryDirectory() as directory:
+            slots = Path(directory)
+            with runner.ScenarioSlot(2, directory=slots) as first, runner.ScenarioSlot(2, directory=slots) as second:
+                self.assertEqual({0, 1}, {first, second})
+                with self.assertRaises(TimeoutError):
+                    with runner.ScenarioSlot(2, wait=0, directory=slots, poll=0.01):
+                        pass
+            with runner.ScenarioSlot(2, wait=0, directory=slots) as again:
+                self.assertEqual(0, again, "released on exit")

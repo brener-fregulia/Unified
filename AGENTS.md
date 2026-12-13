@@ -148,6 +148,19 @@ speed.
   packaged tests and background runs; dedicated and Paper servers count.
   Prefer sequential runs; with three running, wait for one to end. Background
   runs are not exempt.
+- **Parallel acceptance on the desktop [Approved 2026-12-13, PO].** On the
+  PO's desktop (`desktop-brener`) the acceptance runner may run **at most
+  two independent scenarios at once**; laptops and CI stay sequential by
+  default. The global limit of three Minecraft instances still applies to
+  every tool (a multiplayer scenario may hold several slots), as do the
+  30 FPS cap, silent audio, hardware rendering and `HDMI-A-1` placement.
+  Concurrent scenarios never share a dedicated-server fixture, network
+  server ports, a Gradle launch task, a profile, world, configuration, log or
+  evidence folder; one prepare build runs first so concurrent launches
+  write no build outputs; artifacts stay frozen and SHA-256 verified; each
+  scenario keeps its own timeout, cleanup and verdict. The runner falls back
+  to sequential execution whenever isolation cannot be guaranteed. Details:
+  [runner guide](tests/acceptance/README.md#parallel-acceptance-on-the-desktop-approved-2026-12-13).
 - **30 FPS cap** on every graphical test instance, configured before launch
   (`maxFps:30` in the test game directory's `options.txt`, not VSync). Never
   apply it to the Product Owner's personal instances or to production mod

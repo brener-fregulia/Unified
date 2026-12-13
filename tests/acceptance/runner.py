@@ -14,6 +14,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -40,6 +41,176 @@ FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
 NETWORKS = ("client", "integrated", "lan", "dedicated-tcp", "server-only")
 # MV2.1 artifact integrity: read-only copies of the verified client JARs, made once per run (freeze_client).
 FROZEN = {}
+# Parallel acceptance [PO decision 2026-12-13]: at most two concurrent scenarios on the PO's desktop only; every other
+# host (laptop, CI) stays sequential. The machine-wide instance gate (at most 3 Minecraft instances) still applies.
+PARALLEL_HOSTS = {"desktop-brener": 2}
+CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
+# Kinds that never share the machine: they launch several targets or probe the environment itself.
+EXCLUSIVE_KINDS = ("portability", "client-probe", "server-spike", "lan", "eula-preflight", "timeout")
+EXCLUSIVE = "exclusive"
+# Dedicated servers and LAN listen on network ports; one at a time, whatever the fixture.
+SERVER_PORTS = "network:server-ports"
+
+
+def concurrency_limit(requested=None, env=None, host=None, system=None):
+    """(jobs, reason): 2 on the PO's desktop outside CI, otherwise 1; a request can only lower it."""
+    env = os.environ if env is None else env
+    host = (platform.node() if host is None else host).split(".")[0]
+    system = sys.platform if system is None else system
+    if requested is not None and requested < 1:
+        raise ValueError("jobs must be at least 1")
+    if any(env.get(name) for name in CI_VARIABLES):
+        return 1, "CI: sequential"
+    if system != "linux":
+        return 1, f"{system}: sequential (isolation validated on Linux only)"
+    allowed = PARALLEL_HOSTS.get(host, 1)
+    if allowed == 1:
+        return 1, f"host {host}: sequential"
+    jobs = allowed if requested is None else min(requested, allowed)
+    return jobs, f"host {host}: up to {jobs} concurrent scenario(s)"
+
+
+def slot_directory():
+    """Machine-wide scenario slots, beside the instance gate's (one directory per user)."""
+    base = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
+    user = os.environ.get("USER") or str(os.getuid())
+    return base / f"unified-acceptance-slots-{user}"
+
+
+class ScenarioSlot:
+    """Holds one of `limit` machine-wide scenario slots (flock, released by the OS if the runner dies), so several
+    runner processes together never exceed the host's concurrency. Waits up to `wait` seconds."""
+
+    def __init__(self, limit, wait=3600, directory=None, poll=1.0):
+        self.limit, self.wait, self.poll = limit, wait, poll
+        self.directory = directory or slot_directory()
+        self.handle = None
+
+    def __enter__(self):
+        import fcntl
+        self.directory.mkdir(parents=True, exist_ok=True)
+        deadline = time.monotonic() + self.wait
+        while True:
+            for index in range(self.limit):
+                handle = (self.directory / f"slot-{index}.lock").open("w")
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    handle.close()
+                    continue
+                handle.write(f"{os.getpid()}\n")
+                handle.flush()
+                self.handle = handle
+                return index
+            if time.monotonic() >= deadline:
+                raise TimeoutError("no acceptance scenario slot became free")
+            time.sleep(self.poll)
+
+    def __exit__(self, *exc):
+        if self.handle:
+            self.handle.close()  # closing releases the lock
+            self.handle = None
+        return False
+
+
+def resources(case):
+    """What a case holds while it runs; two cases may overlap only when their sets are disjoint."""
+    if case["kind"] in EXCLUSIVE_KINDS:
+        return {EXCLUSIVE}
+    held = {f"gradle-task:{task}" for task in (case.get("tasks") or [case.get("task")]) if task}
+    if case.get("fixture"):
+        held.add(f"fixture:{case['fixture']}")
+    if case.get("network") in ("dedicated-tcp", "lan") or case.get("fixture"):
+        held.add(SERVER_PORTS)
+    return held
+
+
+def compatible(case, running):
+    """True when case may start beside every case in running."""
+    mine = resources(case)
+    if EXCLUSIVE in mine and running:
+        return False
+    for other in running:
+        theirs = resources(other)
+        if EXCLUSIVE in theirs or mine & theirs:
+            return False
+    return True
+
+
+def schedule(cases, jobs, run, on_result):
+    """Runs cases with at most jobs at once, in order where possible, never overlapping their resources.
+
+    run(case) returns a result; on_result(case, result) is called under a lock as each one ends. Returns the results
+    in the cases' order. With jobs == 1 this is the old sequential loop exactly."""
+    pending = list(cases)
+    running = {}
+    results = {}
+    lock = threading.Condition()
+    stop = threading.Event()
+
+    def worker(case):
+        try:
+            result = run(case)
+        except BaseException as error:  # a crashed case is a FAIL, never a lost verdict
+            result = {"id": case["id"], "status": "FAIL", "detail": f"runner error: {error}"}
+        with lock:
+            results[case["id"]] = result
+            del running[case["id"]]
+            on_result(case, result)
+            if result.get("detail") == "run interrupted":
+                stop.set()
+            lock.notify_all()
+
+    with lock:
+        while pending or running:
+            if not stop.is_set():
+                for case in list(pending):
+                    if len(running) >= jobs:
+                        break
+                    if compatible(case, running.values()):
+                        pending.remove(case)
+                        running[case["id"]] = case
+                        if jobs == 1:
+                            lock.release()
+                            try:
+                                worker(case)
+                            finally:
+                                lock.acquire()
+                        else:
+                            threading.Thread(target=worker, args=(case,), daemon=True).start()
+                    elif jobs > 1 and not running:
+                        break
+            elif not running:
+                break
+            if running or (pending and not stop.is_set() and len(running) >= jobs):
+                lock.wait(1)
+            elif stop.is_set():
+                break
+    return [results[c["id"]] for c in cases if c["id"] in results]
+
+
+def prepare_builds(cases, online):
+    """One sequential Gradle build per argument set that runs every launch task's dependencies but not the launch
+    (`-x task`), so concurrent launches find their outputs up to date and write nothing to the build directories.
+    Returns None, or why parallel execution is unsafe."""
+    groups = {}
+    for case in cases:
+        tasks = case.get("tasks") or ([case["task"]] if case.get("task") else [])
+        if case["kind"] == "game" and tasks:
+            groups.setdefault(tuple(case.get("gradle_args", ())), []).extend(tasks)
+    network = () if online else ("--offline",)
+    for args, tasks in groups.items():
+        tasks = list(dict.fromkeys(tasks))
+        command = gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain", "-q",
+                                 *args, *tasks, *[item for task in tasks for item in ("-x", task)])
+        try:
+            done = subprocess.run(command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                  text=True, timeout=1800)
+        except (OSError, subprocess.SubprocessError) as error:
+            return f"prepare build failed: {error}"
+        if done.returncode != 0:
+            return "prepare build failed: " + (done.stderr.strip().splitlines() or ["exit " + str(done.returncode)])[-1]
+    return None
 
 
 def fixture_path(fixture_id):
@@ -742,6 +913,8 @@ def main():
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
     parser.add_argument("--timeout", type=int, default=1800, help="whole Gradle invocation limit, in seconds")
     parser.add_argument("--window-output", default=os.environ.get("UNIFIED_TEST_OUTPUT", "HDMI-A-1"))
+    parser.add_argument("--jobs", type=int, default=None,
+                        help="concurrent scenarios (default and maximum: 2 on desktop-brener, 1 elsewhere)")
     parser.add_argument("--verify-probes", action="store_true",
                         help="exit zero on expected probe outcomes without changing case verdicts")
     args = parser.parse_args()
@@ -794,9 +967,27 @@ def main():
                 if any(case.get("fixture") == fixture for case in selected)}
     for fixture, state in fixtures.items():
         print(f"Fixture {fixture}: {state['status']} - {state['detail']}", flush=True)
-    for case in selected:
+    try:
+        jobs, reason = concurrency_limit(args.jobs)
+    except ValueError as error:
+        parser.error(str(error))
+    if jobs > 1 and sum(1 for c in selected if c["kind"] not in EXCLUSIVE_KINDS) > 1:
+        if problem := prepare_builds(selected, args.online):
+            jobs, reason = 1, f"{problem}; sequential"
+    print(f"Concurrency: {jobs} ({reason})", flush=True)
+    report_lock = threading.Lock()
+
+    slot_limit = jobs if sys.platform == "linux" else 1
+
+    def run_case(case):
         evidence = directory / case["id"]
         evidence.mkdir()
+        if sys.platform == "linux":
+            with ScenarioSlot(slot_limit):
+                return run_case_in_slot(case, evidence)
+        return run_case_in_slot(case, evidence)
+
+    def run_case_in_slot(case, evidence):
         start = time.monotonic()
         try:
             if case["kind"] == "game":
@@ -829,13 +1020,24 @@ def main():
                   "renderers": read_renderers(evidence),
                   "evidence": sorted(p.relative_to(directory).as_posix() for p in evidence.rglob("*") if p.is_file())}
         result["matches_expected"] = proof_matches(case, result)
-        results.append(result)
-        write_reports(directory, results, fixtures, source, args.profile)
-        print(f"{case['id']} [{result['network']}] {status} - {detail}", flush=True)
+        return result
+
+    def finished(case, result):
+        result.setdefault("network", case.get("network", "client"))
+        result.setdefault("renderers", [])
+        result.setdefault("matches_expected", False)
+        with report_lock:
+            results.append(result)
+            write_reports(directory, sorted(results, key=lambda r: order[r["id"]]), fixtures, source, args.profile)
+        print(f"{case['id']} [{result['network']}] {result['status']} - {result['detail']}", flush=True)
         if any(renderer["software"] for renderer in result["renderers"]):
             print(f"  note: software renderer ({result['renderers'][0]['device']})", flush=True)
-        if detail == "run interrupted":
-            return 130
+
+    order = {case["id"]: index for index, case in enumerate(selected)}
+    schedule(selected, jobs, run_case, finished)
+    results.sort(key=lambda r: order[r["id"]])
+    if any(r["detail"] == "run interrupted" for r in results):
+        return 130
     for network in NETWORKS:
         counts = [r["status"] for r in results if r["network"] == network]
         if counts:

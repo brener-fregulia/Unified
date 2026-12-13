@@ -229,8 +229,9 @@ printed evidence directory. Forge is a separate compile check only.
 ## MV2.1 Fabric client
 
 Use JDK 25 and Git. Prepare both distributions before starting the runner.
-Run commands sequentially. Rebuilding the loaded JAR during a scenario
-can invalidate class and resource reads.
+Build commands (`collectJars`, `verifyDist`) run before the runner, never
+beside a running scenario's build; each run loads its own frozen copies.
+Scenario concurrency is the runner's job (see below).
 
 ```sh
 ./gradlew collectJars
@@ -271,3 +272,26 @@ dedicated cases are BLOCKED until the PO creates that fixture
 ([setup](#one-time-eula-setup-for-the-po)). Paper cases are never selected
 for 26.4: Paper 26.4 has no STABLE build. See
 [MV2.2 evidence](../../docs/qa/mv2-2-modern-server.md).
+
+## Parallel acceptance on the desktop [Approved 2026-12-13]
+
+On `desktop-brener` the runner runs up to two independent scenarios at
+once; everywhere else (laptop, CI, Windows) it stays sequential. It prints
+the decision first, for example `Concurrency: 2 (host desktop-brener: up to
+2 concurrent scenario(s))`.
+
+```sh
+python3 tests/acceptance/runner.py --suite at2            # 2 at once on the desktop
+python3 tests/acceptance/runner.py --suite at2 --jobs 1   # force sequential
+```
+
+- Scenarios sharing a fixture, the dedicated/LAN server ports or a Gradle
+  launch task never overlap; LAN, portability, probes and spikes run alone.
+- A prepare build first runs every launch task's dependencies; if it
+  fails, the run falls back to sequential and says why.
+- Machine-wide slots (`$XDG_RUNTIME_DIR/unified-acceptance-slots-$USER/`)
+  cap scenarios across runner processes; the instance gate still caps
+  Minecraft instances at three across all tools.
+- Each scenario keeps its own profile, evidence folder, timeout, cleanup
+  and verdict; reports keep the manifest order.
+- Policy: [autonomous acceptance](../../docs/architecture/autonomous-acceptance.md#parallel-acceptance-on-the-desktop-approved-2026-12-13-po).
