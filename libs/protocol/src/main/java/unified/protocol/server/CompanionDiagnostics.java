@@ -123,7 +123,9 @@ public final class CompanionDiagnostics {
     /** One line naming every provider and whether it is on, from the file and what the endpoint offers. */
     static String providers(CompanionConfig config, CompanionEndpoint<?> endpoint) {
         return "Providers: trial_spawner_cooldown " + (config.trialSpawnerCooldown() ? "on" : "off")
-                + ", shulker_summary " + shulkerState(config, endpoint);
+                + ", shulker_summary " + shulkerState(config, endpoint)
+                + ", entity_owner " + (config.entityOwner() ? "on" : "off")
+                + " (names " + (config.entityOwnerNames() ? "on" : "off") + ")";
     }
 
     static String shulkerState(CompanionConfig config, CompanionEndpoint<?> endpoint) {

@@ -48,7 +48,7 @@ final class FabricTcpScenario {
         List<String> status = console("unified status");
         has(status, "Companion: enabled and running", "integrated status");
         has(status, "Providers: trial_spawner_cooldown on, shulker_summary off for remote players; on for this"
-                + " integrated server's host", "integrated status: Shulker state");
+                + " integrated server's host, entity_owner on (names on)", "integrated status: provider states");
         validate("integrated");
         String name = playerName();
         List<String> player = console("unified player " + name);
@@ -72,6 +72,7 @@ final class FabricTcpScenario {
         uuid = ctx.computeOnClient(mc -> mc.player.getUUID().toString());
         if (test.qol && test.companion) {
             querySuppression();
+            OwnerScenario.run(ctx, test.side::command, test::lines, "fabric");
             frozenTicks();
             consoleDiagnostics();
             liveConfiguration();
@@ -182,7 +183,8 @@ final class FabricTcpScenario {
         check(status.getFirst().startsWith("Unified Server Fabric "), "status heading: " + status);
         has(status, "Companion: enabled and running", "status");
         has(status, "Active sessions: 1", "status");
-        has(status, "Providers: trial_spawner_cooldown on, shulker_summary off (default; opt-in)", "status");
+        has(status, "Providers: trial_spawner_cooldown on, shulker_summary off (default; opt-in), entity_owner on"
+                + " (names on)", "status");
         validate("dedicated");
         check(QUERIES.matcher(String.join("\n", console("unified stats"))).find(), "stats counters");
         String name = playerName();

@@ -19,11 +19,11 @@ export const features = [
   feature('target_info', qol + 'target-info-v1.md', {
     name: 'Target Info',
     summary: 'Inspect the block or entity under your crosshair.',
-    usage: 'Aim at a block or entity with the overlay enabled. Ordinary details come from the client: villager profession and level, horse speed (blocks per second) and jump height (blocks), llama strength, armor, baby mobs, zombie villagers being cured, lectern and jukebox contents; the Entity details setting hides the entity rows. Authoritative placed Shulker Box summaries and exact trial spawner cooldowns depend on an available companion and its policy.',
+    usage: 'Aim at a block or entity with the overlay enabled. Ordinary details come from the client: villager profession and level, horse speed (blocks per second) and jump height (blocks), llama strength, armor, baby mobs, zombie villagers being cured, lectern and jukebox contents; the Entity details setting hides the entity rows. Authoritative placed Shulker Box summaries, exact trial spawner cooldowns and the owners of horses and other tamed animals the client cannot name depend on an available companion and its policy.',
   }, {
     name: 'Informações do Alvo',
     summary: 'Inspecione o bloco ou a entidade na mira.',
-    usage: 'Aponte para um bloco ou uma entidade com o painel ativado. Os detalhes comuns vêm do cliente: profissão e nível de aldeões, velocidade (blocos por segundo) e altura de salto (blocos) de cavalos, força de lhamas, armadura, filhotes, aldeões zumbis em cura, e se atris e toca-discos têm algo; a opção Detalhes da entidade oculta as linhas de entidades. O resumo de caixas de shulker colocadas e o tempo exato de recarga de geradores de desafio dependem da disponibilidade e da política do complemento de servidor.',
+    usage: 'Aponte para um bloco ou uma entidade com o painel ativado. Os detalhes comuns vêm do cliente: profissão e nível de aldeões, velocidade (blocos por segundo) e altura de salto (blocos) de cavalos, força de lhamas, armadura, filhotes, aldeões zumbis em cura, e se atris e toca-discos têm algo; a opção Detalhes da entidade oculta as linhas de entidades. O resumo de caixas de shulker colocadas, o tempo exato de recarga de geradores de desafio e o dono de cavalos e outros animais domesticados que o cliente não sabe identificar dependem da disponibilidade e da política do complemento de servidor.',
   }),
   feature('food_hud', qol + 'food-hud-v1.md', {
     name: 'Food HUD',

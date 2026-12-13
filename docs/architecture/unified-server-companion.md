@@ -1533,3 +1533,17 @@ dedicated TCP, configuration persistence, restart and permissions) is
 recorded in [MV2.2 acceptance](../qa/mv2-2-modern-server.md). The 26.4
 dedicated cases need the PO's `fabric-26.4` fixture
 ([setup](../../tests/acceptance/README.md#one-time-eula-setup-for-the-po)).
+
+## 17. TI-O1: entity owners (2026-12-13)
+
+`unified:entity_owner` ([Protocol V1 §16](../specifications/unified-server-protocol-v1.md#16-capability-unifiedentity_owner-schema-1-ti-o1))
+is served by the shared core on Unified Server Fabric 26.3 and 26.4 and the
+integrated host (`EntityOwnerProvider`, `VanillaTargetChecks` entity
+targets) and by Unified Server Paper 26.3 (`EntityOwnerReader`,
+`PaperTargetChecks`). Two live keys, both on by default
+[Approved 2026-12-13, D3]: `providers.entity_owner` (turning it off answers
+`UNSUPPORTED` from the next query) and `providers.entity_owner_names`
+(owner without a name from the next query). `/unified status` shows
+`entity_owner on (names on)`. Unlike the Shulker summary, both keys apply
+to the integrated server's host too (it uses the defaults).
+Paper 26.4 remains blocked as before (MV2.2).

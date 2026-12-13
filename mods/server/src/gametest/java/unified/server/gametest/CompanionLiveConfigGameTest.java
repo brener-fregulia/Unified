@@ -74,10 +74,10 @@ public class CompanionLiveConfigGameTest {
         List<String> listing = console(h, "unified config");
         h.assertTrue(listing.getFirst().startsWith("Unified Server config (revision "), "listing: " + listing);
         h.assertValueEqual(List.of("General", "Providers", "Limits", "Diagnostics"),
-                List.of(listing.get(1), listing.get(3), listing.get(6), listing.get(11)), "section order");
+                List.of(listing.get(1), listing.get(3), listing.get(8), listing.get(13)), "section order");
         h.assertTrue(listing.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")),
                 "short plain-text lines: " + listing);
-        h.assertValueEqual(13, listing.size(), "header, four sections and eight keys");
+        h.assertValueEqual(15, listing.size(), "header, four sections and ten keys");
         h.succeed();
     }
 
@@ -103,12 +103,12 @@ public class CompanionLiveConfigGameTest {
             Answer after = CompanionServerGameTest.answer(h, CompanionServerGameTest.send(running, player,
                     CompanionServerGameTest.query(2, h.getLevel(), pos)));
             h.assertValueEqual(Status.UNSUPPORTED, after.status(), "never answered from the old grant");
-            h.assertValueEqual(List.of(), running.offer().enabled(), "not offered to new sessions");
+            h.assertValueEqual(List.of(unified.protocol.capability.EntityOwner.GRANT), running.offer().enabled(), "not offered to new sessions");
         } finally {
             console(h, "unified config set providers.trial_spawner_cooldown true");
             running.disconnect(player.getUUID());
         }
-        h.assertValueEqual(1, running.offer().enabled().size(), "restored");
+        h.assertValueEqual(2, running.offer().enabled().size(), "restored");
         h.succeed();
     }
 

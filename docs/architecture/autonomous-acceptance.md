@@ -484,6 +484,39 @@ JARs are byte-identical to `dist/` after `collectJars`:
   and unexecuted cases stay listed in the
   [coverage matrix](../qa/at2-acceptance-coverage.md#at3-network-coverage).
 
+### TI-O1 validation (desktop, 2026-12-13)
+
+Linux x64, KWin, Java 25, Fabric Loader 0.20.1, 30 FPS cap, OpenAL null
+output, HDMI-A-1, one instance at a time. Source: `b375285` plus the TI-O1
+working tree (the commit that records this table). Frozen artifacts
+(SHA-256):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `b24309e45861eed7f511bcdb8aac740a6e4baffa4b44bb6ff3f4645a5f1be93f` |
+| `unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` | `309435fd32172aaf4ab6b4eabf1fc5831743ec8362fd2f99b96700e1565d2cba` |
+| `unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` | `ca936be6496b42992f3e7fbc3ca83b91a85c9b3ab8958b1e1cbceae0f10079dd` |
+| `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` | `2a40fc1a0fa74e779dcb5c8190de094d163bfd58b9c903453f4ff5db9fdd4a6f` |
+| `unified-server-fabric-26.4.0-alpha.1-SNAPSHOT.jar` | `c7ad8fbfb656e1e555526a9614fa79485264366cfbacae4dbacb2615e7a1a914` |
+
+| Case | 26.3 | 26.4 | Evidence (`build/acceptance/`) |
+| --- | --- | --- | --- |
+| AT2-TARGET (TI-O1 host scene) | PASS | PASS | `run-rmixoz_s`, `run-d37yed6d` |
+| AT3-INTEGRATED-COMPANION, -VANILLA | PASS (first run FAIL: the exact `Providers:` status line gained `entity_owner on (names on)`; expectation updated) | PASS | `run-suhxal88`, `run-d105hj49` |
+| AT3-INTEGRATED-HOST, AT3-LAN | PASS | PASS | `run-n7xe_dil`, `run-d105hj49` |
+| AT3-FABRIC-TCP (with `OwnerScenario`) | PASS | PASS | `run-agdb3cyf`, `run-3ayzhdmy` |
+| AT3-FABRIC-NO-COMPANION, -VANILLA | PASS | PASS | `run-n7xe_dil`, `run-3ayzhdmy` |
+| AT3-FABRIC-MULTIPLAYER | PASS | PASS | `run-n7xe_dil`, `run-d105hj49` |
+| AT3-PAPER-TCP (with `OwnerScenario`) | PASS | BLOCKED (Paper 26.4, MV2.2) | `run-agdb3cyf` |
+| AT3-PAPER-VANILLA | PASS | BLOCKED | `run-n7xe_dil` |
+| AT3-PAPER-LUCKPERMS | PASS (`--online`; offline run BLOCKED on its library download) | BLOCKED | `run-400ymjmf` |
+
+The 26.4 dedicated cases first reported BLOCKED (Fabric server launcher not
+cached) and passed with `--online`. Fabric Server game tests
+(`runGameTestServer`): 38/38 on 26.3 and 26.4, including the five
+`EntityOwnerGameTest` scenes. Quick profile (`check verifyDist`) passed for
+both targets. No NOT_APPLICABLE verdicts.
+
 ## Local-first validation profiles [PO direction, 2026-12-12]
 
 Acceptance runs locally first. Hosted runners are on-demand adapters.

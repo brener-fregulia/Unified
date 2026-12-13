@@ -74,6 +74,7 @@ final class TargetInfoGameTest {
             lookAtTarget();
             queryDiscipline();
             authoritativeShulkers();
+            serverOwners();
         }
     }
 
@@ -1167,6 +1168,124 @@ final class TargetInfoGameTest {
                 && !hasLastSeenLine(drawn())), "denied: nothing about the contents, not even the snapshot");
         shot("34-shulker-denied");
         place("minecraft:air");
+    }
+
+    // ---- TI-O1 (§25): owners from the companion, only when local sources cannot name them ----
+
+    private static final UUID OFFLINE_OWNER = UUID.fromString("2b6c4c1e-0000-4000-8000-0000000000c1");
+    private static final UUID UNKNOWN_OWNER = UUID.fromString("2b6c4c1e-0000-4000-8000-0000000000c2");
+
+    /** Summons one animal at the target, applies {@code tame} on the server and returns the QUERY frames meanwhile. */
+    private long ownedAnimal(String type, java.util.function.BiConsumer<net.minecraft.server.MinecraftServer,
+            net.minecraft.world.entity.Entity> tame, String line, int watch) {
+        long start = queriesSent();
+        server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (net.minecraft.world.entity.Entity e : s.overworld().getEntities((net.minecraft.world.entity.Entity) null,
+                    p.getBoundingBox().inflate(8), e -> e instanceof net.minecraft.world.entity.OwnableEntity)) {
+                tame.accept(s, e);
+            }
+        });
+        waitForLine(line);
+        queriesWhileWatching(watch);
+        long sent = queriesSent() - start;
+        log(type + " owner (host): " + sent + " queries", drawn());
+        check(drawn().lines().stream().noneMatch(l -> l.getString().contains("2b6c4c1e")), "UUID never shown");
+        return sent;
+    }
+
+    private static void ownedBy(net.minecraft.world.entity.Entity e, UUID owner) {
+        if (e instanceof TamableAnimal t) {
+            t.setTame(true, false);
+            t.setOwnerReference(EntityReference.of(owner));
+        } else if (e instanceof AbstractHorse h) {
+            h.setTamed(true);
+            h.setOwner(null);
+            ownerReference(h, owner);
+        }
+    }
+
+    /** AbstractHorse has no public owner-reference setter; its owner is set from a loaded player or by NBT. */
+    private static void ownerReference(AbstractHorse horse, UUID owner) {
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput
+                .createWithoutContext(net.minecraft.util.ProblemReporter.DISCARDING);
+        horse.saveWithoutId(out);
+        net.minecraft.nbt.CompoundTag tag = out.buildResult();
+        tag.store("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
+        tag.putBoolean("Tame", true);
+        horse.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,
+                horse.registryAccess(), tag));
+    }
+
+    private void serverOwners() {
+        check(waitFor(() -> ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.session()
+                .map(s -> s.supports(unified.protocol.capability.EntityOwner.ID)).orElse(false))),
+                "the host's session grants unified:entity_owner (on by default)");
+        String player = ctx.computeOnClient(mc -> mc.player.getName().getString());
+        lookAtTarget();
+        place("minecraft:air");
+        // Local first: a wolf of the local player is named from the client alone; an untamed horse is never asked.
+        long sent = ownedAnimal("wolf", (s, e) -> ((Wolf) e).tame(s.getPlayerList().getPlayers().getFirst()),
+                "Owner: " + player, 40);
+        check(sent == 0, "local owner: zero queries, was " + sent);
+        remove("wolf");
+        server.runCommand("summon horse 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+        ctx.waitTicks(3);
+        check(queriesWhileWatching(30) == 0, "untamed horse: zero queries");
+        remove("horse");
+        // The horse family never syncs an owner: the server names it, once per TTL (60 s) while targeted.
+        sent = ownedAnimal("horse", (s, e) -> ((AbstractHorse) e).tameWithName(s.getPlayerList().getPlayers()
+                .getFirst()), "Owner: " + player, 60);
+        check(sent == 1, "a tamed horse is asked once within the TTL: " + sent);
+        shot("40-horse-owner-server");
+        remove("horse");
+        // An offline owner the server's user cache knows.
+        server.runOnServer(s -> s.services().nameToIdCache().add(
+                new net.minecraft.server.players.NameAndId(OFFLINE_OWNER, "CachedOwner")));
+        sent = ownedAnimal("donkey", (s, e) -> ownedBy(e, OFFLINE_OWNER), "Owner: CachedOwner", 20);
+        check(sent <= 1, "offline cached owner: at most one query: " + sent);
+        shot("41-donkey-cached-owner");
+        remove("donkey");
+        // Nobody knows the owner: the TP1 wording stays.
+        sent = ownedAnimal("horse", (s, e) -> ownedBy(e, UNKNOWN_OWNER), "Tamed (owner name unavailable)", 20);
+        check(sent == 1, "unknown owner: one query: " + sent);
+        remove("horse");
+        // Names withheld by the administrator (live): the owner stays anonymous unless the client knows it.
+        boolean sharedCache = ctx.computeOnClient(mc -> mc.services().nameToIdCache()) == server.computeOnServer(
+                s -> s.services().nameToIdCache());
+        unified.server.common.CompanionServer host = unified.qol.core.companion.IntegratedHost.current();
+        unified.protocol.server.CompanionConfig d = unified.protocol.server.CompanionConfig.defaults();
+        server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),
+                d.trialSpawnerCooldown(), d.shulkerSummary(), d.requestsPerSecond(), d.burst(), d.requestsPerTick(),
+                d.maxTickMicros(), d.logRejections(), true, false)));
+        ownedAnimal("mule", (s, e) -> ownedBy(e, OFFLINE_OWNER),
+                sharedCache ? "Owner: CachedOwner" : "Tamed (owner name unavailable)", 20);
+        shot("42-mule-name-withheld");
+        remove("mule");
+        // Provider off (live): UNSUPPORTED, so the horse family is back to "Tamed" and the animal is not asked again.
+        server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),
+                d.trialSpawnerCooldown(), d.shulkerSummary(), d.requestsPerSecond(), d.burst(), d.requestsPerTick(),
+                d.maxTickMicros(), d.logRejections(), false, true)));
+        sent = ownedAnimal("horse", (s, e) -> ((AbstractHorse) e).tameWithName(s.getPlayerList().getPlayers()
+                .getFirst()), "Tamed", 60);
+        check(sent == 1, "provider off: one UNSUPPORTED answer, then silence: " + sent);
+        remove("horse");
+        server.runOnServer(s -> host.reconfigure(d));
+        // show_owner off: no ownership row, no query.
+        set(s -> s.with("show_owner", false));
+        long start = queriesSent();
+        server.runCommand("summon horse 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (AbstractHorse h : s.overworld().getEntitiesOfClass(AbstractHorse.class, p.getBoundingBox().inflate(8))) {
+                h.tameWithName(p);
+            }
+        });
+        queriesWhileWatching(30);
+        check(queriesSent() == start, "show_owner off: zero queries");
+        set(s -> s.with("show_owner", true));
+        remove("horse");
     }
 
     private void lookAway() {

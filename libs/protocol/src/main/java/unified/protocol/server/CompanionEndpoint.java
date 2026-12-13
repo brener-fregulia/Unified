@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import unified.protocol.MonotonicClock;
 import unified.protocol.ProtocolLimits;
+import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Codec;
@@ -135,6 +136,9 @@ public final class CompanionEndpoint<P> {
         }
         if (config.shulkerSummary()) {
             grants.add(ShulkerBoxSummary.GRANT);
+        }
+        if (config.entityOwner()) {
+            grants.add(EntityOwner.GRANT);
         }
         return List.copyOf(grants);
     }

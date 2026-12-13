@@ -215,6 +215,8 @@ final class PaperScenario {
                 check(after == before, "paper: no query for stone, grass or a pig, sent " + (after - before));
                 paper.command("kill @e[type=minecraft:pig]");
             }
+            paper.command("setblock 0 100 2 air");
+            OwnerScenario.run(ctx, paper::command, this::lines, "paper");
             paper.command("setblock 0 100 2 stone");
             leave();
         } finally {

@@ -424,6 +424,30 @@ assertions in the SC8.1 style (zero queries for unrelated targets).
 | **D7** | Mob effects: implement at all? | Defer (P3) |
 | **D8** | Container fill level: never? | Not recommended (privacy; BL-SC8a) |
 
+**PO decisions [Approved 2026-12-13]** (brief "TI-O1 — Target Info Entity
+Ownership"):
+
+- **D1** approved: one consolidated, entity-targeted `unified:entity_owner`;
+  the reserved `unified:tame_owner` and `unified:owner_name` are retired.
+- **D2** approved: names from the server's local cache and online players
+  only; no external profile lookups.
+- **D3** approved: provider on and names on by default, with separate
+  operator controls (`providers.entity_owner`,
+  `providers.entity_owner_names`; the second replaces the `entity_owner.names`
+  spelling proposed in §5.1 because configuration keys have one section).
+- **D4** approved: furnace and brewing progress and fuel only, no inventory
+  contents (TI-B1).
+- **D5** approved: TI-O1, TI-B1 and TI-E1 are all required before REL1.
+- **D6** approved: unavailable Paper fields stay absent; no new NMS access.
+- **D7** deferred: mob effects.
+- **D8** deferred: container fill information.
+- TP4's wording, the absence of an adult row and the horse-stat limitations
+  ([target-info-v1 §24](../qol/specifications/target-info-v1.md#24-tp4-client-synced-entity-details-implemented-2026-12-13))
+  are approved as implemented.
+
+TI-O1 is implemented in [target-info-v1 §25](../qol/specifications/target-info-v1.md#25-ti-o1-server-backed-entity-owners-implemented-2026-12-13)
+and [Protocol V1 §16](../specifications/unified-server-protocol-v1.md#16-capability-unifiedentity_owner-schema-1-ti-o1).
+
 ## 11. Sources
 
 - Minecraft 26.3 merged deobfuscated jar (Loom cache), `javap -p -c`:

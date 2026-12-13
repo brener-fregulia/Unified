@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- Entity owners (TI-O1): `unified:entity_owner` through the Paper API only (`getOwnerUniqueId`, names from online
+  players and `PlayerProfile.completeFromCache`; no profile request, no player file, no NMS). New live keys
+  `providers.entity_owner` and `providers.entity_owner_names`, both on by default; `/unified config` now lists ten keys.
 - Live configuration (SC9.1): `/unified config` lists the eight keys with their revision, `/unified config get <key>`
   shows one, `/unified config set <key> <value>` changes one while the server runs and `/unified reload` applies a
   hand-edited `plugins/UnifiedServer/config.json`. Values are validated strictly (nothing is clamped); the file is written

@@ -5,10 +5,13 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.Location;
 import unified.protocol.NamespacedId;
 import unified.protocol.Target;
+import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.CapabilityQuery;
@@ -20,8 +23,9 @@ import unified.protocol.server.TargetChecks;
 /**
  * Steps 4–9 of the validation order for one query of one player on Paper, on the main thread, through the public
  * Bukkit/Paper API only. Never loads a chunk: {@link World#isChunkLoaded(int, int)} is checked first and every later
- * read is a block of that loaded chunk. Entities are not supported by any capability yet, so entity targets are
- * always unavailable. Capabilities: trial spawner cooldown and, when the administrator opts in, Shulker summary (SC8).
+ * read is a block of that loaded chunk. Entity targets (TI-O1) are looked up among loaded entities only
+ * ({@link World#getEntity(java.util.UUID)}) and must match the network id and type. Capabilities: trial spawner
+ * cooldown, entity owner and, when the administrator opts in, Shulker summary (SC8).
  */
 final class PaperTargetChecks implements TargetChecks {
     /** Horizontal world limit, as Minecraft's {@code Level.isInWorldBounds}. */
@@ -30,6 +34,7 @@ final class PaperTargetChecks implements TargetChecks {
     private final Player player;
     private final CompanionConfig config;
     private Block block;
+    private Entity entity;
 
     PaperTargetChecks(Player player, CompanionConfig config) {
         this.player = player;
@@ -47,6 +52,11 @@ final class PaperTargetChecks implements TargetChecks {
 
     @Override
     public boolean isLoaded(Target target) {
+        if (target instanceof Target.Entity e) {
+            Entity found = world().getEntity(e.uuid());
+            entity = found != null && found.isValid() && found.getEntityId() == e.networkId() ? found : null;
+            return entity != null;
+        }
         if (!(target instanceof Target.Block b)) {
             return false;
         }
@@ -62,6 +72,16 @@ final class PaperTargetChecks implements TargetChecks {
 
     @Override
     public boolean withinReach(Target target) {
+        if (target instanceof Target.Entity) {
+            AttributeInstance range = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+            if (entity == null || range == null) {
+                return false;
+            }
+            Location eye = player.getEyeLocation();
+            BoundingBox box = entity.getBoundingBox();
+            return Reach.withinBox(eye.getX(), eye.getY(), eye.getZ(), box.getMinX(), box.getMinY(), box.getMinZ(),
+                    box.getMaxX(), box.getMaxY(), box.getMaxZ(), range.getValue());
+        }
         if (!(target instanceof Target.Block b)) {
             return false;
         }
@@ -75,6 +95,10 @@ final class PaperTargetChecks implements TargetChecks {
 
     @Override
     public boolean typeMatches(Target target, Grant capability) {
+        if (target instanceof Target.Entity e) {
+            return entity != null && entity.getType().getKey().toString().equals(e.entityType().toString())
+                    && capability.id().equals(EntityOwner.ID) && EntityOwnerReader.eligible(entity);
+        }
         if (!(target instanceof Target.Block b) || block == null) {
             return false;
         }
@@ -90,6 +114,9 @@ final class PaperTargetChecks implements TargetChecks {
 
     @Override
     public boolean permitted(Grant capability) {
+        if (capability.id().equals(EntityOwner.ID)) {
+            return config.entityOwner();
+        }
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return config.trialSpawnerCooldown();
         }
@@ -99,6 +126,9 @@ final class PaperTargetChecks implements TargetChecks {
 
     @Override
     public Extracted extract(Target target, Grant capability, CapabilityQuery query) {
+        if (capability.id().equals(EntityOwner.ID)) {
+            return entity == null ? null : EntityOwnerReader.read(player.getServer(), entity, config.entityOwnerNames());
+        }
         if (block == null) {
             return null;
         }

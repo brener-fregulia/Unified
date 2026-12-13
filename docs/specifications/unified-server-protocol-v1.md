@@ -102,13 +102,13 @@ Structures:
 | `UNSUPPORTED` | 4 | Grant index not negotiated, or no longer offered (a provider turned off while the server runs, SC9.1) | Do not ask again this session |
 
 Provider data layouts belong to each capability's schema and are specified
-with the provider (SC5). V1 reserves the identifiers
-`unified:trial_spawner_cooldown`, `unified:tame_owner` and
-`unified:owner_name` (`Capabilities`); no provider exists. TI-D2
-(2026-12-11) proposes replacing both reservations with one entity-targeted
-`unified:entity_owner` so that no UUID-keyed name lookup can exist
-([TI-D2 §2.6](../discovery/target-info-provider-discovery-ti-d2.md#26-consolidating-unifiedtame_owner-and-unifiedowner_name-proposed),
-[Proposed], PO decision D1).
+with the provider (SC5). The identifiers in `Capabilities` are
+`unified:trial_spawner_cooldown` (§13), `unified:shulker_summary` (§15) and
+`unified:entity_owner` (§16). The earlier reservations `unified:tame_owner`
+and `unified:owner_name` never had a provider and are **retired**
+[Approved 2026-12-13, TI-D2 D1]: one entity-targeted capability replaces
+them, so no UUID-keyed name lookup can exist. A peer that still lists a
+retired id simply finds it not granted (additive, §4).
 
 ## 4. Capability negotiation
 
@@ -452,3 +452,46 @@ border (Paper: any lock and the spawn radius withhold, conservatively);
 step 9 returns no data while a loot table is pending, so loot is never
 generated. The box is never opened or modified. Vectors: `shulker_*` in
 `vectors-v1.txt`.
+
+## 16. Capability `unified:entity_owner`, schema 1 (TI-O1)
+
+**[Approved 2026-12-13]** ([TI-D2 §5.1, D1–D3](../discovery/target-info-provider-discovery-ti-d2.md#10-product-owner-decisions)).
+Target kind: entity (`Target.Entity`: network id, UUID and type). Category:
+ownership, **on by default** (`providers.entity_owner`), with names
+separately controlled (`providers.entity_owner_names`, on by default).
+Implemented in `unified.protocol.capability.EntityOwner`. No frame changes.
+
+Data:
+
+```text
+bool    owned
+if owned:
+  uuid  owner          never nil
+  bool  hasName
+  if hasName:
+    string(16) name    1–16 UTF-8 bytes, not blank
+```
+
+`owned` is false for a wild animal or a tamed one without an owner
+reference. The revision is the 64-bit FNV-1a of the data (as §15), so an
+unchanged owner and name is answered `NOT_MODIFIED`. Client TTL: 60 s.
+
+Server rules, after the common checks of §6 (dimension, loaded, reach,
+type, policy):
+
+1. The entity is found **among loaded entities only** (Fabric: the
+   player's level by network id; Paper: `World.getEntity(UUID)`), and must
+   match the queried UUID, network id and type. Nothing is loaded.
+2. Reach is vanilla's entity interaction range plus the usual 1-block
+   buffer, measured to the entity's bounding box.
+3. Eligible: tamable animals (wolf, cat, parrot, nautilus) and the horse
+   family; camels are excluded (always "tamed"). A player, a pig or any
+   other entity is `UNAVAILABLE`. Arbitrary UUID lookups do not exist.
+4. The name comes from the owner online on that server, then the server's
+   own local user cache (Fabric: `Services.nameToIdCache().get(UUID)`;
+   Paper: `PlayerProfile.completeFromCache()`). Never a profile service,
+   web request, player data file or blocking disk read. With
+   `providers.entity_owner_names` off the name is omitted.
+5. Read-only: no entity, chunk or world state changes.
+
+Vectors: `entity_owner_*` in `vectors-v1.txt`.

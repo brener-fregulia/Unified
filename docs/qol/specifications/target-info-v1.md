@@ -1234,3 +1234,66 @@ Owner names (`entity_owner`), block progress and entity timers (TI-O1,
 TI-B1, TI-E1) stay proposals of TI-D2. Pet armor (wolf armor, horse armor)
 appears through the armor attribute; item frame contents from the audit's
 TP4 row are not part of this brief.
+
+**TP4 approval [Approved 2026-12-13]:** the PO approved the wording above,
+the absence of an adult row and the horse-stat limitations as implemented
+(brief "TI-O1 — Target Info Entity Ownership").
+
+## 25. TI-O1: server-backed entity owners [Implemented 2026-12-13]
+
+Batch TI-O1 of [TI-D2](../../discovery/target-info-provider-discovery-ti-d2.md)
+(§5.1, §9; decisions D1–D3 [Approved 2026-12-13]). The owner row of §19
+keeps its wording and its `show_owner` setting; the companion only fills in
+what the client cannot know.
+
+**Order of resolution.** For a tamed animal (wild animals never ask):
+
+1. Local sources, as in §19: the local player, a loaded player or owner
+   entity, the player list, this session's learned names and the client's
+   own user cache. A wolf, cat, parrot or nautilus whose owner the client
+   can name sends **no query**.
+2. Only when that fails (always for the horse family, which never syncs an
+   owner; or an owner UUID nobody local knows) and only while the overlay
+   shows the animal, with a session that granted `unified:entity_owner`
+   ([Protocol V1 §16](../../specifications/unified-server-protocol-v1.md#16-capability-unifiedentity_owner-schema-1-ti-o1)),
+   the client asks for **that targeted animal** (network id, UUID, type).
+   There is no way to ask for an arbitrary UUID.
+3. The server's owner UUID is first resolved locally again; otherwise the
+   server's name is shown and learned for the session (§19 name memory).
+
+**Display.** `Owner: <name>` when a name is known; otherwise the TP1
+wording: `Tamed (owner name unavailable)` when an owner UUID is known
+(including from the server), `Tamed` for the horse family without an
+answer. A UUID is never shown.
+
+**Caching and traffic.** Answers are cached per animal UUID for the
+session (at most 256, least recently used first), revalidated after the
+60 s TTL with the answer's revision while still targeted (`NOT_MODIFIED`
+for an unchanged owner). UNAVAILABLE and timeouts retry after 5 s;
+DENIED and UNSUPPORTED stop asking about that animal for the session. At
+most one request is outstanding for the target (SC8.1). Everything is
+cleared when the session ends (disconnect, reconnect, world change). A
+change of owner within the TTL can therefore show the previous owner for up
+to 60 s.
+
+**Server policy.** `providers.entity_owner` and
+`providers.entity_owner_names` (live, both on by default; companion
+architecture §17). No external HTTP, profile service, blocking disk read,
+chunk loading or world mutation on any platform.
+
+**Platforms.** Fabric Client 26.3 and 26.4; Unified Server Fabric 26.3 and
+26.4; the integrated host on both; Unified Server Paper 26.3. Paper 26.4
+remains blocked (MV2.2). In singleplayer the client and the integrated
+server share one user cache, so a name the server would withhold can still
+be known locally.
+
+**Validation (2026-12-13).** Protocol vectors and codec tests; provider
+game tests on a dedicated server (`EntityOwnerGameTest`, 26.3 and 26.4:
+offline cached owner, unavailable name, horse family, names withheld,
+provider off live, invalid and stale targets); the host scene in
+AT2-TARGET (local owner with zero queries, untamed horse with zero queries,
+horse owner, offline cached owner, unknown owner, names withheld, provider
+off, `show_owner` off with zero queries); and `OwnerScenario` over real TCP
+in AT3-FABRIC-TCP (26.3, 26.4) and AT3-PAPER-TCP (26.3). Reconnect is
+covered by the session reset (§22) and AT3's reconnect steps. A second
+real remote player owning the animal is manual case TI-22.

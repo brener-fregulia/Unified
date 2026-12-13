@@ -30,6 +30,15 @@ final class QolProbe {
         return host == null ? -1 : host.sessionCount();
     }
 
+    static boolean hasOwnerGrant() {
+        return CompanionClient.session().map(s -> s.supports(Capabilities.ENTITY_OWNER)).orElse(false);
+    }
+
+    /** QUERY frames this client has sent (development counter). */
+    static long queriesSent() {
+        return CompanionClient.queriesSentForDevelopment();
+    }
+
     static List<String> lines() {
         TargetView view = TargetInfoRenderer.lastDrawn();
         return view == null ? List.of() : view.lines().stream().map(Component::getString).toList();

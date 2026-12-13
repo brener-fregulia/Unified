@@ -47,6 +47,8 @@ file format is unchanged (Fabric `config/unified-server.json`, Paper
 | `enabled` | BOOL | `true` | — | `unified:general` | yes (§2.3: reach differs by platform) |
 | `providers.trial_spawner_cooldown` | BOOL | `true` | — | `unified:providers` | yes |
 | `providers.shulker_summary` | BOOL | `false` | — | `unified:providers` | yes; flag `SENSITIVE` |
+| `providers.entity_owner` | BOOL | `true` | — | `unified:providers` | yes (TI-O1, [Approved 2026-12-13, D3]) |
+| `providers.entity_owner_names` | BOOL | `true` | — | `unified:providers` | yes; applies from the next query (TI-O1, D3) |
 | `limits.requests_per_second` | INT | 4 | 1–20 | `unified:limits` | yes |
 | `limits.burst` | INT | 8 | 1–64 | `unified:limits` | yes |
 | `limits.requests_per_tick` | INT | 64 | 1–256 | `unified:limits` | yes |

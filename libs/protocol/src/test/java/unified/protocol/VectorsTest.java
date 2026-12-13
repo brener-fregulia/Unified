@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.Answer;
@@ -61,8 +62,10 @@ class VectorsTest {
     }
 
     static final Grant COOLDOWN = new Grant(Capabilities.TRIAL_SPAWNER_COOLDOWN, 1, TargetKind.BLOCK);
-    static final Grant OWNER = new Grant(Capabilities.TAME_OWNER, 1, TargetKind.ENTITY);
-    static final Grant OWNER_NAME = new Grant(Capabilities.OWNER_NAME, 1, TargetKind.ENTITY);
+    // The ids reserved by SC1 and retired by TI-O1 stay in this frame vector: a WELCOME may carry ids a client does
+    // not know, and the bytes are unchanged.
+    static final Grant OWNER = new Grant(NamespacedId.parse("unified:tame_owner"), 1, TargetKind.ENTITY);
+    static final Grant OWNER_NAME = new Grant(NamespacedId.parse("unified:owner_name"), 1, TargetKind.ENTITY);
 
     static byte[] snapshot(TimedSnapshot snapshot) {
         WireWriter out = new WireWriter(64);
@@ -102,10 +105,18 @@ class VectorsTest {
             Map.entry("shulker_empty", ShulkerBoxSummary.empty()),
             Map.entry("shulker_mixed", new ShulkerBoxSummary(27, 3, 80, 55, NamespacedId.parse("minecraft:dirt"),
                     NamespacedId.parse("minecraft:stone"))),
+            Map.entry("entity_owner_none", EntityOwner.none()),
+            Map.entry("entity_owner_unnamed", new EntityOwner(true,
+                    UUID.fromString("12345678-9abc-def0-1122-334455667788"), null)),
+            Map.entry("entity_owner_named", new EntityOwner(true,
+                    UUID.fromString("12345678-9abc-def0-1122-334455667788"), "Alex")),
             Map.entry("shulker_full_same", new ShulkerBoxSummary(27, 27, 1728, 10_000,
                     NamespacedId.parse("minecraft:stone"), NamespacedId.parse("minecraft:stone"))));
 
     static Object decode(Vector v) {
+        if (v.direction().equals("ENTITY_OWNER")) {
+            return EntityOwner.decode(v.bytes());
+        }
         if (v.direction().equals("SHULKER_SUMMARY")) {
             return ShulkerBoxSummary.decode(v.bytes());
         }
@@ -124,6 +135,9 @@ class VectorsTest {
     static byte[] encode(Vector v, Object value) {
         if (value instanceof TrialSpawnerCooldown cooldown) {
             return cooldown.encode();
+        }
+        if (value instanceof EntityOwner owner) {
+            return owner.encode();
         }
         if (value instanceof ShulkerBoxSummary summary) {
             return summary.encode();

@@ -281,7 +281,8 @@ public final class LiveConfig {
             return lines;
         }
         if (enabledProvider(previous.trialSpawnerCooldown(), next.trialSpawnerCooldown())
-                || enabledProvider(previous.shulkerSummary(), next.shulkerSummary())) {
+                || enabledProvider(previous.shulkerSummary(), next.shulkerSummary())
+                || enabledProvider(previous.entityOwner(), next.entityOwner())) {
             lines.add("Reconnect to use newly enabled providers.");
         }
         if (enabledProvider(previous.shulkerSummary(), next.shulkerSummary())) {
@@ -289,8 +290,14 @@ public final class LiveConfig {
             lines.add("Third-party protection mods and plugins are not checked.");
         }
         if (previous.trialSpawnerCooldown() && !next.trialSpawnerCooldown()
-                || previous.shulkerSummary() && !next.shulkerSummary()) {
+                || previous.shulkerSummary() && !next.shulkerSummary()
+                || previous.entityOwner() && !next.entityOwner()) {
             lines.add("Disabled providers answer UNSUPPORTED on the next query.");
+        }
+        if (previous.entityOwnerNames() != next.entityOwnerNames()) {
+            lines.add(next.entityOwnerNames()
+                    ? "Owner names are disclosed from the next query."
+                    : "Owner names are withheld from the next query; owners stay anonymous.");
         }
         if (previous.requestsPerSecond() != next.requestsPerSecond() || previous.burst() != next.burst()) {
             lines.add("Player limits apply to all sessions now.");

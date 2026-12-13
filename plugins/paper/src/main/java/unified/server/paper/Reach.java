@@ -20,6 +20,19 @@ final class Reach {
         return dx * dx + dy * dy + dz * dz < max * max;
     }
 
+    /**
+     * Minecraft's {@code Player.isWithinEntityInteractionRange(entity, buffer)}: the squared distance from the eye to
+     * the entity's bounding box is below {@code (range + REACH_BUFFER)²}.
+     */
+    static boolean withinBox(double eyeX, double eyeY, double eyeZ, double minX, double minY, double minZ,
+            double maxX, double maxY, double maxZ, double range) {
+        double dx = Math.max(0, Math.max(minX - eyeX, eyeX - maxX));
+        double dy = Math.max(0, Math.max(minY - eyeY, eyeY - maxY));
+        double dz = Math.max(0, Math.max(minZ - eyeZ, eyeZ - maxZ));
+        double max = range + REACH_BUFFER;
+        return dx * dx + dy * dy + dz * dz < max * max;
+    }
+
     /** Distance from {@code eye} to the interval [{@code min}, {@code min + 1}] on one axis. */
     private static double axis(double eye, int min) {
         return Math.max(0, Math.max(min - eye, eye - (min + 1.0)));

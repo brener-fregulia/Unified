@@ -35,6 +35,8 @@ final class TargetInfoHooks {
                 unified.protocol.capability.TrialSpawnerCooldown.ID, ServerCooldowns.INSTANCE);
         unified.qol.core.companion.CompanionClient.addListener(
                 unified.protocol.capability.ShulkerBoxSummary.ID, ServerShulkerSummaries.INSTANCE);
+        unified.qol.core.companion.CompanionClient.addListener(
+                unified.protocol.capability.EntityOwner.ID, ServerOwners.INSTANCE);
         unified.qol.core.companion.CompanionClient.install(() -> TargetInfoFeature.activeSettings() != null);
     }
 }

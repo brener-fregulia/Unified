@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Target Info: owners from a Unified server** (TI-O1). When the game itself cannot name a tamed animal's owner
+  (horses, donkeys, mules and other horse-family animals never send one), Target Info asks a Unified server companion
+  for that one animal and shows `Owner: <name>`. Owners the client already knows are never asked for, nothing is asked
+  for wild animals or with "Show owner" off, and answers are reused for a minute. Without a companion, or if the server
+  withholds names, the existing "Tamed" and "Tamed (owner name unavailable)" wording stays.
 - **Target Info: entity details** (TP4). Villagers and zombie villagers show their profession and trade level; horses,
   donkeys, mules, skeleton and zombie horses their top speed (blocks per second) and jump height (blocks); llamas their
   strength; any mob its armor and armor toughness when it has some; young mobs "Baby"; a zombie villager being cured

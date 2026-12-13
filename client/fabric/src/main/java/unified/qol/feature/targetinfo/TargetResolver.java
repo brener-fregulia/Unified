@@ -298,9 +298,10 @@ final class TargetResolver {
     }
 
     /**
-     * Tame status from the synced flag of each family, owner UUID only where the type syncs it (§19). The horse
-     * family keeps its owner in a server-only field, so its reference is null on the client and only "Tamed" shows.
-     * Other {@link OwnableEntity} types count as owned only when a reference reached the client.
+     * Tame status from the synced flag of each family, owner UUID only where the type syncs it (§19). Local sources
+     * come first; only when they cannot name the owner (the horse family never syncs one) is the server asked through
+     * {@code unified:entity_owner} (TI-O1, §25), and only for a tamed animal with a granting session. Without an
+     * answer the TP1 wording stays: "Tamed" for the horse family, "Tamed (owner name unavailable)" otherwise.
      */
     private static Component ownerLine(Minecraft mc, Entity entity, OwnableEntity ownable) {
         EntityReference<LivingEntity> reference = ownable.getOwnerReference();
@@ -311,12 +312,31 @@ final class TargetResolver {
             case AbstractHorse horse -> horse.isTamed();
             default -> reference != null;
         };
-        Optional<UUID> owner = Optional.ofNullable(reference).map(EntityReference::getUUID);
+        if (!tame) {
+            return null; // never a query for a wild animal
+        }
         Level level = mc.level;
         ClientPacketListener connection = mc.getConnection();
-        TameOwnership.State state = TameOwnership.of(tame, owner, id -> OWNER_NAMES.resolve(id,
+        java.util.function.Function<UUID, String> local = id -> OWNER_NAMES.resolve(id,
                 live -> liveName(mc, level, connection, reference, live),
-                stored -> mc.services().nameToIdCache().get(stored).map(NameAndId::name).orElse(null)));
+                stored -> mc.services().nameToIdCache().get(stored).map(NameAndId::name).orElse(null));
+        Optional<UUID> owner = Optional.ofNullable(reference).map(EntityReference::getUUID);
+        String localName = owner.map(local).orElse(null);
+        if (localName == null && (entity instanceof TamableAnimal || entity instanceof AbstractHorse)) {
+            Optional<unified.protocol.capability.EntityOwner> server = ServerOwners.INSTANCE.lookup(entity,
+                    TargetInfoRenderer.resolutions());
+            if (server.isPresent() && server.get().owned()) {
+                unified.protocol.capability.EntityOwner answer = server.get();
+                owner = Optional.of(answer.owner());
+                // Local sources first for the server's UUID too; then the server's name (already learned).
+                localName = local.apply(answer.owner());
+                if (localName == null) {
+                    localName = answer.name();
+                }
+            }
+        }
+        String name = localName;
+        TameOwnership.State state = TameOwnership.of(true, owner, id -> name);
         return switch (state) {
             case TameOwnership.Owned owned -> Component.translatable(TargetInfoTexts.OWNER, owned.name());
             case TameOwnership.OwnerUnavailable unavailable ->
@@ -326,15 +346,20 @@ final class TargetResolver {
         };
     }
 
-    /** The local player, an owner entity loaded on this client, or the player list; never a network lookup. */
+    /** The local player, a player or owner entity loaded on this client, or the player list; never a network lookup. */
     private static String liveName(Minecraft mc, Level level, ClientPacketListener connection,
             EntityReference<LivingEntity> reference, UUID id) {
         if (mc.player != null && id.equals(mc.player.getUUID())) {
             return mc.player.getGameProfile().name();
         }
-        LivingEntity loaded = reference.getEntity(level, LivingEntity.class);
-        if (loaded instanceof Player player) {
+        Player player = level == null ? null : level.getPlayerByUUID(id);
+        if (player != null) {
             return player.getGameProfile().name();
+        }
+        LivingEntity loaded = reference != null && reference.getUUID().equals(id)
+                ? reference.getEntity(level, LivingEntity.class) : null;
+        if (loaded instanceof Player p) {
+            return p.getGameProfile().name();
         }
         if (loaded != null) {
             return loaded.getName().getString();

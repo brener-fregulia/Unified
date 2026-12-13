@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import unified.protocol.NamespacedId;
 import unified.protocol.Target;
+import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.message.CapabilityQuery;
@@ -24,8 +26,8 @@ import unified.protocol.server.TargetChecks;
 /**
  * Steps 4–9 of the validation order for one query of one player, on the server thread, with vanilla classes only
  * (shared by Unified Server Fabric and Unified Client's integrated-server host, SC8). Never loads a chunk: the chunk is
- * taken with {@code getChunkNow} and every later read goes through that chunk. No capability targets entities, so
- * entity targets are always unavailable.
+ * taken with {@code getChunkNow} and every later read goes through that chunk. Entity targets (TI-O1) are found by
+ * network id among the entities already loaded in the player's level, then must match the UUID and type exactly.
  */
 public final class VanillaTargetChecks implements TargetChecks {
     /** Extra reach beyond the player's block interaction range, for movement between targeting and handling. */
@@ -36,6 +38,7 @@ public final class VanillaTargetChecks implements TargetChecks {
     private LevelChunk chunk;
     private BlockState state;
     private BlockEntity blockEntity;
+    private Entity entity;
 
     /**
      * @param config the companion's own policy file: {@code shulker_summary} there governs every player but the owner
@@ -66,6 +69,12 @@ public final class VanillaTargetChecks implements TargetChecks {
 
     @Override
     public boolean isLoaded(Target target) {
+        if (target instanceof Target.Entity e) {
+            // A lookup among loaded entities only; it never loads a chunk.
+            Entity found = level().getEntity(e.networkId());
+            entity = found != null && !found.isRemoved() && found.getUUID().equals(e.uuid()) ? found : null;
+            return entity != null;
+        }
         if (!(target instanceof Target.Block block)) {
             return false;
         }
@@ -79,12 +88,20 @@ public final class VanillaTargetChecks implements TargetChecks {
 
     @Override
     public boolean withinReach(Target target) {
+        if (target instanceof Target.Entity) {
+            return entity != null && player.isWithinEntityInteractionRange(entity, REACH_BUFFER);
+        }
         return target instanceof Target.Block block
                 && player.isWithinBlockInteractionRange(pos(block), REACH_BUFFER);
     }
 
     @Override
     public boolean typeMatches(Target target, Grant capability) {
+        if (target instanceof Target.Entity e) {
+            return entity != null && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString()
+                    .equals(e.entityType().toString())
+                    && capability.id().equals(EntityOwner.ID) && EntityOwnerProvider.eligible(entity);
+        }
         if (!(target instanceof Target.Block block) || chunk == null) {
             return false;
         }
@@ -106,6 +123,9 @@ public final class VanillaTargetChecks implements TargetChecks {
 
     @Override
     public boolean permitted(Grant capability) {
+        if (capability.id().equals(EntityOwner.ID)) {
+            return config.entityOwner();
+        }
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return config.trialSpawnerCooldown();
         }
@@ -117,6 +137,9 @@ public final class VanillaTargetChecks implements TargetChecks {
 
     @Override
     public Extracted extract(Target target, Grant capability, CapabilityQuery query) {
+        if (capability.id().equals(EntityOwner.ID) && entity != null) {
+            return EntityOwnerProvider.read(level().getServer(), entity, config.entityOwnerNames());
+        }
         if (capability.id().equals(TrialSpawnerCooldown.ID) && blockEntity instanceof TrialSpawnerBlockEntity spawner) {
             return TrialSpawnerProvider.read(level(), state, spawner);
         }

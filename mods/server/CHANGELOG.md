@@ -13,6 +13,10 @@ released yet.
 
 ### Added
 
+- Entity owners (TI-O1): `unified:entity_owner` tells a Unified client who owns the tamed animal it is looking at (wolf,
+  cat, parrot, nautilus, horse family). Names come only from players online on the server and its local user cache:
+  never a web lookup, a player file or a chunk load. Two new live keys, both on by default:
+  `providers.entity_owner` and `providers.entity_owner_names` (owner without a name). Also on the integrated server.
 - Minecraft 26.4 development build (MV2.2) alongside 26.3, with the same Protocol V1, Trial Spawner Cooldown, Shulker
   Summary, `/unified` commands, configuration file, permissions and audit lines. The 26.3 build is unchanged.
 
