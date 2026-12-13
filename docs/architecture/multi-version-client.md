@@ -348,3 +348,39 @@ moves to `getClue`, with the tooltip fixture capturing the cost lines at
 the new join point. Other changes include the debug entry registry,
 sound callback signature, dye color lookup, recipe query argument, key
 repeat flag and SDL mouse state. See [acceptance](../qa/mv2-1-fabric.md).
+
+Defects the 26.4 acceptance found and MV2.1 fixed (details in the
+[evidence](../qa/mv2-1-fabric.md)):
+
+- **Inventory Tabs dropped the carried stack.** 26.4 kept processing a click
+  that a Unified control had handled as a click outside the container. Over
+  any visible Unified-owned control, `hasClickedOutside` now answers false,
+  so no Unified control can trigger a vanilla drop. The stronger
+  carried-stack assertions (stack kept on refusal, put back in its original
+  slot) run on 26.3 and 26.4.
+- **Inventory Search did not expand in small windows.** 26.4 slot groups
+  are screen widgets whose bounds cover the player model. They are no
+  longer layout obstacles
+  ([modular inventory GUI §10](../qol/specifications/modular-inventory-gui-v1.md#10-compatibility-strategy-proposed)).
+- **Creative search focus (test only).** 26.4 focuses the creative search
+  box when a click is released inside the screen, no longer when the search
+  tab is selected. The Unified Search test clicks the box as a player does.
+
+**Artifact integrity [MV2.1].** A test game never loads a JAR that a build
+can rewrite. For each target, the runner copies the verified distribution
+JAR once per run into `build/acceptance/<run>/artifacts/<minecraft>/` and
+makes it read-only. It records the copy's SHA-256 in `results.json`
+(`source.artifacts`) and passes the copy to every phase
+(`-Punified.acceptance.clientJar`). Each phase must report having loaded
+exactly those bytes.
+
+**[Open] Q-MV21-1 (target deltas).** The 26.4 deltas are context-checked
+patches applied at build time. That is a form of the source preprocessing
+the [tooling table](#tooling-trade-offs) does not propose adopting, and any
+shared edit near a patched line fails the 26.4 build until the patch is
+reviewed. MV2.1 keeps the mechanism, because it works and keeps all feature
+logic in shared sources. Proposal for MV2 and later targets: move recurring
+API differences (GUI pipeline constants, render callback signatures, widget
+visibility) into small era adapter classes, as MV1 did with `EraSounds`.
+Keep patches only for residual one-off deltas, or retire them. This needs a
+technical-lead decision before more targets are added.
