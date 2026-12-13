@@ -41,14 +41,19 @@ production sources.
 | `run-j63bu9r6` | 26.3 → 26.4 → 26.3 | MV2-CONFIG | PASS |
 | `run-93_cmad_` | 26.3 | `--profile acceptance` | 35 PASS, 1 BLOCKED (LuckPerms offline) |
 | `run-j124_sud` | 26.3 | `--online AT3-PAPER-LUCKPERMS` | PASS (outstanding case resolved) |
+| `run-nmq9sar7` (`759b4e8`, 2026-12-13) | 26.4 | the four dedicated cases, `fabric-26.4` fixture AUTHORIZED (PO, 2026-12-13) | AT3-FABRIC-MULTIPLAYER PASS; TCP, NO-COMPANION, VANILLA BLOCKED (pinned Fabric server launcher not cached offline) |
+| `run-3gwjlfmc` (`759b4e8`, 2026-12-13) | 26.4 | `--online` AT3-FABRIC-TCP, -NO-COMPANION, -VANILLA | 3 PASS |
 
 The 26.3 profile covers dedicated TCP (Fabric process and Paper),
 integrated host, LAN, configuration persistence, real server restart and
-permissions on the frozen bytes. On 26.4 the same dedicated cases
-(AT3-FABRIC-TCP, -NO-COMPANION, -VANILLA, -MULTIPLAYER) are **BLOCKED**
-until the PO creates the `fabric-26.4` fixture. 26.4 dedicated TCP,
-restart and permission behaviour over the network is therefore not yet
-runtime-validated. The 33 server game tests cover the companion logic,
+permissions on the frozen bytes. On 26.4 the four dedicated cases
+(AT3-FABRIC-TCP, -NO-COMPANION, -VANILLA, -MULTIPLAYER) were BLOCKED until
+the PO created the `fabric-26.4` fixture (2026-12-13); they now **PASS** on
+the frozen 26.4 bytes listed in §1 (same SHA-256), source `759b4e8`
+clean. The first offline attempt blocked three of them only because the
+pinned Fabric server launcher (`26.4-0.20.1`) was not yet cached; the
+`--online` rerun fetched it and passed. No regression was found, so no
+code changed. The 33 server game tests cover the companion logic,
 including configuration, permissions and audit.
 
 ## 4. Defects found
@@ -64,8 +69,5 @@ including configuration, permissions and audit.
 
 ## 5. Blockers
 
-- `fabric-26.4` EULA fixture: only the PO may create it. After reading the
-  [Minecraft EULA](https://www.minecraft.net/en-us/eula), run
-  `mkdir -p ~/.local/share/unified/acceptance/eula/fabric-26.4 && printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-26.4/eula.txt`,
-  then `python3 tests/acceptance/runner.py --minecraft 26.4 --suite at3`.
+- `fabric-26.4` EULA fixture: **resolved** 2026-12-13 (created by the PO).
 - Paper 26.4: ALPHA builds only (build 65, 2026-12-12); no STABLE build.
