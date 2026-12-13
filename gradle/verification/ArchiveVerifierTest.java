@@ -53,7 +53,9 @@ public final class ArchiveVerifierTest {
             failures.add("baseline must pass: " + baseline);
         }
         List<Scenario> scenarios = switch (suite) {
-            case "dist" -> dist();
+            case "dist" -> dist(PAPER);
+            case "fabric-client" -> dist(CLIENT).stream()
+                    .filter(s -> CLIENT.equals(s.jar()) || s.jar() == null).toList();
             case "universal-client" -> universalClient();
             case "universal-server" -> universalServer();
             default -> throw new IllegalArgumentException("unknown suite " + suite);
@@ -107,7 +109,7 @@ public final class ArchiveVerifierTest {
      * added: no legacy nested Settings mod or descriptor, no NeoForge part, the client identity and entry point, the
      * nested Protocol's own contents, and a stale per-mod JAR left in dist/.
      */
-    static List<Scenario> dist() {
+    static List<Scenario> dist(String missing) {
         return List.of(
                 Scenario.jar("1 development fixture class in the client", CLIENT,
                         e -> e.add("unified/qol/dev/DevFixtures.class", "dev"),
@@ -141,8 +143,8 @@ public final class ArchiveVerifierTest {
                         "unexpected distribution file notes.txt"),
                 Scenario.dir("9b second copy of a distributed JAR", d -> copyFile(single(d, CLIENT),
                         d.resolve("unified-client-0.0.0-old.jar")), "exactly one unified-client-\\*.jar"),
-                Scenario.dir("9c missing distributed JAR", d -> delete(single(d, PAPER)),
-                        "exactly one server/unified-server-paper-\\*.jar"),
+                Scenario.dir("9c missing distributed JAR", d -> delete(single(d, missing)),
+                        "exactly one " + missing.replace("*", "\\*")),
                 Scenario.jar("13 shared library nested twice", CLIENT,
                         e -> e.add("META-INF/jars/unified-protocol-9.9.9.jar", e.get(e.first("META-INF/jars/unified-protocol-"))),
                         "shared library unified-protocol nested twice"),

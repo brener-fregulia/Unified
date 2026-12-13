@@ -311,3 +311,40 @@ Quick checks passed for `:libs:core:test` (16), `:client:common:test`
 `verifyDist`, 22 acceptance runner tests and the workflow trigger guard.
 Protocol V1, release profiles, production artifacts and CI triggers remain
 unchanged.
+
+## MV2.1 Fabric client [Approved 2026-12-12]
+
+Build the existing client for 26.4 as `26.4.0-alpha.1-SNAPSHOT` alongside
+the default 26.3 build. All owning feature specifications (including ET1.1),
+the Development-only Inventory Tabs boundary, C1–C12, Protocol V1 and the
+integrated host apply unchanged. Share implementation and isolate Minecraft
+API differences. Validate both directions of configuration reuse with the
+packaged clients in disposable profiles. Keep the client independent of any
+26.4 server release. No production server or other loader port is included.
+
+The root build selects the client target before applying Loom. The default
+keeps 26.3 pins and `dist/`. With `-Punified.mc=26.4`, the client, integrated
+server code and test fixtures use private `build/26.4` outputs. The client
+distribution has its own directory and runs the Fabric client contract
+including nested Protocol V1 checks. The shared core still targets Java 21.
+The game uses Java 25 and MV1 Loom 1.20.2. Additional verified inputs are
+[Fabric API 0.169.3+26.4](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.3%2B26.4/)
+and optional [Mod Menu 22.0.0-rc.1](https://modrinth.com/mod/modmenu/version/hlDwy5VJ).
+Mod Menu stays compile-only outside its integration test.
+
+The Gradle adapter in `targets/mc26_4/client` stages only Java files named
+by the target patches, then runs Git to apply context-checked deltas under
+the module build directory. JavaCompile substitutes those files while using
+all other shared sources directly. Git must be installed. A conflicting
+shared edit fails the build and requires reviewing the affected delta.
+Keep feature logic, ids, resource bundles and storage in shared sources.
+
+26.4 takes mouse and timing data from the graphics extractor, uses GUI
+pipelines, widget visibility setters and slot groups, and restores the
+screen pose before extracting slots. Search restores container coordinates
+for its marks. Gesture hit testing resolves active slot widgets at event
+coordinates and respects bundle mouse actions. The enchantment clue hook
+moves to `getClue`, with the tooltip fixture capturing the cost lines at
+the new join point. Other changes include the debug entry registry,
+sound callback signature, dye color lookup, recipe query argument, key
+repeat flag and SDL mouse state. See [acceptance](../qa/mv2-1-fabric.md).

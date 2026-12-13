@@ -66,6 +66,10 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         optimizations = true;
         ctx.waitForScreen(TitleScreen.class);
         loadedMods();
+        if ("MV2-CONFIG".equals(System.getProperty("unified.acceptance.case"))) {
+            ctx.runOnClient(mc -> checkPortability());
+            return;
+        }
         keyMappings();
         legacyKeyMigration();
         optionsButtonAtEveryScale(scenario);
@@ -76,6 +80,33 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         modMenu();
         keyInWorld();
         LOGGER.info("[settings-runtime] {} passed", scenario);
+    }
+
+    /** Use the running components, including their actual registration, instance paths and save logic. */
+    private void checkPortability() {
+        String mode = System.getenv("UNIFIED_CONFIG_STEP");
+        boolean write = "write".equals(mode);
+        boolean newer = "newer".equals(mode);
+        boolean modern = "26.4".equals(System.getenv("UNIFIED_ACCEPTANCE_MC"));
+        boolean previous = modern && !newer;
+        var core = unified.qol.QolUnifiedClient.core();
+        var zoom = core.choices().get("zoom");
+        var prefs = WorkspacePreferences.shared();
+        check(zoom.enabled() == previous && zoom.explicitEnabled(), "QoL explicit override loaded");
+        check(unified.optimizations.core.Optimizations.isEnabled("fast_ip_ping") == previous, "ping override");
+        check((previous ? "food_hud" : "zoom").equals(prefs.getLastFeature()), "workspace selection");
+        check(core.configurationReadOnly() == newer, "schema guard");
+        var save = core.saveAndApply(java.util.Map.of("zoom", zoom.withEnabled(write || newer ? !previous : previous)));
+        check(save.save().name().equals(newer ? "READ_ONLY" : write ? "SAVED" : "NO_CHANGE"), "QoL save");
+        if (!write && !newer) return;
+        var error = unified.optimizations.core.Optimizations.setEnabled("fast_ip_ping", !previous);
+        check((error != null) == newer, "Optimizations save");
+        try {
+            prefs.rememberFeature("qol_unified", previous ? "zoom" : "food_hud");
+            check(!newer, "newer workspace must be read-only");
+        } catch (IOException failure) {
+            if (!newer) throw new UncheckedIOException(failure);
+        }
     }
 
     /** Exactly one unified_client, of the built version, from the production JAR; no legacy Unified mod. */

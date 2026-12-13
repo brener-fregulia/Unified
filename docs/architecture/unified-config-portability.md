@@ -33,7 +33,7 @@ configuration never share a file or a writer.
 | Schema version | `schemaVersion` 1 (migration framework, `Migrations`) | `schemaVersion` 1 | `schemaVersion` 1 |
 | Content | `features.<id>.enabled` and `features.<id>.settings.<key>` (map settings such as Sound Control's `event_rules`, keyed by sound event id) | `features.<id>.enabled` | `opening_behavior`, `last_module`, `last_feature`, `experimental_features_enabled`, sidebar expansion by module and category id |
 | Identifiers | Stable feature ids and setting keys; Minecraft registry ids as map keys | Stable feature ids (`fast_quit`, `fast_ip_ping`, …) | Module, category and feature ids |
-| Defaults | Not stored; only explicit choices and changed values are written | Not stored | Missing key → default |
+| Defaults | Not stored; only explicit choices and changed values are written | Not stored | Missing key → default; the first write also stores `opening_behavior` (current value) when it is missing |
 | Explicit OFF vs. unspecified | Different: an absent `enabled` follows the feature and conflict defaults; a stored `false` is kept | Different | Not applicable |
 | Unknown fields | Kept: the parsed document stays in memory and survives a save, including features this build does not register, unknown settings, unknown fields of map entries and invalid values until the player changes that setting | Kept | Kept |
 | Atomic save | Temporary file in the same directory, then atomic move (plain move where atomic moves are unsupported) | Same | Same |

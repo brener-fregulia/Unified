@@ -8,7 +8,7 @@ plugins {
 //   - Unified: QoL (unified.qol) and Unified: Optimizations (unified.optimizations), which still call Fabric API
 //     directly and move to ../common when R4 puts their hooks behind ClientPlatform.
 // Version and name: ../gradle.properties.
-version = property("mod_version") as String
+version = property(if (extra["clientMinecraft"] == "26.4") "mod_version_26_4" else "mod_version") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
@@ -16,6 +16,7 @@ base {
 }
 
 sourceSets.main {
+    if (project.extra["clientMinecraft"] == "26.4") java.srcDir(rootProject.file("targets/mc26_4/client/java"))
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")
     // MV1: Unified Core's plain Java (feature lifecycle, configuration, Optimizations config, Sound Control rules,
@@ -43,6 +44,18 @@ val gametest: SourceSet by sourceSets.creating {
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
 
+// MV2.1 acceptance runs the production archive alongside the development test mod.
+val packagedAcceptance = extra["clientMinecraft"] == "26.4" &&
+    providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").isPresent
+if (packagedAcceptance) {
+    val frozen = extra["frozenClientJar"] as File?
+    for (fixture in listOf(devFixtures, gametest)) {
+        fixture.runtimeClasspath = (fixture.runtimeClasspath - sourceSets.main.get().output) +
+            (if (frozen != null) files(frozen) else files(tasks.jar))
+    }
+    if (frozen == null) tasks.matching { it.name.startsWith("runGameTest") }.configureEach { dependsOn(tasks.jar) }
+}
+
 // Mod Menu (FR1.1): compile-only for the optional integration (UnifiedModMenu); never bundled or declared as a
 // dependency. Its JAR reaches a game only through modMenuRuntime, copied for the gameTestModmenu run below, so every
 // other run (and every packaged test) starts Unified without Mod Menu.
@@ -59,7 +72,7 @@ repositories {
 val modMenuRuntime: Configuration by configurations.creating {
     isTransitive = false // Mod Menu nests its own Fabric API modules and Text Placeholder API
 }
-val modMenuVersion = providers.gradleProperty("modmenu_version").get()
+val modMenuVersion = project.extra["clientMenu"] as String
 val modMenuRuntimeDir = layout.buildDirectory.dir("modmenu-runtime")
 val modMenuGameDir = layout.projectDirectory.dir("build/run-gametest-modmenu")
 val prepareModMenuRuntime by tasks.registering(Sync::class) {
@@ -84,7 +97,7 @@ fun net.fabricmc.loom.configuration.ide.RunConfigSettings.acceptanceDirectory(de
 
 loom {
     mods {
-        register("unified_client") {
+        if (!packagedAcceptance) register("unified_client") {
             sourceSet(sourceSets.main.get())
         }
         register("qol_unified_dev") {
@@ -203,9 +216,9 @@ loom {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
 
     // Unified Protocol (Library): plain Java, nested (jar-in-jar); Fabric loads one copy for the client and Unified
     // Server Fabric when both are installed (docs/architecture/unified-server-companion.md). Used only when a server
@@ -259,7 +272,7 @@ tasks.jar {
 tasks.processResources {
     val props = mapOf(
         "version" to project.version,
-        "minecraft_version" to providers.gradleProperty("minecraft_version").get(),
+        "minecraft_version" to project.extra["clientMinecraft"] as String,
         "loader_version" to providers.gradleProperty("loader_version").get(),
     )
     inputs.properties(props)

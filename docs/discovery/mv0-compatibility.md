@@ -5,6 +5,16 @@ a separate claim. Baseline `5a41471` targets Minecraft 26.3, with the
 production Fabric client, a Settings-only NeoForge adapter, Fabric server
 companion and Paper plugin. Forge client work starts from discovery.
 
+## MV2.1 runtime update [Approved 2026-12-12]
+
+| Minecraft | Fabric client | Other loaders and servers |
+| --- | --- | --- |
+| 26.4 | Development `26.4.0-alpha.1-SNAPSHOT`, Java 25, Fabric API `0.169.3+26.4`, optional Mod Menu `22.0.0-rc.1` | MV1 loader proofs only, no new companion claim |
+| 26.3 | Default development build retained, shared Java 21 core | Existing baseline unchanged |
+
+See [local validation](../qa/mv2-1-fabric.md) for the exact scope.
+The historical upstream availability census follows.
+
 ## Exact release matrix
 
 The Mojang launcher manifest supplies the complete ordered set of 25

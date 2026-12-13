@@ -785,6 +785,18 @@
       ]
     },
     {
+      "id": "MV2-CONFIG",
+      "kind": "portability",
+      "module": "tests/settings-runtime",
+      "task": ":tests:settings-runtime:runGameTestClient",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/unified-config-portability.md#31-rules-approved-2026-12-12-mv1-addendum",
+        "C1-C12"
+      ],
+      "suites": []
+    },
+    {
       "id": "MV1-26.4-FABRIC",
       "kind": "client-probe",
       "script": "targets/probe/run.py",

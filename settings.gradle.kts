@@ -5,7 +5,9 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id("net.fabricmc.fabric-loom") version providers.gradleProperty("loom_version").get()
+        id("net.fabricmc.fabric-loom") version
+            (if (providers.gradleProperty("unified.mc").orNull == "26.4") "1.20.2"
+             else providers.gradleProperty("loom_version").get())
         id("net.neoforged.moddev") version providers.gradleProperty("moddev_version").get()
     }
 }

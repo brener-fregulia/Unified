@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- Minecraft 26.4 Fabric development build alongside 26.3. Both builds use the same feature ids, controls,
+  translations and instance-local configuration files. Switching versions requires no configuration conversion.
+
 - **Server data in singleplayer without a server mod** (SC8). In singleplayer and as LAN host, Unified now answers its
   own Target Info questions from your integrated server: the exact trial spawner cooldown and placed Shulker Box
   contents work without installing Unified Server Fabric. Only the host benefits; LAN guests stay client-only unless

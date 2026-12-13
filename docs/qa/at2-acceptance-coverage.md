@@ -1,5 +1,7 @@
 # AT2 acceptance coverage
 
+See [MV2.1](mv2-1-fabric.md) for the separate 26.4 Fabric run.
+
 The [QA register](pending-manual-tests.md) retains prior PO and manual
 evidence. The tables record new local **Minecraft 26.3 Fabric, Linux**
 evidence. A scenario verdict applies to the predicates it executed.

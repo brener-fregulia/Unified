@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'client/**'
+      - 'targets/mc26_4/client/**'
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'server/common/**'
@@ -33,6 +34,7 @@ on:
   pull_request:
     paths:
       - 'client/**'
+      - 'targets/mc26_4/client/**'
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'server/common/**'
@@ -67,6 +69,11 @@ jobs:
         run: >-
           ./gradlew :libs:core:build :client:common:build :client:fabric:build :client:neoforge:build
           :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
+      - name: Check the Fabric 26.4 client and its isolated distribution (Quick)
+        run: >-
+          ./gradlew --no-configuration-cache -Punified.mc=26.4
+          :client:common:check :client:fabric:check :tests:settings-runtime:classes
+          :tests:server-runtime:classes collectJars verifyDistNegative
       - name: Test acceptance runner result handling (Quick)
         run: python3 -m unittest discover -s tests/acceptance
       - name: Upload client JAR

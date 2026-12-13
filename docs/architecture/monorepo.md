@@ -373,7 +373,8 @@ sources with `git mv`, so `git log --follow` still finds them.
 
 ## RM3 / MV0 / AT0 (2026-12-11)
 
-The module table records the current repository, which targets 26.3.
+The module table describes the default 26.3 build. [MV2.1](multi-version-client.md#mv21-fabric-client-approved-2026-12-12)
+also builds the Fabric client for 26.4 with `-Punified.mc=26.4`.
 [RM3](../development/release-plan.md#2-first-release-scope) expands the
 client target. [MV0](multi-version-client.md) proposes shared feature
 sources with version and loader adapters. [AT0](autonomous-acceptance.md)

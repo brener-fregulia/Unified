@@ -1,0 +1,50 @@
+--- a/unified/optimizations/fastipping/FastIpPingTest.java
++++ b/unified/optimizations/fastipping/FastIpPingTest.java
+@@ -70,5 +70,5 @@
+     void reset() throws Exception {
+         // Load Minecraft's classes and logging first: their one-time setup resolves the local host name.
+-        new ServerAddress("warm.up", 1);
++        new ServerAddress("warm.up", 1, net.minecraft.network.QueryProperties.EMPTY);
+         ResolvedServerAddress.from(new InetSocketAddress(InetAddress.getByAddress(new byte[] {1, 2, 3, 4}), 1));
+         ServerAddressResolver.LOGGER.isDebugEnabled();
+@@ -79,5 +79,5 @@
+     void vanillaReverseResolvesALiteralForTheBlocklist() {
+         RecordingCheck check = new RecordingCheck();
+-        vanilla(new ServerAddress("192.168.1.20", 25565), check);
++        vanilla(new ServerAddress("192.168.1.20", 25565, net.minecraft.network.QueryProperties.EMPTY), check);
+         assertEquals(1, CountingResolverProvider.REVERSE.get(), "the problem: one PTR query per ping");
+         assertTrue(check.asked.getFirst().startsWith("resolved:") && check.asked.getFirst().endsWith("/192.168.1.20"));
+@@ -94,5 +94,5 @@
+             reset();
+             RecordingCheck check = new RecordingCheck();
+-            Optional<ResolvedServerAddress> result = FastIpPing.resolve(new ServerAddress(host, port), check);
++            Optional<ResolvedServerAddress> result = FastIpPing.resolve(new ServerAddress(host, port, net.minecraft.network.QueryProperties.EMPTY), check);
+             assertNotNull(result, host);
+             assertEquals(0, CountingResolverProvider.REVERSE.get(), host + ": no reverse lookup");
+@@ -110,5 +110,5 @@
+     void blockedAddressesAreStillRefused() {
+         assertEquals(Optional.empty(),
+-                FastIpPing.resolve(new ServerAddress("192.168.1.20", 25565), new RecordingCheck(Set.of("192.168.1.20"))));
++                FastIpPing.resolve(new ServerAddress("192.168.1.20", 25565, net.minecraft.network.QueryProperties.EMPTY), new RecordingCheck(Set.of("192.168.1.20"))));
+         assertEquals(0, CountingResolverProvider.REVERSE.get());
+     }
+@@ -118,5 +118,5 @@
+         for (String host : List.of("8.8.8.8", "2001:db8::1", "localhost", "mc.example.com", "999.1.1.1", "1..2.3",
+                 "127.1", "fe80::1%eth0", "")) {
+-            assertNull(FastIpPing.resolve(new ServerAddress(host, 25565), new RecordingCheck()), host);
++            assertNull(FastIpPing.resolve(new ServerAddress(host, 25565, net.minecraft.network.QueryProperties.EMPTY), new RecordingCheck()), host);
+             assertEquals(0, lookups(), "after " + host);
+         }
+@@ -124,10 +124,10 @@
+         // A hostname then resolves as in vanilla: one forward lookup, the name kept, no reverse lookup.
+         RecordingCheck check = new RecordingCheck();
+-        Optional<ResolvedServerAddress> result = vanilla(new ServerAddress("localhost", 25565), check);
++        Optional<ResolvedServerAddress> result = vanilla(new ServerAddress("localhost", 25565, net.minecraft.network.QueryProperties.EMPTY), check);
+         assertTrue(result.isPresent());
+         assertEquals(1, CountingResolverProvider.FORWARD.get());
+         assertEquals(0, CountingResolverProvider.REVERSE.get());
+         // An unknown name fails resolution, where vanilla would try its SRV record next.
+-        assertFalse(vanilla(new ServerAddress("no-such-host.invalid", 25565), new RecordingCheck()).isPresent());
++        assertFalse(vanilla(new ServerAddress("no-such-host.invalid", 25565, net.minecraft.network.QueryProperties.EMPTY), new RecordingCheck()).isPresent());
+     }
+ }

@@ -477,7 +477,17 @@ final class InventorySearchGameTest {
         shot("11-inventory-tiny-window-icon");
         ctrlF();
         type("dirt");
-        check(matches().count() == 1 && matches().isMatch(37), "dirt found");
+        check(matches().count() == 1 && matches().isMatch(37), "dirt found (matches " + matches().count()
+                + ", slot 37 " + matches().isMatch(37) + ", text '" + text() + "', visible " + visible() + ", focused "
+                + focused() + ", placement " + placement() + ", window " + ctx.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth()
+                + "x" + mc.getWindow().getGuiScaledHeight() + " @" + mc.getWindow().getGuiScale()) + ", screen focus "
+                + ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen().getFocused())) + ", widgets "
+                + ctx.computeOnClient(mc -> mc.gui.screen().children().stream()
+                        .filter(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget)
+                        .map(c -> (net.minecraft.client.gui.components.AbstractWidget) c)
+                        .map(w -> w.getClass().getSimpleName() + "@" + w.getX() + "," + w.getY() + " " + w.getWidth()
+                                + "x" + w.getHeight())
+                        .toList()) + ")");
         shot("12-inventory-tiny-window-expanded");
         close();
         ctx.getInput().resizeWindow(1920, 1080);

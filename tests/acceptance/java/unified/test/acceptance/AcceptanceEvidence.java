@@ -23,6 +23,9 @@ public final class AcceptanceEvidence {
             if (id.equals("AT1-FAILURE")) {
                 throw new AssertionError("AT1 controlled assertion");
             }
+            if ("26.4".equals(System.getenv("UNIFIED_ACCEPTANCE_MC"))) {
+                verifyClientArchive();
+            }
             scenario.run();
             context.takeScreenshot("acceptance-complete");
             signal(id, "PASS");
@@ -34,6 +37,24 @@ public final class AcceptanceEvidence {
             }
             signal(id, failure instanceof Blocked ? "BLOCKED " + failure.getMessage() : "FAIL");
             throw failure;
+        }
+    }
+
+    private static void verifyClientArchive() {
+        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        var paths = loader.getModContainer("unified_client").orElseThrow().getOrigin().getPaths();
+        if (paths.size() != 1 || !Files.isRegularFile(paths.getFirst())
+                || !loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion()
+                        .getFriendlyString().equals("26.4")) {
+            throw new AssertionError("Expected packaged 26.4 client, got " + paths);
+        }
+        Path jar = paths.getFirst();
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar));
+            Files.writeString(Path.of(System.getenv("UNIFIED_ACCEPTANCE_PROFILE"), "production-jar.txt"),
+                    java.util.HexFormat.of().formatHex(digest) + "  " + jar.getFileName() + "\n");
+        } catch (IOException | java.security.NoSuchAlgorithmException failure) {
+            throw new AssertionError(failure);
         }
     }
 

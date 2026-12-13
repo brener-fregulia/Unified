@@ -222,3 +222,24 @@ round trip, volume Mixin, silent output and framebuffer capture. No world
 or server is needed. Inspect `results.json`, `junit.xml` and each case's
 `artifact.json`, `title.png`, config snapshots, report and logs under the
 printed evidence directory. Forge is a separate compile check only.
+
+## MV2.1 Fabric client
+
+Use JDK 25 and Git. Prepare both distributions before starting the runner.
+Run commands sequentially. Rebuilding the loaded JAR during a scenario
+can invalidate class and resource reads.
+
+```sh
+./gradlew collectJars
+./gradlew --no-configuration-cache -Punified.mc=26.4 :client:common:check :client:fabric:check :tests:settings-runtime:classes :tests:server-runtime:classes collectJars verifyDistNegative
+python3 tests/acceptance/runner.py --minecraft 26.4 --suite at2 --online
+python3 tests/acceptance/runner.py --minecraft 26.4 AT3-INTEGRATED-HOST AT3-LAN --online
+python3 tests/acceptance/runner.py MV2-CONFIG
+```
+
+Use `--online` for a cold Gradle cache. Default acceptance and release
+profiles remain on 26.3. The explicit 26.4 selector covers AT2 and the
+two client-host cases only. Each 26.4 phase must record the Fabric origin
+and match the guarded JAR under `build/26.4/dist/`. MV2-CONFIG selects
+both targets itself. Its six fresh instances exchange only synthetic
+configuration bytes. See [MV2.1 evidence](../../docs/qa/mv2-1-fabric.md).

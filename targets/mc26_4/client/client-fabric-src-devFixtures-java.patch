@@ -1,0 +1,380 @@
+--- a/unified/qol/dev/CoreGameTest.java
++++ b/unified/qol/dev/CoreGameTest.java
+@@ -298,5 +298,5 @@
+         var found = new ArrayList<AbstractWidget>();
+         visit(mc.gui.screen(), w -> {
+-            if (w.visible && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
++            if (w.isVisible() && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
+                 found.add(w);
+             }
+@@ -372,5 +372,5 @@
+             check(boxes.size() == 1, "one integer field");
+             boxes.getFirst().setValue(text);
+-            boxes.getFirst().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
++            boxes.getFirst().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+         });
+         ctx.waitTicks(3);
+--- a/unified/qol/dev/EnchantingOfferTooltip.java
++++ b/unified/qol/dev/EnchantingOfferTooltip.java
+@@ -6,4 +6,5 @@
+ /** Development-only holder for the last enchanting table offer tooltip ({@code EnchantmentScreenTooltipCapture}). */
+ public final class EnchantingOfferTooltip {
++    public static volatile int requested = -1;
+     private static volatile List<Component> last;
+
+--- a/unified/qol/dev/EnhancedStatsGameTest.java
++++ b/unified/qol/dev/EnhancedStatsGameTest.java
+@@ -194,5 +194,5 @@
+         ctx.waitFor(mc -> screen().refreshButton().active, 200);
+         int before = jumps();
+-        ctx.runOnClient(mc -> screen().refreshButton().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0)));
++        ctx.runOnClient(mc -> screen().refreshButton().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false)));
+         check(!ctx.computeOnClient(mc -> screen().refreshButton().active), "disabled right after a request");
+         ctx.waitFor(mc -> jumps() == before + 5, 100);
+@@ -357,6 +357,6 @@
+             var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
+             long window = mc.getWindow().handle();
+-            keyboard.invokeKeyPress(window, InputConstants.PRESS, new KeyEvent(key, code, modifiers));
+-            keyboard.invokeKeyPress(window, InputConstants.RELEASE, new KeyEvent(key, code, modifiers));
++            keyboard.invokeKeyPress(window, InputConstants.PRESS, new KeyEvent(key, code, modifiers, false));
++            keyboard.invokeKeyPress(window, InputConstants.RELEASE, new KeyEvent(key, code, modifiers, false));
+         });
+         ctx.waitTicks(2);
+--- a/unified/qol/dev/FoodHudGameTest.java
++++ b/unified/qol/dev/FoodHudGameTest.java
+@@ -121,5 +121,5 @@
+             setFood(14, 3.5f, 20.0f);
+             ctx.runOnClient(mc -> {
+-                mc.debugEntries.setStatus(Identifier.fromNamespaceAndPath("appleskin", "food_stats"),
++                mc.debugEntries.setStatus(net.minecraft.resources.ResourceKey.create(net.minecraft.client.core.registries.ClientRegistries.DEBUG_SCREEN_ENTRY, Identifier.fromNamespaceAndPath("appleskin", "food_stats")),
+                         DebugScreenEntryStatus.IN_OVERLAY);
+                 mc.debugEntries.setOverlayVisible(true);
+@@ -227,5 +227,5 @@
+         setFood(14, 3.5f, 20.0f);
+         ctx.runOnClient(mc -> {
+-            mc.debugEntries.setStatus(DEBUG_ENTRY, DebugScreenEntryStatus.IN_OVERLAY);
++            mc.debugEntries.setStatus(net.minecraft.resources.ResourceKey.create(net.minecraft.client.core.registries.ClientRegistries.DEBUG_SCREEN_ENTRY, DEBUG_ENTRY), DebugScreenEntryStatus.IN_OVERLAY);
+             mc.debugEntries.setOverlayVisible(true);
+         });
+--- a/unified/qol/dev/InventorySearchGameTest.java
++++ b/unified/qol/dev/InventorySearchGameTest.java
+@@ -1008,6 +1008,6 @@
+             var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
+             long window = mc.getWindow().handle();
+-            keyboard.invokeKeyPress(window, InputConstants.PRESS, new KeyEvent(key, keycode, modifiers));
+-            keyboard.invokeKeyPress(window, InputConstants.RELEASE, new KeyEvent(key, keycode, modifiers));
++            keyboard.invokeKeyPress(window, InputConstants.PRESS, new KeyEvent(key, keycode, modifiers, false));
++            keyboard.invokeKeyPress(window, InputConstants.RELEASE, new KeyEvent(key, keycode, modifiers, false));
+         });
+         ctx.waitTicks(1);
+@@ -1088,5 +1088,5 @@
+             for (int x = 0; x < screen.width; x++) {
+                 for (int y = 0; y < screen.height; y++) {
+-                    Slot slot = accessor.qolUnified$slotAt(x + 0.5, y + 0.5);
++                    Slot slot = unified.qol.core.gui.SlotLookup.at(accessor, x + 0.5, y + 0.5);
+                     if (slot != null) {
+                         int px = x;
+--- a/unified/qol/dev/InventoryTabsGameTest.java
++++ b/unified/qol/dev/InventoryTabsGameTest.java
+@@ -145,5 +145,5 @@
+         check(keys.size() == 8, "player + 7 containers, was " + keys);
+         check(s.placement().side() == TabLayout.Side.ABOVE, "a row above at GUI scale 2");
+-        check(s.nextButton().visible && s.previousButton().visible, "8 tabs on a 7-slot row: Previous and Next");
++        check(s.nextButton().isVisible() && s.previousButton().isVisible(), "8 tabs on a 7-slot row: Previous and Next");
+         check(!s.previousButton().active || s.page() > 0, "Previous is inactive on the first page");
+         order = keys;
+@@ -235,6 +236,6 @@
+             InventoryTabsSession s = session(mc);
+             TabButton b = button(s, BARREL);
+-            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+-            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
++            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
++            b.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+         });
+         check(TabSwitcher.requests() == before + 1, "two presses, one request");
+@@ -333,5 +334,5 @@
+         check(s.shown(), "tabs on the inventory");
+         List<AbstractWidget> others = ctx.computeOnClient(mc -> mc.gui.screen().children().stream()
+-                .filter(c -> c instanceof AbstractWidget w && w.visible && !(w instanceof TabButton))
++                .filter(c -> c instanceof AbstractWidget w && w.isVisible() && !(w instanceof TabButton))
+                 .map(c -> (AbstractWidget) c).toList());
+         for (TabButton b : s.visibleButtons()) {
+@@ -345,5 +346,5 @@
+             var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
+             long window = mc.getWindow().handle();
+-            var event = new net.minecraft.client.input.KeyEvent(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
++            var event = new net.minecraft.client.input.KeyEvent(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL, false);
+             keyboard.invokeKeyPress(window, InputConstants.PRESS, event);
+             keyboard.invokeKeyPress(window, InputConstants.RELEASE, event);
+@@ -466,5 +467,5 @@
+             for (TabButton b : session(mc).visibleButtons()) {
+                 for (var child : screen.children()) {
+-                    if (child instanceof AbstractWidget w && w != b && w.visible && !(w instanceof TabButton)) {
++                    if (child instanceof AbstractWidget w && w != b && w.isVisible() && !(w instanceof TabButton)) {
+                         check(!overlaps(b, w), what + ": tab at " + b.getX() + "," + b.getY() + " overlaps "
+                                 + w.getClass().getSimpleName() + " at " + w.getX() + "," + w.getY());
+@@ -565,5 +566,5 @@
+         }
+         InventoryTabsSession many = session();
+-        check(many.nextButton().visible, "many containers: paged");
++        check(many.nextButton().isVisible(), "many containers: paged");
+         int pageBefore = many.page();
+         check(button(CHEST) != null && button(CHEST).isSelected(), "the open chest's page is shown");
+@@ -662,5 +663,5 @@
+             var w = ((unified.qol.feature.inventorysearch.InventorySearchHolder) mc.gui.screen())
+                     .qolUnified$searchSession().fieldWidget();
+-            check(w.visible, "search field shown");
++            check(w.isVisible(), "search field shown");
+             return new int[] {w.getX(), w.getY(), w.getWidth(), w.getHeight()};
+         });
+@@ -719,5 +720,5 @@
+             }
+             InventoryTabsSession s = session();
+-            check(s.nextButton().visible, "tab " + key + " not shown and no page buttons");
++            check(s.nextButton().isVisible(), "tab " + key + " not shown and no page buttons");
+             // Forward to the last page, then back from there: every page is seen without wrapping.
+             TabButton page = s.nextButton().active && i < 4 ? s.nextButton() : s.previousButton();
+@@ -830,5 +831,5 @@
+             for (int x = 0; x < screen.width; x += 2) {
+                 for (int y = 0; y < screen.height; y += 2) {
+-                    Slot slot = accessor.qolUnified$slotAt(x + 0.5, y + 0.5);
++                    Slot slot = unified.qol.core.gui.SlotLookup.at(accessor, x + 0.5, y + 0.5);
+                     if (slot != null && !centers.containsKey(slot.index)) {
+                         centers.put(slot.index, new double[] {x + 8, y + 8});
+--- a/unified/qol/dev/ItemTooltipGameTest.java
++++ b/unified/qol/dev/ItemTooltipGameTest.java
+@@ -246,6 +246,15 @@
+     }
+
++    private static List<Component> flatten(Component line) {
++        List<Component> parts = new java.util.ArrayList<>();
++        line.visitWithoutResult((style, text) -> {
++            parts.add(Component.literal(text).setStyle(style));
++            return java.util.Optional.empty();
++        }, net.minecraft.network.chat.Style.EMPTY);
++        return parts;
++    }
++
+     private static List<net.minecraft.network.chat.TextColor> colours(Component line) {
+-        return line.toFlatList().stream().filter(part -> !part.getString().isEmpty())
++        return flatten(line).stream().filter(part -> !part.getString().isEmpty())
+                 .map(part -> part.getStyle().getColor()).toList();
+     }
+@@ -310,4 +319,5 @@
+     private List<Component> offer(int index) {
+         hoverOffer(index);
++        EnchantingOfferTooltip.requested = index;
+         EnchantingOfferTooltip.reset();
+         ctx.waitTicks(3);
+@@ -383,5 +393,5 @@
+                 .getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream()
+                 .filter(c -> c.getString().contains(" = ")).findFirst()
+-                .map(c -> c.toFlatList().stream().anyMatch(part -> part.getString().equals("+ 2.5")
++                .map(c -> flatten(c).stream().anyMatch(part -> part.getString().equals("+ 2.5")
+                         && net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.BLUE)
+                                 .equals(part.getStyle().getColor())))
+--- a/unified/qol/dev/KeyboardMapGameTest.java
++++ b/unified/qol/dev/KeyboardMapGameTest.java
+@@ -441,5 +441,5 @@
+
+     private void pressButton(AbstractWidget button) {
+-        check(ctx.computeOnClient(mc -> button.visible && button.active), "button usable: " + button.getMessage()
++        check(ctx.computeOnClient(mc -> button.isVisible() && button.active), "button usable: " + button.getMessage()
+                 .getString());
+         click(ctx.computeOnClient(mc -> new int[] {button.getX() + button.getWidth() / 2,
+--- a/unified/qol/dev/ModMenuGameTest.java
++++ b/unified/qol/dev/ModMenuGameTest.java
+@@ -94,5 +94,5 @@
+             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
+                     && row.getRow().moduleId().equals("qol_unified")) {
+-                w.keyPressed(new KeyEvent(InputConstants.KEY_LEFT, 0, 0));
++                w.keyPressed(new KeyEvent(InputConstants.KEY_LEFT, 0, 0, false));
+             }
+         }));
+@@ -125,5 +125,5 @@
+             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
+                     && row.getRow().moduleId().equals("qol_unified")) {
+-                w.keyPressed(new KeyEvent(InputConstants.KEY_RIGHT, 0, 0));
++                w.keyPressed(new KeyEvent(InputConstants.KEY_RIGHT, 0, 0, false));
+             }
+         }));
+@@ -140,5 +140,5 @@
+             visit(mc.gui.screen(), w -> {
+                 // The search row's filter toggle is a sprite button too; Configure is in the details pane (right).
+-                if (w instanceof SpriteIconButton && w.visible && w.active && w.getX() >= mc.gui.screen().width / 2) {
++                if (w instanceof SpriteIconButton && w.isVisible() && w.active && w.getX() >= mc.gui.screen().width / 2) {
+                     found.add(w);
+                 }
+@@ -180,5 +180,5 @@
+             List<AbstractWidget> found = new ArrayList<>();
+             visit(mc.gui.screen(), w -> {
+-                if (w.visible && w.active && w.getMessage().getContents() instanceof TranslatableContents t
++                if (w.isVisible() && w.active && w.getMessage().getContents() instanceof TranslatableContents t
+                         && t.getKey().equals(key)) {
+                     found.add(w);
+--- a/unified/qol/dev/MouseTweaksGameTest.java
++++ b/unified/qol/dev/MouseTweaksGameTest.java
+@@ -551,5 +551,5 @@
+             for (int x = 0; x < screen.width; x++) {
+                 for (int y = 0; y < screen.height; y++) {
+-                    Slot slot = accessor.qolUnified$slotAt(x + 0.5, y + 0.5);
++                    Slot slot = unified.qol.core.gui.SlotLookup.at(accessor, x + 0.5, y + 0.5);
+                     if (slot != null) {
+                         int px = x;
+@@ -576,6 +576,6 @@
+         if (debugMoves-- > 0) {
+             LOGGER.info("[mousetweaks] move to {} at {},{} scale {} → mouse {},{} window {}x{} screen {}x{}", slot,
+-                    c[0], c[1], scale, ctx.computeOnClient(mc -> mc.mouseHandler.xpos()),
+-                    ctx.computeOnClient(mc -> mc.mouseHandler.ypos()),
++                    c[0], c[1], scale, ctx.computeOnClient(mc -> mc.mouseHandler.getScaledXPos(mc.getWindow()) * scale),
++                    ctx.computeOnClient(mc -> mc.mouseHandler.getScaledYPos(mc.getWindow()) * scale),
+                     ctx.computeOnClient(mc -> mc.getWindow().getWidth()),
+                     ctx.computeOnClient(mc -> mc.getWindow().getHeight()),
+--- a/unified/qol/dev/SettingsBenchmarkGameTest.java
++++ b/unified/qol/dev/SettingsBenchmarkGameTest.java
+@@ -72,5 +72,5 @@
+         double apply = ctx.computeOnClient(mc -> withWorkspace(mc, screen -> {
+             screen.select(OPTIMIZATIONS, "fast_ip_ping");
+-            KeyEvent enter = new KeyEvent(InputConstants.KEY_RETURN, 0, 0);
++            KeyEvent enter = new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false);
+             return median(20, i -> {
+                 long t = System.nanoTime();
+--- a/unified/qol/dev/SettingsWorkspaceGameTest.java
++++ b/unified/qol/dev/SettingsWorkspaceGameTest.java
+@@ -419,5 +419,5 @@
+         boolean toggled = ctx.computeOnClient(mc -> {
+             FeatureSwitch toggle = find(mc.gui.screen(), FeatureSwitch.class).orElseThrow();
+-            toggle.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
++            toggle.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+             return !draft(mc).choice("chat_heads").enabled();
+         });
+@@ -426,5 +426,5 @@
+         boolean space = ctx.computeOnClient(mc -> {
+             FeatureSwitch toggle = find(mc.gui.screen(), FeatureSwitch.class).orElseThrow();
+-            toggle.keyPressed(new KeyEvent(InputConstants.KEY_SPACE, 0, 0));
++            toggle.keyPressed(new KeyEvent(InputConstants.KEY_SPACE, 0, 0, false));
+             return draft(mc).choice("chat_heads").enabled();
+         });
+@@ -670,5 +670,5 @@
+                     && row.getRow().kind() == unified.settings.ui.WorkspaceNavigation.Kind.MODULE
+                     && row.getRow().moduleId().equals(moduleId)) {
+-                w.keyPressed(new KeyEvent(key, 0, 0));
++                w.keyPressed(new KeyEvent(key, 0, 0, false));
+             }
+         });
+@@ -730,5 +730,5 @@
+         ctx.runOnClient(mc -> {
+             mc.gui.screen().setFocused(optionsButtonWidget(mc));
+-            optionsButtonWidget(mc).keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
++            optionsButtonWidget(mc).keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+         });
+         ctx.waitForScreen(UnifiedSettingsScreen.class);
+@@ -796,5 +796,5 @@
+             }
+             for (AbstractWidget w : others) {
+-                if (w.visible && b.getRectangle().intersects(w.getRectangle())) {
++                if (w.isVisible() && b.getRectangle().intersects(w.getRectangle())) {
+                     return "overlaps " + w.getMessage().getString() + ": " + geometry;
+                 }
+@@ -856,5 +856,5 @@
+                 return "Home is also a scrolling row";
+             }
+-            if (home.getBottom() > list.getY() || home.getY() < 0 || !home.visible) {
++            if (home.getBottom() > list.getY() || home.getY() < 0 || !home.isVisible()) {
+                 return "Home at " + home.getY() + " is not above the list at " + list.getY();
+             }
+@@ -1089,5 +1089,5 @@
+             if (w.getMessage().getContents() instanceof TranslatableContents t
+                     && t.getKey().equals(UiKeys.category(category))) {
+-                w.keyPressed(new KeyEvent(key, 0, 0));
++                w.keyPressed(new KeyEvent(key, 0, 0, false));
+             }
+         });
+@@ -1121,5 +1121,5 @@
+             var found = new ArrayList<AbstractWidget>();
+             visit(mc.gui.screen(), w -> {
+-                if (w.visible && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
++                if (w.isVisible() && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
+                         && t.getKey().equals(key) && w.getY() >= 0 && w.getY() < mc.gui.screen().height) {
+                     found.add(w);
+--- a/unified/qol/dev/SoundControlGameTest.java
++++ b/unified/qol/dev/SoundControlGameTest.java
+@@ -116,5 +116,5 @@
+             check(mc.options.showSubtitles().get(), "accessibility subtitles enabled");
+             var subtitles = new LinkedHashMap<String, String>();
+-            SoundEventListener listener = (sound, events, range) -> {
++            SoundEventListener listener = (sound, events, range, streaming) -> {
+                 if (events.getSubtitle() != null) {
+                     subtitles.put(sound.getIdentifier().toString(), events.getSubtitle().getString());
+@@ -516,5 +516,5 @@
+             var sliders = new ArrayList<AbstractWidget>();
+             visit(mc.gui.screen(), w -> {
+-                if (w instanceof net.minecraft.client.gui.components.AbstractSliderButton && w.visible) {
++                if (w instanceof net.minecraft.client.gui.components.AbstractSliderButton && w.isVisible()) {
+                     sliders.add(w);
+                 }
+@@ -573,5 +573,5 @@
+     private void tntAndCreeper() {
+         var heard = new LinkedHashMap<String, Float>();
+-        SoundEventListener probe = (sound, events, range) ->
++        SoundEventListener probe = (sound, events, range, streaming) ->
+                 heard.putIfAbsent(sound.getIdentifier().toString(), SoundControlHooks.factor(sound));
+         commit(Map.of(TNT_PRIMED, new SoundRule(100, true)));
+@@ -674,5 +674,5 @@
+         SoundInstance sound = new SimpleSoundInstance(Identifier.parse(id), source, 1f, 1f, RandomSource.create(7),
+                 looping, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
+-        sound.getOrResolve(mc.getSoundManager());
++        sound.resolveAndSelectSound(mc.getSoundManager());
+         return sound;
+     }
+@@ -783,5 +783,5 @@
+         var found = new ArrayList<AbstractWidget>();
+         visit(screen, w -> {
+-            if (w.visible && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
++            if (w.isVisible() && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
+                     && t.getKey().equals(key) && w.getY() >= 0 && w.getY() < screen.height) {
+                 found.add(w);
+--- a/unified/qol/dev/UnifiedSearchGameTest.java
++++ b/unified/qol/dev/UnifiedSearchGameTest.java
+@@ -459,5 +459,5 @@
+             RecipeBookComponentAccess book = (RecipeBookComponentAccess) book(mc);
+             book.qolDev$searchBox().setValue(query);
+-            book.qolDev$checkSearchStringUpdate();
++            book.qolDev$checkSearchStringUpdate(query);
+         });
+         ctx.waitTicks(1);
+--- a/unified/qol/dev/mixin/EnchantmentScreenTooltipCapture.java
++++ b/unified/qol/dev/mixin/EnchantmentScreenTooltipCapture.java
+@@ -18,10 +18,17 @@
+ @Mixin(EnchantmentScreen.class)
+ abstract class EnchantmentScreenTooltipCapture {
+-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
+-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V"))
+-    private void qolDev$capture(GuiGraphicsExtractor graphics, Font font, List<Component> lines, int x, int y,
+-            Operation<Void> original) {
+-        EnchantingOfferTooltip.record(lines);
+-        original.call(graphics, font, lines, x, y);
++    @WrapOperation(method = "getTooltip", at = @At(value = "INVOKE",
++            target = "Lnet/minecraft/network/chat/CommonComponents;joinLines(Ljava/util/Collection;)Lnet/minecraft/network/chat/Component;"))
++    private Component qolDev$capture(java.util.Collection<Component> costs, Operation<Component> original,
++            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) int index,
++            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) Component clue) {
++        if (index == EnchantingOfferTooltip.requested) {
++            var lines = new java.util.ArrayList<Component>();
++            lines.add(clue);
++            lines.add(net.minecraft.network.chat.CommonComponents.EMPTY);
++            lines.addAll(costs);
++            EnchantingOfferTooltip.record(lines);
++        }
++        return original.call(costs);
+     }
+ }
+--- a/unified/qol/dev/mixin/RecipeBookComponentAccess.java
++++ b/unified/qol/dev/mixin/RecipeBookComponentAccess.java
+@@ -21,5 +21,5 @@
+
+     @Invoker("checkSearchStringUpdate")
+-    void qolDev$checkSearchStringUpdate();
++    void qolDev$checkSearchStringUpdate(String query);
+
+     @Invoker("toggleFiltering")

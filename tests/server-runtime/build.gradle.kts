@@ -26,9 +26,9 @@ val acceptanceServerDir = providers.environmentVariable("UNIFIED_ACCEPTANCE_SERV
 val acceptanceNetwork = providers.environmentVariable("UNIFIED_ACCEPTANCE_NETWORK").orNull
 
 dependencies {
-    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     compileOnly(project(":libs:protocol"))
     compileOnly(project(":client:fabric"))
     compileOnly(project(":mods:server"))
@@ -44,6 +44,8 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
+// MV2.1: the runner's read-only copy of the verified JAR, when given (root build.gradle.kts).
+val frozenClientJar = project.extra["frozenClientJar"] as File?
 val qolJar = project(":client:fabric").tasks.named<Jar>("jar")  // the Unified Client JAR (QoL inside)
 val serverJar = project(":mods:server").tasks.named<Jar>("jar")
 val paperPluginJar = project(":plugins:paper").tasks.named<Jar>("jar")
@@ -63,7 +65,7 @@ val scenarios = mapOf(
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
-)
+).filterKeys { project.extra["clientMinecraft"] != "26.4" || it in setOf("QolOnly", "LanHost", "LanGuest") }
 // AT3.1: the mods of the Fabric dedicated server process: the production Unified Server Fabric JAR (or not) and the
 // Fabric API release the companion is built against, both unchanged through fabric.addMods.
 val fabricApiRuntime = configurations.detachedConfiguration(
@@ -202,7 +204,8 @@ loom {
                 property("unified_server.test.scenario", name)
                 if (jars.isNotEmpty()) {
                     property("fabric.addMods", jars.joinToString(File.pathSeparator) {
-                        it.get().archiveFile.get().asFile.absolutePath
+                        (if (it == qolJar) frozenClientJar else null)?.absolutePath
+                            ?: it.get().archiveFile.get().asFile.absolutePath
                     })
                 }
                 serverMods[name]?.let { withCompanion ->
@@ -232,7 +235,7 @@ loom {
 
 scenarios.forEach { (name, jars) ->
     tasks.matching { it.name == "runGameTest$name" }.configureEach {
-        dependsOn(jars)
+        dependsOn(jars.filter { it != qolJar || frozenClientJar == null })
         if (name.startsWith("Paper")) {
             dependsOn(downloadPaperServer, paperPluginJar)
         }

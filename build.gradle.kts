@@ -12,6 +12,26 @@ plugins {
     id("net.neoforged.moddev") apply false
 }
 
+// MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
+val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
+require(clientTarget in setOf("26.3", "26.4"))
+val port = clientTarget == "26.4"
+val distribution = layout.projectDirectory.dir(if (port) "build/26.4/dist" else "dist")
+subprojects {
+    if (path in setOf(":client:common", ":client:fabric", ":server:common",
+            ":tests:settings-runtime", ":tests:server-runtime")) {
+        if (port) layout.buildDirectory.set(layout.projectDirectory.dir("build/26.4"))
+        val suffix = if (port) "_26_4" else ""
+        extra["clientMinecraft"] = clientTarget
+        extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
+        extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
+        // MV2.1 artifact integrity: the acceptance runner passes a read-only copy of the verified distribution JAR,
+        // made once per run. Games then load those bytes, never the build output a later build could rewrite.
+        extra["frozenClientJar"] = providers.gradleProperty("unified.acceptance.clientJar").orNull
+            ?.let { file(it).also { jar -> require(jar.isFile && !jar.canWrite()) { "not a read-only JAR: $jar" } } }
+    }
+}
+
 // ---- Development resource limits ----
 
 // Development resource limits (AGENTS.md "Development resource limits", Product Owner 2026-12-08), enforced for
@@ -341,6 +361,7 @@ subprojects {
     tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
         usesService(slots)
         jvmArgumentProviders.add(TestInstanceMarker(path))
+        if (port && name.startsWith("runGameTest")) systemProperty("java.awt.headless", "true")
         // A Paper or Fabric dedicated scenario's client starts a server process: two instances. A benchmark takes
         // every slot.
         val needed = when {
@@ -406,10 +427,10 @@ val collectJars by tasks.registering(Sync::class) {
     group = "build"
     description = "Collects the production JARs into dist/ (Unified Client) and dist/server/ (server companions)."
     from(distJars)
-    from(distServerJars) {
+    if (!port) from(distServerJars) {
         into("server")
     }
-    into(layout.projectDirectory.dir("dist"))
+    into(distribution)
     // Always sync: Gradle's up-to-date check does not notice files added to dist/ by hand, and the copy is small.
     outputs.upToDateWhen { false }
     finalizedBy(verifyDist)
@@ -419,6 +440,7 @@ val collectJars by tasks.registering(Sync::class) {
 
 // The contracts below read the subprojects' source sets, so evaluate them first.
 subprojects.forEach { evaluationDependsOn(it.path) }
+if (port) apply(from = "targets/mc26_4/client/adapters.gradle.kts")
 
 fun Project.sourceSets() = extensions.getByType<SourceSetContainer>()
 
@@ -448,8 +470,9 @@ val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.fin
  * consolidation and dedicated-server validation, Q-U2/Q-U3).
  */
 val distContract: List<String> = buildList {
-    addAll(listOf("--dir", layout.projectDirectory.dir("dist").asFile.path))
-    listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar")
+    addAll(listOf("--dir", distribution.asFile.path))
+    if (port) addAll(listOf("--expect", "unified-client-*.jar"))
+    else listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar")
         .forEach { addAll(listOf("--expect", it)) }
     addAll(developmentOutputArgs)
     val clientOnly = listOf("--forbid-prefix", "unified/server/", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml")
@@ -497,6 +520,7 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":client:fabric") + clientOnly)
+    if (port) return@buildList
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and has no Mixin since SC8
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
     // protocol unpacked and never the Minecraft-based core.
@@ -524,13 +548,15 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
+    if (port) inputs.files(mainOutputs(":client:fabric", ":libs:protocol", ":server:common"))
+    else inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
     inputs.dir(verifierDir)
-    inputs.dir(layout.projectDirectory.dir("dist"))
+    inputs.dir(distribution)
     outputs.upToDateWhen { false }
     executable = verifierJava.get()
     args(listOf(verifierDir.file("ArchiveVerifier.java").asFile.path) + distContract)
-    doLast { logger.lifecycle("dist/ verified") }
+    val checkedPath = distribution.asFile.path
+    doLast { logger.lifecycle("$checkedPath verified") }
 }
 
 /**
@@ -545,7 +571,7 @@ val verifyDistNegative by tasks.registering(Exec::class) {
     inputs.dir(verifierDir)
     outputs.upToDateWhen { false }
     executable = verifierJava.get()
-    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, "dist",
+    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (port) "fabric-client" else "dist",
         layout.buildDirectory.dir("tmp/verifyDistNegative").get().asFile.path) + distContract)
 }
 
@@ -554,5 +580,5 @@ tasks.build {
 }
 
 tasks.clean {
-    delete(layout.projectDirectory.dir("dist"))
+    delete(distribution)
 }

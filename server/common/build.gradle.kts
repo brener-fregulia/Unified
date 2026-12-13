@@ -18,7 +18,7 @@ loom {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     // Provided by each consumer, which nests the protocol itself.
     compileOnly(project(":libs:protocol"))
 }
@@ -36,7 +36,7 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.processResources {
     val props = mapOf(
         "version" to project.version,
-        "minecraft_version" to providers.gradleProperty("minecraft_version").get(),
+        "minecraft_version" to project.extra["clientMinecraft"] as String,
     )
     inputs.properties(props)
     filesMatching("fabric.mod.json") {

@@ -111,6 +111,74 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("second", reason)
         self.assertTrue((evidence / "phase-1/screenshots/acceptance-complete.png").exists())
 
+    def test_26_4_game_needs_verified_jar_even_after_successful_game(self):
+        case = dict(self.case, minecraft="26.4", task="test")
+        profile = self.evidence / "profile"
+        profile.mkdir()
+        (profile / "verdict.txt").write_text("AT1-SETTINGS PASS\n")
+        (profile / "screenshots").mkdir()
+        (profile / "screenshots/acceptance-complete.png").touch()
+        with patch.object(runner, "launch", return_value=(0, False, True)):
+            status, detail = runner.run_phases(case, self.evidence, profile, 30, {}, False)
+        self.assertEqual("FAIL", status)
+        self.assertIn("production archive", detail)
+
+    def test_portability_detects_a_read_only_rewrite_even_when_json_is_equal(self):
+        case = {"id": "MV2-CONFIG", "module": "tests/settings-runtime"}
+        def launch(target, phase, profile, *args):
+            for path in (profile / "config").glob("*/config.json"):
+                data = runner.json.loads(path.read_bytes())
+                if target["env"]["UNIFIED_CONFIG_STEP"] == "write":
+                    if path.parent.name == "unified_settings":
+                        data["last_feature"] = "food_hud"
+                        data.setdefault("opening_behavior", "home")
+                    else:
+                        feature = "zoom" if path.parent.name == "qol_unified" else "fast_ip_ping"
+                        data["features"][feature]["enabled"] = True
+                    path.write_text(runner.json.dumps(data))
+                else:
+                    path.write_bytes(path.read_bytes() + b"\n")
+            return "PASS", "test"
+        def jars(phase):
+            version = phase.name.split("-")[1]
+            return [{"file": f"unified-client-{version}.0.jar", "dist_match": True}]
+        for version, folder in (("26.3", "dist"), ("26.4", "build/26.4/dist")):
+            (self.evidence / folder).mkdir(parents=True)
+            (self.evidence / folder / f"unified-client-{version}.0.jar").write_bytes(version.encode())
+        self.addCleanup(runner.FROZEN.clear)
+        with patch.object(runner, "ROOT", self.evidence), patch.object(runner, "graphical_blocker", return_value=None), \
+                patch.object(runner, "run_in_profile", side_effect=launch), patch.object(runner, "read_inputs", side_effect=jars):
+            evidence = self.evidence / "run" / "MV2-CONFIG"  # as the runner lays it out: run/<case>
+            evidence.mkdir(parents=True)
+            status, detail = runner.run_portability(case, evidence, 30, "none", False)
+        self.assertEqual("FAIL", status)
+        self.assertIn("2-26.4-read: unexpected rewrite", detail)
+
+
+    def test_games_load_a_read_only_per_run_copy_and_a_rebuild_cannot_match_it(self):
+        """MV2.1: the verified JAR is frozen once per run; later dist/ changes never pass as the tested bytes."""
+        (self.evidence / "build/26.4/dist").mkdir(parents=True)
+        dist = self.evidence / "build/26.4/dist/unified-client-26.4.0-alpha.1-SNAPSHOT.jar"
+        dist.write_bytes(b"verified")
+        self.addCleanup(runner.FROZEN.clear)
+        run = self.evidence / "run"
+        run.mkdir()
+        with patch.object(runner, "ROOT", self.evidence):
+            frozen = runner.freeze_client(run, "26.4")
+            self.assertIs(frozen, runner.freeze_client(run, "26.4"), "one copy per run")
+            copy = Path(frozen["path"])
+            self.assertEqual(b"verified", copy.read_bytes())
+            self.assertFalse(copy.stat().st_mode & 0o222, "read-only")
+            self.assertEqual(runner.hashlib.sha256(b"verified").hexdigest(), frozen["sha256"])
+            dist.write_bytes(b"rebuilt while the run was going")
+            phase = run / "phase"
+            phase.mkdir()
+            (phase / "production-jar.txt").write_text(
+                runner.hashlib.sha256(b"rebuilt while the run was going").hexdigest() + "  " + dist.name + "\n")
+            self.assertEqual([False], [i["dist_match"] for i in runner.read_inputs(phase)])
+            (phase / "production-jar.txt").write_text(frozen["sha256"] + "  " + dist.name + "\n")
+            self.assertEqual([True], [i["dist_match"] for i in runner.read_inputs(phase)])
+
 
 class ProfileTest(unittest.TestCase):
     def test_renderers_are_recorded_and_software_rasterizers_flagged(self):
@@ -129,7 +197,7 @@ class ProfileTest(unittest.TestCase):
         for profile, suites in runner.PROFILES.items():
             selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
             # Development spikes (R4-S0 and MV1) are evidence for a discovery, not formal acceptance.
-            formal = {c["id"] for c in manifest["cases"] if c["kind"] not in ("server-spike", "client-probe")
+            formal = {c["id"] for c in manifest["cases"] if c["kind"] not in ("server-spike", "client-probe", "portability")
                       and (c["expected"] == "PASS" or "at3" in c["suites"])}
             self.assertEqual(formal - {"AT1-FAILURE", "AT1-EULA", "AT1-TIMEOUT"}, selected, profile)
 

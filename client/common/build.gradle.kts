@@ -8,7 +8,7 @@ plugins {
 // ../fabric compiles these sources into the client JAR; ../neoforge (interim, not distributed) packages these classes.
 // QoL and Optimizations still call Fabric API directly and live in ../fabric until R4 puts their hooks behind
 // ClientPlatform. Version and name: ../gradle.properties.
-version = property("mod_version") as String
+version = property(if (extra["clientMinecraft"] == "26.4") "mod_version_26_4" else "mod_version") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
@@ -22,7 +22,7 @@ loom {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")

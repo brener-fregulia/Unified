@@ -350,6 +350,25 @@ final class UnifiedSearchGameTest {
         ctx.waitForScreen(CreativeModeInventoryScreen.class);
         ctx.runOnClient(mc -> ((CreativeScreenAccess) mc.gui.screen()).qolDev$selectTab(CreativeModeTabs.searchTab()));
         ctx.waitTicks(2);
+        clickSearchBox();
+    }
+
+    /**
+     * A player's left click on the creative search box. Minecraft 26.4 focuses the box when a click is released inside
+     * the screen, no longer when the search tab is selected (26.3 did both), so the test clicks like a player does.
+     */
+    private void clickSearchBox() {
+        int[] at = ctx.computeOnClient(mc -> {
+            var box = ((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox();
+            return new int[] {box.getX() + 4, box.getY() + 4};
+        });
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(1);
+        check(ctx.computeOnClient(mc -> ((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox().isFocused()),
+                "the creative search box is focused after a click on it");
     }
 
     /** Clears the box, types {@code query} through the game's input and returns the shown stacks (same objects). */
@@ -364,7 +383,9 @@ final class UnifiedSearchGameTest {
         }
         ctx.waitTicks(1);
         return ctx.computeOnClient(mc -> {
-            check(((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox().getValue().equals(query), "typed");
+            var box = ((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox();
+            check(box.getValue().equals(query), "typed (box '" + box.getValue() + "', expected '" + query
+                    + "', focused " + box.isFocused() + ", screen " + mc.gui.screen().getClass().getSimpleName() + ")");
             return new ArrayList<>(((CreativeModeInventoryScreen) mc.gui.screen()).getMenu().items);
         });
     }

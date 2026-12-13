@@ -212,11 +212,12 @@ final class InventoryTabsGameTest {
         check(carried() == 10, "picked up the chest's stone");
         clickTab(BARREL);
         check(TabSwitcher.requests() == before, "no request with an item on the cursor");
+        check(carried() == 10, "tab refusal preserved the carried stack");
         check(session().lastRefusal() == Refusal.CURSOR, "refused: cursor");
         check(session().activeKey().equals(CHEST) && screen() instanceof ContainerScreen, "still the chest");
         ctx.waitTicks(10); // past vanilla's 250 ms double-click window, which would collect all stone instead
         clickSlot(0);
-        check(carried() == 0, "put back");
+        check(carried() == 0 && count(0) == 10, "put back in the original slot");
         synced();
         // Shift held: a sneaking use would use the held item instead.
         ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);

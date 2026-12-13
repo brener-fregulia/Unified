@@ -29,10 +29,17 @@ OPENAL_NATIVES = {
     "linux": ("linux", "7daa62f9f7b38b30e8a3d3bc7069e9b2e3cd52f0", "libopenal.so"),
     "win32": ("windows", "097c14cc0c264d64e4200fc319d86f559f8a6931", "OpenAL.dll"),
 }
+# Mojang 26.4 version JSON, downloads.libraries (2026-12-12).
+OPENAL_26_4 = {
+    "linux": ("linux", "e70db4a54ee98b5f7b4435f864edcfe42e730750", "libopenal.so"),
+    "win32": ("windows", "28cc07fec82a4a9e54d93fb250c3b1eae1746e72", "OpenAL.dll"),
+}
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
 # AT3: runner-owned bookkeeping outside every fixture (interrupted-run recovery) and the fixture locks.
 FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
 NETWORKS = ("client", "integrated", "lan", "dedicated-tcp", "server-only")
+# MV2.1 artifact integrity: read-only copies of the verified client JARs, made once per run (freeze_client).
+FROZEN = {}
 
 
 def fixture_path(fixture_id):
@@ -86,18 +93,20 @@ def launch(command, log, timeout, env):
 
 
 def prepare_audio(profile, evidence, env, online=False):
-    classifier, checksum, filename = OPENAL_NATIVES[sys.platform]
+    modern = env.get("UNIFIED_ACCEPTANCE_MC") == "26.4"
+    classifier, checksum, filename = (OPENAL_26_4 if modern else OPENAL_NATIVES)[sys.platform]
+    version = "3.4.3-mojang" if modern else OPENAL_VERSION
     gradle_home = Path(env.get("GRADLE_USER_HOME", Path.home() / ".gradle"))
-    name = f"lwjgl-openal-{OPENAL_VERSION}-natives-{classifier}.jar"
+    name = f"lwjgl-openal-{version}-natives-{classifier}.jar"
     cache = gradle_home / "caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal"
-    native_jar = cache / OPENAL_VERSION / checksum / name
+    native_jar = cache / version / checksum / name
     if not native_jar.is_file() and online:
         native_jar = profile / name
-        url = f"https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/{OPENAL_VERSION}/{name}"
+        url = f"https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/{version}/{name}"
         with urllib.request.urlopen(url, timeout=30) as source:
             native_jar.write_bytes(source.read(8 * 1024 * 1024))
     if not native_jar.is_file() or hashlib.sha1(native_jar.read_bytes()).hexdigest() != checksum:
-        return f"official Minecraft 26.3 {classifier} x64 OpenAL native archive missing or mismatched"
+        return f"official LWJGL {version} {classifier} x64 OpenAL native archive missing or mismatched"
     native = profile / filename
     with zipfile.ZipFile(native_jar) as archive:
         native.write_bytes(archive.read(f"{classifier}/x64/org/lwjgl/openal/{filename}"))
@@ -209,6 +218,7 @@ def game_env(case, profile, output):
         env.pop(key, None)
     env.update(UNIFIED_ACCEPTANCE_CASE=case["id"], UNIFIED_ACCEPTANCE_PROFILE=str(profile),
                UNIFIED_TEST_OUTPUT="none" if sys.platform == "win32" else output)
+    env["UNIFIED_ACCEPTANCE_MC"] = case.get("minecraft", "26.3")
     env.update(case.get("env", {}))
     return env
 
@@ -221,7 +231,8 @@ def run_in_profile(case, evidence, profile, timeout, output, online, extra_env=N
             return "BLOCKED", problem
     except (OSError, zipfile.BadZipFile, KeyError) as error:
         return "BLOCKED", f"OpenAL preflight unavailable: {error}"
-    (profile / "options.txt").write_text("version:5023\nmaxFps:30\nshowSubtitles:true\nnarrator:0\n", encoding="utf-8")
+    data_version = 5136 if env["UNIFIED_ACCEPTANCE_MC"] == "26.4" else 5023
+    (profile / "options.txt").write_text(f"version:{data_version}\nmaxFps:30\nshowSubtitles:true\nnarrator:0\n", encoding="utf-8")
     slot = windows.graphical_slot(timeout) if sys.platform == "win32" else nullcontext()
     with slot:
         return run_phases(case, evidence, profile, timeout, env, online, phases)
@@ -287,6 +298,72 @@ def run_server_spike(case, evidence, timeout, online=False, adapters=None):
         return {0: "PASS", 3: "BLOCKED"}.get(completed.returncode, "FAIL"), detail
 
     return with_fixture(case, evidence, body)
+
+
+def run_portability(case, evidence, timeout, output, online):
+    """Carry only Unified config between independent packaged games. Never open an existing profile."""
+    if problem := graphical_blocker():
+        return "BLOCKED", problem
+    unknown = {"future": {"value": 7}}
+    foreign = {"future_feature": {"enabled": True, "settings": {"size": 3}}}
+    sound = {"event_rules": {"minecraft:block.future_sound.hit": {"volume": 5, "muted": True, "future": 8}},
+             "future_setting": "keep"}
+    seeds = {
+        "qol_unified": {"features": {**foreign, "sound_control": {"settings": sound}, "zoom": {"enabled": False}}},
+        "unified_optimizations": {"features": {**foreign, "fast_ip_ping": {"enabled": False}}},
+        "unified_settings": {"last_module": "qol_unified", "last_feature": "zoom"},
+    }
+    data = {key: (json.dumps({"schemaVersion": 1, **unknown, **values}) + "\n").encode()
+            for key, values in seeds.items()}
+    (ROOT / case["module"] / "build").mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + timeout
+    steps = [("26.3", "write"), ("26.4", "read"), ("26.4", "write"), ("26.3", "read"),
+             ("26.4", "newer"), ("26.3", "newer")]
+    for index, (version, mode) in enumerate(steps, 1):
+        phase = evidence / f"{index}-{version}-{mode}"
+        phase.mkdir()
+        if mode == "newer" and version == "26.4":
+            data = {key: json.dumps({**json.loads(raw), "schemaVersion": 99}).encode() for key, raw in data.items()}
+        with tempfile.TemporaryDirectory(prefix="run-gametest-portability-", dir=ROOT / case["module"] / "build") as tmp:
+            profile = Path(tmp)
+            files = {key: profile / "config" / key / "config.json" for key in data}
+            for key, path in files.items():
+                path.parent.mkdir(parents=True)
+                path.write_bytes(data[key])
+                (phase / f"{key}-before.json").write_bytes(data[key])
+            before = {key: path.stat().st_mtime_ns for key, path in files.items()}
+            jar = freeze_client(evidence.parent, version)["path"]
+            target = dict(case, minecraft=version,
+                          gradle_args=[f"-Punified.mc={version}", f"-Punified.acceptance.clientJar={jar}"],
+                          env={"UNIFIED_CONFIG_STEP": mode})
+            status, detail = run_in_profile(target, phase, profile, deadline - time.monotonic(), output, online)
+            if status != "PASS":
+                return status, f"{phase.name}: {detail}"
+            if not any(i["dist_match"] and i["file"].startswith(f"unified-client-{version}.")
+                       for i in read_inputs(phase)):
+                return "FAIL", f"{phase.name}: loaded JAR differs from verified distribution"
+            enabled = index <= 2
+            for key, path in files.items():
+                raw = path.read_bytes()
+                (phase / f"{key}-after.json").write_bytes(raw)
+                if mode != "write" and (raw != data[key] or path.stat().st_mtime_ns != before[key]):
+                    return "FAIL", f"{phase.name}: unexpected rewrite of {key}"
+                if set(path.parent.iterdir()) != {path}:
+                    return "FAIL", f"{phase.name}: unexpected backup or temporary file for {key}"
+                expected = json.loads(data[key])
+                if key == "unified_settings":
+                    expected["last_feature"] = "food_hud" if enabled else "zoom"
+                    if mode == "write":
+                        # Documented Settings behaviour: a write stores the current opening behaviour when the key
+                        # is missing (unified-settings-integration.md, file format); nothing else may change.
+                        expected.setdefault("opening_behavior", "home")
+                else:
+                    feature = "zoom" if key == "qol_unified" else "fast_ip_ping"
+                    expected["features"][feature]["enabled"] = enabled
+                if json.loads(raw) != expected:
+                    return "FAIL", f"{phase.name}: {key} differs beyond the requested override"
+                data[key] = raw
+    return "PASS", "both packaged targets preserved unknown data, unchanged files and newer schemas"
 
 
 def run_client_probe(case, evidence, timeout, output, online=False):
@@ -437,6 +514,10 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
         status, detail = resolve_game_result(case, code, timed_out, cleaned, phase)
         if status != "PASS":
             return status, detail if len(phases) == 1 else f"{task}: {detail}"
+        if case.get("minecraft") == "26.4" and not any(
+                item["dist_match"] and item["file"].startswith("unified-client-26.4.")
+                for item in read_inputs(phase)):
+            return "FAIL", f"{task}: 26.4 production archive missing or different from build/26.4/dist"
         if index < len(phases):
             # Retain saved settings/worlds for the restart, but require fresh verdict and screenshots.
             (profile / "verdict.txt").unlink()
@@ -471,6 +552,28 @@ def fixture_status(fixture_id):
             "detail": problem or "eula.txt with one eula=true entry, placed by the PO"}
 
 
+def distribution(minecraft):
+    """The verified distribution directory of a Fabric client target."""
+    return ROOT / ("build/26.4/dist" if minecraft == "26.4" else "dist")
+
+
+def freeze_client(directory, minecraft):
+    """Copies the target's verified client JAR into this run, read-only, once; games load only that copy."""
+    if minecraft in FROZEN:
+        return FROZEN[minecraft]
+    jars = sorted(distribution(minecraft).glob(f"unified-client-{minecraft}.*.jar"))
+    if len(jars) != 1:
+        raise FileNotFoundError(f"expected one verified unified-client-{minecraft} JAR in {distribution(minecraft)}; "
+                                f"build and verify it first (collectJars)")
+    target = directory / "artifacts" / minecraft / jars[0].name
+    target.parent.mkdir(parents=True)
+    shutil.copyfile(jars[0], target)
+    target.chmod(0o444)
+    FROZEN[minecraft] = {"file": jars[0].name, "path": str(target),
+                         "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
+    return FROZEN[minecraft]
+
+
 def read_inputs(evidence):
     probe = evidence / "artifact.json"
     if probe.is_file():
@@ -486,8 +589,14 @@ def read_inputs(evidence):
         for line in path.read_text(encoding="utf-8").splitlines():
             digest, _, name = line.partition("  ")
             inputs.append({"sha256": digest, "role": "fabric-mod", "file": name})
+    frozen = {entry["file"]: entry["sha256"] for entry in FROZEN.values()}
     for item in inputs:
-        dist = next(iter(sorted((ROOT / "dist").rglob(item["file"]))), None) if (ROOT / "dist").is_dir() else None
+        if item["file"] in frozen:
+            # The run's frozen copy is the reference: the bytes verified when the run started.
+            item["dist_match"] = frozen[item["file"]] == item["sha256"]
+            continue
+        root = distribution("26.4" if item["file"].startswith("unified-client-26.4.") else "26.3")
+        dist = next(iter(sorted(root.rglob(item["file"]))), None)
         item["dist_match"] = (hashlib.sha256(dist.read_bytes()).hexdigest() == item["sha256"]) if dist else None
     return inputs
 
@@ -576,6 +685,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
     parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "mv1"), help="select a manifest suite")
+    parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: every AT2 and AT3 case; release also needs a clean commit")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
@@ -597,10 +707,31 @@ def main():
     suites = PROFILES[args.profile] if args.profile else (args.suite or "at1",)
     selected = ([by_id[case] for case in dict.fromkeys(args.cases)] if args.cases else
                 [case for case in cases if set(suites) & set(case["suites"])])
+    if args.minecraft == "26.3" and any(c["kind"] in ("portability", "client-probe") for c in selected):
+        parser.error("multi-version cases select their own targets")
+    if args.minecraft == "26.4":
+        if args.profile or args.suite not in (None, "at1", "at2"):
+            parser.error("26.4 is limited to client, integrated host and LAN cases")
+        if not args.cases and args.suite != "at2":
+            selected = [c for c in selected if "at2" in c["suites"]]
+        if any("at2" not in c["suites"] and c["id"] not in ("AT3-INTEGRATED-HOST", "AT3-LAN") for c in selected):
+            parser.error("case outside the 26.4 client port")
+        source["minecraft"] = "26.4"
+        selected = [dict(c, minecraft="26.4", gradle_args=[*c.get("gradle_args", []), "-Punified.mc=26.4"])
+                    for c in selected]
     parent = ROOT / "build/acceptance"
     parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Evidence directory: {directory}", flush=True)
+    source["artifacts"] = FROZEN  # filled as targets are frozen; written with every report
+    if args.minecraft == "26.4":
+        try:
+            jar = freeze_client(directory, "26.4")
+        except FileNotFoundError as error:
+            parser.error(str(error))
+        print(f"Frozen 26.4 client: {jar['file']} {jar['sha256']}", flush=True)
+        selected = [dict(c, gradle_args=[*c["gradle_args"], f"-Punified.acceptance.clientJar={jar['path']}"])
+                    for c in selected]
     print(f"Source: {source['commit']} ({'dirty' if source['dirty'] else 'clean'})"
           + (f", profile {args.profile}" if args.profile else ""), flush=True)
     results = []
@@ -619,6 +750,8 @@ def main():
                 status, detail = run_lan(case, evidence, args.timeout, args.window_output, args.online, adapters)
             elif case["kind"] == "server-spike":
                 status, detail = run_server_spike(case, evidence, args.timeout, args.online, adapters)
+            elif case["kind"] == "portability":
+                status, detail = run_portability(case, evidence, args.timeout, args.window_output, args.online)
             elif case["kind"] == "client-probe":
                 status, detail = run_client_probe(case, evidence, args.timeout, args.window_output, args.online)
             elif case["kind"] == "eula-preflight":

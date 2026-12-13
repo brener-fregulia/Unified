@@ -13,9 +13,9 @@ sourceSets.main {
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
 
 dependencies {
-    minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
+    minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     compileOnly(project(":client:fabric"))
 }
 
@@ -30,7 +30,9 @@ tasks.withType<JavaCompile>().configureEach {
 
 val fabricClient = project(":client:fabric")
 val clientJar = fabricClient.tasks.named<Jar>("jar")
-val modMenuVersion = providers.gradleProperty("modmenu_version").get()
+// MV2.1: the runner's read-only copy of the verified JAR, when given (root build.gradle.kts).
+val frozenClientJar = project.extra["frozenClientJar"] as File?
+val modMenuVersion = project.extra["clientMenu"] as String
 val modMenuJar = fabricClient.layout.buildDirectory.file("modmenu-runtime/modmenu-$modMenuVersion.jar")
 val scenarios = listOf("Client", "Modmenu")
 
@@ -48,8 +50,8 @@ loom {
                 property("fabric.client.gametest")
                 property("fabric.client.gametest.modid", "unified_settings_runtime_test")
                 property("unified_settings.test.scenario", name)
-                property("unified_client.test.version", project(":client").property("mod_version") as String)
-                val jars = listOf(clientJar.get().archiveFile.get().asFile) +
+                property("unified_client.test.version", fabricClient.version.toString())
+                val jars = listOf(frozenClientJar ?: clientJar.get().archiveFile.get().asFile) +
                     if (name == "Modmenu") listOf(modMenuJar.get().asFile) else emptyList()
                 property("fabric.addMods", jars.joinToString(File.pathSeparator) { it.absolutePath })
                 ideConfigGenerated(false)
@@ -60,16 +62,17 @@ loom {
 
 scenarios.forEach { name ->
     tasks.matching { it.name == "runGameTest$name" }.configureEach {
-        dependsOn(clientJar)
+        if (frozenClientJar == null) dependsOn(clientJar)
         if (name == "Modmenu") {
             dependsOn(":client:fabric:prepareModMenuRuntime")
         }
         // Seed a fresh options.txt in which the former QoL settings key is bound to K, to test its migration. The data
-        // version is Minecraft 26.3's, so the options load without being treated as a pre-1.13 file.
+        // version matches the target so vanilla will load the binding without a legacy options conversion.
+        val dataVersion = if (project.extra["clientMinecraft"] == "26.4") 5136 else 5023
         val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")
         doFirst {
             runDir.mkdirs()
-            runDir.resolve("options.txt").writeText("version:5023\nmaxFps:30\nshowSubtitles:true\nnarrator:0\nkey_key.qol_unified.open_settings:key.keyboard.k\n")
+            runDir.resolve("options.txt").writeText("version:$dataVersion\nmaxFps:30\nshowSubtitles:true\nnarrator:0\nkey_key.qol_unified.open_settings:key.keyboard.k\n")
         }
     }
 }
