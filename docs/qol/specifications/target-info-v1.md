@@ -1148,3 +1148,89 @@ Manual QA: SC8-01 to SC8-05.
   make the summary unavailable; the snapshot is shown instead.
 - LAN guests and remote players without an opted-in companion keep the
   last-seen behaviour.
+
+## 24. TP4: client-synced entity details [Implemented 2026-12-13]
+
+Batch TP4 of the [Jade parity audit](../../discovery/target-info-jade-parity-audit.md)
+and [TI-D2](../../discovery/target-info-provider-discovery-ti-d2.md) (§3,
+§9), from the PO's brief "MV2.2 Completion + RM2 + TP4" (2026-12-13).
+Every value is already on a vanilla client; nothing is queried, so these
+rows work the same in singleplayer, on vanilla servers and with or without
+a companion. Shared code for 26.3 and 26.4 Fabric, no version adapter.
+
+### 24.1 Data sources (Verified with `javap` and the decompiled classes, identical on 26.3 and 26.4)
+
+| Row | Source | Exactness |
+| --- | --- | --- |
+| Profession, level | `VillagerDataHolder.getVillagerData()` (`DATA_VILLAGER_DATA`): profession holder, level 1–5; villagers and zombie villagers | Exact |
+| Converting | `ZombieVillager.isConverting()` (`DATA_CONVERTING_ID`) | Exact; the remaining time is server-only and never shown |
+| Strength | `Llama.getStrength()` (`DATA_STRENGTH_ID`, 1–5); llamas and trader llamas | Exact |
+| Speed, jump | Synced attributes `movement_speed`, `jump_strength`, `gravity` of horses, donkeys, mules, skeleton and zombie horses | Exact attributes; derived values below |
+| Armor, toughness | Synced attributes `armor`, `armor_toughness` (equipment modifiers included) | Exact |
+| Baby | `LivingEntity.isBaby()` (synced baby flag) | Exact |
+| Lectern, jukebox | Block states `HAS_BOOK`, `HAS_RECORD` | Exact; page, book text and disc stay server-only |
+
+An attribute the entity does not have gives no row. Players keep the
+privacy rule of §7.3 (name only).
+
+### 24.2 Formulas
+
+- **Speed (blocks per second)** = `movement_speed × 0.98 / (1 − 0.6 × 0.91) × 20`.
+  Each ridden tick adds the attribute scaled by the rider's forward input
+  (`LivingEntity.aiStep` multiplies it by 0.98) and the ground keeps
+  `0.6 × 0.91` of the horizontal velocity (default block friction times
+  `BASE_HORIZONTAL_AIR_DRAG`); on normal ground
+  `getFrictionInfluencedSpeed` adds no factor. The same formula gives the
+  player's 4.317 blocks/s walk for 0.1. Ordinary ground only: ice, soul
+  sand, water and effects on the rider are not modelled.
+- **Jump (blocks)**: the highest point of a fully charged ridden jump
+  (`executeRidersJump` sets the vertical velocity to `jump_strength`), then
+  per tick: move, subtract `gravity`, keep 98 %. The same simulation gives
+  the player's 1.2522-block jump for 0.42. Jump Boost is not included (mob
+  effects are not synced to other clients).
+- Both are rounded to one decimal, like health.
+- **Measured in game on both targets**: the game test rides a horse with
+  speed 0.25 and jump 0.8 on flat stone: 10.792953 blocks/s and
+  3.970818 blocks, against 10.792953 and 3.970818 from the formulas.
+- Llamas show strength only (they cannot be steered). Camels and camel
+  husks show neither speed nor jump: they dash instead of a charged jump.
+
+### 24.3 Lines
+
+| Target | en_us | pt_br |
+| --- | --- | --- |
+| Villager, zombie villager | `Profession: Farmer`, `Level: Apprentice (2/5)` (vanilla `merchant.level.N` names); unemployed `Profession: None`; no level for unemployed and nitwits | `Profissão: Agricultor`, `Nível: Aprendiz (2/5)`, `Profissão: Nenhuma` |
+| Zombie villager being cured | `Converting to a villager` | `Convertendo em aldeão` |
+| Horse family | `Speed: 9.7 blocks/s`, `Jump: 3.1 blocks` | `Velocidade: 9.7 blocos/s`, `Salto: 3.1 blocos` |
+| Llama | `Strength: 4/5` | `Força: 4/5` |
+| Any living entity with armor | `Armor: 5`, `Armor Toughness: 2` (vanilla attribute names; only above zero) | `Armadura: 5`, `Resistência da Armadura: 2` |
+| Young mob | `Baby` (adults get no row) | `Filhote` |
+| Lectern | `Has a book` / `No book` | `Com livro` / `Sem livro` |
+| Jukebox | `Has a music disc` / `No music disc` | `Com disco de música` / `Sem disco de música` |
+
+### 24.4 Settings
+
+New `show_entity_details` (boolean, default on, LIVE): hides every entity
+row above; health, owner and source keep their own settings. Lectern and
+jukebox follow `show_block_details`. An existing configuration without the
+key keeps working and gets the default; no migration.
+
+### 24.5 Validation
+
+- Unit: `EntityInfoTest` (formulas against the player's walk and jump,
+  rounding, villager, llama, armor, baby, converting, lectern, jukebox,
+  every key in en_us and pt_br); `TargetInfoFeatureTest` (descriptor).
+- Game test `runGameTestTargetinfo` (AT2-TARGET), 26.3 and 26.4: villager
+  (farmer, nitwit, unemployed), converting zombie villager with a diamond
+  helmet, baby zombie, baby and adult sheep, horse, llama, camel, the setting,
+  pt_br, lectern and jukebox states, the ridden speed and jump measurement,
+  and, with the integrated server's companion session open, **zero QUERY
+  frames** for villager, horse, llama, lectern and jukebox targets.
+- Manual cases TI-19 to TI-21 in the [QA backlog](../../qa/pending-manual-tests.md).
+
+### 24.6 Not in TP4
+
+Owner names (`entity_owner`), block progress and entity timers (TI-O1,
+TI-B1, TI-E1) stay proposals of TI-D2. Pet armor (wolf armor, horse armor)
+appears through the armor attribute; item frame contents from the audit's
+TP4 row are not part of this brief.

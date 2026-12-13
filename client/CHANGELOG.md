@@ -13,6 +13,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Target Info: entity details** (TP4). Villagers and zombie villagers show their profession and trade level; horses,
+  donkeys, mules, skeleton and zombie horses their top speed (blocks per second) and jump height (blocks); llamas their
+  strength; any mob its armor and armor toughness when it has some; young mobs "Baby"; a zombie villager being cured
+  "Converting to a villager". Lecterns say whether they hold a book and jukebox whether they hold a disc. Everything
+  comes from what the game already sends, so it works on any server and never asks a Unified server companion. A new
+  "Entity details" setting hides these rows.
 - **Documentation links in Unified Settings** (RM2). A feature with a page on the official website shows a
   Documentation button next to Back, and Home has a Changelog entry. Both open the page in your language (Portuguese
   for Português (Brasil), English otherwise) only after Minecraft's usual link confirmation. Nothing is downloaded in

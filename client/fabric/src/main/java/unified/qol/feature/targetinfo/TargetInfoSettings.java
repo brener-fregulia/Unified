@@ -22,6 +22,8 @@ public final class TargetInfoSettings {
     public static final String SHOW_HEALTH = "show_health";
     public static final String SHOW_OWNER = "show_owner";
     public static final String SHOW_SOURCE = "show_source";
+    /** TP4 (§24): villager, horse, llama, armor, baby and converting rows. */
+    public static final String SHOW_ENTITY_DETAILS = "show_entity_details";
 
     public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.HUD_INFORMATION,
             true, ApplyMode.LIVE,
@@ -33,6 +35,7 @@ public final class TargetInfoSettings {
                     new BooleanSetting(SHOW_BLOCK_DETAILS, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_HEALTH, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_OWNER, true, ApplyMode.LIVE),
+                    new BooleanSetting(SHOW_ENTITY_DETAILS, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_SOURCE, true, ApplyMode.LIVE)),
             List.of(new ConflictDescriptor(JADE, "qol_unified.feature.target_info.conflict.jade"),
                     new ConflictDescriptor(WTHIT, "qol_unified.feature.target_info.conflict.wthit")));

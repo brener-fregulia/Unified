@@ -4,7 +4,9 @@ import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.feature.targetinfo.EntityInfo;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
+import unified.qol.feature.targetinfo.TargetInfoSettings;
 import unified.qol.feature.targetinfo.TargetView;
 import unified.qol.feature.targetinfo.ToolAdvice.Mark;
 import java.util.ArrayList;
@@ -127,6 +129,23 @@ final class TargetInfoGameTest {
         check(queriesSent() == start, "no QUERY for an entity no capability covers");
         server.runCommand("kill @e[type=pig]");
         ctx.waitTicks(2);
+        // TP4 (§24): every new row is client-synced; none of them asks the companion.
+        start = queriesSent();
+        for (String entity : List.of("villager", "horse", "llama")) {
+            String name = entity.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + entity.substring(1);
+            server.runCommand("summon " + entity + " 0.5 100 2.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+            boolean rows = waitFor(() -> drawn().name().getString().equals(name) && !drawn().lines().isEmpty());
+            log(entity + " (host)", drawn());
+            check(rows, entity + " shows TP4 rows");
+            queriesWhileWatching(20);
+            remove(entity);
+        }
+        for (String block : List.of("lectern[has_book=true]", "jukebox[has_record=true]")) {
+            place(block);
+            queriesWhileWatching(20);
+        }
+        place("minecraft:air");
+        check(queriesSent() == start, "no QUERY for TP4 rows: " + (queriesSent() - start));
 
         // Data targets: one query, then revalidation only after the TTL (Shulker 1 s, cooldown 10 s).
         // Pinned with a frozen tick rate (as in TP2's scene): a setblock cooldown has no end time and would end at once.
@@ -189,6 +208,8 @@ final class TargetInfoGameTest {
             mining();
             states();
             entities();
+            entityDetails();
+            ridingFormulas();
             visibility();
             guiScales();
             settings();
@@ -475,6 +496,8 @@ final class TargetInfoGameTest {
     // ---- Entities (TI-AC-10) ----
 
     private void entities() {
+        // The TP1-era rows are checked alone; TP4 rows (horse speed, armor...) have their own scene (§24).
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_DETAILS, false));
         server.runCommand("summon sheep 0.5 100 2.5 {NoAI:1b,Silent:1b,Health:5f}");
         ctx.waitTicks(5);
         TargetView sheep = drawn();
@@ -569,6 +592,174 @@ final class TargetInfoGameTest {
         server.runCommand("tp @e[type=iron_golem] 0 -200 0");
         server.runCommand("kill @e[type=iron_golem]");
         ctx.waitTicks(3);
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_DETAILS, true));
+    }
+
+    // ---- TP4: client-synced entity details (§24) ----
+
+    private void entityDetails() {
+        hold(ItemStack.EMPTY);
+        lookAtTarget();
+        server.runCommand("summon villager 0.5 100 2.5 {NoAI:1b,Silent:1b,VillagerData:{type:\"minecraft:plains\","
+                + "profession:\"minecraft:farmer\",level:2}}");
+        ctx.waitTicks(5);
+        expectLine("Profession: Farmer");
+        expectLine("Level: Apprentice (2/5)");
+        shot("50-villager");
+        server.runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
+                "data merge entity @e[type=villager,limit=1] {VillagerData:{type:\"minecraft:plains\","
+                        + "profession:\"minecraft:nitwit\",level:1}}"));
+        ctx.waitTicks(5);
+        expectLine("Profession: Nitwit");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Level:")), "nitwit: no level");
+        server.runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
+                "data merge entity @e[type=villager,limit=1] {VillagerData:{type:\"minecraft:plains\","
+                        + "profession:\"minecraft:none\",level:1}}"));
+        ctx.waitTicks(5);
+        expectLine("Profession: None");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Level:")), "nitwit: no level");
+        remove("villager");
+
+        server.runCommand("difficulty easy");
+        server.runCommand("summon zombie_villager 0.5 100 2.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,"
+                + "ConversionTime:6000,VillagerData:{type:\"minecraft:plains\",profession:\"minecraft:librarian\","
+                + "level:3},equipment:{head:{id:\"minecraft:diamond_helmet\",count:1}}}");
+        ctx.waitTicks(5);
+        expectLine("Profession: Librarian");
+        expectLine("Converting to a villager");
+        // Zombie base armor 2 plus a diamond helmet (3 armor, 2 toughness), from the synced attributes.
+        expectLine("Armor: 5");
+        expectLine("Armor Toughness: 2");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().matches(".*[0-9]+ ?s.*|.*ticks.*")),
+                "no conversion time");
+        shot("51-zombie-villager-converting");
+        remove("zombie_villager");
+        server.runCommand("summon zombie 0.5 100 2.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,IsBaby:1b}");
+        ctx.waitTicks(5);
+        expectLine("Baby");
+        expectLine("Armor: 2");
+        remove("zombie");
+        server.runCommand("difficulty peaceful");
+
+        server.runCommand("summon sheep 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000}");
+        ctx.waitTicks(5);
+        expectLine("Baby");
+        check(drawn().lines().size() == 1, "baby sheep: one row " + drawn().lines());
+        remove("sheep");
+        server.runCommand("summon sheep 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().lines().isEmpty(), "adult sheep: no row " + drawn().lines());
+        remove("sheep");
+
+        server.runCommand("summon horse 0.5 100 2.5 {NoAI:1b,Silent:1b,attributes:["
+                + "{id:\"minecraft:movement_speed\",base:0.3},{id:\"minecraft:jump_strength\",base:0.9}]}");
+        ctx.waitTicks(5);
+        expectLine(String.format(java.util.Locale.ROOT, "Speed: %s blocks/s", rounded(EntityInfo.horseSpeed(0.3))));
+        expectLine(String.format(java.util.Locale.ROOT, "Jump: %s blocks", rounded(EntityInfo.jumpHeight(0.9, 0.08))));
+        shot("52-horse");
+        remove("horse");
+        server.runCommand("summon llama 0.5 100 2.5 {NoAI:1b,Silent:1b,Strength:4}");
+        ctx.waitTicks(5);
+        expectLine("Strength: 4/5");
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Speed")), "llama: no speed");
+        shot("53-llama");
+        remove("llama");
+        server.runCommand("summon camel 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Speed")
+                || l.getString().startsWith("Jump")), "camel: no formula claimed");
+        remove("camel");
+
+        // The setting hides every TP4 row and nothing else.
+        server.runCommand("summon villager 0.5 100 2.5 {NoAI:1b,Silent:1b,VillagerData:{type:\"minecraft:plains\","
+                + "profession:\"minecraft:farmer\",level:2}}");
+        ctx.waitTicks(5);
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_DETAILS, false));
+        check(drawn().lines().isEmpty() && drawn().health() != null, "show_entity_details off: no rows, health kept");
+        set(s -> s.with(TargetInfoSettings.SHOW_ENTITY_DETAILS, true));
+        expectLine("Profession: Farmer");
+        remove("villager");
+
+        // Portuguese.
+        language("pt_br");
+        server.runCommand("summon llama 0.5 100 2.5 {NoAI:1b,Silent:1b,Strength:2,Age:-24000}");
+        ctx.waitTicks(5);
+        expectLine("Força: 2/5");
+        expectLine("Filhote");
+        shot("54-llama-pt-br");
+        remove("llama");
+        language("en_us");
+    }
+
+    /**
+     * The speed and jump formulas against real movement: the local player rides a horse with known attributes on flat
+     * stone, holds forward, then charges a full jump. The client simulates a ridden horse, so its own positions are
+     * what the player sees.
+     */
+    private void ridingFormulas() {
+        double speed = 0.25;
+        double jump = 0.8;
+        server.runCommand("fill -2 99 0 2 99 100 stone");
+        server.runCommand("fill -2 100 0 2 106 100 air");
+        server.runCommand("summon horse 0.5 100 3.5 {Tame:1b,Silent:1b,Rotation:[0f,0f],"
+                + "equipment:{saddle:{id:\"minecraft:saddle\",count:1}},attributes:["
+                + "{id:\"minecraft:movement_speed\",base:" + speed + "},{id:\"minecraft:jump_strength\",base:"
+                + jump + "}]}");
+        server.runCommand("tp @a 0.5 100 3.5 0 0");
+        ctx.waitTicks(5);
+        server.runCommand("ride @p mount @e[type=horse,limit=1]");
+        check(waitFor(() -> ctx.computeOnClient(mc -> mc.player.getVehicle() != null)), "riding the horse");
+        ctx.runOnClient(mc -> mc.player.setYRot(0.0f));
+        ctx.waitTicks(10);
+        ctx.getInput().holdKey(o -> o.keyUp);
+        ctx.waitTicks(25);
+        double z0 = ctx.computeOnClient(mc -> mc.player.getVehicle().getZ());
+        ctx.waitTicks(20);
+        double z1 = ctx.computeOnClient(mc -> mc.player.getVehicle().getZ());
+        ctx.getInput().releaseKey(o -> o.keyUp);
+        double measured = (z1 - z0) / 20.0 * 20.0;
+        double expected = EntityInfo.horseSpeed(speed);
+        LOGGER.info("Target Info TP4: ridden speed measured {} blocks/s, formula {}", measured, expected);
+        check(Math.abs(measured - expected) <= expected * 0.03, "speed " + measured + " vs " + expected);
+        ctx.waitTicks(30);
+        double ground = ctx.computeOnClient(mc -> mc.player.getVehicle().getY());
+        ctx.getInput().holdKey(o -> o.keyJump);
+        ctx.waitTicks(10);
+        ctx.getInput().releaseKey(o -> o.keyJump);
+        double peak = ground;
+        for (int i = 0; i < 40; i++) {
+            ctx.waitTicks(1);
+            peak = Math.max(peak, ctx.computeOnClient(mc -> mc.player.getVehicle().getY()));
+        }
+        double height = peak - ground;
+        double expectedHeight = EntityInfo.jumpHeight(jump, 0.08);
+        LOGGER.info("Target Info TP4: ridden jump measured {} blocks, formula {}", height, expectedHeight);
+        check(Math.abs(height - expectedHeight) <= 0.05, "jump " + height + " vs " + expectedHeight);
+        server.runCommand("ride @p dismount");
+        remove("horse");
+        server.runCommand("fill -2 99 6 2 99 100 air");
+        lookAtTarget();
+    }
+
+    private static String rounded(double value) {
+        float r = Math.round((float) value * 10.0f) / 10.0f;
+        return r == Math.rint(r) ? Integer.toString((int) r) : String.format(java.util.Locale.ROOT, "%.1f", r);
+    }
+
+    private void remove(String type) {
+        server.runCommand("tp @e[type=" + type + "] 0 -200 0");
+        server.runCommand("kill @e[type=" + type + "]");
+        ctx.waitTicks(3);
+    }
+
+    private void language(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
     }
 
     /**
@@ -771,6 +962,16 @@ final class TargetInfoGameTest {
         expectLine("Mob: unknown");
         server.runCommand("tick unfreeze");
 
+        server.runCommand("setblock 0 100 2 air");
+        place("lectern");
+        expectLine("No book");
+        place("lectern[has_book=true]");
+        expectLine("Has a book");
+        place("jukebox");
+        expectLine("No music disc");
+        place("jukebox[has_record=true]");
+        expectLine("Has a music disc");
+        shot("46-jukebox");
         server.runCommand("setblock 0 100 2 air");
         place("hopper");
         expectLine("Enabled");

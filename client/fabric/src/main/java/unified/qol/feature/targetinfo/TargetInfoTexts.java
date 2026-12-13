@@ -81,6 +81,21 @@ public final class TargetInfoTexts {
     public static final String SHULKER_CONTENTS = P + "shulker_contents";
     public static final String SHULKER_EMPTY = P + "shulker_empty";
 
+    // TP4 (§24)
+    public static final String PROFESSION = P + "profession";
+    public static final String PROFESSION_NONE = P + "profession.none";
+    public static final String VILLAGER_LEVEL = P + "villager_level";
+    public static final String SPEED = P + "speed";
+    public static final String JUMP = P + "jump";
+    public static final String STRENGTH = P + "strength";
+    public static final String ATTRIBUTE = P + "attribute";
+    public static final String BABY = P + "baby";
+    public static final String CONVERTING = P + "converting";
+    public static final String LECTERN_BOOK = P + "lectern_book";
+    public static final String LECTERN_EMPTY = P + "lectern_empty";
+    public static final String JUKEBOX_RECORD = P + "jukebox_record";
+    public static final String JUKEBOX_EMPTY = P + "jukebox_empty";
+
     private TargetInfoTexts() {
     }
 }

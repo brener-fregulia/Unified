@@ -26,7 +26,7 @@ without a server companion; with Unified Server Fabric installed on the server
 TP3 (vanilla blocks, BL-TI3) is implemented: [target-info-v1 §21](../qol/specifications/target-info-v1.md#21-tp3-vanilla-block-information-implemented-2026-12-03):
 mob spawner mob, note and instrument, composter, hopper enabled or disabled
 by redstone (not "locked"), cauldron levels and unstable TNT. Remaining block
-candidates are listed in §21.6 there. TP4 and TP5 remain pending.
+candidates are listed in §21.6 there. TP4 (client-synced entity details, lectern and jukebox) is implemented 2026-12-13: [target-info-v1 §24](../qol/specifications/target-info-v1.md#24-tp4-client-synced-entity-details-implemented-2026-12-13). TP5 remains pending.
 
 **TI-D2 (2026-12-11):** owner mechanisms (Jade and WTHIT re-read
 upstream), a vanilla sync audit for the remaining candidates, a provider

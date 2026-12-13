@@ -44,7 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
-| QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03) | High | 18 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21 |
+| QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
@@ -238,6 +238,21 @@ TI-13 to TI-18 check TP3 ([target-info-v1 §21](../qol/specifications/target-inf
 - [ ] **TI-18 — TNT and Paper parity** · Medium · Status: Pending
   - Steps: look at normal TNT and at `tnt[unstable=true]` (placed by an operator in a disposable world); repeat TI-13 to TI-17 on the Paper server.
   - Expected: normal TNT: no row; unstable: `Unstable: ignites when broken`, no fuse; Paper rows identical to singleplayer.
+  - Observations / evidence:
+
+TI-19 to TI-21 check TP4 ([target-info-v1 §24](../qol/specifications/target-info-v1.md#24-tp4-client-synced-entity-details-implemented-2026-12-13)) on 26.3 and 26.4, in a disposable world, English and Portuguese.
+
+- [ ] **TI-19 — Villagers and zombie villagers** · Medium · Status: Pending
+  - Steps: look at an unemployed villager, a nitwit, a villager with a job before and after trading up a level, and a zombie villager before and after a splash potion of Weakness plus a golden apple.
+  - Expected: `Profession: …` always; `Level: Novice (1/5)` and so on only with a job, updating after the level-up; `Converting to a villager` only after the cure starts, without any time; Portuguese names match the game's own.
+  - Observations / evidence:
+- [ ] **TI-20 — Horses, llamas and armor** · Medium · Status: Pending
+  - Steps: look at several wild horses, a donkey, a llama and a camel; put horse armor on a tamed horse and wolf armor on a tamed wolf; look at a baby horse.
+  - Expected: horses and donkeys show `Speed: … blocks/s` and `Jump: … blocks` that differ between animals and feel right when ridden; llamas show `Strength: N/5` only; camels neither; armor rows appear with the armor and disappear without it; babies show `Baby`.
+  - Observations / evidence:
+- [ ] **TI-21 — Lectern, jukebox and the setting** · Low · Status: Pending
+  - Steps: put a book on a lectern and take it; insert a disc in a jukebox and eject it; turn "Entity details" off in Unified Settings and look at a villager; repeat on the PO's Paper server.
+  - Expected: lectern and jukebox rows follow at once, never naming the book or disc; with the setting off a villager shows only name, health and source; rows identical on the server.
   - Observations / evidence:
 
 ### Enhanced Statistics (`enhanced_statistics`) — Medium priority

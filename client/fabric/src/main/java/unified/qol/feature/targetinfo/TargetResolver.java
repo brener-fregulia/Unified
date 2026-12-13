@@ -288,6 +288,11 @@ final class TargetResolver {
                 lines.add(line);
             }
         }
+        if (entity instanceof LivingEntity living && settings.getBoolean(TargetInfoSettings.SHOW_ENTITY_DETAILS)) {
+            for (DetailLine line : EntityProviders.lines(living)) {
+                lines.add(text(line));
+            }
+        }
         return new TargetView(null, icon, name, source, List.of(), ToolAdvice.Mark.NONE, List.copyOf(lines), health,
                 false);
     }

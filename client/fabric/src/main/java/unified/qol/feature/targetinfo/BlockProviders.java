@@ -23,8 +23,10 @@ import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.LavaCauldronBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.NoteBlock;
@@ -86,6 +88,8 @@ final class BlockProviders {
             new Entry(LavaCauldronBlock.class, c -> BlockDetails.cauldronFull()),
             new Entry(CauldronBlock.class, c -> BlockDetails.cauldronEmpty()),
             new Entry(TntBlock.class, c -> BlockDetails.tnt(c.state().getValue(TntBlock.UNSTABLE))),
+            new Entry(LecternBlock.class, c -> BlockDetails.lectern(c.state().getValue(LecternBlock.HAS_BOOK))),
+            new Entry(JukeboxBlock.class, c -> BlockDetails.jukebox(c.state().getValue(JukeboxBlock.HAS_RECORD))),
             new Entry(SpawnerBlock.class, BlockProviders::mobSpawner),
             new Entry(TrialSpawnerBlock.class, BlockProviders::trialSpawner),
             new Entry(VaultBlock.class, BlockProviders::vault));

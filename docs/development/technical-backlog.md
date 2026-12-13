@@ -342,8 +342,12 @@ requirement, no world changes.
   **TP3 done 2026-12-03:** mob spawner mob, note block, composter, hopper,
   cauldrons, unstable TNT; unit and focused game tests pass; manual TI-13 to
   TI-18 pending. Further block candidates (respawn anchor, own power,
-  lectern, jukebox, chiseled bookshelf, more crops) remain pending; BL-TI4
-  (entities) is TP4.
+  chiseled bookshelf, more crops) remain pending.
+  **TP4 done 2026-12-13:** villager profession and level, horse speed and
+  jump, llama strength, armor and toughness, baby, zombie-villager
+  converting, lectern and jukebox; zero companion queries; unit and game
+  tests pass on 26.3 and 26.4; manual TI-19 to TI-21 pending
+  ([target-info-v1 §24](../qol/specifications/target-info-v1.md#24-tp4-client-synced-entity-details-implemented-2026-12-13)).
 - **BL-TI5 (P3):** values that need server data stay out of client-only
   Target Info and are listed so they are never approximated silently.
   **TI-D2 (2026-12-11):** each candidate's vanilla sync status verified;

@@ -138,6 +138,16 @@ public final class BlockDetails {
     }
 
     /** TNT block: only the unstable flag (it ignites when a player breaks it outside Creative); never a fuse. */
+    /** Lectern: whether it holds a book; the page and the text are server-only and never shown. */
+    public static List<DetailLine> lectern(boolean hasBook) {
+        return List.of(DetailLine.of(hasBook ? LECTERN_BOOK : LECTERN_EMPTY));
+    }
+
+    /** Jukebox: whether it holds a disc; which disc is server-only and never shown. */
+    public static List<DetailLine> jukebox(boolean hasRecord) {
+        return List.of(DetailLine.of(hasRecord ? JUKEBOX_RECORD : JUKEBOX_EMPTY));
+    }
+
     public static List<DetailLine> tnt(boolean unstable) {
         return unstable ? List.of(DetailLine.of(TNT_UNSTABLE)) : List.of();
     }
