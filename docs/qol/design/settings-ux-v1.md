@@ -696,3 +696,37 @@ exists and is available in a world, that the not-applicable features have
 none, and captures every new sample, then again with Arabic numerals,
 durability numbers, nested search off and the saturation overlay off, and
 the tooltip sample at GUI scale 4 on 1920 × 1080.
+
+## 22. RM2 documentation links [Implemented 2026-12-13]
+
+Implements the approved [release plan §10](../../development/release-plan.md#10-external-documentation-links-rm2)
+with the [website route contract](../../../website/README.md#routing-contract-for-rm2).
+Shared code in `client/common` (`unified.settings.ui`), identical on 26.3 and
+26.4 Fabric: the vanilla `ConfirmLinkScreen.confirmLinkNow(Screen, URI)` and
+`LanguageManager.getSelected()` have the same signatures on both (Verified
+with `javap`), so no version adapter is needed.
+
+- **Feature page.** When the selected feature has a website page, the footer
+  shows **Documentation** beside **Back** (two equal buttons, centred). Its
+  tooltip and narration name the feature. Features without a page
+  (`inventory_tabs`, development fixtures) keep the single Back button. The
+  save-failure footer (Retry, Undo, Back) is unchanged and shows no link.
+- **Changelog.** Home ends with a **Documentation** section holding a
+  **Changelog** row and button (`Histórico de versões` in pt_br).
+- **Routes.** `DocumentationLinks` builds every URL from
+  `https://brener-fregulia.github.io/Unified/`:
+  `{base}{locale}/features/{feature_id}/` and `{base}{locale}/changelog/`.
+  Minecraft `pt_br` maps to `pt-BR`; every other language uses `en-US`.
+  Only the 16 feature ids of `website/src/features.ts` get a link; a unit
+  test (`DocumentationLinksTest`) fails if the two lists differ.
+- **Safety.** A link opens only after a click or Enter, through Minecraft's
+  own confirmation screen (Open, Copy, Cancel). Cancelling or Escape returns
+  to the same feature, with the sidebar and search as they were. Nothing is
+  fetched: no HTTP, no embedded page, no bundled changelog; the JAR grows by
+  one small class and seven translation keys per language.
+- **Validation.** `DocumentationLinksTest` (routes, locale fallback,
+  undocumented ids, catalog parity) and the `documentation()` step of
+  `runGameTestSettings` (AT2-SETTINGS): Changelog from Home, Target Info by
+  click and by Enter, cancel keeps the selection, no button for Inventory
+  Tabs, pt-BR routes; the confirmation screen's URL is checked and the link
+  is never opened. Opening a real browser is manual case RM2-01.

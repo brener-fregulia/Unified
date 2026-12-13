@@ -38,5 +38,12 @@
   "unified_settings.experimental.no": "No",
   "unified_settings.experimental.yes": "Yes",
   "unified_settings.nav.experimental": "%s (Experimental)",
-  "unified_settings.preferences.save_failed": "The preference could not be saved. See the log for details."
+  "unified_settings.preferences.save_failed": "The preference could not be saved. See the log for details.",
+  "unified_settings.docs.feature": "Documentation",
+  "unified_settings.docs.feature.hint": "Open the %s guide on the Unified website",
+  "unified_settings.docs.feature.narration": "Open the %s documentation on the Unified website",
+  "unified_settings.home.documentation": "Documentation",
+  "unified_settings.docs.changelog": "Changelog",
+  "unified_settings.docs.changelog.hint": "Version history on the Unified website",
+  "unified_settings.docs.changelog.narration": "Open the Unified changelog on the website"
 }

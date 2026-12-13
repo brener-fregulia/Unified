@@ -447,7 +447,7 @@ Feature history data then refers to the tag's commit, and the website links
 
 ## 10. External documentation links (RM2)
 
-**[Approved 2026-12-10] as future functionality; not implemented.**
+**[Approved 2026-12-10]; implemented 2026-12-13** ([Settings UX §22](../qol/design/settings-ux-v1.md#22-rm2-documentation-links-implemented-2026-12-13)).
 
 - An information button `[i]` per supported feature in Unified Settings
   opens that feature's page on the official website.

@@ -1,5 +1,6 @@
 package unified.settings.ui;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
@@ -452,10 +454,58 @@ public final class UnifiedSettingsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable(WorkspaceKeys.BACK), button -> onClose())
                     .bounds(x + 2 * (w + GAP), footerY, w, 20).build());
         } else {
-            int w = Math.min(150, span);
-            addRenderableWidget(Button.builder(Component.translatable(WorkspaceKeys.BACK), button -> onClose())
-                    .bounds(left + (span - w) / 2, footerY, w, 20).build());
+            URI docs = featureDocumentation(navigation);
+            if (docs == null) {
+                int w = Math.min(150, span);
+                addRenderableWidget(Button.builder(Component.translatable(WorkspaceKeys.BACK), button -> onClose())
+                        .bounds(left + (span - w) / 2, footerY, w, 20).build());
+            } else {
+                // RM2: the selected feature's website guide, opened only through the vanilla link confirmation.
+                int w = Math.min(150, (span - GAP) / 2);
+                int x = left + (span - 2 * w - GAP) / 2;
+                Component name = Component.translatable(selectedFeatureNameKey(navigation));
+                addRenderableWidget(Button.builder(Component.translatable(WorkspaceKeys.DOCS_FEATURE),
+                                button -> openLink(docs))
+                        .bounds(x, footerY, w, 20)
+                        .tooltip(Tooltip.create(Component.translatable(WorkspaceKeys.DOCS_FEATURE_HINT, name)))
+                        .createNarration(narration -> Component.translatable(WorkspaceKeys.DOCS_FEATURE_NARRATION,
+                                name))
+                        .build());
+                addRenderableWidget(Button.builder(Component.translatable(WorkspaceKeys.BACK), button -> onClose())
+                        .bounds(x + w + GAP, footerY, w, 20).build());
+            }
         }
+    }
+
+    /** The website page of the selected feature, or null on Home or for a feature the website does not document. */
+    private @Nullable URI featureDocumentation(WorkspaceNavigation navigation) {
+        if (navigation.isHome() || navigation.selected() == null || selectedFeatureNameKey(navigation) == null) {
+            return null;
+        }
+        return DocumentationLinks.feature(navigation.selected(), language()).orElse(null);
+    }
+
+    private @Nullable String selectedFeatureNameKey(WorkspaceNavigation navigation) {
+        String moduleId = navigation.selectedModule();
+        for (WorkspaceNavigation.Module module : navigation.modules()) {
+            if (module.id().equals(moduleId)) {
+                for (WorkspaceNavigation.Feature f : module.features()) {
+                    if (f.id().equals(navigation.selected())) {
+                        return f.nameKey();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private String language() {
+        return minecraft.getLanguageManager().getSelected();
+    }
+
+    /** Vanilla's external-link confirmation; it returns to this screen, which rebuilds from its kept state. */
+    private void openLink(URI uri) {
+        ConfirmLinkScreen.confirmLinkNow(this, uri);
     }
 
     /** The selected feature's panel, drawn by its module, or the Home panel. */
@@ -632,6 +682,19 @@ public final class UnifiedSettingsScreen extends Screen {
                 new HomeList.Part(Component.translatable(WorkspaceKeys.EXPERIMENTAL), HomeList.TEXT),
                 new HomeList.Part(Component.translatable(WorkspaceKeys.EXPERIMENTAL_HINT), HomeList.MUTED)),
                 List.of(experimental), 0));
+        // RM2: the global Changelog entry, opened only through the vanilla link confirmation.
+        rows.add(HomeList.row(font, rowWidth, List.of(
+                new HomeList.Part(Component.translatable(WorkspaceKeys.HOME_DOCUMENTATION), HomeList.HEADING)),
+                List.of(), 4));
+        Component changelog = Component.translatable(WorkspaceKeys.CHANGELOG);
+        Button changelogButton = Button.builder(changelog, button -> openLink(DocumentationLinks.changelog(language())))
+                .bounds(0, 0, 110, 20)
+                .createNarration(narration -> Component.translatable(WorkspaceKeys.CHANGELOG_NARRATION))
+                .build();
+        rows.add(HomeList.row(font, rowWidth, List.of(
+                new HomeList.Part(changelog, HomeList.TEXT),
+                new HomeList.Part(Component.translatable(WorkspaceKeys.CHANGELOG_HINT), HomeList.MUTED)),
+                List.of(changelogButton), 0));
         HomeList list = new HomeList(minecraft, panelWidth, bodyHeight, TOP, rowWidth);
         list.setX(left);
         list.setRows(rows);

@@ -34,6 +34,10 @@ tasks.test {
     val testRunDir = layout.buildDirectory.dir("test-run")
     workingDir(testRunDir)
     doFirst { testRunDir.get().asFile.mkdirs() }
+    // RM2: the in-game documentation routes must match the website's feature catalog.
+    val websiteFeatures = rootProject.file("website/src/features.ts")
+    inputs.file(websiteFeatures)
+    systemProperty("unified.website.features", websiteFeatures.absolutePath)
 }
 
 java {

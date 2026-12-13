@@ -38,5 +38,12 @@
   "unified_settings.experimental.no": "Não",
   "unified_settings.experimental.yes": "Sim",
   "unified_settings.nav.experimental": "%s (Experimental)",
-  "unified_settings.preferences.save_failed": "Não foi possível salvar a preferência. Veja o log para detalhes."
+  "unified_settings.preferences.save_failed": "Não foi possível salvar a preferência. Veja o log para detalhes.",
+  "unified_settings.docs.feature": "Documentação",
+  "unified_settings.docs.feature.hint": "Abrir o guia de %s no site do Unified",
+  "unified_settings.docs.feature.narration": "Abrir a documentação de %s no site do Unified",
+  "unified_settings.home.documentation": "Documentação",
+  "unified_settings.docs.changelog": "Histórico de versões",
+  "unified_settings.docs.changelog.hint": "Histórico de versões no site do Unified",
+  "unified_settings.docs.changelog.narration": "Abrir o histórico de versões do Unified no site"
 }

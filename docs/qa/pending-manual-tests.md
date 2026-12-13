@@ -58,6 +58,7 @@ Case template:
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 3 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
 | Settings | Settings access (FR1.1, 2026-12-11): Options button, Mod Menu, sidebar expansion | High | 4 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §29 |
+| Settings | Documentation links (RM2, 2026-12-13): feature guides and Changelog open in the browser | Medium | 1 | 0 | 0 | [settings-ux-v1](../qol/design/settings-ux-v1.md) §22 |
 | Client | Unified Client consolidation (R1, 2026-12-08): one JAR replaces the three in the PO's own instance | High | 5 | 0 | 0 | [client README](../../client/README.md#upgrading-from-the-separate-unified-mods), [integration](../architecture/unified-settings-integration.md) §26 |
 | Client | Optimizations in Java (R2.1, 2026-12-08): Fast IP Ping and FastQuit unchanged in daily use | Medium | 2 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#21-r21-implementation-record-optimizations-in-java) §21 |
 | Client | QoL in Java (R2.2, 2026-12-08): inventory layout, Inventory Search, Inventory Tabs (experimental) and Enhanced Statistics unchanged in daily use | Medium | 3 | 0 | 0 | [consolidation discovery](../discovery/unified-consolidation-java-rust.md#22-r22-implementation-record-qol-in-java) §22 |
@@ -1013,6 +1014,15 @@ Implemented 2026-12-11 ([integration §29](../architecture/unified-settings-inte
   - Preconditions: Mod Menu 21.0.3 from Modrinth added to the test instance.
   - Steps: Mods → select Unified → Configure; press Back; Configure again and press Escape; then open Options → Unified Settings…; finally remove Mod Menu and start the game again.
   - Expected: Configure opens Unified Settings; Back and Escape return to the Mod Menu list; the Options button is still there and returns to Options; without Mod Menu the game starts normally and nothing about Mod Menu is logged.
+  - Observations / evidence:
+
+### Documentation links (RM2) — Medium priority
+
+Implemented 2026-12-13 ([Settings UX §22](../qol/design/settings-ux-v1.md#22-rm2-documentation-links-implemented-2026-12-13)). The game test checks the confirmation screen's URL but never opens a browser.
+
+- [ ] **RM2-01 — Links open the right page** · Medium · Status: Pending
+  - Steps: in Unified Settings select Target Info, press Documentation, then "Open in browser"; on Home press Changelog and open it; switch the game to Português (Brasil) and repeat; press Copy once and paste the address.
+  - Expected: the browser opens `…/Unified/en-US/features/target_info/` and `…/en-US/changelog/` (pt-BR after switching); the copied text is the same address; back in the game Unified Settings shows the same feature; nothing opens without confirming.
   - Observations / evidence:
 
 ## Unified Client (consolidation)

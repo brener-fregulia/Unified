@@ -38,6 +38,13 @@ public final class WorkspaceKeys {
     public static final String EXPERIMENTAL_YES = "unified_settings.experimental.yes";
     public static final String NAV_EXPERIMENTAL = "unified_settings.nav.experimental";
     public static final String PREFERENCES_SAVE_FAILED = "unified_settings.preferences.save_failed";
+    public static final String DOCS_FEATURE = "unified_settings.docs.feature";
+    public static final String DOCS_FEATURE_HINT = "unified_settings.docs.feature.hint";
+    public static final String DOCS_FEATURE_NARRATION = "unified_settings.docs.feature.narration";
+    public static final String HOME_DOCUMENTATION = "unified_settings.home.documentation";
+    public static final String CHANGELOG = "unified_settings.docs.changelog";
+    public static final String CHANGELOG_HINT = "unified_settings.docs.changelog.hint";
+    public static final String CHANGELOG_NARRATION = "unified_settings.docs.changelog.narration";
 
     private WorkspaceKeys() {
     }

@@ -59,6 +59,7 @@ final class SettingsWorkspaceGameTest {
             mc.resizeGui();
         });
         home();
+        documentation();
         experimentalGate();
         navigation();
         switchAutoApply();
@@ -339,6 +340,84 @@ final class SettingsWorkspaceGameTest {
         shot("00-home-pt-br");
         back();
         language("en_us");
+    }
+
+    // ---- RM2: documentation links, opened only through vanilla's link confirmation ----
+
+    private void documentation() {
+        open();
+        check(home(true), "documentation: starts on Home");
+        // Home has no feature page: only Back in the footer, and the global Changelog entry.
+        check(locate(WorkspaceKeys.DOCS_FEATURE).isEmpty(), "no feature documentation button on Home");
+        scrollHomeToEnd();
+        click(WorkspaceKeys.CHANGELOG);
+        check(confirmedLink().equals("https://brener-fregulia.github.io/Unified/en-US/changelog/"),
+                "Changelog asks to open the English changelog");
+        shot("31-changelog-confirm");
+        dismissConfirmation();
+        check(home(true), "cancelling returns to Home");
+        // A documented feature: the button opens its page; cancelling keeps the selection.
+        selectFeature("target_info");
+        shot("32-feature-documentation");
+        click(WorkspaceKeys.DOCS_FEATURE);
+        check(confirmedLink().equals("https://brener-fregulia.github.io/Unified/en-US/features/target_info/"),
+                "Target Info documentation route");
+        dismissConfirmation();
+        check("target_info".equals(selected()), "the feature stays selected after cancelling");
+        // Keyboard: the button reacts to Enter like any vanilla button.
+        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+            if (w.getMessage().getContents() instanceof TranslatableContents t
+                    && t.getKey().equals(WorkspaceKeys.DOCS_FEATURE)) {
+                mc.gui.screen().setFocused(w);
+                w.keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
+            }
+        }));
+        ctx.waitTicks(2);
+        check(confirmedLink().endsWith("/en-US/features/target_info/"), "Enter opens the same confirmation");
+        dismissConfirmation();
+        // A feature the website does not document gets no button.
+        selectFeature("inventory_tabs");
+        check(locate(WorkspaceKeys.DOCS_FEATURE).isEmpty() && locate(WorkspaceKeys.BACK).isPresent(),
+                "no documentation button for an undocumented feature");
+        back();
+        // Portuguese maps to pt-BR.
+        language("pt_br");
+        open();
+        selectFeature("food_hud");
+        click(WorkspaceKeys.DOCS_FEATURE);
+        check(confirmedLink().equals("https://brener-fregulia.github.io/Unified/pt-BR/features/food_hud/"),
+                "pt_br uses the pt-BR route");
+        shot("33-documentation-confirm-pt-br");
+        dismissConfirmation();
+        click(WorkspaceKeys.HOME);
+        scrollHomeToEnd();
+        click(WorkspaceKeys.CHANGELOG);
+        check(confirmedLink().equals("https://brener-fregulia.github.io/Unified/pt-BR/changelog/"),
+                "pt-BR changelog");
+        dismissConfirmation();
+        back();
+        language("en_us");
+    }
+
+    /** The URL the vanilla confirmation screen on display would open; nothing is opened. */
+    private String confirmedLink() {
+        ctx.waitForScreen(net.minecraft.client.gui.screens.ConfirmLinkScreen.class);
+        return ctx.computeOnClient(mc -> {
+            try {
+                var field = net.minecraft.client.gui.screens.ConfirmLinkScreen.class.getDeclaredField("url");
+                field.setAccessible(true);
+                return field.get(mc.gui.screen()).toString();
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    /** Escape on the confirmation: declines, and vanilla returns to the settings screen. */
+    private void dismissConfirmation() {
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        ctx.waitTicks(2);
     }
 
     private void language(String code) {

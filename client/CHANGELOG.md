@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Documentation links in Unified Settings** (RM2). A feature with a page on the official website shows a
+  Documentation button next to Back, and Home has a Changelog entry. Both open the page in your language (Portuguese
+  for Português (Brasil), English otherwise) only after Minecraft's usual link confirmation. Nothing is downloaded in
+  the background.
 - Minecraft 26.4 Fabric development build alongside 26.3. Both builds use the same feature ids, controls,
   translations and instance-local configuration files. Switching versions requires no configuration conversion.
   Since MV2.2 the 26.4 build is made from shared sources and small version adapters instead of source patches; its
