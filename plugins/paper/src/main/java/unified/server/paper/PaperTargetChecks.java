@@ -11,6 +11,7 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.Location;
 import unified.protocol.NamespacedId;
 import unified.protocol.Target;
+import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
@@ -109,6 +110,9 @@ final class PaperTargetChecks implements TargetChecks {
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return type == Material.TRIAL_SPAWNER;
         }
+        if (capability.id().equals(BlockProgress.ID)) {
+            return BlockProgressReader.eligible(block);
+        }
         return capability.id().equals(ShulkerBoxSummary.ID) && ShulkerSummaryReader.isShulkerBox(block);
     }
 
@@ -119,6 +123,9 @@ final class PaperTargetChecks implements TargetChecks {
         }
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return config.trialSpawnerCooldown();
+        }
+        if (capability.id().equals(BlockProgress.ID)) {
+            return config.blockProgress() && block != null && BlockProgressReader.readable(block);
         }
         return capability.id().equals(ShulkerBoxSummary.ID) && config.shulkerSummary() && block != null
                 && ShulkerSummaryReader.mayView(player, block);
@@ -131,6 +138,9 @@ final class PaperTargetChecks implements TargetChecks {
         }
         if (block == null) {
             return null;
+        }
+        if (capability.id().equals(BlockProgress.ID)) {
+            return BlockProgressReader.read(block, player.getServer().getServerTickManager());
         }
         return capability.id().equals(ShulkerBoxSummary.ID) ? ShulkerSummaryReader.read(block)
                 : TrialSpawnerReader.read(block, player.getServer().getServerTickManager());

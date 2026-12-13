@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Target Info: block progress from a Unified server** (TI-B1). Furnaces, blast furnaces and smokers show cooking
+  progress and remaining fuel; brewing stands brewing progress and fuel uses; beehives and bee nests how many bees are
+  inside; comparators their output (Fabric servers); lecterns the current page. Percentages appear only when the
+  server knows the total, and times count down locally. Never items, recipes or book text. A new "Block progress"
+  setting hides these rows; without a companion nothing changes.
 - **Target Info: owners from a Unified server** (TI-O1). When the game itself cannot name a tamed animal's owner
   (horses, donkeys, mules and other horse-family animals never send one), Target Info asks a Unified server companion
   for that one animal and shows `Owner: <name>`. Owners the client already knows are never asked for, nothing is asked

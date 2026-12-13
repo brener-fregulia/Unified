@@ -517,6 +517,35 @@ cached) and passed with `--online`. Fabric Server game tests
 `EntityOwnerGameTest` scenes. Quick profile (`check verifyDist`) passed for
 both targets. No NOT_APPLICABLE verdicts.
 
+### TI-B1 validation (desktop, 2026-12-13)
+
+Same machine and limits as TI-O1 (30 FPS, null audio, HDMI-A-1, one
+instance at a time). Source: `11320f2` plus the TI-B1 working tree (the
+commit that records this table). Frozen artifacts (SHA-256), copied by the
+runner into each evidence directory's `artifacts/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `68c46e0f55f2a50d05e1e27ba9fcceb92658587432f5e3426dc2421773e4547c` |
+| `unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` | `191cb1bf008b3b14eed3ff1afb4ba952123fcaaf50659018ffe7b118ddcf378e` |
+| `unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` | `26a5085cea98c6d84a229960ba575bb93e5d88bd98b2a0c817a79e6620806e41` |
+| `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` | `63dec2c5e23c9ac2125b6dbdd9320715d0b5ed167d6513858dec93f5003b1608` |
+| `unified-server-fabric-26.4.0-alpha.1-SNAPSHOT.jar` | `50b7a3ac496f8cd9645befa23bc26f7e64dd320684c5cfacba800de32bee55ae` |
+
+| Case | 26.3 | 26.4 | Evidence (`build/acceptance/`) |
+| --- | --- | --- | --- |
+| AT2-TARGET (TI-B1 host scene) | PASS (two earlier FAILs were test defects: a wait shorter than the smelt time, and a comparator aim that hit the floor; fixed in the test) | PASS | `run-ubue22wa`, `run-tkwt5pgx` |
+| AT3-INTEGRATED-COMPANION, -HOST, -VANILLA, AT3-LAN | PASS | PASS | `run-y2q680i9`, `run-jxbukjco` |
+| AT3-FABRIC-TCP (with `ProgressScenario`) and -NO-COMPANION, -VANILLA, -MULTIPLAYER | PASS | PASS | `run-y2q680i9`, `run-jxbukjco` |
+| AT3-PAPER-TCP (with `ProgressScenario`), -VANILLA, -LUCKPERMS | PASS | BLOCKED (Paper 26.4, MV2.2) | `run-y2q680i9` |
+
+AT3 ran with `--online` (cached launcher and LuckPerms libraries). Fabric
+Server game tests: 43/43 on 26.3 and 26.4, including the five
+`BlockProgressGameTest` scenes (one earlier FAIL: the test expected a
+stick to burn 100 ticks in a smoker, which burns fuel twice as fast).
+Quick profile (`check verifyDist`) passed for both targets. No
+NOT_APPLICABLE verdicts.
+
 ## Local-first validation profiles [PO direction, 2026-12-12]
 
 Acceptance runs locally first. Hosted runners are on-demand adapters.

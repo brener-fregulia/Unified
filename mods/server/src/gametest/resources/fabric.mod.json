@@ -12,7 +12,8 @@
       "unified.server.gametest.CompanionAdminGameTest",
       "unified.server.gametest.ShulkerSummaryGameTest",
       "unified.server.gametest.CompanionLiveConfigGameTest",
-      "unified.server.gametest.EntityOwnerGameTest"
+      "unified.server.gametest.EntityOwnerGameTest",
+      "unified.server.gametest.BlockProgressGameTest"
     ]
   },
   "mixins": ["unified_server_gametest.mixins.json"],

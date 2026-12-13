@@ -125,7 +125,8 @@ public final class CompanionDiagnostics {
         return "Providers: trial_spawner_cooldown " + (config.trialSpawnerCooldown() ? "on" : "off")
                 + ", shulker_summary " + shulkerState(config, endpoint)
                 + ", entity_owner " + (config.entityOwner() ? "on" : "off")
-                + " (names " + (config.entityOwnerNames() ? "on" : "off") + ")";
+                + " (names " + (config.entityOwnerNames() ? "on" : "off") + ")"
+                + ", block_progress " + (config.blockProgress() ? "on" : "off");
     }
 
     static String shulkerState(CompanionConfig config, CompanionEndpoint<?> endpoint) {

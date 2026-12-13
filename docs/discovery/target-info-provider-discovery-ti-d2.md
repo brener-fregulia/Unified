@@ -467,3 +467,11 @@ and [Protocol V1 §16](../specifications/unified-server-protocol-v1.md#16-capabi
 - WTHIT at `bc005d46cc774b0dc2cbbb9525c25a513cc7ee6d`: the files in §2.3.
 - Unified: `OwnerNames`, `TargetInfoSettings`, `CompanionLink`,
   `Capabilities`, protocol V1 §1–§9 and §13–§15.
+
+**TI-B1 implemented (2026-12-13)** in [target-info-v1 §26](../qol/specifications/target-info-v1.md#26-ti-b1-server-block-progress-implemented-2026-12-13)
+and [Protocol V1 §17](../specifications/unified-server-protocol-v1.md#17-capability-unifiedblock_progress-schema-1-ti-b1).
+Differences from the §5.2 sketch, **flagged for PO approval**: kind 2 adds
+`brew_total varint` after the brew snapshot (0 = unknown) so a percentage
+is shown only with a known total; the lectern's "no book" case is
+`has_book = false`; Paper answers a comparator `DENIED` (no public API, D6)
+so the client does not keep retrying an `UNAVAILABLE` answer.

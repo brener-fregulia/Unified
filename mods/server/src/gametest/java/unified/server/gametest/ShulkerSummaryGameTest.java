@@ -44,7 +44,7 @@ public class ShulkerSummaryGameTest {
 
     static CompanionServer companion(GameTestHelper h, boolean optIn) {
         return new CompanionServer(h.getLevel().getServer(),
-                new CompanionConfig(true, true, optIn, 4, 8, 64, 5_000, false, false, false), LOGGER, new ManualClock());
+                new CompanionConfig(true, true, optIn, 4, 8, 64, 5_000, false, false, false, false), LOGGER, new ManualClock());
     }
 
     static ShulkerBoxBlockEntity box(GameTestHelper h, ItemStack... items) {

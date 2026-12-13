@@ -200,8 +200,8 @@ class PaperRuntimeTest {
         command.run(operator, new String[] {"config"});
         assertEquals("Unified Server config (revision 1)", lines.getFirst());
         assertEquals(List.of("General", "Providers", "Limits", "Diagnostics"),
-                List.of(lines.get(1), lines.get(3), lines.get(8), lines.get(13)));
-        assertEquals(15, lines.size());
+                List.of(lines.get(1), lines.get(3), lines.get(9), lines.get(14)));
+        assertEquals(16, lines.size());
         assertTrue(lines.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")), lines::toString);
 
         lines.clear();

@@ -149,7 +149,8 @@ final class TargetResolver {
         }
         if (settings.getBoolean(TargetInfoSettings.SHOW_BLOCK_DETAILS)) {
             for (DetailLine line : BlockProviders.lines(
-                    new BlockProviders.Context(level, pos, state, mc.player.getUUID()))) {
+                    new BlockProviders.Context(level, pos, state, mc.player.getUUID(),
+                            settings.getBoolean(TargetInfoSettings.SHOW_BLOCK_PROGRESS)))) {
                 lines.add(text(line));
             }
         }

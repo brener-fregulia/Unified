@@ -46,7 +46,8 @@ public final class CompanionClient {
     /** Capabilities this client implements, with the schema it reads. */
     private static final Map<NamespacedId, Integer> UNDERSTOOD = Map.of(TrialSpawnerCooldown.ID,
             TrialSpawnerCooldown.SCHEMA, ShulkerBoxSummary.ID, ShulkerBoxSummary.SCHEMA,
-            unified.protocol.capability.EntityOwner.ID, unified.protocol.capability.EntityOwner.SCHEMA);
+            unified.protocol.capability.EntityOwner.ID, unified.protocol.capability.EntityOwner.SCHEMA,
+            unified.protocol.capability.BlockProgress.ID, unified.protocol.capability.BlockProgress.SCHEMA);
     private static final MonotonicClock CLOCK = MonotonicClock.system();
 
     private static final Map<NamespacedId, Listener> LISTENERS = new HashMap<>();

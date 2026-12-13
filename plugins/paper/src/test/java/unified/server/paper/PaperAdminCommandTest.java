@@ -171,7 +171,7 @@ class PaperAdminCommandTest {
         companion.onPluginMessageReceived(ProtocolLimits.CHANNEL, alex,
                 Codec.encode(new Message.Hello(1, 1), Direction.SERVERBOUND));
         assertEquals(List.of("Alex: negotiated Unified session", "Protocol: 1",
-                "Granted capabilities: unified:trial_spawner_cooldown (schema 1), unified:entity_owner (schema 1)",
+                "Granted capabilities: unified:trial_spawner_cooldown (schema 1), unified:entity_owner (schema 1), unified:block_progress (schema 1)",
                 "Client channel: announced unified:companion"), runAsConsole("player", "Alex"));
 
         companion.onPluginMessageReceived(ProtocolLimits.CHANNEL, alex, new byte[] {0x55, 0x01});

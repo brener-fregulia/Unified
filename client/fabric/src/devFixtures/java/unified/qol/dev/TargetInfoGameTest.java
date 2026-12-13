@@ -75,6 +75,7 @@ final class TargetInfoGameTest {
             queryDiscipline();
             authoritativeShulkers();
             serverOwners();
+            serverProgress();
         }
     }
 
@@ -141,7 +142,8 @@ final class TargetInfoGameTest {
             queriesWhileWatching(20);
             remove(entity);
         }
-        for (String block : List.of("lectern[has_book=true]", "jukebox[has_record=true]")) {
+        // TI-B1 (§26): a lectern holding a book asks for its page; a jukebox never asks.
+        for (String block : List.of("jukebox[has_record=true]")) {
             place(block);
             queriesWhileWatching(20);
         }
@@ -1286,6 +1288,141 @@ final class TargetInfoGameTest {
         check(queriesSent() == start, "show_owner off: zero queries");
         set(s -> s.with("show_owner", true));
         remove("horse");
+    }
+
+    // ---- TI-B1 (§26): block progress from the companion ----
+
+    private boolean hasLineStarting(String prefix) {
+        TargetView v = drawn();
+        return v != null && v.lines().stream().map(Component::getString).anyMatch(l -> l.startsWith(prefix));
+    }
+
+    private String lineStarting(String prefix) {
+        return drawn().lines().stream().map(Component::getString).filter(l -> l.startsWith(prefix)).findFirst()
+                .orElse(null);
+    }
+
+    private void serverProgress() {
+        check(waitFor(() -> ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.session()
+                .map(s -> s.supports(unified.protocol.capability.BlockProgress.ID)).orElse(false))),
+                "the host's session grants unified:block_progress (on by default)");
+        lookAtTarget();
+        // An unlit furnace is never asked about and shows no progress.
+        long start = queriesSent();
+        place("minecraft:furnace");
+        queriesWhileWatching(30);
+        check(queriesSent() == start, "unlit furnace: zero queries");
+        check(!hasLineStarting("Cooking") && !hasLineStarting("Fuel"), "unlit furnace: no progress rows");
+        // Lit and cooking: one query, then local countdown within the 10 s TTL.
+        server.runCommand("item replace block 0 100 2 container.0 with raw_iron 2");
+        server.runCommand("item replace block 0 100 2 container.1 with coal");
+        check(waitFor(() -> hasLineStarting("Cooking: ")), "cooking row: " + drawn().lines());
+        check(hasLineStarting("Fuel: "), "fuel row with a percentage (total known): " + drawn().lines());
+        start = queriesSent();
+        String before = lineStarting("Cooking: ");
+        queriesWhileWatching(60);
+        check(queriesSent() - start <= 1, "furnace: at most one query in 3 s: " + (queriesSent() - start));
+        check(!before.equals(lineStarting("Cooking: ")), "counts down locally: " + before);
+        log("furnace (host)", drawn());
+        shot("43-furnace-progress");
+        // Successive cycles: after the first item, the next starts and is shown again.
+        boolean smelted = false;
+        for (int i = 0; i < 300 && !smelted; i += 10) {
+            ctx.waitTicks(10);
+            smelted = server.computeOnServer(sv -> ((net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity)
+                    sv.overworld().getBlockEntity(TARGET)).getItem(2).getCount() >= 1);
+        }
+        check(smelted, "first item smelted");
+        for (int i = 0; i < 120 && !(hasLineStarting("Cooking: ") && percentOf("Cooking: ") < 50); i++) {
+            ctx.waitTicks(1);
+        }
+        check(hasLineStarting("Cooking: ") && percentOf("Cooking: ") < 50, "second item shown: " + drawn().lines());
+        // Interrupted: the input is removed; within the TTL the cooking row goes away, the fuel row stays.
+        server.runCommand("item replace block 0 100 2 container.0 with air");
+        boolean gone = false;
+        for (int i = 0; i < 300 && !gone; i++) {
+            ctx.waitTicks(1);
+            gone = !hasLineStarting("Cooking: ") && hasLineStarting("Fuel: ");
+        }
+        check(gone, "interrupted: cooking row gone within the TTL: " + drawn().lines());
+        place("minecraft:air");
+
+        // Brewing stand: progress and fuel uses.
+        place("minecraft:brewing_stand");
+        server.runCommand("item replace block 0 100 2 container.0 with potion[potion_contents={potion:\"minecraft:water\"}]");
+        server.runCommand("item replace block 0 100 2 container.3 with nether_wart");
+        server.runCommand("item replace block 0 100 2 container.4 with blaze_powder");
+        check(waitFor(() -> hasLineStarting("Brewing: ") && hasLineStarting("Fuel: 19 uses")),
+                "brewing rows: " + drawn().lines());
+        shot("44-brewing-progress");
+        place("minecraft:air");
+
+        // Beehive: occupants next to the client-synced honey row.
+        place("minecraft:beehive");
+        check(waitFor(() -> hasLineStarting("Bees: 0/3")), "bees: " + drawn().lines());
+        place("minecraft:air");
+
+        // Comparator output (Fabric).
+        place("minecraft:comparator");
+        server.runCommand("tp @a 0.5 100 0.5 0 39"); // a flat block: aim lower, as the redstone scene does
+        ctx.waitTicks(3);
+        server.runOnServer(s -> ((net.minecraft.world.level.block.entity.ComparatorBlockEntity)
+                s.overworld().getBlockEntity(TARGET)).setOutputSignal(9));
+        check(waitFor(() -> hasLineStarting("Output: ")), "comparator output: " + drawn().lines());
+        place("minecraft:air");
+        lookAtTarget();
+
+        // Lectern: the page, never the text.
+        place("minecraft:lectern");
+        start = queriesSent();
+        queriesWhileWatching(30);
+        check(queriesSent() == start, "empty lectern: zero queries");
+        server.runOnServer(s -> {
+            net.minecraft.world.item.ItemStack book = new net.minecraft.world.item.ItemStack(Items.WRITABLE_BOOK);
+            book.set(net.minecraft.core.component.DataComponents.WRITABLE_BOOK_CONTENT,
+                    new net.minecraft.world.item.component.WritableBookContent(List.of(
+                            net.minecraft.server.network.Filterable.passThrough("one"),
+                            net.minecraft.server.network.Filterable.passThrough("hidden text"),
+                            net.minecraft.server.network.Filterable.passThrough("three"))));
+            net.minecraft.world.level.block.LecternBlock.tryPlaceBook(null, s.overworld(), TARGET,
+                    s.overworld().getBlockState(TARGET), book);
+        });
+        check(waitFor(() -> hasLineStarting("Page 1 of 3")), "lectern page: " + drawn().lines());
+        check(drawn().lines().stream().noneMatch(l -> l.getString().contains("hidden")), "no book text");
+        shot("45-lectern-page");
+
+        // Setting off, then block details off: client rows only, zero queries.
+        set(s -> s.with("show_block_progress", false));
+        start = queriesSent();
+        queriesWhileWatching(40);
+        check(queriesSent() == start && !hasLineStarting("Page"), "show_block_progress off: no row, no query");
+        set(s -> s.with("show_block_progress", true).with("show_block_details", false));
+        start = queriesSent();
+        queriesWhileWatching(40);
+        check(queriesSent() == start, "block details off: zero queries");
+        set(s -> s.with("show_block_details", true));
+        // Provider off live: UNSUPPORTED, the client-synced lectern row stays.
+        unified.server.common.CompanionServer host = unified.qol.core.companion.IntegratedHost.current();
+        unified.protocol.server.CompanionConfig d = unified.protocol.server.CompanionConfig.defaults();
+        server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),
+                d.trialSpawnerCooldown(), d.shulkerSummary(), d.requestsPerSecond(), d.burst(), d.requestsPerTick(),
+                d.maxTickMicros(), d.logRejections(), d.entityOwner(), d.entityOwnerNames(), false)));
+        lookAway();
+        lookAtTarget();
+        check(waitFor(() -> !hasLineStarting("Page") && drawn().lines().stream()
+                .anyMatch(l -> l.getString().equals("Has a book"))), "provider off: client row only "
+                        + drawn().lines());
+        start = queriesSent();
+        queriesWhileWatching(60);
+        check(queriesSent() - start == 0, "provider off: silent after the UNSUPPORTED answer");
+        server.runOnServer(s -> host.reconfigure(d));
+        place("minecraft:air");
+    }
+
+    private int percentOf(String prefix) {
+        String line = lineStarting(prefix);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)%").matcher(line == null ? "" : line);
+        return m.find() ? Integer.parseInt(m.group(1)) : 100;
     }
 
     private void lookAway() {

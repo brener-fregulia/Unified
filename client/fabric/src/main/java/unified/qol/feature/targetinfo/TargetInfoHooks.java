@@ -37,6 +37,8 @@ final class TargetInfoHooks {
                 unified.protocol.capability.ShulkerBoxSummary.ID, ServerShulkerSummaries.INSTANCE);
         unified.qol.core.companion.CompanionClient.addListener(
                 unified.protocol.capability.EntityOwner.ID, ServerOwners.INSTANCE);
+        unified.qol.core.companion.CompanionClient.addListener(
+                unified.protocol.capability.BlockProgress.ID, ServerBlockProgress.INSTANCE);
         unified.qol.core.companion.CompanionClient.install(() -> TargetInfoFeature.activeSettings() != null);
     }
 }

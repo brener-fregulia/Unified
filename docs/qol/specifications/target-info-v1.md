@@ -1297,3 +1297,53 @@ off, `show_owner` off with zero queries); and `OwnerScenario` over real TCP
 in AT3-FABRIC-TCP (26.3, 26.4) and AT3-PAPER-TCP (26.3). Reconnect is
 covered by the session reset (§22) and AT3's reconnect steps. A second
 real remote player owning the animal is manual case TI-22.
+
+## 26. TI-B1: server block progress [Implemented 2026-12-13]
+
+Batch TI-B1 of [TI-D2](../../discovery/target-info-provider-discovery-ti-d2.md)
+(§5.2, §6; D4, D6), from the PO's brief "TI-B1 — Target Info Block
+Progress" (2026-12-13). Rows are added after the block's client-synced rows
+(§21) and only with **Block details** and the new **Block progress**
+setting (`show_block_progress`, default on) both on.
+
+| Block | Rows (English) | Asked when |
+| --- | --- | --- |
+| Furnace, blast furnace, smoker | `Cooking: 35%, 0:07 left`; `Fuel: 96%, 1:17 left` (`Fuel: 1:17 left` when the total is unknown) | the block state is lit |
+| Brewing stand | `Brewing: 50%, 0:10 left` (`Brewing: 0:10 left` without a total); `Fuel: 19 uses` | always |
+| Beehive, bee nest | `Bees: 2/3`, after the honey row | always |
+| Comparator | `Output: 9` (Fabric servers) | always |
+| Lectern | `Page 2 of 5`, after "Has a book" | it holds a book |
+
+Portuguese: `Cozinhando`, `Combustível`, `Preparando`, `Abelhas`, `Saída`,
+`Página %s de %s`, `(pausado)`.
+
+**Rules.** A percentage appears only when the server sent the total.
+Countdowns are extrapolated locally from the `TimedSnapshot` (§22 rules);
+a countdown that has run out or whose clock looks inconsistent is omitted
+until the next answer, never guessed; a frozen server shows
+`0:07 (paused)`. Without a companion, with the provider off or for an
+answer not yet received, only the client-synced rows appear.
+
+**Traffic.** Only the targeted eligible block, only while shown; at most
+one pending request; cached per target identity (session, dimension,
+position, block, generation; at most 256). The generation changes whenever
+the synced block state changes (lit, bottles, honey, powered, book), so
+those changes re-ask at once. Revalidation with the revision after a TTL of
+10 s (furnace, brewing), 5 s (beehive, lectern) or 2 s (comparator); after
+a countdown elapses the client re-asks 1 s later (the next item of a
+cycle). UNAVAILABLE and timeouts retry after 5 s; DENIED and UNSUPPORTED
+stop for that target. Batching does not apply: no eligible block has a
+second capability.
+
+**Limitations.** A change the block state does not show (input removed
+from a lit furnace, a bee entering, a comparator's input, a turned page)
+appears after at most one TTL. A lit furnace whose output slot is full
+keeps its timer still; the client counts down to zero, omits the row and
+re-asks. Paper: no fuel percentage and no comparator row.
+
+**Validation (2026-12-13).** Vectors and codec tests; formatter tests;
+`BlockProgressGameTest` on Fabric 26.3 and 26.4 (furnace cycles,
+interruption, exhausted fuel, brewing, bees, comparator changes, lectern
+pages without text, revisions, invalid and stale targets, live switch);
+the host scene in AT2-TARGET; `ProgressScenario` over real TCP in
+AT3-FABRIC-TCP (26.3, 26.4) and AT3-PAPER-TCP (26.3). Manual case TI-23.

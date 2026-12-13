@@ -495,3 +495,38 @@ type, policy):
 5. Read-only: no entity, chunk or world state changes.
 
 Vectors: `entity_owner_*` in `vectors-v1.txt`.
+
+## 17. Capability `unified:block_progress`, schema 1 (TI-B1)
+
+**[Implemented 2026-12-13]** ([TI-D2 §5.2](../discovery/target-info-provider-discovery-ti-d2.md#52-unifiedblock_progress-schema-1-block-target);
+D4, D6). Target kind: block. **On by default** (`providers.block_progress`).
+Implemented in `unified.protocol.capability.BlockProgress`. No frame
+changes. At most 48 bytes.
+
+```text
+u8 kind
+1 furnace, blast furnace, smoker:
+    bool lit; if lit: TS fuel (remaining burn), varint fuel_total (0 = unknown)
+    bool cooking; if cooking: TS cook (remaining), varint cook_total (> 0)
+2 brewing stand:
+    u8 fuel (uses); bool brewing; if brewing: TS brew (remaining), varint brew_total (0 = unknown)
+3 beehive, bee nest: u8 occupants, u8 capacity (1..255, occupants <= capacity)
+4 comparator: u8 output (0..15)
+5 lectern: bool has_book; if has_book: varint page (zero-based), varint pages (page < pages)
+```
+
+TS is a `TimedSnapshot` in the level's game time (§9). Cooking is reported
+only while lit: unlit progress falls back and is not a countdown. The
+revision is the FNV-1a of the data with each snapshot replaced by its end
+tick and frozen flag, so an unchanged process is `NOT_MODIFIED` however
+old the client's reading. Unknown `kind`: `BAD_ENUM`.
+
+Server rules after §6: loaded block only, exact block type, one of the five
+families. Read-only; never items, inventory contents, recipes, book text or
+other NBT on the wire. Fabric reads the furnace and brewing counters from
+the block entity's in-memory save output (no disk, no Mixin) and the
+lectern's page count from the book component's page list size. Paper uses
+public API only: furnace `fuel_total` is 0 (unknown) and comparators are
+answered `DENIED` (D6).
+
+Vectors: `block_progress_*` in `vectors-v1.txt`.

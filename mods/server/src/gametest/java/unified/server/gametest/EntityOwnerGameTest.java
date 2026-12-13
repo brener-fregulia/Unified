@@ -47,7 +47,7 @@ public class EntityOwnerGameTest {
 
     static CompanionServer companion(GameTestHelper h, boolean provider, boolean names) {
         return new CompanionServer(h.getLevel().getServer(),
-                new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, provider, names), LOGGER,
+                new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, provider, names, false), LOGGER,
                 new ManualClock());
     }
 
@@ -185,7 +185,7 @@ public class EntityOwnerGameTest {
         hello(h, c, viewer);
         Wolf wolf = spawn(h, net.minecraft.world.entity.EntityTypes.WOLF);
         h.assertValueEqual(Status.OK, ask(h, c, viewer, 1, wolf, Revision.NONE).status(), "answered while on");
-        c.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, true));
+        c.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, true, false));
         h.assertValueEqual(Status.UNSUPPORTED, ask(h, c, viewer, 2, wolf, Revision.NONE).status(),
                 "UNSUPPORTED once turned off live");
         h.succeed();

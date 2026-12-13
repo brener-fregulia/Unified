@@ -217,6 +217,7 @@ final class PaperScenario {
             }
             paper.command("setblock 0 100 2 air");
             OwnerScenario.run(ctx, paper::command, this::lines, "paper");
+            ProgressScenario.run(ctx, paper::command, this::lines, "paper", true);
             paper.command("setblock 0 100 2 stone");
             leave();
         } finally {

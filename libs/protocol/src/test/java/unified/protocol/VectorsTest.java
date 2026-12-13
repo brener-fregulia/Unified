@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
@@ -110,10 +111,25 @@ class VectorsTest {
                     UUID.fromString("12345678-9abc-def0-1122-334455667788"), null)),
             Map.entry("entity_owner_named", new EntityOwner(true,
                     UUID.fromString("12345678-9abc-def0-1122-334455667788"), "Alex")),
+            Map.entry("block_progress_furnace_cooking", new BlockProgress.Furnace(snap(1500, false), 1600,
+                    snap(150, false), 200)),
+            Map.entry("block_progress_furnace_idle", new BlockProgress.Furnace(null, 0, null, 0)),
+            Map.entry("block_progress_brewing", new BlockProgress.Brewing(17, snap(300, true), 400)),
+            Map.entry("block_progress_hive", new BlockProgress.Hive(2, 3)),
+            Map.entry("block_progress_comparator", new BlockProgress.Comparator(15)),
+            Map.entry("block_progress_lectern", new BlockProgress.Lectern(2, 5)),
+            Map.entry("block_progress_lectern_empty", new BlockProgress.Lectern(0, 0)),
             Map.entry("shulker_full_same", new ShulkerBoxSummary(27, 27, 1728, 10_000,
                     NamespacedId.parse("minecraft:stone"), NamespacedId.parse("minecraft:stone"))));
 
+    static TimedSnapshot snap(int remaining, boolean frozen) {
+        return new TimedSnapshot(TimedSnapshot.Clock.LEVEL_GAME_TIME, 1000, remaining, frozen);
+    }
+
     static Object decode(Vector v) {
+        if (v.direction().equals("BLOCK_PROGRESS")) {
+            return BlockProgress.decode(v.bytes());
+        }
         if (v.direction().equals("ENTITY_OWNER")) {
             return EntityOwner.decode(v.bytes());
         }
@@ -138,6 +154,9 @@ class VectorsTest {
         }
         if (value instanceof EntityOwner owner) {
             return owner.encode();
+        }
+        if (value instanceof BlockProgress progress) {
+            return progress.encode();
         }
         if (value instanceof ShulkerBoxSummary summary) {
             return summary.encode();

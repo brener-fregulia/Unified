@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import unified.protocol.NamespacedId;
 import unified.protocol.Target;
+import unified.protocol.capability.BlockProgress;
 import unified.protocol.capability.EntityOwner;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.protocol.capability.TrialSpawnerCooldown;
@@ -118,6 +119,9 @@ public final class VanillaTargetChecks implements TargetChecks {
         if (capability.id().equals(ShulkerBoxSummary.ID)) {
             return state.getBlock() instanceof ShulkerBoxBlock && blockEntity instanceof ShulkerBoxBlockEntity;
         }
+        if (capability.id().equals(BlockProgress.ID)) {
+            return BlockProgressProvider.eligible(state, blockEntity);
+        }
         return false;
     }
 
@@ -128,6 +132,9 @@ public final class VanillaTargetChecks implements TargetChecks {
         }
         if (capability.id().equals(TrialSpawnerCooldown.ID)) {
             return config.trialSpawnerCooldown();
+        }
+        if (capability.id().equals(BlockProgress.ID)) {
+            return config.blockProgress();
         }
         if (capability.id().equals(ShulkerBoxSummary.ID) && blockEntity instanceof ShulkerBoxBlockEntity box) {
             return (config.shulkerSummary() || isHost(player)) && ShulkerSummaryProvider.mayView(level(), player, box);
@@ -145,6 +152,9 @@ public final class VanillaTargetChecks implements TargetChecks {
         }
         if (capability.id().equals(ShulkerBoxSummary.ID) && blockEntity instanceof ShulkerBoxBlockEntity box) {
             return ShulkerSummaryProvider.read(box);
+        }
+        if (capability.id().equals(BlockProgress.ID) && blockEntity != null) {
+            return BlockProgressProvider.read(level(), blockEntity);
         }
         return null;
     }

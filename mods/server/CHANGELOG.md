@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- Block progress (TI-B1): `unified:block_progress` answers furnace-family and brewing-stand progress and fuel,
+  beehive occupants, comparator output and lectern page for the block a Unified client is looking at. Read-only, no
+  items or book text. New live key `providers.block_progress`, on by default. Also on the integrated server.
 - Entity owners (TI-O1): `unified:entity_owner` tells a Unified client who owns the tamed animal it is looking at (wolf,
   cat, parrot, nautilus, horse family). Names come only from players online on the server and its local user cache:
   never a web lookup, a player file or a chunk load. Two new live keys, both on by default:

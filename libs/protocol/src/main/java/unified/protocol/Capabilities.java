@@ -18,4 +18,9 @@ public final class Capabilities {
      * when the policy allows, a name from the server's local cache; never a web lookup, never keyed by a UUID.
      */
     public static final NamespacedId ENTITY_OWNER = NamespacedId.of("unified", "entity_owner");
+    /**
+     * Progress of a targeted block ({@code unified.protocol.capability.BlockProgress}, TI-B1): furnace family and
+     * brewing stand countdowns, beehive occupants, comparator output and lectern page. Never items or book text.
+     */
+    public static final NamespacedId BLOCK_PROGRESS = NamespacedId.of("unified", "block_progress");
 }

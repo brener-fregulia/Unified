@@ -24,6 +24,8 @@ public final class TargetInfoSettings {
     public static final String SHOW_SOURCE = "show_source";
     /** TP4 (§24): villager, horse, llama, armor, baby and converting rows. */
     public static final String SHOW_ENTITY_DETAILS = "show_entity_details";
+    /** TI-B1 (§26): server block progress; only with block details on. */
+    public static final String SHOW_BLOCK_PROGRESS = "show_block_progress";
 
     public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.HUD_INFORMATION,
             true, ApplyMode.LIVE,
@@ -33,6 +35,7 @@ public final class TargetInfoSettings {
                     new BooleanSetting(SHOW_TOOLS, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_MINING_PROGRESS, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_BLOCK_DETAILS, true, ApplyMode.LIVE),
+                    new BooleanSetting(SHOW_BLOCK_PROGRESS, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_HEALTH, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_OWNER, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_ENTITY_DETAILS, true, ApplyMode.LIVE),

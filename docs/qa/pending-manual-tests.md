@@ -257,6 +257,10 @@ TI-19 to TI-21 check TP4 ([target-info-v1 §24](../qol/specifications/target-inf
 
 TI-22 checks TI-O1 ([target-info-v1 §25](../qol/specifications/target-info-v1.md#25-ti-o1-server-backed-entity-owners-implemented-2026-12-13)) with two real people; the automated scenes cover one player.
 
+- [ ] **TI-23 — Block progress in normal play** · Medium · Status: Pending
+  - Steps: on the PO's Fabric (26.3 or 26.4) and Paper 26.3 servers, look at a furnace smelting a stack, a blast furnace, a smoker, a brewing stand mid-brew, a beehive as bees come and go, a comparator reading a chest (Fabric) and a lectern while another player turns pages; turn "Block progress" off; `/unified config set providers.block_progress false`.
+  - Expected: rows count down smoothly and restart for each item; percentages only where a total is known (no fuel % on Paper, no comparator row on Paper); changes appear within a few seconds; never items, recipes or book text; with the setting or the provider off only the usual rows; no lag.
+  - Observations / evidence:
 - [ ] **TI-22 — Owners with a second player** · Medium · Status: Pending
   - Steps: on the PO's Fabric (26.3 or 26.4) and Paper 26.3 test servers, a second player tames a horse and a wolf; the PO looks at both while that player is online, then after they log off; then `/unified config set providers.entity_owner_names false` and look at a new horse they tamed; finally `providers.entity_owner false`.
   - Expected: `Owner: <their name>` online and offline (from the server's cache); with names off `Tamed (owner name unavailable)` for the horse; with the provider off the horse shows `Tamed` and the wolf keeps its client-side row; never a UUID; no lag.

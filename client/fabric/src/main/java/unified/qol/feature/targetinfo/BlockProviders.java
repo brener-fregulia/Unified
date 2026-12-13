@@ -13,7 +13,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.BrewingStandBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CauldronBlock;
@@ -56,8 +58,11 @@ import unified.qol.mixin.VaultSharedDataAccessor;
  * {@link TrialChambers}. Nothing is created, initialized or mutated; a missing block entity omits its rows.
  */
 final class BlockProviders {
-    /** What a reader may use: the client level and the targeted state; {@code self} is the local player's UUID. */
-    record Context(Level level, BlockPos pos, BlockState state, UUID self) {
+    /**
+     * What a reader may use: the client level and the targeted state; {@code self} is the local player's UUID;
+     * {@code progress} whether server block progress may be asked for (TI-B1 setting).
+     */
+    record Context(Level level, BlockPos pos, BlockState state, UUID self, boolean progress) {
     }
 
     private record Entry(Class<? extends Block> family, Function<Context, List<DetailLine>> reader) {
@@ -92,7 +97,9 @@ final class BlockProviders {
             new Entry(JukeboxBlock.class, c -> BlockDetails.jukebox(c.state().getValue(JukeboxBlock.HAS_RECORD))),
             new Entry(SpawnerBlock.class, BlockProviders::mobSpawner),
             new Entry(TrialSpawnerBlock.class, BlockProviders::trialSpawner),
-            new Entry(VaultBlock.class, BlockProviders::vault));
+            new Entry(VaultBlock.class, BlockProviders::vault),
+            new Entry(AbstractFurnaceBlock.class, c -> List.of()),
+            new Entry(BrewingStandBlock.class, c -> List.of()));
 
     private BlockProviders() {
     }
@@ -101,10 +108,34 @@ final class BlockProviders {
         Block block = context.state().getBlock();
         for (Entry entry : ENTRIES) {
             if (entry.family().isInstance(block)) {
-                return entry.reader().apply(context);
+                List<DetailLine> lines = entry.reader().apply(context);
+                if (!context.progress() || !wantsProgress(context.state())) {
+                    return lines;
+                }
+                Optional<unified.protocol.capability.BlockProgress> server = ServerBlockProgress.INSTANCE.lookup(
+                        context.level(), context.pos(), context.state(), TargetInfoRenderer.resolutions());
+                if (server.isEmpty()) {
+                    return lines; // the client-synced rows alone, as without a companion
+                }
+                List<DetailLine> all = new java.util.ArrayList<>(lines);
+                all.addAll(BlockProgressLines.of(server.get(), context.level().getGameTime(),
+                        context.level().tickRateManager().tickrate()));
+                return all;
             }
         }
         return List.of();
+    }
+
+    /**
+     * The cheap client gate before any block-progress query (TI-D2 §6): a lit furnace, any brewing stand, beehive or
+     * comparator, a lectern holding a book. An unlit furnace or an empty lectern is never asked about.
+     */
+    static boolean wantsProgress(BlockState state) {
+        Block block = state.getBlock();
+        return block instanceof AbstractFurnaceBlock && state.getValue(AbstractFurnaceBlock.LIT)
+                || block instanceof BrewingStandBlock || block instanceof BeehiveBlock
+                || block instanceof ComparatorBlock
+                || block instanceof LecternBlock && state.getValue(LecternBlock.HAS_BOOK);
     }
 
     private static List<DetailLine> age(BlockState state, IntegerProperty property) {

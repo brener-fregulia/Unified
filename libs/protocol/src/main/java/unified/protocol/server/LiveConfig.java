@@ -282,7 +282,8 @@ public final class LiveConfig {
         }
         if (enabledProvider(previous.trialSpawnerCooldown(), next.trialSpawnerCooldown())
                 || enabledProvider(previous.shulkerSummary(), next.shulkerSummary())
-                || enabledProvider(previous.entityOwner(), next.entityOwner())) {
+                || enabledProvider(previous.entityOwner(), next.entityOwner())
+                || enabledProvider(previous.blockProgress(), next.blockProgress())) {
             lines.add("Reconnect to use newly enabled providers.");
         }
         if (enabledProvider(previous.shulkerSummary(), next.shulkerSummary())) {
@@ -291,7 +292,8 @@ public final class LiveConfig {
         }
         if (previous.trialSpawnerCooldown() && !next.trialSpawnerCooldown()
                 || previous.shulkerSummary() && !next.shulkerSummary()
-                || previous.entityOwner() && !next.entityOwner()) {
+                || previous.entityOwner() && !next.entityOwner()
+                || previous.blockProgress() && !next.blockProgress()) {
             lines.add("Disabled providers answer UNSUPPORTED on the next query.");
         }
         if (previous.entityOwnerNames() != next.entityOwnerNames()) {

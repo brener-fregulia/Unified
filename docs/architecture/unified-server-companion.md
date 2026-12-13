@@ -1547,3 +1547,14 @@ targets) and by Unified Server Paper 26.3 (`EntityOwnerReader`,
 `entity_owner on (names on)`. Unlike the Shulker summary, both keys apply
 to the integrated server's host too (it uses the defaults).
 Paper 26.4 remains blocked as before (MV2.2).
+
+## 18. TI-B1: block progress (2026-12-13)
+
+`unified:block_progress` ([Protocol V1 §17](../specifications/unified-server-protocol-v1.md#17-capability-unifiedblock_progress-schema-1-ti-b1))
+is served by the shared core on Unified Server Fabric 26.3 and 26.4 and the
+integrated host (`BlockProgressProvider`) and by Unified Server Paper 26.3
+(`BlockProgressReader`, public API only). Live key
+`providers.block_progress`, on by default; `/unified status` shows
+`block_progress on`. Platform differences: Paper has no furnace total burn
+time (sent as unknown) and no comparator output (answered `DENIED`).
+Paper 26.4 remains blocked (MV2.2).

@@ -15,6 +15,7 @@ public enum ConfigKey {
     SHULKER_SUMMARY("providers.shulker_summary", false, 0, 0),
     ENTITY_OWNER("providers.entity_owner", false, 0, 0),
     ENTITY_OWNER_NAMES("providers.entity_owner_names", false, 0, 0),
+    BLOCK_PROGRESS("providers.block_progress", false, 0, 0),
     REQUESTS_PER_SECOND("limits.requests_per_second", true, CompanionConfig.MIN_RPS, CompanionConfig.MAX_RPS),
     BURST("limits.burst", true, CompanionConfig.MIN_BURST, CompanionConfig.MAX_BURST),
     REQUESTS_PER_TICK("limits.requests_per_tick", true, CompanionConfig.MIN_PER_TICK, CompanionConfig.MAX_PER_TICK),
@@ -90,6 +91,7 @@ public enum ConfigKey {
             case SHULKER_SUMMARY -> config.shulkerSummary();
             case ENTITY_OWNER -> config.entityOwner();
             case ENTITY_OWNER_NAMES -> config.entityOwnerNames();
+            case BLOCK_PROGRESS -> config.blockProgress();
             case REQUESTS_PER_SECOND -> config.requestsPerSecond();
             case BURST -> config.burst();
             case REQUESTS_PER_TICK -> config.requestsPerTick();
@@ -107,12 +109,13 @@ public enum ConfigKey {
         boolean shulker = this == SHULKER_SUMMARY ? b : c.shulkerSummary();
         boolean owner = this == ENTITY_OWNER ? b : c.entityOwner();
         boolean names = this == ENTITY_OWNER_NAMES ? b : c.entityOwnerNames();
+        boolean progress = this == BLOCK_PROGRESS ? b : c.blockProgress();
         int rps = this == REQUESTS_PER_SECOND ? i : c.requestsPerSecond();
         int burst = this == BURST ? i : c.burst();
         int perTick = this == REQUESTS_PER_TICK ? i : c.requestsPerTick();
         int micros = this == MAX_TICK_MICROS ? i : c.maxTickMicros();
         boolean log = this == LOG_REJECTIONS ? b : c.logRejections();
-        return new CompanionConfig(enabled, cooldown, shulker, rps, burst, perTick, micros, log, owner, names);
+        return new CompanionConfig(enabled, cooldown, shulker, rps, burst, perTick, micros, log, owner, names, progress);
     }
 
     /**
