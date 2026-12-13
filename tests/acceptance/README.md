@@ -241,8 +241,33 @@ python3 tests/acceptance/runner.py MV2-CONFIG
 ```
 
 Use `--online` for a cold Gradle cache. Default acceptance and release
-profiles remain on 26.3. The explicit 26.4 selector covers AT2 and the
-two client-host cases only. Each 26.4 phase must record the Fabric origin
+profiles remain on 26.3. Before MV2.2 the explicit 26.4 selector covered
+AT2 and the two client-host cases only (see the MV2.2 section below). Each 26.4 phase must record the Fabric origin
 and match the guarded JAR under `build/26.4/dist/`. MV2-CONFIG selects
 both targets itself. Its six fresh instances exchange only synthetic
 configuration bytes. See [MV2.1 evidence](../../docs/qa/mv2-1-fabric.md).
+
+## MV2.2 server port and immutable artifacts
+
+Since MV2.2 every run with a game or LAN case freezes all production JARs
+of its target first: the client and Unified Server Fabric, and on 26.3
+Unified Server Paper. Each copy is read-only under
+`build/acceptance/<run>/artifacts/<minecraft>/`, its SHA-256 is in
+`results.json` (`source.artifacts`), and every phase must report having
+loaded exactly those bytes. The 26.3 games load the frozen client JAR as
+well. Build and verify both distributions before starting the runner
+(`collectJars`, as above); the runner refuses to start without them.
+
+```sh
+python3 tests/acceptance/runner.py --minecraft 26.4 --suite at3
+python3 tests/acceptance/runner.py --profile acceptance
+python3 tests/acceptance/runner.py --online AT3-PAPER-LUCKPERMS
+```
+
+`--minecraft 26.4` accepts the `at1`, `at2` and `at3` suites. Its AT3
+selection runs the integrated, LAN and Fabric dedicated cases against
+the `fabric-26.4` fixture and the `fabric-process-26.4` adapter. The
+dedicated cases are BLOCKED until the PO creates that fixture
+([setup](#one-time-eula-setup-for-the-po)). Paper cases are never selected
+for 26.4: Paper 26.4 has no STABLE build. See
+[MV2.2 evidence](../../docs/qa/mv2-2-modern-server.md).

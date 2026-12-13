@@ -5,6 +5,16 @@ a separate claim. Baseline `5a41471` targets Minecraft 26.3, with the
 production Fabric client, a Settings-only NeoForge adapter, Fabric server
 companion and Paper plugin. Forge client work starts from discovery.
 
+## MV2.2 runtime update [Approved 2026-12-12]
+
+| Minecraft | Unified Server Fabric | Unified Server Paper |
+| --- | --- | --- |
+| 26.4 | Development `26.4.0-alpha.1-SNAPSHOT`, Loader 0.20.1, Fabric API `0.169.3+26.4`; dedicated and integrated validation in [MV2.2](../qa/mv2-2-modern-server.md) | **Blocked**: Paper 26.4 has ALPHA builds only (build 65, 2026-12-12), no STABLE build |
+| 26.3 | Unchanged | Unchanged (Paper 26.3 build 273) |
+
+The 26.4 client is now built from shared sources and version adapters
+([MV2.2](../architecture/multi-version-client.md#mv22-adapter-consolidation-approved-2026-12-12)).
+
 ## MV2.1 runtime update [Approved 2026-12-12]
 
 | Minecraft | Fabric client | Other loaders and servers |

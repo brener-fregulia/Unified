@@ -374,7 +374,7 @@ makes it read-only. It records the copy's SHA-256 in `results.json`
 (`-Punified.acceptance.clientJar`). Each phase must report having loaded
 exactly those bytes.
 
-**[Open] Q-MV21-1 (target deltas).** The 26.4 deltas are context-checked
+**Q-MV21-1 (target deltas): [Approved 2026-12-12, PO; implemented in MV2.2](#mv22-adapter-consolidation-approved-2026-12-12).** The 26.4 deltas are context-checked
 patches applied at build time. That is a form of the source preprocessing
 the [tooling table](#tooling-trade-offs) does not propose adopting, and any
 shared edit near a patched line fails the 26.4 build until the patch is
@@ -384,3 +384,64 @@ API differences (GUI pipeline constants, render callback signatures, widget
 visibility) into small era adapter classes, as MV1 did with `EraSounds`.
 Keep patches only for residual one-off deltas, or retire them. This needs a
 technical-lead decision before more targets are added.
+
+## MV2.2 adapter consolidation [Approved 2026-12-12]
+
+PO decision Q-MV21-1: replace the build-time client source patches with
+narrow version-specific adapters where practical, limited to the existing
+26.3/26.4 incompatibilities, with no new framework and no duplicated
+feature implementation.
+
+**Layout.** Each target has its own adapter directories with classes of the
+same names; the build compiles only the selected target's directory:
+
+| Directory | Compiled into | Contents |
+| --- | --- | --- |
+| `targets/mc26_3/client/java`, `targets/mc26_4/client/java` | the client (main) | `unified.qol.core.era`: `EraGui`, `EraWidgets`, `EraClient`, `SlotLookup`; version-specific mixins `ContainerScreenEraAccessor`, `ContainerScreenEraMixin`, `HudEraMixin`, `EnchantmentScreenClueMixin` |
+| `targets/mc26_3/client/test-java`, `targets/mc26_4/client/test-java` | client devFixtures, gametest and unit tests; `tests/server-runtime` | `unified.test.era.TestEra` (key events, server addresses, the client's command tree) |
+| `targets/mc26_3/server/java`, `targets/mc26_4/server/java` | Unified Server Fabric | `EraCommands` (string arguments, server-side completion) |
+
+What each adapter isolates:
+
+- `EraGui`: the GUI pipeline type (26.3 `RenderPipelines.GUI_TEXTURED`
+  and `GUI`, 26.4 `GuiPipeline.TEXTURED` and `DEFAULT`) behind sprite,
+  blit and fill helpers, and renderable extraction with or without mouse
+  and partial-tick arguments.
+- `EraWidgets`: widget visibility (public field or setters), whether a
+  screen child is a 26.4 slot group, and the held mouse buttons (26.3
+  mouse handler, 26.4 SDL mouse state).
+- `EraClient`: the F3 entry registry and line kind, the HUD element
+  callback, the sound listener arity and the dye colour lookup.
+- `SlotLookup`: slot hit testing at event coordinates and vanilla's own
+  wheel actions (bundles).
+- Version-specific mixins hold only the join points whose descriptors
+  differ (GUI pipeline type, `extractSlots` and `extractContents`
+  signatures, `getClue` versus `extractRenderState`, the hotbar delta
+  tracker). On 26.4, `ContainerScreenEraMixin` also holds the MV2.1 guard
+  that keeps a press over a Unified control from becoming an outside drop.
+  Each mixin delegates to the shared feature code.
+
+Shared code that works on both versions moved to shared sources:
+`isHovered() || isFocused()` replaces `isHoveredOrFocused()`, and
+`InventoryLayouts.overControl` is shared (26.3 does not call it).
+
+**Residual patches.** The context-checked patches in `targets/mc26_4/client`
+remain only where an adapter would mean a new base-class layer per widget
+type, which is the speculative framework the PO excluded:
+
+| Patch | Remaining deltas |
+| --- | --- |
+| `client-fabric-src-main-java.patch` (253 lines, previously 743) | changed override signatures of `extractRenderState`, `extractContent`, `extractContents` and `extractWidgetRenderState` in `EnhancedStatsScreen`, `InventorySearchBox`, `KeyboardMapScreen`, `SoundControlScreen`, `TabButton`, `FeatureSwitch` and `PanelList`; the stats tab bar builder |
+| `client-common-src-main-java.patch` (55 lines, previously 53) | the same override signatures in Settings' `FeatureSwitch`, `HomeList` and `NavList` |
+| `client-fabric-src-devFixtures-java.patch` (159 lines, previously 380) | test-only one-offs: debug entry status keys, recipe book search argument, sound resolution, component flattening, the enchanting tooltip capture join point and mouse coordinate scaling |
+
+Removed: `client-fabric-src-gametest-java.patch`,
+`client-fabric-src-test-java.patch` and
+`tests-server-runtime-src-main-java.patch`. In total, 504 lines remain
+of 1,274. The `isHoveredOrFocused` hunk of the common patch moved to
+shared code; the common patch grew by two lines because it is now
+regenerated with plain unified-diff context. A residual patch still
+fails the 26.4 build when a shared edit conflicts with it.
+
+**Unified Server 26.4.** See
+[server companion §16](unified-server-companion.md#16-mv22-unified-server-fabric-for-minecraft-264-2026-12-12).

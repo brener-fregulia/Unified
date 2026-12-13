@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- Minecraft 26.4 development build (MV2.2) alongside 26.3, with the same Protocol V1, Trial Spawner Cooldown, Shulker
+  Summary, `/unified` commands, configuration file, permissions and audit lines. The 26.3 build is unchanged.
+
 - Live configuration (SC9.1): `/unified config` lists the eight keys with their revision, `/unified config get <key>`
   shows one, `/unified config set <key> <value>` changes one while the server runs and `/unified reload` applies a
   hand-edited `config/unified-server.json`. Values are validated strictly (nothing is clamped); the file is written

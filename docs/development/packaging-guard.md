@@ -99,6 +99,12 @@ JAR per prefix, nothing else, the Fabric server's id and nested protocol,
 no Paper classes in it, the Paper plugin's main class and bundled protocol,
 no API classes, no development packages, no server classes in client JARs.
 
+**26.4 target (MV2.2).** `-Punified.mc=26.4` verifies
+`build/26.4/dist/`: `unified-client-26.4.*.jar` with the client contract
+and `server/unified-server-fabric-26.4.*.jar` with the same Fabric server
+contract as 26.3. There is no Paper JAR. `verifyDistNegative` runs the
+`fabric` suite there: every `dist` scenario except the Paper ones.
+
 ### 3.2 Weaknesses of the previous guard (found in R1a)
 
 - Development content was found by three package prefixes, only in the

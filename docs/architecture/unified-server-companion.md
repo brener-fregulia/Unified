@@ -1486,3 +1486,50 @@ the production companion JARs and runner-verified PO `eula.txt` fixtures,
 and the dedicated cases are BLOCKED until the PO creates the fixtures. See the
 [AT3 section](autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12).
 No companion target, protocol or production behaviour changed.
+
+## 16. MV2.2: Unified Server Fabric for Minecraft 26.4 (2026-12-12)
+
+Brief "MV2.2 — Modern Server Port and Client Adapter Consolidation".
+`-Punified.mc=26.4` builds Unified Server Fabric as
+`26.4.0-alpha.1-SNAPSHOT` (`mod_version_26_4` in
+`mods/server/gradle.properties`) into `build/26.4/dist/server/`, next to
+the 26.4 client. The 26.3 artifacts, versions and `dist/` are unchanged.
+Protocol V1, `libs/protocol` and `server:common` are unchanged. The
+server JAR still nests one copy of each; Fabric API is
+[0.169.3+26.4](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.3%2B26.4/),
+the pin MV2.1 verified, and Loader 0.20.1, the stable Loader for 26.4 on
+`meta.fabricmc.net/v2/versions/loader/26.4` (checked 2026-12-12).
+
+### 16.1 26.4 differences
+
+All of them are in `/unified` (SC7, SC9.1). Trial Spawner Cooldown,
+Shulker Summary, query discipline and rate limits, configuration
+persistence, permissions and audit needed no change.
+
+| 26.4 change | Handling |
+| --- | --- |
+| Commands reject raw Brigadier argument types (`StringArgumentType.word()` fails with "Invalid argument type") | `EraCommands.word()`/`string()`: Minecraft's `StringArgument` on 26.4, Brigadier on 26.3 |
+| Commands accept only Minecraft's own suggestion types; the client asks the server | `EraCommands.suggest(...)`: `SuggestionProviders.serverOnly` on 26.4 (the server and the parsed arguments, no command source), a Brigadier provider on 26.3 |
+| `SharedSuggestionProvider` removed | `FabricAdminCommand.suggest` matches candidates with vanilla's rule (prefix at the start or after `.`, `_`, `/`), on both versions; `SuggestionMatchTest` |
+| `Commands.getDispatcher()` removed | Server game tests read the tree from Fabric's `CommandRegistrationCallback` (`CommandTree`), on both versions; the runtime tests read the client's tree through `TestEra.hasCommand` (26.4: `commandSuggestions().dumpReport()`) |
+
+Completion values, permission requirements, the namespaced fallback and
+every message are unchanged.
+
+### 16.2 Paper 26.4
+
+Not ported. The previously approved requirement is a STABLE Paper build.
+On 2026-12-12 `fill.papermc.io/v3/projects/paper/versions/26.4/builds`
+lists 16 builds, all ALPHA (latest build 65, 2026-12-12T18:49:07Z).
+**[Blocked]** Unified Server Paper stays 26.3 (build 273) only; the 26.4
+runner never selects the AT3 Paper cases. Port when a STABLE Paper 26.4
+build exists and the PO approves it.
+
+### 16.3 Validation
+
+Server game tests: 33 of 33 pass on 26.4 and on 26.3. Runtime acceptance
+on the exact frozen bytes (integrated companion, integrated host, LAN,
+dedicated TCP, configuration persistence, restart and permissions) is
+recorded in [MV2.2 acceptance](../qa/mv2-2-modern-server.md). The 26.4
+dedicated cases need the PO's `fabric-26.4` fixture
+([setup](../../tests/acceptance/README.md#one-time-eula-setup-for-the-po)).

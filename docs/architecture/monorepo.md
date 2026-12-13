@@ -374,7 +374,12 @@ sources with `git mv`, so `git log --follow` still finds them.
 ## RM3 / MV0 / AT0 (2026-12-11)
 
 The module table describes the default 26.3 build. [MV2.1](multi-version-client.md#mv21-fabric-client-approved-2026-12-12)
-also builds the Fabric client for 26.4 with `-Punified.mc=26.4`.
+also builds the Fabric client for 26.4 with `-Punified.mc=26.4`;
+[MV2.2](multi-version-client.md#mv22-adapter-consolidation-approved-2026-12-12)
+adds Unified Server Fabric to that target. Version-specific adapter
+classes live in `targets/mc26_3/` and `targets/mc26_4/` (`client/java`,
+`client/test-java`, `server/java`); the build compiles the selected
+target's directory.
 [RM3](../development/release-plan.md#2-first-release-scope) expands the
 client target. [MV0](multi-version-client.md) proposes shared feature
 sources with version and loader adapters. [AT0](autonomous-acceptance.md)

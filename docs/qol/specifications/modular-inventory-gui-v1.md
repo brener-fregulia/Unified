@@ -232,12 +232,18 @@ Follows the [portability contract](../../architecture/unified-config-portability
 - Stay in the band above the container; recipe viewers use the sides and
   bottom (Inferred).
 - Visible non-Unified screen children are obstacles (bounds reliable).
-- **[Proposed 2026-12-12, MV2.1]** Minecraft 26.4's slot groups
+- **[Approved 2026-12-12, PO, MV2.2]** Minecraft 26.4's slot groups
   (`SlotGroup`, the container's own slots as screen widgets) are not
   obstacles. Their bounds cover empty space such as the player model, and
   slots were never obstacles on 26.3, where they were not widgets. Treating
   them as obstacles left the search field no place in small windows. Other
-  26.4 widgets, the recipe book component included, stay obstacles.
+  26.4 widgets, the recipe book component included, stay obstacles. The
+  container geometry still keeps every contribution out of the slot area,
+  and overlapping interactive slots stay protected: a press over a visible
+  Unified-owned control is never a click outside the container (no
+  unintended drop or other inventory action). The rule is implemented once
+  in shared code; only the `SlotGroup` type test is version-specific
+  (`EraWidgets.slotGroup`, MV2.2).
 - Directly drawn overlays from other mods are **not** detectable; no universal
   collision avoidance is promised.
 - Optional cooperative adapters for JEI / REI / EMI exclusion areas and a

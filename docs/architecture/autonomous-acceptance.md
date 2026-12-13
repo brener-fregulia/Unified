@@ -513,3 +513,16 @@ Acceptance runs locally first. Hosted runners are on-demand adapters.
   and every partial or unmigrated case stay open. A hosted job not running
   on push does not remove a release criterion: AC-10 and AC-11 still need
   their Linux and Windows evidence, whether local, owned or dispatched.
+
+## Immutable acceptance artifacts [Approved 2026-12-12, PO, MV2.2]
+
+Immutable acceptance artifact copies are mandatory for every runtime
+test. Before the first game or LAN case, the runner copies each verified
+production JAR of the target (client, Unified Server Fabric and, on 26.3,
+Unified Server Paper) into the run directory, makes it read-only and
+records its SHA-256. Gradle receives the copies
+(`-Punified.acceptance.clientJar`, `serverJar`, `paperJar`) and never
+rebuilds them for the game. A phase that reports any of those files with
+other bytes fails. MV2.1 introduced this for the 26.4 client; MV2.2
+extends it to both targets and to the server companions
+([runner guide](../../tests/acceptance/README.md#mv22-server-port-and-immutable-artifacts)).
