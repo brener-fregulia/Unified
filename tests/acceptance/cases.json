@@ -512,7 +512,8 @@
       ],
       "env": {
         "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
-      }
+      },
+      "client_mod": false
     },
     {
       "id": "AT3-LAN",
@@ -612,7 +613,8 @@
       "offline_inputs": [
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
-      ]
+      ],
+      "client_mod": false
     },
     {
       "id": "AT3-FABRIC-MULTIPLAYER",
@@ -684,7 +686,8 @@
       "offline_inputs": [
         "tests/server-runtime/build/paper/paper-26.3-273.jar",
         "tests/server-runtime/build/paper-cache/26.3-273/versions"
-      ]
+      ],
+      "client_mod": false
     },
     {
       "id": "AT3-PAPER-LUCKPERMS",

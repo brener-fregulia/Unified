@@ -42,6 +42,14 @@ public final class AcceptanceEvidence {
 
     private static void verifyClientArchive() {
         var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        if (loader.getModContainer("unified_client").isEmpty()) {
+            // MV2.2: a vanilla-client case carries no Unified mod; only the Minecraft version is checked.
+            if (!loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion()
+                    .getFriendlyString().equals("26.4")) {
+                throw new AssertionError("Expected Minecraft 26.4");
+            }
+            return;
+        }
         var paths = loader.getModContainer("unified_client").orElseThrow().getOrigin().getPaths();
         if (paths.size() != 1 || !Files.isRegularFile(paths.getFirst())
                 || !loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion()

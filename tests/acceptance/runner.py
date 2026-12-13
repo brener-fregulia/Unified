@@ -514,7 +514,7 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
         status, detail = resolve_game_result(case, code, timed_out, cleaned, phase)
         if status != "PASS":
             return status, detail if len(phases) == 1 else f"{task}: {detail}"
-        if case.get("minecraft") == "26.4" and not any(
+        if case.get("minecraft") == "26.4" and case.get("client_mod", True) and not any(
                 item["dist_match"] and item["file"].startswith("unified-client-26.4.")
                 for item in read_inputs(phase)):
             return "FAIL", f"{task}: 26.4 production archive missing or different from build/26.4/dist"
