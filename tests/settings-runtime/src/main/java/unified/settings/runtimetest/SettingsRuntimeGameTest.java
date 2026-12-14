@@ -49,6 +49,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_settings_runtime_test");
     private static final String QOL = "qol_unified";
     private static final String OPTIMIZATIONS = "unified_optimizations";
+    private static final String SERVER = "unified_server";
 
     private ClientGameTestContext ctx;
     private boolean qol;
@@ -252,14 +253,15 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             if (optimizations) {
                 expected.add(OPTIMIZATIONS);
             }
+            expected.add(SERVER); // SC9.3: the Unified Server module, registered by the Fabric client after them
             check(order.equals(expected), "modules " + order + ", expected " + expected);
             check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::available), "no failed provider");
             UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
             List<WorkspaceNavigation.Row> rows = screen.navRows();
-            List<String> moduleRows = rows.stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.MODULE)
-                    .map(WorkspaceNavigation.Row::moduleId).toList();
-            check(moduleRows.equals(qol && optimizations ? List.of(QOL, OPTIMIZATIONS) : List.of()),
-                    "module rows " + moduleRows);
+            // SC9.3: modules are tabs in registry order; the sidebar lists only the active module.
+            List<String> tabs = screen.moduleTabs().stream().map(unified.settings.ui.ModuleTab::moduleId).toList();
+            check(tabs.equals(expected), "module tabs " + tabs);
+            check(rows.stream().noneMatch(r -> r.kind() == WorkspaceNavigation.Kind.MODULE), "no module rows");
             if (qol) {
                 checkOpening(screen);
                 check(screen.workspace(QOL) != null, "QoL workspace attached");
@@ -280,18 +282,21 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         });
         ctx.takeScreenshot("settings-runtime-" + scenario + "-workspace");
         if (qol && optimizations) {
-            // Collapse the QoL group: the Optimizations group and its categories come into view.
+            // SC9.3: the Optimizations tab shows its own categories only; then back to QoL.
             ctx.runOnClient(mc -> {
                 UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
-                screen.navigation().clickModule(QOL);
-                screen.resize(screen.width, screen.height); // rebuild
-                check(!screen.navigation().isModuleExpanded(QOL), "QoL group collapsed");
-                check(screen.navRows().stream().anyMatch(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY
-                        && r.moduleId().equals(OPTIMIZATIONS)), "Optimizations categories visible");
+                screen.selectModule(OPTIMIZATIONS);
+                check(screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY)
+                        .allMatch(r -> r.moduleId().equals(OPTIMIZATIONS)) && screen.navRows().stream()
+                        .anyMatch(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY), "Optimizations categories only");
             });
             ctx.waitTicks(1);
             ctx.takeScreenshot("settings-runtime-" + scenario + "-groups");
-            ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation().setModuleExpanded(QOL, true));
+            ctx.runOnClient(mc -> {
+                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
+                screen.selectModule(QOL);
+                screen.selectHome(); // as before: the layout checks below start on Home
+            });
         }
         // Narrow GUI (drawer below 400 GUI px) and an ultrawide window (workspace centered and bounded).
         layout(scenario, 640, 480, 2, "narrow");

@@ -89,14 +89,15 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
             var screen = (UnifiedSettingsScreen) mc.gui.screen();
+            screen.selectModule("unified_optimizations"); // SC9.3: the sidebar lists the active module only
             var categories = screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY
                             && r.moduleId().equals("unified_optimizations"))
                     .map(WorkspaceNavigation.Row::categoryId).toList();
             check(categories.equals(java.util.List.of("network", "performance")), "categories " + categories);
-            var modules = screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.MODULE)
-                    .map(WorkspaceNavigation.Row::moduleId).toList();
-            check(modules.equals(java.util.List.of("qol_unified", "unified_optimizations")),
-                    "both components, QoL first: " + modules);
+            var modules = screen.moduleTabs().stream().map(unified.settings.ui.ModuleTab::moduleId).toList();
+            check(modules.equals(java.util.List.of("qol_unified", "unified_optimizations", "unified_server")),
+                    "every module, QoL first: " + modules);
+            screen.selectHome();
             check(screen.navigation().isHome() && screen.homeList() != null, "opens on Home");
             check(screen.navRows().getFirst().kind() == WorkspaceNavigation.Kind.HOME, "Home row first");
             var texts = screen.homeList().texts().stream().map(c -> c.getString()).toList();

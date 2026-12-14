@@ -578,10 +578,25 @@ From SC8 (2026-12-11, [architecture §14](../architecture/unified-server-compani
   plain item. Sending selected presentation components would need a schema
   change and a size review.
 
-### Acceptance: compile race under concurrent scenarios (found 2026-12-14, SC9.3)
+### Acceptance: compile race under concurrent scenarios (found 2026-12-14, SC9.3; fixed in SC9.3.1)
 
-With `--jobs 2`, the 26.4 AT2-SETTINGS launch once failed to compile an
-untouched file (`IntegratedHost.java`, "cannot find symbol") while another
-scenario ran; the same case passed alone with the same frozen JAR. The
-prepare build should leave launch tasks nothing to compile; the cause
-(likely the 26.4 adapted-source task re-running) is not yet investigated.
+**Resolved 2026-12-14 (SC9.3.1).** Cause: the runner's prepare build ran
+`<launch tasks> -x <launch tasks>`, and Gradle's `-x` also excludes the
+dependencies only those tasks need, so it built nothing; every concurrent
+launch compiled. On 26.4 the source adapters were also declared never up to
+date, so every launch deleted and rewrote the shared adapted-source tree
+while the other launch compiled from it (`cannot find symbol` in an
+untouched file). Fix: a root `prepareAcceptanceLaunch` task that depends on
+the launch tasks' dependencies, incremental adapter tasks (a pristine
+staging copy and an adapted copy with declared inputs and outputs), and a
+cross-process Gradle build lock held by each launch until its game starts
+(games still run two at a time). A failed prepare stops the run; launches
+that still rebuild record `rebuilt-tasks.txt`. Tests:
+`tests/acceptance/test_runner.py` (prepare never uses `-x`, every launch
+shares the lock, rebuilds recorded) and a two-process Gradle check (one
+waited on the lock while the other compiled; both succeeded).
+
+Not explained: once, before the full validation, `mods/server/build/26.4/
+classes/java/main` was missing while Gradle considered `compileJava` done
+(the 26.4 server GameTest failed with `ClassNotFoundException`); a forced
+recompile fixed it and it did not recur.

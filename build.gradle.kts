@@ -362,6 +362,54 @@ fun Project.clientGameDir(task: Task): Provider<File> {
     return providers.provider { dir }
 }
 
+/**
+ * SC9.3.1: one acceptance launch at a time does Gradle work. The runner passes the same lock file to every concurrent
+ * launch; each holds it (an exclusive POSIX lock) from the start of task execution until its game task starts, then
+ * releases it, so games still run in parallel while no two launches compile, copy or adapt shared outputs at once.
+ * After `prepareAcceptanceLaunch` a launch normally finds everything up to date and holds it only briefly.
+ */
+abstract class AcceptanceBuildLock : BuildService<AcceptanceBuildLock.Params>, AutoCloseable {
+    interface Params : BuildServiceParameters {
+        val file: RegularFileProperty
+    }
+
+    private var channel: java.nio.channels.FileChannel? = null
+    private var lock: java.nio.channels.FileLock? = null
+
+    @Synchronized
+    fun acquire() {
+        if (channel != null) return
+        val path = parameters.file.get().asFile.toPath()
+        val opened = java.nio.channels.FileChannel.open(path, java.nio.file.StandardOpenOption.CREATE,
+            java.nio.file.StandardOpenOption.WRITE)
+        channel = opened
+        lock = opened.lock()
+    }
+
+    @Synchronized
+    fun release() {
+        lock?.release()
+        channel?.close()
+        lock = null
+    }
+
+    override fun close() = release()
+}
+
+val acceptanceBuildLockFile = providers.gradleProperty("unified.acceptance.buildLock").orNull
+val acceptanceBuildLock = acceptanceBuildLockFile?.let { lockFile ->
+    gradle.sharedServices.registerIfAbsent("acceptanceBuildLock", AcceptanceBuildLock::class) {
+        parameters.file.set(file(lockFile))
+    }
+}
+acceptanceBuildLock?.let { service -> gradle.taskGraph.whenReady { service.get().acquire() } }
+
+class ReleaseAcceptanceBuildLock(private val service: Provider<AcceptanceBuildLock>) : Action<Task> {
+    override fun execute(task: Task) {
+        service.get().release()
+    }
+}
+
 subprojects {
     // Loom's and ModDevGradle's run tasks (both named RunGameTask, both JavaExec).
     tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
@@ -377,6 +425,11 @@ subprojects {
         }
         val gameDir = project.clientGameDir(this)
         doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed, windowOutput, windowPlacer))
+        // Added last, so it runs first (doFirst prepends): the build lock is released before waiting for a slot.
+        acceptanceBuildLock?.let { service ->
+            usesService(service)
+            doFirst(ReleaseAcceptanceBuildLock(service))
+        }
         doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
             if (gameDir.isPresent) {
@@ -594,4 +647,16 @@ tasks.build {
 
 tasks.clean {
     delete(distribution)
+}
+
+// SC9.3.1 acceptance build isolation. `prepareAcceptanceLaunch` builds everything the named launch tasks depend on,
+// once and sequentially, before scenarios run concurrently. (`<task> -x <task>` built nothing: -x also excludes the
+// dependencies only that task needs.) With `unified.acceptance.launchOnly`, a launch must find all of that up to
+// date: a compile, copy, archive or adapter task that would rewrite shared build outputs fails instead of racing
+// another scenario's compile.
+val prepareAcceptanceLaunch by tasks.registering {
+    description = "Builds the dependencies of the acceptance launch tasks in unified.acceptance.prepareTasks."
+    val paths = providers.gradleProperty("unified.acceptance.prepareTasks")
+        .map { value -> value.split(',').map(String::trim).filter(String::isNotEmpty) }.orElse(emptyList())
+    dependsOn(java.util.concurrent.Callable { paths.get().map { path -> tasks.getByPath(path).taskDependencies } })
 }

@@ -91,15 +91,18 @@ final class ModMenuGameTest {
         // The same shared preferences and providers: no second Settings infrastructure.
         check(ctx.computeOnClient(mc -> WorkspacePreferences.shared()) == preferences, "the same preferences");
         check(ProviderRegistry.modules().size() == modules && distinctModules(), "the same providers, once each");
-        // The sidebar expansion is the shared one (§29.3): collapsed here, collapsed from Options below.
+        // The sidebar expansion is the shared one (§29.3; since SC9.3 per category): HUD & Information toggled here
+        // shows the same from Options below.
+        boolean hudOpen = hudExpanded();
         ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
-            if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
-                    && row.getRow().moduleId().equals("qol_unified")) {
-                w.keyPressed(TestEra.key(InputConstants.KEY_LEFT, 0, 0));
+            if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
+                    && row.getRow().moduleId().equals("qol_unified")
+                    && "hud_information".equals(row.getRow().categoryId())) {
+                w.keyPressed(TestEra.key(hudOpen ? InputConstants.KEY_LEFT : InputConstants.KEY_RIGHT, 0, 0));
             }
         }));
         ctx.waitTicks(2);
-        check(!moduleExpanded("qol_unified"), "QoL collapsed from Mod Menu's workspace");
+        check(hudExpanded() != hudOpen, "HUD & Information toggled from Mod Menu's workspace");
         // Back returns to the very Mod Menu screen that opened it.
         clickKey(WorkspaceKeys.BACK);
         check(ctx.computeOnClient(mc -> mc.gui.screen()) == mods, "Back returns to Mod Menu");
@@ -122,11 +125,12 @@ final class ModMenuGameTest {
         Screen options = ctx.computeOnClient(mc -> mc.gui.screen());
         clickKey(SettingsEntry.OPTIONS_BUTTON);
         ctx.waitForScreen(UnifiedSettingsScreen.class);
-        check(!moduleExpanded("qol_unified"), "the collapse made from Mod Menu shows from Options");
+        check(hudExpanded() != hudOpen, "the toggle made from Mod Menu shows from Options");
         ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
-            if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.MODULE
-                    && row.getRow().moduleId().equals("qol_unified")) {
-                w.keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0));
+            if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
+                    && row.getRow().moduleId().equals("qol_unified")
+                    && "hud_information".equals(row.getRow().categoryId())) {
+                w.keyPressed(TestEra.key(hudOpen ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT, 0, 0));
             }
         }));
         ctx.waitTicks(2);
@@ -162,9 +166,9 @@ final class ModMenuGameTest {
         ctx.waitTicks(3);
     }
 
-    private boolean moduleExpanded(String moduleId) {
+    private boolean hudExpanded() {
         return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
-                .isModuleExpanded(moduleId));
+                .isExpanded("qol_unified", "hud_information"));
     }
 
     private static boolean distinctModules() {

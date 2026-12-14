@@ -1673,3 +1673,33 @@ budget (`sc93-fabric-busy` when it occurs), `CONFLICT` with the draft kept,
 `DENIED` after revocation, a reload, and the remote disable as "switched
 off by this client". `FAILED` writes and lost answers are covered by
 `ServerSettingsModelTest` only (they need an injected failure).
+
+### 21.1 SC9.3.1 stabilization (2026-12-14)
+
+- **Sensitive entries:** the code was already consistent (registry →
+  `SCHEMA` flag → client decoding → warning). The SC9.3 report was wrong.
+  Now asserted over real TCP on 26.3 and 26.4 (exactly
+  `providers.shulker_summary` carries `SENSITIVE`, the warning is on screen;
+  `sc93-fabric-sensitive`).
+- **Remote disable:** confirmed only by an `OK` (spec §7.3); a pending
+  request followed by the end of the session is now unknown, and a session
+  the server ended by itself is not this client's change.
+- **Runtime fault injection without development code:** a read-only
+  `config/` directory on the dedicated server makes the atomic save fail;
+  the page shows `FAILED`, nothing changed, the draft kept
+  (`sc93-fabric-failed`, 26.3 and 26.4). Lost answers and a forced `BUSY`
+  stay unit-test evidence (`ServerSettingsModelTest`); `BUSY` was observed
+  at runtime once in SC9.3 but is not forced.
+- **Concurrent acceptance race:** cause and fix in the
+  [technical backlog](../development/technical-backlog.md) (prepare built
+  nothing; 26.4 adapters always rewrote shared sources). No launch rebuilt
+  anything in the runs below (no `rebuilt-tasks.txt`).
+
+| Target | Run | Verdict |
+| --- | --- | --- |
+| 26.3 acceptance profile (AT1, AT2, AT3), client `688d0a4b…` | `run-9p9lyp0j` | 32 PASS, 4 FAIL (AT1-SETTINGS, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-FAST-PING: tests still expecting SC9.3's removed module rows) |
+| 26.3, the four after the test fixes | `run-_bviemeh` | 4 PASS |
+| 26.4 suite at2 (AT1, AT2), client `77384f71…` | `run-9_e1zxgw` | 25 PASS (AT2-SETTINGS includes the boolean-row check that failed once in SC9.3) |
+| 26.4 suite at3 | `run-zw5ldj3w` | 8 PASS |
+| Fabric server GameTests (`:mods:server:runGameTestServer`) | 26.3, 26.4 | 52/52 each |
+| Paper 26.4 | — | not run: no stable Paper 26.4 |

@@ -295,3 +295,13 @@ python3 tests/acceptance/runner.py --suite at2 --jobs 1   # force sequential
 - Each scenario keeps its own profile, evidence folder, timeout, cleanup
   and verdict; reports keep the manifest order.
 - Policy: [autonomous acceptance](../../docs/architecture/autonomous-acceptance.md#parallel-acceptance-on-the-desktop-approved-2026-12-13-po).
+
+**Build isolation (SC9.3.1).** Before concurrent scenarios start, the runner
+runs `:prepareAcceptanceLaunch -Punified.acceptance.prepareTasks=<launch tasks>`
+once per Gradle argument set, which builds every dependency of those launch
+tasks. Every launch then passes `-Punified.acceptance.buildLock=build/acceptance/gradle-build.lock`:
+it holds that exclusive lock from the start of task execution until its game
+task starts, so no two launches compile, copy or adapt shared outputs at once,
+while games still run concurrently. A failed prepare build stops the run
+(no sequential fallback). A launch that still rebuilt something writes
+`rebuilt-tasks.txt` in its evidence folder and the runner prints it.

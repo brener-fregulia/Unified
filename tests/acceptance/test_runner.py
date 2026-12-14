@@ -386,6 +386,43 @@ class ParallelAcceptanceTest(unittest.TestCase):
     def game(self, case_id, task, fixture=None, network="client"):
         return {"id": case_id, "kind": "game", "task": task, "fixture": fixture, "network": network}
 
+    def test_prepare_builds_the_launch_dependencies_never_excludes_them(self):
+        """SC9.3.1: `task -x task` excluded the task's own dependencies, so launches compiled concurrently."""
+        settings = self.game("AT2-SETTINGS", ":client:fabric:runGameTestSettings")
+        settings["tasks"] = [":client:fabric:runGameTestSettings", ":client:fabric:runGameTestSettingsrestart"]
+        host = self.game("AT3-INTEGRATED-HOST", ":tests:server-runtime:runGameTestQolOnly")
+        ported = [dict(c, gradle_args=["-Punified.mc=26.4"]) for c in (settings, host)]
+        commands = runner.prepare_commands(ported + [self.game("AT2-CHAT", ":client:fabric:runGameTestChatheads")],
+                                           online=False)
+        self.assertEqual(2, len(commands), "one prepare per argument set")
+        for command in commands:
+            self.assertNotIn("-x", command)
+            self.assertEqual(":prepareAcceptanceLaunch", command[-1])
+            self.assertIn("--offline", command)
+        tasks = next(c for c in commands if "-Punified.mc=26.4" in c)
+        self.assertIn("-Punified.acceptance.prepareTasks=:client:fabric:runGameTestSettings,"
+                      ":client:fabric:runGameTestSettingsrestart,:tests:server-runtime:runGameTestQolOnly", tasks)
+
+    def test_every_launch_shares_the_build_lock(self):
+        one = runner.launch_command(self.game("A", ":a:run"), ":a:run", online=False)
+        two = runner.launch_command(dict(self.game("B", ":b:run"), gradle_args=["-Punified.mc=26.4"]), ":b:run",
+                                    online=True)
+        lock = f"-Punified.acceptance.buildLock={runner.BUILD_LOCK}"
+        self.assertIn(lock, one)
+        self.assertIn(lock, two)
+        self.assertEqual(":b:run", two[-1])
+        self.assertNotIn("--offline", two)
+
+    def test_launch_rebuilds_are_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "launch.log"
+            log.write_text("> Task :libs:protocol:compileJava UP-TO-DATE\n> Task :client:fabric:adaptMain\n"
+                           "> Task :client:fabric:compileJava\n> Task :client:fabric:configureLaunch\n"
+                           "> Task :server:common:jar\n> Task :client:fabric:runGameTestSettings\n")
+            self.assertEqual([":client:fabric:adaptMain", ":client:fabric:compileJava", ":server:common:jar"],
+                             runner.rebuilt_tasks(log))
+            self.assertEqual([], runner.rebuilt_tasks(Path(directory) / "missing.log"))
+
     def test_concurrency_limit_per_host_and_ci(self):
         self.assertEqual(2, runner.concurrency_limit(None, {}, "desktop-brener", "linux")[0])
         self.assertEqual(2, runner.concurrency_limit(None, {}, "desktop-brener.local", "linux")[0])

@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import unified.protocol.admin.AdminPayload;
 import unified.protocol.admin.AdminStatus;
 import unified.protocol.admin.AdminValue;
 import unified.serversettings.ServerAdminModel;
@@ -65,6 +66,30 @@ final class ServerSettingsUiScenario {
         waitFor(ctx, m -> !m.loading() && m.entry("limits.burst") != null && m.editable("limits.burst"),
                 where + ": schema loaded, editable");
         ctx.takeScreenshot("sc93-" + where + "-operator-configuration");
+        // SENSITIVE over the real connection: the registry marks providers.shulker_summary only, the schema carries
+        // the flag, and the page shows the client's own warning (SC9.3.1).
+        check(ctx.computeOnClient(mc -> model(mc).entries().stream().filter(e -> e.has(AdminPayload.SENSITIVE))
+                .map(AdminPayload.Entry::key).toList()).equals(List.of("providers.shulker_summary")),
+                where + ": exactly providers.shulker_summary is SENSITIVE");
+        check(ctx.computeOnClient(mc -> shows(mc, K + "sensitive")), where + ": the sensitive warning is shown");
+        ctx.runOnClient(mc -> {
+            var list = ((ServerSettingsWorkspace) screen(mc).workspace(ServerSettingsWorkspace.MODULE_ID)).list();
+            int index = 0;
+            for (var row : list.children()) {
+                if (row.texts().stream().anyMatch(c -> c.getContents() instanceof TranslatableContents t
+                        && t.getKey().equals(K + "sensitive"))) {
+                    break;
+                }
+                index++;
+            }
+            double y = 0;
+            for (int i = 0; i < index - 1; i++) {
+                y += list.children().get(i).getHeight();
+            }
+            list.setScrollAmount(y);
+        });
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("sc93-" + where + "-sensitive");
 
         // Invalid input is caught before submitting: nothing is sent and Apply stays off.
         String burst = config.apply("limits.burst");
@@ -176,6 +201,26 @@ final class ServerSettingsUiScenario {
         ctx.takeScreenshot("sc93-" + where + "-reloaded");
 
         editable(ctx, where);
+        // FAILED at runtime (SC9.3.1): a read-only config directory makes the server's atomic save fail. The
+        // server rolls back, answers FAILED, and the page keeps the draft. No development code is involved.
+        java.nio.file.Path configDir = FabricTcpScenario.configFile().getParent();
+        var writable = permissions(configDir);
+        editable(ctx, where);
+        onModel(ctx, m -> m.editText("limits.burst", next));
+        try {
+            setPermissions(configDir, java.nio.file.attribute.PosixFilePermissions.fromString("r-xr-xr-x"));
+            finish(ctx, ServerAdminModel::apply, where + ": apply with a read-only config directory");
+        } finally {
+            setPermissions(configDir, writable);
+        }
+        ServerAdminModel.Report failed = model(ctx).report();
+        check(failed.status() == AdminStatus.FAILED && failed.saved().isEmpty()
+                && model(ctx).drafts().containsKey("limits.burst"), where + ": FAILED keeps the draft " + failed);
+        check(config.apply("limits.burst").equals(burst), where + ": the server rolled the value back");
+        ctx.takeScreenshot("sc93-" + where + "-failed");
+        onModel(ctx, ServerAdminModel::discard);
+        editable(ctx, where);
+
         // Unsaved drafts survive switching to another module and back; nothing is sent.
         onModel(ctx, m -> m.editText("limits.burst", next));
         long held = model(ctx).revision();
@@ -238,9 +283,10 @@ final class ServerSettingsUiScenario {
         }
         waitFor(ctx, m -> m.link().state() != State.READY && !m.busy(), where + ": session ended");
         ServerAdminModel model = model(ctx);
-        check(model.companionDisabledByThisClient() && model.report() != null
-                && (model.report().saved().contains("enabled") || model.report().sessionLost())
-                && model.link().state() != State.READY,
+        // SC9.3.1: confirmed only with the OK; without it the page must say the outcome is unknown.
+        check(model.report() != null && model.link().state() != State.READY
+                && (model.companionDisabledByThisClient() && model.report().saved().contains("enabled")
+                || model.disableOutcomeUnknown() && !model.companionDisabledByThisClient()),
                 where + ": reported as companion switched off, session lost " + model.report());
         check(ctx.computeOnClient(mc -> shows(mc, K + "result.companion_off") || shows(mc, K + "result.unknown_disable")),
                 where + ": the page says so, never a plain success: " + ctx.computeOnClient(mc -> {
@@ -278,6 +324,23 @@ final class ServerSettingsUiScenario {
     }
 
     // ---- helpers ----
+
+    private static java.util.Set<java.nio.file.attribute.PosixFilePermission> permissions(java.nio.file.Path path) {
+        try {
+            return java.nio.file.Files.getPosixFilePermissions(path);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static void setPermissions(java.nio.file.Path path,
+            java.util.Set<java.nio.file.attribute.PosixFilePermission> permissions) {
+        try {
+            java.nio.file.Files.setPosixFilePermissions(path, permissions);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
 
     private static void open(ClientGameTestContext ctx, String page) {
         ctx.runOnClient(mc -> mc.gui.setScreen(new UnifiedSettingsScreen(null, ServerSettingsWorkspace.MODULE_ID)));

@@ -189,20 +189,29 @@ def schedule(cases, jobs, run, on_result):
     return [results[c["id"]] for c in cases if c["id"] in results]
 
 
-def prepare_builds(cases, online):
-    """One sequential Gradle build per argument set that runs every launch task's dependencies but not the launch
-    (`-x task`), so concurrent launches find their outputs up to date and write nothing to the build directories.
-    Returns None, or why parallel execution is unsafe."""
+# SC9.3.1: shared by every launch from this checkout, including other runner processes.
+BUILD_LOCK = ROOT / "build" / "acceptance" / "gradle-build.lock"
+
+
+def prepare_commands(cases, online):
+    """One sequential Gradle build per argument set: `prepareAcceptanceLaunch` builds every dependency of the cases'
+    launch tasks, so concurrent launches find their outputs up to date. (The former `<task> -x <task>` built nothing:
+    Gradle's -x also excludes the dependencies only that task needs, so concurrent launches compiled, SC9.3.1.)"""
     groups = {}
     for case in cases:
         tasks = case.get("tasks") or ([case["task"]] if case.get("task") else [])
         if case["kind"] == "game" and tasks:
             groups.setdefault(tuple(case.get("gradle_args", ())), []).extend(tasks)
     network = () if online else ("--offline",)
-    for args, tasks in groups.items():
-        tasks = list(dict.fromkeys(tasks))
-        command = gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain", "-q",
-                                 *args, *tasks, *[item for task in tasks for item in ("-x", task)])
+    return [gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain", "-q", *args,
+                           "-Punified.acceptance.prepareTasks=" + ",".join(dict.fromkeys(tasks)),
+                           ":prepareAcceptanceLaunch")
+            for args, tasks in groups.items()]
+
+
+def prepare_builds(cases, online):
+    """Runs the prepare builds in sequence. Returns None, or why the run cannot start."""
+    for command in prepare_commands(cases, online):
         try:
             done = subprocess.run(command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                   text=True, timeout=1800)
@@ -676,13 +685,17 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
         if remaining <= 0:
             return "FAIL", f"{task}: case timed out before launch"
         network = () if online else ("--offline",)
-        command = gradle_command("--no-daemon", "--no-configuration-cache", *network,
-                                 "--console=plain", *case.get("gradle_args", ()), task)
+        command = launch_command(case, task, online)
         try:
             code, timed_out, cleaned = launch(command, phase / "launch.log", remaining, env)
         finally:
             copy_evidence(profile, phase)
         status, detail = resolve_game_result(case, code, timed_out, cleaned, phase)
+        if rebuilt := rebuilt_tasks(phase / "launch.log"):
+            # Serialized by the build lock, so never concurrent; but the prepare build should have made it up to date.
+            (phase / "rebuilt-tasks.txt").write_text("\n".join(rebuilt) + "\n", encoding="utf-8")
+            print(f"{case['id']}: the launch rebuilt {len(rebuilt)} task(s) under the build lock: "
+                  f"{', '.join(rebuilt[:4])}", flush=True)
         if status != "PASS":
             return status, detail if len(phases) == 1 else f"{task}: {detail}"
         if case.get("minecraft") == "26.4" and case.get("client_mod", True) and not any(
@@ -696,6 +709,23 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
             (profile / "verdict.txt").unlink()
             shutil.rmtree(profile / "screenshots")
     return "PASS", detail if len(phases) == 1 else f"{len(phases)} launch phases passed"
+
+
+def launch_command(case, task, online):
+    """A launch: the shared build lock serializes the Gradle work of concurrent launches until each game starts."""
+    network = () if online else ("--offline",)
+    return gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain",
+                          *case.get("gradle_args", ()), f"-Punified.acceptance.buildLock={BUILD_LOCK}", task)
+
+
+def rebuilt_tasks(log):
+    """Tasks a launch executed that write shared build outputs (it held the build lock; recorded as evidence)."""
+    pattern = re.compile(r"^> Task (\S+:(?:compile\w*Java|adapt\w+|stage\w+Adapters|jar|processResources))$")
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    return [match.group(1) for line in lines if (match := pattern.match(line.strip()))]
 
 
 def port_case(case):
@@ -971,9 +1001,12 @@ def main():
         jobs, reason = concurrency_limit(args.jobs)
     except ValueError as error:
         parser.error(str(error))
+    BUILD_LOCK.parent.mkdir(parents=True, exist_ok=True)
     if jobs > 1 and sum(1 for c in selected if c["kind"] not in EXCLUSIVE_KINDS) > 1:
         if problem := prepare_builds(selected, args.online):
-            jobs, reason = 1, f"{problem}; sequential"
+            # SC9.3.1: a broken build is reported, never hidden behind a sequential fallback.
+            print(f"Prepare build failed, no scenario started: {problem}", flush=True)
+            sys.exit(1)
     print(f"Concurrency: {jobs} ({reason})", flush=True)
     report_lock = threading.Lock()
 
