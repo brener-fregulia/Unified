@@ -308,6 +308,10 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
   an extension frame. Wire details, limits and decisions: the
   [administration specification §5](unified-server-administration-v1.md#5-protocol-extensions-sc92);
   vectors in the SC9.2 section of `vectors-v1.txt`.
+- **SA1 (2026-12-14, [Proposed]):** a draft additive extension for Shulker
+  Access (`unified:shulker_access`, frames `0x40`–`0x43`), the first
+  narrowly scoped inventory-write capability (Q-SA1 [Approved 2026-12-14]):
+  [draft](shulker-access-protocol-v1-draft.md). Not implemented.
 
 ### 1.1 Fabric payload and channel discovery (SC2, Verified)
 

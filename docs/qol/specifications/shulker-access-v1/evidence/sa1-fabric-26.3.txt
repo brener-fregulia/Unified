@@ -1,0 +1,66 @@
+# SA1 runtime evidence: Fabric 26.3, integrated server (in-memory connection)
+# Runner evidence directory: build/acceptance/run-2rt8w0un (verdict: SA1-FABRIC PASS)
+# Source: d04f14d50631347b1c14e28436a9161440dfb44d plus the uncommitted SA1 prototypes of this change
+# frozen: f313c79bce7d7ba6c0864724ad5cb7441564953c0260407c518044045d25c115  fabric-mod  unified-client-26.3.0-alpha.1-SNAPSHOT.jar
+SA1 26.3 R1 component-round-trip (network codec, save codec, CONTAINER rebuild; ItemStack.matches) PASS 9 stacks; all identical
+SA1 26.3 R1b encoding-canonical (observation) PASS re-encoded bytes differed for [minecraft:shulker_box, minecraft:diamond_sword] (hash-ordered maps such as enchantments: byte equality is not a valid identity test)
+SA1 26.3 I1 token-eligibility PASS box yes; plain box yes; container_loot box no (no loot generated); dirt no; empty no
+SA1 26.3 I2 loot-box-untouched PASS container_loot kept, no contents generated
+SA1 26.3 S1 extract-to-cursor PASS OK, cursor 64 cobblestone
+SA1 26.3 S2 vanilla-slot-sync (box component reaches the client byte-identical) PASS slot 0
+SA1 26.3 S3 vanilla-cursor-sync PASS carried stack
+SA1 26.3 S4 state-id PASS server 1 -> 2, client 2 (vanilla resync carries the new state id)
+SA1 26.3 C1 box-components-preserved PASS name, custom data, lore, rarity unchanged
+SA1 26.3 T1 single-use-token PASS a consumed token is STALE
+SA1 26.3 S5 insert-from-cursor PASS OK, cursor empty, synced
+SA1 26.3 C2 conservation-after-round PASS menu + contents + cursor totals unchanged
+SA1 26.3 G7 no-shulker-in-shulker PASS DENIED not allowed in a box
+SA1 26.3 G7b bundle-allowed PASS bundle moved slot 1 -> 7 with its contents
+SA1 26.3 L1 stack-limit-99 PASS inner 99, cursor 11
+SA1 26.3 F1 injected-failure-rollback PASS UNAVAILABLE rolled back: injected failure between writes
+SA1 26.3 T2 other-session PASS a token used under another session id is STALE
+SA1 26.3 V1 source-replaced-identical PASS STALE (conservative)
+SA1 26.3 V2 source-relocated PASS box moved slot 0 -> 5: STALE
+SA1 26.3 V3 source-removed PASS slot emptied: STALE
+SA1 26.3 V4 second-viewer-modification PASS STALE; first client sees the other viewer's change (second viewer: a second server menu on the same container; two real clients are SA3 acceptance)
+SA1 26.3 T3 expiry PASS 10-tick token used after 15 ticks: STALE
+SA1 26.3 T4 reused-container-id PASS id 1 reused after 100 reopenings; old token STALE (menu generation)
+SA1 26.3 T5 closed-parent PASS no chest open: no token is issued for the chest and nothing is written
+SA1 26.3 T6 token-bound PASS 8 live tokens (per-player cap 8)
+SA1 26.3 P1 player-inventory-hotbar PASS OK, InventoryMenu slot 36 and cursor synced
+SA1 26.3 P2 double-chest PASS OK, 54 container slots
+SA1 26.3 P3 barrel PASS OK, 27 container slots
+SA1 26.3 P4 trapped-chest PASS OK, 27 container slots
+SA1 26.3 P5 ender-chest PASS OK; the player's Ender Chest inventory holds the changed box
+SA1 26.3 U chest-1920x1080-gui3-right PASS requested RIGHT, drawn RIGHT -> 0000_sa1-26.3-chest-1920x1080-gui3-right.png
+SA1 26.3 U chest-1920x1080-gui3-left PASS requested LEFT, drawn LEFT -> 0001_sa1-26.3-chest-1920x1080-gui3-left.png
+SA1 26.3 U chest-1920x1080-gui3-above PASS requested ABOVE, drawn OFF -> 0002_sa1-26.3-chest-1920x1080-gui3-above.png
+SA1 26.3 U chest-1920x1080-gui3-below PASS requested BELOW, drawn BELOW -> 0003_sa1-26.3-chest-1920x1080-gui3-below.png
+SA1 26.3 U chest-1920x1080-gui3-popover PASS requested POPOVER, drawn POPOVER -> 0004_sa1-26.3-chest-1920x1080-gui3-popover.png
+SA1 26.3 U chest-1920x1080-gui3-auto PASS requested AUTO, drawn RIGHT -> 0005_sa1-26.3-chest-1920x1080-gui3-auto.png
+SA1 26.3 U1 quick-scroll-selection chest-1920x1080-gui3 PASS wheel moved the selection to 2; consumed before Mouse Tweaks, so the box stayed in its slot
+SA1 26.3 U chest-1920x1080-gui3-quick PASS requested QUICK, drawn QUICK -> 0006_sa1-26.3-chest-1920x1080-gui3-quick.png
+SA1 26.3 U chest-1920x1080-gui2-right PASS requested RIGHT, drawn RIGHT -> 0007_sa1-26.3-chest-1920x1080-gui2-right.png
+SA1 26.3 U chest-1920x1080-gui2-left PASS requested LEFT, drawn LEFT -> 0008_sa1-26.3-chest-1920x1080-gui2-left.png
+SA1 26.3 U chest-1920x1080-gui2-above PASS requested ABOVE, drawn ABOVE -> 0009_sa1-26.3-chest-1920x1080-gui2-above.png
+SA1 26.3 U chest-1920x1080-gui2-below PASS requested BELOW, drawn BELOW -> 0010_sa1-26.3-chest-1920x1080-gui2-below.png
+SA1 26.3 U chest-1920x1080-gui2-popover PASS requested POPOVER, drawn POPOVER -> 0011_sa1-26.3-chest-1920x1080-gui2-popover.png
+SA1 26.3 U chest-1920x1080-gui2-auto PASS requested AUTO, drawn RIGHT -> 0012_sa1-26.3-chest-1920x1080-gui2-auto.png
+SA1 26.3 U1 quick-scroll-selection chest-1920x1080-gui2 PASS wheel moved the selection to 2; consumed before Mouse Tweaks, so the box stayed in its slot
+SA1 26.3 U chest-1920x1080-gui2-quick PASS requested QUICK, drawn QUICK -> 0013_sa1-26.3-chest-1920x1080-gui2-quick.png
+SA1 26.3 U chest-854x480-guiauto-right PASS requested RIGHT, drawn OFF -> 0014_sa1-26.3-chest-854x480-guiauto-right.png
+SA1 26.3 U chest-854x480-guiauto-left PASS requested LEFT, drawn OFF -> 0015_sa1-26.3-chest-854x480-guiauto-left.png
+SA1 26.3 U chest-854x480-guiauto-above PASS requested ABOVE, drawn OFF -> 0016_sa1-26.3-chest-854x480-guiauto-above.png
+SA1 26.3 U chest-854x480-guiauto-below PASS requested BELOW, drawn OFF -> 0017_sa1-26.3-chest-854x480-guiauto-below.png
+SA1 26.3 U chest-854x480-guiauto-popover PASS requested POPOVER, drawn POPOVER -> 0018_sa1-26.3-chest-854x480-guiauto-popover.png
+SA1 26.3 U chest-854x480-guiauto-auto PASS requested AUTO, drawn POPOVER -> 0019_sa1-26.3-chest-854x480-guiauto-auto.png
+SA1 26.3 U1 quick-scroll-selection chest-854x480-guiauto PASS wheel moved the selection to 2; consumed before Mouse Tweaks, so the box stayed in its slot
+SA1 26.3 U chest-854x480-guiauto-quick PASS requested QUICK, drawn QUICK -> 0020_sa1-26.3-chest-854x480-guiauto-quick.png
+SA1 26.3 U double-chest-1920x1080-gui3-above PASS requested ABOVE, drawn OFF -> 0021_sa1-26.3-double-chest-1920x1080-gui3-above.png
+SA1 26.3 U double-chest-1920x1080-gui3-below PASS requested BELOW, drawn OFF -> 0022_sa1-26.3-double-chest-1920x1080-gui3-below.png
+SA1 26.3 U double-chest-1920x1080-gui3-auto PASS requested AUTO, drawn RIGHT -> 0023_sa1-26.3-double-chest-1920x1080-gui3-auto.png
+SA1 26.3 U inventory-auto PASS requested AUTO, drawn RIGHT -> 0024_sa1-26.3-inventory-auto.png
+SA1 26.3 U0 recipe-book-open PASS recipe book open: the inventory moved right from x 232 to 309
+SA1 26.3 U inventory-recipe-book-left-refused PASS requested LEFT, drawn OFF -> 0025_sa1-26.3-inventory-recipe-book-left-refused.png
+SA1 26.3 U inventory-recipe-book-auto PASS requested AUTO, drawn BELOW -> 0026_sa1-26.3-inventory-recipe-book-auto.png
+# earlier run run-zkszo40a (byte-equality oracle, since replaced): SA1 26.3 R1 component-round-trip (network codec, save codec, CONTAINER rebuild) FAIL 9 stacks; [network 1 minecraft:shulker_box, network 1 minecraft:diamond_sword]

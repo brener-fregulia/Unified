@@ -117,9 +117,14 @@ new specification. Revised order, each step still needing its own brief:
 
 1. Universal Server JAR (R4-S1, implemented 2026-12-14).
 2. Shulker Access: **SA0 discovery completed 2026-12-14**
-   ([discovery](docs/discovery/shulker-access-sa0.md)); recommended batches
-   SA1 (specification and prototype tests) to SA5; PO decisions Q-SA1–Q-SA10
-   pending; no implementation yet.
+   ([discovery](docs/discovery/shulker-access-sa0.md)); Q-SA1–Q-SA10
+   [Approved 2026-12-14, PO]. **SA1 specification and runtime feasibility
+   completed 2026-12-14, awaiting PO review**:
+   [Shulker Access V1](docs/qol/specifications/shulker-access-v1.md),
+   [protocol draft](docs/specifications/shulker-access-protocol-v1-draft.md),
+   development-only prototypes verified on Fabric 26.3 and 26.4 and Paper
+   26.3 (runner suite `sa1`). Open: Q-SA11–Q-SA17. Next: SA2 (integrated
+   host and client) to SA5; no production implementation yet.
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.

@@ -1,0 +1,31 @@
+# SA1 runtime evidence: Paper 26.3 build 273 (real process, loopback TCP), Bukkit API only
+# Runner evidence directory: build/acceptance/run-o63flbx4 (verdict: SA1-PAPER PASS)
+# Source: d04f14d50631347b1c14e28436a9161440dfb44d plus the uncommitted SA1 prototypes of this change
+# frozen: 2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364  paper-server  paper-26.3-273.jar
+# frozen: aa9834145e1d4437da79dfbb926a7a5619f671f500e52c0018be1c3f1e28d57a  sa1-paper-prototype  unified-sa1-paper-prototype-dev.jar
+SA1 paper-26.3 E-sync after cancel, revalidation and rollback PASS client box unchanged (client side)
+SA1 paper-26.3 S2 vanilla-slot-sync PASS the box the client received equals its earlier copy minus inner slot 4, every component kept (client side)
+SA1 paper-26.3 S3 vanilla-cursor-sync PASS 64 minecraft:cobblestone (client side)
+SA1 paper-26.3 S5 insert-sync PASS client box identical to the original, cursor empty (client side)
+SA1 paper-26.3 V4 other-viewer-sync PASS the change made through the block inventory reached this viewer (client side)
+SA1-PAPER E1 event-cancelled PASS DENIED cancelled by a listener
+SA1-PAPER E2 post-event-revalidation PASS STALE after event: source changed; the listener's own move stands, nothing else was written
+SA1-PAPER F1 injected-failure-rollback PASS UNAVAILABLE rolled back: injected failure between writes
+SA1-PAPER G7 no-shulker-in-shulker PASS DENIED not allowed in a box
+SA1-PAPER I0 view-identity PASS getOpenInventory returns the same view object while it is open
+SA1-PAPER I1 eligibility PASS rich and plain boxes yes; loot box and empty slot no
+SA1-PAPER P1 player-inventory-hotbar PASS OK view type CRAFTING raw 36
+SA1-PAPER P3 barrel PASS OK ok
+SA1-PAPER P5 ender-chest PASS OK; Ender Chest holds the change
+SA1-PAPER R1b encoding-canonical (observation) PASS re-serialized bytes differed for [SHULKER_BOX, DIAMOND_SWORD] (byte equality is not a valid identity test)
+SA1-PAPER R1 bukkit-round-trip (serializeAsBytes/deserializeBytes, ItemStack.equals) PASS 9 stacks; all equal
+SA1-PAPER R2 slot-positions PASS contents() keeps positions (slot 26 firework, 7 empty), size 27
+SA1-PAPER R3 container-rebuild PASS contents() -> containerContents(list) gives an equal box (every component)
+SA1-PAPER S1 extract-to-cursor PASS OK ok
+SA1-PAPER S5 insert-from-cursor PASS OK ok
+SA1-PAPER T1 single-use-token PASS consumed token STALE
+SA1-PAPER T4 reopened-view PASS a token from the previous view of the same chest is STALE (view object and generation)
+SA1-PAPER V1 source-replaced-identical PASS observation: still valid (Paper compares by serialized value: an identical copy is indistinguishable, and harmless)
+SA1-PAPER V2 source-relocated PASS STALE
+SA1-PAPER V3 source-removed PASS STALE
+SA1-PAPER V4 other-viewer-modification PASS STALE

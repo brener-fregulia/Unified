@@ -26,6 +26,12 @@ and [specification](../qol/specifications/modular-inventory-gui-v1.md),
 and the [server companion architecture](../architecture/unified-server-companion.md)
 including R4-S1 (§22).
 
+**Follow-up:** SA1 (2026-12-14) turned this discovery into
+[Shulker Access V1](../qol/specifications/shulker-access-v1.md), with
+runtime evidence that supersedes the Inferred cells of §3, and a
+[protocol draft](../specifications/shulker-access-protocol-v1-draft.md).
+The PO approved Q-SA1–Q-SA10 with refinements on 2026-12-14.
+
 ## Contents
 
 1. Product goals and scope
