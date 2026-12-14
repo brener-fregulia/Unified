@@ -81,6 +81,14 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             LOGGER.info("[server-runtime] {} passed", scenario);
             return;
         }
+        if (scenario.equals("Sa2Fabric")) {
+            // SA2 Shulker Access on the integrated host, production Unified Client (shulker-access-v1.md §17).
+            check(qol && !companion, "SA2 Fabric: Unified Client only (integrated server)");
+            ctx.waitForScreen(TitleScreen.class);
+            new unified.server.runtimetest.sa2.Sa2FabricScenario(ctx).run();
+            LOGGER.info("[server-runtime] {} passed", scenario);
+            return;
+        }
         if (scenario.equals("Sa1Paper")) {
             ctx.waitForScreen(TitleScreen.class);
             boolean ran;

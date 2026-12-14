@@ -45,7 +45,7 @@ import unified.server.runtimetest.sa1.ShulkerOpsPrototype.Status;
 public final class Sa1FabricScenario {
     static final long SESSION = 0x5A15A1L;
     /** Every vanilla component the SA1 box carries (contents and box), as SNBT the server parses itself. */
-    static final String RICH_BOX = "minecraft:shulker_box[container=["
+    public static final String RICH_BOX = "minecraft:shulker_box[container=["
             + "{slot:0,item:{id:\"minecraft:diamond_sword\",count:1,components:{\"minecraft:enchantments\":"
             + "{\"minecraft:sharpness\":5,\"minecraft:unbreaking\":3},\"minecraft:custom_name\":\"SA1 sword\","
             + "\"minecraft:lore\":[\"SA1 lore\"],\"minecraft:damage\":17,\"minecraft:custom_data\":{sa1:1b,n:[1,2,3]},"

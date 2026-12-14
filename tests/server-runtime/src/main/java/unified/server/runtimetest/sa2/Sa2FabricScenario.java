@@ -1,0 +1,791 @@
+package unified.server.runtimetest.sa2;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import unified.protocol.message.Message;
+import unified.protocol.shulker.ShulkerAmount;
+import unified.protocol.shulker.ShulkerOp;
+import unified.protocol.shulker.ShulkerStatus;
+import unified.qol.core.companion.CompanionClient;
+import unified.qol.core.companion.IntegratedHost;
+import unified.qol.core.gui.GuiAllocation;
+import unified.qol.core.gui.GuiContribution;
+import unified.qol.core.gui.GuiRect;
+import unified.qol.core.gui.InventoryLayouts;
+import unified.qol.core.item.ShulkerSelection;
+import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
+import unified.qol.feature.shulkeraccess.ShulkerAccessHooks;
+import unified.qol.mixin.ContainerScreenLayoutAccessor;
+import unified.server.common.shulker.CursorDigest;
+import unified.server.common.shulker.ShulkerEngine;
+import unified.server.runtimetest.sa1.Sa1FabricScenario;
+
+/**
+ * SA2 Shulker Access acceptance on the integrated host (shulker-access-v1.md §12, §17), against the production Unified
+ * Client JAR. Every gesture goes through Fabric's simulated mouse and keyboard ({@code TestInput}: the window's own
+ * input callbacks), never a direct widget call; the server's state is read on the server thread and compared with
+ * {@link ItemStack#matches} (item, count and every component), never by bytes (SA1 F1).
+ */
+public final class Sa2FabricScenario {
+    static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+    static final int RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
+    static final int MIDDLE = InputConstants.MOUSE_BUTTON_MIDDLE;
+    static final String BLUE_BOX = "minecraft:blue_shulker_box";
+
+    final ClientGameTestContext ctx;
+    TestServerContext server;
+    final List<String> evidence = new ArrayList<>();
+    int failures;
+    final String mc = SharedConstants.getCurrentVersion().name();
+
+    public Sa2FabricScenario(ClientGameTestContext ctx) {
+        this.ctx = ctx;
+    }
+
+    public void run() {
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            cmd("gamemode survival @a");
+            cmd("tp @a 0.5 100 0.5 0 0");
+            cmd("setblock 0 99 0 stone");
+            negotiation();
+            BlockPos chest = place("chest", 0);
+            fill(chest);
+            open(chest);
+            resize(1920, 1080, 3);
+            panelOperations();
+            nesting();
+            quickAccess();
+            escapeAndSearch();
+            pendingAndUnknown();
+            stale();
+            duplicateAndReusedIds(chest);
+            popover(chest);
+            otherParents();
+            faults(chest);
+            ctx.runOnClient(m -> m.player.closeContainer());
+        } finally {
+            ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
+            server = null;
+            ctx.getInput().releaseAlt();
+            ctx.getInput().releaseShift();
+        }
+        if (failures > 0) {
+            throw new AssertionError("SA2 Fabric " + mc + ": " + failures + " failed checks");
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    void record(String id, boolean ok, String detail) {
+        String line = "SA2 " + mc + " " + id + " " + (ok ? "PASS" : "FAIL") + " " + detail;
+        evidence.add(line);
+        Log.info(line);
+        if (!ok) {
+            failures++;
+        }
+    }
+
+    void cmd(String command) {
+        server.runOnServer(s -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), command));
+    }
+
+    static ServerPlayer player(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().getFirst();
+    }
+
+    <T> T onServer(Function<ServerPlayer, T> f) {
+        return server.computeOnServer(s -> f.apply(player(s)));
+    }
+
+    BlockPos place(String block, int x) {
+        cmd("setblock " + x + " 100 3 " + block);
+        return new BlockPos(x, 100, 3);
+    }
+
+    /** The SA1 rich box (every kind of component) in container slot 0, a stack of dirt in slot 1. */
+    void fill(BlockPos pos) {
+        String at = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+        cmd("item replace block " + at + " container.0 with " + Sa1FabricScenario.RICH_BOX);
+        cmd("item replace block " + at + " container.1 with minecraft:dirt 5");
+    }
+
+    void open(BlockPos pos) {
+        server.runOnServer(s -> {
+            ServerPlayer p = player(s);
+            MenuProvider provider = p.level().getBlockState(pos).getMenuProvider(p.level(), pos);
+            p.openMenu(provider);
+        });
+        ctx.waitFor(m -> m.gui.screen() instanceof AbstractContainerScreen<?> c
+                && c.getMenu() == m.player.containerMenu && c.getMenu().containerId != 0);
+        ctx.waitTicks(3);
+    }
+
+    void resize(int w, int h, int scale) {
+        ctx.getInput().resizeWindow(w, h);
+        ctx.runOnClient(m -> {
+            m.options.guiScale().set(scale);
+            m.resizeGui();
+        });
+        away();
+        ctx.waitTicks(3);
+    }
+
+    void away() {
+        ctx.getInput().setCursorPos(2, 2);
+    }
+
+    /** Window pixel of the centre of menu slot {@code index}. */
+    int[] slotPixel(int index) {
+        return ctx.computeOnClient(m -> {
+            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var acc = (ContainerScreenLayoutAccessor) screen;
+            var slot = screen.getMenu().getSlot(index);
+            double scale = m.getWindow().getGuiScale();
+            return new int[] {(int) ((acc.qolUnified$layoutLeft() + slot.x + 8) * scale),
+                    (int) ((acc.qolUnified$layoutTop() + slot.y + 8) * scale)};
+        });
+    }
+
+    /** Window pixel of the centre of panel inner slot {@code inner}. */
+    int[] innerPixel(int inner) {
+        return ctx.computeOnClient(m -> {
+            int[] r = ShulkerAccessHooks.panelRectForDevelopment();
+            double scale = m.getWindow().getGuiScale();
+            int x = r[0] + 7 + (inner % 9) * 18 + 9;
+            int y = r[1] + 7 + 11 + (inner / 9) * 18 + 9;
+            return new int[] {(int) (x * scale), (int) (y * scale)};
+        });
+    }
+
+    /** A physical click (press and release) at a window pixel; then waits until Shulker Access is idle. */
+    void click(int[] at, int button) {
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(button);
+        idle();
+    }
+
+    void idle() {
+        ctx.waitTicks(2);
+        ctx.waitFor(m -> !ShulkerAccessClient.busy(), 200);
+        ctx.waitTicks(3);
+    }
+
+    String panel() {
+        return ctx.computeOnClient(m -> ShulkerAccessHooks.panelPlacementForDevelopment());
+    }
+
+    ItemStack serverSlot(int index) {
+        return onServer(p -> p.containerMenu.getSlot(index).getItem().copy());
+    }
+
+    ItemStack serverCursor() {
+        return onServer(p -> p.containerMenu.getCarried().copy());
+    }
+
+    static List<ItemStack> contents(ItemStack box) {
+        NonNullList<ItemStack> list = NonNullList.withSize(27, ItemStack.EMPTY);
+        box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(list);
+        return list;
+    }
+
+    ItemStack inner(int boxSlot, int inner) {
+        return contents(serverSlot(boxSlot)).get(inner);
+    }
+
+    static boolean isBox(ItemStack s) {
+        return s.getItem() instanceof BlockItem b && b.getBlock() instanceof ShulkerBoxBlock;
+    }
+
+    /** Everything in the open menu, inside its boxes and on the cursor, grouped by item and full components. */
+    List<ItemStack> totals() {
+        return onServer(p -> {
+            List<ItemStack> kinds = new ArrayList<>();
+            List<ItemStack> all = new ArrayList<>();
+            for (var slot : p.containerMenu.slots) {
+                all.add(slot.getItem());
+                if (isBox(slot.getItem())) {
+                    all.addAll(contents(slot.getItem()));
+                }
+            }
+            all.add(p.containerMenu.getCarried());
+            for (ItemStack s : all) {
+                if (s.isEmpty()) {
+                    continue;
+                }
+                ItemStack box = isBox(s) ? s.copy() : s;
+                if (isBox(box)) {
+                    box.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY); // contents counted separately
+                }
+                ItemStack kind = null;
+                for (ItemStack k : kinds) {
+                    if (ItemStack.isSameItemSameComponents(k, box)) {
+                        kind = k;
+                    }
+                }
+                if (kind == null) {
+                    kinds.add(box.copyWithCount(s.getCount()));
+                } else {
+                    kind.grow(s.getCount());
+                }
+            }
+            return kinds;
+        });
+    }
+
+    static boolean sameTotals(List<ItemStack> a, List<ItemStack> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (ItemStack x : a) {
+            if (b.stream().noneMatch(y -> ItemStack.matches(x, y))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The box's components other than its contents are unchanged. */
+    static boolean boxComponentsKept(ItemStack before, ItemStack after) {
+        ItemStack a = before.copy();
+        ItemStack b = after.copy();
+        a.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        b.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        return ItemStack.matches(a, b);
+    }
+
+    /** The client shows the server's stacks for these menu slots and the cursor. */
+    boolean synced(int... slots) {
+        ctx.waitTicks(2);
+        for (int s : slots) {
+            ItemStack serverStack = serverSlot(s);
+            boolean same = ctx.computeOnClient(m -> ItemStack.matches(m.player.containerMenu.getSlot(s).getItem(),
+                    serverStack));
+            if (!same) {
+                return false;
+            }
+        }
+        ItemStack serverCarried = serverCursor();
+        return ctx.computeOnClient(m -> ItemStack.matches(m.player.containerMenu.getCarried(), serverCarried));
+    }
+
+    ShulkerAccessClient.Last last() {
+        return ctx.computeOnClient(m -> ShulkerAccessClient.lastForDevelopment());
+    }
+
+    String outcome() {
+        return ctx.computeOnClient(m -> ShulkerAccessClient.lastForDevelopment() + "/"
+                + ShulkerAccessClient.lastStatusForDevelopment() + "/" + ShulkerAccessClient.lastDetailForDevelopment());
+    }
+
+    void shot(String name) {
+        ctx.waitTicks(3);
+        Path file = ctx.takeScreenshot("sa2-" + mc + "-" + name);
+        record("U " + name, true, "panel " + panel() + " -> " + file.getFileName());
+    }
+
+    // ---------------------------------------------------------------- N. negotiation
+
+    void negotiation() {
+        ctx.waitFor(m -> CompanionClient.shulkerAccess(), 400);
+        boolean granted = ctx.computeOnClient(m -> ShulkerAccessClient.available());
+        record("N1 owner-granted", granted, "the integrated host granted unified:shulker_access to its owner");
+    }
+
+    // ---------------------------------------------------------------- P. panel operations (physical input)
+
+    void panelOperations() {
+        ItemStack box0 = serverSlot(0);
+        List<ItemStack> before = totals();
+        click(slotPixel(0), MIDDLE);
+        String placed = panel();
+        record("P1 middle-click-opens", "RIGHT".equals(placed), "middle-click on the box opened the panel: " + placed);
+        boolean token = ctx.computeOnClient(m -> ShulkerAccessClient.hasTokenForDevelopment(0));
+        record("P2 token-prefetched", token, "opening the panel fetched a token for the observed state");
+        shot("chest-1920x1080-gui3-right");
+        ItemStack sword = inner(0, 0).copy();
+
+        click(innerPixel(4), LEFT);
+        record("E1 extract-all", serverCursor().is(Items.COBBLESTONE) && serverCursor().getCount() == 64
+                && inner(0, 4).isEmpty() && last() == ShulkerAccessClient.Last.OK,
+                "left-click took 64 cobblestone to the cursor; " + outcome());
+        record("E1b conserved-synced", sameTotals(before, totals()) && synced(0)
+                && boxComponentsKept(box0, serverSlot(0)), "totals equal, client = server, box components kept");
+
+        click(innerPixel(4), LEFT);
+        record("I1 insert-all", serverCursor().isEmpty() && inner(0, 4).getCount() == 64,
+                "left-click put the cursor stack back; " + outcome());
+
+        click(innerPixel(3), RIGHT);
+        record("E2 extract-half", serverCursor().is(Items.STICK) && serverCursor().getCount() == 30
+                && inner(0, 3).getCount() == 30, "right-click took half of 60 sticks (max stack 99): "
+                + serverCursor().getCount());
+
+        click(innerPixel(10), RIGHT);
+        record("I2 insert-one", inner(0, 10).getCount() == 1 && serverCursor().getCount() == 29,
+                "right-click on an empty slot placed one stick");
+
+        click(innerPixel(0), LEFT);
+        record("S1 swap", ItemStack.matches(serverCursor(), sword) && inner(0, 0).is(Items.STICK),
+                "left-click on the sword with sticks swapped them; the sword kept every component");
+        click(innerPixel(0), LEFT);
+        record("S2 swap-back", serverCursor().is(Items.STICK) && ItemStack.matches(inner(0, 0), sword),
+                "swapped back");
+        click(innerPixel(3), LEFT);
+        record("I3 merge", serverCursor().isEmpty() && inner(0, 3).getCount() == 59,
+                "29 sticks merged into 30, up to the 99 limit");
+
+        ItemStack rockets = inner(0, 26).copy();
+        ctx.getInput().holdShift();
+        click(innerPixel(26), LEFT);
+        ctx.getInput().releaseShift();
+        int landed = onServer(p -> {
+            for (int i = 27; i < p.containerMenu.slots.size(); i++) {
+                if (ItemStack.matches(p.containerMenu.getSlot(i).getItem(), rockets)) {
+                    return i;
+                }
+            }
+            return -1;
+        });
+        String where = onServer(p -> {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < p.containerMenu.slots.size(); i++) {
+                if (p.containerMenu.getSlot(i).hasItem()) {
+                    b.append(i).append('=').append(p.containerMenu.getSlot(i).getItem()).append(' ');
+                }
+            }
+            return b + "cursor=" + p.containerMenu.getCarried() + " inner26=" + contents(p.containerMenu.getSlot(0)
+                    .getItem()).get(26);
+        });
+        record("Q1 quick-move-out", landed >= 0 && inner(0, 26).isEmpty(),
+                "Shift + click moved the fireworks to player slot " + landed + "; " + outcome() + "; " + where);
+        if (landed < 0) {
+            return;
+        }
+
+        ctx.getInput().holdShift();
+        click(slotPixel(landed), LEFT);
+        ctx.getInput().releaseShift();
+        boolean inBox = contents(serverSlot(0)).stream().anyMatch(s -> ItemStack.matches(s, rockets));
+        record("Q2 quick-move-in", inBox && serverSlot(landed).isEmpty(),
+                "Shift + click on the parent slot moved the fireworks back into the box; " + outcome());
+        record("P3 conserved-after-all", sameTotals(before, totals()) && synced(0, landed)
+                && boxComponentsKept(box0, serverSlot(0)), "every item and component is conserved");
+    }
+
+    // ---------------------------------------------------------------- N. nesting
+
+    void nesting() {
+        cmd("item replace entity @p inventory.0 with " + BLUE_BOX);
+        ctx.waitTicks(3);
+        List<ItemStack> before = totals();
+        ItemStack box0 = serverSlot(0);
+        click(slotPixel(27), LEFT); // vanilla pickup of the second box
+        record("N2 picked-box", isBox(serverCursor()), "vanilla click picked up " + serverCursor());
+        click(innerPixel(15), LEFT);
+        ShulkerAccessClient.Last l = last();
+        ctx.runOnClient(m -> ShulkerAccessClient.resetForDevelopment());
+        record("N3 no-nesting-panel", isBox(serverCursor()) && ItemStack.matches(box0, serverSlot(0))
+                && l == ShulkerAccessClient.Last.REFUSED,
+                "the panel refused a box inside a box; " + outcome());
+        ctx.getInput().holdAlt();
+        click(slotPixel(0), RIGHT);
+        ctx.getInput().releaseAlt();
+        record("N4 no-nesting-quick", isBox(serverCursor()) && ItemStack.matches(box0, serverSlot(0))
+                && last() == ShulkerAccessClient.Last.REFUSED,
+                "Alt + right-click refused it too; " + outcome());
+        record("N5 nesting-conserved", sameTotals(before, totals()), "nothing changed");
+        click(slotPixel(27), LEFT);
+        cmd("item replace entity @p inventory.0 with minecraft:air");
+        ctx.waitTicks(3);
+    }
+
+    // ---------------------------------------------------------------- A. quick access (Alt)
+
+    void quickAccess() {
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE); // close the panel first
+        ctx.waitTicks(3);
+        ItemStack box0 = serverSlot(0);
+        int[] at = slotPixel(0);
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(2);
+        ctx.getInput().holdAlt();
+        ctx.getInput().scroll(-1);
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(3);
+        int selected = ctx.computeOnClient(m -> ShulkerSelection.of(
+                m.player.containerMenu.getSlot(0).getItem()));
+        record("A1 alt-wheel-selects", selected == 2 && ItemStack.matches(box0, serverSlot(0)),
+                "Alt + wheel selected inner slot " + selected + "; Mouse Tweaks did not move the box");
+        if (selected < 0) {
+            ctx.getInput().releaseAlt();
+            return;
+        }
+        shot("chest-quick-selection");
+        ItemStack expected = inner(0, selected).copy();
+        ctx.getInput().pressMouse(LEFT);
+        idle();
+        record("A2 alt-left-extracts", ItemStack.matches(serverCursor(), expected) && inner(0, selected).isEmpty(),
+                "Alt + left-click took the selection; " + outcome());
+        ctx.getInput().pressMouse(RIGHT);
+        idle();
+        ctx.getInput().releaseAlt();
+        boolean back = contents(serverSlot(0)).stream().anyMatch(s -> ItemStack.matches(s, expected));
+        record("A3 alt-right-inserts", serverCursor().isEmpty() && back && boxComponentsKept(box0, serverSlot(0)),
+                "Alt + right-click put the cursor stack into the first fitting slot; " + outcome());
+        ItemStack dirt = serverSlot(1);
+        int[] dirtAt = slotPixel(1);
+        ctx.getInput().setCursorPos(dirtAt[0], dirtAt[1]);
+        ctx.waitTicks(2);
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(4);
+        record("A4 plain-wheel-untouched", !ItemStack.matches(dirt, serverSlot(1)),
+                "without Alt the wheel still reaches Mouse Tweaks (it moved the dirt): no binding overridden");
+        // Put the chest back as it was for the next steps.
+        cmd("item replace block 0 100 3 container.1 with minecraft:dirt 5");
+        cmd("clear @p minecraft:dirt");
+        ctx.waitTicks(3);
+        away();
+    }
+
+    // ---------------------------------------------------------------- K. Escape and Inventory Search
+
+    void escapeAndSearch() {
+        click(slotPixel(0), MIDDLE);
+        GuiRect panel = rect();
+        boolean clear = ctx.computeOnClient(m -> {
+            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var snap = InventoryLayouts.snapshot(screen, PROBE);
+            for (GuiAllocation a : snap.layout().allocations()) {
+                if (a.rect() != null && a.rect().intersects(panel)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        boolean search = ctx.computeOnClient(m -> m.gui.screen().children().stream()
+                .anyMatch(c -> c instanceof EditBox));
+        record("K1 search-not-covered", panel != null && clear && search,
+                "the side panel avoids every coordinator row; the Inventory Search field is still there");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(3);
+        boolean parentOpen = ctx.computeOnClient(m -> m.gui.screen() instanceof AbstractContainerScreen<?>);
+        record("K2 escape-closes-panel-first", panel() == null && parentOpen,
+                "Escape closed the panel; the chest stayed open");
+    }
+
+    GuiRect rect() {
+        int[] r = ctx.computeOnClient(m -> ShulkerAccessHooks.panelRectForDevelopment());
+        return r == null ? null : new GuiRect(r[0], r[1], r[2], r[3]);
+    }
+
+    static final InventoryLayouts.Provider PROBE = new InventoryLayouts.Provider() {
+        @Override
+        public GuiContribution contribution(AbstractContainerScreen<?> screen) {
+            return null;
+        }
+
+        @Override
+        public void layoutChanged(AbstractContainerScreen<?> screen) {
+        }
+    };
+
+    // ---------------------------------------------------------------- U. pending, unknown, late result
+
+    void pendingAndUnknown() {
+        click(slotPixel(0), MIDDLE);
+        List<ItemStack> before = totals();
+        long sent = ctx.computeOnClient(m -> ShulkerAccessClient.sentActionsForDevelopment());
+        server.runOnServer(s -> IntegratedHost.holdShulkerResultsForDevelopment(true));
+        int[] at = innerPixel(4);
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(LEFT);
+        ctx.waitTicks(4);
+        boolean busy = ctx.computeOnClient(m -> ShulkerAccessClient.busy());
+        ItemStack dirt = serverSlot(1);
+        click(slotPixel(1), LEFT); // a vanilla click while the request is in flight
+        record("U1 one-outstanding", busy && ItemStack.matches(dirt, serverSlot(1)),
+                "while the result was outstanding the vanilla click on the dirt was held back");
+        ctx.waitFor(m -> ShulkerAccessClient.lastForDevelopment() == ShulkerAccessClient.Last.UNKNOWN, 200);
+        long after = ctx.computeOnClient(m -> ShulkerAccessClient.sentActionsForDevelopment());
+        record("U2 unknown-not-retried", last() == ShulkerAccessClient.Last.UNKNOWN && after == sent + 1,
+                "no result in 5 s: outcome unknown, sent once, never retried (" + (after - sent) + " sent)");
+        record("U3 view-is-server", synced(0, 1) && sameTotals(before, totals()),
+                "the client shows the server's state (the write happened; the cursor holds it)");
+        int late = server.computeOnServer(s -> {
+            IntegratedHost.holdShulkerResultsForDevelopment(false);
+            return IntegratedHost.releaseShulkerResultsForDevelopment();
+        });
+        ctx.waitTicks(5);
+        long afterLate = ctx.computeOnClient(m -> ShulkerAccessClient.sentActionsForDevelopment());
+        record("U4 late-result-ignored", late == 1 && last() == ShulkerAccessClient.Last.UNKNOWN
+                && afterLate == after, "the late result arrived and changed nothing; nothing was replayed");
+        click(innerPixel(4), LEFT); // put the cobblestone back (a fresh token is fetched first)
+        record("U5 recovers", serverCursor().isEmpty() && inner(0, 4).getCount() == 64,
+                "the next gesture fetched a fresh token and worked; " + outcome());
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+    }
+
+    // ---------------------------------------------------------------- T. stale observations
+
+    void stale() {
+        ctx.runOnClient(m -> ShulkerAccessClient.resetForDevelopment());
+        ShulkerAccessClient.Intent slots = ctx.computeOnClient(m -> ShulkerAccessClient.observe(0,
+                ShulkerOp.EXTRACT, 4, 0, ShulkerAmount.ALL));
+        cmd("item replace block 0 100 3 container.2 with minecraft:gravel 3"); // advances the state id
+        ctx.waitTicks(4);
+        ctx.runOnClient(m -> ShulkerAccessClient.act(slots));
+        idle();
+        record("T1 stale-slots", ctx.computeOnClient(m -> ShulkerAccessClient.lastStatusForDevelopment())
+                == ShulkerStatus.STALE && inner(0, 4).getCount() == 64,
+                "an action observed before a vanilla slot change was refused, nothing written; " + outcome());
+        ShulkerAccessClient.Intent cursor = ctx.computeOnClient(m -> ShulkerAccessClient.observe(0,
+                ShulkerOp.EXTRACT, 4, 0, ShulkerAmount.ALL));
+        server.runOnServer(s -> {
+            ServerPlayer p = player(s);
+            p.containerMenu.setCarried(new ItemStack(Items.FLINT, 2)); // the cursor sync carries no state id
+            p.containerMenu.broadcastChanges();
+        });
+        ctx.waitTicks(4);
+        int[] ids = onServer(p -> new int[] {p.containerMenu.getStateId()});
+        ctx.runOnClient(m -> ShulkerAccessClient.act(cursor));
+        idle();
+        record("T2 stale-cursor", ctx.computeOnClient(m -> ShulkerAccessClient.lastStatusForDevelopment())
+                == ShulkerStatus.STALE && serverCursor().is(Items.FLINT) && inner(0, 4).getCount() == 64,
+                "same state id " + ids[0] + ", different cursor: refused by the cursor binding; " + outcome());
+        server.runOnServer(s -> {
+            player(s).containerMenu.setCarried(ItemStack.EMPTY);
+            player(s).containerMenu.broadcastChanges();
+        });
+        cmd("item replace block 0 100 3 container.2 with minecraft:air");
+        ctx.waitTicks(4);
+    }
+
+    // ---------------------------------------------------------------- R. duplicates and reused menu ids
+
+    void duplicateAndReusedIds(BlockPos chest) {
+        int[] state = ctx.computeOnClient(m -> new int[] {m.player.containerMenu.containerId,
+                m.player.containerMenu.getStateId()});
+        int id1 = ctx.computeOnClient(m -> ShulkerAccessClient.nextRequestIdForDevelopment());
+        ctx.runOnClient(m -> CompanionClient.shulker(new Message.SaStateRequest(id1, state[0], state[1], 0)));
+        ctx.waitTicks(4);
+        Message got = ctx.computeOnClient(m -> ShulkerAccessClient.lastMessageForDevelopment());
+        long token = got instanceof Message.SaState s && s.status() == ShulkerStatus.OK ? s.token() : 0;
+        int id2 = ctx.computeOnClient(m -> ShulkerAccessClient.nextRequestIdForDevelopment());
+        int digest = ctx.computeOnClient(m -> CursorDigest.of(m.player.containerMenu.getCarried(),
+                m.getConnection().decoratedHashOpsGenenerator()));
+        Message.SaAction action = new Message.SaAction(id2, token == 0 ? 1 : token, state[0], state[1], digest,
+                ShulkerOp.EXTRACT, 0, 4, 0, ShulkerAmount.ALL);
+        ctx.runOnClient(m -> CompanionClient.shulker(action));
+        ctx.waitTicks(4);
+        Message first = ctx.computeOnClient(m -> ShulkerAccessClient.lastMessageForDevelopment());
+        ctx.runOnClient(m -> CompanionClient.shulker(action));
+        ctx.waitTicks(4);
+        Message second = ctx.computeOnClient(m -> ShulkerAccessClient.lastMessageForDevelopment());
+        record("R1 duplicate-not-reapplied", token != 0 && first instanceof Message.SaResult r
+                && r.status() == ShulkerStatus.OK && first.equals(second) && serverCursor().getCount() == 64
+                && inner(0, 4).isEmpty(), "the same request twice: one write, the remembered answer twice");
+        long fresh = first instanceof Message.SaResult r ? r.token() : 0;
+        // Put the cobblestone back through the panel (gesture path).
+        click(slotPixel(0), MIDDLE);
+        click(innerPixel(4), LEFT);
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+        // Reopen the chest until vanilla's container id comes round again (it counts 1-100).
+        int oldId = ctx.computeOnClient(m -> m.player.containerMenu.containerId);
+        for (int i = 0; i < 100; i++) {
+            server.runOnServer(s -> {
+                ServerPlayer p = player(s);
+                p.openMenu(p.level().getBlockState(chest).getMenuProvider(p.level(), chest));
+            });
+            if (i % 10 == 9) {
+                ctx.waitTicks(1);
+            }
+        }
+        ctx.waitFor(m -> m.player.containerMenu.containerId == oldId
+                && m.gui.screen() instanceof AbstractContainerScreen<?> c && c.getMenu() == m.player.containerMenu);
+        ctx.waitTicks(3);
+        int[] now = ctx.computeOnClient(m -> new int[] {m.player.containerMenu.containerId,
+                m.player.containerMenu.getStateId()});
+        int id3 = ctx.computeOnClient(m -> ShulkerAccessClient.nextRequestIdForDevelopment());
+        int digest2 = ctx.computeOnClient(m -> CursorDigest.of(m.player.containerMenu.getCarried(),
+                m.getConnection().decoratedHashOpsGenenerator()));
+        ctx.runOnClient(m -> CompanionClient.shulker(new Message.SaAction(id3, fresh == 0 ? 1 : fresh, now[0],
+                now[1], digest2, ShulkerOp.EXTRACT, 0, 4, 0, ShulkerAmount.ALL)));
+        ctx.waitTicks(4);
+        Message reused = ctx.computeOnClient(m -> ShulkerAccessClient.lastMessageForDevelopment());
+        record("R2 reused-container-id", now[0] == oldId && reused instanceof Message.SaResult r2
+                && r2.status() == ShulkerStatus.STALE && inner(0, 4).getCount() == 64,
+                "container id " + oldId + " came round again; the old menu's token was refused: " + reused);
+    }
+
+    // ---------------------------------------------------------------- O. small window: popover
+
+    void popover(BlockPos chest) {
+        resize(854, 480, 0);
+        click(slotPixel(0), MIDDLE);
+        String placed = panel();
+        record("O1 popover-when-nothing-fits", "POPOVER".equals(placed), "854×480, automatic scale: " + placed);
+        shot("chest-854x480-guiauto-popover");
+        // A point inside the popover's title strip that lies over a parent slot: the parent must not see the click.
+        int covered = ctx.computeOnClient(m -> {
+            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var acc = (ContainerScreenLayoutAccessor) screen;
+            int[] r = ShulkerAccessHooks.panelRectForDevelopment();
+            for (var slot : screen.getMenu().slots) {
+                int x = acc.qolUnified$layoutLeft() + slot.x + 8;
+                int y = acc.qolUnified$layoutTop() + slot.y + 8;
+                if (slot.hasItem() && x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) {
+                    return slot.index;
+                }
+            }
+            return -1;
+        });
+        if (covered >= 0) {
+            ItemStack under = serverSlot(covered);
+            click(slotPixel(covered), LEFT);
+            record("O2 popover-isolates-input", ItemStack.matches(under, serverSlot(covered))
+                    && (serverCursor().isEmpty() || !ItemStack.matches(serverCursor(), under)),
+                    "a click over covered parent slot " + covered + " went to the popover only");
+            if (!serverCursor().isEmpty()) {
+                click(slotPixel(covered), LEFT); // put back what the panel took, if anything
+            }
+        } else {
+            record("O2 popover-isolates-input", false, "no covered filled parent slot found to test");
+        }
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        resize(1920, 1080, 3);
+    }
+
+    // ---------------------------------------------------------------- Q-SA2 parents
+
+    void otherParents() {
+        ctx.runOnClient(m -> m.player.closeContainer());
+        ctx.waitTicks(3);
+        // Player inventory: the box in the hotbar, opened with the inventory key.
+        cmd("item replace entity @p hotbar.0 with " + Sa1FabricScenario.RICH_BOX);
+        ctx.waitTicks(3);
+        ctx.getInput().pressKey(m -> m.keyInventory);
+        ctx.waitFor(m -> m.gui.screen() instanceof InventoryScreen);
+        ctx.waitTicks(3);
+        parent("inventory", 36);
+        ctx.runOnClient(m -> m.player.closeContainer());
+        // Vanilla's close packet carries no menu the server checks: let it arrive before the server opens the next
+        // menu, or it would close that one on the server only (SA2 finding: Shulker Access then answers STALE).
+        ctx.waitTicks(5);
+        cmd("item replace entity @p hotbar.0 with minecraft:air");
+        BlockPos barrel = place("barrel", 4);
+        fill(barrel);
+        open(barrel);
+        parent("barrel", 0);
+        BlockPos trapped = place("trapped_chest", 5);
+        fill(trapped);
+        open(trapped);
+        parent("trapped-chest", 0);
+        place("ender_chest", 6);
+        cmd("item replace entity @p enderchest.0 with " + Sa1FabricScenario.RICH_BOX);
+        open(new BlockPos(6, 100, 3));
+        parent("ender-chest", 0);
+        cmd("setblock -3 100 3 chest[facing=north,type=left]");
+        cmd("setblock -2 100 3 chest[facing=north,type=right]");
+        BlockPos dbl = new BlockPos(-2, 100, 3);
+        fill(dbl);
+        open(dbl);
+        int rows = ctx.computeOnClient(m -> m.player.containerMenu instanceof ChestMenu c ? c.getRowCount() : 0);
+        int box = onServer(p -> {
+            for (var slot : p.containerMenu.slots) {
+                if (isBox(slot.getItem())) {
+                    return slot.index;
+                }
+            }
+            return -1;
+        });
+        record("D0 double-chest", rows == 6 && box >= 0, "double chest: " + rows + " rows, box at " + box);
+        parent("double-chest", box);
+        ctx.runOnClient(m -> m.player.closeContainer());
+        ctx.waitTicks(3);
+    }
+
+    /** Extract and insert one stack in this parent through the panel, with physical clicks. */
+    void parent(String name, int boxSlot) {
+        List<ItemStack> before = totals();
+        ItemStack box = serverSlot(boxSlot);
+        click(slotPixel(boxSlot), MIDDLE);
+        String placed = panel();
+        shot(name + "-1920x1080-gui3-" + (placed == null ? "none" : placed.toLowerCase()));
+        String ids = "client state " + ctx.computeOnClient(m -> m.player.containerMenu.getStateId()) + ", server "
+                + onServer(p -> p.containerMenu.getStateId());
+        click(innerPixel(4), LEFT);
+        boolean took = serverCursor().is(Items.COBBLESTONE) && inner(boxSlot, 4).isEmpty();
+        ids += " -> " + outcome();
+        click(innerPixel(4), LEFT);
+        record("PA " + name, placed != null && took && serverCursor().isEmpty() && inner(boxSlot, 4).getCount() == 64
+                && sameTotals(before, totals()) && boxComponentsKept(box, serverSlot(boxSlot)) && synced(boxSlot),
+                "panel " + placed + ", extract and insert through physical clicks, conserved; " + ids + "; "
+                + outcome());
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+    }
+
+    // ---------------------------------------------------------------- F. write faults (last: FAULT ends SA)
+
+    void faults(BlockPos chest) {
+        open(chest);
+        click(slotPixel(0), MIDDLE);
+        for (ShulkerEngine.Fault f : List.of(ShulkerEngine.Fault.BETWEEN_WRITES, ShulkerEngine.Fault.READ_BACK)) {
+            List<ItemStack> before = totals();
+            ItemStack box = serverSlot(0);
+            ShulkerEngine.faultForDevelopment(f);
+            click(innerPixel(4), LEFT);
+            ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
+            record("F " + f, ctx.computeOnClient(m -> ShulkerAccessClient.lastStatusForDevelopment())
+                    == ShulkerStatus.UNAVAILABLE && ItemStack.matches(box, serverSlot(0)) && serverCursor().isEmpty()
+                    && sameTotals(before, totals()) && synced(0),
+                    "the write failed and was rolled back and proven: nothing changed; " + outcome());
+        }
+        List<ItemStack> before = totals();
+        ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.ROLLBACK);
+        click(innerPixel(4), LEFT);
+        ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
+        boolean stopped = !ctx.computeOnClient(m -> ShulkerAccessClient.available());
+        record("F ROLLBACK", last() == ShulkerAccessClient.Last.FAULT && stopped && synced(0)
+                && sameTotals(before, totals()), "the restore could not be proven: FAULT, full resync, Shulker Access "
+                + "stopped for the session; " + outcome());
+        click(slotPixel(0), MIDDLE);
+        record("F2 fault-falls-back", panel() == null, "after a fault the middle-click no longer opens the panel");
+    }
+
+    static final class Log {
+        private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("unified_sa2");
+
+        static void info(String line) {
+            LOG.info(line);
+        }
+    }
+}

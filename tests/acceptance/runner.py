@@ -950,7 +950,7 @@ def main():
     adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2"), help="select a manifest suite")
     parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: every AT2 and AT3 case; release also needs a clean commit")

@@ -985,6 +985,25 @@
         "tests/server-runtime/build/paper/paper-26.3-273.jar",
         "tests/server-runtime/build/paper-cache/26.3-273/versions"
       ]
+    },
+    {
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestSa2Fabric",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "integrated",
+      "references": [
+        "docs/qol/specifications/shulker-access-v1.md#17-sa2-implementation-and-acceptance",
+        "SA-AC-01..05, SA-AC-10..16 on the integrated host"
+      ],
+      "suites": [
+        "at2",
+        "sa2"
+      ],
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
+      },
+      "id": "SA2-FABRIC"
     }
   ],
   "fixtures": {
