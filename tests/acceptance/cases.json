@@ -323,6 +323,15 @@
       "task": ":client:fabric:runGameTestUnifiedsearch"
     },
     {
+      "id": "IS1-SORT",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": ["at2"],
+      "references": ["docs/qol/specifications/rm3-features.md", "ISort1–3"],
+      "task": ":client:fabric:runGameTestInventorysort"
+    },
+    {
       "id": "AT2-MOUSE",
       "kind": "game",
       "module": "client/fabric",
@@ -576,6 +585,7 @@
       "expected": "PASS",
       "network": "dedicated-tcp",
       "references": [
+        "IS1 remote consent, storage agreement and disconnect",
         "SC2-03 (Fabric server)",
         "SC3-01 (2)",
         "SC8-06 (1)",

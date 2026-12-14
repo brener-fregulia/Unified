@@ -73,6 +73,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "soundcontrolrestart" -> new SoundControlGameTest(ctx).restart();
             case "zoom" -> new ZoomGameTest(ctx).run();
             case "mousetweaks" -> new MouseTweaksGameTest(ctx).run();
+            case "inventorysort" -> new MouseTweaksGameTest(ctx).run(true);
             case "inventorysearch" -> new InventorySearchGameTest(ctx).run();
             case "inventorytabs" -> new InventoryTabsGameTest(ctx).run();
             case "enhancedstats" -> new EnhancedStatsGameTest(ctx).run();

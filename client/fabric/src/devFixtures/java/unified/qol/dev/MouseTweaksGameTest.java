@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
@@ -43,7 +44,9 @@ final class MouseTweaksGameTest {
         this.ctx = ctx;
     }
 
-    void run() {
+    void run() { run(false); }
+
+    void run(boolean sorting) {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
@@ -59,6 +62,10 @@ final class MouseTweaksGameTest {
                 mc.resizeGui();
             });
             ctx.waitTicks(5);
+            if (sorting) {
+                sortInventory();
+                return;
+            }
             rightDrag();
             leftCollect();
             vanillaEvenSplit();
@@ -509,6 +516,141 @@ final class MouseTweaksGameTest {
 
     // ---- Helpers ----
 
+    // IS1 shares the disposable world, real mouse and menu assertions with Mouse Tweaks.
+    private void sortInventory() {
+        String feature = "inventory_sort";
+        on(core -> {
+            var choice = core.choices().get(feature);
+            core.saveAndApply(Map.of(feature, choice.withSettings(choice.settings()
+                    .with("player_key", "k").with("storage_key", "shift_k"))));
+        });
+        clear();
+        server.runCommand("item replace entity @a inventory.4 with stone 11");
+        server.runCommand("item replace entity @a inventory.6 with stone 3");
+        server.runCommand("item replace entity @a hotbar.0 with dirt 2");
+        openInventory();
+        shot("is1-player");
+        // The search field must own the shortcut while focused.
+        sendKey(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
+        ctx.waitTicks(1);
+        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused() instanceof net.minecraft.client.gui.components.EditBox),
+                "inventory search owns focus");
+        sortKey(false);
+        ctx.waitTicks(6);
+        check(count(13) == 11 && count(15) == 3, "search did not sort");
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(2);
+        on(core -> {
+            var choice = core.choices().get(feature);
+            core.saveAndApply(Map.of(feature, choice.withEnabled(false)));
+        });
+        sortKey(false);
+        ctx.waitTicks(5);
+        check(count(13) == 11 && count(15) == 3, "disabled sort");
+        on(core -> {
+            var choice = core.choices().get(feature);
+            core.saveAndApply(Map.of(feature, choice.withEnabled(true)
+                    .withSettings(choice.settings().with("player_1", true))));
+        });
+        ctx.waitTicks(3);
+        sortKey(false);
+        ctx.waitTicks(20);
+        check(count(9) == 0 && count(10) == 14, "slot one protected");
+        on(core -> {
+            var choice = core.choices().get(feature);
+            core.saveAndApply(Map.of(feature, choice.withSettings(choice.settings().with("player_1", false))));
+        });
+        // Real press over the row, outside the container. Mouse Tweaks must never turn it into a drop.
+        var center = ctx.computeOnClient(mc -> {
+            for (var child : mc.gui.screen().children()) {
+                if (child instanceof net.minecraft.client.gui.components.Button b
+                        && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                        && t.getKey().endsWith("inventory_sort.sort_player")
+                        && unified.qol.core.era.EraWidgets.visible(b)) {
+                    double scale = mc.getWindow().getGuiScale();
+                    return new double[]{(b.getX() + 5) * scale, (b.getY() + 5) * scale};
+                }
+            }
+            throw new AssertionError("player sort button missing");
+        });
+        ctx.getInput().setCursorPos(center[0], center[1]);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(LEFT);
+        ctx.waitTicks(1);
+        ctx.getInput().releaseMouse(LEFT);
+        ctx.waitTicks(20);
+        check(count(9) == 14 && count(36) == 2, "player merge and hotbar");
+        synced(16);
+        click(9, LEFT);
+        sortKey(false);
+        ctx.waitTicks(5);
+        check(carried() == 14, "occupied cursor");
+        ctx.getInput().setCursorPos(center[0], center[1]);
+        ctx.waitTicks(1);
+        ctx.getInput().pressMouse(LEFT);
+        ctx.getInput().releaseMouse(LEFT);
+        ctx.waitTicks(3);
+        check(carried() == 14, "button cannot drop cursor");
+        synced(16);
+        click(14, LEFT);
+        sortKey(false);
+        ctx.waitTicks(1);
+        close();
+        openInventory();
+        synced(16);
+        clear();
+        server.runCommand("item replace entity @a inventory.6 with dirt 4");
+        openBlock("furnace", "{Items:[{Slot:1b,id:\"coal\",count:2}]}");
+        sortKey(false);
+        sortKey(true);
+        ctx.waitTicks(10);
+        check(count(9) == 4 && count(1) == 2, "specialized menu declined");
+        synced(6);
+        for (String kind : java.util.List.of("chest", "trapped_chest", "barrel", "shulker_box",
+                "ender_chest", "double")) {
+            clear();
+            LOGGER.info("[inventory_sort] {}", kind);
+            boolean ender = kind.equals("ender_chest");
+            boolean twice = kind.equals("double");
+            if (twice) server.runCommand("setblock 1 100 2 chest[facing=north]");
+            if (ender) server.runCommand("item replace entity @a enderchest.4 with stone 7");
+            openBlock(twice ? "chest[facing=north,type=left]" : kind,
+                    ender ? "" : "{Items:[{Slot:4b,id:\"stone\",count:7}]}");
+            check(menuSize() == (twice ? 90 : 63), "storage size " + kind);
+            sortKey(true);
+            ctx.waitTicks(12);
+            check(count(0) == 7, "storage " + kind);
+            synced(7);
+            if (twice) shot("is1-double");
+        }
+        clear();
+        openBlock("barrel", "{Items:[{Slot:4b,id:\"stone\",count:7},{Slot:5b,id:\"dirt\",count:2}]}");
+        sortKey(true);
+        ctx.waitTicks(1);
+        server.runCommand("item replace block 0 100 2 container.8 with sand 3");
+        ctx.waitTicks(15);
+        check(count(8) == 3 && count(4) == 7 && carried() == 2, "correction cancels remaining clicks");
+        synced(12);
+        close();
+    }
+
+    private int menuSize() {
+        return ctx.computeOnClient(mc -> menu(mc).slots.size());
+    }
+
+    private void sortKey(boolean shift) {
+        sendKey(InputConstants.KEY_K, 'k', shift ? InputConstants.MOD_SHIFT : 0);
+    }
+
+    private void sendKey(int key, int code, int modifiers) {
+        ctx.runOnClient(mc -> {
+            var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
+            var event = unified.test.era.TestEra.key(key, code, modifiers);
+            keyboard.invokeKeyPress(mc.getWindow().handle(), com.mojang.blaze3d.platform.InputConstants.PRESS, event);
+            keyboard.invokeKeyPress(mc.getWindow().handle(), com.mojang.blaze3d.platform.InputConstants.RELEASE, event);
+        });
+    }
+
     private void clear() {
         close();
         server.runCommand("clear @a");
@@ -670,6 +812,21 @@ final class MouseTweaksGameTest {
     private void synced(int expectedTotal) {
         ctx.waitTicks(3);
         check(total() == expectedTotal, "item total " + expectedTotal + " → " + total());
+        var authoritative = server.computeOnServer(s -> {
+            var inventory = s.getPlayerList().getPlayers().getFirst().containerMenu;
+            var stacks = new java.util.ArrayList<ItemStack>();
+            for (Slot slot : inventory.slots) stacks.add(slot.getItem().copy());
+            stacks.add(inventory.getCarried().copy());
+            return stacks;
+        });
+        ctx.runOnClient(mc -> {
+            var inventory = menu(mc);
+            check(authoritative.size() == inventory.slots.size() + 1, "menu size agreement");
+            for (Slot slot : inventory.slots) {
+                check(ItemStack.matches(authoritative.get(slot.index), slot.getItem()), "slot " + slot.index);
+            }
+            check(ItemStack.matches(authoritative.getLast(), inventory.getCarried()), "cursor agreement");
+        });
         String client = ctx.computeOnClient(mc -> describe(menu(mc)));
         String serverSide = server.computeOnServer(s -> {
             ServerPlayer p = s.getPlayerList().getPlayers().getFirst();

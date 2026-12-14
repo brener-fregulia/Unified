@@ -735,7 +735,10 @@ def port_case(case):
         if case.get(key):
             ported[key] = case[key].replace("26.3", "26.4")
     if case.get("offline_inputs"):
-        ported["offline_inputs"] = [path.replace("/26.3-0.20.1/", "/26.4-0.20.1/") for path in case["offline_inputs"]]
+        ported["offline_inputs"] = [
+            path.replace("/build/fabric-server/26.3-0.20.1/", "/build/26.4/fabric-server/26.4-0.20.1/")
+            for path in case["offline_inputs"]
+        ]
     return ported
 
 

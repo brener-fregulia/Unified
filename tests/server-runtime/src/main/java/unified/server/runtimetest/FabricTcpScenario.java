@@ -88,6 +88,7 @@ final class FabricTcpScenario {
             disableAndEnable();
         } else if (test.qol) {
             lastSeenFallback();
+            remoteSort(false);
         } else {
             vanillaClientState();
         }
@@ -96,6 +97,12 @@ final class FabricTcpScenario {
     /** After the first connection was closed, the server still running. */
     void afterDisconnect(int port) {
         if (!test.companion) {
+            if (test.qol) {
+                test.connect(port);
+                test.setUp();
+                remoteSort(true);
+                test.disconnect();
+            }
             return;
         }
         check(sessionsBecome(0), "dedicated: the disconnect removed the session");
@@ -398,6 +405,64 @@ final class FabricTcpScenario {
         ctx.takeScreenshot("at3-shulker-opened");
         ctx.runOnClient(mc -> mc.player.closeContainer());
         ctx.waitFor(mc -> mc.gui.screen() == null, 100);
+    }
+
+    private void remoteSort(boolean reconnect) {
+        test.side.command("gamemode survival @a");
+        test.side.command("setblock 0 100 2 barrel{Items:[{Slot:4b,id:\"minecraft:stone\",count:7}]}");
+        ctx.waitTicks(10);
+        ctx.getInput().pressKey(o -> o.keyUse);
+        ctx.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen, 150);
+        ctx.waitTicks(5);
+        if (!reconnect) {
+            check(!sortButton("sort_storage", false) && !sortButton("allow", false), "remote disabled");
+            ctx.runOnClient(mc -> {
+                var core = unified.qol.QolUnifiedClient.core();
+                var choice = core.choices().get("inventory_sort");
+                core.saveAndApply(java.util.Map.of("inventory_sort",
+                        choice.withSettings(choice.settings().with("remote", true))));
+            });
+            ctx.waitTicks(5);
+        }
+        check(!sortButton("sort_storage", false), "remote requires fresh consent");
+        ctx.takeScreenshot("is1-rules");
+        check(sortButton("allow", !reconnect), "connection opt-in offered");
+        if (reconnect) return;
+        ctx.waitTicks(5);
+        check(sortButton("sort_storage", true), "sort after opt-in");
+        ctx.waitTicks(20);
+        ctx.runOnClient(mc -> {
+            var menu = mc.player.containerMenu;
+            check(menu.getCarried().isEmpty(), "empty remote cursor");
+            for (int i = 0; i < 27; i++) {
+                var expected = i == 0 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 7)
+                        : net.minecraft.world.item.ItemStack.EMPTY;
+                check(net.minecraft.world.item.ItemStack.matches(menu.getSlot(i).getItem(), expected), "remote slot " + i);
+            }
+        });
+        String data = String.join(" ", console("data get block 0 100 2 Items"));
+        check(data.contains("Slot: 0b") && data.contains("minecraft:stone") && data.contains("count: 7")
+                && data.indexOf("Slot:") == data.lastIndexOf("Slot:") && !data.contains("components"),
+                "exact server storage: " + data);
+        test.side.command("item replace block 0 100 2 container.6 with dirt 3");
+        ctx.waitTicks(8);
+        check(sortButton("sort_storage", true), "start before disconnect");
+        ctx.waitTicks(1);
+    }
+
+    private boolean sortButton(String action, boolean press) {
+        return ctx.computeOnClient(mc -> {
+            for (var child : mc.gui.screen().children()) {
+                if (child instanceof net.minecraft.client.gui.components.Button b
+                        && unified.qol.core.era.EraWidgets.visible(b)
+                        && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                        && t.getKey().equals("qol_unified.feature.inventory_sort." + action)) {
+                    if (press) b.onPress(TestEra.key(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 
     // ---- helpers ----

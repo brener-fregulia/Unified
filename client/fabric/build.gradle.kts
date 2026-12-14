@@ -141,6 +141,7 @@ loom {
                 "settingsrestart" to "build/run-gametest-settings",
                 "zoom" to "build/run-gametest-zoom",
                 "mousetweaks" to "build/run-gametest-mousetweaks",
+                "inventorysort" to "build/run-gametest-inventorysort",
                 "inventorysearch" to "build/run-gametest-inventorysearch",
                 "inventorytabs" to "build/run-gametest-inventorytabs",
                 "enhancedstats" to "build/run-gametest-enhancedstats",

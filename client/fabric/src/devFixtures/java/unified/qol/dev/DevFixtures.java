@@ -80,7 +80,7 @@ public final class DevFixtures implements DevelopmentFeatures {
                              "dev_live_toggle":{"settings":{"unknown_setting":"kept"}}}}""");
                 }
                 case "foodhud", "effecthud", "armorhud", "itemtooltip", "appleskin", "chatheads", "chatheads_reference", "keyboardmap", "targetinfo",
-                        "targetinfo_jade", "soundcontrol", "shulkerpreview", "settings", "zoom", "mousetweaks",
+                        "targetinfo_jade", "soundcontrol", "shulkerpreview", "settings", "zoom", "mousetweaks", "inventorysort",
                         "inventorysearch", "inventorytabs", "enhancedstats", "unifiedsearch", "benchfixture",
                         "settingsbench", "modmenu" -> deleteTree(dir);
                 case "restart", "soundcontrolrestart", "settingsrestart" -> {

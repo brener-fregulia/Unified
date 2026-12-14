@@ -185,7 +185,7 @@ class RunnerTest(unittest.TestCase):
         ported = runner.port_case(case)
         self.assertEqual(("fabric-26.4", "fabric-process-26.4", "26.4"),
                          (ported["fixture"], ported["server"], ported["minecraft"]))
-        self.assertEqual(["tests/server-runtime/build/fabric-server/26.4-0.20.1/server.jar"], ported["offline_inputs"])
+        self.assertEqual(["tests/server-runtime/build/26.4/fabric-server/26.4-0.20.1/server.jar"], ported["offline_inputs"])
         self.assertIn("-Punified.mc=26.4", ported["gradle_args"])
         self.assertEqual("fabric-26.3", case["fixture"], "the manifest case is unchanged")
 
