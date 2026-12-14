@@ -33,9 +33,30 @@ components as applicable and honor stack/slot limits.
   retry against denials. Check interaction with Mouse Tweaks and recipe
   overlays. Assert conservation and server/client agreement.
 
-**[Open]** Approve eligible inventories, sort order and hotkey defaults,
-slot protection granularity and multiplayer opt-in. Confirm handling of
-nonstandard menus and cursor recovery.
+**[Approved 2026-12-14, IS1]** The PO brief authorizes all three batches
+for Fabric 26.3 and 26.4. Sort player storage independently from vanilla
+single/double/trapped chests, barrels, ender chests and shulker boxes.
+Exclude specialized slots, default to protecting the hotbar and allow
+individual exclusions. Require explicit remote server consent with a rules
+warning. Use localized live Inventory settings and shared contextual rows.
+
+Implementation contract for IS1
+
+- Number slots in display order from 1, hotbar last (28–36). Container
+  exclusions refer to positions 1–54 across storage types. Skip protected
+  slots in both normalization and ordering.
+- Fill earlier compatible stacks first. Sort blocks, food, damageable items,
+  then other items by registry ID within each group, or use ID alone.
+  Break component ties by first occurrence of the exact identity.
+- Simulate left pickups, merges and exchanges before sending. A full grid
+  can use the empty cursor as workspace. Require each exchange to end with
+  an empty cursor. Reject illegal placements or any unverified transition.
+  Pace at one click every three client ticks, at most 318 clicks and 60 s.
+  Stop on divergence without replay or cursor disposal.
+- Remote consent expires with the connection. R and Shift+R are candidates
+  subject to conflict testing. Never take keys from text inputs or existing
+  mappings.
+
 Behavioral inspiration is [TerminalMC ClientSort](https://github.com/TerminalMC/ClientSort).
 
 ## Numeric Light Overlay

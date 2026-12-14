@@ -1364,7 +1364,7 @@ from Options).
 **[Approved 2026-12-14]** by the PO's SC9.3 navigation addendum. Details
 the implementation chose were approved by the PO brief SC9.3.1
 (2026-12-14) where marked **[Approved 2026-12-14, SC9.3.1]**; Home's
-placement stays **[Proposed]** (it was not among them).
+placement was separately **[Approved 2026-12-14, IS1]**.
 
 ### 31.1 Layout
 
@@ -1402,7 +1402,7 @@ placement stays **[Proposed]** (it was not among them).
   grouped under module headers; choosing a result activates its module.
   Clearing the query returns to the active module's sidebar.
 - Home stays a workspace-level row above the module's categories
-  **[Proposed]**; its Open buttons activate a module.
+  **[Approved 2026-12-14, IS1]**; its Open buttons activate a module.
 
 ### 31.3 Tests
 
