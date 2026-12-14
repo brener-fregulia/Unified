@@ -1353,3 +1353,65 @@ the same state through the Options button; screenshots `settings-60` to
 real restart; `settings-29-sidebar-after-restart`), and `ModMenuGameTest`
 (a collapse made in the workspace opened from Mod Menu shows when opening
 from Options).
+
+> **SC9.3 (2026-12-14):** module rows left the sidebar (§31). Module
+> expansion in the saved `sidebar_expansion.modules` is still read and
+> written unchanged for compatibility, but no longer changes what the
+> sidebar shows; category expansion works as above.
+
+## 31. Module selector and contextual sidebar (SC9.3, implemented 2026-12-14)
+
+**[Approved 2026-12-14]** by the PO's SC9.3 navigation addendum. Details
+the implementation chose are marked **[Proposed]**.
+
+### 31.1 Layout
+
+- A persistent horizontal **module selector** (`ModuleTab`) under the
+  search box lists the registered modules in `ModuleOrder`: Unified: QoL,
+  Unified: Optimizations, Unified Server (Graphics later). Tabs share the
+  workspace width and truncate with "..." at small sizes; the active tab is
+  highlighted and underlined. The selector appears only with two or more
+  modules **[Proposed]**.
+- The **left sidebar** shows Home, then only the active module's
+  categories and features. The content area, footer and transaction
+  behaviour are unchanged.
+- The registry is the only source of tabs: no hardcoded count, no tab for
+  an unavailable or unregistered module, no Graphics placeholder;
+  profile-based visibility (Development-only features) is unchanged.
+
+### 31.2 Behaviour
+
+- Exactly one module is active. Selecting a tab restores that module's
+  remembered page, else its first feature; a module without features shows
+  its note (no settings, or the provider failed).
+- **Page memory per module:** `last_feature_by_module` (an object, module
+  id to feature id) in `config/unified_settings/config.json`, written
+  additively (schema 1, unknown keys kept). An existing file without it is
+  seeded from `last_module`/`last_feature`, which stay written for
+  compatibility. The opening behaviour preference (Home or last feature) is
+  unchanged.
+- **Drafts:** switching modules never applies, saves or discards anything;
+  each module keeps its unsaved edits until the player applies or undoes
+  them, or the screen closes with the existing close rules.
+- **Keyboard:** Tab reaches the selector; Left and Right on a focused tab
+  move to the previous or next module (wrapping) and keep focus on the
+  selector; Enter or Space activates. Narration reads "Module: <name>".
+- **Search [Proposed]:** a query searches every module, and results are
+  grouped under module headers; choosing a result activates its module.
+  Clearing the query returns to the active module's sidebar.
+- Home stays a workspace-level row above the module's categories
+  **[Proposed]**; its Open buttons activate a module.
+
+### 31.3 Tests
+
+`WorkspaceNavigationTest` (the sidebar shows only the active module, each
+module remembers its page, search groups results by module and a result
+activates its module, a module without features shows its note) and
+`WorkspacePreferencesTest` (per-module pages saved and seeded). Game test
+`SettingsWorkspaceGameTest.moduleNavigation` on 26.3 and 26.4: tab order
+from the registry, English and Portuguese labels, contextual sidebar per
+module, independent page memory, Right on a focused tab (focus kept,
+wrapping), an unsaved QoL draft kept across module switches with no file
+written, per-module pages saved, the Unified Server Overview before a
+world, and 854x480 and 640x480 windows at GUI scales 2–4 (every tab inside
+the window and usable); screenshots `settings-70` to `settings-74`.

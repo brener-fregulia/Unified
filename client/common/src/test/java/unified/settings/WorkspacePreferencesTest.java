@@ -75,8 +75,9 @@ class WorkspacePreferencesTest {
         JsonObject json = json();
         assertEquals(1, json.get("schemaVersion").getAsInt());
         assertEquals("last_feature", json.get("opening_behavior").getAsString());
-        assertEquals(Set.of("schemaVersion", "opening_behavior", "last_module", "last_feature"), json.keySet(),
-                "only shared UI preferences, no module settings");
+        assertEquals(Set.of("schemaVersion", "opening_behavior", "last_module", "last_feature",
+                "last_feature_by_module"), json.keySet(), "only shared UI preferences, no module settings");
+        assertEquals(Map.of("qol_unified", "sound_control"), next.lastFeatureByModule());
     }
 
     @Test
@@ -224,8 +225,14 @@ class WorkspacePreferencesTest {
         assertTrue(prefs.isExperimentalFeaturesEnabled());
         prefs.rememberFeature("unified_optimizations", "fast_quit");
         String after = Files.readString(file());
-        assertEquals(kotlinWritten.replace("qol_unified", "unified_optimizations").replace("\"zoom\"", "\"fast_quit\""),
-                after, "same layout, key order and unknown key; only the remembered feature changed");
+        assertEquals(kotlinWritten.replace("qol_unified", "unified_optimizations").replace("\"zoom\"", "\"fast_quit\"")
+                .replace("  \"x_future_key\": \"kept\"\n", "  \"x_future_key\": \"kept\",\n"
+                        + "  \"last_feature_by_module\": {\n    \"qol_unified\": \"zoom\",\n"
+                        + "    \"unified_optimizations\": \"fast_quit\"\n  }\n"),
+                after, "same layout, key order and unknown key; only the remembered feature changed (SC9.3 adds the"
+                        + " per-module page after the existing keys)");
+        assertEquals(Map.of("qol_unified", "zoom", "unified_optimizations", "fast_quit"),
+                new WorkspacePreferences(file()).lastFeatureByModule(), "the old single selection seeds its module");
     }
 
     /** Pretty-printed with a trailing newline and schema first, as the Kotlin implementation wrote a new file. */
@@ -242,6 +249,22 @@ class WorkspacePreferencesTest {
         assertEquals(OpeningBehavior.LAST_FEATURE, OpeningBehavior.fromId("last_feature"));
         assertNull(OpeningBehavior.fromId(null));
         assertNull(OpeningBehavior.fromId("LAST_FEATURE"));
+    }
+
+    @Test
+    void eachModuleKeepsItsOwnLastPage() throws IOException {
+        WorkspacePreferences prefs = new WorkspacePreferences(file());
+        prefs.rememberFeature("qol_unified", "zoom");
+        prefs.rememberFeature("unified_server", "configuration");
+        prefs.rememberFeature("qol_unified", "food_hud");
+        WorkspacePreferences next = new WorkspacePreferences(file());
+        assertEquals(Map.of("qol_unified", "food_hud", "unified_server", "configuration"), next.lastFeatureByModule());
+        assertEquals(new Selection("qol_unified", "food_hud"),
+                new Selection(next.getLastModule(), next.getLastFeature()), "the global last page is unchanged");
+        write("{\"schemaVersion\":1,\"last_feature_by_module\":{\"qol_unified\":\"Bad Id\",\"x\":3,"
+                + "\"unified_server\":\"overview\"}}");
+        assertEquals(Map.of("unified_server", "overview"), new WorkspacePreferences(file()).lastFeatureByModule(),
+                "invalid entries are ignored");
     }
 
     // ---- Sidebar expansion (§29.3) ----

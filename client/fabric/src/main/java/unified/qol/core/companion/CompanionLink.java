@@ -80,6 +80,12 @@ final class CompanionLink {
     private final java.util.ArrayDeque<Message.AdminResult> adminResults = new java.util.ArrayDeque<>();
     private int adminRequestId;
     private long offerChanges;
+    /** SC9.3: where admin results go (the Unified Server Settings model); null when nobody listens. */
+    private java.util.function.Consumer<Message.AdminResult> adminSink;
+    /** SC9.3: the companion's protocol range after a VERSION_MISMATCH, else null. */
+    private int[] mismatch;
+    /** SC9.3: the companion ended the session with BYE (turned off or stopping). */
+    private boolean endedByServer;
 
     CompanionLink(Transport transport, MonotonicClock clock, Map<NamespacedId, Integer> understood,
             Map<NamespacedId, CompanionClient.Listener> listeners, BooleanSupplier wanted, Logger logger) {
@@ -206,6 +212,9 @@ final class CompanionLink {
                 boolean regrant = session().map(s -> s.sessionId() == welcome.sessionId()).orElse(false);
                 handshake.receive(welcome);
                 if (!regrant) {
+                    // A new session may announce new limits (SC9.2-D12): pace by them, not by the old bucket.
+                    bucket = null;
+                    endedByServer = false;
                     session().ifPresent(s -> {
                         logger.info("Unified Server companion available (protocol {})", s.protocol());
                         declareExtensions(s);
@@ -225,9 +234,14 @@ final class CompanionLink {
                     adminResults.removeFirst();
                 }
                 adminResults.addLast(result);
+                // Delivered even after the session ended: a late result is the server's evidence of an outcome.
+                if (adminSink != null) {
+                    adminSink.accept(result);
+                }
             }
             case Message.VersionMismatch mismatch -> {
                 handshake.receive(mismatch);
+                this.mismatch = new int[] {mismatch.minProtocol(), mismatch.maxProtocol()};
                 logger.info("Unified Server companion speaks protocol {}-{}; staying client-only",
                         mismatch.minProtocol(), mismatch.maxProtocol());
             }
@@ -254,7 +268,10 @@ final class CompanionLink {
                     noAnswer(failure.requestId(), UNAVAILABLE_RETRY_MILLIS);
                 }
             }
-            case Message.Bye bye -> closeSession();
+            case Message.Bye bye -> {
+                endedByServer = session().isPresent();
+                closeSession();
+            }
             default -> {
             }
         }
@@ -280,7 +297,7 @@ final class CompanionLink {
 
     /**
      * SC9.2: sends one typed administration request, if {@code unified:admin} was granted. Returns its request id, or
-     * 0 when nothing was sent. Results arrive in {@link #adminResults()}. Development and tests only until SC9.3.
+     * 0 when nothing was sent. Results arrive in {@link #adminResults()} and the {@link #adminSink}.
      */
     int admin(AdminOp op) {
         Optional<ClientSession> session = session();
@@ -294,6 +311,25 @@ final class CompanionLink {
     /** The last administration results received, oldest first. */
     List<Message.AdminResult> adminResults() {
         return List.copyOf(adminResults);
+    }
+
+    void adminSink(java.util.function.Consumer<Message.AdminResult> sink) {
+        this.adminSink = sink;
+    }
+
+    /** The companion's protocol range after a VERSION_MISMATCH on this connection, else null. */
+    int[] mismatch() {
+        return mismatch == null ? null : mismatch.clone();
+    }
+
+    /** Whether the companion ended this connection's session with BYE. */
+    boolean endedByServer() {
+        return endedByServer && session().isEmpty();
+    }
+
+    /** Whether a HELLO was ever sent on this connection. */
+    boolean contacted() {
+        return hellosSent > 0;
     }
 
     /** OFFER_CHANGED frames that restarted negotiation on this connection. */
@@ -318,6 +354,7 @@ final class CompanionLink {
     /** BYE or NOT_NEGOTIATED: client-only until the next connection. */
     void closeSession() {
         handshake.close();
+        bucket = null;
         tracker.clear();
         pending.clear();
         backoff.reset();

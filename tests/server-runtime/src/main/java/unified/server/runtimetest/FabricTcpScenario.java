@@ -82,6 +82,8 @@ final class FabricTcpScenario {
             playerPermissions();
             AdminProtocolScenario.run(ctx, test.side::command, this::console, this::config, test.process::mark,
                     this::audit, playerName(), "fabric");
+            ServerSettingsUiScenario.operator(ctx, test.side::command, this::config, this::console, playerName(),
+                    "fabric"); // SC9.3
             floodAndLimits();
             disableAndEnable();
         } else if (test.qol) {
@@ -116,6 +118,7 @@ final class FabricTcpScenario {
         int seconds = test.waitForExact("reconnect");
         check(seconds > 60 && seconds <= 120, "reconnect: exact cooldown, was " + seconds);
         ctx.takeScreenshot("at3-fabric-reconnected");
+        ServerSettingsUiScenario.disable(ctx, test.side::command, this::console, player, "fabric"); // SC9.3
         test.disconnect();
         check(sessionsBecome(0), "second disconnect: no session");
     }
@@ -148,6 +151,7 @@ final class FabricTcpScenario {
         test.coolingSpawner(1_200);
         check(test.waitForExact("restart") <= 60, "restart: exact cooldown");
         levelThree();
+        ServerSettingsUiScenario.reader(ctx, "fabric"); // SC9.3: level 3 reads, never edits
         check(read(configFile()).contains("\"note\""), "restart: the unknown key is still kept");
         test.disconnect();
         check(sessionsBecome(0), "restart: disconnect cleanup");
@@ -369,6 +373,7 @@ final class FabricTcpScenario {
     /** SC8-06 (1), TI-AC-13: no session, then the box opened through the real use key shows last-seen contents. */
     private void lastSeenFallback() {
         check(ctx.computeOnClient(mc -> QolProbe.session()) == null, "no companion: no session");
+        ServerSettingsUiScenario.noCompanion(ctx, "fabric"); // SC9.3
         test.side.command("setblock 0 100 2 shulker_box{Items:[{Slot:0b,id:\"minecraft:dirt\",count:16}]}");
         ctx.waitTicks(20);
         check(test.lines().stream().noneMatch(l -> l.startsWith("Contents")), "not opened: no contents");

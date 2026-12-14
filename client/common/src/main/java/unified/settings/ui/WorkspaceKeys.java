@@ -45,6 +45,7 @@ public final class WorkspaceKeys {
     public static final String CHANGELOG = "unified_settings.docs.changelog";
     public static final String CHANGELOG_HINT = "unified_settings.docs.changelog.hint";
     public static final String CHANGELOG_NARRATION = "unified_settings.docs.changelog.narration";
+    public static final String MODULE_TAB_NARRATION = "unified_settings.module_tab.narration";
 
     private WorkspaceKeys() {
     }

@@ -67,6 +67,12 @@ public final class CompanionClient {
     private static boolean installed;
     /** Whether a consumer currently wants the companion (Target Info enabled); no HELLO is sent otherwise. */
     private static BooleanSupplier wanted = () -> false;
+    /**
+     * SC9.3: the Unified Server Settings module was opened on this connection, so the player asked to see the
+     * companion; it then negotiates even with Target Info off. Cleared on disconnect.
+     */
+    private static boolean settingsWanted;
+    private static java.util.function.Consumer<unified.protocol.message.Message.AdminResult> adminSink;
     private static CompanionLink link;
     /** Development game tests only: frames sent on earlier connections of this client. */
     private static long earlierHellos;
@@ -87,6 +93,10 @@ public final class CompanionClient {
      */
     public static void install(BooleanSupplier wanted) {
         CompanionClient.wanted = wanted;
+        installHooks();
+    }
+
+    private static void installHooks() {
         if (installed) {
             return;
         }
@@ -117,7 +127,62 @@ public final class CompanionClient {
 
     private static void join() {
         end();
-        link = new CompanionLink(FABRIC, CLOCK, UNDERSTOOD, LISTENERS, () -> wanted.getAsBoolean(), LOGGER);
+        link = new CompanionLink(FABRIC, CLOCK, UNDERSTOOD, LISTENERS,
+                () -> wanted.getAsBoolean() || settingsWanted, LOGGER);
+        link.adminSink(result -> {
+            if (adminSink != null) {
+                adminSink.accept(result);
+            }
+        });
+    }
+
+    /**
+     * SC9.3: the Unified Server Settings module needs the companion on this connection. Installs the channel receiver
+     * if Target Info never did, and lets the handshake start (HELLO from the next tick, only once the server announced
+     * the channel, as for Target Info). Until the next disconnect.
+     */
+    public static void wantForSettings() {
+        settingsWanted = true;
+        installHooks();
+    }
+
+    /** SC9.3: where every admin result of the current connection goes; one listener (the Settings model). */
+    public static void adminSink(java.util.function.Consumer<unified.protocol.message.Message.AdminResult> sink) {
+        adminSink = sink;
+    }
+
+    /** What the Settings module shows about this connection's companion; client thread. */
+    public record Status(boolean connected, boolean integrated, boolean announced, ClientHandshakeState handshake,
+            int[] mismatch, boolean endedByServer, Optional<ClientSession> session) {
+    }
+
+    /** The handshake state as the Settings module sees it. */
+    public enum ClientHandshakeState { NOT_STARTED, NEGOTIATING, READY, ABSENT }
+
+    /** SC9.3: a snapshot of this connection's companion state. */
+    public static Status status() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean connected = mc.getConnection() != null;
+        boolean integrated = connected && mc.hasSingleplayerServer();
+        boolean announced = connected && installed && FABRIC.canSend();
+        CompanionLink current = link;
+        if (current == null) {
+            return new Status(connected, integrated, announced, ClientHandshakeState.NOT_STARTED, null, false,
+                    Optional.empty());
+        }
+        ClientHandshakeState state = switch (current.state()) {
+            case IDLE -> ClientHandshakeState.NOT_STARTED;
+            case AWAITING -> ClientHandshakeState.NEGOTIATING;
+            case READY -> ClientHandshakeState.READY;
+            case ABSENT -> ClientHandshakeState.ABSENT;
+        };
+        return new Status(connected, integrated, announced, state, current.mismatch(), current.endedByServer(),
+                current.session());
+    }
+
+    /** SC9.3: sends one typed admin request on this connection; its id, or 0 when nothing was sent. */
+    public static int admin(unified.protocol.admin.AdminOp op) {
+        return link == null ? 0 : link.admin(op);
     }
 
     /** Disconnect or a new connection: nothing survives. */
@@ -128,6 +193,7 @@ public final class CompanionClient {
             earlierQueries += link.queriesSent();
         }
         link = null;
+        settingsWanted = false;
         if (hadSession || !LISTENERS.isEmpty()) {
             LISTENERS.values().forEach(Listener::onSessionEnd);
         }

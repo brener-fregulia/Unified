@@ -526,6 +526,10 @@ val distContract: List<String> = buildList {
         "--require", "unified/core/version/minecraft-releases.txt",
         // SC8: the integrated-server host (IntegratedHost) runs the nested companion core.
         "--require", "unified/qol/core/companion/IntegratedHost.class",
+        // SC9.3: the Unified Server settings module and its own translations.
+        "--require", "unified/serversettings/UnifiedServerSettingsComponent.class",
+        "--require", "assets/unified_client/lang/en_us.json",
+        "--require", "assets/unified_client/lang/pt_br.json",
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":client:fabric") + clientOnly)

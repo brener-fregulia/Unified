@@ -91,24 +91,71 @@ class WorkspaceNavigationTest {
     }
 
     @Test
-    void bothModulesAddATopLevelRowAndOptimizationsSaysItHasNoFeatures() {
+    void theSidebarShowsOnlyTheActiveModule() {
+        // SC9.3 §31: the module selector replaces module rows; the sidebar is contextual.
         WorkspaceNavigation nav = new WorkspaceNavigation(List.of(qol, optimizations), null, null);
         assertTrue(nav.showsModules());
+        assertEquals("qol_unified", nav.activeModule(), "the first module with features is active");
         nav.select("qol_unified", "food_hud");
-        assertEquals(List.of("  HOME", "V qol_unified", "  v hud 2", "  * food_hud", "    target_info",
-                "  > inventory 1", "  > audio 1", "V unified_optimizations", "  - NO_FEATURES"), visible(nav));
-        nav.clickModule("qol_unified");
-        assertEquals(List.of("  HOME", "> qol_unified", "V unified_optimizations", "  - NO_FEATURES"), visible(nav));
-        assertEquals("food_hud", nav.selected(), "collapsing a module keeps the selection");
-        nav.clickModule("qol_unified");
-        assertTrue(nav.isModuleExpanded("qol_unified"));
+        assertEquals(List.of("  HOME", "v hud 2", "* food_hud", "  target_info", "> inventory 1", "> audio 1"),
+                visible(nav));
+        nav.selectModule("unified_optimizations");
+        assertEquals("unified_optimizations", nav.activeModule());
+        assertEquals(List.of("  HOME", "- NO_FEATURES"), visible(nav), "no QoL row while Optimizations is active");
+        assertFalse(nav.isHome());
+        assertNull(nav.selected());
     }
 
     @Test
-    void aModuleWithoutFeaturesShowsOnlyHome() {
+    void eachModuleRemembersItsOwnPage() {
+        Module server = new Module("unified_server", "k.server", List.of(
+                new Feature("server", "k.s", "overview", "k.o", "Overview", ""),
+                new Feature("server", "k.s", "configuration", "k.c", "Configuration", "")));
+        WorkspaceNavigation nav = new WorkspaceNavigation(List.of(qol, optimizations, server), null, null);
+        nav.select("qol_unified", "shulker_preview");
+        nav.selectModule("unified_server");
+        assertEquals("overview", nav.selected(), "first visit: the first page");
+        nav.select("unified_server", "configuration");
+        nav.selectModule("qol_unified");
+        assertEquals("shulker_preview", nav.selected(), "QoL's own last page");
+        nav.selectModule("unified_server");
+        assertEquals("configuration", nav.selected(), "the server module's own last page");
+        nav.selectHome();
+        assertEquals("unified_server", nav.activeModule(), "Home keeps the active module");
+        assertEquals(Map.of("qol_unified", "shulker_preview", "unified_server", "configuration"),
+                nav.lastFeatureByModule());
+        // Saved pages seed a new session; stale entries are ignored.
+        WorkspaceNavigation next = new WorkspaceNavigation(List.of(qol, server), null, null, Map.of(), Map.of(),
+                Map.of("unified_server", "configuration", "qol_unified", "removed_feature", "graphics", "x"));
+        assertTrue(next.isHome());
+        next.selectModule("unified_server");
+        assertEquals("configuration", next.selected());
+        next.selectModule("qol_unified");
+        assertEquals("food_hud", next.selected(), "a removed page falls back to the first feature");
+        next.selectModule("not_installed");
+        assertEquals("qol_unified", next.activeModule(), "an unknown module changes nothing");
+    }
+
+    @Test
+    void searchGroupsResultsByModuleAndAResultActivatesItsModule() {
+        Module server = new Module("unified_server", "k.server", List.of(
+                new Feature("server", "k.s", "configuration", "k.c", "Configuration", "Shulker summary provider")));
+        WorkspaceNavigation nav = new WorkspaceNavigation(List.of(qol, server), null, null);
+        nav.selectModule("qol_unified");
+        nav.setQuery("shulker");
+        assertEquals(List.of("  HOME", "V qol_unified", "  v inventory 1", "  * shulker_preview",
+                "V unified_server", "  v server 1", "    configuration"), visible(nav));
+        nav.select("unified_server", "configuration");
+        assertEquals("unified_server", nav.activeModule());
+        nav.setQuery("");
+        assertEquals(List.of("  HOME", "v server 1", "* configuration"), visible(nav));
+    }
+
+    @Test
+    void aModuleWithoutFeaturesShowsItsNote() {
         WorkspaceNavigation nav = new WorkspaceNavigation(List.of(optimizations), null, null);
         assertFalse(nav.hasFeatures());
-        assertEquals(List.of("* HOME"), visible(nav));
+        assertEquals(List.of("* HOME", "- NO_FEATURES"), visible(nav));
         assertNull(nav.selected());
     }
 
@@ -239,7 +286,8 @@ class WorkspaceNavigationTest {
         assertTrue(nav.isModuleExpanded("unified_optimizations"), "a module without a choice starts expanded");
         assertTrue(nav.isExpanded("qol_unified", "hud"));
         assertFalse(nav.isExpanded("qol_unified", "inventory"), "a category without a choice starts collapsed");
-        assertEquals(List.of("* HOME", "> qol_unified", "V unified_optimizations", "  - NO_FEATURES"), visible(nav));
+        assertEquals(List.of("* HOME", "v hud 2", "  food_hud", "  target_info", "> inventory 1", "> audio 1"),
+                visible(nav), "the active module's categories, with the saved expansion");
         assertTrue(nav.moduleChoices().isEmpty() && nav.categoryChoices().isEmpty(), "restoring records nothing");
     }
 

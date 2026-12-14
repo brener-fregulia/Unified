@@ -45,5 +45,6 @@
   "unified_settings.home.documentation": "Documentação",
   "unified_settings.docs.changelog": "Histórico de versões",
   "unified_settings.docs.changelog.hint": "Histórico de versões no site do Unified",
-  "unified_settings.docs.changelog.narration": "Abrir o histórico de versões do Unified no site"
+  "unified_settings.docs.changelog.narration": "Abrir o histórico de versões do Unified no site",
+  "unified_settings.module_tab.narration": "Módulo: %s"
 }

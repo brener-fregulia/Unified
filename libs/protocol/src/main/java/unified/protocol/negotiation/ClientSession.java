@@ -65,6 +65,11 @@ public final class ClientSession {
         return usable.containsKey(capability);
     }
 
+    /** The usable capabilities of this session (granted and understood), in grant order (SC9.3 Overview). */
+    public java.util.List<NamespacedId> capabilities() {
+        return usable.entrySet().stream().sorted(Map.Entry.comparingByValue()).map(Map.Entry::getKey).toList();
+    }
+
     /** The capability for a grant index of this session, or {@code null}. */
     public NamespacedId capability(int grantIndex) {
         for (Map.Entry<NamespacedId, Integer> entry : usable.entrySet()) {

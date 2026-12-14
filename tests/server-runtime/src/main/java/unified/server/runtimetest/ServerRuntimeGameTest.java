@@ -256,6 +256,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             } else {
                 check(server.computeOnServer(s -> QolProbe.hostSessions()) == 1, where + ": one host session");
                 AdminProtocolScenario.host(ctx, where); // SC9.2: the host offers INFO only
+                ServerSettingsUiScenario.host(ctx, where); // SC9.3
             }
             int seconds = waitForExact(where);
             check(seconds > 29 * 60 && seconds <= 30 * 60, where + ": 30 minutes left, was " + seconds + " s");

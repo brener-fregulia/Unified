@@ -1221,6 +1221,32 @@ Disposable worlds and test instances only; Unified Search is on by default
   - Expected: no crash, no duplicated or missing native results, no log errors from Unified.
   - Observations / evidence:
 
+## Unified Server Settings module and module navigation (SC9.3)
+
+Written 2026-12-14 from the
+[administration spec §7](../specifications/unified-server-administration-v1.md#7-unified-server-settings-module-sc93)
+and [Settings §31](../architecture/unified-settings-integration.md#31-module-selector-and-contextual-sidebar-sc93-implemented-2026-12-14).
+Autonomous coverage: `SettingsWorkspaceGameTest.moduleNavigation` and the
+SC9.3 steps of AT3 (`ServerSettingsUiScenario`). These manual cases cover
+what the PO sees and feels, not what the automation already asserts.
+Disposable servers and test instances only.
+
+- [ ] **SC93-01 — Module tabs feel right** · Medium · Status: Pending
+  - Preconditions: Unified Client on 26.3 or 26.4; English, then Português (Brasil).
+  - Steps: open Unified Settings; switch modules with the mouse, then with Tab and Left/Right; resize the window small; edit a QoL setting without applying and switch modules.
+  - Expected: one module highlighted; the sidebar shows only its categories; each module returns to its own last page; the unsaved edit is still there; labels fit or end in "...".
+  - Observations / evidence:
+- [ ] **SC93-02 — Administer a real server** · High · Status: Pending
+  - Preconditions: a disposable Fabric or Paper server with Unified Server; one operator and one ordinary player.
+  - Steps: as the player, open Unified Server → Overview and Configuration; as the operator, change a boolean and a number, Apply, then Undo an unsaved edit and Reload; change a value from the console while an edit is pending, then Apply.
+  - Expected: the player sees versions only; the operator sees values and diagnostics; saved values match `/unified config`; the console change is reported as changed by someone else and the edit stays unsaved.
+  - Observations / evidence:
+- [ ] **SC93-03 — Disable the companion from the page** · Medium · Status: Pending
+  - Preconditions: as SC93-02, operator.
+  - Steps: set `enabled` off and Apply; then turn it back on from the console and reconnect.
+  - Expected: a warning before applying; afterwards the page says the companion was switched off by you and the session ended, never "Saved"; after reconnecting the Overview is connected again.
+  - Observations / evidence:
+
 ## First release candidate (QA1)
 
 Planned by RM0 (2026-12-10) from the

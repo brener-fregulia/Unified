@@ -7,15 +7,19 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import org.jspecify.annotations.Nullable;
 import unified.client.text.SearchFold;
 
 /**
- * The shared workspace's sidebar (docs/architecture/unified-settings-integration.md §20.3; generalized from QoL's
- * settings-ux-v1.md §4.1, §9): installed modules, their categories and features, the selected feature and the search.
- * With one module its row is omitted and its categories are shown directly, exactly as the QoL workspace did. Pure: it
+ * The shared workspace's navigation (docs/architecture/unified-settings-integration.md §20.3, §31; generalized from
+ * QoL's settings-ux-v1.md §4.1, §9): installed modules, their categories and features, the selected feature and the
+ * search. Since SC9.3 (§31) exactly one module is <em>active</em>: the screen shows every module in a horizontal
+ * selector and the sidebar lists only the active module's categories and features; each module remembers its own last
+ * page ({@link #lastFeatureByModule()}). A search still lists its results grouped under their modules, so nothing
+ * becomes unreachable; choosing a result activates its module. Pure: it
  * works on translated strings handed in by the screen, never touches a module's configuration, and keeps its state for
  * the whole settings session. Client thread only.
  *
@@ -107,6 +111,9 @@ public final class WorkspaceNavigation {
     private @Nullable Set<String> beforeSearchModules;
     private @Nullable String selectedModule;
     private @Nullable String selected;
+    /** The module the selector shows as active; null only without modules. */
+    private @Nullable String active;
+    private final Map<String, String> lastByModule = new LinkedHashMap<>();
     private boolean home = true;
     private String query = "";
 
@@ -123,7 +130,22 @@ public final class WorkspaceNavigation {
     public WorkspaceNavigation(List<Module> modules, @Nullable String preselectModule,
             @Nullable String preselectFeature, Map<String, Boolean> savedModules,
             Map<String, Boolean> savedCategories) {
+        this(modules, preselectModule, preselectFeature, savedModules, savedCategories, Map.of());
+    }
+
+    /**
+     * @param savedPages the last feature of each module (§31); entries naming a module or feature that does not exist
+     *     are ignored
+     */
+    public WorkspaceNavigation(List<Module> modules, @Nullable String preselectModule,
+            @Nullable String preselectFeature, Map<String, Boolean> savedModules,
+            Map<String, Boolean> savedCategories, Map<String, String> savedPages) {
         this.modules = List.copyOf(modules);
+        savedPages.forEach((moduleId, featureId) -> {
+            if (find(moduleId, featureId) != null) {
+                lastByModule.put(moduleId, featureId);
+            }
+        });
         for (Module module : this.modules) {
             if (savedModules.getOrDefault(module.id(), Boolean.TRUE)) {
                 expandedModules.add(module.id());
@@ -143,6 +165,54 @@ public final class WorkspaceNavigation {
             // The path to a restored or contextual feature stays reachable; not recorded as the player's choice.
             expandedModules.add(preselectModule);
             expanded.add(key(preselectModule, first.categoryId()));
+            lastByModule.put(preselectModule, first.id());
+            active = preselectModule;
+        } else if (module(preselectModule) != null) {
+            active = preselectModule;
+        } else {
+            for (Module module : this.modules) {
+                if (!module.features().isEmpty()) {
+                    active = module.id();
+                    break;
+                }
+            }
+            if (active == null && !this.modules.isEmpty()) {
+                active = this.modules.getFirst().id();
+            }
+        }
+    }
+
+    /** The active module (§31), or null without modules. Exactly one module is active whenever any is installed. */
+    public @Nullable String activeModule() {
+        return active;
+    }
+
+    /** The last feature selected in each module during this session (seeded from the saved pages). */
+    public Map<String, String> lastFeatureByModule() {
+        return Collections.unmodifiableMap(lastByModule);
+    }
+
+    /**
+     * Activates {@code moduleId} from the module selector (§31): its last page in this session (or the saved one) is
+     * selected again, else its first feature; a module without features is shown with its note. Home is left. Nothing
+     * is applied, saved or discarded: each module's workspace keeps its own state and drafts. Ignored for an unknown
+     * module.
+     */
+    public void selectModule(String moduleId) {
+        Module module = module(moduleId);
+        if (module == null) {
+            return;
+        }
+        active = moduleId;
+        String remembered = lastByModule.get(moduleId);
+        if (remembered != null && find(moduleId, remembered) != null) {
+            select(moduleId, remembered);
+        } else if (!module.features().isEmpty()) {
+            select(moduleId, module.features().getFirst().id());
+        } else {
+            home = false;
+            selected = null;
+            selectedModule = moduleId;
         }
     }
 
@@ -188,15 +258,15 @@ public final class WorkspaceNavigation {
     public void openModule(String moduleId) {
         Module module = module(moduleId);
         if (module != null && !module.features().isEmpty()) {
-            Feature first = module.features().getFirst();
-            select(moduleId, first.id());
+            selectModule(moduleId);
+            Feature shown = Objects.requireNonNull(selectedFeature());
             // The player asked to open it: remembered like expanding the group and the category by hand.
             recordModule(moduleId);
-            recordCategory(moduleId, first.categoryId());
+            recordCategory(moduleId, shown.categoryId());
         }
     }
 
-    /** Whether module rows are shown: only when more than one module is installed. */
+    /** Whether the module selector is shown (and search results are grouped by module): more than one module. */
     public boolean showsModules() {
         return modules.size() > 1;
     }
@@ -325,6 +395,8 @@ public final class WorkspaceNavigation {
                     selectedModule = moduleId;
                     selected = feature.id();
                     home = false;
+                    active = moduleId;
+                    lastByModule.put(moduleId, feature.id());
                     return;
                 }
             }
@@ -351,6 +423,8 @@ public final class WorkspaceNavigation {
         selectedModule = moduleId;
         selected = feature.id();
         home = false;
+        active = moduleId;
+        lastByModule.put(moduleId, feature.id());
         String k = key(moduleId, feature.categoryId());
         Set<String> saved = beforeSearch;
         if (saved != null) {
@@ -421,11 +495,20 @@ public final class WorkspaceNavigation {
         List<Row> rows = new ArrayList<>();
         rows.add(new Row(Kind.HOME, "", null, null, null, 0, false, home, false, 0));
         boolean searching = searching();
-        boolean showModules = showsModules();
+        // §31: outside a search the sidebar holds only the active module; module headers group search results.
+        boolean showModules = searching && showsModules();
         int depth = showModules ? 1 : 0;
         for (Module module : modules) {
+            if (!searching && !module.id().equals(active)) {
+                continue;
+            }
             List<Feature> visible = searching ? matching(module.features()) : module.features();
             if (searching && visible.isEmpty()) {
+                continue;
+            }
+            if (!searching && module.features().isEmpty()) {
+                rows.add(new Row(Kind.NOTE, module.id(), null, null, null, 0, false, false, false, 0,
+                        module.failed() ? Note.FAILED : Note.NO_FEATURES));
                 continue;
             }
             if (showModules) {

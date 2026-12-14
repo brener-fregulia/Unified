@@ -53,3 +53,14 @@
              int x = getX();
              int y = getY();
              int w = getWidth();
+--- a/unified/settings/ui/ModuleTab.java
++++ b/unified/settings/ui/ModuleTab.java
+@@ -66,7 +66,7 @@
+     }
+
+     @Override
+-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++    protected void extractContents(GuiGraphicsExtractor g) {
+         int x = getX();
+         int y = getY();
+         int w = getWidth();

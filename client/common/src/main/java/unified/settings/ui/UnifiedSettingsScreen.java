@@ -42,9 +42,10 @@ import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
 
 /**
- * The shared settings workspace (docs/architecture/unified-settings-integration.md §20). Its frame is the approved
- * Unified: QoL workspace (settings-ux-v1.md), moved here: the search across the top, the sidebar of modules, categories
- * and features (a drawer below 400 GUI px), the selected feature's panel and the footer with Back, or Retry / Undo /
+ * The shared settings workspace (docs/architecture/unified-settings-integration.md §20, §31). Its frame is the
+ * approved Unified: QoL workspace (settings-ux-v1.md), moved here: the search across the top, the horizontal module
+ * selector below it (SC9.3, with more than one module), the sidebar of the active module's categories and features (a
+ * drawer below 400 GUI px), the selected feature's panel and the footer with Back, or Retry / Undo /
  * Back after a failed save. Each module draws its own panel through its {@link SettingsWorkspace} and saves through
  * its own configuration; this screen never touches a module's settings. Navigation and search state live in fields, so
  * they survive a module's tool screen shown over this one. Client thread only.
@@ -54,7 +55,10 @@ import unified.settings.registry.ProviderRegistry;
 public final class UnifiedSettingsScreen extends Screen {
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_settings");
     private static final int GAP = 6;
+    /** The panel and sidebar top without the module selector (one module installed). */
     private static final int TOP = 44;
+    /** Where the module selector sits (§31), below the search. */
+    private static final int TABS_Y = 42;
     /** Footer: the Back row, plus a message line above it while there is a message. */
     private static final int FOOTER = 28;
     private static final int MESSAGE_LINE = 12;
@@ -79,6 +83,7 @@ public final class UnifiedSettingsScreen extends Screen {
     /** The Home row, fixed above the scrolling sidebar so it stays reachable (§22.1). */
     private NavList.@Nullable RowButton homeButton;
     private @Nullable WorkspacePreferences preferences;
+    private List<ModuleTab> tabs = new ArrayList<>();
 
     /** One installed module in this settings session. */
     private static final class Session {
@@ -217,11 +222,12 @@ public final class UnifiedSettingsScreen extends Screen {
         WorkspacePreferences prefs = preferences();
         if (preselectFeature != null) {
             return new WorkspaceNavigation(modules, preselectModule, preselectFeature, prefs.moduleExpansion(),
-                    prefs.categoryExpansion());
+                    prefs.categoryExpansion(), prefs.lastFeatureByModule());
         }
         WorkspacePreferences.Selection opening = prefs.openingSelection();
         return new WorkspaceNavigation(modules, opening == null ? null : opening.moduleId(),
-                opening == null ? null : opening.featureId(), prefs.moduleExpansion(), prefs.categoryExpansion());
+                opening == null ? null : opening.featureId(), prefs.moduleExpansion(), prefs.categoryExpansion(),
+                prefs.lastFeatureByModule());
     }
 
     /**
@@ -317,6 +323,11 @@ public final class UnifiedSettingsScreen extends Screen {
         return Math.min(sidebarWidth() + GAP + PANEL_MAX, width - 2 * GAP);
     }
 
+    /** The top of the sidebar and panel: below the module selector when it is shown (§31). */
+    private int top() {
+        return navigation().showsModules() ? TABS_Y + ModuleTab.HEIGHT + 4 : TOP;
+    }
+
     private int footerHeight() {
         return FOOTER + (message.getString().isEmpty() ? 0 : MESSAGE_LINE);
     }
@@ -361,6 +372,7 @@ public final class UnifiedSettingsScreen extends Screen {
             rebuildKeepingSearchFocus();
         });
         addRenderableWidget(search);
+        moduleTabs(navigation);
 
         List<WorkspaceNavigation.Module> modules = navigation.modules();
         if (modules.isEmpty()) {
@@ -376,11 +388,11 @@ public final class UnifiedSettingsScreen extends Screen {
             MultiLineTextWidget empty = new MultiLineTextWidget(text, font)
                     .setMaxWidth(Math.min(320, width - 2 * GAP)).setCentered(true);
             empty.setX((width - empty.getWidth()) / 2);
-            empty.setY(TOP + 20);
+            empty.setY(top() + 20);
             addRenderableWidget(empty);
             nav = null;
         } else {
-            int bodyHeight = Math.max(40, height - TOP - footerHeight());
+            int bodyHeight = Math.max(40, height - top() - footerHeight());
             if (compact()) {
                 addRenderableWidget(Button.builder(Component.literal("☰"), button -> {
                     drawerOpen = !drawerOpen;
@@ -397,11 +409,11 @@ public final class UnifiedSettingsScreen extends Screen {
                 WorkspaceNavigation.Row homeRow = rows.getFirst();
                 Component homeLabel = navLabel(homeRow);
                 NavList.RowButton fixed = new NavList.RowButton(font, homeRow, homeLabel, this::onNav);
-                fixed.setRectangle(navWidth - 8, NavList.ROW - 2, navX + 4, TOP);
+                fixed.setRectangle(navWidth - 8, NavList.ROW - 2, navX + 4, top());
                 fixed.setTooltip(Tooltip.create(homeLabel));
                 addRenderableWidget(fixed);
                 homeButton = fixed;
-                NavList list = new NavList(minecraft, navWidth, bodyHeight - NavList.ROW, TOP + NavList.ROW);
+                NavList list = new NavList(minecraft, navWidth, bodyHeight - NavList.ROW, top() + NavList.ROW);
                 list.setX(navX);
                 list.setRows(font, rows.subList(1, rows.size()), this::navLabel, this::onNav);
                 list.setScrollAmount(navScroll);
@@ -409,7 +421,7 @@ public final class UnifiedSettingsScreen extends Screen {
                 addRenderableWidget(list);
                 nav = list;
                 if (!navigation.hasResults()) {
-                    addRenderableWidget(new StringWidget(navX + 4, TOP + NavList.ROW + 4, navWidth - 8,
+                    addRenderableWidget(new StringWidget(navX + 4, top() + NavList.ROW + 4, navWidth - 8,
                             font.lineHeight, Component.translatable(WorkspaceKeys.NO_MATCHES), font));
                 }
             } else {
@@ -477,6 +489,65 @@ public final class UnifiedSettingsScreen extends Screen {
         }
     }
 
+    /**
+     * The horizontal module selector (§31): one tab per registered module, in the registry's order, after the search
+     * in focus order. Shown only with more than one module. It never applies or discards anything: it changes which
+     * module's pages the sidebar and the panel show.
+     */
+    private void moduleTabs(WorkspaceNavigation navigation) {
+        tabs = new ArrayList<>();
+        if (!navigation.showsModules()) {
+            return;
+        }
+        List<WorkspaceNavigation.Module> modules = navigation.modules();
+        int left = compact() ? GAP : workspaceLeft();
+        int span = compact() ? width - 2 * GAP : workspaceWidth();
+        int count = modules.size();
+        int each = (span - (count - 1) * 2) / count;
+        for (int i = 0; i < count; i++) {
+            WorkspaceNavigation.Module module = modules.get(i);
+            Component name = Component.translatable(module.nameKey());
+            int index = i;
+            ModuleTab tab = new ModuleTab(font, module.id(), name, module.id().equals(navigation.activeModule()),
+                    () -> selectModule(module.id()), step -> {
+                        int next = Math.floorMod(index + step, count);
+                        selectModule(modules.get(next).id());
+                        focusTab(modules.get(next).id());
+                    });
+            tab.setRectangle(i == count - 1 ? span - i * (each + 2) : each, ModuleTab.HEIGHT, left + i * (each + 2),
+                    TABS_Y);
+            tab.setTooltip(Tooltip.create(name));
+            addRenderableWidget(tab);
+            tabs.add(tab);
+        }
+    }
+
+    private void focusTab(String moduleId) {
+        for (ModuleTab tab : tabs) {
+            if (tab.moduleId().equals(moduleId)) {
+                setFocused(tab);
+                return;
+            }
+        }
+    }
+
+    /** The module selector's tabs; for development game tests. */
+    public List<ModuleTab> moduleTabs() {
+        return List.copyOf(tabs);
+    }
+
+    /**
+     * Activates {@code moduleId} as its tab does (§31): its own last page, or its first; drafts of every module are
+     * kept. Also for development game tests.
+     */
+    public void selectModule(String moduleId) {
+        navigation().selectModule(moduleId);
+        drawerOpen = false;
+        if (minecraft != null && !building) {
+            rebuildWidgets();
+        }
+    }
+
     /** The website page of the selected feature, or null on Home or for a feature the website does not document. */
     private @Nullable URI featureDocumentation(WorkspaceNavigation navigation) {
         if (navigation.isHome() || navigation.selected() == null || selectedFeatureNameKey(navigation) == null) {
@@ -517,6 +588,18 @@ public final class UnifiedSettingsScreen extends Screen {
         }
         String modId = navigation.selectedModule();
         String featureId = navigation.selected();
+        if (modId != null && featureId == null) {
+            // §31: the active module has nothing to configure (or failed): say so where its pages would be.
+            WorkspaceNavigation.Module module = module(modId);
+            MultiLineTextWidget note = new MultiLineTextWidget(Component.translatable(
+                    module.failed() ? WorkspaceKeys.PROVIDER_FAILED : WorkspaceKeys.NO_SETTINGS,
+                    Component.translatable(module.nameKey())), font)
+                    .setMaxWidth(Math.max(40, (compact() ? width - 2 * GAP : PANEL_MAX) - 8));
+            note.setX((compact() ? GAP : workspaceLeft() + sidebarWidth() + GAP) + 4);
+            note.setY(top() + 4);
+            addRenderableWidget(note);
+            return;
+        }
         if (modId == null || featureId == null) {
             return;
         }
@@ -536,7 +619,7 @@ public final class UnifiedSettingsScreen extends Screen {
             MultiLineTextWidget text = new MultiLineTextWidget(Component.translatable(WorkspaceKeys.PANEL_FAILED, name),
                     font).setMaxWidth(area.getWidth() - 8);
             text.setX(left + 4);
-            text.setY(TOP + 4);
+            text.setY(top() + 4);
             addRenderableWidget(text);
         }
     }
@@ -572,7 +655,7 @@ public final class UnifiedSettingsScreen extends Screen {
 
         @Override
         public int getY() {
-            return TOP;
+            return top();
         }
 
         @Override
@@ -695,7 +778,7 @@ public final class UnifiedSettingsScreen extends Screen {
                 new HomeList.Part(changelog, HomeList.TEXT),
                 new HomeList.Part(Component.translatable(WorkspaceKeys.CHANGELOG_HINT), HomeList.MUTED)),
                 List.of(changelogButton), 0));
-        HomeList list = new HomeList(minecraft, panelWidth, bodyHeight, TOP, rowWidth);
+        HomeList list = new HomeList(minecraft, panelWidth, bodyHeight, top(), rowWidth);
         list.setX(left);
         list.setRows(rows);
         addRenderableWidget(list);
@@ -771,10 +854,12 @@ public final class UnifiedSettingsScreen extends Screen {
                 drawerOpen = false;
             }
             case MODULE -> {
+                // Only search results carry module headers now (§31): a header activates its module.
                 if (expand == null) {
-                    navigation.clickModule(row.moduleId());
+                    navigation.selectModule(row.moduleId());
+                    drawerOpen = false;
                 } else {
-                    navigation.setModuleExpanded(row.moduleId(), expand);
+                    return;
                 }
             }
             case CATEGORY -> {

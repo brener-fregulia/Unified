@@ -14,6 +14,7 @@ import unified.qol.ui.screen.QolWorkspace;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
+import unified.settings.ui.ModuleTab;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceKeys;
 import java.io.IOException;
@@ -62,6 +63,7 @@ final class SettingsWorkspaceGameTest {
         documentation();
         experimentalGate();
         navigation();
+        moduleNavigation();
         switchAutoApply();
         saveFailure();
         keyboard();
@@ -89,9 +91,8 @@ final class SettingsWorkspaceGameTest {
         check(QolUnifiedClient.core().lifecycle().state("food_hud").name().equals("INACTIVE"), "and is inactive");
         open();
         check(home(true), "opens on Home after a restart (home mode)");
-        // The sidebar expansion left by the previous run survived the restart (§29.3).
-        check(moduleExpanded("qol_unified") && !moduleExpanded("unified_optimizations"),
-                "module expansion after restart");
+        // The module selector (§31) opens on QoL; its category expansion survived the restart (§29.3).
+        check("qol_unified".equals(activeModule()), "QoL active after restart");
         for (FeatureCategory category : FeatureCategory.values()) {
             boolean open = category == FeatureCategory.AUDIO || category == FeatureCategory.CONTROLS;
             check(expanded(category) == open, category + " expansion after restart");
@@ -211,7 +212,12 @@ final class SettingsWorkspaceGameTest {
         }
         // Descriptor types on real features: booleans and an enum (Food HUD), a map summary (Sound Control).
         selectFeature("food_hud");
-        check(locate("options.on").isPresent(), "boolean rows inline");
+        check(locate("options.on").isPresent(), "boolean rows inline: " + ctx.computeOnClient(mc -> {
+            var all = new ArrayList<String>();
+            visit(mc.gui.screen(), w -> all.add(w.getClass().getSimpleName() + ":" + w.getMessage().getContents()
+                    + "@" + w.getY() + (EraWidgets.visible(w) ? "" : "(hidden)") + (w.isActive() ? "" : "(off)")));
+            return all;
+        }));
         check(locate(UiKeys.enumValue("food_hud", "tooltip", "always")).isPresent(), "enum row inline");
         selectFeature("sound_control");
         check(ctx.computeOnClient(mc -> textOnScreen(mc, UiKeys.MAP_ENTRIES)), "map summary row");
@@ -255,8 +261,10 @@ final class SettingsWorkspaceGameTest {
         }
         open();
         check(home(true), "Home by default");
-        // No saved expansion yet (an existing file without it behaves the same): modules open, categories closed.
-        check(moduleExpanded("qol_unified") && moduleExpanded("unified_optimizations"), "modules start expanded");
+        // No saved expansion yet (an existing file without it behaves the same): categories closed. The module
+        // selector (§31) lists every registered module in registry order, QoL active.
+        check(tabs().equals(List.of("qol_unified", "unified_optimizations", "unified_server")), "tabs " + tabs());
+        check("qol_unified".equals(activeModule()), "QoL active on Home");
         for (FeatureCategory category : FeatureCategory.values()) {
             check(!expanded(category), category + " starts collapsed");
         }
@@ -349,7 +357,7 @@ final class SettingsWorkspaceGameTest {
         check(home(true), "documentation: starts on Home");
         // Home has no feature page: only Back in the footer, and the global Changelog entry.
         check(locate(WorkspaceKeys.DOCS_FEATURE).isEmpty(), "no feature documentation button on Home");
-        scrollHomeToEnd();
+        scrollHomeTo(WorkspaceKeys.CHANGELOG);
         click(WorkspaceKeys.CHANGELOG);
         check(confirmedLink().equals("https://brener-fregulia.github.io/Unified/en-US/changelog/"),
                 "Changelog asks to open the English changelog");
@@ -390,7 +398,7 @@ final class SettingsWorkspaceGameTest {
         shot("33-documentation-confirm-pt-br");
         dismissConfirmation();
         click(WorkspaceKeys.HOME);
-        scrollHomeToEnd();
+        scrollHomeTo(WorkspaceKeys.CHANGELOG);
         click(WorkspaceKeys.CHANGELOG);
         check(confirmedLink().equals("https://brener-fregulia.github.io/Unified/pt-BR/changelog/"),
                 "pt-BR changelog");
@@ -430,10 +438,36 @@ final class SettingsWorkspaceGameTest {
         ctx.waitTicks(5);
     }
 
-    /** Scrolls the Home panel to its end, where the preferences are (they can be below the fold). */
+    /**
+     * Scrolls the Home panel until the preferences are inside it (they can be below the fold, and since SC9.3 the
+     * module list is longer, so scrolling to the end can carry them above the top).
+     */
     private void scrollHomeToEnd() {
-        ctx.runOnClient(mc -> screen(mc).homeList().setScrollAmount(Double.MAX_VALUE));
-        ctx.waitTicks(2);
+        scrollHomeTo(WorkspaceKeys.OPENING_HOME, WorkspaceKeys.OPENING_LAST);
+    }
+
+    /** Scrolls the Home panel until a widget with one of {@code keys} is fully inside it. */
+    private void scrollHomeTo(String... keys) {
+        java.util.Set<String> wanted = java.util.Set.of(keys);
+        for (int step = 0; step < 60; step++) {
+            int amount = step * 10;
+            ctx.runOnClient(mc -> screen(mc).homeList().setScrollAmount(amount));
+            ctx.waitTicks(1);
+            boolean visible = ctx.computeOnClient(mc -> {
+                var list = screen(mc).homeList();
+                return list.widgets().stream().anyMatch(w -> w.getMessage().getContents() instanceof TranslatableContents t
+                        && wanted.contains(t.getKey())
+                        && w.getY() >= list.getY() && w.getY() + w.getHeight() <= list.getBottom());
+            });
+            if (visible) {
+                return;
+            }
+        }
+        throw new AssertionError("never came into view: " + wanted + " " + ctx.computeOnClient(mc -> {
+            var list = screen(mc).homeList();
+            return "list " + list.getY() + "-" + list.getBottom() + " max " + list.maxScrollAmount() + " widgets "
+                    + list.widgets().stream().map(w -> w.getMessage().getString() + "@" + w.getY()).toList();
+        }));
     }
 
     /** Whether Home is shown (and its panel built) is {@code expected}. */
@@ -639,18 +673,8 @@ final class SettingsWorkspaceGameTest {
     private void sidebarPersistence() {
         open();
         check(home(true), "home mode");
-        // Collapse Unified: QoL with the keyboard, reopen: still collapsed, and Home does not expand it.
-        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_LEFT));
-        ctx.waitTicks(2);
-        check(!moduleExpanded("qol_unified"), "QoL collapsed");
-        check(prefs().contains("\"qol_unified\": false"), "saved by module id: " + prefs());
-        back();
-        open();
-        check(home(true) && !moduleExpanded("qol_unified"), "reopened on Home: QoL still collapsed");
-        shot("60-sidebar-qol-collapsed");
-        // Independent categories: HUD and Audio open, Inventory closed; each kept on reopening.
-        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_RIGHT));
-        ctx.waitTicks(2);
+        // Independent categories: HUD and Audio open, Inventory closed; each kept on reopening. (Module rows were
+        // replaced by the module selector in SC9.3, §31; only categories expand.)
         for (FeatureCategory category : FeatureCategory.values()) {
             boolean open = category == FeatureCategory.HUD_INFORMATION || category == FeatureCategory.AUDIO;
             ctx.runOnClient(mc -> categoryKey(mc, category, open ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT));
@@ -658,7 +682,7 @@ final class SettingsWorkspaceGameTest {
         }
         back();
         open();
-        check(moduleExpanded("qol_unified") && expanded(FeatureCategory.HUD_INFORMATION)
+        check(expanded(FeatureCategory.HUD_INFORMATION)
                 && expanded(FeatureCategory.AUDIO) && !expanded(FeatureCategory.INVENTORY), "categories kept");
         shot("61-sidebar-categories");
         // A search opens every result and a chosen result's category, but saves nothing.
@@ -668,16 +692,14 @@ final class SettingsWorkspaceGameTest {
         check("shulker_preview".equals(selected()), "search result chosen");
         type("");
         check(expanded(FeatureCategory.INVENTORY), "the chosen feature's category stays open this session");
-        check(prefs().equals(saved.replace("\"last_feature\": \"" + lastFeature(saved) + "\"",
-                "\"last_feature\": \"shulker_preview\"")), "search changed no saved expansion: " + prefs());
+        check(withoutPages(prefs()).equals(withoutPages(saved)) && prefs().contains("\"last_feature\": \"shulker_preview\""),
+                "search changed no saved expansion: " + prefs());
         back();
         open();
         check(!expanded(FeatureCategory.INVENTORY) && expanded(FeatureCategory.AUDIO),
                 "reopened: the saved state, not the search's");
         // Last-feature mode: the restored feature's path opens, the saved choices stay.
         ctx.runOnClient(mc -> categoryKey(mc, FeatureCategory.AUDIO, InputConstants.KEY_LEFT));
-        ctx.waitTicks(1);
-        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_LEFT));
         ctx.waitTicks(1);
         ctx.runOnClient(mc -> {
             try {
@@ -689,9 +711,9 @@ final class SettingsWorkspaceGameTest {
         });
         back();
         open();
-        check("sound_control".equals(selected()) && moduleExpanded("qol_unified")
+        check("sound_control".equals(selected()) && "qol_unified".equals(activeModule())
                 && expanded(FeatureCategory.AUDIO), "restored feature reachable");
-        check(prefs().contains("\"qol_unified\": false") && prefs().contains("\"qol_unified/audio\": false"),
+        check(prefs().contains("\"qol_unified/audio\": false"),
                 "the saved collapsed state is not overwritten by restoring: " + prefs());
         shot("62-sidebar-last-feature");
         back();
@@ -700,9 +722,7 @@ final class SettingsWorkspaceGameTest {
         openOptions();
         click(unified.settings.ui.SettingsEntry.OPTIONS_BUTTON);
         ctx.waitForScreen(UnifiedSettingsScreen.class);
-        check(home(true) && !moduleExpanded("qol_unified"), "via Options: QoL collapsed as saved");
-        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_RIGHT));
-        ctx.waitTicks(1);
+        check(home(true) && !expanded(FeatureCategory.INVENTORY), "via Options: the saved categories");
         back();
         check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "back to Options");
         ctx.setScreen(TitleScreen::new);
@@ -712,15 +732,11 @@ final class SettingsWorkspaceGameTest {
     private void sidebarForRestart() {
         setOpeningBehavior(OpeningBehavior.HOME);
         open();
-        ctx.runOnClient(mc -> moduleKey(mc, "qol_unified", InputConstants.KEY_RIGHT));
-        ctx.waitTicks(1);
         for (FeatureCategory category : FeatureCategory.values()) {
             boolean open = category == FeatureCategory.AUDIO || category == FeatureCategory.CONTROLS;
             ctx.runOnClient(mc -> categoryKey(mc, category, open ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT));
             ctx.waitTicks(1);
         }
-        ctx.runOnClient(mc -> moduleKey(mc, "unified_optimizations", InputConstants.KEY_LEFT));
-        ctx.waitTicks(1);
         back();
         ctx.setScreen(TitleScreen::new);
     }
@@ -735,24 +751,152 @@ final class SettingsWorkspaceGameTest {
         });
     }
 
+    /** The preferences without the remembered pages (global and per module, §31), which a selection changes. */
+    private static String withoutPages(String prefs) {
+        return prefs.replaceAll("(?s)\"last_feature_by_module\": \\{[^}]*\\}", "")
+                .replaceAll("\"last_feature\": \"[^\"]*\"", "");
+    }
+
     private static String lastFeature(String prefs) {
         var m = java.util.regex.Pattern.compile("\"last_feature\": \"([^\"]*)\"").matcher(prefs);
         return m.find() ? m.group(1) : "";
     }
 
-    private boolean moduleExpanded(String moduleId) {
-        return ctx.computeOnClient(mc -> screen(mc).navigation().isModuleExpanded(moduleId));
+    private String activeModule() {
+        return ctx.computeOnClient(mc -> screen(mc).navigation().activeModule());
     }
 
-    /** Presses {@code key} on the sidebar row of {@code moduleId} (Left collapses, Right expands). */
-    private static void moduleKey(Minecraft mc, String moduleId, int key) {
-        visit(mc.gui.screen(), w -> {
-            if (w instanceof unified.settings.ui.NavList.RowButton row
-                    && row.getRow().kind() == unified.settings.ui.WorkspaceNavigation.Kind.MODULE
-                    && row.getRow().moduleId().equals(moduleId)) {
-                w.keyPressed(TestEra.key(key, 0, 0));
-            }
+    /** The module selector's module ids, in order (§31). */
+    private List<String> tabs() {
+        return ctx.computeOnClient(mc -> screen(mc).moduleTabs().stream().map(ModuleTab::moduleId).toList());
+    }
+
+    /** Clicks the tab of {@code moduleId} with the simulated mouse, as a player would. */
+    private void clickTab(String moduleId) {
+        double[] at = ctx.computeOnClient(mc -> {
+            ModuleTab tab = screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals(moduleId)).findFirst()
+                    .orElseThrow(() -> new AssertionError("no tab " + moduleId));
+            int scale = mc.getWindow().getGuiScale();
+            return new double[] {(tab.getX() + tab.getWidth() / 2.0) * scale, (tab.getY() + tab.getHeight() / 2.0) * scale};
         });
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+    }
+
+    /** The module ids of every sidebar row below Home. */
+    private java.util.Set<String> sidebarModules() {
+        return ctx.computeOnClient(mc -> screen(mc).navRows().stream()
+                .filter(r -> r.kind() != unified.settings.ui.WorkspaceNavigation.Kind.HOME)
+                .map(unified.settings.ui.WorkspaceNavigation.Row::moduleId)
+                .collect(java.util.stream.Collectors.toSet()));
+    }
+
+    // ---- Module selector (unified-settings-integration.md §31, SC9.3 addendum) ----
+
+    private void moduleNavigation() {
+        open();
+        check(tabs().equals(List.of("qol_unified", "unified_optimizations", "unified_server")), "tabs " + tabs());
+        check(ctx.computeOnClient(mc -> screen(mc).moduleTabs().stream().map(t -> t.getMessage().getString())
+                .toList()).equals(List.of("Unified: QoL", "Unified: Optimizations", "Unified Server")),
+                "English tab labels");
+        check(sidebarModules().equals(java.util.Set.of("qol_unified")), "sidebar holds QoL only: " + sidebarModules());
+        shot("70-modules-qol");
+        // Independent page memory: QoL on Shulker Preview, Optimizations on its second feature.
+        selectFeature("shulker_preview");
+        clickTab("unified_optimizations");
+        check("unified_optimizations".equals(activeModule()), "Optimizations active");
+        check(sidebarModules().equals(java.util.Set.of("unified_optimizations")),
+                "contextual sidebar: " + sidebarModules());
+        String optFirst = selected();
+        String optSecond = ctx.computeOnClient(mc -> screen(mc).navigation().modules().stream()
+                .filter(m -> m.id().equals("unified_optimizations")).findFirst().orElseThrow().features().get(1).id());
+        ctx.runOnClient(mc -> screen(mc).select("unified_optimizations", optSecond));
+        ctx.waitTicks(2);
+        check(optSecond.equals(selected()) && !optSecond.equals(optFirst), "Optimizations' second page");
+        shot("71-modules-optimizations");
+        clickTab("unified_server");
+        check("unified_server".equals(activeModule()) && "overview".equals(selected()), "server Overview first");
+        check(sidebarModules().equals(java.util.Set.of("unified_server")), "server sidebar: " + sidebarModules());
+        check(ctx.computeOnClient(mc -> serverPanelShows(mc, "unified_client.server.state.no_world")),
+                "Overview: not connected (title screen)");
+        shot("72-modules-server-no-world");
+        clickTab("qol_unified");
+        check("shulker_preview".equals(selected()), "QoL remembers its own page");
+        clickTab("unified_optimizations");
+        check(optSecond.equals(selected()), "Optimizations remembers its own page");
+        // Keyboard: Right on a focused tab moves to the next module and keeps focus on the selector.
+        ctx.runOnClient(mc -> screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_optimizations"))
+                .findFirst().orElseThrow().keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0)));
+        ctx.waitTicks(2);
+        check("unified_server".equals(activeModule()), "Right: next module");
+        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused() instanceof ModuleTab t
+                && t.moduleId().equals("unified_server")), "focus stays on the selector");
+        ctx.runOnClient(mc -> screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_server"))
+                .findFirst().orElseThrow().keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0)));
+        ctx.waitTicks(2);
+        check("qol_unified".equals(activeModule()), "Right wraps to the first module");
+        // An unsaved (invalid) QoL draft survives switching modules; switching never applies or discards it.
+        selectFeature("food_hud");
+        ctx.runOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().pendingText("food_hud",
+                "sc93_draft", "abc", net.minecraft.network.chat.Component.literal("invalid")));
+        byte[] before = configBytes();
+        clickTab("unified_server");
+        clickTab("qol_unified");
+        check(ctx.computeOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow()
+                .pendingText("food_hud", "sc93_draft").isPresent()), "the unsaved QoL draft is kept");
+        ctx.runOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().pendingText("food_hud", "sc93_draft",
+                null, net.minecraft.network.chat.Component.empty()));
+        check(java.util.Arrays.equals(before, configBytes()), "switching saved nothing");
+        // The last page of each module is saved for the next session.
+        check(prefs().contains("\"last_feature_by_module\"") && prefs().contains("\"unified_optimizations\": \""
+                + optSecond + "\""), "per-module pages saved: " + prefs());
+        // Portuguese labels.
+        language("pt_br");
+        check(ctx.computeOnClient(mc -> screen(mc).moduleTabs().get(2).getMessage().getString()).equals("Unified Server"),
+                "pt_br server tab");
+        clickTab("unified_server");
+        check(ctx.computeOnClient(mc -> serverPanelShows(mc, "unified_client.server.state.no_world")),
+                "pt_br Overview");
+        shot("73-modules-server-pt-br");
+        language("en_us");
+        // Small windows: the selector stays inside the window and keeps every module reachable.
+        int[][] windows = {{854, 480}, {640, 480}};
+        for (int[] window : windows) {
+            ctx.getInput().resizeWindow(window[0], window[1]);
+            for (int scale : new int[] {2, 3, 4}) {
+                ctx.runOnClient(mc -> {
+                    mc.options.guiScale().set(scale);
+                    mc.resizeGui();
+                });
+                ctx.waitTicks(3);
+                boolean inside = ctx.computeOnClient(mc -> screen(mc).moduleTabs().size() == 3
+                        && screen(mc).moduleTabs().stream().allMatch(t -> t.getX() >= 0
+                        && t.getX() + t.getWidth() <= mc.gui.screen().width && t.getWidth() >= 20));
+                check(inside, "tabs inside the window at " + window[0] + "x" + window[1] + " gui" + scale);
+                clickTab("unified_optimizations");
+                check("unified_optimizations".equals(activeModule()), "tab works at " + window[0] + " gui" + scale);
+                shot("74-modules-" + window[0] + "x" + window[1] + "-gui" + scale);
+                clickTab("qol_unified");
+            }
+        }
+        ctx.getInput().resizeWindow(854, 480);
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(2);
+            mc.resizeGui();
+        });
+        ctx.waitTicks(2);
+        back();
+    }
+
+    /** Whether the Unified Server panel shows a text with translation key {@code key}. */
+    private static boolean serverPanelShows(Minecraft mc, String key) {
+        var workspace = screen(mc).workspace("unified_server");
+        if (!(workspace instanceof unified.serversettings.ServerSettingsWorkspace server) || server.list() == null) {
+            return false;
+        }
+        return server.list().texts().stream().anyMatch(c -> c.getContents() instanceof TranslatableContents t
+                && t.getKey().equals(key));
     }
 
     // ---- The Options screen button (unified-settings-integration.md §29.1, FR1.1) ----
@@ -1049,7 +1193,7 @@ final class SettingsWorkspaceGameTest {
         byte[] qolBefore = configBytes();
         open();
         check(home(true), "Home");
-        scrollHomeToEnd();
+        scrollHomeTo(WorkspaceKeys.EXPERIMENTAL_NO, WorkspaceKeys.EXPERIMENTAL_YES);
         check(locate(WorkspaceKeys.EXPERIMENTAL_NO).isPresent(), "Home shows experimental features: No");
         shot("40-home-experimental-off");
         selectFeature("inventory_tabs");
@@ -1057,13 +1201,13 @@ final class SettingsWorkspaceGameTest {
         check(ctx.computeOnClient(mc -> textOnScreen(mc, UiKeys.EXPERIMENTAL_HINT)), "the experimental hint");
         shot("41-inventory-tabs-locked");
         click(WorkspaceKeys.HOME);
-        scrollHomeToEnd();
+        scrollHomeTo(WorkspaceKeys.EXPERIMENTAL_NO, WorkspaceKeys.EXPERIMENTAL_YES);
         click(WorkspaceKeys.EXPERIMENTAL_NO);
         check(ExperimentalFeatures.enabled(), "gate ON");
         check(prefs().contains("\"experimental_features_enabled\": true"), "saved in unified_settings/config.json");
         check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("ACTIVE"),
                 "Inventory Tabs runs at once, following its kept choice");
-        scrollHomeToEnd();
+        scrollHomeTo(WorkspaceKeys.EXPERIMENTAL_NO, WorkspaceKeys.EXPERIMENTAL_YES);
         check(locate(WorkspaceKeys.EXPERIMENTAL_YES).isPresent(), "Home shows Yes");
         shot("42-home-experimental-on");
         selectFeature("inventory_tabs");
@@ -1071,7 +1215,7 @@ final class SettingsWorkspaceGameTest {
         check(!ctx.computeOnClient(mc -> textOnScreen(mc, UiKeys.EXPERIMENTAL_HINT)), "no hint when unlocked");
         shot("43-inventory-tabs-unlocked");
         click(WorkspaceKeys.HOME);
-        scrollHomeToEnd();
+        scrollHomeTo(WorkspaceKeys.EXPERIMENTAL_NO, WorkspaceKeys.EXPERIMENTAL_YES);
         click(WorkspaceKeys.EXPERIMENTAL_YES);
         check(!ExperimentalFeatures.enabled(), "gate OFF again");
         check(QolUnifiedClient.core().lifecycle().state("inventory_tabs").name().equals("INACTIVE"),

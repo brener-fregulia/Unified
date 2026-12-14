@@ -47,13 +47,11 @@ public final class HomeList extends ContainerObjectSelectionList<HomeList.Row> {
         return widgets;
     }
 
-    /** The rows' main texts; for development game tests. */
+    /** Every text part of every row; for development game tests. */
     public List<Component> texts() {
         List<Component> texts = new ArrayList<>();
         for (Row row : children()) {
-            if (row.text() != null) {
-                texts.add(row.text());
-            }
+            texts.addAll(row.texts());
         }
         return texts;
     }
@@ -98,23 +96,22 @@ public final class HomeList extends ContainerObjectSelectionList<HomeList.Row> {
             }
         }
         int height = Math.max(widgets.isEmpty() ? 0 : 22, lines.size() * (font.lineHeight + 1) + 6) + gapAbove;
-        return new Row(font, parts.isEmpty() ? null : parts.getFirst().text(), lines, List.copyOf(widgets), height,
-                gapAbove);
+        return new Row(font, parts.stream().map(Part::text).toList(), lines, List.copyOf(widgets), height, gapAbove);
     }
 
     /** One row: wrapped lines on the left (each with its color) and widgets on the right. */
     public static final class Row extends ContainerObjectSelectionList.Entry<Row> {
         private final Font font;
-        private final @Nullable Component text;
+        private final List<Component> texts;
         private final List<Line> lines;
         private final List<AbstractWidget> widgets;
         private final int rowHeight;
         private final int gapAbove;
 
-        private Row(Font font, @Nullable Component text, List<Line> lines, List<AbstractWidget> widgets, int rowHeight,
+        private Row(Font font, List<Component> texts, List<Line> lines, List<AbstractWidget> widgets, int rowHeight,
                 int gapAbove) {
             this.font = font;
-            this.text = text;
+            this.texts = texts;
             this.lines = lines;
             this.widgets = widgets;
             this.rowHeight = rowHeight;
@@ -123,7 +120,12 @@ public final class HomeList extends ContainerObjectSelectionList<HomeList.Row> {
 
         /** The row's first text, or null. */
         public @Nullable Component text() {
-            return text;
+            return texts.isEmpty() ? null : texts.getFirst();
+        }
+
+        /** Every text of the row, in order. */
+        public List<Component> texts() {
+            return texts;
         }
 
         public List<AbstractWidget> widgets() {

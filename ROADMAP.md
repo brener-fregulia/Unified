@@ -210,7 +210,8 @@ After FR1 the freeze is complete for QoL; nothing else is implied.
 server configuration, is an approved operational exception to the feature
 freeze. SC9.2 (Protocol V1 extensions) was implemented on 2026-12-13
 under the pre-release policy and its details approved on 2026-12-14; SC9.3
-(Unified Server Settings module) was approved for REL1 on 2026-12-14. **Protocol V1 until REL1
+(Unified Server Settings module) was approved for REL1 on 2026-12-14 and
+implemented the same day. **Protocol V1 until REL1
 [Approved 2026-12-11]:** all protocol work before the first release stays
 under Protocol V1; REL1 fixes the official V1 contract
 ([administration spec §6](docs/specifications/unified-server-administration-v1.md#6-protocol-versioning-and-compatibility)).
@@ -277,7 +278,7 @@ release-critical need arises.
 | **SC8** Integrated-server data and Shulker summary | Unified Client answers its own integrated server (host only); `unified:shulker_summary` on the host, Fabric and Paper (remote opt-in) | **Done** 2026-12-11; **SC8.1** fixed BUG-SC8-01 (no answers on Paper) the same day (PO confirmed Shulker Summary on real Paper after SC8.1; remaining manual coverage and automated Paper runtime pending) | [server companion §14](docs/architecture/unified-server-companion.md#14-sc8-integrated-server-data-and-the-shulker-summary-2026-12-11), [§14.7](docs/architecture/unified-server-companion.md#147-sc81-bug-sc8-01-paper-never-answered-2026-12-11) |
 | **SC9-D** Server administration, protocol evolution and update discovery | Live configuration, remote administration in Unified Settings, protocol evolution and compatibility commitments, secure update notification | **Done** 2026-12-11; decisions Q-SC14–Q-SC23 and Q-UPD1–Q-UPD5 recorded the same day | [SC9-D discovery](docs/discovery/unified-server-administration-and-updates.md), [spec](docs/specifications/unified-server-administration-v1.md) |
 | **SC9.2** Protocol V1 extensions | `OFFER_CHANGED`, `SCHEMAS`, typed `ADMIN_REQUEST`/`ADMIN_RESULT` (additive V1, no Protocol V2 before REL1) | **Implemented 2026-12-13** (PO brief); details SC9.2-D1–D15 **[Approved 2026-12-14]** with D6/D7/D12 corrections ([spec §5.7](docs/specifications/unified-server-administration-v1.md#57-sc92-implementation-details)) | same |
-| **SC9.3** Remote administration in Unified Settings | Unified Server module (Overview, Configuration; Updates with UPD2) and horizontal module navigation | **Approved 2026-12-14** (PO brief, before REL1) | same |
+| **SC9.3** Remote administration in Unified Settings | Unified Server module (Overview, Configuration; Updates with UPD2) and horizontal module navigation | **Implemented 2026-12-14** (PO brief, before REL1; [spec §7](docs/specifications/unified-server-administration-v1.md#7-unified-server-settings-module-sc93), [navigation §31](docs/architecture/unified-settings-integration.md#31-module-selector-and-contextual-sidebar-sc93-implemented-2026-12-14)); manual QA pending | same |
 | **SC9.4** NeoForge server adapter | The administration features on NeoForge | With **R4** | same |
 | **UPD2, UPD3** Update notification, user-authorized download | UPD2 after the first release (client opt-in, server off by default); UPD3 (download and installation) deferred; automatic installation not planned | **Proposed** / **Deferred** | same |
 | **SC5, SC6** Further server companion work | As recorded in the companion architecture | **Proposed** | [server companion](docs/architecture/unified-server-companion.md) |

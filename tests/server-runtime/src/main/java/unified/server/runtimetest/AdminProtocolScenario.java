@@ -24,6 +24,8 @@ final class AdminProtocolScenario {
     static void run(ClientGameTestContext ctx, Consumer<String> command, Function<String, List<String>> console,
             Function<String, String> config, IntSupplier mark, IntFunction<List<String>> audit, String player,
             String where) {
+        // SC9.2-D12: a limit change just before (playerPermissions) renegotiates the session; wait for it.
+        ctx.waitFor(mc -> QolProbe.session() != null && QolProbe.hasAdminGrant(), 200);
         check(ctx.computeOnClient(mc -> QolProbe.hasAdminGrant()), where + ": unified:admin negotiated");
 
         command.accept("deop " + player);

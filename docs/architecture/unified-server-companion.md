@@ -1632,3 +1632,44 @@ implemented in `AdminDesk` and `CompanionEndpoint`:
 | D6 | Writing needs `admin.config` **and** `admin`; `admin.config` alone is refused everywhere (no write-only state, nothing granted implicitly). The commands already behaved this way. | `writeNeedsReadAndTheConfigPermissionAloneGrantsNothing` |
 | D7 | A remembered result is re-authorized: still never applied twice, but `DENIED` (no values, revision 0) after the permission is revoked; `INFO` stays public | `aReplayIsReauthorizedAndNeverReapplied` |
 | D12 | A change of the advertised `WELCOME` limits sends `OFFER_CHANGED` too, with the same pacing and coalescing; server-only budgets do not | `liveChangesArePacedToOnePerSecondPerSession` |
+
+## 21. SC9.3: Unified Server Settings module (2026-12-14)
+
+Implements [administration specification §7](../specifications/unified-server-administration-v1.md#7-unified-server-settings-module-sc93)
+and the module navigation of
+[Settings §31](unified-settings-integration.md#31-module-selector-and-contextual-sidebar-sc93-implemented-2026-12-14).
+No server or protocol change: the module uses the SC9.2 frames.
+
+| Part | Where |
+| --- | --- |
+| Module | `client/fabric` `unified.serversettings`: `UnifiedServerSettingsComponent` (registered by `UnifiedClientFabric` after QoL), `ServerSettingsProvider`, `ServerSettingsWorkspace` (Overview, Configuration) |
+| State machine | `ServerAdminModel` (pure Java): link state, access from the server's answers, drafts and local validation, sequential revision-checked `SET`s, `RELOAD`, reports, the client's own pacing (2 requests/s, burst 4; writes 1.1 s apart), 5 s answer timeout, one `BUSY` retry |
+| Runtime | `ServerSettingsRuntime`: one model, results through `CompanionClient.adminSink`, ticked while the page is open or a request is outstanding |
+| Companion link | `CompanionClient.wantForSettings()` negotiates for the page even with Target Info off; `status()` exposes the handshake, mismatch range and BYE; `CompanionLink` resets the request bucket on a new `WELCOME` (client half of D12) and delivers late `ADMIN_RESULT`s for evidence |
+| Translations | `assets/unified_client/lang/{en_us,pt_br}.json` (required by `verifyDist`) |
+
+Tests: `ServerSettingsModelTest` (19 cases) runs the real `CompanionLink`
+against the real `CompanionEndpoint`, `AdminDesk` and `LiveConfig`: guest,
+reader and writer views, invalid input, sequential saves, conflicts,
+partial success, `BUSY`, `DENIED` after revocation, `FAILED` writes (an
+injected I/O failure), lost answers, reload, provider and limit changes
+mid-batch, session replacement, disconnects and the remote disable.
+Real-network evidence: `ServerSettingsUiScenario` in the AT3 cases
+(integrated host, Fabric TCP guest/operator/reader/disable, Fabric without
+a companion, Paper guest), screenshots `sc93-*`.
+
+Runtime verdicts (2026-12-14, local-first runner, frozen SHA-256-verified
+JARs, source `86553e4` plus the SC9.3 working tree):
+
+| Target | Cases | Verdict |
+| --- | --- | --- |
+| 26.3 (run `ybeg6gu8`, client `b0b252c7…`) | AT2-SETTINGS, AT3-INTEGRATED-HOST, AT3-INTEGRATED-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-NO-COMPANION, AT3-PAPER-TCP | 6 PASS |
+| 26.4 (run `vbnau225`, client `a114695f…`) | AT3-INTEGRATED-HOST, AT3-INTEGRATED-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-NO-COMPANION | 4 PASS |
+| 26.4 (run `v4nhajuc`, same client) | AT2-SETTINGS | PASS (its first attempt in `vbnau225` failed to compile an untouched file while a concurrent scenario built; see the technical backlog) |
+| Paper 26.4 | — | not run: no stable Paper 26.4 (existing blocker) |
+
+On the real network the page reported a `BUSY` from the shared admin
+budget (`sc93-fabric-busy` when it occurs), `CONFLICT` with the draft kept,
+`DENIED` after revocation, a reload, and the remote disable as "switched
+off by this client". `FAILED` writes and lost answers are covered by
+`ServerSettingsModelTest` only (they need an injected failure).

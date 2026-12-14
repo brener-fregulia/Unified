@@ -577,3 +577,11 @@ From SC8 (2026-12-11, [architecture §14](../architecture/unified-server-compani
 - **BL-SC8b:** the summary carries item ids only, so Target Info draws the
   plain item. Sending selected presentation components would need a schema
   change and a size review.
+
+### Acceptance: compile race under concurrent scenarios (found 2026-12-14, SC9.3)
+
+With `--jobs 2`, the 26.4 AT2-SETTINGS launch once failed to compile an
+untouched file (`IntegratedHost.java`, "cannot find symbol") while another
+scenario ran; the same case passed alone with the same frozen JAR. The
+prepare build should leave launch tasks nothing to compile; the cause
+(likely the 26.4 adapted-source task re-running) is not yet investigated.

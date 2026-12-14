@@ -421,31 +421,95 @@ line, and drops a version only with a new line, recorded in the changelog.
 
 ## 7. Unified Server Settings module (SC9.3)
 
+Approved by the PO brief SC9.3 and its navigation addendum (2026-12-14)
+and implemented in Unified Client (`unified.serversettings`). Details the
+implementation had to decide are marked **[Proposed]**.
+
 ### 7.1 Placement
 
 - Provider id `unified_server`, name key `unified_client.server.module`,
-  order after Optimizations.
-- Registered by the client bootstrap with QoL and Optimizations.
-- Workspace pages:
-  - **Overview** (state, protocol, capabilities; for administrators `INFO` and the `DIAGNOSTICS` checks);
-  - **Configuration** (from `SCHEMA`, grouped by category);
-  - **Updates** (only with UPD2).
-- Pages are rebuilt at `opened()` from the live connection state.
+  `ModuleOrder.SERVER` (after QoL and Optimizations). Registered by the
+  Fabric client bootstrap next to QoL and Optimizations; it reuses the
+  shared workspace, components, footer and localization.
+- Workspace pages, in one category (`server`): **Overview** and
+  **Configuration**. **Updates** stays deferred to UPD2: no HTTP, download
+  or manifest code exists.
+- Opening the module negotiates the companion even when no Target Info
+  feature wants it **[Proposed]**; closing the game, leaving the world or
+  the end of the screen session ends that interest, as with Target Info.
+- The module navigation (one module at a time, a contextual sidebar) is in
+  [Settings integration §31](../architecture/unified-settings-integration.md).
 
-### 7.2 States
+### 7.2 Overview
 
-The module follows the state table in D§5.2. Configuration controls are
-created only when the schema entry has `WRITABLE`. A save:
-- sends `SET` with the schema's revision;
-- on `OK`, refreshes the schema;
-- on `CONFLICT`, refreshes and shows "Changed by someone else";
-- on `DENIED`, `INVALID`, `FAILED` or `BUSY`, uses the footer error with Retry and Undo (existing workspace behaviour).
+States, all localized, from the client's own link state (§5.1):
 
-### 7.3 Labels
+| State | When |
+| --- | --- |
+| Not connected | No world |
+| No companion | The server announced no Unified channel (a vanilla server, or Unified Client alone) |
+| Negotiating | HELLO sent, no answer yet |
+| No answer | The companion did not answer the handshake |
+| Protocol mismatch | `VERSION_MISMATCH`: shows the server's range and this client's version |
+| Session ended | The server ended the session (BYE) |
+| Connected / Connected to the integrated host | A session |
 
-`unified_client.server.config.<key>`, `.category.<id>`, `.check.<id>` and
-`.counter.<id>` in `en_us` and `pt_br`. An unknown key or id is shown as
-the raw key text. A `SENSITIVE` entry shows the client's own warning text.
+For a session the page shows the negotiated protocol, request limits and
+capabilities. Version information (`INFO`: product, platform, Minecraft,
+protocol range) is public. An older companion that grants no `unified:admin`
+says that version information and administration need a newer Unified
+Server, and shows its session details only. Administrators also see the `DIAGNOSTICS` checks (pass, warn, fail)
+and counters; a guest never does. A Refresh button re-reads everything.
+
+### 7.3 Configuration
+
+- Built from the typed `SCHEMA` pages, grouped into General, Providers,
+  Limits and Diagnostics (category order from the schema). Booleans are
+  On/Off buttons, enums cycle their choices, integers are text boxes.
+- Access, from the server's answers only: guest (`SCHEMA` denied: no
+  values), read (values, no controls), write (controls on entries with
+  `WRITABLE`), nothing to administer (integrated host). The client never
+  infers a permission; a control is not an authorization.
+- Validation before submitting: digits only, within the schema range, an
+  enum choice the schema lists. Invalid text blocks Apply and is named.
+- A `SENSITIVE` entry shows the client's own warning. Turning `enabled`
+  off shows the client's own warning that every session will end.
+- **Apply** sends one `SET` per edited key, **in sequence** **[Proposed]**:
+  each carries the revision the last confirmed write produced, the next
+  waits for the answer and the one-write-per-second spacing. It is never
+  presented as atomic. The report names the saved keys, the key that
+  stopped it with its status (`CONFLICT`, `DENIED`, `INVALID`, `BUSY`,
+  `FAILED`, `UNKNOWN_KEY`, `RESTART_REQUIRED`) and the keys never sent;
+  outcomes are Saved, Partly saved, Not saved, Unknown (no answer within
+  5 s).
+- `BUSY` is retried once after 1.5 s **[Proposed]**, then reported.
+- **Undo** discards unsaved edits only; saved values stay saved.
+- **Reload** sends `RELOAD` and shows its result.
+- After a write the schema is read again; a schema refresh never moves
+  the revision a batch uses, so a concurrent change is a `CONFLICT`, never
+  silently overwritten **[Proposed]**.
+- While open the page follows permission changes: no frame announces a
+  permission change, so the page learns it from its next answer (Apply,
+  Reload, Refresh, or the schema reads after a write); it does not poll
+  **[Proposed]**. A refused write is `DENIED`; revocation removes the
+  values and keeps drafts unsent. It also follows provider and limit changes
+  (`OFFER_CHANGED` renegotiation: a batch waits and continues), session
+  replacement, and disconnects (drafts are kept, nothing is sent).
+- **Disabling the companion remotely [Proposed]:** the server ends every
+  session when `enabled` becomes false. A lost session is never presented
+  as success: with the `SET enabled=false` answered `OK` or still pending
+  when the session ended, the page says the companion was switched off by
+  this client and the session ended; without that evidence it says the
+  outcome is unknown.
+
+### 7.4 Labels and remote data
+
+`unified_client.server.config.<key>`, `.category.<id>`, `.check.<ns>.<path>`,
+`.counter.<ns>.<path>`, `.capability.<ns>.<path>` and
+`.platform.<ns>.<path>` (the `:` of an id becomes `.`) in `en_us` and
+`pt_br`. An unknown key or id is shown as its literal text. Every remote
+value is bounded typed data or literal text: no markup, commands, links or
+executable instructions from the server.
 
 ## 8. Update discovery (UPD1, UPD2)
 

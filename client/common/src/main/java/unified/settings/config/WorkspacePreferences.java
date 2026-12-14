@@ -42,6 +42,8 @@ public final class WorkspacePreferences {
     private static final String SIDEBAR = "sidebar_expansion";
     private static final String SIDEBAR_MODULES = "modules";
     private static final String SIDEBAR_CATEGORIES = "categories";
+    /** SC9.3: the last page of each module, so switching modules returns where the player left (additive field). */
+    private static final String LAST_BY_MODULE = "last_feature_by_module";
     private static final Pattern ID = Pattern.compile("^[a-z0-9][a-z0-9_.-]{0,63}$");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_settings");
@@ -62,6 +64,7 @@ public final class WorkspacePreferences {
     private boolean experimentalFeaturesEnabled;
     private final Map<String, Boolean> moduleExpansion = new LinkedHashMap<>();
     private final Map<String, Boolean> categoryExpansion = new LinkedHashMap<>();
+    private final Map<String, String> lastByModule = new LinkedHashMap<>();
     private JsonObject root = new JsonObject();
 
     public WorkspacePreferences(Path file) {
@@ -128,6 +131,14 @@ public final class WorkspacePreferences {
         return Collections.unmodifiableMap(categoryExpansion);
     }
 
+    /**
+     * The last selected feature of each module, by module id (SC9.3 module navigation). Ids of modules that are not
+     * installed now are kept and ignored. Read-only.
+     */
+    public Map<String, String> lastFeatureByModule() {
+        return Collections.unmodifiableMap(lastByModule);
+    }
+
     /** The key {@link #categoryExpansion()} uses for {@code categoryId} of {@code moduleId}. */
     public static String categoryKey(String moduleId, String categoryId) {
         return moduleId + "/" + categoryId;
@@ -163,6 +174,17 @@ public final class WorkspacePreferences {
         if (module != null && feature != null) {
             lastModule = module;
             lastFeature = feature;
+        }
+        if (root.get(LAST_BY_MODULE) instanceof JsonObject byModule) {
+            for (Map.Entry<String, JsonElement> entry : byModule.entrySet()) {
+                String id = validOrNull(string(entry.getValue()));
+                if (validId(entry.getKey()) && id != null) {
+                    lastByModule.put(entry.getKey(), id);
+                }
+            }
+        }
+        if (lastModule != null && lastFeature != null) {
+            lastByModule.putIfAbsent(lastModule, lastFeature);
         }
         if (root.get(SIDEBAR) instanceof JsonObject sidebar) {
             readExpansion(sidebar.get(SIDEBAR_MODULES), moduleExpansion, false);
@@ -235,15 +257,25 @@ public final class WorkspacePreferences {
         if (!validId(moduleId) || !validId(featureId)) {
             return;
         }
-        if (moduleId.equals(lastModule) && featureId.equals(lastFeature)) {
+        if (moduleId.equals(lastModule) && featureId.equals(lastFeature)
+                && featureId.equals(lastByModule.get(moduleId))) {
             return;
         }
         write(json -> {
             json.addProperty(LAST_MODULE, moduleId);
             json.addProperty(LAST_FEATURE, featureId);
+            JsonObject byModule = json.get(LAST_BY_MODULE) instanceof JsonObject existing ? existing : new JsonObject();
+            json.add(LAST_BY_MODULE, byModule);
+            lastByModule.forEach((m, f) -> {
+                if (!byModule.has(m)) {
+                    byModule.addProperty(m, f); // a page seeded from the former single selection
+                }
+            });
+            byModule.addProperty(moduleId, featureId);
         });
         lastModule = moduleId;
         lastFeature = featureId;
+        lastByModule.put(moduleId, featureId);
     }
 
     /**

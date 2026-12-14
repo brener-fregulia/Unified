@@ -97,6 +97,7 @@ final class PaperAdminScenario {
             check(seconds > 60 && seconds <= 120, "paper: exact after live enable, was " + seconds);
 
             AdminProtocolScenario.guest(ctx, "paper"); // SC9.2 over Paper's plugin channel
+            ServerSettingsUiScenario.guest(ctx, "paper"); // SC9.3
             server.console("unified config set providers.trial_spawner_cooldown false", "trial_spawner_cooldown");
             // SC9.2: OFFER_CHANGED, then a new session without the provider.
             ctx.waitFor(mc -> QolProbe.session() != null && !QolProbe.hasCooldownGrant(), 200);
