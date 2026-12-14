@@ -6,6 +6,10 @@ import unified.protocol.admin.AdminStatus;
 import unified.protocol.message.Message.AdminRequest;
 import unified.protocol.message.Message.AdminResult;
 import unified.protocol.message.Message.OfferChanged;
+import unified.protocol.message.Message.SaAction;
+import unified.protocol.message.Message.SaResult;
+import unified.protocol.message.Message.SaState;
+import unified.protocol.message.Message.SaStateRequest;
 import unified.protocol.message.Message.SchemaSet;
 import unified.protocol.message.Message.Schemas;
 
@@ -104,6 +108,12 @@ public final class Codec {
                     AdminCodec.writePayload(out, result.op(), result.payload());
                 }
             }
+            case SaStateRequest r -> out.varint(r.requestId()).u8(r.containerId()).varint(r.stateId()).u8(r.slot());
+            case SaState r -> saAnswer(out, r.requestId(), r.status(), r.detail(), r.token(), r.stateId());
+            case SaAction a -> out.varint(a.requestId()).i64(a.token()).u8(a.containerId()).varint(a.stateId())
+                    .i32(a.cursor()).u8(a.op().code()).u8(a.slot()).u8(a.inner()).u8(a.other())
+                    .u8(a.amount().code());
+            case SaResult r -> saAnswer(out, r.requestId(), r.status(), r.detail(), r.token(), r.stateId());
         }
         return out.toByteArray();
     }
@@ -192,9 +202,39 @@ public final class Codec {
                 yield new AdminResult(requestId, op, status, revision, detail,
                         status == AdminStatus.OK ? AdminCodec.readPayload(in, op) : null);
             }
+            case SA_STATE_REQUEST -> new SaStateRequest(in.varint(), in.u8(), in.varint(), in.u8());
+            case SA_STATE -> {
+                int id = in.varint();
+                var status = unified.protocol.shulker.ShulkerStatus.byCode(in.u8());
+                int detail = status == unified.protocol.shulker.ShulkerStatus.INVALID ? in.u8() : 0;
+                long token = status == unified.protocol.shulker.ShulkerStatus.OK ? in.i64() : 0;
+                yield new SaState(id, status, detail, token, in.varint());
+            }
+            case SA_ACTION -> new SaAction(in.varint(), in.i64(), in.u8(), in.varint(), in.i32(),
+                    unified.protocol.shulker.ShulkerOp.byCode(in.u8()), in.u8(), in.u8(), in.u8(),
+                    unified.protocol.shulker.ShulkerAmount.byCode(in.u8()));
+            case SA_RESULT -> {
+                int id = in.varint();
+                var status = unified.protocol.shulker.ShulkerStatus.byCode(in.u8());
+                int detail = status == unified.protocol.shulker.ShulkerStatus.INVALID ? in.u8() : 0;
+                long token = status == unified.protocol.shulker.ShulkerStatus.OK ? in.i64() : 0;
+                yield new SaResult(id, status, detail, token, in.varint());
+            }
         };
         in.end();
         return message;
+    }
+
+    private static void saAnswer(WireWriter out, int requestId, unified.protocol.shulker.ShulkerStatus status,
+            int detail, long token, int stateId) {
+        out.varint(requestId).u8(status.code());
+        if (status == unified.protocol.shulker.ShulkerStatus.INVALID) {
+            out.u8(detail);
+        }
+        if (status == unified.protocol.shulker.ShulkerStatus.OK) {
+            out.i64(token);
+        }
+        out.varint(stateId);
     }
 
     private static void writeTarget(WireWriter out, Target target) {

@@ -34,4 +34,6 @@ public final class Capabilities {
     public static final NamespacedId SCHEMAS = NamespacedId.of("unified", "schemas");
     /** SC9.2 extension capability: typed administration requests ({@code ADMIN_REQUEST}, {@code ADMIN_RESULT}). */
     public static final NamespacedId ADMIN = NamespacedId.of("unified", "admin");
+    /** SA2 extension capability: Shulker Access ({@code SA_*} frames; shulker-access-protocol-v1-draft.md). */
+    public static final NamespacedId SHULKER_ACCESS = NamespacedId.of("unified", "shulker_access");
 }

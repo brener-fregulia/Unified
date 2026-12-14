@@ -1,5 +1,11 @@
 package unified.protocol;
 
+import unified.protocol.shulker.ShulkerAccessLimits;
+import unified.protocol.shulker.ShulkerAmount;
+import unified.protocol.shulker.ShulkerDetail;
+import unified.protocol.shulker.ShulkerOp;
+import unified.protocol.shulker.ShulkerStatus;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -82,6 +88,17 @@ class VectorsTest {
     }
 
     static final Map<String, Object> EXPECTED = Map.ofEntries(
+            Map.entry("sa_state_request", new Message.SaStateRequest(9, 3, 300, 12)),
+            Map.entry("sa_state_ok", new Message.SaState(9, ShulkerStatus.OK, 0, 0x0102030405060708L, 300)),
+            Map.entry("sa_state_stale", new Message.SaState(9, ShulkerStatus.STALE, 0, 0, 301)),
+            Map.entry("sa_action_extract", new Message.SaAction(10, -2L, 3, 301, -123456, ShulkerOp.EXTRACT, 12, 4, 0,
+                    ShulkerAmount.HALF)),
+            Map.entry("sa_action_quick_in", new Message.SaAction(11, 7L, 0, 32767, 0, ShulkerOp.QUICK_MOVE_IN, 40,
+                    ShulkerAccessLimits.AUTO_SLOT, 9, ShulkerAmount.ALL)),
+            Map.entry("sa_result_ok", new Message.SaResult(10, ShulkerStatus.OK, 0, Long.MAX_VALUE, 302)),
+            Map.entry("sa_result_invalid", new Message.SaResult(10, ShulkerStatus.INVALID, ShulkerDetail.NOT_ALLOWED, 0,
+                    301)),
+            Map.entry("sa_result_fault", new Message.SaResult(10, ShulkerStatus.FAULT, 0, 0, 305)),
             Map.entry("hello_v1", new Message.Hello(1, 1)),
             Map.entry("hello_range", new Message.Hello(1, 3)),
             Map.entry("query_block", new Message.Query(7, NamespacedId.parse("minecraft:overworld"),

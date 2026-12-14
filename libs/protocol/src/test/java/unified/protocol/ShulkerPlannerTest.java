@@ -1,0 +1,318 @@
+package unified.protocol;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+import unified.protocol.shulker.ShulkerAccessLimits;
+import unified.protocol.shulker.ShulkerAmount;
+import unified.protocol.shulker.ShulkerDetail;
+import unified.protocol.shulker.ShulkerOp;
+import unified.protocol.shulker.ShulkerPlanner;
+import unified.protocol.shulker.ShulkerPlanner.Plan;
+
+/** SA2 platform-neutral planner (shulker-access-v1.md §6): every operation, limits, nesting, no-ops, conservation. */
+class ShulkerPlannerTest {
+    /** A fake stack: item, components (one string stands for the full component map), count. */
+    record S(String item, String components, int count, int max) {
+        static final S EMPTY = new S("air", "", 0, 64);
+    }
+
+    static final ShulkerPlanner.Items<S> ITEMS = new ShulkerPlanner.Items<>() {
+        public S empty() {
+            return S.EMPTY;
+        }
+
+        public boolean isEmpty(S s) {
+            return s.count() <= 0 || s.item().equals("air");
+        }
+
+        public int count(S s) {
+            return s.count();
+        }
+
+        public int maxStackSize(S s) {
+            return s.max();
+        }
+
+        public boolean same(S a, S b) {
+            return a.item().equals(b.item()) && a.components().equals(b.components());
+        }
+
+        public S withCount(S s, int n) {
+            return n <= 0 ? S.EMPTY : new S(s.item(), s.components(), n, s.max());
+        }
+
+        public boolean mayEnterBox(S s) {
+            return !s.item().endsWith("shulker_box");
+        }
+    };
+
+    final ShulkerPlanner<S> planner = new ShulkerPlanner<>(ITEMS);
+
+    static S stone(int n) {
+        return new S("stone", "", n, 64);
+    }
+
+    static S named(int n) {
+        return new S("stone", "{custom_name:'A'}", n, 64);
+    }
+
+    static S sword() {
+        return new S("diamond_sword", "{damage:5,enchantments:{sharpness:5}}", 1, 1);
+    }
+
+    static S box() {
+        return new S("red_shulker_box", "{container:[...]}", 1, 1);
+    }
+
+    static List<S> boxWith(Object... slotAndStack) {
+        List<S> b = new ArrayList<>(Collections.nCopies(27, S.EMPTY));
+        for (int i = 0; i < slotAndStack.length; i += 2) {
+            b.set((Integer) slotAndStack[i], (S) slotAndStack[i + 1]);
+        }
+        return b;
+    }
+
+    private void conserved(List<S> box, S cursor, Plan<S> plan, List<S> parentBefore, List<S> parentAfter) {
+        List<S> before = new ArrayList<>(box);
+        before.add(cursor);
+        before.addAll(parentBefore);
+        List<S> after = new ArrayList<>(plan.inner());
+        after.add(plan.cursor());
+        after.addAll(parentAfter);
+        assertTrue(planner.conserves(before, after), "conservation");
+        assertTrue(planner.withinLimits(plan), "limits");
+    }
+
+    @Test
+    void extractAllAndHalf() {
+        List<S> b = boxWith(4, stone(33));
+        Plan<S> all = planner.cursorOp(ShulkerOp.EXTRACT, b, S.EMPTY, 4, ShulkerAmount.ALL);
+        assertTrue(all.ok());
+        assertEquals(stone(33), all.cursor());
+        assertEquals(S.EMPTY, all.inner().get(4));
+        conserved(b, S.EMPTY, all, List.of(), List.of());
+        Plan<S> half = planner.cursorOp(ShulkerOp.EXTRACT, b, S.EMPTY, 4, ShulkerAmount.HALF);
+        assertEquals(stone(17), half.cursor());
+        assertEquals(stone(16), half.inner().get(4));
+        conserved(b, S.EMPTY, half, List.of(), List.of());
+    }
+
+    @Test
+    void extractMergesIntoAnEqualCursorUpToItsLimit() {
+        List<S> b = boxWith(0, stone(40));
+        Plan<S> p = planner.cursorOp(ShulkerOp.EXTRACT, b, stone(30), 0, ShulkerAmount.ALL);
+        assertEquals(stone(64), p.cursor());
+        assertEquals(stone(6), p.inner().get(0));
+        conserved(b, stone(30), p, List.of(), List.of());
+        assertEquals(ShulkerDetail.FULL,
+                planner.cursorOp(ShulkerOp.EXTRACT, b, stone(64), 0, ShulkerAmount.ALL).detail());
+        // Same item, different components: never merged.
+        assertEquals(ShulkerDetail.OP,
+                planner.cursorOp(ShulkerOp.EXTRACT, b, named(1), 0, ShulkerAmount.ALL).detail());
+    }
+
+    @Test
+    void extractKeepsFullComponents() {
+        List<S> b = boxWith(26, sword());
+        Plan<S> p = planner.cursorOp(ShulkerOp.EXTRACT, b, S.EMPTY, 26, ShulkerAmount.ALL);
+        assertEquals(sword(), p.cursor());
+    }
+
+    @Test
+    void insertIntoSlotAndAuto() {
+        List<S> b = boxWith(0, stone(60), 2, named(5));
+        Plan<S> one = planner.cursorOp(ShulkerOp.INSERT, b, stone(10), 1, ShulkerAmount.ONE);
+        assertEquals(stone(1), one.inner().get(1));
+        assertEquals(stone(9), one.cursor());
+        conserved(b, stone(10), one, List.of(), List.of());
+        Plan<S> auto = planner.cursorOp(ShulkerOp.INSERT, b, stone(10), ShulkerAccessLimits.AUTO_SLOT,
+                ShulkerAmount.ALL);
+        assertEquals(stone(64), auto.inner().get(0)); // merged first
+        assertEquals(stone(6), auto.inner().get(1)); // then the first empty slot
+        assertEquals(named(5), auto.inner().get(2)); // different components untouched
+        assertEquals(S.EMPTY, auto.cursor());
+        conserved(b, stone(10), auto, List.of(), List.of());
+        assertEquals(ShulkerDetail.OP, planner.cursorOp(ShulkerOp.INSERT, b, stone(1), 2, ShulkerAmount.ALL).detail());
+    }
+
+    @Test
+    void neverNestsABox() {
+        List<S> b = boxWith();
+        for (ShulkerOp op : List.of(ShulkerOp.INSERT, ShulkerOp.SWAP)) {
+            List<S> withItem = boxWith(3, stone(1));
+            assertEquals(ShulkerDetail.NOT_ALLOWED,
+                    planner.cursorOp(op, op == ShulkerOp.SWAP ? withItem : b, box(), 3, ShulkerAmount.ALL).detail());
+        }
+        assertEquals(ShulkerDetail.NOT_ALLOWED, planner.quickMoveIn(b, S.EMPTY, 5, box()).detail());
+    }
+
+    @Test
+    void swapExchangesDifferentStacks() {
+        List<S> b = boxWith(7, sword());
+        Plan<S> p = planner.cursorOp(ShulkerOp.SWAP, b, stone(20), 7, ShulkerAmount.ALL);
+        assertEquals(stone(20), p.inner().get(7));
+        assertEquals(sword(), p.cursor());
+        conserved(b, stone(20), p, List.of(), List.of());
+        assertEquals(ShulkerDetail.OP, planner.cursorOp(ShulkerOp.SWAP, boxWith(7, stone(2)), stone(3), 7,
+                ShulkerAmount.ALL).detail());
+        assertEquals(ShulkerDetail.NOTHING, planner.cursorOp(ShulkerOp.SWAP, boxWith(), stone(3), 7,
+                ShulkerAmount.ALL).detail());
+    }
+
+    @Test
+    void noOperationIsANoOp() {
+        assertEquals(ShulkerDetail.NOTHING,
+                planner.cursorOp(ShulkerOp.EXTRACT, boxWith(), S.EMPTY, 0, ShulkerAmount.ALL).detail());
+        assertEquals(ShulkerDetail.NOTHING,
+                planner.cursorOp(ShulkerOp.INSERT, boxWith(), S.EMPTY, 0, ShulkerAmount.ALL).detail());
+        List<S> full = new ArrayList<>(Collections.nCopies(27, stone(64)));
+        assertEquals(ShulkerDetail.FULL, planner.cursorOp(ShulkerOp.INSERT, full, stone(1),
+                ShulkerAccessLimits.AUTO_SLOT, ShulkerAmount.ALL).detail());
+        assertEquals(ShulkerDetail.FULL, planner.quickMoveIn(full, S.EMPTY, 3, stone(5)).detail());
+    }
+
+    record Dest(int index, S stack, int max) implements ShulkerPlanner.Destination<S> {
+        public int limit(S s) {
+            return max;
+        }
+
+        public boolean accepts(S s) {
+            return true;
+        }
+    }
+
+    @Test
+    void quickMoveOutMergesThenFillsAndAllowsPartial() {
+        List<S> b = boxWith(1, stone(100 > 64 ? 64 : 0));
+        List<Dest> dest = List.of(new Dest(30, S.EMPTY, 99), new Dest(31, stone(60), 99), new Dest(32, S.EMPTY, 99));
+        Plan<S> p = planner.quickMoveOut(b, S.EMPTY, 1, dest);
+        assertTrue(p.ok());
+        assertEquals(31, p.parent().get(0).index());
+        assertEquals(stone(64), p.parent().get(0).after());
+        assertEquals(30, p.parent().get(1).index());
+        assertEquals(stone(60), p.parent().get(1).after());
+        assertEquals(S.EMPTY, p.inner().get(1));
+        conserved(b, S.EMPTY, p, List.of(S.EMPTY, stone(60)), p.parent().stream().map(c -> c.after()).toList());
+        Plan<S> partial = planner.quickMoveOut(b, S.EMPTY, 1, List.of(new Dest(31, stone(60), 99)));
+        assertEquals(stone(60), partial.inner().get(1));
+        assertEquals(ShulkerDetail.FULL,
+                planner.quickMoveOut(b, S.EMPTY, 1, List.of(new Dest(31, stone(64), 99))).detail());
+    }
+
+    @Test
+    void quickMoveInMovesTheParentStack() {
+        List<S> b = boxWith(0, stone(63));
+        Plan<S> p = planner.quickMoveIn(b, S.EMPTY, 40, stone(10));
+        assertEquals(stone(64), p.inner().get(0));
+        assertEquals(stone(9), p.inner().get(1));
+        assertEquals(S.EMPTY, p.parent().get(0).after());
+        conserved(b, S.EMPTY, p, List.of(stone(10)), List.of(S.EMPTY));
+    }
+
+    @Test
+    void conservationNoticesDuplicationLossAndComponentChanges() {
+        assertFalse(planner.conserves(List.of(stone(5)), List.of(stone(6))));
+        assertFalse(planner.conserves(List.of(stone(5)), List.of(stone(4))));
+        assertFalse(planner.conserves(List.of(stone(5)), List.of(named(5))));
+        assertTrue(planner.conserves(List.of(stone(5), named(1)), List.of(named(1), stone(2), stone(3))));
+    }
+
+    @Test
+    void limitsRefuseOversizedStacks() {
+        Plan<S> bad = new Plan<>(0, boxWith(0, new S("stone", "", 100, 99)), S.EMPTY, List.of());
+        assertFalse(planner.withinLimits(bad));
+        assertFalse(planner.withinLimits(new Plan<>(0, boxWith(0, box()), S.EMPTY, List.of())));
+    }
+
+    /**
+     * SA-AC-14: seeded random sequences of every operation over random boxes, cursors and parent slots. Every accepted
+     * plan conserves the item multiset and stays within limits, every refusal changes nothing, and a box never enters
+     * a box.
+     */
+    @Test
+    void randomSequencesConserveAndRespectLimits() {
+        Random random = new Random(0x5A2L);
+        S[] kinds = {stone(1), named(1), sword(), box(), new S("stick", "", 1, 99), new S("ender_pearl", "", 1, 16)};
+        int accepted = 0;
+        for (int run = 0; run < 400; run++) {
+            List<S> box = new ArrayList<>(Collections.nCopies(27, S.EMPTY));
+            for (int i = 0; i < 27; i++) {
+                if (random.nextInt(3) == 0) {
+                    S k = kinds[random.nextInt(kinds.length)];
+                    if (ITEMS.mayEnterBox(k)) {
+                        box.set(i, ITEMS.withCount(k, 1 + random.nextInt(Math.min(k.max(), 99))));
+                    }
+                }
+            }
+            List<S> parent = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                S k = kinds[random.nextInt(kinds.length)];
+                parent.add(random.nextBoolean() ? S.EMPTY : ITEMS.withCount(k, 1 + random.nextInt(k.max())));
+            }
+            S cursor = S.EMPTY;
+            for (int step = 0; step < 20; step++) {
+                ShulkerOp op = ShulkerOp.values()[random.nextInt(ShulkerOp.values().length)];
+                int inner = random.nextInt(27);
+                Plan<S> plan;
+                List<S> parentBefore;
+                List<Integer> touched = new ArrayList<>();
+                switch (op) {
+                    case QUICK_MOVE_OUT -> {
+                        List<Dest> dest = new ArrayList<>();
+                        for (int i = parent.size() - 1; i >= 0; i--) {
+                            dest.add(new Dest(i, parent.get(i), 99));
+                        }
+                        plan = planner.quickMoveOut(box, cursor, inner, dest);
+                        parentBefore = new ArrayList<>(parent);
+                        for (int i = 0; i < parent.size(); i++) {
+                            touched.add(i);
+                        }
+                    }
+                    case QUICK_MOVE_IN -> {
+                        int from = random.nextInt(parent.size());
+                        plan = planner.quickMoveIn(box, cursor, from, parent.get(from));
+                        parentBefore = new ArrayList<>(List.of(parent.get(from)));
+                        touched.add(from);
+                    }
+                    default -> {
+                        ShulkerAmount amount = op == ShulkerOp.EXTRACT
+                                ? (random.nextBoolean() ? ShulkerAmount.ALL : ShulkerAmount.HALF)
+                                : op == ShulkerOp.INSERT
+                                        ? (random.nextBoolean() ? ShulkerAmount.ALL : ShulkerAmount.ONE)
+                                        : ShulkerAmount.ALL;
+                        int slot = op == ShulkerOp.INSERT && random.nextInt(4) == 0 ? ShulkerAccessLimits.AUTO_SLOT
+                                : inner;
+                        plan = planner.cursorOp(op, box, cursor, slot, amount);
+                        parentBefore = List.of();
+                    }
+                }
+                if (!plan.ok()) {
+                    continue;
+                }
+                accepted++;
+                List<S> parentAfter = new ArrayList<>(parentBefore);
+                for (ShulkerPlanner.ParentChange<S> c : plan.parent()) {
+                    int at = touched.indexOf(c.index());
+                    assertTrue(at >= 0, "a plan touched an unoffered parent slot");
+                    assertEquals(parentBefore.get(at), c.before(), "parent before-state");
+                    parentAfter.set(at, c.after());
+                }
+                conserved(box, cursor, plan, parentBefore, parentAfter);
+                assertTrue(plan.inner().stream().allMatch(ITEMS::mayEnterBox), "a box entered a box");
+                box = new ArrayList<>(plan.inner());
+                cursor = plan.cursor();
+                for (int i = 0; i < touched.size(); i++) {
+                    parent.set(touched.get(i), parentAfter.get(i));
+                }
+            }
+        }
+        assertTrue(accepted > 1000, "too few accepted plans to mean anything: " + accepted);
+    }
+}

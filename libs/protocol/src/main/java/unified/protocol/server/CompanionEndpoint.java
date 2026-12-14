@@ -84,20 +84,27 @@ public final class CompanionEndpoint<P> {
     private ValidationStep lastStep;
     /** SC9.2: administration, when the platform supplies it ({@link #attachAdmin}). */
     private AdminDesk<P> admin;
+    /** SA2: Shulker Access, when the platform attaches it ({@link #attachShulkerAccess}). */
+    private ShulkerDesk<P> shulker;
     private CompanionConfig config;
     private boolean offerChangedPending;
 
     public CompanionEndpoint(CompanionConfig config, MonotonicClock clock, RateLimitedLog log, Platform<P> platform) {
         this.config = config;
-        this.offer = offer(config, false);
+        this.offer = offer(config, false, false);
         this.admission = admission(config, clock);
         this.clock = clock;
         this.log = log;
         this.platform = platform;
     }
 
-    private static ServerOffer offer(CompanionConfig config, boolean admin) {
-        return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, offered(config, admin),
+    private ServerOffer offer(CompanionConfig config, boolean admin) {
+        return offer(config, admin, shulker != null);
+    }
+
+    private static ServerOffer offer(CompanionConfig config, boolean admin, boolean shulkerAccess) {
+        return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION,
+                offered(config, admin, shulkerAccess),
                 new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
     }
 
@@ -107,11 +114,19 @@ public final class CompanionEndpoint<P> {
      * attached. Older clients ignore the extension ids (V1 E3).
      */
     public static List<Grant> offered(CompanionConfig config, boolean admin) {
+        return offered(config, admin, false);
+    }
+
+    /** SA2: as {@link #offered(CompanionConfig, boolean)}, plus {@code unified:shulker_access} when attached. */
+    public static List<Grant> offered(CompanionConfig config, boolean admin, boolean shulkerAccess) {
         List<Grant> grants = new ArrayList<>(grants(config));
         grants.add(unified.protocol.negotiation.Extensions.OFFER_CHANGED);
         grants.add(unified.protocol.negotiation.Extensions.SCHEMAS);
         if (admin) {
             grants.add(unified.protocol.negotiation.Extensions.ADMIN);
+        }
+        if (shulkerAccess) {
+            grants.add(unified.protocol.negotiation.Extensions.SHULKER_ACCESS);
         }
         return List.copyOf(grants);
     }
@@ -127,6 +142,23 @@ public final class CompanionEndpoint<P> {
 
     public AdminDesk<P> admin() {
         return admin;
+    }
+
+    /**
+     * SA2: attaches Shulker Access; {@code unified:shulker_access} is offered from the next WELCOME. {@code null}
+     * detaches it and forgets every token. Who is offered it is the platform's decision: the integrated host attaches
+     * it only for its owner's endpoint, and {@link ShulkerDesk.Backend#allowed} is checked on every frame.
+     */
+    public void attachShulkerAccess(ShulkerDesk.Backend<P> backend) {
+        if (shulker != null) {
+            shulker.clear();
+        }
+        shulker = backend == null ? null : new ShulkerDesk<>(backend, clock);
+        changeOffer(offer(config, admin != null));
+    }
+
+    public ShulkerDesk<P> shulkerAccess() {
+        return shulker;
     }
 
     private static Admission admission(CompanionConfig config, MonotonicClock clock) {
@@ -284,9 +316,13 @@ public final class CompanionEndpoint<P> {
                 // SC9.2: over the server's budgets; decoded (at most 256 bytes) only to echo its id in BUSY.
                 busy++;
                 try {
-                    if (Codec.decode(frame, Direction.SERVERBOUND) instanceof Message.AdminRequest request
+                    Message decoded = Codec.decode(frame, Direction.SERVERBOUND);
+                    if (decoded instanceof Message.AdminRequest request
                             && session.granted(unified.protocol.Capabilities.ADMIN)) {
                         send(player, AdminDesk.busy(request));
+                    } else if ((decoded instanceof Message.SaAction || decoded instanceof Message.SaStateRequest)
+                            && session.granted(unified.protocol.Capabilities.SHULKER_ACCESS)) {
+                        send(player, ShulkerDesk.busy(decoded));
                     }
                 } catch (unified.protocol.ProtocolException e) {
                     dropped++;
@@ -334,6 +370,7 @@ public final class CompanionEndpoint<P> {
             }
             case Inbound.HelloReceived hello -> {
                 Message answer = Negotiation.answer(hello.hello(), offer, nextSessionId());
+                dropSession(participants.get(id)); // a new HELLO forgets the old session's tokens
                 if (answer instanceof Message.Welcome welcome) {
                     participants.put(id, ServerSession.open(welcome, clock));
                 } else {
@@ -341,7 +378,7 @@ public final class CompanionEndpoint<P> {
                 }
                 send(player, answer);
             }
-            case Inbound.ByeReceived bye -> participants.remove(id);
+            case Inbound.ByeReceived bye -> dropSession(participants.remove(id));
             case Inbound.SchemasReceived schemas -> {
                 if (!session.acceptSchemas()) {
                     ignored++; // at most one SCHEMAS after each WELCOME
@@ -357,6 +394,14 @@ public final class CompanionEndpoint<P> {
                         : admin.answer(session, player, id, platform.name(player), request.request(), clock.nanos(),
                                 () -> AdminDesk.counters(stats(), participants.size()));
                 send(player, result);
+            }
+            case Inbound.ShulkerReceived frameIn -> {
+                ShulkerDesk<P> desk = shulker;
+                if (desk == null) {
+                    send(player, ShulkerDesk.refuseUnavailable(frameIn.message()));
+                } else {
+                    send(player, desk.answer(session, player, frameIn.message()));
+                }
             }
             case Inbound.QueryReceived query -> {
                 queries++;
@@ -418,6 +463,12 @@ public final class CompanionEndpoint<P> {
         return 0;
     }
 
+    private void dropSession(ServerSession session) {
+        if (session != null && shulker != null) {
+            shulker.drop(session.id());
+        }
+    }
+
     private void send(P player, Message message) {
         platform.send(player, Codec.encode(message, Direction.CLIENTBOUND));
     }
@@ -432,12 +483,15 @@ public final class CompanionEndpoint<P> {
 
     /** Drops the player's session and HELLO throttle (disconnect). */
     public void disconnect(UUID player) {
-        participants.remove(player);
+        dropSession(participants.remove(player));
         helloTicks.remove(player);
     }
 
     /** Drops everything (server stop, plugin disable). */
     public void clear() {
+        if (shulker != null) {
+            shulker.clear();
+        }
         participants.clear();
         helloTicks.clear();
     }

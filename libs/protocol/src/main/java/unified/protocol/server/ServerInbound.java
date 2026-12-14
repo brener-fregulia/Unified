@@ -44,6 +44,10 @@ public final class ServerInbound {
         record SchemasReceived(unified.protocol.message.Message.Schemas schemas) implements Inbound {
         }
 
+        /** SA2: a Shulker Access frame from a session granted {@code unified:shulker_access}. */
+        record ShulkerReceived(unified.protocol.message.Message message) implements Inbound {
+        }
+
         record AdminReceived(unified.protocol.message.Message.AdminRequest request) implements Inbound {
         }
     }
@@ -80,7 +84,17 @@ public final class ServerInbound {
                     ? new Inbound.Ignored(ValidationStep.SESSION)
                     : session.granted(unified.protocol.Capabilities.ADMIN) ? new Inbound.AdminReceived(request)
                     : malformed(session);
+            case unified.protocol.message.Message.SaStateRequest r -> shulker(session, r);
+            case unified.protocol.message.Message.SaAction a -> shulker(session, a);
             default -> throw new IllegalStateException("clientbound frame decoded as serverbound: " + message.type());
         };
+    }
+
+    private static Inbound shulker(ServerSession session, unified.protocol.message.Message message) {
+        if (session == null) {
+            return new Inbound.Ignored(ValidationStep.SESSION);
+        }
+        return session.granted(unified.protocol.Capabilities.SHULKER_ACCESS) ? new Inbound.ShulkerReceived(message)
+                : malformed(session);
     }
 }

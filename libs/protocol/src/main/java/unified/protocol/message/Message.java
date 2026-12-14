@@ -204,6 +204,97 @@ public sealed interface Message {
         }
     }
 
+    /**
+     * Client → server (extension {@code unified:shulker_access}): asks for a token for the box at {@code slot} of the
+     * open menu {@code containerId}, as the client observes it at menu state {@code stateId}.
+     */
+    record SaStateRequest(int requestId, int containerId, int stateId, int slot) implements Message {
+        public SaStateRequest {
+            checkRequestId(requestId, false);
+            saRange(containerId, stateId, slot);
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.SA_STATE_REQUEST;
+        }
+    }
+
+    /** Server → client: the token ({@code 0} unless {@code OK}) and the server's state id. */
+    record SaState(int requestId, unified.protocol.shulker.ShulkerStatus status, int detail, long token, int stateId)
+            implements Message {
+        public SaState {
+            checkRequestId(requestId, false);
+            saAnswer(status, detail, token, stateId);
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.SA_STATE;
+        }
+    }
+
+    /**
+     * Client → server: one operation. {@code stateId} and {@code cursor} are what the client observed when the player
+     * acted; the server refuses ({@code STALE}) unless both equal its own state. {@code inner} is an inner slot 0–26
+     * or {@link unified.protocol.shulker.ShulkerAccessLimits#AUTO_SLOT}; {@code other} is the parent slot of
+     * {@code QUICK_MOVE_IN} (0 otherwise).
+     */
+    record SaAction(int requestId, long token, int containerId, int stateId, int cursor,
+            unified.protocol.shulker.ShulkerOp op, int slot, int inner, int other,
+            unified.protocol.shulker.ShulkerAmount amount) implements Message {
+        public SaAction {
+            checkRequestId(requestId, false);
+            saRange(containerId, stateId, slot);
+            if (token == 0 || op == null || amount == null || inner < 0 || inner > 255
+                    || inner >= unified.protocol.shulker.ShulkerAccessLimits.SLOTS
+                            && inner != unified.protocol.shulker.ShulkerAccessLimits.AUTO_SLOT
+                    || other < 0 || other > unified.protocol.shulker.ShulkerAccessLimits.MAX_MENU_SLOT) {
+                throw new ProtocolException(Reason.BAD_VALUE, "shulker action");
+            }
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.SA_ACTION;
+        }
+    }
+
+    /**
+     * Server → client. On {@code OK}: the state id after the write (the client's sync is complete once its menu
+     * reaches it) and a fresh token. Otherwise {@code token} is 0 and {@code stateId} is the server's current one.
+     */
+    record SaResult(int requestId, unified.protocol.shulker.ShulkerStatus status, int detail, long token, int stateId)
+            implements Message {
+        public SaResult {
+            checkRequestId(requestId, false);
+            saAnswer(status, detail, token, stateId);
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.SA_RESULT;
+        }
+    }
+
+    private static void saRange(int containerId, int stateId, int slot) {
+        if (containerId < 0 || containerId > 255 || stateId < 0
+                || stateId > unified.protocol.shulker.ShulkerAccessLimits.STATE_MASK || slot < 0
+                || slot > unified.protocol.shulker.ShulkerAccessLimits.MAX_MENU_SLOT) {
+            throw new ProtocolException(Reason.BAD_VALUE, "shulker menu reference");
+        }
+    }
+
+    private static void saAnswer(unified.protocol.shulker.ShulkerStatus status, int detail, long token, int stateId) {
+        boolean ok = status == unified.protocol.shulker.ShulkerStatus.OK;
+        if (status == null || detail < 0 || detail > 255
+                || (status == unified.protocol.shulker.ShulkerStatus.INVALID) != (detail != 0)
+                || ok != (token != 0) || stateId < 0
+                || stateId > unified.protocol.shulker.ShulkerAccessLimits.STATE_MASK) {
+            throw new ProtocolException(Reason.BAD_VALUE, "shulker answer");
+        }
+    }
+
     /** Either direction. Ends the session; a disconnect ends it too. */
     record Bye() implements Message {
         @Override

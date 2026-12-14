@@ -22,6 +22,12 @@ public enum MessageType {
     ADMIN_REQUEST(0x30, true, false),
     /** SC9.2 extension {@code unified:admin}: the answer to one administration request. */
     ADMIN_RESULT(0x31, false, true),
+    /** Shulker Access (extension {@code unified:shulker_access}): a box token for the observed menu state. */
+    SA_STATE_REQUEST(0x40, true, false),
+    SA_STATE(0x41, false, true),
+    /** Shulker Access: one bounded operation against the observed state. */
+    SA_ACTION(0x42, true, false),
+    SA_RESULT(0x43, false, true),
     BYE(0x7F, true, true);
 
     /** Cached: {@code values()} copies the array on every call, and this runs once per decoded frame. */

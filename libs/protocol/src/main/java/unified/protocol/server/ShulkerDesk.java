@@ -1,0 +1,195 @@
+package unified.protocol.server;
+
+import java.security.SecureRandom;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import unified.protocol.MonotonicClock;
+import unified.protocol.message.Message;
+import unified.protocol.message.Message.SaAction;
+import unified.protocol.message.Message.SaResult;
+import unified.protocol.message.Message.SaState;
+import unified.protocol.message.Message.SaStateRequest;
+import unified.protocol.shulker.ShulkerAccessLimits;
+import unified.protocol.shulker.ShulkerDetail;
+import unified.protocol.shulker.ShulkerStatus;
+
+/**
+ * Answers Shulker Access frames for one endpoint (shulker-access-protocol-v1-draft.md §4–§6). Platform-neutral: the
+ * {@link Backend} validates against the live game and performs the write; this desk owns what is protocol state.
+ * Server thread only.
+ *
+ * <p>Order for each frame, per session:
+ * <ol>
+ *   <li>A session disabled by a {@code FAULT} gets {@code DENIED} for everything, replays included.</li>
+ *   <li>Authorization now ({@link Backend#allowed}). It runs before a remembered result is returned, so a replay never
+ *       reveals or confirms anything to a player who is no longer allowed (correction 7).</li>
+ *   <li>A remembered request id gets its remembered answer; the operation is never applied twice (correction 5).</li>
+ *   <li>A lower, unremembered id is {@code INVALID REQUEST_ID}.</li>
+ *   <li>The session bucket (20/s, burst 64, Q-SA16) gives {@code BUSY}, not remembered.</li>
+ *   <li>The token is looked up and <em>consumed</em>: single use, whatever the outcome.</li>
+ *   <li>The backend checks the observed menu state and cursor and applies the operation.</li>
+ * </ol>
+ */
+public final class ShulkerDesk<P> {
+    /** What a platform supplies. Every method runs on the server thread. */
+    public interface Backend<P> {
+        /** Whether {@code player} may use Shulker Access now (owner only in SA2). */
+        boolean allowed(P player);
+
+        /**
+         * Validates a token request against the live menu. On {@code OK} the issue carries the platform's binding
+         * (menu object, generation, slot, a copy of the box) that the token will stand for.
+         */
+        Issue issue(P player, SaStateRequest request);
+
+        /**
+         * Applies one action under {@code binding}. The backend must refuse ({@code STALE}) unless the observed state id
+         * and cursor equal the server's state, and must return {@code FAULT} only after it resynchronized the player.
+         */
+        Outcome apply(P player, Object binding, SaAction action);
+    }
+
+    /** The answer to a token request; {@code binding} only with {@code OK}. */
+    public record Issue(ShulkerStatus status, int detail, int stateId, Object binding) {
+        public static Issue refuse(ShulkerStatus status, int detail, int stateId) {
+            return new Issue(status, detail, stateId, null);
+        }
+    }
+
+    /** The result of an action; {@code binding} (for the fresh token) only with {@code OK}. */
+    public record Outcome(ShulkerStatus status, int detail, int stateId, Object binding) {
+        public static Outcome refuse(ShulkerStatus status, int detail, int stateId) {
+            return new Outcome(status, detail, stateId, null);
+        }
+    }
+
+    /** At most this many live tokens per session; the oldest is forgotten first. */
+    public static final int MAX_TOKENS = 8;
+
+    /** Per-session state. */
+    static final class State {
+        final TokenBucket bucket;
+        final LinkedHashMap<Long, Object> tokens = new LinkedHashMap<>() {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, Object> eldest) {
+                return size() > MAX_TOKENS;
+            }
+        };
+        final LinkedHashMap<Integer, Message> remembered = new LinkedHashMap<>() {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Integer, Message> eldest) {
+                return size() > ShulkerAccessLimits.REMEMBERED;
+            }
+        };
+        int highestId;
+        boolean disabled;
+
+        State(MonotonicClock clock) {
+            bucket = new TokenBucket(ShulkerAccessLimits.RATE, ShulkerAccessLimits.BURST, clock);
+        }
+    }
+
+    private final Backend<P> backend;
+    private final MonotonicClock clock;
+    private final SecureRandom random = new SecureRandom();
+    private final Map<Long, State> sessions = new HashMap<>();
+
+    public ShulkerDesk(Backend<P> backend, MonotonicClock clock) {
+        this.backend = backend;
+        this.clock = clock;
+    }
+
+    public Backend<P> backend() {
+        return backend;
+    }
+
+    /** The answer to one Shulker Access frame of {@code session}. */
+    public Message answer(ServerSession session, P player, Message frame) {
+        State state = sessions.computeIfAbsent(session.id(), id -> new State(clock));
+        int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
+        if (state.disabled || !backend.allowed(player)) {
+            return refuse(frame, requestId, ShulkerStatus.DENIED, 0, 0);
+        }
+        Message remembered = state.remembered.get(requestId);
+        if (remembered != null) {
+            return remembered;
+        }
+        if (requestId <= state.highestId) {
+            return refuse(frame, requestId, ShulkerStatus.INVALID, ShulkerDetail.REQUEST_ID, 0);
+        }
+        if (!state.bucket.tryAcquire()) {
+            return refuse(frame, requestId, ShulkerStatus.BUSY, 0, 0);
+        }
+        Message answer = switch (frame) {
+            case SaStateRequest request -> {
+                Issue issue = backend.issue(player, request);
+                yield issue.status() == ShulkerStatus.OK
+                        ? new SaState(requestId, ShulkerStatus.OK, 0, token(state, issue.binding()), issue.stateId())
+                        : new SaState(requestId, issue.status(), issue.detail(), 0, issue.stateId());
+            }
+            case SaAction action -> {
+                Object binding = state.tokens.remove(action.token()); // single use, whatever the outcome
+                if (binding == null) {
+                    yield new SaResult(requestId, ShulkerStatus.STALE, 0, 0, 0);
+                }
+                Outcome outcome = backend.apply(player, binding, action);
+                if (outcome.status() == ShulkerStatus.FAULT) {
+                    state.disabled = true;
+                    state.tokens.clear();
+                }
+                yield outcome.status() == ShulkerStatus.OK
+                        ? new SaResult(requestId, ShulkerStatus.OK, 0, token(state, outcome.binding()),
+                                outcome.stateId())
+                        : new SaResult(requestId, outcome.status(), outcome.detail(), 0, outcome.stateId());
+            }
+            default -> throw new IllegalArgumentException("not a Shulker Access frame: " + frame.type());
+        };
+        state.highestId = requestId;
+        state.remembered.put(requestId, answer);
+        return answer;
+    }
+
+    /** {@code BUSY} for a frame over the server's global budgets; never remembered. */
+    public static Message busy(Message frame) {
+        int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
+        return refuse(frame, requestId, ShulkerStatus.BUSY, 0, 0);
+    }
+
+    /** {@code UNAVAILABLE} when no engine is attached (it was detached after the session negotiated). */
+    static Message refuseUnavailable(Message frame) {
+        int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
+        return refuse(frame, requestId, ShulkerStatus.UNAVAILABLE, 0, 0);
+    }
+
+    private static Message refuse(Message frame, int requestId, ShulkerStatus status, int detail, int stateId) {
+        return frame instanceof SaAction
+                ? new SaResult(requestId, status, detail, 0, stateId)
+                : new SaState(requestId, status, detail, 0, stateId);
+    }
+
+    private long token(State state, Object binding) {
+        long value;
+        do {
+            value = random.nextLong();
+        } while (value == 0 || state.tokens.containsKey(value));
+        state.tokens.put(value, binding);
+        return value;
+    }
+
+    /** Forgets every token of every session (the menu or world changed for everyone: stop, reload, detach). */
+    public void clear() {
+        sessions.clear();
+    }
+
+    /** Forgets a session (BYE, disconnect, re-HELLO). */
+    public void drop(long sessionId) {
+        sessions.remove(sessionId);
+    }
+
+    /** Development and tests: whether the session was disabled by a fault. */
+    public boolean disabledForDevelopment(long sessionId) {
+        State state = sessions.get(sessionId);
+        return state != null && state.disabled;
+    }
+}

@@ -21,8 +21,10 @@ public final class Extensions {
     public static final Grant OFFER_CHANGED = new Grant(Capabilities.OFFER_CHANGED, SCHEMA, TargetKind.BLOCK);
     public static final Grant SCHEMAS = new Grant(Capabilities.SCHEMAS, SCHEMA, TargetKind.BLOCK);
     public static final Grant ADMIN = new Grant(Capabilities.ADMIN, SCHEMA, TargetKind.BLOCK);
+    /** SA2: Shulker Access, offered only where an engine is attached (the integrated host's owner in SA2). */
+    public static final Grant SHULKER_ACCESS = new Grant(Capabilities.SHULKER_ACCESS, SCHEMA, TargetKind.BLOCK);
     public static final List<NamespacedId> IDS = List.of(Capabilities.OFFER_CHANGED, Capabilities.SCHEMAS,
-            Capabilities.ADMIN);
+            Capabilities.ADMIN, Capabilities.SHULKER_ACCESS);
 
     public static boolean isExtension(NamespacedId id) {
         return IDS.contains(id);
