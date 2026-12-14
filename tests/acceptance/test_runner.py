@@ -247,6 +247,8 @@ class ProfileTest(unittest.TestCase):
     def test_profiles_cover_every_formal_acceptance_case_but_no_probe(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         for profile, suites in runner.PROFILES.items():
+            if profile == "fast":
+                continue  # AT4: Fast selects feature cases from cases.json "fast"; never a formal gate
             selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
             # Development spikes (R4-S0, MV1) and the SA1 prototypes are evidence for a discovery or specification,
             # not formal acceptance.
@@ -448,17 +450,76 @@ class ParallelAcceptanceTest(unittest.TestCase):
                              runner.rebuilt_tasks(log))
             self.assertEqual([], runner.rebuilt_tasks(Path(directory) / "missing.log"))
 
-    def test_concurrency_limit_per_host_and_ci(self):
-        self.assertEqual(2, runner.concurrency_limit(None, {}, "desktop-brener", "linux")[0])
-        self.assertEqual(2, runner.concurrency_limit(None, {}, "desktop-brener.local", "linux")[0])
-        self.assertEqual(1, runner.concurrency_limit(1, {}, "desktop-brener", "linux")[0])
-        self.assertEqual(2, runner.concurrency_limit(5, {}, "desktop-brener", "linux")[0], "never above the policy")
-        self.assertEqual(1, runner.concurrency_limit(None, {}, "laptop", "linux")[0])
-        self.assertEqual(1, runner.concurrency_limit(2, {"CI": "true"}, "desktop-brener", "linux")[0])
-        self.assertEqual(1, runner.concurrency_limit(2, {"GITHUB_ACTIONS": "true"}, "desktop-brener", "linux")[0])
-        self.assertEqual(1, runner.concurrency_limit(2, {}, "desktop-brener", "win32")[0])
+    def test_concurrency_limit_follows_the_governor_policy(self):
+        """AT4: the validated desktop's limit is the instance ceiling (admission decides); every other host stays
+        sequential; a request only lowers it."""
+        self.assertEqual(3, runner.concurrency_limit(None, {}, "desktop-brener", "linux", False)[0])
+        self.assertEqual(3, runner.concurrency_limit(None, {}, "desktop-brener.local", "linux", False)[0])
+        self.assertEqual(1, runner.concurrency_limit(1, {}, "desktop-brener", "linux", False)[0])
+        self.assertEqual(3, runner.concurrency_limit(5, {}, "desktop-brener", "linux", False)[0], "never above")
+        self.assertEqual(1, runner.concurrency_limit(None, {}, "desktop-brener", "linux", True)[0], "a laptop")
+        self.assertEqual(1, runner.concurrency_limit(None, {}, "laptop", "linux", False)[0])
+        self.assertEqual(1, runner.concurrency_limit(2, {"CI": "true"}, "desktop-brener", "linux", False)[0])
+        self.assertEqual(1, runner.concurrency_limit(2, {"GITHUB_ACTIONS": "true"}, "desktop-brener", "linux",
+                                                     False)[0])
+        self.assertEqual(1, runner.concurrency_limit(2, {}, "desktop-brener", "win32", False)[0])
         with self.assertRaises(ValueError):
-            runner.concurrency_limit(0, {}, "desktop-brener", "linux")
+            runner.concurrency_limit(0, {}, "desktop-brener", "linux", False)
+
+    def test_admission_refusals_wait_and_others_start_first(self):
+        """AT4 dynamic queue: a refused case waits while an admitted one runs; a case never admitted is reported
+        RESOURCE_INTERRUPTED, not PASS or FAIL; reservations are closed when each case ends."""
+        import threading
+        closed, order = [], []
+
+        class Token:
+            def __init__(self, name):
+                self.name = name
+
+            def close(self):
+                closed.append(self.name)
+
+        tries = {"A": 0}
+
+        def admit(case, running):
+            if case["id"] == "A":
+                tries["A"] += 1
+                return Token("A") if tries["A"] > 3 else None
+            if case["id"] == "NEVER":
+                return None
+            return Token(case["id"])
+
+        def run(case):
+            order.append(case["id"])
+            return {"id": case["id"], "status": "PASS", "detail": "ok"}
+
+        cases = [self.game("A", ":a"), self.game("B", ":b"), self.game("NEVER", ":n")]
+        results = runner.schedule(cases, 2, run, lambda c, r: None, admit, admission_wait=2)
+        self.assertEqual("B", order[0], "B started while A waited")
+        self.assertEqual({"A": "PASS", "B": "PASS", "NEVER": "RESOURCE_INTERRUPTED"},
+                         {r["id"]: r["status"] for r in results})
+        self.assertEqual({"A", "B"}, set(closed))
+
+    @unittest.skipUnless(__import__("sys").platform == "linux", "owned process groups are Linux-only")
+    def test_critical_pressure_interrupts_only_the_owned_launch(self):
+        import os
+        import sys
+        import threading
+        runner.CURRENT.stats = {}
+        runner.RUN["stop_reason"] = "critical host pressure (test)"
+        timer = threading.Timer(0.5, runner.RUN["stop"].set)
+        timer.start()
+        try:
+            log = Path(tempfile.mkdtemp()) / "interrupted.log"
+            code, timed_out, cleaned = runner.launch(
+                [sys.executable, "-c", "import time; time.sleep(60)"], log, 30, dict(os.environ))
+        finally:
+            runner.RUN["stop"].clear()
+            timer.cancel()
+        self.assertTrue(cleaned, "the owned process group was stopped")
+        self.assertFalse(timed_out)
+        self.assertEqual("critical host pressure (test)", runner.CURRENT.stats["interrupted"])
+        runner.CURRENT.stats = None
 
     def test_fixtures_ports_and_exclusive_kinds_never_overlap(self):
         target = self.game("AT2-TARGET", ":client:fabric:runGameTestTargetinfo")

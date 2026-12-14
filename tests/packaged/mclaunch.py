@@ -50,6 +50,9 @@ import sys
 import time
 import urllib.request
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import governor  # noqa: E402  (AT4 resource governor, shared with the acceptance runner)
+
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 USER_AGENT = "unified-mlspike-launcher"
 MAX_INSTANCES = 3
@@ -472,6 +475,15 @@ def expand(args, values):
     return out
 
 
+BACKGROUND_MOD = pathlib.Path(__file__).resolve().parents[2] / "tests/background-window/build/libs/background-window-0.0.0.jar"
+
+
+def desktop_session(env):
+    """A real user's desktop (focus to protect): a display, not CI."""
+    return sys.platform == "linux" and not env.get("CI") and not env.get("GITHUB_ACTIONS") and bool(
+        env.get("WAYLAND_DISPLAY") or env.get("DISPLAY"))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--instance", required=True)
@@ -490,6 +502,10 @@ def main():
     p.add_argument("--env", action="append", default=[], metavar="K=V", help="extra environment for the game")
     p.add_argument("--wrapper", help="command prefix for the game (e.g. mangohud)")
     p.add_argument("--pid-file", help="write the game's pid here once it starts")
+    p.add_argument("--visible", action="store_true",
+                   help="debugging only: let the game window take focus (no AT4 background isolation)")
+    p.add_argument("--background-mod", default=str(BACKGROUND_MOD),
+                   help="the test-only background-window mod JAR (Fabric; built by :tests:background-window:jar)")
     a = p.parse_args()
 
     instance = pathlib.Path(a.instance).resolve()
@@ -519,9 +535,46 @@ def main():
         key, _, value = kv.partition("=")
         env[key] = value
     env["ALSOFT_DRIVERS"] = "null"
+    if not a.visible:
+        # AT4 background execution (the Gradle runs' rules, root build.gradle.kts backgroundWindow).
+        fabric = "fabricmc" in version["mainClass"]
+        mod = pathlib.Path(a.background_mod)
+        if fabric and mod.is_file():
+            env.update(SDL_WINDOW_ACTIVATE_WHEN_SHOWN="0", SDL_WINDOW_ACTIVATE_WHEN_RAISED="0",
+                       SDL_VIDEO_DRIVER="x11", SDL_VIDEO_FORCE_EGL="1")
+            env.pop("XDG_ACTIVATION_TOKEN", None)
+            env.pop("DESKTOP_STARTUP_ID", None)
+            add = [arg for arg in command if arg.startswith("-Dfabric.addMods=")]
+            if add:
+                command[command.index(add[0])] = add[0] + os.pathsep + str(mod)
+            else:
+                command.insert(2, f"-Dfabric.addMods={mod}")
+        elif desktop_session(env):
+            print("mclaunch: background focus isolation is available for Fabric with the background-window mod "
+                  f"only ({'missing ' + str(mod) if fabric else 'not a Fabric launch'}); refusing to open a "
+                  "window that could take focus. Use --visible to debug.", flush=True)
+            return 3
+    if shutil.which("nice"):
+        command = ["nice", "-n", "10"] + command
     (instance / "launch-command.txt").write_text("\n".join(command) + "\n")
     print(f"launching {a.version}: {len(classpath)} class-path entries, assets {asset_index} "
           f"({linked} linked, {downloaded} downloaded)", flush=True)
+    # AT4: resource admission first (machine-wide, shared with the acceptance runner), then the instance gate.
+    reservation = None
+    if sys.platform == "linux" and not a.benchmark_fps:
+        gov = governor.Governor()
+        deadline = time.monotonic() + 1800
+        last = None
+        while reservation is None:
+            reservation, why = gov.try_admit("mclaunch", {"client": 1})
+            if reservation is None:
+                if time.monotonic() > deadline:
+                    print(f"mclaunch: resource-interrupted: not admitted within 30 minutes ({why})", flush=True)
+                    return 4
+                if why != last:
+                    print(f"mclaunch: waiting for resources ({why})", flush=True)
+                    last = why
+                time.sleep(2)
     # A benchmark reserves every slot: no other test instance may run during a measurement.
     slots = acquire_slot(MAX_INSTANCES if a.benchmark_fps else 1)
     set_fps(instance, a.benchmark_fps or MAX_FPS)
@@ -529,7 +582,12 @@ def main():
         print(f"benchmark run: maxFps:{a.benchmark_fps} for this run only", flush=True)
     start = time.monotonic()
     with open(instance / "launch.log", "w") as log:
-        proc = subprocess.Popen(command, cwd=instance, stdout=log, stderr=subprocess.STDOUT, env=env)
+        proc = subprocess.Popen(command, cwd=instance, stdout=log, stderr=subprocess.STDOUT, env=env,
+                                start_new_session=True)
+        try:
+            pathlib.Path(f"/proc/{proc.pid}/autogroup").write_text("10")  # owned session only
+        except OSError:
+            pass
         if a.pid_file:
             pathlib.Path(a.pid_file).write_text(f"{proc.pid}\n")
         placement = None
@@ -556,6 +614,8 @@ def main():
             if a.benchmark_fps:
                 cap_fps(instance)  # the override never outlives the run
             slots.release()
+            if reservation:
+                reservation.close()
     print(f"exit {code} after {time.monotonic() - start:.1f} s", flush=True)
     return code
 

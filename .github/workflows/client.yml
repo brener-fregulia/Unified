@@ -22,6 +22,9 @@ on:
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
+      - 'tests/packaged/governor.py'
+      - 'tests/packaged/test_governor.py'
+      - 'tests/background-window/**'
       - 'tests/settings-neoforge-runtime/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
@@ -42,6 +45,9 @@ on:
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
+      - 'tests/packaged/governor.py'
+      - 'tests/packaged/test_governor.py'
+      - 'tests/background-window/**'
       - 'tests/settings-neoforge-runtime/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
@@ -78,6 +84,8 @@ jobs:
           :tests:server-runtime:classes collectJars verifyDistNegative
       - name: Test acceptance runner result handling (Quick)
         run: python3 -m unittest discover -s tests/acceptance
+      - name: Test the AT4 resource governor and the instance gate (Quick)
+        run: python3 -m unittest discover -s tests/packaged -p 'test_governor.py'
       - name: Upload client JAR
         uses: actions/upload-artifact@v7
         with:

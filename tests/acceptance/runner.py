@@ -22,6 +22,10 @@ import zipfile
 
 from probe_audio import NULL_DEVICES
 import windows
+import at4
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaged"))
+import governor  # noqa: E402  (AT4 resource governor, shared with tests/packaged/mclaunch.py)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -41,10 +45,16 @@ FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
 NETWORKS = ("client", "integrated", "lan", "dedicated-tcp", "server-only")
 # MV2.1 artifact integrity: read-only copies of the verified client JARs, made once per run (freeze_client).
 FROZEN = {}
-# Parallel acceptance [PO decision 2026-12-13]: at most two concurrent scenarios on the PO's desktop only; every other
-# host (laptop, CI) stays sequential. The machine-wide instance gate (at most 3 Minecraft instances) still applies.
-PARALLEL_HOSTS = {"desktop-brener": 2}
+# AT4: concurrency is decided by the resource governor (tests/packaged/governor.py): adaptive admission on validated
+# hosts under the machine-wide instance ceiling, sequential on laptops, CI, Windows and unknown hosts. Supersedes the
+# fixed two-scenario desktop limit of 2026-12-13 (PO direction, AT4 brief).
 CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
+# Per-run AT4 state shared by the scheduler, launches and the pressure monitor.
+RUN = {"visible": False, "guard": None, "fast_options": None, "extra_mods": {}, "stop": threading.Event(),
+       "stop_reason": "", "governor": None, "instances_now": 0, "max_instances": 0, "max_scenarios": 0,
+       "refusals": 0, "lock": threading.Lock()}
+CURRENT = threading.local()
+ADMISSION_WAIT = 1800  # seconds a scenario may wait for resources before it is reported resource-interrupted
 # Kinds that never share the machine: they launch several targets or probe the environment itself.
 EXCLUSIVE_KINDS = ("portability", "client-probe", "server-spike", "lan", "eula-preflight", "timeout")
 EXCLUSIVE = "exclusive"
@@ -52,22 +62,15 @@ EXCLUSIVE = "exclusive"
 SERVER_PORTS = "network:server-ports"
 
 
-def concurrency_limit(requested=None, env=None, host=None, system=None):
-    """(jobs, reason): 2 on the PO's desktop outside CI, otherwise 1; a request can only lower it."""
-    env = os.environ if env is None else env
-    host = (platform.node() if host is None else host).split(".")[0]
-    system = sys.platform if system is None else system
+def concurrency_limit(requested=None, env=None, host=None, system=None, battery=None):
+    """(jobs, reason): the governor's host policy; a request can only lower it. On a validated desktop `jobs` is the
+    instance ceiling and admission decides how many scenarios really start; elsewhere it is 1."""
     if requested is not None and requested < 1:
         raise ValueError("jobs must be at least 1")
-    if any(env.get(name) for name in CI_VARIABLES):
-        return 1, "CI: sequential"
-    if system != "linux":
-        return 1, f"{system}: sequential (isolation validated on Linux only)"
-    allowed = PARALLEL_HOSTS.get(host, 1)
-    if allowed == 1:
-        return 1, f"host {host}: sequential"
+    policy = governor.host_policy(env, host, system, battery)
+    allowed = policy["scenarios"] or policy["ceiling"]
     jobs = allowed if requested is None else min(requested, allowed)
-    return jobs, f"host {host}: up to {jobs} concurrent scenario(s)"
+    return jobs, policy["reason"] + (f", at most {jobs} by request" if requested and jobs < allowed else "")
 
 
 def slot_directory():
@@ -137,22 +140,31 @@ def compatible(case, running):
     return True
 
 
-def schedule(cases, jobs, run, on_result):
+def schedule(cases, jobs, run, on_result, admit=None, admission_wait=ADMISSION_WAIT):
     """Runs cases with at most jobs at once, in order where possible, never overlapping their resources.
 
     run(case) returns a result; on_result(case, result) is called under a lock as each one ends. Returns the results
-    in the cases' order. With jobs == 1 this is the old sequential loop exactly."""
+    in the cases' order. With jobs == 1 this is the old sequential loop exactly.
+
+    AT4: admit(case, running_count) returns a held reservation (closed when the case ends) or None when resources are
+    short now; a refused case waits (dynamic queue) and others that fit may start first. A case refused for longer
+    than admission_wait is reported RESOURCE_INTERRUPTED, never PASS or FAIL."""
     pending = list(cases)
     running = {}
     results = {}
     lock = threading.Condition()
     stop = threading.Event()
+    held = {}
+    waiting_since = {}
 
     def worker(case):
         try:
             result = run(case)
         except BaseException as error:  # a crashed case is a FAIL, never a lost verdict
             result = {"id": case["id"], "status": "FAIL", "detail": f"runner error: {error}"}
+        finally:
+            if (reservation := held.pop(case["id"], None)) is not None:
+                reservation.close()
         with lock:
             results[case["id"]] = result
             del running[case["id"]]
@@ -168,6 +180,20 @@ def schedule(cases, jobs, run, on_result):
                     if len(running) >= jobs:
                         break
                     if compatible(case, running.values()):
+                        if admit is not None:
+                            reservation = admit(case, len(running))
+                            if reservation is None:
+                                started = waiting_since.setdefault(case["id"], time.monotonic())
+                                if time.monotonic() - started > admission_wait:
+                                    pending.remove(case)
+                                    result = {"id": case["id"], "status": "RESOURCE_INTERRUPTED",
+                                              "detail": "resource-interrupted: not admitted within "
+                                                        f"{admission_wait} s"}
+                                    results[case["id"]] = result
+                                    on_result(case, result)
+                                continue
+                            if reservation is not True:
+                                held[case["id"]] = reservation
                         pending.remove(case)
                         running[case["id"]] = case
                         if jobs == 1:
@@ -182,7 +208,7 @@ def schedule(cases, jobs, run, on_result):
                         break
             elif not running:
                 break
-            if running or (pending and not stop.is_set() and len(running) >= jobs):
+            if running or (pending and not stop.is_set()):
                 lock.wait(1)
             elif stop.is_set():
                 break
@@ -256,19 +282,67 @@ def stop_group(process):
     return not live_group(process.pid)
 
 
+def game_pids(root):
+    """Java processes in an owned launch tree (the game and any dedicated server it started)."""
+    pids = []
+    for pid in governor.owned_tree(root):
+        try:
+            argv0 = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")[0].decode(errors="replace")
+        except OSError:
+            continue
+        if os.path.basename(argv0).startswith("java"):
+            pids.append(pid)
+    return pids
+
+
 def launch(command, log, timeout, env):
+    """Runs an owned launch in its own session (one process group, one scheduler autogroup) at lowered priority, and
+    watches it: peak memory and CPU time of the tree, its game PIDs (for the focus check) and the run's critical
+    pressure signal, on which only this owned group is stopped (AT4)."""
+    stats = getattr(CURRENT, "stats", None)
     with log.open("wb") as output:
         if sys.platform == "win32":
             return windows.launch(command, output, timeout, env, ROOT)
-        process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=output,
+        niced = ["nice", "-n", "10", *command] if shutil.which("nice") else command
+        process = subprocess.Popen(niced, cwd=ROOT, env=env, stdout=output,
                                    stderr=subprocess.STDOUT, start_new_session=True)
-        timed_out = False
         try:
-            process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            timed_out = True
+            # The new session is its own autogroup: lower the whole group's CPU weight (owned processes only).
+            Path(f"/proc/{process.pid}/autogroup").write_text("10")
+        except OSError:
+            pass
+        timed_out = False
+        deadline = time.monotonic() + timeout
+        started = time.monotonic()
+        try:
+            while True:
+                try:
+                    process.wait(timeout=2)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                if stats is not None:
+                    rss, cpu = governor.tree_usage(process.pid)
+                    stats["peak_rss"] = max(stats.get("peak_rss", 0), rss)
+                    stats["cpu_seconds"] = max(stats.get("cpu_seconds", 0.0), stats.get("cpu_base", 0.0) + cpu)
+                    stats.setdefault("pids", set()).update(game_pids(process.pid))
+                    stats["wall"] = stats.get("wall_base", 0.0) + time.monotonic() - started
+                    reservation = getattr(CURRENT, "reservation", None)
+                    if reservation is not None and not reservation.record.get("measured") \
+                            and rss >= 0.5 * reservation.record["demand"]["ram"]:
+                        reservation.mark_measured()
+                if RUN["stop"].is_set():
+                    if stats is not None:
+                        stats["interrupted"] = RUN["stop_reason"]
+                    break
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
         finally:
             cleaned = stop_group(process)
+            if stats is not None:
+                stats["cpu_base"] = stats.get("cpu_seconds", 0.0)
+                stats["wall_base"] = stats.get("wall", 0.0)
     return process.returncode, timed_out, cleaned
 
 
@@ -412,7 +486,9 @@ def run_in_profile(case, evidence, profile, timeout, output, online, extra_env=N
     except (OSError, zipfile.BadZipFile, KeyError) as error:
         return "BLOCKED", f"OpenAL preflight unavailable: {error}"
     data_version = 5136 if env["UNIFIED_ACCEPTANCE_MC"] == "26.4" else 5023
-    (profile / "options.txt").write_text(f"version:{data_version}\nmaxFps:30\nshowSubtitles:true\nnarrator:0\n", encoding="utf-8")
+    # AT4 Fast profile: lightweight view options unless the case needs its own (cases.json "fast_options").
+    fast = None if RUN["fast_options"] is None else {**RUN["fast_options"], **case.get("fast_options", {})}
+    (profile / "options.txt").write_text(at4.options_text(data_version, fast), encoding="utf-8")
     slot = windows.graphical_slot(timeout) if sys.platform == "win32" else nullcontext()
     with slot:
         return run_phases(case, evidence, profile, timeout, env, online, phases)
@@ -690,6 +766,9 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
             code, timed_out, cleaned = launch(command, phase / "launch.log", remaining, env)
         finally:
             copy_evidence(profile, phase)
+        stats = getattr(CURRENT, "stats", None)
+        if stats is not None and stats.get("interrupted"):
+            return "RESOURCE_INTERRUPTED", f"resource-interrupted: {stats['interrupted']}; owned processes stopped"
         status, detail = resolve_game_result(case, code, timed_out, cleaned, phase)
         if rebuilt := rebuilt_tasks(phase / "launch.log"):
             # Serialized by the build lock, so never concurrent; but the prepare build should have made it up to date.
@@ -714,8 +793,12 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
 def launch_command(case, task, online):
     """A launch: the shared build lock serializes the Gradle work of concurrent launches until each game starts."""
     network = () if online else ("--offline",)
+    at4_args = ["-Punified.test.visible=true"] if RUN["visible"] else []
+    if mods := RUN["extra_mods"].get(case.get("environment")):
+        at4_args.append("-Punified.test.extraMods=" + os.pathsep.join(str(m) for m in mods))
     return gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain",
-                          *case.get("gradle_args", ()), f"-Punified.acceptance.buildLock={BUILD_LOCK}", task)
+                          *case.get("gradle_args", ()), *at4_args, f"-Punified.acceptance.buildLock={BUILD_LOCK}",
+                          task)
 
 
 def rebuilt_tasks(log):
@@ -881,26 +964,26 @@ def timeout_probe(evidence):
     return "FAIL", "timeout/descendant cleanup proof failed"
 
 
-def write_reports(directory, results, fixtures=None, source=None, profile=None):
+def write_reports(directory, results, fixtures=None, source=None, profile=None, run=None):
     networks = {network: {status: sum(r["status"] == status and r.get("network", "client") == network
-                                       for r in results) for status in ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")}
+                                       for r in results) for status in STATUSES}
                 for network in NETWORKS if any(r.get("network", "client") == network for r in results)}
     (directory / "results.json").write_text(json.dumps(
         {"schema": 2, "source": source or {}, "profile": profile, "fixtures": fixtures or {}, "networks": networks,
-         "results": results}, indent=2) + "\n",
+         "run": run or {}, "results": results}, indent=2, default=str) + "\n",
         encoding="utf-8")
     suite = ET.Element("testsuite", name="Unified acceptance", tests=str(len(results)),
                        failures=str(sum(r["status"] == "FAIL" for r in results)),
-                       skipped=str(sum(r["status"] in ("BLOCKED", "NOT_APPLICABLE") for r in results)))
+                       skipped=str(sum(r["status"] not in ("PASS", "FAIL") for r in results)))
     for result in results:
         case = ET.SubElement(suite, "testcase", classname=f"unified.acceptance.{result.get('network', 'client')}",
                              name=result["id"],
-                             time=str(result["seconds"]))
+                             time=str(result.get("seconds", 0)))
         if result["status"] == "FAIL":
             ET.SubElement(case, "failure", message=result["detail"])
         elif result["status"] != "PASS":
             ET.SubElement(case, "skipped", type=result["status"], message=result["detail"])
-        ET.SubElement(case, "system-out").text = "\n".join([result["status"], *result["evidence"]])
+        ET.SubElement(case, "system-out").text = "\n".join([result["status"], *result.get("evidence", [])])
     ET.ElementTree(suite).write(directory / "junit.xml", encoding="utf-8", xml_declaration=True)
 
 
@@ -917,7 +1000,10 @@ def proof_matches(case, result):
 
 SOFTWARE_RENDERERS = ("llvmpipe", "softpipe", "swrast", "lavapipe", "microsoft basic render", "swiftshader")
 # Q-R4S1-3 [Approved 2026-12-14]: the release profile also runs the universal server checks (r4-s1).
-PROFILES = {"acceptance": ("at2", "at3"), "release": ("at2", "at3", "r4-s1")}
+PROFILES = {"acceptance": ("at2", "at3"), "release": ("at2", "at3", "r4-s1"), "fast": ()}
+# AT4: verdicts. RESOURCE_INTERRUPTED: the case was stopped or never admitted because of host resource pressure; it
+# is neither a PASS nor a product FAIL and the run exits non-zero.
+STATUSES = ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE", "RESOURCE_INTERRUPTED")
 
 
 def read_renderers(evidence):
@@ -953,7 +1039,15 @@ def main():
     parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2"), help="select a manifest suite")
     parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
-                        help="validation profile: every AT2 and AT3 case; release also needs a clean commit")
+                        help="validation profile: fast (AT4: feature scenarios and regressions, optimized and "
+                             "baseline environments; not release qualification), acceptance (every AT2 and AT3 "
+                             "case) or release (also needs a clean commit)")
+    parser.add_argument("--feature", action="append", default=[],
+                        help="Fast profile: a feature from cases.json fast.features (repeatable)")
+    parser.add_argument("--changed", action="store_true",
+                        help="Fast profile: select the features whose paths the current changes touch")
+    parser.add_argument("--visible", action="store_true",
+                        help="debugging only: let test windows take focus normally (no background isolation)")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
     parser.add_argument("--server-artifact", choices=("universal", "fallback"), default="universal",
                         help="companion cases load the universal Unified Server JAR (default) or the loader-specific "
@@ -961,7 +1055,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=1800, help="whole Gradle invocation limit, in seconds")
     parser.add_argument("--window-output", default=os.environ.get("UNIFIED_TEST_OUTPUT", "HDMI-A-1"))
     parser.add_argument("--jobs", type=int, default=None,
-                        help="concurrent scenarios (default and maximum: 2 on desktop-brener, 1 elsewhere)")
+                        help="lower the concurrent scenario limit (default: the resource governor decides; "
+                             "never above its policy or admission)")
     parser.add_argument("--verify-probes", action="store_true",
                         help="exit zero on expected probe outcomes without changing case verdicts")
     args = parser.parse_args()
@@ -970,6 +1065,8 @@ def main():
         parser.error("provide a positive timeout and IDs listed in cases.json")
     if sum(map(bool, (args.cases, args.suite, args.profile))) > 1:
         parser.error("select cases, a suite or a profile")
+    if (args.feature or args.changed) and args.profile != "fast":
+        parser.error("--feature and --changed select Fast profile cases")
     if args.profile and args.verify_probes:
         parser.error("probes are verified by case ID, not inside a profile")
     source = source_state()
@@ -979,13 +1076,29 @@ def main():
     suites = PROFILES[args.profile] if args.profile else (args.suite or "at1",)
     selected = ([by_id[case] for case in dict.fromkeys(args.cases)] if args.cases else
                 [case for case in cases if set(suites) & set(case["suites"])])
+    fast_features = []
+    if args.profile == "fast":
+        try:
+            fast_features, ids = at4.fast_selection(manifest, args.feature,
+                                                    at4.changed_files() if args.changed else None)
+        except ValueError as error:
+            parser.error(str(error))
+        fast = manifest["fast"]
+        selected = []
+        for case_id in ids:
+            case = by_id[case_id]
+            if case_id not in fast.get("baseline_only", ()):
+                selected.append(dict(case, id=f"{case_id}+optimized", environment="optimized"))
+            if case_id in fast.get("baseline", ()) or case_id in fast.get("baseline_only", ()):
+                selected.append(dict(case, environment="baseline"))
+        RUN["fast_options"] = dict(fast.get("options", {}))
     if args.minecraft == "26.3" and any(c["kind"] in ("portability", "client-probe") for c in selected):
         parser.error("multi-version cases select their own targets")
     if args.minecraft == "26.4":
         # MV2.2: client, integrated, LAN and Fabric dedicated cases; Paper waits for a stable Paper 26.4 build.
-        if args.profile or args.suite not in (None, "at1", "at2", "at3"):
+        if args.profile not in (None, "fast") or args.suite not in (None, "at1", "at2", "at3"):
             parser.error("26.4 runs the at1, at2 and at3 suites or listed cases")
-        if not args.cases and args.suite in (None, "at1"):
+        if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
         selected = [c for c in selected if args.cases or not c["id"].startswith("AT3-PAPER")]
         if any(c["kind"] not in ("game", "lan") or c["id"].startswith("AT3-PAPER") for c in selected):
@@ -1008,6 +1121,29 @@ def main():
             print(f"Frozen {minecraft}: {entry['file']} {entry['sha256']}", flush=True)
         selected = [dict(c, gradle_args=[*c.get("gradle_args", []), *frozen_args])
                     if c["kind"] in ("game", "lan") else c for c in selected]
+    RUN["visible"] = args.visible
+    at4_blocked = {}
+    if any(c.get("environment") == "optimized" for c in selected):
+        mods, problem = at4.optimization_mods(args.minecraft or "26.3", args.online)
+        if problem:
+            at4_blocked["optimized"] = f"optimization mods unavailable: {problem}"
+        else:
+            RUN["extra_mods"]["optimized"] = mods
+            print(f"Optimization mods ({args.minecraft or '26.3'}): " + ", ".join(m.name for m in mods), flush=True)
+    graphical = [c for c in selected if at4.instances(c).get("client")]
+    if graphical and not args.visible and at4.FocusGuard.needed():
+        if problem := at4.FocusGuard.problem():
+            at4_blocked["graphical"] = f"background focus isolation cannot be verified: {problem} (--visible to debug)"
+        else:
+            RUN["guard"] = at4.FocusGuard(directory)
+            try:
+                RUN["guard"].start()
+                print("Background execution: test windows are not focusable; focus guard active", flush=True)
+            except (OSError, subprocess.CalledProcessError) as error:
+                RUN["guard"] = None
+                at4_blocked["graphical"] = f"focus guard could not start ({error}); --visible to debug"
+    elif args.visible:
+        print("Visible debugging mode: test windows may take focus", flush=True)
     print(f"Source: {source['commit']} ({'dirty' if source['dirty'] else 'clean'})"
           + (f", profile {args.profile}" if args.profile else ""), flush=True)
     results = []
@@ -1025,8 +1161,51 @@ def main():
             # SC9.3.1: a broken build is reported, never hidden behind a sequential fallback.
             print(f"Prepare build failed, no scenario started: {problem}", flush=True)
             sys.exit(1)
-    print(f"Concurrency: {jobs} ({reason})", flush=True)
+    print(f"Concurrency: up to {jobs} ({reason})", flush=True)
     report_lock = threading.Lock()
+    RUN["governor"] = governor.Governor(governor.host_policy())
+    RUN["reservations"] = {}
+    monitor_done = threading.Event()
+    run_started = time.monotonic()
+
+    def monitor():
+        """Critical pressure stops owned scenarios (and nothing else); NORMAL again lets the queue continue."""
+        while not monitor_done.wait(2):
+            with RUN["lock"]:
+                RUN["governor"].observe()
+                state = RUN["governor"].pressure.state
+                reasons = ", ".join(RUN["governor"].pressure.reasons)
+            if state == "CRITICAL" and not RUN["stop"].is_set():
+                RUN["stop_reason"] = f"critical host pressure ({reasons})"
+                RUN["stop"].set()
+                print(f"Resource governor: {RUN['stop_reason']}; stopping owned scenarios", flush=True)
+            elif state == "NORMAL" and RUN["stop"].is_set():
+                RUN["stop"].clear()
+                print("Resource governor: pressure normal again", flush=True)
+
+    if sys.platform == "linux":
+        threading.Thread(target=monitor, daemon=True).start()
+    last_refusal = {}
+
+    def admit(case, running_count):
+        wanted = at4.instances(case)
+        if not wanted or sys.platform != "linux":
+            return True
+        with RUN["lock"]:
+            reservation, why = RUN["governor"].try_admit(case["id"], wanted, running_count)
+        if reservation is None:
+            RUN["refusals"] += 1
+            if last_refusal.get(case["id"]) != why:
+                last_refusal[case["id"]] = why
+                print(f"{case['id']}: waiting for resources ({why})", flush=True)
+            return None
+        RUN["reservations"][case["id"]] = reservation
+        with RUN["lock"]:
+            RUN["instances_now"] += sum(wanted.values())
+            RUN["max_instances"] = max(RUN["max_instances"], RUN["instances_now"])
+            RUN["scenarios_now"] = RUN.get("scenarios_now", 0) + 1
+            RUN["max_scenarios"] = max(RUN["max_scenarios"], RUN["scenarios_now"])
+        return reservation
 
     slot_limit = jobs if sys.platform == "linux" else 1
 
@@ -1040,8 +1219,18 @@ def main():
 
     def run_case_in_slot(case, evidence):
         start = time.monotonic()
+        epoch = time.time()
+        CURRENT.stats = {}
+        CURRENT.reservation = RUN["reservations"].get(case["id"])
         try:
-            if case["kind"] == "game":
+            blocked = at4_blocked.get(case.get("environment")) or (
+                at4_blocked.get("graphical") if at4.instances(case).get("client") else None)
+            if not blocked and not args.visible and RUN["guard"] and (
+                    case.get("loader") == "neoforge" or "NEOFORGE" in case["id"]):
+                blocked = "background focus isolation is implemented for Fabric only (AT4); --visible to debug"
+            if blocked:
+                status, detail = "BLOCKED", blocked
+            elif case["kind"] == "game":
                 status, detail = run_game(case, evidence, args.timeout, args.window_output, args.online, adapters)
             elif case["kind"] == "lan":
                 status, detail = run_lan(case, evidence, args.timeout, args.window_output, args.online, adapters)
@@ -1063,7 +1252,29 @@ def main():
             status, detail = "BLOCKED", str(error)
         except (OSError, subprocess.SubprocessError) as error:
             status, detail = "FAIL", str(error)
+        stats = CURRENT.stats
+        diagnostics = at4.log_diagnostics(sorted(evidence.rglob("launch.log")))
+        diagnostics.update(instances=at4.instances(case), peak_rss_mib=round(stats.get("peak_rss", 0) / 2 ** 20),
+                           cpu_seconds=round(stats.get("cpu_seconds", 0.0), 1),
+                           launch_seconds=round(stats.get("wall", 0.0), 1))
+        focus = None
+        if RUN["guard"] and stats.get("pids"):
+            seen = RUN["guard"].check(stats["pids"], epoch)
+            ok, focus_detail = at4.focus_verdict(seen, stats["pids"])
+            focus = {"ok": ok, "detail": focus_detail, "pids": sorted(stats["pids"])}
+            (evidence / "focus.txt").write_text(json.dumps(dict(focus, seen=seen), indent=1) + "\n",
+                                                encoding="utf-8")
+            if not ok and status == "PASS":
+                status, detail = "FAIL", f"focus isolation: {focus_detail}"
+        if stats.get("peak_rss") and at4.instances(case) == {"client": 1} and stats.get("wall"):
+            governor.record_measurement("client", {"ram": stats["peak_rss"],
+                                                   "cpu": stats.get("cpu_seconds", 0.0) / stats["wall"]})
+        if (reservation := RUN["reservations"].pop(case["id"], None)) is not None:
+            with RUN["lock"]:
+                RUN["instances_now"] -= sum(reservation.record["instances"].values())
+                RUN["scenarios_now"] -= 1
         result = {"id": case["id"], "status": status, "detail": detail,
+                  "environment": case.get("environment"), "focus": focus, "diagnostics": diagnostics,
                   "seconds": round(time.monotonic() - start, 3),
                   "references": case["references"], "os": platform.system(),
                   "network": case.get("network", "client"), "fixture": case.get("fixture"),
@@ -1073,27 +1284,48 @@ def main():
         result["matches_expected"] = proof_matches(case, result)
         return result
 
+    def run_info():
+        return {"governor_policy": RUN["governor"].policy, "max_concurrent_scenarios": RUN["max_scenarios"],
+                "max_concurrent_instances": RUN["max_instances"], "admission_refusals": RUN["refusals"],
+                "wall_seconds": round(time.monotonic() - run_started, 1), "visible": args.visible,
+                "focus_guard": bool(RUN["guard"]), "fast_features": fast_features,
+                "optimization_mods": [m.name for m in RUN["extra_mods"].get("optimized", [])],
+                "fast_options": RUN["fast_options"]}
+
     def finished(case, result):
         result.setdefault("network", case.get("network", "client"))
+        result.setdefault("seconds", 0)
+        result.setdefault("evidence", [])
         result.setdefault("renderers", [])
         result.setdefault("matches_expected", False)
         with report_lock:
             results.append(result)
-            write_reports(directory, sorted(results, key=lambda r: order[r["id"]]), fixtures, source, args.profile)
+            write_reports(directory, sorted(results, key=lambda r: order[r["id"]]), fixtures, source, args.profile,
+                          run_info())
         print(f"{case['id']} [{result['network']}] {result['status']} - {result['detail']}", flush=True)
         if any(renderer["software"] for renderer in result["renderers"]):
             print(f"  note: software renderer ({result['renderers'][0]['device']})", flush=True)
 
     order = {case["id"]: index for index, case in enumerate(selected)}
-    schedule(selected, jobs, run_case, finished)
+    try:
+        schedule(selected, jobs, run_case, finished, admit)
+    finally:
+        monitor_done.set()
+        if RUN["guard"]:
+            RUN["guard"].stop()
     results.sort(key=lambda r: order[r["id"]])
+    info = run_info()
+    write_reports(directory, results, fixtures, source, args.profile, info)
+    print(f"Run: {info['wall_seconds']} s, at most {info['max_concurrent_scenarios']} scenario(s) and "
+          f"{info['max_concurrent_instances']} instance(s) at once, {info['admission_refusals']} admission wait(s)",
+          flush=True)
     if any(r["detail"] == "run interrupted" for r in results):
         return 130
     for network in NETWORKS:
         counts = [r["status"] for r in results if r["network"] == network]
         if counts:
-            print(f"{network}: " + ", ".join(f"{counts.count(s)} {s}" for s in
-                                             ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")), flush=True)
+            print(f"{network}: " + ", ".join(f"{counts.count(s)} {s}" for s in STATUSES if counts.count(s)
+                                             or s in ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")), flush=True)
     if args.verify_probes:
         return 0 if all(r["matches_expected"] for r in results) else 1
     return 0 if all(r["status"] in ("PASS", "NOT_APPLICABLE") for r in results) else 1

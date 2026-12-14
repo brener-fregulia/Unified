@@ -1120,5 +1120,97 @@
       "launcher": "as fabric-inprocess-26.3 on 26.4 (MV2.2)",
       "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
     }
+  },
+  "fast": {
+    "description": "AT4 Fast Acceptance (docs/architecture/autonomous-acceptance.md, AT4). For scoped feature development: real Minecraft scenarios with their assertions and screenshots, in an optimized environment (optimization-mods.json) plus baseline runs without optimization mods. Not release qualification: the acceptance and release profiles stay the formal gates.",
+    "options": {
+      "renderDistance": 2,
+      "simulationDistance": 5
+    },
+    "features": {
+      "settings": {
+        "cases": [
+          "AT1-SETTINGS",
+          "AT2-SETTINGS"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/client/",
+          "client/fabric/src/main/java/unified/qol/ui/",
+          "client/common/",
+          "libs/core/",
+          "tests/settings-runtime/"
+        ]
+      },
+      "inventory_search": {
+        "cases": [
+          "AT2-INVENTORY-SEARCH"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/inventorysearch/",
+          "client/fabric/src/main/java/unified/qol/search/"
+        ]
+      },
+      "mouse_tweaks": {
+        "cases": [
+          "AT2-MOUSE"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/mousetweaks/"
+        ]
+      },
+      "shulker_preview": {
+        "cases": [
+          "AT2-SHULKER"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/shulkerpreview/"
+        ]
+      },
+      "shulker_access": {
+        "cases": [
+          "SA2-FABRIC",
+          "AT2-SHULKER",
+          "AT2-MOUSE"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/",
+          "server/common/src/main/java/unified/server/common/shulker/",
+          "libs/protocol/src/main/java/unified/protocol/shulker/",
+          "tests/server-runtime/src/main/java/unified/server/runtimetest/sa2/"
+        ]
+      },
+      "target_info": {
+        "cases": [
+          "AT2-TARGET"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/targetinfo/"
+        ]
+      },
+      "server": {
+        "cases": [
+          "AT3-INTEGRATED-COMPANION",
+          "AT3-FABRIC-TCP"
+        ],
+        "paths": [
+          "server/",
+          "mods/server/",
+          "libs/protocol/",
+          "client/fabric/src/main/java/unified/qol/core/companion/",
+          "client/fabric/src/main/java/unified/serversettings/",
+          "tests/server-runtime/"
+        ]
+      }
+    },
+    "regressions": [
+      "AT1-SETTINGS"
+    ],
+    "baseline": [
+      "AT1-SETTINGS",
+      "AT2-SHULKER"
+    ],
+    "baseline_only": [
+      "AT3-FABRIC-TCP"
+    ]
   }
 }
