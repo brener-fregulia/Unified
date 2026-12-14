@@ -183,6 +183,8 @@ public final class ServerAdminModel {
     private boolean companionDisabledByThisClient;
     /** The server confirmed this client's {@code enabled = false}. */
     private boolean disableConfirmed;
+    /** The session ended while this client's disable request was unanswered. */
+    private boolean disableUnanswered;
 
     public ServerAdminModel(Channel channel, MonotonicClock clock, Runnable changed) {
         this.channel = channel;
@@ -272,9 +274,21 @@ public final class ServerAdminModel {
         return entry == null ? null : entry.value();
     }
 
-    /** Whether this client turned the whole companion off and the session then ended (§7, SC9.3). */
+    /**
+     * Whether this client's {@code SET enabled = false} was answered {@code OK} (in its session, or as a late,
+     * correlated answer) and the session then ended (§7.3, SC9.3.1). A pending request followed by the end of the
+     * session is never this: see {@link #disableOutcomeUnknown()}.
+     */
     public boolean companionDisabledByThisClient() {
         return companionDisabledByThisClient;
+    }
+
+    /**
+     * Whether this client's {@code SET enabled = false} was still unanswered when the session ended: the outcome is
+     * unknown until a correlated answer arrives (SC9.3.1).
+     */
+    public boolean disableOutcomeUnknown() {
+        return disableUnanswered && !companionDisabledByThisClient;
     }
 
     // ---- Editing ----
@@ -484,12 +498,18 @@ public final class ServerAdminModel {
         boolean newSession = next.state() != State.READY || next.sessionId() != link.sessionId();
         Link before = link;
         link = next;
-        if (before.state() == State.READY && next.state() == State.ENDED
-                && (disablesCompanionInFlight() || disableConfirmed)) {
-            companionDisabledByThisClient = true;
+        // SC9.3.1: only an OK proves the disable; an unanswered request followed by the end is unknown, and an end
+        // with neither is the server's (or an administrator's) own doing.
+        if (before.state() == State.READY && next.state() != State.READY && next.state() != State.NEGOTIATING) {
+            if (disableConfirmed) {
+                companionDisabledByThisClient = true;
+            } else if (disableRequestPending()) {
+                disableUnanswered = true;
+            }
         }
         if (next.state() == State.READY) {
             disableConfirmed = false;
+            disableUnanswered = false;
             companionDisabledByThisClient = false;
         }
         if (newSession) {
@@ -527,14 +547,14 @@ public final class ServerAdminModel {
         changed.run();
     }
 
-    /** Whether a SET {@code enabled = false} from this client is waiting or was just confirmed. */
-    private boolean disablesCompanionInFlight() {
+    /** Whether a SET {@code enabled = false} from this client is still unanswered. */
+    private boolean disableRequestPending() {
         for (Pending p : pending.values()) {
             if (p.kind == Kind.SET && "enabled".equals(p.key) && p.value instanceof AdminValue.Bool b && !b.value()) {
                 return true;
             }
         }
-        return disableConfirmed;
+        return false;
     }
 
     private void expire(long now) {
@@ -696,6 +716,11 @@ public final class ServerAdminModel {
             saved.add(key);
             if ("enabled".equals(key) && p.value instanceof AdminValue.Bool b) {
                 disableConfirmed = !b.value();
+                if (!b.value() && link.state() != State.READY && link.state() != State.NEGOTIATING) {
+                    // A late, correlated OK after the session ended: now it is proven.
+                    companionDisabledByThisClient = true;
+                    disableUnanswered = false;
+                }
             }
             AdminPayload.Entry entry = entries.get(key);
             if (entry != null) {
@@ -711,9 +736,6 @@ public final class ServerAdminModel {
                 confirmed.add(key);
                 report = new Report(false, report.unsent().isEmpty() ? Outcome.SAVED : Outcome.PARTIAL, confirmed,
                         null, status, null, report.unsent(), report.sessionLost());
-                if ("enabled".equals(key) && p.value instanceof AdminValue.Bool b && !b.value()) {
-                    companionDisabledByThisClient = true;
-                }
                 return;
             }
             if (!applying) {

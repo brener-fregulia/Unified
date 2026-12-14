@@ -1362,7 +1362,9 @@ from Options).
 ## 31. Module selector and contextual sidebar (SC9.3, implemented 2026-12-14)
 
 **[Approved 2026-12-14]** by the PO's SC9.3 navigation addendum. Details
-the implementation chose are marked **[Proposed]**.
+the implementation chose were approved by the PO brief SC9.3.1
+(2026-12-14) where marked **[Approved 2026-12-14, SC9.3.1]**; Home's
+placement stays **[Proposed]** (it was not among them).
 
 ### 31.1 Layout
 
@@ -1371,7 +1373,7 @@ the implementation chose are marked **[Proposed]**.
   Unified: Optimizations, Unified Server (Graphics later). Tabs share the
   workspace width and truncate with "..." at small sizes; the active tab is
   highlighted and underlined. The selector appears only with two or more
-  modules **[Proposed]**.
+  modules **[Approved 2026-12-14, SC9.3.1]**.
 - The **left sidebar** shows Home, then only the active module's
   categories and features. The content area, footer and transaction
   behaviour are unchanged.
@@ -1396,7 +1398,7 @@ the implementation chose are marked **[Proposed]**.
 - **Keyboard:** Tab reaches the selector; Left and Right on a focused tab
   move to the previous or next module (wrapping) and keep focus on the
   selector; Enter or Space activates. Narration reads "Module: <name>".
-- **Search [Proposed]:** a query searches every module, and results are
+- **Search [Approved 2026-12-14, SC9.3.1]:** a query searches every module, and results are
   grouped under module headers; choosing a result activates its module.
   Clearing the query returns to the active module's sidebar.
 - Home stays a workspace-level row above the module's categories

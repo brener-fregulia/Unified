@@ -22,6 +22,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   Reload re-reads the server's file. Switching the companion off from here reports the ended session instead of a
   success. Without a companion, or for players without permission, nothing can be changed.
 
+### Fixed
+
+- **Unified Server: switching the companion off** (SC9.3.1). The settings page says the companion is off only after
+  the server confirmed the change; when the session ends before the answer, it says the outcome is unknown, and a
+  session the server ended by itself is no longer reported as this player's change.
+
 ### Changed
 
 - **Unified Settings: module selector** (SC9.3). Modules are now tabs at the top of the workspace, and the sidebar

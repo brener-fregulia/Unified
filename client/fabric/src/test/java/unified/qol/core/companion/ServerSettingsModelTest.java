@@ -595,8 +595,45 @@ class ServerSettingsModelTest {
         runUntil(() -> model.report() != null, 400);
         assertEquals(State.ENDED, model.link().state());
         assertEquals(Outcome.UNKNOWN, model.report().outcome(), "a lost session is not a confirmed success");
-        assertTrue(model.companionDisabledByThisClient());
-        assertFalse(live.config().enabled());
+        // SC9.3.1: a pending request followed by the end of the session proves nothing.
+        assertFalse(model.companionDisabledByThisClient(), "no OK, no confirmation");
+        assertTrue(model.disableOutcomeUnknown());
+        assertFalse(live.config().enabled(), "(the server did apply it)");
+        // The correlated OK arrives late: now it is proven.
+        dropResults = false;
+        for (byte[] frame : dropped) {
+            link.receive(frame);
+        }
+        assertTrue(model.companionDisabledByThisClient(), model.debugState());
+        assertFalse(model.disableOutcomeUnknown());
+        assertEquals(Outcome.SAVED, model.report().outcome(), model.report().toString());
+    }
+
+    @Test
+    void aSessionEndedByTheServerIsNotThisClientsDisable() {
+        join(new Player(true, true));
+        loaded();
+        live.set(LiveConfig.Actor.console(), "enabled", "false"); // the console, not this page
+        runUntil(() -> model.link().state() != State.READY, 200);
+        run(2);
+        assertFalse(model.companionDisabledByThisClient());
+        assertFalse(model.disableOutcomeUnknown());
+        assertNull(model.report(), "no Apply, no report");
+    }
+
+    @Test
+    void anUnrelatedPendingWriteWhenTheServerEndsTheSessionIsNotADisable() {
+        join(new Player(true, true));
+        loaded();
+        dropResults = true;
+        model.editText("limits.burst", "12");
+        model.apply();
+        runUntil(() -> model.busy() && live.config().burst() == 12, 200);
+        live.set(LiveConfig.Actor.console(), "enabled", "false");
+        runUntil(() -> model.report() != null, 400);
+        assertEquals(Outcome.UNKNOWN, model.report().outcome(), model.report().toString());
+        assertFalse(model.companionDisabledByThisClient());
+        assertFalse(model.disableOutcomeUnknown(), "this client never asked to disable");
     }
 
     @Test

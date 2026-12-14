@@ -133,7 +133,7 @@
   "unified_client.server.result.saved": "Saved: %s (revision %s).",
   "unified_client.server.result.failed": "Not saved: %s — %s",
   "unified_client.server.result.unknown": "No confirmation for %s: the connection to the companion ended or it did not answer. The change may or may not have been applied; reconnect and check.",
-  "unified_client.server.result.unknown_disable": "No confirmation for %s: the companion ended this session, as turning it off would, but the server did not confirm the change. Check the server console.",
+  "unified_client.server.result.unknown_disable": "No confirmation for %s: this session ended before the server answered. The companion may or may not be off; check the server console.",
   "unified_client.server.result.unknown_reload": "No confirmation for the reload; reconnect and check.",
   "unified_client.server.result.session_lost": "The session with the companion ended before the rest was sent.",
   "unified_client.server.result.unsent": "Still unsaved: %s",

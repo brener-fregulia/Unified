@@ -133,7 +133,7 @@
   "unified_client.server.result.saved": "Salvo: %s (revisão %s).",
   "unified_client.server.result.failed": "Não salvo: %s — %s",
   "unified_client.server.result.unknown": "Sem confirmação para %s: a conexão com o companheiro terminou ou ele não respondeu. A alteração pode ou não ter sido aplicada; reconecte e confira.",
-  "unified_client.server.result.unknown_disable": "Sem confirmação para %s: o companheiro encerrou esta sessão, como desligá-lo faria, mas o servidor não confirmou a alteração. Confira o console do servidor.",
+  "unified_client.server.result.unknown_disable": "Sem confirmação para %s: esta sessão terminou antes da resposta do servidor. O companheiro pode ou não estar desligado; confira o console do servidor.",
   "unified_client.server.result.unknown_reload": "Sem confirmação da recarga; reconecte e confira.",
   "unified_client.server.result.session_lost": "A sessão com o companheiro terminou antes do envio do restante.",
   "unified_client.server.result.unsent": "Ainda não salvo: %s",

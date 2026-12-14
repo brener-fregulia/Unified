@@ -423,7 +423,7 @@ public final class ServerSettingsWorkspace implements SettingsWorkspace {
         }
         if (report.failedKey() != null) {
             if (report.outcome() == ServerAdminModel.Outcome.UNKNOWN) {
-                lines.add(Component.translatable(K + (model.companionDisabledByThisClient()
+                lines.add(Component.translatable(K + (model.disableOutcomeUnknown()
                         ? "result.unknown_disable" : "result.unknown"), configLabel(report.failedKey())));
             } else {
                 lines.add(Component.translatable(K + "result.failed", configLabel(report.failedKey()),

@@ -422,8 +422,10 @@ line, and drops a version only with a new line, recorded in the changelog.
 ## 7. Unified Server Settings module (SC9.3)
 
 Approved by the PO brief SC9.3 and its navigation addendum (2026-12-14)
-and implemented in Unified Client (`unified.serversettings`). Details the
-implementation had to decide are marked **[Proposed]**.
+and implemented in Unified Client (`unified.serversettings`). The seven
+details the implementation had to decide were approved by the PO brief
+SC9.3.1 (2026-12-14), the remote-disable rule with the correction in
+§7.3; they are marked **[Approved 2026-12-14, SC9.3.1]**.
 
 ### 7.1 Placement
 
@@ -435,7 +437,7 @@ implementation had to decide are marked **[Proposed]**.
   **Configuration**. **Updates** stays deferred to UPD2: no HTTP, download
   or manifest code exists.
 - Opening the module negotiates the companion even when no Target Info
-  feature wants it **[Proposed]**; closing the game, leaving the world or
+  feature wants it **[Approved 2026-12-14, SC9.3.1]**; closing the game, leaving the world or
   the end of the screen session ends that interest, as with Target Info.
 - The module navigation (one module at a time, a contextual sidebar) is in
   [Settings integration §31](../architecture/unified-settings-integration.md).
@@ -472,9 +474,14 @@ and counters; a guest never does. A Refresh button re-reads everything.
   infers a permission; a control is not an authorization.
 - Validation before submitting: digits only, within the schema range, an
   enum choice the schema lists. Invalid text blocks Apply and is named.
-- A `SENSITIVE` entry shows the client's own warning. Turning `enabled`
+- A `SENSITIVE` entry shows the client's own warning. Today the registry
+  marks exactly `providers.shulker_summary` (`ConfigKey.sensitive()`, §1);
+  `AdminDesk` sends the flag in `SCHEMA` and the page shows the warning on
+  that row. Verified end to end in SC9.3.1, over real TCP by
+  `ServerSettingsUiScenario` (the SC9.3 report wrongly said no setting was
+  sensitive; the code was already consistent). Turning `enabled`
   off shows the client's own warning that every session will end.
-- **Apply** sends one `SET` per edited key, **in sequence** **[Proposed]**:
+- **Apply** sends one `SET` per edited key, **in sequence** **[Approved 2026-12-14, SC9.3.1]**:
   each carries the revision the last confirmed write produced, the next
   waits for the answer and the one-write-per-second spacing. It is never
   presented as atomic. The report names the saved keys, the key that
@@ -482,25 +489,39 @@ and counters; a guest never does. A Refresh button re-reads everything.
   `FAILED`, `UNKNOWN_KEY`, `RESTART_REQUIRED`) and the keys never sent;
   outcomes are Saved, Partly saved, Not saved, Unknown (no answer within
   5 s).
-- `BUSY` is retried once after 1.5 s **[Proposed]**, then reported.
+- `BUSY` is retried once after 1.5 s **[Approved 2026-12-14, SC9.3.1]**, then reported.
 - **Undo** discards unsaved edits only; saved values stay saved.
 - **Reload** sends `RELOAD` and shows its result.
 - After a write the schema is read again; a schema refresh never moves
   the revision a batch uses, so a concurrent change is a `CONFLICT`, never
-  silently overwritten **[Proposed]**.
+  silently overwritten **[Approved 2026-12-14, SC9.3.1]**.
 - While open the page follows permission changes: no frame announces a
   permission change, so the page learns it from its next answer (Apply,
   Reload, Refresh, or the schema reads after a write); it does not poll
-  **[Proposed]**. A refused write is `DENIED`; revocation removes the
+  **[Approved 2026-12-14, SC9.3.1]**. A refused write is `DENIED`; revocation removes the
   values and keeps drafts unsent. It also follows provider and limit changes
   (`OFFER_CHANGED` renegotiation: a batch waits and continues), session
   replacement, and disconnects (drafts are kept, nothing is sent).
-- **Disabling the companion remotely [Proposed]:** the server ends every
-  session when `enabled` becomes false. A lost session is never presented
-  as success: with the `SET enabled=false` answered `OK` or still pending
-  when the session ended, the page says the companion was switched off by
-  this client and the session ended; without that evidence it says the
-  outcome is unknown.
+- **Disabling the companion remotely** **[Approved 2026-12-14, SC9.3.1]**, with the SC9.3.1
+  correction: the server ends every session when `enabled` becomes false.
+  - **Confirmed** only by an `OK` for this client's `SET enabled=false`,
+    whether it arrives before the session ends or later as an answer
+    correlated by request id. The page then says the server confirmed the
+    companion is off and this session ended, and does not list `enabled`
+    under "Saved" (its label would read backwards).
+  - **Unknown** when the session ends while that `SET` is unanswered: a
+    pending request followed by the end is not proof. The page says the
+    session ended before the server answered and the companion may or may
+    not be off. A late correlated `OK` then confirms it.
+  - **Ended by the server:** an end with no such `SET` pending or
+    confirmed (an administrator, the console, a restart) is shown as the
+    "Session ended" state only, never as this client's change, even when
+    another write of this client was pending.
+  - Regression tests: `ServerSettingsModelTest`
+    (`turningTheCompanionOffIsConfirmedOnlyWithEvidence`,
+    `turningTheCompanionOffWithAResultIsConfirmed`,
+    `aSessionEndedByTheServerIsNotThisClientsDisable`,
+    `anUnrelatedPendingWriteWhenTheServerEndsTheSessionIsNotADisable`).
 
 ### 7.4 Labels and remote data
 
