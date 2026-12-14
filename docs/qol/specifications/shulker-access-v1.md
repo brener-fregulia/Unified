@@ -4,15 +4,18 @@ Interactive access to vanilla Shulker Boxes while they stay inside another
 inventory, which itself stays open. Applies to Unified Client, the
 integrated-server host and Unified Server (Fabric and Paper).
 
-- **Status:** SA1 specification and runtime feasibility (2026-12-14).
+- **Status:** SA1 specification and runtime feasibility (2026-12-14);
+  **SA2 implemented** on the integrated host, Fabric 26.3 and 26.4
+  (2026-12-14, §17), awaiting PO review.
 - **Discovery:** [SA0](../../discovery/shulker-access-sa0.md).
 - **Protocol draft:** [Shulker Access protocol extension](../../specifications/shulker-access-protocol-v1-draft.md).
 - **Evidence:** [evidence](shulker-access-v1/evidence/) and [screenshots](shulker-access-v1/screenshots/).
 
-The decisions in §1 are **[Approved 2026-12-14, PO]**. Everything else is
-**[Proposed]** until the PO reviews SA1, and nothing here is implemented
-in a distributed artifact. The SA1 prototypes are development-only code
-in `tests/server-runtime` (§14).
+The decisions in §1 and the SA2 brief's closures in §15 are
+**[Approved 2026-12-14, PO]**. Everything else is **[Proposed]**. SA2
+implements §5–§7 and §10 for the integrated host only, in Unified Client;
+dedicated Fabric (SA3) and Paper (SA4) stay unimplemented. The SA1
+prototypes remain development-only code in `tests/server-runtime` (§14).
 
 Evidence labels:
 
@@ -37,8 +40,9 @@ Evidence labels:
 12. Autonomous acceptance requirements
 13. Accessibility and localization
 14. SA1 runtime evidence
-15. Remaining PO decisions
+15. PO decisions
 16. Batches SA2–SA5
+17. SA2 implementation and acceptance
 
 ## 1. Approved decisions [Approved 2026-12-14, PO]
 
@@ -147,7 +151,7 @@ change.
    - The session is negotiated, the policy is on and the permission is held **now**.
    - The per-session rate limit is not exceeded.
    - Authorization is checked again before a replayed result is returned (protocol draft §5).
-2. **Token.** It exists and is unexpired, and it is bound to the following, all equal:
+2. **Token.** It exists (single use, no expiry since SA2: protocol draft §3), and it is bound to the following, all equal:
    - the connection and the session;
    - the open menu object (Fabric) or view object (Paper);
    - the menu **generation**: a server counter per opened menu, so a reused vanilla `containerId` never revives a token (Verified);
@@ -155,6 +159,12 @@ change.
    - the exact source stack: the same slot stack object on Fabric; on Paper an equal copy (`ItemStack.equals`, every component).
 
    **Never byte equality:** the encodings are not canonical (§3).
+
+   **SA2 (corrections 1 and 2):** the action also carries the menu state
+   id and a cursor digest the client observed; both must equal the
+   server's after `broadcastChanges()`, so a fresh token never authorizes
+   an action against a state the player did not see. On Fabric the menu
+   object replaces the generation counter (protocol draft §3, §4).
 3. **Parent.**
    - The parent is still valid (`stillValid` on Fabric; on Paper the same view).
    - The parent is on the Q-SA2 whitelist, identified by menu class and size, not by title.
@@ -175,10 +185,10 @@ change.
    - Fire the cancellable event: cancelled means `DENIED`.
    - Then re-run steps 1–6 against current state: any change means `STALE`.
 8. **Apply.**
-   - Write the box, then the cursor or parent slot, in one call.
-   - Any exception restores both before-states (Verified with an injected failure) and answers `UNAVAILABLE`.
-   - Read back and compare with the plan.
-   - The token is consumed; a fresh one is returned.
+   - Write the box, then the cursor or parent slots, in one call.
+   - Read every written place back and compare with the plan.
+   - On any exception or mismatch, restore every before-state and read it back: proven answers `UNAVAILABLE`; unproven resends the whole menu, answers `FAULT` and disables Shulker Access for the session (correction 6; Verified in SA2 with three injected faults).
+   - The token is consumed whatever the outcome; `OK` returns a fresh one.
 9. **Broadcast.** On Fabric, call `broadcastChanges()`; Paper tracks its own slot changes.
 
 Lifecycle:
@@ -191,22 +201,23 @@ Lifecycle:
 
 - **Client view.** The client shows only what vanilla sync gives it, and
   issues no writes or predictions (Q-SA7).
-- **In flight.** While a request is in flight:
-  - the panel shows the affected slots as pending;
-  - further requests for that box wait (one in flight per box; a small per-menu queue).
+- **In flight (SA2, correction 3).** At most **one request per parent
+  menu**, with no queue. While it is in flight:
+  - the panel shows a pending overlay;
+  - every press, release, drag, wheel and key on the screen is consumed, except Escape;
+  - this also stops vanilla clicks the client would predict correctly without advancing the state id (protocol draft §4.1).
+  - A request starts only when no other mouse button is held and no vanilla drag is in progress.
 - **Two independent outcomes**, in either order:
   1. `ACTION_RESULT` (`OK` with a new token, or a failure status);
   2. the vanilla slot and cursor updates.
 - **Rules:**
   - **Vanilla updates are the only source of displayed contents.**
   - `OK` only releases the pending state and stores the new token; it never edits the view.
-  - `OK` first: keep showing pending until the slot update for the box arrives, or 10 ticks pass.
-    - In practice the update comes in the same server tick: Verified sync with no extra request.
-  - Slot update first: render it, and keep pending until the result arrives.
-  - A failure status drops pending and the token, and requests a fresh token. Contents stay as vanilla last sent them.
-  - **No result within 5 s:** treat the operation as unknown, not successful.
-    - Drop the token and request a fresh one.
-    - Show the box as vanilla shows it.
+  - **Completion (SA2, correction 4):** `OK` completes when the client's menu state id has reached the result's state id; vanilla sends its updates before the result. Every `OK` advances it, because no-ops are refused.
+  - A refusal completes at once and drops the token; the next gesture fetches a fresh one. Contents stay as vanilla last sent them.
+  - **No completion within 5 s:** the outcome is unknown, never assumed successful. The client says so, forgets its tokens, shows the box as vanilla shows it and **never retries or replays** (correction 5). A late result is ignored.
+  - **`FAULT`:** the client says Shulker Access stopped for this world session; the panel and quick access stay off until the next session.
+  - An intent made before its token arrived is sent only if the token's state id equals the state id the player observed.
 - **Closing the parent** discards the client state for it.
 
 ## 8. Authorization and configuration [Proposed]
@@ -297,17 +308,26 @@ Placement order for "automatic":
 | [quick access](shulker-access-v1/screenshots/sa1-26.3-chest-1920x1080-gui3-quick.png) | Selection strip; overlaps Shulker Preview |
 | [Paper](shulker-access-v1/screenshots/sa1-paper-26.3-chest.png) | Parent after Paper operations (vanilla sync) |
 
-### 10.4 Unresolved gestures and bindings (for the PO; no defaults invented)
+### 10.4 Gestures and bindings [Implemented SA2; Proposed until PO review]
 
-| Id | Question |
-| --- | --- |
-| G-1 | How to open the panel: a key while hovering a box, a modifier-click, a click on the outlined box, or several? |
-| G-2 | Quick access: does the wheel need a modifier, given Mouse Tweaks' wheel transfer and the hotbar wheel? |
-| G-3 | Quick access actions: which button extracts the selection (all, half) and which inserts the cursor; does right-click mirror the bundle? |
-| G-4 | Panel slots: does shift-click quick-move in and out like vanilla; are drag-distribution and double-click collect supported in V1? |
-| G-5 | Closing the panel: Escape first closes the panel and not the parent? Clicking the box again? |
-| G-6 | Keyboard: focusable panel slots and keys to move the selection (accessibility) |
-| G-7 | Default placement preference (automatic, or a fixed side) and whether users can choose it |
+The PO's SA2 brief named candidate gestures and asked for an audit. The
+audit kept every candidate except where vanilla or Unified already used
+the input (Verified in SA2 unless marked):
+
+| Id | Gesture (SA2) | Audit |
+| --- | --- | --- |
+| G-1 | **Middle-click** on an accessible box opens the panel; again (or on its source) closes it | In creative with an empty cursor middle-click is vanilla's clone pick: kept for vanilla, **Alt + middle-click** opens there |
+| G-2 | **Alt + wheel** over a box selects a filled slot; the selection shows in the merged Shulker Preview (Q-SA12) | Plain wheel stays with Mouse Tweaks and the hotbar (A4); runs in the early event phase and is consumed only when handled |
+| G-3 | **Alt + left-click** extracts the selection; Alt + right-click with an empty cursor extracts half; **Alt + right-click** with a cursor stack inserts it (first fitting slots) | Static: vanilla binds nothing to Alt in containers. On KDE, Alt + drag moves windows by default (desktop setting, not Unified's) |
+| G-4 | Panel: left = take all, put all or swap; right = take half, put one or swap; **Shift + left** on a panel slot = quick move out; **Shift + left** on a parent storage slot while the panel is open = quick move in | Drag distribution and double-click collect **deferred** (brief); quick move in replaces vanilla's shift-click for that slot only while the panel is open (open question Q-SA18) |
+| G-5 | **Escape** closes the panel before the parent; closing the parent closes the panel | Verified (K2) |
+| G-6 | Keyboard focus and keys inside the panel | Not in SA2 (open question Q-SA19) |
+| G-7 | Automatic placement only (§10.3 order); no user choice | Unchanged |
+
+Bindings are fixed mouse gestures, not key mappings, so they cannot
+silently override a user's binding; the Alt gestures are inactive unless
+the cursor is over an accessible box. Settings: `shulker_access`
+(on), `quick_access` and `panel` (both on), in en_us and pt_br.
 
 ## 11. Future Inventory Sort integration [Requirements only; IS1 unchanged]
 
@@ -406,7 +426,14 @@ Fixes made while running the prototypes, all in the prototypes:
 | F9 | Paper listeners can mutate state during the event | Post-event revalidation is mandatory (Verified) |
 | F10 | Server writes advance the menu state id and reach the client | Vanilla sync is sufficient; no custom item packet |
 
-## 15. Remaining PO decisions
+## 15. PO decisions
+
+Q-SA11 to Q-SA17 were closed by the SA2 brief **[Approved 2026-12-14, PO]**:
+Q-SA11 by the gesture audit in §10.4; Q-SA12 merge (read-only without
+authorization); Q-SA13 operators (level 2); Q-SA14 warning only; Q-SA15
+popover allowed, with no input reaching covered parent slots; Q-SA16 20/s,
+burst 64 as experimental ceilings; Q-SA17 deferred. The table keeps the
+SA1 recommendations for history.
 
 | Id | Decision | Recommendation |
 | --- | --- | --- |
@@ -418,6 +445,16 @@ Fixes made while running the prototypes, all in the prototypes:
 | Q-SA16 | Rate limits: 20 operations/s per session, burst 64 | Accept |
 | Q-SA17 | The auto-sort close deadline (§11.7), proposed 250 ms | Decide in the Inventory Sort redesign |
 
+**Open after SA2 [Open]:**
+
+| Id | Question |
+| --- | --- |
+| Q-SA18 | Shift + click on a parent slot while the panel is open moves into the box instead of vanilla's quick move: keep, or require a modifier? |
+| Q-SA19 | Keyboard navigation inside the panel (G-6) |
+| Q-SA20 | Quick access while Shulker Preview is disabled: SA2 still selects and acts, but shows no selection tooltip. Show its own strip, or require the preview? |
+| Q-SA21 | Token expiry dropped in favour of state id + cursor binding (protocol draft §3): confirm |
+| Q-SA22 | Paper has no vanilla menu state id or cursor digest in the Bukkit API (§9): SA4 needs an approved equivalent before the protocol's observation rule can hold there |
+
 ## 16. Batches SA2–SA5 [Proposed]
 
 | Batch | Scope | Out of scope | Exit |
@@ -427,3 +464,69 @@ Fixes made while running the prototypes, all in the prototypes:
 | **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms |
 | **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
+
+## 17. SA2 implementation and acceptance
+
+**Scope implemented (2026-12-14):**
+
+- `libs/protocol`: the planner (`unified.protocol.shulker`), the
+  per-session desk (`ShulkerDesk`: tokens, replay, rate limit, fault
+  disable), the four frames and the extension grant.
+- `server/common`: `ShulkerEngine` (validation, planning, conservation,
+  write, read-back, rollback, `FAULT`) and `CursorDigest`.
+- Unified Client: the integrated host attaches the engine for its owner
+  only; the coordinator (`ShulkerAccessClient`), the 9×3 panel, quick
+  access merged with Shulker Preview, the input hooks and settings.
+- Not implemented: dedicated Fabric (SA3), Paper (SA4), Inventory Sort,
+  drag distribution, double-click collect, other loaders, Legacy.
+
+**Deterministic tests:** `ShulkerPlannerTest` (12, including the seeded
+random property test, SA-AC-14), `ShulkerDeskTest` (9), protocol vectors
+(8 valid and 8 invalid SA frames, from an independent encoder).
+
+**Autonomous acceptance:** `SA2-FABRIC` (suites `at2` and `sa2`), one
+integrated-host client with physical input (mouse buttons, wheel, Alt,
+Shift, Escape), server-side oracles and screenshots. PASS on **26.3 and
+26.4, 53 checks each**:
+[26.3 log](shulker-access-v1/sa2-fabric-26.3.txt),
+[26.4 log](shulker-access-v1/sa2-fabric-26.4.txt). Regressions
+`AT2-SHULKER`, `AT2-INVENTORY-SEARCH`, `AT2-MOUSE` and `IS1-SORT` PASS on
+both.
+
+| Criterion | SA2 checks | Verdict |
+| --- | --- | --- |
+| SA-AC-01 capability | N1 (granted to the owner); absence covered by unit tests (no grant: frames malformed) | PASS (integrated host) |
+| SA-AC-02 operations × parents | E1–E2, I1–I3, S1–S2, Q1–Q2; PA inventory, barrel, trapped chest, ender chest, double chest | PASS |
+| SA-AC-03 components | E1b, S1 (semantic identity, §6) | PASS |
+| SA-AC-04 no nesting | N2–N5 | PASS |
+| SA-AC-05 stale | T1 (vanilla slot change), T2 (cursor) | PASS for vanilla clicks; hopper, throw and death need SA3's multiplayer fixture |
+| SA-AC-09 replay | R1, desk unit tests (BUSY) | PASS |
+| SA-AC-10 failures | U1–U5, F ×3, F2 | PASS |
+| SA-AC-11 limits | E2 (99 stacks), I3 merge, planner tests | PASS |
+| SA-AC-12 layout | 1920×1080 scale 3, 854×480 popover (O1, O2), K1 search | Partial: scales 1–4 and recipe viewers are SA5 |
+| SA-AC-13 mod removal | Nothing persistent is written (only vanilla `CONTAINER` contents) | Not run in SA2 |
+| SA-AC-14 property test | `randomSequencesConserveAndRespectLimits` | PASS |
+| SA-AC-15 coexistence | A4, K1, regressions | PASS |
+| SA-AC-16 reused container id | R2 (100 reopens) | PASS |
+| SA-AC-06–08, 17 | Multiplayer, permissions, Paper | SA3/SA4 |
+
+**SA2 findings:**
+
+- Vanilla's cursor update does not advance the menu state id, and a
+  correctly predicted click does not either (Static, 26.3 bytecode):
+  hence the cursor digest and input holding.
+- Simulated input sets the keyboard state but not the event modifiers;
+  the hooks read both.
+- A close packet that arrives after the server opened the next menu
+  closes that menu on the server only; Shulker Access then answers
+  `STALE` and nothing is written (Verified: the scenario closed the
+  inventory and opened a barrel in the same tick; it now waits).
+
+| Screenshot | 26.3 | 26.4 |
+| --- | --- | --- |
+| Chest, panel right | [26.3](shulker-access-v1/sa2-26.3-chest-1920x1080-gui3-right.png) | [26.4](shulker-access-v1/sa2-26.4-chest-1920x1080-gui3-right.png) |
+| Quick access selection (merged preview) | [26.3](shulker-access-v1/sa2-26.3-chest-quick-selection.png) | [26.4](shulker-access-v1/sa2-26.4-chest-quick-selection.png) |
+| 854×480 popover | [26.3](shulker-access-v1/sa2-26.3-chest-854x480-guiauto-popover.png) | [26.4](shulker-access-v1/sa2-26.4-chest-854x480-guiauto-popover.png) |
+| Inventory, barrel, trapped, ender, double chest | [inventory](shulker-access-v1/sa2-26.3-inventory-1920x1080-gui3-right.png), [barrel](shulker-access-v1/sa2-26.3-barrel-1920x1080-gui3-right.png), [trapped](shulker-access-v1/sa2-26.3-trapped-chest-1920x1080-gui3-right.png), [ender](shulker-access-v1/sa2-26.3-ender-chest-1920x1080-gui3-right.png), [double](shulker-access-v1/sa2-26.3-double-chest-1920x1080-gui3-right.png) | [inventory](shulker-access-v1/sa2-26.4-inventory-1920x1080-gui3-right.png), [barrel](shulker-access-v1/sa2-26.4-barrel-1920x1080-gui3-right.png), [trapped](shulker-access-v1/sa2-26.4-trapped-chest-1920x1080-gui3-right.png), [ender](shulker-access-v1/sa2-26.4-ender-chest-1920x1080-gui3-right.png), [double](shulker-access-v1/sa2-26.4-double-chest-1920x1080-gui3-right.png) |
+
+Manual checks are in the [QA backlog](../../qa/pending-manual-tests.md).

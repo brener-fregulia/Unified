@@ -123,8 +123,11 @@ new specification. Revised order, each step still needing its own brief:
    [Shulker Access V1](docs/qol/specifications/shulker-access-v1.md),
    [protocol draft](docs/specifications/shulker-access-protocol-v1-draft.md),
    development-only prototypes verified on Fabric 26.3 and 26.4 and Paper
-   26.3 (runner suite `sa1`). Open: Q-SA11–Q-SA17. Next: SA2 (integrated
-   host and client) to SA5; no production implementation yet.
+   26.3 (runner suite `sa1`). Q-SA11–Q-SA17 closed by the SA2 brief.
+   **SA2 (engine, protocol extension, integrated host and client)
+   implemented 2026-12-14, awaiting PO review**: `SA2-FABRIC` PASS on
+   Fabric 26.3 and 26.4 (spec §17). Open: Q-SA18–Q-SA22. Next, each with
+   its own brief: SA3 (Fabric dedicated), SA4 (Paper), SA5 (hardening).
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.

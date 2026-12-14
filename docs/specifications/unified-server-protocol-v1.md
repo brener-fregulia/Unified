@@ -311,7 +311,10 @@ Time-dependent providers send a `TimedSnapshot` inside their data:
 - **SA1 (2026-12-14, [Proposed]):** a draft additive extension for Shulker
   Access (`unified:shulker_access`, frames `0x40`–`0x43`), the first
   narrowly scoped inventory-write capability (Q-SA1 [Approved 2026-12-14]):
-  [draft](shulker-access-protocol-v1-draft.md). Not implemented.
+  [draft](shulker-access-protocol-v1-draft.md). **Implemented in SA2
+  (2026-12-14)** for Unified Client's integrated host only; layout and
+  codes [Proposed] until the PO reviews SA2; vectors in the SA2 section
+  of `vectors-v1.txt`.
 
 ### 1.1 Fabric payload and channel discovery (SC2, Verified)
 

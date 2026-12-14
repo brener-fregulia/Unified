@@ -1,0 +1,54 @@
+SA2-FABRIC 26.3, run-rlgyd7p8, 2026-12-14, source 4eb1a92 (dirty, SA2 working tree)
+SA2 26.3 N1 owner-granted PASS the integrated host granted unified:shulker_access to its owner
+SA2 26.3 P1 middle-click-opens PASS middle-click on the box opened the panel: RIGHT
+SA2 26.3 P2 token-prefetched PASS opening the panel fetched a token for the observed state
+SA2 26.3 U chest-1920x1080-gui3-right PASS panel RIGHT -> 0000_sa2-26.3-chest-1920x1080-gui3-right.png
+SA2 26.3 E1 extract-all PASS left-click took 64 cobblestone to the cursor; OK/OK/0
+SA2 26.3 E1b conserved-synced PASS totals equal, client = server, box components kept
+SA2 26.3 I1 insert-all PASS left-click put the cursor stack back; OK/OK/0
+SA2 26.3 E2 extract-half PASS right-click took half of 60 sticks (max stack 99): 30
+SA2 26.3 I2 insert-one PASS right-click on an empty slot placed one stick
+SA2 26.3 S1 swap PASS left-click on the sword with sticks swapped them; the sword kept every component
+SA2 26.3 S2 swap-back PASS swapped back
+SA2 26.3 I3 merge PASS 29 sticks merged into 30, up to the 99 limit
+SA2 26.3 Q1 quick-move-out PASS Shift + click moved the fireworks to player slot 62; OK/OK/0; 0=1 minecraft:shulker_box 1=5 minecraft:dirt 62=16 minecraft:firework_rocket cursor=0 minecraft:air inner26=0 minecraft:air
+SA2 26.3 Q2 quick-move-in PASS Shift + click on the parent slot moved the fireworks back into the box; OK/OK/0
+SA2 26.3 P3 conserved-after-all PASS every item and component is conserved
+SA2 26.3 N2 picked-box PASS vanilla click picked up 1 minecraft:blue_shulker_box
+SA2 26.3 N3 no-nesting-panel PASS the panel refused a box inside a box; NONE/null/0
+SA2 26.3 N4 no-nesting-quick PASS Alt + right-click refused it too; REFUSED/INVALID/4
+SA2 26.3 N5 nesting-conserved PASS nothing changed
+SA2 26.3 A1 alt-wheel-selects PASS Alt + wheel selected inner slot 2; Mouse Tweaks did not move the box
+SA2 26.3 U chest-quick-selection PASS panel null -> 0001_sa2-26.3-chest-quick-selection.png
+SA2 26.3 A2 alt-left-extracts PASS Alt + left-click took the selection; OK/OK/0
+SA2 26.3 A3 alt-right-inserts PASS Alt + right-click put the cursor stack into the first fitting slot; OK/OK/0
+SA2 26.3 A4 plain-wheel-untouched PASS without Alt the wheel still reaches Mouse Tweaks (it moved the dirt): no binding overridden
+SA2 26.3 K1 search-not-covered PASS the side panel avoids every coordinator row; the Inventory Search field is still there
+SA2 26.3 K2 escape-closes-panel-first PASS Escape closed the panel; the chest stayed open
+SA2 26.3 U1 one-outstanding PASS while the result was outstanding the vanilla click on the dirt was held back
+SA2 26.3 U2 unknown-not-retried PASS no result in 5 s: outcome unknown, sent once, never retried (1 sent)
+SA2 26.3 U3 view-is-server PASS the client shows the server's state (the write happened; the cursor holds it)
+SA2 26.3 U4 late-result-ignored PASS the late result arrived and changed nothing; nothing was replayed
+SA2 26.3 U5 recovers PASS the next gesture fetched a fresh token and worked; OK/OK/0
+SA2 26.3 T1 stale-slots PASS an action observed before a vanilla slot change was refused, nothing written; REFUSED/STALE/0
+SA2 26.3 T2 stale-cursor PASS same state id 21, different cursor: refused by the cursor binding; REFUSED/STALE/0
+SA2 26.3 R1 duplicate-not-reapplied PASS the same request twice: one write, the remembered answer twice
+SA2 26.3 R2 reused-container-id PASS container id 1 came round again; the old menu's token was refused: SaResult[requestId=27, status=STALE, detail=0, token=0, stateId=1]
+SA2 26.3 O1 popover-when-nothing-fits PASS 854×480, automatic scale: POPOVER
+SA2 26.3 U chest-854x480-guiauto-popover PASS panel POPOVER -> 0002_sa2-26.3-chest-854x480-guiauto-popover.png
+SA2 26.3 O2 popover-isolates-input PASS a click over covered parent slot 1 went to the popover only
+SA2 26.3 U inventory-1920x1080-gui3-right PASS panel RIGHT -> 0003_sa2-26.3-inventory-1920x1080-gui3-right.png
+SA2 26.3 PA inventory PASS panel RIGHT, extract and insert through physical clicks, conserved; client state 3, server 3 -> OK/OK/0; OK/OK/0
+SA2 26.3 U barrel-1920x1080-gui3-right PASS panel RIGHT -> 0004_sa2-26.3-barrel-1920x1080-gui3-right.png
+SA2 26.3 PA barrel PASS panel RIGHT, extract and insert through physical clicks, conserved; client state 1, server 1 -> OK/OK/0; OK/OK/0
+SA2 26.3 U trapped-chest-1920x1080-gui3-right PASS panel RIGHT -> 0005_sa2-26.3-trapped-chest-1920x1080-gui3-right.png
+SA2 26.3 PA trapped-chest PASS panel RIGHT, extract and insert through physical clicks, conserved; client state 1, server 1 -> OK/OK/0; OK/OK/0
+SA2 26.3 U ender-chest-1920x1080-gui3-right PASS panel RIGHT -> 0006_sa2-26.3-ender-chest-1920x1080-gui3-right.png
+SA2 26.3 PA ender-chest PASS panel RIGHT, extract and insert through physical clicks, conserved; client state 3, server 3 -> OK/OK/0; OK/OK/0
+SA2 26.3 D0 double-chest PASS double chest: 6 rows, box at 0
+SA2 26.3 U double-chest-1920x1080-gui3-right PASS panel RIGHT -> 0007_sa2-26.3-double-chest-1920x1080-gui3-right.png
+SA2 26.3 PA double-chest PASS panel RIGHT, extract and insert through physical clicks, conserved; client state 1, server 1 -> OK/OK/0; OK/OK/0
+SA2 26.3 F BETWEEN_WRITES PASS the write failed and was rolled back and proven: nothing changed; REFUSED/UNAVAILABLE/0
+SA2 26.3 F READ_BACK PASS the write failed and was rolled back and proven: nothing changed; REFUSED/UNAVAILABLE/0
+SA2 26.3 F ROLLBACK PASS the restore could not be proven: FAULT, full resync, Shulker Access stopped for the session; FAULT/FAULT/0
+SA2 26.3 F2 fault-falls-back PASS after a fault the middle-click no longer opens the panel

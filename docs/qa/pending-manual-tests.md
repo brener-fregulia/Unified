@@ -448,6 +448,27 @@ Implemented 2026-12-10 ([settings-ux §21](../qol/design/settings-ux-v1.md#21-fr
   - Expected: on the title screen, item-based samples (Armor HUD, tooltips, Inventory Search, Shulker Preview) show the "available in a world" note, Effect HUD and Chat Heads draw; in a world all draw crisply at every scale without clipping.
   - Observations / evidence:
 
+### Shulker Access (`shulker_access`, SA2) — High priority
+
+Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulker-access-v1.md#17-sa2-implementation-and-acceptance)); the formal cases run in `SA2-FABRIC`. These checks cover what automation cannot judge. Disposable worlds only.
+
+- [ ] **SA-01 — Feel of the gestures** · High · Status: Pending
+  - Steps: in survival, open a chest with a filled Shulker Box; middle-click it, move items with left, right and Shift clicks; close with Escape; then Alt + wheel over the box, Alt + left-click and Alt + right-click with a held stack.
+  - Expected: every gesture does what the [gesture table](../qol/specifications/shulker-access-v1.md#104-gestures-and-bindings-implemented-sa2-proposed-until-po-review) says; nothing moves by accident; on KDE, note whether Alt + drag moving the window gets in the way.
+  - Observations / evidence:
+- [ ] **SA-02 — Layout on your own screens** · Medium · Status: Pending
+  - Steps: GUI scales 1–4 and a small window; with the recipe book open; with JEI, REI or EMI if installed.
+  - Expected: the panel never covers the container except as the popover, and clicks never reach covered slots.
+  - Observations / evidence:
+- [ ] **SA-03 — Settings and languages** · Medium · Status: Pending
+  - Steps: QoL → Inventory → Shulker Access in English and Português (Brasil); turn quick access, the panel and the feature off in turn.
+  - Expected: texts are correct in both languages; each switch disables only its part; with the feature off, middle-click and Alt behave as vanilla.
+  - Observations / evidence:
+- [ ] **SA-04 — Multiplayer stays read-only** · High · Status: Pending
+  - Steps: join a vanilla server, a Unified Server Fabric and a LAN world as a guest.
+  - Expected: no panel and no quick-access actions; the Shulker Preview works as before.
+  - Observations / evidence:
+
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority
 
 Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earlier checks were covered by IS-05 and the game test. Disposable worlds only.

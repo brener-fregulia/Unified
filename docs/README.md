@@ -35,12 +35,12 @@ itself, in its changelog entry and in the feature catalog.
 ## Specifications
 
 - Project-wide: [Unified server protocol V1](specifications/unified-server-protocol-v1.md),
-  [Shulker Access protocol extension draft](specifications/shulker-access-protocol-v1-draft.md) (SA1, [Proposed]),
+  [Shulker Access protocol extension draft](specifications/shulker-access-protocol-v1-draft.md) (SA1, revised and implemented in SA2 2026-12-14, [Proposed]),
   [Unified Server administration, protocol evolution and update discovery](specifications/unified-server-administration-v1.md) (§1–§4 [Approved 2026-12-11] and implemented in SC9.1; rest [Proposed])
 - Unified: QoL: [feature catalog](qol/product/feature-catalog.md),
   [vision](qol/product/vision.md),
   [Unified Search product brief](qol/product/unified-search.md) and
-  [Shulker Access V1](qol/specifications/shulker-access-v1.md) (SA1 2026-12-14: decisions Q-SA1–Q-SA10 approved, rest proposed; runtime evidence and UI prototype screenshots),
+  [Shulker Access V1](qol/specifications/shulker-access-v1.md) (SA1 2026-12-14: decisions Q-SA1–Q-SA10 approved; SA2 2026-12-14: Q-SA11–Q-SA17 closed, integrated host and client implemented, acceptance in §17),
   [Unified Search V1 specification](qol/specifications/unified-search-v1.md) (approved; US1 core and US2 vanilla integrations implemented, manual QA pending, JEI blocked on Q-USR13),
   FR1 (final pre-freeze refinement): [Armor HUD V1](qol/specifications/armor-hud-v1.md),
   [Enhanced Item Tooltip V1](qol/specifications/enhanced-item-tooltip-v1.md) and the

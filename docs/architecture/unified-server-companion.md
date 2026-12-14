@@ -1905,3 +1905,24 @@ AT3-FABRIC-TCP and AT3-PAPER-TCP with `--server-artifact fallback`
 (`run-qxefm8ko`) PASS, loading `unified-server-26.3.0-alpha.1-SNAPSHOT-fabric.jar`
 (`c68dec1e…2c90`) and `…-paper.jar` (`04f0f66d…b8ca`), the same bytes
 as in §22.8 under their former names.
+
+## 23. SA2: Shulker Access engine on the integrated host (2026-12-14)
+
+SA2 adds the first inventory-write capability, `unified:shulker_access`, as
+an additive Protocol V1 extension
+([protocol draft](../specifications/shulker-access-protocol-v1-draft.md),
+[Shulker Access V1 §17](../qol/specifications/shulker-access-v1.md#17-sa2-implementation-and-acceptance)).
+Layout and codes are [Proposed] until the PO reviews SA2.
+
+- **Modules.**
+  - `libs/protocol`: the platform-neutral planner (`unified.protocol.shulker`), the frames and the per-session `ShulkerDesk` (tokens, replay, rate limit, fault disable).
+  - `server/common`: `ShulkerEngine` and `CursorDigest`, on Minecraft classes.
+  - The endpoint offers the capability only while an engine is attached (`CompanionEndpoint.attachShulkerAccess`).
+- **Who attaches it.**
+  - Only Unified Client's integrated host, for the singleplayer owner.
+  - Unified Server Fabric and Paper do not attach it, so dedicated servers and LAN guests never see the capability. That is SA3 and SA4, each with its own brief.
+- **Admission.** SA frames pass the global request and time budgets like admin frames. Over budget they are answered `BUSY`.
+- **State.**
+  - Tokens and remembered answers live in memory per session and die with it.
+  - Nothing is persisted and no world data is added: the box keeps vanilla's `CONTAINER` component only, so vanilla world compatibility is unchanged.
+- **Packaging.** No new artifact, entry point, Mixin configuration or nested library. `verifyDist` passes unchanged on 26.3 and 26.4.

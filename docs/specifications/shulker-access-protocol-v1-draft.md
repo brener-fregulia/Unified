@@ -1,8 +1,13 @@
-# Shulker Access protocol extension (Protocol V1), draft
+# Shulker Access protocol extension (Protocol V1)
 
-**[Proposed]** SA1 draft (2026-12-14) of the additive Protocol V1
-extension approved in principle by Q-SA1 [Approved 2026-12-14, PO]: one
-narrowly scoped inventory-write capability.
+**Status.** SA1 draft (2026-12-14), revised and **implemented in SA2**
+(2026-12-14) with the PO's protocol safety corrections 1–7 from the SA2
+brief. Q-SA1 [Approved 2026-12-14, PO] approved this as an additive
+Protocol V1 extension: one narrowly scoped inventory-write capability.
+The frame layout, codes and limits below are **[Proposed]** until the PO
+reviews SA2. They are implemented in `libs/protocol`
+(`unified.protocol.shulker`, `ShulkerDesk`) with byte vectors in
+`vectors-v1.txt`.
 
 It follows the conventions of [Protocol V1](unified-server-protocol-v1.md)
 and the SC9.2 extension pattern
@@ -13,47 +18,54 @@ and the SC9.2 extension pattern
 - per-session limits;
 - no free text.
 
-Product behaviour and safety rules are in
-[Shulker Access V1](../qol/specifications/shulker-access-v1.md) (§5–§8).
-Frame ids and codes below are proposals until the PO approves this
-draft; vectors are added when it is implemented (SA2).
+Product behaviour is in
+[Shulker Access V1](../qol/specifications/shulker-access-v1.md); its safety
+rules are in §6 and §7.
 
 ## 1. Capability and negotiation
 
-- **Extension capability:** `unified:shulker_access`, schema 1. It is
-  granted in `WELCOME` like `unified:admin`.
-- **Granted only when** the server's policy `providers.shulker_access` is on
-  **and** the player holds `unified.shulker_access`. On the integrated host
-  it is granted to the owner only (Q-SA4, Q-SA9).
-- **Removal:** a provider turned off while the server runs, or a revoked
-  permission, is reported through `OFFER_CHANGED` when the client
-  negotiated it. Otherwise it takes effect at the next negotiation.
-  Requests are checked on every frame either way.
-- **Compatibility:** a client without the capability never sends these
-  frames. A server without it never receives them: a V1 server answers an
-  unknown type as today, and the client never sends without the grant.
+- **Extension capability.** `unified:shulker_access`, schema 1. It is
+  granted in `WELCOME` like `unified:admin`, and only by an endpoint that
+  has an engine attached (`CompanionEndpoint.attachShulkerAccess`).
+- **Negotiation is independent** of every provider and of the other
+  extensions. Attaching or detaching the engine changes the offer and is
+  announced with `OFFER_CHANGED` to clients that declared it. The client
+  lists it in `SCHEMAS`, like `unified:admin`.
+- **Who is offered it in SA2.** Only Unified Client's integrated host,
+  for its owner (Q-SA4, Q-SA9). LAN guests never reach the host's
+  receiver. The engine checks ownership on every frame.
+  - Unified Server Fabric (SA3) and Paper (SA4) never attach it in SA2.
+  - Their policy and permission rules (Shulker Access V1 §8) apply when they do.
+- **Without the grant,** an `SA_*` frame from a session counts as
+  malformed (V1 failure handling), as for `unified:admin`.
+- **Compatibility.** A client without the capability never sends these
+  frames, and an older server never offers it.
 
 ## 2. Frames
 
 | Frame | Type | Direction | Fields |
 | --- | --- | --- | --- |
-| `SA_STATE_REQUEST` | `0x40` | C→S | `varint requestId`, `varint menuToken`, `varint slot` |
-| `SA_STATE` | `0x41` | S→C | `varint requestId`, `u8 status`, then on `OK`: `i64 token`, `varint tokenTtlTicks` |
-| `SA_ACTION` | `0x42` | C→S | `varint requestId`, `i64 token`, `u8 op`, `u8 inner` (0–26), `varint other`, `u8 amount` |
-| `SA_RESULT` | `0x43` | S→C | `varint requestId`, `u8 status`, `u8 detail`, then on `OK`: `i64 nextToken` |
+| `SA_STATE_REQUEST` | `0x40` | C→S | `varint requestId`, `u8 containerId`, `varint stateId`, `u8 slot` |
+| `SA_STATE` | `0x41` | S→C | `varint requestId`, `u8 status`, [`u8 detail` if `INVALID`], [`i64 token` if `OK`], `varint stateId` |
+| `SA_ACTION` | `0x42` | C→S | `varint requestId`, `i64 token`, `u8 containerId`, `varint stateId`, `i32 cursor`, `u8 op`, `u8 slot`, `u8 inner`, `u8 other`, `u8 amount` |
+| `SA_RESULT` | `0x43` | S→C | `varint requestId`, `u8 status`, [`u8 detail` if `INVALID`], [`i64 token` if `OK`], `varint stateId` |
 
-Limits:
+**Limits.**
 
-- Serverbound frames stay far below the 256-byte limit; the largest is about 30 bytes.
-- No `ItemStack`, component, NBT, registry id, block position or text appears in any field.
+- The largest frame is 27 bytes.
+- No `ItemStack`, component, NBT, registry id, block position, count or text appears in any field.
 
 ### 2.1 Fields
 
-- **`menuToken`:** the vanilla `containerId` the client sees. On Paper it
-  is the same window id as sent to the client. It is only a hint: the
-  server binds tokens to its own menu object and generation, never to
-  this number (§3).
-- **`slot`:** the raw slot index of the box in the open menu.
+- **`containerId`** (0–255): the vanilla id of the menu the player sees.
+  It is a check, not an identity: the server binds tokens to its own
+  menu **object** (§3).
+- **`stateId`** (0–32767): the menu's vanilla state id as the client
+  observed it when the player acted (§4.1). In `SA_STATE` and
+  `SA_RESULT` it is the server's state id. After `OK` it is the state id
+  after the write.
+- **`slot`:** the raw menu slot of the box.
+- **`cursor`:** the cursor digest the client observed (§4.2).
 - **`op`:**
 
   | Code | Op |
@@ -64,105 +76,170 @@ Limits:
   | 4 | `QUICK_MOVE_OUT` |
   | 5 | `QUICK_MOVE_IN` |
 
-  Codes 6 and above are reserved: 6 for `SORT` (Inventory Sort). Unknown
-  ops get `INVALID`.
-- **`other`:**
-  - 0 means the cursor.
-  - n ≥ 1 means raw parent slot n − 1, for `QUICK_MOVE_IN` only.
-  - `QUICK_MOVE_OUT` ignores it.
+  Code 6 is reserved for `SORT` (Inventory Sort); it and higher codes
+  are rejected as a malformed frame.
+- **`inner`:** an inner slot 0–26, or 255 meaning "the first fitting
+  slots". 255 is used by `INSERT` (quick access) and `QUICK_MOVE_IN`,
+  which accepts only 255.
+- **`other`:** the raw parent slot of `QUICK_MOVE_IN`; 0 otherwise.
 - **`amount`:**
 
   | Code | Amount |
   | --- | --- |
   | 0 | all |
-  | 1 | one |
-  | 2 | half (rounded up, vanilla) |
+  | 1 | one (`INSERT` only) |
+  | 2 | half, rounded up (`EXTRACT` only) |
 
-  The server computes exact counts; the client never sends a count.
+  The server computes exact counts.
 
-### 2.2 Statuses (`SA_STATE`, `SA_RESULT`)
+### 2.2 Statuses
+
+**Every status but `OK` means nothing was written.**
 
 | Status | Code | Meaning |
 | --- | --- | --- |
-| `OK` | 0 | Applied (or token issued) |
-| `DENIED` | 1 | No permission, policy off, or a Paper listener cancelled |
-| `INVALID` | 2 | Followed by `detail`: 1 frame, 2 slot, 3 op or amount, 4 item not allowed in a box, 5 nothing to move, 6 target full, 7 request id |
-| `STALE` | 3 | The token or the state it is bound to changed; nothing was written |
-| `BUSY` | 4 | Rate limit |
-| `UNAVAILABLE` | 5 | Not offered now (provider off), or an apply failure that was rolled back |
+| `OK` | 0 | Token issued, or the operation was applied and read back |
+| `DENIED` | 1 | Not allowed now: not the owner, a spectator, or the session was disabled by a `FAULT`. Also the answer to a **replay** for a player no longer allowed |
+| `INVALID` | 2 | Followed by `detail`: see the table below |
+| `STALE` | 3 | The token, the menu, the observed state id or the observed cursor is not the server's now |
+| `BUSY` | 4 | Rate limit or global budget; not remembered |
+| `UNAVAILABLE` | 5 | No engine attached, or a write failed and its rollback was **proven** by read-back |
+| `FAULT` | 6 | A write failed and the restored state could not be proven. The server resent the whole menu and disabled Shulker Access for the session |
+
+`INVALID` details:
+
+| Detail | Meaning |
+| --- | --- |
+| 1 | Frame |
+| 2 | Slot |
+| 3 | Op or amount |
+| 4 | Item not allowed in a box |
+| 5 | Nothing to move: no-ops are refused, so every `OK` changed the state |
+| 6 | Target full |
+| 7 | Request id |
+| 8 | Source is not an accessible box |
+| 9 | Unsupported parent |
 
 ## 3. Tokens
 
-- **Value:** a random non-zero 63-bit value issued by the server. It
-  carries no information. The client stores it opaquely and echoes it.
-- **Binding** (server side, all must match):
-  - the connection and the session id;
-  - the menu or view object;
-  - the server's menu generation counter (Verified: a vanilla `containerId` is reused after 100 opens);
-  - the raw slot;
-  - the exact source stack.
-- **Lifetime:**
-  - 600 ticks (30 s) from issue.
-  - **Single use:** an `OK` consumes the token and returns `nextToken` for the same box.
-  - It dies when the menu closes, the session ends or the server stops.
-- **Bounds:** at most 8 live tokens per player; the oldest is dropped
-  first. A token never survives a restart: tokens are kept in memory only
-  and never persisted.
-- **Acquisition:** the client asks with `SA_STATE_REQUEST` when it opens
-  the panel or starts quick access on a box. It asks again after any
-  failure and after `nextToken` expires.
+- **Value.** A random non-zero 64-bit value from `SecureRandom`. It
+  carries no information; the client echoes it opaquely.
+- **Binding** (correction 1). A token stands for:
+  - the session;
+  - the menu **object**: a reused vanilla `containerId` (SA1 F2) names a new object, so an old token never matches it (Verified, SA2 R2);
+  - the `Slot` object and raw index;
+  - an equal copy of the box (`ItemStack.matches`).
+- **A token alone authorizes nothing** (correction 2). Every action must
+  also carry an observed state id and cursor equal to the server's
+  (§4). So a token issued later than the player's observation cannot
+  apply an action to a state the player did not see.
+- **Single use.** Any action consumes its token, whatever the outcome.
+  `OK` returns a fresh token bound to the written box.
+- **Lifetime.**
+  - Tokens die with the menu, the session (BYE, disconnect, a new HELLO), detaching the engine, or a server stop.
+  - They are never persisted.
+  - SA1's 600-tick expiry is dropped: every use already requires the current state.
+- **Bound.** At most 8 live tokens per session; the oldest is forgotten
+  first.
 
-## 4. Ordering, idempotency and replay
+## 4. Observation, ordering and completion
 
-- **Request ids** increase per session, shared by `SA_STATE_REQUEST` and
-  `SA_ACTION`. A lower id that the server no longer remembers is
-  `INVALID` (detail 7).
-- **One action in flight per box.** The client queues the rest. The server
-  processes frames in arrival order on its main thread, one at a time.
-- **Replay.** The server remembers the last 16 action request ids per
-  session with their results. A repeated id returns the remembered status
-  and is **never applied again**.
-- **Authorization before replay.** The current authorization is checked
-  **before** a remembered result is returned. A revoked player gets
-  `DENIED`, not the old `OK` and `nextToken`; the remembered `nextToken`
-  is invalidated.
+### 4.1 State id (slots)
+
+The server calls `broadcastChanges()` first and then requires
+`stateId == menu.getStateId()`. Any server-side slot change the client
+has not yet received advances the server's state id, so the action is
+`STALE`. The state id covers every slot of the menu: the box, the
+`QUICK_MOVE_OUT` destinations and the `QUICK_MOVE_IN` source
+(correction 1).
+
+A vanilla click the client predicted **correctly** does not advance the
+server's state id. The client therefore holds every input on the menu
+while a request is in flight. It starts a request only when no other
+mouse button is held and no vanilla drag is in progress (Shulker Access
+V1 §7). This makes the state the server checks the one the player saw.
+
+### 4.2 Cursor digest
+
+Vanilla sends the cursor (`ClientboundSetCursorItemPacket`) without
+advancing the state id (Verified in the 26.3 bytecode of
+`ServerPlayer$1.sendCarriedChange`). The action therefore carries a
+digest of the observed cursor, and the server compares it with its own
+(correction 1).
+
+- **Digest:** an `int` fold of:
+  - the item id;
+  - the count;
+  - vanilla's own per-component hashes (`HashedPatchMap`, the hashes vanilla click packets compare), in component-id order;
+  - removed components.
+- **Values:** 0 means an empty cursor.
+- **Hash generators:**
+  - the client uses its connection's generator;
+  - the server builds the generator vanilla builds for remote slots (`CRC32C` `HashOps` over the player's registries).
+- **Collision:** a false match needs a collision of the item, the count and the 32-bit fold, on top of an equal state id.
+- **Paper (SA4)** must provide an equivalent from the Bukkit API or an approved alternative.
+
+### 4.3 One outstanding mutation per parent menu
+
+Correction 3:
+
+- The client sends at most one request per menu and waits for its completion.
+- The server processes frames one at a time on its main thread, in arrival order with vanilla packets.
+
+### 4.4 Completion
+
+Correction 4:
+
+- **Order.** Vanilla's slot and cursor updates for a write are sent **before** `SA_RESULT`, on the same connection.
+- **`OK` completes** once the client's menu state id has **reached** the `stateId` in the result, on vanilla's 15-bit wrapping counter.
+- **Every `OK` advances the state id,** because a no-op is refused (`INVALID 5`).
+- **Refusals complete at once.**
+- **Unknown outcome.** No completion within **5 s** makes the outcome unknown. The client:
+  - says so;
+  - forgets its tokens;
+  - shows the server's state;
+  - **never retries, resends or replays** the action (correction 5).
+- **Late answers.** A result that arrives later is ignored.
+
+### 4.5 Request ids and replay
+
+- Ids increase per connection and are shared by both serverbound frames.
+- The server remembers the last 16 answers per session.
+- **Order of checks for each frame** (correction 7):
+  1. a `FAULT`-disabled session gets `DENIED`;
+  2. **current authorization**, so a replay never reaches a player who is no longer allowed;
+  3. a remembered id gets its remembered answer and is **never applied again**;
+  4. a lower, unremembered id is `INVALID 7`;
+  5. the bucket gives `BUSY`, which is not remembered;
+  6. then the frame is processed.
 
 ## 5. Rate limits and admission
 
-- **Per-session bucket:** 20 actions per second, burst 64 (Q-SA16,
-  proposed). `SA_STATE_REQUEST` counts at half weight.
-- **Admission:** the frames pass the existing V1 admission and time
-  budget before decoding (protocol §7.1).
-- **Floods:** unauthorized frames are dropped silently after the first
-  `DENIED` per second.
+- **Per-session bucket:** 20 frames per second, burst 64 (Q-SA16, initial experimental ceilings).
+- **Global budgets:** both serverbound frames first pass the server's global request and time budgets, before decoding, as admin frames do. Over budget, they are decoded only to answer `BUSY`.
 
-## 6. Server validation order
+## 6. Server order for an action
 
-The order is the one in [Shulker Access V1 §6](../qol/specifications/shulker-access-v1.md#6-safety-invariants-proposed):
+1. Authorization, replay and bucket (§4.5).
+2. Token lookup and consumption.
+3. Menu identity:
+   - the same menu object;
+   - `containerId`;
+   - the slot object;
+   - `stillValid`.
+4. `broadcastChanges()`, then the observed state id and cursor digest.
+5. Source: the same box copy; one accessible box (Shulker Access V1 §6).
+6. Plan with the shared planner. Refusals are `INVALID`.
+7. Conservation and limits over every place the plan touches.
+8. Write the box, the parent slots and the cursor.
+9. Read every written place back.
+10. On failure:
+    - restore all of them and read them back;
+    - proven: `UNAVAILABLE`;
+    - not proven: full resync, `FAULT` and the session is disabled (correction 6).
+11. `broadcastChanges()`, then `OK` with the new state id and a fresh token.
 
-1. authorization;
-2. token bindings;
-3. parent;
-4. source;
-5. item rules;
-6. plan and conservation;
-7. Paper event, then full revalidation;
-8. apply with rollback and read-back;
-9. broadcast.
-
-The first failure answers and nothing is written.
-
-## 7. Synchronization
-
-- **Contents.** The server never sends item data in these frames. Box
-  contents and the cursor reach the client only through vanilla menu
-  synchronization (Verified on Fabric and Paper).
-- **Order.** `SA_RESULT` and the vanilla updates can arrive in either
-  order. The client rules are in Shulker Access V1 §7.
-- **Unconfirmed is not successful.** No `SA_RESULT` within 5 s means
-  "unknown": the client re-acquires a token and shows vanilla state.
-
-## 8. Not in this extension
+## 7. Not in this extension
 
 - arbitrary slot or component writes;
 - item creation;
