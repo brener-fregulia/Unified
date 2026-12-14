@@ -116,7 +116,10 @@ did not pass PO manual acceptance and its redesign is suspended pending a
 new specification. Revised order, each step still needing its own brief:
 
 1. Universal Server JAR (R4-S1, implemented 2026-12-14).
-2. Shulker Access.
+2. Shulker Access: **SA0 discovery completed 2026-12-14**
+   ([discovery](docs/discovery/shulker-access-sa0.md)); recommended batches
+   SA1 (specification and prototype tests) to SA5; PO decisions Q-SA1–Q-SA10
+   pending; no implementation yet.
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.
