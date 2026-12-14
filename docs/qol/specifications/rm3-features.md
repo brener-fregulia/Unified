@@ -2,7 +2,7 @@
 
 **[Approved 2026-12-11]** Inventory Sort, numeric Light Overlay and Container
 Access are mandatory for REL1. Screenshot Manager is approved for the roadmap
-at minimum priority and has no REL1 gate. The detailed behaviors and batch
+at minimum priority and has no REL1 gate. Except for IS1 below, the detailed behaviors and batch
 boundaries below are **[Proposed]**. Each implementation needs its own brief.
 Use original code, assets and translations, with en-US and pt-BR coverage.
 
@@ -53,9 +53,32 @@ Implementation contract for IS1
   an empty cursor. Reject illegal placements or any unverified transition.
   Pace at one click every three client ticks, at most 318 clicks and 60 s.
   Stop on divergence without replay or cursor disposal.
-- Remote consent expires with the connection. R and Shift+R are candidates
-  subject to conflict testing. Never take keys from text inputs or existing
-  mappings.
+- QoL → Inventory → Inventory Sort is enabled by default. Player sorting,
+  storage sorting, merging and contextual buttons start on. Hotbar inclusion
+  and remote prompts start off. The shared layout can hide buttons when
+  space runs out. The lower-priority sort row yields to Search. Buttons
+  consume presses outside the container, including with a full cursor.
+- Both shortcuts start unbound. Minecraft 26.4 assigns R to
+  `key.repeatRecipeOrTrade` (local Mojang client, `Options` constructor).
+  Its mapping matches Shift+R too. Choose R, G, V, J, K or Y with or without
+  Shift in the two setting selectors. K and Shift+K are the test pair.
+  Existing mappings, duplicate choices, text focus and installed JEI, REI
+  or EMI suppress sort shortcuts. Use the buttons in those contexts.
+- Remote sorting requires enabling the server prompt in Settings, reading
+  the rules warning and choosing Allow on the current connection. Disconnect
+  or disabling revokes it. Never store addresses or permissions. The two
+  shortcut enums and slot flags are additive QoL overrides under
+  `inventory_sort`, using the existing C1–C12 configuration service.
+- Exact vanilla screen, menu, backing slot types and contiguous indices
+  are required. Generic storage must match the vanilla chest, double chest,
+  ender chest or barrel title key. Renamed generic storage is declined.
+  Vanilla cannot authenticate the backing block of an identical server menu.
+  Validate all menu slots, cursor, state ID, screen and connection each tick.
+  Vanilla predicts clicks locally. No positive acknowledgment is assumed.
+  On a correction or interruption leave the cursor to the player or vanilla
+  screen close. Never send a compensating click.
+- Autonomous cases are `IS1-SORT` (integrated) and
+  `AT3-FABRIC-NO-COMPANION` (real TCP), on both modern Fabric targets.
 
 Behavioral inspiration is [TerminalMC ClientSort](https://github.com/TerminalMC/ClientSort).
 

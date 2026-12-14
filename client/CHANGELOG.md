@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Inventory Sort** on Fabric 26.3 and 26.4. Sort your inventory or open storage separately with
+  contextual buttons or configurable shortcuts. Protect individual slots, opt into hotbar sorting,
+  merge compatible stacks and choose category or ID order in QoL → Inventory. Remote servers require
+  permission for each connection. Check the server rules first.
+
 - **Unified Settings: Unified Server module** (SC9.3). A new module next to QoL and Optimizations. Overview shows
   whether the world has a Unified companion, the negotiated protocol, limits and capabilities, the server's product,
   platform and Minecraft versions, and, for administrators, its checks and counters. Configuration lists the server's

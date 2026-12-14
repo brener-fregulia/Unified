@@ -29,6 +29,34 @@ class SortPlannerTest {
                 new boolean[2], true, true, (i,s)->s.count() < 16));
     }
 
+    @Test void fullChestPermutationsKeepEveryIntermediateStateValid() {
+        var random = new Random(13);
+        for (int trial = 0; trial < 80; trial++) {
+            var input = new ArrayList<Stack>();
+            boolean[] locks = new boolean[54];
+            for (int i = 0; i < locks.length; i++) {
+                locks[i] = random.nextInt(5) == 0;
+                input.add(switch (random.nextInt(3)) {
+                    case 0 -> A.with(random.nextInt(16) + 1);
+                    case 1 -> B.with(random.nextInt(16) + 1);
+                    default -> C;
+                });
+            }
+            var result = apply(input, locks, true);
+            int last = -1;
+            for (int i = 0; i < locks.length; i++) {
+                if (locks[i]) {
+                    assertEquals(input.get(i), result.get(i));
+                    continue;
+                }
+                Stack stack = result.get(i);
+                int rank = stack == null ? 3 : C.equals(stack) ? 0 : 1 + stack.identity();
+                assertTrue(rank >= last);
+                last = rank;
+            }
+        }
+    }
+
     private List<Stack> apply(List<Stack> input, boolean[] locks, boolean category) {
         var slots = new ArrayList<>(input);
         var plan = SortPlanner.plan(input, locks, true, category, (i,s)->true);

@@ -38,6 +38,7 @@ public final class Features {
         builder.register(new SoundControlFeature());
         builder.register(new ShulkerPreviewFeature());
         builder.register(new ZoomFeature());
+        builder.register(new unified.qol.feature.inventorysort.InventorySort());
         builder.register(new MouseTweaksFeature());
         builder.register(new InventorySearchFeature());
         builder.register(new UnifiedSearchFeature());
