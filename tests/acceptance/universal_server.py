@@ -75,7 +75,8 @@ def java():
 
 
 def universal_jar(minecraft):
-    jars = sorted(FABRIC[minecraft]["dist"].glob(f"unified-server-{minecraft}.*.jar"))
+    jars = sorted(j for j in FABRIC[minecraft]["dist"].glob(f"unified-server-{minecraft}.*.jar")
+                  if not re.search(r"-(fabric|paper|neoforge|forge)\.jar$", j.name))
     if len(jars) != 1:
         raise Blocked(f"expected one verified unified-server-{minecraft}.*.jar in "
                       f"{FABRIC[minecraft]['dist'].relative_to(ROOT)} (./gradlew collectJars"

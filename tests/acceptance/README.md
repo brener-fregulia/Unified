@@ -179,7 +179,9 @@ Since R4-S1 every companion case (AT3 Fabric and Paper dedicated, LuckPerms,
 integrated companion) freezes **one** read-only copy of the verified
 `dist/server/unified-server-<mc>.*.jar` and loads it for both the Fabric and
 the Paper role, so the same bytes run on both platforms.
-`--server-artifact fallback` selects the loader-specific JARs instead.
+`--server-artifact fallback` selects the loader-specific fallbacks
+(`unified-server-<mc>.*-fabric.jar`, `…-paper.jar`) instead. Since
+Q-R4S1-3 the release profile includes `r4-s1`.
 
 ```sh
 ./gradlew collectJars
@@ -196,7 +198,7 @@ and same-size corrupt cache repaired, a tampered nested library refused
 before the cache changes, the 26.4 artifact refused as not validated on
 Paper 26.3, a final reuse; on every start no Fabric, NeoForge, Forge,
 Mixin or companion-core class loaded, the protocol loaded from the
-verified cache, clean exit. The suite is outside every profile
+verified cache, clean exit. The suite is part of the release profile only
 ([server companion §22](../../docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)).
 
 ## One-time EULA setup for the PO

@@ -1719,8 +1719,8 @@ priority ([roadmap](../../ROADMAP.md)). Evidence labels as in R4-S0:
 | Artifact | Platforms | Role |
 | --- | --- | --- |
 | `dist/server/unified-server-<version>.jar` | Fabric 26.3 + Paper 26.3 (one file); Fabric 26.4 (`build/26.4/dist/server/`) | **Universal** production JAR (Q-U2, Q-U3 naming) |
-| `dist/server/unified-server-fabric-<version>.jar` | Fabric 26.3, 26.4 | Loader-specific **fallback**, unchanged |
-| `dist/server/unified-server-paper-<version>.jar` | Paper 26.3 | Loader-specific **fallback** (protocol flattened, no loader), unchanged |
+| `dist/server/unified-server-<version>-fabric.jar` | Fabric 26.3, 26.4 | Loader-specific **fallback** (named per Q-R4S1-2 since 2026-12-14; formerly `unified-server-fabric-<version>.jar`) |
+| `dist/server/unified-server-<version>-paper.jar` | Paper 26.3 | Loader-specific **fallback** (protocol flattened, no loader; formerly `unified-server-paper-<version>.jar`) |
 
 The fallbacks stay until universal packaging is proven safe across the
 REL1 matrix ([Open] which release drops them). Install **one** of them per
@@ -1806,7 +1806,7 @@ Fabric class referencing Paper), and the dedicated run's class-load log
 shows none of them loaded (**Verified**). Fabric Loader, Fabric API, Mixin
 and NeoForge classes are absent on Paper. Moving each adapter into its own
 nested JAR would make them unresolvable too; that is **[Proposed]** and
-not needed by the brief's evidence (open question Q-R4S1-1).
+not needed by the brief's evidence (Q-R4S1-1: kept, nested adapters deferred).
 
 ### 22.5 NeoForge and Forge: how they join later [Proposed]
 
@@ -1883,9 +1883,25 @@ Forge: not ported, no claim.
 
 ### 22.9 Open questions
 
-- **Q-R4S1-1 [Open]:** move each adapter into its own nested JAR so the
-  Fabric adapter bytes are not even resolvable on Paper (§22.4)?
-- **Q-R4S1-2 [Open]:** rename the fallbacks to the suffixed form or drop
-  them, and when (versioning policy).
-- **Q-R4S1-3 [Open]:** add `r4-s1` to the release profile so every REL1
-  server tuple repeats it.
+R4-S1 was accepted by the PO on 2026-12-14; the questions are closed:
+
+- **Q-R4S1-1 [Approved 2026-12-14]:** keep the current adapter layout.
+  Separate nested adapter JARs are **[Deferred]** unless a future loader's
+  compatibility requires them.
+- **Q-R4S1-2 [Approved 2026-12-14]:** universal packaging is the primary
+  distribution. Loader-specific fallbacks stay as development artifacts,
+  named `unified-server-<version>-<platform>.jar` (`collectJars` renames
+  the module outputs; bytes unchanged), and are published only where
+  necessary.
+- **Q-R4S1-3 [Approved 2026-12-14]:** the release profile runs the
+  applicable R4-S1 cases (`PROFILES["release"]` includes `r4-s1`); the
+  acceptance profile does not.
+
+**Closure validation (2026-12-14).** `verifyDist` and
+`verifyDistNegative` pass on 26.3 (49) and 26.4 (47) with the renamed
+fallbacks; 36 runner unit tests pass; `--suite r4-s1`
+(`run-8gs2d_1s`) 3/3 PASS with the unchanged universal JARs;
+AT3-FABRIC-TCP and AT3-PAPER-TCP with `--server-artifact fallback`
+(`run-qxefm8ko`) PASS, loading `unified-server-26.3.0-alpha.1-SNAPSHOT-fabric.jar`
+(`c68dec1e…2c90`) and `…-paper.jar` (`04f0f66d…b8ca`), the same bytes
+as in §22.8 under their former names.

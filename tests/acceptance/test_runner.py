@@ -157,13 +157,13 @@ class RunnerTest(unittest.TestCase):
 
     def test_every_production_jar_of_a_target_is_frozen_and_selected(self):
         """MV2.2: client and server companion JARs are frozen for every runtime run, on 26.3 as on 26.4."""
-        for name in ("unified-client-26.3.0.jar", "server/unified-server-fabric-26.3.0.jar",
-                     "server/unified-server-paper-26.3.0.jar", "server/unified-server-26.3.0.jar"):
+        for name in ("unified-client-26.3.0.jar", "server/unified-server-26.3.0-fabric.jar",
+                     "server/unified-server-26.3.0-paper.jar", "server/unified-server-26.3.0.jar"):
             (self.evidence / "dist" / name).parent.mkdir(parents=True, exist_ok=True)
             (self.evidence / "dist" / name).write_bytes(name.encode())
         (self.evidence / "build/26.4/dist/server").mkdir(parents=True)
         (self.evidence / "build/26.4/dist/unified-client-26.4.0.jar").write_bytes(b"c")
-        (self.evidence / "build/26.4/dist/server/unified-server-fabric-26.4.0.jar").write_bytes(b"s")
+        (self.evidence / "build/26.4/dist/server/unified-server-26.4.0-fabric.jar").write_bytes(b"s")
         self.addCleanup(runner.FROZEN.clear)
         self.addCleanup(runner.SERVER_ARTIFACT.update, mode="universal")
         run = self.evidence / "run"
@@ -177,15 +177,15 @@ class RunnerTest(unittest.TestCase):
             self.assertEqual(3, len({a.split("=", 1)[1] for a in args}))
             args = runner.freeze_artifacts(run, "26.4")
             self.assertEqual(2, len(args), "no Paper companion for 26.4")
-            inputs = [{"file": "unified-server-fabric-26.4.0.jar", "dist_match": False},
+            inputs = [{"file": "unified-server-26.4.0-fabric.jar", "dist_match": False},
                       {"file": "unified-client-26.4.0.jar", "dist_match": True},
                       {"file": "LuckPerms.jar", "dist_match": None}]
-            self.assertEqual(["unified-server-fabric-26.4.0.jar"], runner.frozen_mismatches(inputs))
+            self.assertEqual(["unified-server-26.4.0-fabric.jar"], runner.frozen_mismatches(inputs))
 
     def test_the_universal_server_jar_serves_fabric_and_paper_from_one_frozen_copy(self):
         """R4-S1: by default both companion roles load the same read-only copy of unified-server-<v>.jar."""
-        for name in ("unified-client-26.3.0.jar", "server/unified-server-fabric-26.3.0.jar",
-                     "server/unified-server-paper-26.3.0.jar", "server/unified-server-26.3.0.jar"):
+        for name in ("unified-client-26.3.0.jar", "server/unified-server-26.3.0-fabric.jar",
+                     "server/unified-server-26.3.0-paper.jar", "server/unified-server-26.3.0.jar"):
             (self.evidence / "dist" / name).parent.mkdir(parents=True, exist_ok=True)
             (self.evidence / "dist" / name).write_bytes(name.encode())
         self.addCleanup(runner.FROZEN.clear)
@@ -251,6 +251,9 @@ class ProfileTest(unittest.TestCase):
             # Development spikes (R4-S0 and MV1) are evidence for a discovery, not formal acceptance.
             formal = {c["id"] for c in manifest["cases"] if c["kind"] not in ("server-spike", "client-probe", "portability")
                       and (c["expected"] == "PASS" or "at3" in c["suites"])}
+            # Q-R4S1-3: the release profile adds the production universal-server cases (r4-s1).
+            if profile == "release":
+                formal |= {c["id"] for c in manifest["cases"] if "r4-s1" in c["suites"]}
             self.assertEqual(formal - {"AT1-FAILURE", "AT1-EULA", "AT1-TIMEOUT"}, selected, profile)
 
     def test_release_profile_refuses_an_uncommitted_tree(self):
@@ -377,7 +380,7 @@ class FixtureTest(unittest.TestCase):
             self.assertEqual(["mv1"], case["suites"])
             self.assertTrue((runner.ROOT / case["script"]).is_file())
 
-    def test_spike_cases_stay_outside_every_profile(self):
+    def test_spike_cases_stay_outside_every_profile_and_r4s1_is_release_only(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         spikes = [c for c in manifest["cases"] if c["kind"] == "server-spike"]
         self.assertTrue(spikes)
@@ -386,7 +389,9 @@ class FixtureTest(unittest.TestCase):
             self.assertTrue((runner.ROOT / case["script"]).is_file(), case["id"])
         for suites in runner.PROFILES.values():
             self.assertNotIn("r4-s0", suites)
-            self.assertNotIn("r4-s1", suites)
+        # Q-R4S1-3: the production universal-server checks run in the release profile only.
+        self.assertIn("r4-s1", runner.PROFILES["release"])
+        self.assertNotIn("r4-s1", runner.PROFILES["acceptance"])
 
     def test_manifest_cases_reference_known_fixtures_and_adapters(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())

@@ -15,7 +15,7 @@ released yet.
 
 - Universal Unified Server JAR (R4-S1): `unified-server-<version>.jar` carries this companion unchanged together with
   Unified Server Paper, so one file serves Fabric and Paper 26.3 (Fabric only on 26.4). This JAR
-  (`unified-server-fabric-<version>.jar`) stays available as a fallback; install one of the two, not both. Same mod
+  (now distributed as `unified-server-<version>-fabric.jar`) stays available as a development fallback; install one of the two, not both. Same mod
   id, configuration file (`config/unified-server.json`) and Protocol V1: no migration.
 - Protocol V1 extensions (SC9.2): `OFFER_CHANGED` tells declared sessions when the offered capabilities change live,
   so open clients renegotiate; `SCHEMAS` lets a client declare the extensions it uses; `ADMIN_REQUEST` /

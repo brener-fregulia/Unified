@@ -17,7 +17,7 @@ released yet.
   library loader verifies the nested protocol library against an embedded SHA-256 and length manifest, caches it in
   `plugins/UnifiedServer/libraries/` (reused when intact, replaced atomically when corrupt) and refuses to load on any
   integrity problem or on a Paper release the artifact was not validated on. This JAR
-  (`unified-server-paper-<version>.jar`) stays available as a fallback; install one of the two, not both. Same
+  (now distributed as `unified-server-<version>-paper.jar`) stays available as a development fallback; install one of the two, not both. Same
   plugin name, configuration (`plugins/UnifiedServer/config.json`), permissions and Protocol V1: no migration.
 - Protocol V1 extensions (SC9.2): live `OFFER_CHANGED`, `SCHEMAS` and typed administration (`ADMIN_REQUEST` /
   `ADMIN_RESULT`) with the `unified.admin` and `unified.admin.config` permissions checked on every request, through the

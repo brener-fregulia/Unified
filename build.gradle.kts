@@ -491,6 +491,9 @@ val collectJars by tasks.registering(Sync::class) {
     from(distJars)
     from(if (port) distPortServerJars else distServerJars) {
         into("server")
+        // Q-R4S1-2 [Approved 2026-12-14]: fallbacks use unified-server-<version>-<platform>.jar (build outputs keep
+        // their module names; only the distributed copies are renamed).
+        rename("""unified-server-(fabric|paper)-(.+)\.jar""", "unified-server-$2-$1.jar")
     }
     // R4-S1: the universal Unified Server JAR, next to the loader-specific fallbacks.
     from(project(":server:universal").tasks.named("universalJar")) {
@@ -539,8 +542,8 @@ val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
-    if (port) listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", universal).forEach { addAll(listOf("--expect", it)) }
-    else listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar", universal)
+    if (port) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
+    else listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", "server/unified-server-*-paper.jar", universal)
         .forEach { addAll(listOf("--expect", it)) }
     addAll(developmentOutputArgs)
     val clientOnly = listOf("--forbid-prefix", "unified/server/", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml")
@@ -595,7 +598,7 @@ val distContract: List<String> = buildList {
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and has no Mixin since SC8
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
     // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
-    addAll(listOf("--jar", "server/unified-server-fabric-*.jar", "--mod-id", "unified_server",
+    addAll(listOf("--jar", "server/unified-server-*-fabric.jar", "--mod-id", "unified_server",
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
         "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
@@ -620,7 +623,7 @@ val distContract: List<String> = buildList {
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":mods:server", ":plugins:paper") + serverOnly)
     if (port) return@buildList
-    addAll(listOf("--jar", "server/unified-server-paper-*.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
+    addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
         "--forbid-prefix", "unified/server/common/",
         "--forbid", "META-INF/neoforge.mods.toml") + fromArgs(":plugins:paper", ":libs:protocol") + serverOnly)

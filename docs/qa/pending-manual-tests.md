@@ -557,7 +557,7 @@ Automated coverage: [target-info-v1 §22.4](../qol/specifications/target-info-v1
 and [architecture §8.3](../architecture/unified-server-companion.md#83-tests).
 Use a **dedicated Fabric test server** and disposable worlds only; never the
 PO's existing Paper server or personal worlds. Server preconditions: Fabric
-Loader and Fabric API for 26.3 plus `unified-server-fabric-<version>.jar`
+Loader and Fabric API for 26.3 plus `unified-server-<version>-fabric.jar` (or the universal JAR)
 from `dist/server/` (since SC3; never put it in a client's mods folder
 unless that profile is meant to host singleplayer worlds with it).
 
@@ -683,7 +683,7 @@ below are unchanged until the PO reports them.
 
 - [ ] **SC4-01 — QoL client on Paper with the plugin (real network)** · High · Status: Pending (blocked until the EULA is accepted by the user)
   - Preconditions: a local Paper 26.3 test server (not a personal one) you
-    accepted the EULA for, `unified-server-paper-*.jar` from `dist/server/`
+    accepted the EULA for, `unified-server-*-paper.jar` (or the universal `unified-server-<version>.jar`) from `dist/server/`
     in its `plugins/` folder; one client with QoL.
   - Steps: (1) join, look at a cooling trial spawner, then an ominous one;
     (2) disconnect and reconnect; (3) set `providers.trial_spawner_cooldown`
@@ -756,7 +756,7 @@ below are unchanged until the PO reports them.
 
 - [ ] **SC7-01 — Paper console diagnostics** · High · Status: Pending
   - Preconditions: a Paper 26.3 server you started yourself (EULA accepted
-    by you), `unified-server-paper-*.jar` from `dist/server/` in
+    by you), `unified-server-*-paper.jar` (or the universal `unified-server-<version>.jar`) from `dist/server/` in
     `plugins/`; no client needed.
   - Steps: (1) check the start-up log; (2) in the console run
     `unified help`, `unified status`, `unified validate`, `unified stats`;
@@ -837,7 +837,7 @@ below are unchanged until the PO reports them.
     rejoining; no error in the log.
   - Observations / evidence:
 - [ ] **SC8-02 — Singleplayer with Unified Server Fabric too** · Medium · Status: Pending
-  - Preconditions: the client JAR and `dist/server/unified-server-fabric-*.jar`
+  - Preconditions: the client JAR and `dist/server/unified-server-*-fabric.jar` (or the universal `unified-server-<version>.jar`)
     in the same instance; a new world with cheats.
   - Steps: repeat SC8-01 steps 2 and 5; run `/unified status` and
     `/unified validate`.

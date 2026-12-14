@@ -978,20 +978,20 @@
       "status": "implemented",
       "fixture": "fabric-26.3",
       "launcher": "Fabric installer 1.1.2 server launcher in its own JVM, fixture as game directory; server.jar and bundled libraries outside it (fabric.gameJarPath, bundlerRepoDir); real stop and restart",
-      "companion": "unified-server-fabric production JAR and Fabric API via fabric.addMods on the server process"
+      "companion": "universal unified-server production JAR (or the unified-server-<v>-fabric fallback) and Fabric API via fabric.addMods on the server process"
     },
     "fabric-inprocess-26.3": {
       "status": "implemented",
       "fixture": "fabric-26.3",
       "launcher": "fabric-client-gametest-api-v1 TestWorldBuilder.createServer(Properties), loopback free port",
-      "companion": "unified-server-fabric production JAR via fabric.addMods",
+      "companion": "universal unified-server production JAR (or the unified-server-<v>-fabric fallback) via fabric.addMods",
       "note": "AT3-FABRIC-MULTIPLAYER only: a controlled endpoint for client features; companion cases use fabric-process-26.3 since AT3.1"
     },
     "paper-process-26.3-273": {
       "status": "implemented",
       "fixture": "paper-26.3",
       "launcher": "java -jar paper-26.3-273.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
-      "companion": "unified-server-paper production JAR copied into plugins/"
+      "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/"
     },
     "fabric-dedicated-process": {
       "status": "planned",
@@ -1053,7 +1053,7 @@
       "status": "implemented",
       "fixture": "fabric-26.4",
       "launcher": "as fabric-process-26.3, with Minecraft 26.4 and Loader 0.20.1 (MV2.2)",
-      "companion": "unified-server-fabric 26.4 production JAR (the run's frozen copy) and Fabric API 0.169.3+26.4 via fabric.addMods"
+      "companion": "universal unified-server 26.4 production JAR (the run's frozen copy) and Fabric API 0.169.3+26.4 via fabric.addMods"
     },
     "fabric-inprocess-26.4": {
       "status": "implemented",

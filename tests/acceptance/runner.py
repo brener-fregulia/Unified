@@ -795,8 +795,8 @@ def freeze_client(directory, minecraft):
 # role: (folder inside the distribution, file pattern, Gradle property the build reads)
 ARTIFACTS = {
     "client": ("", "unified-client-{mc}.*.jar", "unified.acceptance.clientJar"),
-    "server-fabric": ("server", "unified-server-fabric-{mc}.*.jar", "unified.acceptance.serverJar"),
-    "server-paper": ("server", "unified-server-paper-{mc}.*.jar", "unified.acceptance.paperJar"),
+    "server-fabric": ("server", "unified-server-{mc}.*-fabric.jar", "unified.acceptance.serverJar"),
+    "server-paper": ("server", "unified-server-{mc}.*-paper.jar", "unified.acceptance.paperJar"),
 }
 
 
@@ -813,7 +813,9 @@ def freeze_artifacts(directory, minecraft):
         folder, pattern, prop = ARTIFACTS[role]
         if SERVER_ARTIFACT["mode"] == "universal":
             folder, pattern = UNIVERSAL_SERVER
-        jars = sorted((distribution(minecraft) / folder).glob(pattern.format(mc=minecraft)))
+        jars = sorted(j for j in (distribution(minecraft) / folder).glob(pattern.format(mc=minecraft))
+                      if role == "client" or SERVER_ARTIFACT["mode"] == "fallback"
+                      or not re.search(r"-(fabric|paper|neoforge|forge)\.jar$", j.name))
         if not jars:
             continue  # e.g. no Paper companion for 26.4: its cases are never selected
         if len(jars) != 1:
@@ -914,7 +916,8 @@ def proof_matches(case, result):
 
 
 SOFTWARE_RENDERERS = ("llvmpipe", "softpipe", "swrast", "lavapipe", "microsoft basic render", "swiftshader")
-PROFILES = {"acceptance": ("at2", "at3"), "release": ("at2", "at3")}
+# Q-R4S1-3 [Approved 2026-12-14]: the release profile also runs the universal server checks (r4-s1).
+PROFILES = {"acceptance": ("at2", "at3"), "release": ("at2", "at3", "r4-s1")}
 
 
 def read_renderers(evidence):

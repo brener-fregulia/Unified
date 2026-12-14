@@ -328,7 +328,7 @@ server's host and are filled in when the deployment is authorised.
 3. **Back up** every world folder, `plugins/` and the server configuration
    files to a location outside the server directory; verify the archive
    opens and record its checksum.
-4. **Install** only `unified-server-paper-<version>.jar` (or the universal
+4. **Install** only `unified-server-<version>-paper.jar` (or the universal
    server JAR) into `plugins/`. Nothing else changes.
 5. **Start** and check the log for the companion's start line and for
    errors from any plugin; run `/unified status` and `/unified validate`

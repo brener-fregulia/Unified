@@ -85,9 +85,10 @@ Examples: `26.4.0`, `26.4.1`, `26.4.0-alpha.1`, `1.21.11.0`.
   evidence (R4), never assumed. **R4-S1 (2026-12-14):** the universal
   server JAR uses the preferred name (`unified-server-26.3.0-alpha.1-SNAPSHOT.jar`
   on 26.3, Fabric and Paper; the 26.4 one on Fabric). The loader-specific
-  fallbacks keep their pre-R4 names (`unified-server-fabric-<version>.jar`,
-  `unified-server-paper-<version>.jar`) until the PO decides whether to
-  rename them to the suffixed form or drop them (**[Open]**, Q-R4S1-2).
+  fallbacks are development artifacts named
+  `unified-server-<version>-<platform>.jar` (for example
+  `unified-server-26.3.0-alpha.1-SNAPSHOT-paper.jar`) and are published only
+  where necessary (**[Approved 2026-12-14]**, Q-R4S1-2).
 - **Independent version lines [Approved].** Configuration schema versions
   (MV1 addendum), the Unified Protocol V1 wire version (negotiated at run
   time) and the internal protocol library version are independent of the

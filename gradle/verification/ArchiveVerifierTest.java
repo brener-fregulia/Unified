@@ -43,6 +43,12 @@ public final class ArchiveVerifierTest {
         String suite = args[0];
         Path work = Path.of(args[1]);
         String[] contract = Arrays.copyOfRange(args, 2, args.length);
+        for (int i = 0; i + 1 < contract.length; i++) {
+            if (contract[i].equals("--jar") && contract[i + 1].startsWith("server/unified-server-")
+                    && !contract[i + 1].contains("*")) {
+                UNIVERSAL = contract[i + 1];
+            }
+        }
         int dirIndex = Arrays.asList(contract).indexOf("--dir") + 1;
         Path source = Path.of(contract[dirIndex]);
         Map<String, String> before = hashes(source);
@@ -102,8 +108,8 @@ public final class ArchiveVerifierTest {
     // ---- scenarios ----
 
     static final String CLIENT = "unified-client-*.jar";
-    static final String SERVER = "server/unified-server-fabric-*.jar";
-    static final String PAPER = "server/unified-server-paper-*.jar";
+    static final String SERVER = "server/unified-server-*-fabric.jar";
+    static final String PAPER = "server/unified-server-*-paper.jar";
     static final String NOT_PRODUCED = "is not produced by the production source sets";
 
     /**
@@ -224,7 +230,8 @@ public final class ArchiveVerifierTest {
         return Stream.concat(a.stream(), b.stream()).toList();
     }
 
-    static final String UNIVERSAL = "server/unified-server-26.*.jar";
+    /** The universal server JAR's exact name, taken from the contract (the one server --jar without a glob). */
+    static String UNIVERSAL = "server/unified-server-?.jar";
     static final String LIBRARIES = "META-INF/unified/server-libraries.txt";
 
     static String manifestLine(Entries e, String library) {
@@ -273,7 +280,7 @@ public final class ArchiveVerifierTest {
                 Scenario.jar("U12 missing integrity manifest", UNIVERSAL, e -> e.remove(LIBRARIES),
                         "missing library manifest META-INF/unified/server-libraries.txt"),
                 Scenario.dir("U13 missing universal JAR", d -> delete(single(d, UNIVERSAL)),
-                        "exactly one server/unified-server-26"));
+                        "exactly one server/unified-server-"));
     }
 
     static List<Scenario> universalClient() {
