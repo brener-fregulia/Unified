@@ -148,10 +148,13 @@ speed.
   packaged tests and background runs; dedicated and Paper servers count.
   Prefer sequential runs; with three running, wait for one to end. Background
   runs are not exempt.
-- **Parallel acceptance on the desktop [Approved 2026-12-13, PO].** On the
-  PO's desktop (`desktop-brener`) the acceptance runner may run **at most
-  two independent scenarios at once**; laptops and CI stay sequential by
-  default. The global limit of three Minecraft instances still applies to
+- **Parallel acceptance on the desktop [Approved 2026-12-13, PO; limit
+  replaced by AT4 resource admission, PO brief 2026-12-14].** On the PO's
+  desktop (`desktop-brener`) the runner's resource governor
+  (`tests/packaged/governor.py`) admits scenarios while CPU, RAM, GPU and
+  VRAM stay above the PO's reserve and pressure is normal, up to the
+  three-instance ceiling; laptops, CI, Windows and unknown hosts stay
+  sequential. The global limit of three Minecraft instances still applies to
   every tool (a multiplayer scenario may hold several slots), as do the
   30 FPS cap, silent audio, hardware rendering and `HDMI-A-1` placement.
   Concurrent scenarios never share a dedicated-server fixture, network
@@ -161,6 +164,15 @@ speed.
   scenario keeps its own timeout, cleanup and verdict. The runner falls back
   to sequential execution whenever isolation cannot be guaranteed. Details:
   [runner guide](tests/acceptance/README.md#parallel-acceptance-on-the-desktop-approved-2026-12-13).
+- **Background execution [AT4 brief, 2026-12-14].** Test windows must
+  never take the PO's focus, keyboard or mouse. Automated Fabric runs load
+  the test-only `tests/background-window` mod (not-focusable window, "do not
+  activate" hint) and the runner's focus guard checks every case; a test
+  window that takes focus fails the case. Without verifiable isolation the
+  runner refuses graphical cases (BLOCKED); `--visible` is for explicit
+  debugging only. Owned test launches run at lowered priority; on critical
+  host pressure the runner stops only its own processes and reports
+  `RESOURCE_INTERRUPTED`. Never touch the PO's own processes or settings.
 - **30 FPS cap** on every graphical test instance, configured before launch
   (`maxFps:30` in the test game directory's `options.txt`, not VSync). Never
   apply it to the Product Owner's personal instances or to production mod
@@ -275,6 +287,8 @@ speed.
   - Unchanged: all pre-release protocol work stays under **Protocol V1**;
     the **benchmark suspension** stays. Keep historical QA and migrate formal
     gates to automated scenarios; no public release or tag without the PO.
+- **First-release boundary [AT4 brief, 2026-12-14]:** Unified's own
+  graphics and upscaling work (G0+) begins only after REL1.
 - Inventory Tabs is excluded from the first release (Development-only from
   R3); do not reintroduce it into distributed artifacts.
 - Never claim a loader, server platform or integration as supported unless
@@ -301,6 +315,16 @@ speed.
 - **Quick:** compilation, unit tests, static checks and packaging
   verification. GitHub Actions runs it automatically on relevant pushes and
   pull requests. Run the affected part locally before committing.
+- **Fast [AT4, 2026-12-14]: the default for scoped functional work.**
+  After changing a feature, run
+  `python3 tests/acceptance/runner.py --profile fast --changed` (or
+  `--feature <name>`; add `--minecraft 26.4` for the other target). It
+  runs the feature's real scenarios and the regressions in an optimized
+  environment, with pinned test-only optimization mods, plus baseline
+  runs. The runner schedules, prepares fixtures and dependencies, reserves
+  resources and keeps windows in the background; **do not orchestrate
+  Minecraft processes by hand**. Fast is not release qualification. Details:
+  [Fast Acceptance](tests/acceptance/README.md#fast-acceptance-at4).
 - **Acceptance:** autonomous gameplay, graphical, packaged-runtime, LAN and
   TCP scenarios. Run it locally on the PO's desktop, preferring hardware
   graphics:
@@ -314,8 +338,8 @@ speed.
 - Every profile keeps silent audio, autonomous input and assertions,
   screenshots, structured reports, the instance, FPS and timeout limits,
   secondary-monitor placement, EULA authorization, commit and artifact
-  SHA-256 traceability, and explicit PASS, FAIL, BLOCKED and NOT_APPLICABLE
-  verdicts. Commands are in the
+  SHA-256 traceability, and explicit PASS, FAIL, BLOCKED, NOT_APPLICABLE
+  and RESOURCE_INTERRUPTED (host pressure; never a PASS) verdicts. Commands are in the
   [runner guide](tests/acceptance/README.md#validation-profiles-local-first-po-direction-2026-12-12).
 
 ## Autonomous acceptance (AT1)

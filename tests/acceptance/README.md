@@ -317,13 +317,14 @@ for 26.4: Paper 26.4 has no STABLE build. See
 
 ## Parallel acceptance on the desktop [Approved 2026-12-13]
 
-On `desktop-brener` the runner runs up to two independent scenarios at
-once; everywhere else (laptop, CI, Windows) it stays sequential. It prints
-the decision first, for example `Concurrency: 2 (host desktop-brener: up to
-2 concurrent scenario(s))`.
+Since AT4 (2026-12-14) the resource governor decides how many scenarios
+run at once (see [Fast Acceptance](#fast-acceptance-at4)). On
+`desktop-brener` it admits scenarios while CPU, RAM, GPU and VRAM stay
+above the PO's reserve, up to three Minecraft instances. Everywhere else
+(laptop, CI, Windows) the runner stays sequential.
 
 ```sh
-python3 tests/acceptance/runner.py --suite at2            # 2 at once on the desktop
+python3 tests/acceptance/runner.py --suite at2            # governed concurrency on the desktop
 python3 tests/acceptance/runner.py --suite at2 --jobs 1   # force sequential
 ```
 
@@ -347,3 +348,55 @@ task starts, so no two launches compile, copy or adapt shared outputs at once,
 while games still run concurrently. A failed prepare build stops the run
 (no sequential fallback). A launch that still rebuilt something writes
 `rebuilt-tasks.txt` in its evidence folder and the runner prints it.
+
+## Fast Acceptance (AT4)
+
+Use Fast for scoped feature work. It runs the feature's real Minecraft
+scenarios and the regressions, in an optimized environment (test-only
+optimization mods) plus selected baseline runs without them. It is
+**not** release qualification: `--profile acceptance` and
+`--profile release` stay the formal gates.
+
+```sh
+python3 tests/acceptance/runner.py --profile fast --changed                  # features the current changes touch
+python3 tests/acceptance/runner.py --profile fast --feature shulker_access   # one feature (repeatable)
+python3 tests/acceptance/runner.py --profile fast --minecraft 26.4           # every feature on 26.4
+python3 tests/acceptance/runner.py --profile fast --online                   # first run: fetch the pinned mods
+python3 tests/acceptance/runner.py AT2-SHULKER --visible                     # debugging only: windows may take focus
+```
+
+The features and their cases and paths are in `cases.json` (`fast`). The
+pinned mods (versions, SHA-256, SHA-512, licenses, the evaluated
+exclusions) are in `optimization-mods.json`; the files are cached in
+`~/.cache/unified/test-mods/` (override with `UNIFIED_TEST_MOD_CACHE`),
+never in the repository.
+
+**The runner does the orchestration; do not start Minecraft processes by
+hand.** It handles:
+
+- **Resources.** Admission by `tests/packaged/governor.py`, with
+  machine-wide reservations; `python3 tests/packaged/governor.py` shows
+  this host's telemetry and decision. It prints `waiting for resources
+  (…)` while it holds a case back.
+- **Background windows.** The test-only `tests/background-window` mod and
+  a focus guard; each case's `focus.txt` records that its window was
+  mapped and never activated.
+- **Fixtures and options.** Fast writes render distance 2 and simulation
+  distance 5, at 30 FPS and 20 TPS.
+- **Verdicts.** `RESOURCE_INTERRUPTED` means host pressure stopped or held
+  back the case. Rerun it later; it is neither a PASS nor a product FAIL.
+- **Diagnostics.** In `results.json`, each case has `diagnostics` (launch
+  time, peak RSS, CPU time, client windows and servers started, graphics
+  backend, tick-overload warnings) and `focus`. The run has `run`
+  (governor policy, peak concurrent scenarios and instances, admission
+  waits, wall time). These are infrastructure diagnostics, not benchmarks.
+
+**Fallbacks:**
+
+- Without cached mods and without `--online`, optimized cases are BLOCKED.
+- Without KWin scripting or the journal on a desktop, graphical cases are
+  BLOCKED (`--visible` to debug).
+- NeoForge client probes are BLOCKED in background mode.
+- Hosts other than the validated desktop run sequentially.
+
+Design and evidence: [AT4](../../docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review).

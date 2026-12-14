@@ -591,6 +591,10 @@ extends it to both targets and to the server companions
 
 ## Parallel acceptance on the desktop [Approved 2026-12-13, PO]
 
+> **Superseded in part by AT4 (2026-12-14).** The fixed two-scenario
+> limit is replaced by the resource governor (see the AT4 section below);
+> isolation, builds, verdicts and fallback below are unchanged.
+
 The PO authorized up to two independent acceptance scenarios running
 concurrently on the desktop (`desktop-brener`). The runner implements it
 (`tests/acceptance/runner.py`: `concurrency_limit`, `resources`,
@@ -627,3 +631,185 @@ concurrently on the desktop (`desktop-brener`). The runner implements it
 Runner tests (`test_runner.py`, `ParallelAcceptanceTest`) cover the limits
 per host and CI, fixture, port and task isolation, the scheduler's peak,
 the sequential fallback, a crashed scenario's verdict and slot release.
+
+## AT4: Fast Acceptance, resource governor and background isolation [Implemented 2026-12-14, awaiting PO review]
+
+The AT4 brief (PO, 2026-12-14) asked for faster autonomous testing that
+does not interfere with the PO's desktop use or gaming. AT4 is test
+infrastructure only: no product code, no benchmarks, and no change to the
+Quick, Acceptance or Release profiles. Commands are in the
+[runner guide](../../tests/acceptance/README.md#fast-acceptance-at4).
+
+### Background execution (focus isolation)
+
+- **Problem, verified 2026-12-14.**
+  - On KWin 6.8 under Wayland, every test window was activated when it mapped. A KWin monitor script logged `activated pid=<game>`.
+  - The FR1 placement script gave focus back only afterwards, so the game briefly owned the keyboard.
+  - SDL3's activation hints alone did not help: neither on Wayland, nor on X11, where SDL still advertises `WM_TAKE_FOCUS`.
+- **Solution: least invasive, process-scoped, verified.** The test-only
+  mod `tests/background-window` is put on the classpath of every automated
+  Fabric client run (root `build.gradle.kts`, `backgroundWindow`), and on
+  packaged Fabric launches through `mclaunch.py` with `fabric.addMods`.
+  - It creates the window hidden and `SDL_WINDOW_NOT_FOCUSABLE`.
+  - It sets the EWMH property `_NET_WM_USER_TIME = 0` ("do not activate when mapped") through the libX11 that SDL already loaded, using Java's FFM API.
+  - Then it shows the window.
+  - The run forces SDL's X11 driver (Xwayland) with EGL (`SDL_VIDEO_FORCE_EGL=1`). Without EGL, 26.3's OpenGL backend failed to load on X11 and fell back to Vulkan.
+- **Result.** Windows are mapped but never activated, while renderers stay
+  unchanged on hardware: 26.3 OpenGL on Mesa (as on Wayland before AT4);
+  26.4 Vulkan on RADV (as before). Placement on `HDMI-A-1` still works.
+  Fabric's client game tests already drop real input (`SDLEventHandlerMixin`),
+  and the window never holds the keyboard or grabs the mouse.
+- **Nothing global changes.** No KWin, Plasma, shortcut, input, audio or
+  power setting is touched. The mixin's injections are required, so a
+  target whose window creation changed fails at startup instead of
+  silently stealing focus.
+- **Verification on every run.** The runner loads a focus-guard KWin
+  script that logs window additions and activations to the user journal.
+  After each case its own game PIDs must have been mapped and **never**
+  activated. A violation turns a PASS into a FAIL, and the evidence is in
+  `focus.txt`.
+- **Refusal.** On a desktop session without KWin scripting or the
+  journal, graphical cases are BLOCKED. NeoForge client probes are also
+  BLOCKED, because the mixin is Fabric-only. `--visible` is the explicit
+  debugging mode and never the default. CI and display-less hosts have no
+  user focus to protect.
+
+### Resource governor
+
+`tests/packaged/governor.py` is shared by the runner and `mclaunch.py`.
+The instance gate (at most 3 Minecraft instances, slot files) stays
+underneath as the hard ceiling.
+
+- **Telemetry** from Linux only, with no new packages:
+  - CPU count and utilization;
+  - `MemAvailable`;
+  - PSI for CPU, memory and I/O;
+  - swap activity (ignored when every swap device is zram: compressed RAM, not disk; Verified on this host);
+  - amdgpu `gpu_busy_percent` and VRAM.
+  - Missing values are conservative: one graphical instance, or one scenario.
+- **Admission.**
+  - Costs per instance kind: a client starts at 2 cores, 3 GiB RAM, 15 % GPU and 1 GiB VRAM; a server at 1.5 cores and 2 GiB.
+  - Costs are raised from measured peaks of ordinary runs, bounded to 1–2× the floor.
+  - The PO's reserve is never offered: 30 % of the cores (at least 4), 25 % of RAM (at least 8 GiB), 40 % of the GPU and 30 % of VRAM.
+  - Reservations are flock-held files in `$XDG_RUNTIME_DIR/unified-governor-<user>/`, so every runner and launcher sees the others. Reservations still starting count against RAM and VRAM until their process has allocated.
+- **Pressure.**
+  - NORMAL → HIGH (no admission) → CRITICAL (memory PSI ≥ 40 % or under 2 GiB available).
+  - Leaving HIGH needs 10 s of calm (hysteresis).
+  - On CRITICAL the runner stops only its owned process groups and reports those cases as `RESOURCE_INTERRUPTED` (neither PASS nor a product FAIL; the run exits non-zero). The queue continues when pressure is NORMAL again.
+  - A case not admitted within 30 minutes is also `RESOURCE_INTERRUPTED`.
+- **Priority.** Owned launches run under `nice -n 10`, in their own
+  session, whose scheduler autogroup is set to nice 10. Running scenarios
+  are never suspended or throttled; no other process is touched.
+- **Host policy.**
+  - The validated desktop (`desktop-brener`) uses adaptive admission up to the existing ceiling of 3 instances.
+  - Laptops (a battery), CI, Windows and unknown hosts stay sequential.
+  - `--jobs` only lowers the limit.
+  - **The ceiling was not raised.** AT4 evidence supports admission at 3; raising it needs the PO.
+
+### Fast Acceptance profile
+
+`--profile fast` selects feature scenarios from `cases.json` `fast`. It
+takes the features named with `--feature`, or those the current changes
+touch with `--changed`, or every feature; plus the regressions.
+
+- **Two environments.** Each selected case runs in the **optimized**
+  environment, with the pinned mods of `tests/acceptance/optimization-mods.json`
+  (verified by SHA-256 and SHA-512, cached outside the repository, fetched
+  only with `--online`, never substituted). A few cases also run as a
+  **baseline** without optimization mods. Dedicated TCP runs baseline only.
+- **Options.**
+  - Fast writes render distance 2 and simulation distance 5, the minimums 26.3 accepts (`Options` bytecode). A case can override them with `fast_options`.
+  - The 30 FPS cap, 20 TPS (no tick sprint or skipped waits), silent audio, screenshots, frozen artifacts and verdicts are unchanged.
+  - Worlds stay Fabric's consistent flat test worlds; the PO's dedicated fixtures are unchanged.
+- **Not release qualification.** Acceptance and Release remain the formal
+  gates, and the advertised compatibility matrix and benchmarks stay
+  deferred.
+
+**Optimization mods (Modrinth, verified 2026-12-14):**
+
+| Mod | 26.3 | 26.4 | License |
+| --- | --- | --- | --- |
+| Sodium | 0.9.4 | 0.9.4 | Polyform Shield 1.0.0 |
+| Lithium | 0.26.6 | 0.27.0 | LGPL-3.0-only |
+| FerriteCore | 9.0.0 | 9.0.0 | MIT |
+| ImmediatelyFast | 1.17.2 | 1.18.0 | LGPL-3.0-or-later |
+| Entity Culling | 1.12.3 | 1.12.3 | tr7zw Protective License |
+
+Evaluated and not included:
+
+- **ModernFix:** no 26.3 or 26.4 Fabric build.
+- **C2ME:** alpha builds only, plus CPU-contention and determinism risk.
+- **Dynamic FPS:** it would break test timing.
+
+The mods are local test dependencies, downloaded from the official CDN
+and never redistributed. The PO should still confirm that test-only use
+of the two non-OSI-licensed mods is acceptable (open question Q-AT4-2).
+
+### Build and startup
+
+SC9.3.1 is unchanged: one prepare build, then launches that write
+nothing, using frozen artifacts. The background mod and the optimization
+mods are inputs of that prepare build. Asset and dependency caches are
+the shared Gradle and Loom caches. Every scenario keeps its own temporary
+profile. Restart and persistence cases keep their phases.
+
+Investigated but not implemented:
+
+- **Grouping compatible scenarios in one JVM:** it needs a verified reset contract between scenarios.
+- **Launching the game without a Gradle JVM per launch:** each launch tree's measured RSS includes a Gradle launcher.
+
+Both are proposals for the PO (Q-AT4-3).
+
+### AT4 validation (desktop, 2026-12-14)
+
+These are functional runs, not benchmarks; the timings are test-infrastructure diagnostics only.
+
+| Run | Target | Scenarios | Verdicts | Wall | Peak concurrency |
+| --- | --- | --- | --- | --- | --- |
+| `run-u31pm2a_` | 26.3, every feature | 11 | 10 PASS, 1 FAIL (`AT2-SETTINGS`, see below) | 369 s | 3 scenarios / 3 instances, 42 admission waits |
+| `run-lgwpkpa7` | 26.4, every client feature | 9 | 9 PASS | 382 s | 3 / 3, 58 waits |
+| `run-wunj01u1` | 26.4, server feature | 4 | 4 PASS (integrated companion, dedicated TCP with a real server JVM) | 191 s | 2 / 3, 24 waits |
+
+**Focus.** In every case the test window was mapped and never
+activated: 24 of 24 cases, including the dedicated-TCP client and
+`AT2-SETTINGS`' restart phase.
+
+**Renderers.** 26.3 used OpenGL (Mesa) and 26.4 used Vulkan (RADV), both
+on hardware.
+
+**Tick health.** One "Can't keep up" warning in each Inventory Search
+run (world start), no sustained overload.
+
+**Peak RSS** per launch tree, Gradle launcher included: 2.3–3.4 GiB for
+clients, 3.8 GiB for dedicated TCP (client and server).
+
+**Optimized versus baseline.** On these short scenarios the optimized
+variant was not faster: `AT1-SETTINGS` took 29.6 s versus 25.4 s, and
+`AT2-SHULKER` 44.8 s versus 46.7 s. Most of the time goes to JVM, Gradle
+and game startup, which these mods do not shorten.
+
+**AT2-SETTINGS.**
+- Earlier failure, reproduced in visible Wayland mode without
+  optimization mods, so not caused by AT4: SA2's extra Inventory row left
+  the experimental Inventory Tabs row clipped below the sidebar, and the
+  test clicked the footer button drawn there.
+- AT4 fixed the test only (`SettingsWorkspaceGameTest.aboveFooter`). It
+  passes in plain, optimized 26.3 and optimized 26.4 runs.
+
+**Unit tests:**
+- `tests/acceptance/test_at4.py`: instance accounting, focus evidence, mod verification, Fast selection, tick health.
+- `tests/packaged/test_governor.py`: admission under CPU, RAM, GPU and VRAM capacities, external load, missing telemetry, hysteresis, cross-process reservations, a killed holder, bounded costs.
+- `test_runner.py`: dynamic queue, a never-admitted case, critical-pressure stop of an owned process group.
+
+### Remaining limitations
+
+- **Focus isolation** is verified on Linux/KWin with Fabric only.
+  NeoForge probes and Windows interactive hosts are BLOCKED unless run
+  with `--visible`.
+- **GPU telemetry** reads amdgpu sysfs. Other drivers fall back to one
+  graphical instance.
+- **Direct `./gradlew runGameTest…` runs** get background isolation and
+  the instance gate, but not admission. Agents use the runner.
+- **Not measured:** the effect on the PO's own game while tests run (the
+  brief promises no zero impact). A manual check is in the QA backlog
+  (AT4-01).

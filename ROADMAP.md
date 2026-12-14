@@ -107,8 +107,14 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
 | Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 server packaging implemented by R4-S1 (2026-12-14); universal client packaging **[Proposed]** |
 | MV-Legacy | Late pre-release: port the remaining 1.21.x targets from the adapters proven on 1.21.11 and run their full applicable autonomous acceptance, reusing the target-parameterized scenarios and platform adapters | **[Approved]** sequencing (2026-12-12), needs its brief |
-| AT4 + QA1 | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
+| AT4 | [Fast Acceptance, resource governor and background isolation](docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review): Fast profile with pinned test-only optimization mods, resource-aware admission, test windows that never take focus | **Implemented 2026-12-14, awaiting PO review**; Fast PASS on Fabric 26.3 and 26.4 |
+| Release matrix + QA1 (planned as "AT4" before the AT4 brief) | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
 | REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
+
+**Test infrastructure first [PO, AT4 brief 2026-12-14].** AT4 (Fast
+Acceptance, resource governor, background isolation) is prioritized
+before SA3. **First-release boundary:** Unified's own graphics and
+upscaling work (G0+) begins only after REL1.
 
 **Feature sequence [Approved 2026-12-14, PO, R4-S1 brief].** Universal
 Server packaging is the highest priority. The current IS1 implementation
@@ -125,9 +131,12 @@ new specification. Revised order, each step still needing its own brief:
    development-only prototypes verified on Fabric 26.3 and 26.4 and Paper
    26.3 (runner suite `sa1`). Q-SA11–Q-SA17 closed by the SA2 brief.
    **SA2 (engine, protocol extension, integrated host and client)
-   implemented 2026-12-14, awaiting PO review**: `SA2-FABRIC` PASS on
-   Fabric 26.3 and 26.4 (spec §17). Open: Q-SA18–Q-SA22. Next, each with
-   its own brief: SA3 (Fabric dedicated), SA4 (Paper), SA5 (hardening).
+   implemented 2026-12-14**: `SA2-FABRIC` PASS on Fabric 26.3 and 26.4
+   (spec §17); functionally delivered (PO, AT4 brief). Q-SA18–Q-SA22 stay
+   open until Shulker Access development resumes. **SA3–SA5 temporarily
+   suspended** for AT4 (PO, 2026-12-14); **SA3 (Fabric dedicated) is next
+   after AT4**, then SA4 (Paper) and SA5 (hardening), each with its own
+   brief.
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.
@@ -292,7 +301,7 @@ release-critical need arises.
 | **S0** Fast Startup | Critical-path profiling first, then JVM AOT/CDS, loader and Mixin costs, caches, lazy and parallel initialization, optional measured Rust; the sub-second target is experimental, not a promise | **Approved** direction; not scheduled before release | [consolidation §24.10](docs/discovery/unified-consolidation-java-rust.md#2410-future-directions-recorded-r23-brief-2830-proposed) |
 | **MDA2a, MDA2b** Native Rust/FFM infrastructure | NeoForge native access, native bridge, Rust workspace, CI; only for measured needs | **Approved** direction; scheduled after the first release | [multi-loader architecture](docs/architecture/multiloader-native-architecture.md) |
 | **MG4, TH** GUI themes | Vanilla, Dark, Glass | **Proposed** (requirements approved, design proposed) | [themes spec](docs/qol/specifications/unified-gui-themes-v1.md) |
-| **G0+** Upscaling | Discovery against Minecraft 26.4+: spatial and temporal reconstruction, FSR/XeSS/DLSS where feasible, Vulkan, native-resolution HUD, interoperability with Iris, Voxy and Distant Horizons, safe fallback | **Approved** direction; discovery not started | [graphics discovery §15](docs/discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0) |
+| **G0+** Upscaling | Discovery against Minecraft 26.4+: spatial and temporal reconstruction, FSR/XeSS/DLSS where feasible, Vulkan, native-resolution HUD, interoperability with Iris, Voxy and Distant Horizons, safe fallback | **Approved** direction; discovery not started; **begins only after REL1** (PO, AT4 brief 2026-12-14) | [graphics discovery §15](docs/discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0) |
 | **GX0** Ecosystem rendering compatibility | Official compatibility with Voxy, Distant Horizons and Iris: discovery of their real APIs, rendering architecture and platform support first; all optional | **Approved** direction; discovery not started | same |
 | **TP4** Target Info client-synced entity details | Villager profession and level, horse speed and jump, llama strength, armor, baby, zombie-villager converting, lectern and jukebox states; no companion query | **Done** 2026-12-13 on 26.3 and 26.4 Fabric ([target-info-v1 §24](docs/qol/specifications/target-info-v1.md#24-tp4-client-synced-entity-details-implemented-2026-12-13)); manual TI-19 to TI-21 pending |
 | **TP5** and further Target Info providers | Remaining Jade-parity items; server providers done in TI-O1, TI-B1 and TI-E1 | **Proposed** | [Target Info audit](docs/discovery/target-info-jade-parity-audit.md) |

@@ -1076,6 +1076,17 @@ Implemented 2026-12-13 ([Settings UX §22](../qol/design/settings-ux-v1.md#22-rm
   - Expected: the browser opens `…/Unified/en-US/features/target_info/` and `…/en-US/changelog/` (pt-BR after switching); the copied text is the same address; back in the game Unified Settings shows the same feature; nothing opens without confirming.
   - Observations / evidence:
 
+## Test infrastructure (AT4)
+
+### Background execution and resource governor (AT4) — High priority
+
+Added 2026-12-14 ([AT4](../architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review)). Only the PO can judge the effect on their own use.
+
+- [ ] **AT4-01 — Tests while you work or play** · High · Status: Pending
+  - Steps: start `python3 tests/acceptance/runner.py --profile fast` from a terminal, then keep typing in another application and later play a game of your own on the primary monitor while scenarios run.
+  - Expected: no test window ever takes the keyboard or the mouse; typing and the game keep focus throughout; the runner holds scenarios back (`waiting for resources`) when your game loads the CPU or GPU; your game stays playable. Note any stutter you notice and when.
+  - Observations / evidence:
+
 ## Unified Client (consolidation)
 
 ### One client JAR (R1) — High priority
