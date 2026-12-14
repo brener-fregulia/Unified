@@ -275,6 +275,13 @@ The historical R4 direction specified
 - Protocol V1 unchanged unless a separately approved change becomes
   necessary.
 
+**R4-S1 (2026-12-14).** The production universal server JAR
+`unified-server-<version>.jar` exists for Fabric and Paper 26.3 (one file)
+and Fabric 26.4, with the Q-U6 Paper library loader; the loader-specific
+Fabric and Paper JARs remain fallbacks; Paper 26.4 stays blocked (no stable
+build) and NeoForge/Forge adapters are not ported
+([server companion §22](../architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)).
+
 The first release advertises only loaders and server platforms actually
 validated (AC-2, AC-3); a development spike that started successfully is not
 support.

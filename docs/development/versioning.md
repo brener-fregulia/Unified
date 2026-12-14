@@ -82,7 +82,12 @@ Examples: `26.4.0`, `26.4.1`, `26.4.0-alpha.1`, `1.21.11.0`.
   `unified-server-26.4.0-paper.jar`, the Q-U2 fallback, or a Forge client
   per [R4-S0](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)).
   Which artifacts need a suffix is decided per target by packaging
-  evidence (R4), never assumed.
+  evidence (R4), never assumed. **R4-S1 (2026-12-14):** the universal
+  server JAR uses the preferred name (`unified-server-26.3.0-alpha.1-SNAPSHOT.jar`
+  on 26.3, Fabric and Paper; the 26.4 one on Fabric). The loader-specific
+  fallbacks keep their pre-R4 names (`unified-server-fabric-<version>.jar`,
+  `unified-server-paper-<version>.jar`) until the PO decides whether to
+  rename them to the suffixed form or drop them (**[Open]**, Q-R4S1-2).
 - **Independent version lines [Approved].** Configuration schema versions
   (MV1 addendum), the Unified Protocol V1 wire version (negotiated at run
   time) and the internal protocol library version are independent of the

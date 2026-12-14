@@ -370,3 +370,10 @@ unchanged on dedicated servers in the PO's fixtures.
 No QA register case depends on these runs; the
 [discovery §24](../discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)
 interprets them.
+
+## R4-S1 universal Unified Server JAR (2026-12-14)
+
+AT3 `run-_8lwfdf5`: 11/11 PASS with the universal JAR `b6d584ce…1781`
+frozen once for the Fabric and Paper roles. Suite `r4-s1`
+`run-zw5ldj3w`: 3/3 PASS. Details in
+[server companion §22.8](../architecture/unified-server-companion.md#228-validation-2026-12-14-desktop-local-first).

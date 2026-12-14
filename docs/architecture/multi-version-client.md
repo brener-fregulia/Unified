@@ -236,8 +236,10 @@ back for approval. No owner or new dependency selected in MV1.
 ### Paper nested libraries (Q-U6)
 
 **[Approved, conditional]** [Q-U6 gates](../discovery/universal-jar-feasibility.md#243-paper-nested-libraries-against-q-u6)
-remain prerequisites for universal packaging. **[Proposed]** Specify the
-following loader behaviour before implementation.
+remain prerequisites for universal packaging. **[Approved 2026-12-14, R4-S1
+brief; implemented]** the loader behaviour below, in
+`plugins/paper/.../boot/NestedLibraries` and `UnifiedServerPaperLoader`
+([server companion §22](unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)).
 
 1. At packaging, record each allowed embedded library's fixed basename,
    byte length and SHA-256 in the outer artifact. Have `verifyDist` recompute

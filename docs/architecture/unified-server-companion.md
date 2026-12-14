@@ -1703,3 +1703,189 @@ off by this client". `FAILED` writes and lost answers are covered by
 | 26.4 suite at3 | `run-zw5ldj3w` | 8 PASS |
 | Fabric server GameTests (`:mods:server:runGameTestServer`) | 26.3, 26.4 | 52/52 each |
 | Paper 26.4 | — | not run: no stable Paper 26.4 |
+
+## 22. R4-S1: universal Unified Server JAR (2026-12-14)
+
+**[Approved 2026-12-14, PO brief R4-S1]** Implement the production universal
+server artifact for the companions that exist today (Fabric and Paper),
+including the Q-U6 Paper library-loading requirements
+([MV1 Q-U6 behaviour](multi-version-client.md#paper-nested-libraries-q-u6),
+approved by this brief). Universal Server packaging is the highest
+priority ([roadmap](../../ROADMAP.md)). Evidence labels as in R4-S0:
+**Verified** (observed at run time), **Static**, **Inferred**, **Proposed**.
+
+### 22.1 Artifacts
+
+| Artifact | Platforms | Role |
+| --- | --- | --- |
+| `dist/server/unified-server-<version>.jar` | Fabric 26.3 + Paper 26.3 (one file); Fabric 26.4 (`build/26.4/dist/server/`) | **Universal** production JAR (Q-U2, Q-U3 naming) |
+| `dist/server/unified-server-fabric-<version>.jar` | Fabric 26.3, 26.4 | Loader-specific **fallback**, unchanged |
+| `dist/server/unified-server-paper-<version>.jar` | Paper 26.3 | Loader-specific **fallback** (protocol flattened, no loader), unchanged |
+
+The fallbacks stay until universal packaging is proven safe across the
+REL1 matrix ([Open] which release drops them). Install **one** of them per
+server: the universal JAR and a fallback share the mod id `unified_server`
+and the plugin name `UnifiedServer`, so Fabric refuses the duplicate mod and
+Paper loads only one plugin of that name.
+
+The universal version is the Unified Server product version, read from
+`mods/server/gradle.properties` (the 26.3 build requires the Paper
+companion to carry the same version). Server product consolidation into
+one version file stays **[Open]** (MV1).
+
+### 22.2 Layout (`:server:universal`, assembly only)
+
+The assembly takes the **production Fabric JAR unchanged** (classes,
+`fabric.mod.json`, Loom manifest and the two nested libraries in
+`META-INF/jars/`: `unified-protocol` and `unified-server-common`) and adds:
+
+- the Paper classes (`unified/server/paper/**`, compiled against
+  `paper-api` only), including the loader `unified.server.paper.boot`;
+- `paper-plugin.yml` with `loader: unified.server.paper.boot.UnifiedServerPaperLoader`
+  (name `UnifiedServer`, same permissions as the fallback);
+- `META-INF/unified/server-libraries.txt`: one line per nested library,
+  `<sha256> <length> <name> <platforms>` (protocol `fabric,paper`, companion
+  core `fabric`);
+- `META-INF/unified/server-platforms.properties`: the Minecraft releases
+  each platform of this artifact is validated on (Q-VER2): 26.3 build
+  `fabric.minecraft=26.3`, `paper.minecraft=26.3`; 26.4 build
+  `fabric.minecraft=26.4`, `paper.minecraft=` (empty: Paper 26.4 blocked).
+
+Duplicates fail; timestamps and order are fixed, so a rebuild gives the
+same SHA-256 (**Verified**: clean rebuild, identical digest).
+
+### 22.3 Fabric
+
+Fabric Loader reads `fabric.mod.json` and the nested JARs as before; the
+Paper classes and `paper-plugin.yml` are inert files. Nothing about the
+Fabric companion changed: same mod id, entry point, dependencies, nested
+libraries (one protocol and one core copy with Unified Client installed,
+SC2-08) and configuration file.
+
+### 22.4 Paper: the library loader (Q-U6)
+
+Paper does not read nested JARs. Before any plugin class loads,
+`UnifiedServerPaperLoader`:
+
+1. **Validated platform (fail closed).** Reads `paper.minecraft` and the
+   running server's release (`ServerBuildInfo.minecraftVersionId()`); a
+   release not listed refuses the plugin ("not validated on Paper …").
+2. **Integrity before cache.** `NestedLibraries` (JDK only) parses the
+   manifest (safe basenames, 64-hex digests, bounded lengths, no
+   duplicates), requires the nested entries and the manifest to name
+   exactly the same libraries, and hashes each Paper library entry with
+   bounded reads. Any mismatch stops before the cache is created or
+   changed.
+3. **Fixed safe cache.** `plugins/UnifiedServer/libraries/` only;
+   digest-qualified names (`unified-protocol-<v>-<sha256[0:16]>.jar`);
+   the directory, the cache file and the lock file must not be symbolic
+   links; the cache file must be a regular file.
+4. **Concurrency.** An in-process lock and an exclusive `FileChannel` lock
+   on `libraries/.lock` (60 s timeout, then refusal).
+5. **Reuse or atomic repair.** An existing file is rehashed every start: a
+   match is reused untouched (no write); otherwise the entry is streamed to
+   a unique `.<name>.<uuid>.tmp` sibling (`CREATE_NEW`), length and digest
+   checked, forced to disk, published with `ATOMIC_MOVE` (no atomic move:
+   refusal), then the published file is verified again.
+6. **Fail closed.** Every failure throws from `classloader(...)`: Paper
+   logs "Error loading plugin: Unified Server: refusing to load …" and does
+   not load the plugin; the server itself keeps running (**Verified**).
+   Only the call's own temporary file is deleted; abandoned temporary files
+   of an interrupted start are ignored; a destination is never truncated.
+7. **Isolation.** Only libraries listed for `paper` (the protocol) are
+   added, through `PluginClasspathBuilder.addLibrary(JarLibrary)`, to the
+   plugin's own class loader. The companion core (Minecraft-based) and the
+   Fabric adapter are never added.
+
+**Fabric adapter bytes on Paper.** The Fabric adapter classes
+(`unified/server/*.class`) are inside the outer JAR, which is the Paper
+plugin's code source, so they are *resolvable* by the plugin class loader
+but never referenced: `verifyDist` rejects any Paper class referencing
+Fabric, NeoForge, Forge, Mixin, Minecraft or the companion core (and any
+Fabric class referencing Paper), and the dedicated run's class-load log
+shows none of them loaded (**Verified**). Fabric Loader, Fabric API, Mixin
+and NeoForge classes are absent on Paper. Moving each adapter into its own
+nested JAR would make them unresolvable too; that is **[Proposed]** and
+not needed by the brief's evidence (open question Q-R4S1-1).
+
+### 22.5 NeoForge and Forge: how they join later [Proposed]
+
+No runtime support is claimed and no descriptor ships (`verifyDist`
+forbids `META-INF/neoforge.mods.toml` and `META-INF/mods.toml` in the
+universal JAR until an adapter is validated).
+
+- **NeoForge.** Add a `server-neoforge` adapter project (`@Mod`, both
+  dists, compiled against NeoForge only), `META-INF/neoforge.mods.toml`
+  (mod id `unified_server`) and `META-INF/jarjar/metadata.json` pointing at
+  the same `META-INF/jars/` entries (R4-S0 showed NeoForge selects them);
+  list `neoforge` in the manifest platforms of the protocol and the core;
+  add `neoforge.minecraft` to the platform list; extend the contract
+  (`--neoforge-mod`, `--isolate unified/server/neoforge/**=…`). Payload
+  ownership (Q-MDA20 / Q-R7) must be decided first. Evidence needed: the PO's
+  `neoforge-26.3` fixture and a dedicated run of the same bytes.
+- **Forge.** FML reads `META-INF/mods.toml`, takes Mixin configurations
+  from the manifest and bundles a Mixin without `JAVA_25` (R4-S0 §24.4):
+  until a Forge runtime run proves the shared bytes, Forge gets a
+  **suffixed separate artifact** (`unified-server-<version>-forge.jar`),
+  as the versioning policy allows.
+
+Each new platform repeats the R4-S1 dedicated cases from the same SHA.
+
+### 22.6 Configuration and protocol compatibility
+
+- **No migration.** Fabric keeps `config/unified-server.json`; Paper keeps
+  `plugins/UnifiedServer/config.json` (same plugin name). Switching
+  between a fallback and the universal JAR, in either direction, reads and
+  writes the same files with the same schema; the only new state is the
+  library cache `plugins/UnifiedServer/libraries/`, which may be deleted at
+  any time (rebuilt on the next start) and is ignored by the fallback.
+- **Protocol V1** and the capability set are unchanged; clients cannot
+  tell the artifacts apart (same channel, handshake and answers).
+- No inventory-mutation capability, no Shulker Access and no Inventory Sort
+  change in this milestone.
+
+### 22.7 Packaging guard
+
+`verifyDist` expects `server/unified-server-<version>.jar` beside the
+fallbacks and checks: mod id, Fabric entry point, Paper main and loader,
+the nested protocol and core with their provenance, the integrity manifest
+recomputed (digest, length, no duplicate, omission, extra or unsafe name),
+adapter isolation (`--isolate`), no NeoForge/Forge descriptor, no Mixin
+configuration, no flattened core, no client code. 13 new negative scenarios
+(U1–U13) run in `verifyDistNegative` on 26.3 (49 in total) and 26.4 (47)
+([packaging guard](../development/packaging-guard.md)).
+
+### 22.8 Validation (2026-12-14, desktop, local-first)
+
+Artifacts (immutable; frozen read-only per run, SHA-256 checked before and after):
+
+| File | SHA-256 |
+| --- | --- |
+| `dist/server/unified-server-26.3.0-alpha.1-SNAPSHOT.jar` (universal) | `b6d584ce11eb1a2f4456e78690ee7a64797a5c32df89d933575b2b30646d1781` |
+| `dist/server/unified-server-fabric-26.3.0-alpha.1-SNAPSHOT.jar` (fallback) | `c68dec1eb019a64f4614949a06f6908b4b0e1f10269a31ad7d396bcacda42c90` |
+| `dist/server/unified-server-paper-26.3.0-alpha.1-SNAPSHOT.jar` (fallback) | `04f0f66d963f1fe4100fde9c2c5196594b828e02c312a4b9b1a4e0660518b8ca` |
+| `build/26.4/dist/server/unified-server-26.4.0-alpha.1-SNAPSHOT.jar` (universal, Fabric) | `879c31196d9ed298c9f5ce3eb57d0126c0b463b9af581b4cb31ee76032b93c13` |
+| `build/26.4/dist/server/unified-server-fabric-26.4.0-alpha.1-SNAPSHOT.jar` (fallback) | `842268ea48818e86fdae036160abe6e6e8e045645cef3924cd2a0f7f3974b5b8` |
+
+| Check | Result |
+| --- | --- |
+| `NestedLibrariesTest` (cold, warm without write, truncated and same-size repair, tampered entry before cache change, missing/extra libraries, unsafe names, symbolic links, interrupted write and abandoned temporaries, denied replacement, competing threads and three competing JVMs) | 14/14 PASS; `:plugins:paper:test` 53/53 |
+| `verifyDist` + `verifyDistNegative` | 26.3: 49 scenarios; 26.4: 47; PASS |
+| `:mods:server:runGameTestServer` | 52/52 PASS |
+| `--suite at3 --online --jobs 2` (`build/acceptance/run-_8lwfdf5`), universal JAR for every companion role | 11/11 PASS: integrated 3, LAN 1, dedicated TCP 7 (Fabric TCP with restart, live configuration, permissions, every Target Info provider and SC9.3 administration; Paper TCP; Paper LuckPerms; vanilla and no-companion cases). Evidence `production-jars.txt`: the same `b6d584ce…1781` as `fabric-mod` (integrated), `fabric-server-mod` and `paper-plugin` |
+| `--suite r4-s1` (`build/acceptance/run-zw5ldj3w`) | R4S1-FABRIC PASS, R4S1-FABRIC-26.4 PASS, R4S1-PAPER PASS (cold, warm, truncated, same-size, tampered refused, 26.4 artifact refused as not validated, final reuse; isolation and clean exit on every start) |
+
+An earlier AT3 attempt failed AT3-FABRIC-TCP only because the harness
+required the file name prefix `unified-server-fabric-`; the check now
+accepts any `unified-server-` companion. Paper 26.4: **Blocked** (only
+ALPHA builds, latest #67 on 2026-12-13, fill.papermc.io). NeoForge and
+Forge: not ported, no claim.
+
+### 22.9 Open questions
+
+- **Q-R4S1-1 [Open]:** move each adapter into its own nested JAR so the
+  Fabric adapter bytes are not even resolvable on Paper (§22.4)?
+- **Q-R4S1-2 [Open]:** rename the fallbacks to the suffixed form or drop
+  them, and when (versioning policy).
+- **Q-R4S1-3 [Open]:** add `r4-s1` to the release profile so every REL1
+  server tuple repeats it.

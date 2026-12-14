@@ -64,6 +64,7 @@ upscaling or LOD.
 | B0, B1 | Mobile and desktop reference baselines on Minecraft 26.3; B1 closed on reduced unlimited-FPS data (PO, 2026-12-09) | [benchmarks](docs/benchmarks/README.md) |
 | RM0 | This roadmap, the [release plan](docs/development/release-plan.md) and the [Unified Search brief](docs/qol/product/unified-search.md) | 2026-12-10 |
 | AT3.1, R4-S0 | Every AT3 dedicated case passes with the PO's fixtures (Fabric in its own JVM with a real restart; one Paper console fix); the universal server spike JAR passed dedicated Fabric and Paper from the same SHA, NeoForge BLOCKED (fixture) | [AT3.1](docs/architecture/autonomous-acceptance.md#at31-dedicated-execution-desktop-2026-12-12), [R4-S0](docs/discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12), 2026-12-12 |
+| R4-S1 | Universal Unified Server JAR: same bytes pass dedicated Fabric and Paper 26.3 (AT3 11/11, Q-U6 sequence), Fabric 26.4 verified; fallbacks kept | [server companion §22](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14), 2026-12-14 |
 | US0 | Unified Search [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved by the PO with Q-USR1–Q-USR11) | 2026-12-10 |
 
 ## First release path [Approved RM3 scope, 2026-12-11]
@@ -100,13 +101,26 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | MV2.2 | Client version adapters replace most 26.4 source patches (Q-MV21-1); Unified Server Fabric for 26.4; mandatory immutable acceptance artifacts. Paper 26.4 blocked until a STABLE build | **[Approved 2026-12-12]**; technically accepted; 26.4 dedicated TCP PASS 2026-12-13 — [implementation and validation](docs/qa/mv2-2-modern-server.md) |
 | MV2 | Port approved behavior to the 26.x targets after the anchor proof and keep them under continuous acceptance, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
-| IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | **Implemented 2026-12-14** (PO brief, [integrated and TCP validation](docs/qa/is1.md)) |
+| R4-S1 | [Universal Unified Server JAR](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14) `unified-server-<version>.jar`: identical bytes on Fabric and Paper 26.3, Fabric-verified 26.4, Q-U6 Paper library loader; loader-specific fallback JARs kept | **Implemented 2026-12-14** (PO brief); Paper 26.4 **Blocked** (no stable build); NeoForge and Forge adapters not ported |
+| IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | Implemented 2026-12-14 ([integrated and TCP validation](docs/qa/is1.md)); **did not pass PO manual acceptance**: redesign **suspended** pending a new specification (PO, 2026-12-14) |
 | Light1–3, CA1–3 | Implement and validate Light Overlay and Container Access | **[Proposed]**, after AT1 and individual feature approvals |
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
-| Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 packaging **[Proposed]** |
+| Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 server packaging implemented by R4-S1 (2026-12-14); universal client packaging **[Proposed]** |
 | MV-Legacy | Late pre-release: port the remaining 1.21.x targets from the adapters proven on 1.21.11 and run their full applicable autonomous acceptance, reusing the target-parameterized scenarios and platform adapters | **[Approved]** sequencing (2026-12-12), needs its brief |
 | AT4 + QA1 | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
 | REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
+
+**Feature sequence [Approved 2026-12-14, PO, R4-S1 brief].** Universal
+Server packaging is the highest priority. The current IS1 implementation
+did not pass PO manual acceptance and its redesign is suspended pending a
+new specification. Revised order, each step still needing its own brief:
+
+1. Universal Server JAR (R4-S1, implemented 2026-12-14).
+2. Shulker Access.
+3. Inventory Sort redesign.
+4. Light Overlay.
+5. Container Access.
+6. Inventory Manager, Smart Tool Slot and Auto Refill.
 
 **MV1 addendum: cross-version configuration compatibility [Approved
 2026-12-12, PO brief].** Configuration portability is a mandatory REL1
@@ -171,7 +185,7 @@ See the [lifecycle policy](docs/development/versioning.md#minecraft-support-life
 | 6 | **RM2** External documentation links | `[i]` per feature and a Changelog entry in Unified Settings, opened only on click ([release plan §10](docs/development/release-plan.md#10-external-documentation-links-rm2)) | **Implemented** 2026-12-13 on 26.3 and 26.4 Fabric ([Settings UX §22](docs/qol/design/settings-ux-v1.md#22-rm2-documentation-links-implemented-2026-12-13)); manual browser check RM2-01 pending |
 | 7 | **V1** Minecraft 26.4 migration | Move every module from 26.3 to 26.4 after verifying versions from official sources ([consolidation §25.7](docs/discovery/unified-consolidation-java-rust.md#257-limitations-manual-qa-and-readiness-for-b1-and-v1)) | **Blocked** until a stable Paper 26.4 build exists; then needs PO approval |
 | 8 | **R3** Development, Preview and Production profiles | Physical exclusion of unfinished work; Inventory Tabs becomes Development-only ([release plan §4](docs/development/release-plan.md#4-build-profiles-and-maturity-r3)) | **Approved** (design [Proposed] in [consolidation §9–§11](docs/discovery/unified-consolidation-java-rust.md#9-build-profile-design)) |
-| 9 | **R4** Universal client and server distribution | One client JAR for Fabric + NeoForge; one optional server JAR for Fabric + NeoForge + Paper if validated, separate server artifacts as fallback ([universal JARs](docs/discovery/universal-jar-feasibility.md)) | **Approved** (needs its brief). R4-S0 (2026-12-12): the spike server JAR passed dedicated Fabric and Paper from the same SHA; NeoForge BLOCKED (fixture), Paper Q-U6 loader work and Forge descriptor/Mixin constraints open ([§24](docs/discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)) |
+| 9 | **R4** Universal client and server distribution | One client JAR for Fabric + NeoForge; one optional server JAR for Fabric + NeoForge + Paper if validated, separate server artifacts as fallback ([universal JARs](docs/discovery/universal-jar-feasibility.md)) | **Approved** (needs its brief). R4-S0 (2026-12-12): the spike server JAR passed dedicated Fabric and Paper from the same SHA; NeoForge BLOCKED (fixture), Paper Q-U6 loader work and Forge descriptor/Mixin constraints open ([§24](docs/discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)). **R4-S1 (2026-12-14): production universal server JAR implemented** for Fabric and Paper with the Q-U6 loader ([server companion §22](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)); universal client and NeoForge/Forge adapters remain |
 | 10 | **QA1** Release candidate validation | Every acceptance criterion of [release plan §3](docs/development/release-plan.md#3-first-release-acceptance-criteria), including Server Companion real-network and PO server QA | **Approved**; real-network parts **Blocked** (EULA, below) |
 | 11 | **REL1** First official release | Version, maturity classification and date decided by the PO at the time | **Approved** as a goal; version and classification **open** |
 
