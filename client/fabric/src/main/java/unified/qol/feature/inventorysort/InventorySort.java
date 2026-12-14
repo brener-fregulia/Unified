@@ -103,25 +103,31 @@ public final class InventorySort implements Feature {
                 return true;
             });
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+                boolean dragging = !row.down.isEmpty();
+                row.down.add(event.button());
                 if (operation != null) {
                     operation = null;
+                    row.consumed.add(event.button());
                     return false;
                 }
-                boolean dragging = row.mouseDown;
-                row.mouseDown = true;
                 // A reflow between the frame and the press must never turn a button into an outside drop.
                 Button drawn = row.at(event.x(), event.y());
                 row.place();
                 Button current = row.at(event.x(), event.y());
                 if (drawn == null && current == null) return true;
+                // Vanilla can drop a carried stack on release outside the menu even without a press.
+                row.consumed.add(event.button());
                 if (!dragging && drawn == current && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                     row.press(current);
                 }
                 return false;
             });
+            ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) ->
+                    !row.consumed.contains(event.button()));
             ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
-                row.mouseDown = false;
-                return true;
+                row.down.remove(event.button());
+                return !row.consumed.remove(event.button())
+                        && (container.getMenu().getCarried().isEmpty() || row.at(event.x(), event.y()) == null);
             });
             ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, dx, dy) -> {
                 if (operation == null) return true;
@@ -139,7 +145,8 @@ public final class InventorySort implements Feature {
         final Button storage;
         final Button allow;
         int held = -1;
-        boolean mouseDown;
+        final java.util.Set<Integer> down = new java.util.HashSet<>();
+        final java.util.Set<Integer> consumed = new java.util.HashSet<>();
 
         Controls(Minecraft mc, AbstractContainerScreen<?> screen) {
             this.mc = mc;
@@ -206,7 +213,7 @@ public final class InventorySort implements Feature {
                 operation = null;
                 return event.isEscape();
             }
-            if (active == null || !permitted(mc) || mouseDown || event.hasControlDown() || event.hasAltDown()
+            if (active == null || !permitted(mc) || !down.isEmpty() || event.hasControlDown() || event.hasAltDown()
                     || screen.getFocused() instanceof EditBox) return true;
             String name = InputConstants.getKey(event).getName();
             if (!name.startsWith("key.keyboard.")) return true;
