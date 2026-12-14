@@ -69,6 +69,13 @@ export const features = [
     name: 'Zoom', summary: 'Aproxime detalhes distantes com zoom de câmera ajustável.',
     usage: 'Segure a tecla de zoom (Z por padrão) e role a roda para ajustar a ampliação. O atalho pode ser alterado nos controles do Minecraft.',
   }),
+  feature('inventory_sort', qol + 'rm3-features.md', {
+    name: 'Inventory Sort', summary: 'Sort your inventory or the open container independently on Fabric 26.3 and 26.4.',
+    usage: 'Empty the cursor, then choose Sort bag or Sort storage. Use a chest, double or trapped chest, barrel, shulker box or ender chest. In QoL → Inventory, choose shortcuts, merging and order. Slots count from the top left. The hotbar stays protected unless included. Check server rules before enabling remote sorting and allow each connection separately. If sorting stops with a stack on the cursor, place it safely before continuing.',
+  }, {
+    name: 'Organização do inventário', summary: 'Organize o inventário ou o recipiente aberto separadamente no Fabric 26.3 e 26.4.',
+    usage: 'Esvazie o cursor e escolha Mochila ou Recipiente. Use um baú simples, duplo, com armadilha ou do End, um barril ou uma caixa de shulker. Em QoL → Inventário, escolha os atalhos, a junção de pilhas e a ordem. Conte os espaços a partir do canto superior esquerdo. A barra rápida fica protegida por padrão. Confira as regras do servidor antes de ativar e autorize cada conexão separadamente. Se a organização parar com itens no cursor, guarde-os em um espaço seguro antes de continuar.',
+  }),
   feature('mouse_tweaks', qol + 'mouse-tweaks-v1.md', {
     name: 'Inventory Mouse Tweaks', summary: 'Move stacks using drag and scroll gestures.',
     usage: 'Use supported gestures in inventory screens. Transfers use vanilla clicks and follow server authority.',

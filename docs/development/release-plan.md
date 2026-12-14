@@ -76,7 +76,8 @@ the existing product scope.
 
 | Component | Feature | Id | Specification |
 | --- | --- | --- | --- |
-| QoL | Inventory Sort, numeric Light Overlay and Container Access | IDs pending | [RM3 briefs](../qol/specifications/rm3-features.md) |
+| QoL | Inventory Sort | `inventory_sort` | [IS1](../qol/specifications/rm3-features.md#inventory-sort) |
+| QoL | Numeric Light Overlay and Container Access | IDs pending | [RM3 briefs](../qol/specifications/rm3-features.md) |
 | Integration | JEI, REI and EMI on applicable client targets | `unified_search` integration details pending | [viewer plan](../discovery/rm3-recipe-viewers.md) |
 | QoL | Food HUD | `food_hud` | [food-hud-v1](../qol/specifications/food-hud-v1.md) |
 | QoL | Chat Heads | `chat_heads` | [chat-heads-v1](../qol/specifications/chat-heads-v1.md) |
