@@ -44,6 +44,11 @@ released yet.
 
 ### Changed
 
+- Remote administration (SC9.2 corrections): writing the configuration needs `unified.admin.config` together with `unified.admin` (the
+  configuration permission alone grants nothing); a repeated request id is authorized again, so a revoked permission
+  is refused instead of replaying remembered values (never applied twice); a live change of the advertised per-player
+  limits now also tells declared clients to renegotiate.
+
 - Grouped `/unified config` by section and shortened `config get`, `config set` and `reload` output for chat and
   console (SC9.1.1).
 

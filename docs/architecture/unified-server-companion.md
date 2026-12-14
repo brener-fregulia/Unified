@@ -15,8 +15,10 @@
 > **SC9.1 (live configuration) is implemented** on Fabric and Paper
 > ([§15](#15-sc91-live-server-configuration-2026-12-11)); it replaces
 > Q-SC11's "read once" and SC7's read-only scope (Q-SC16). Protocol work
-> stays under **Protocol V1 until the first release** (Q-SC17 revised);
-> remote administration (SC9.2, SC9.3) comes after it.
+> stays under **Protocol V1 until the first release** (Q-SC17 revised).
+> Remote administration is pre-release scope approved under the
+> pre-release development policy: SC9.2 (Protocol V1 extensions, §20) and
+> SC9.3 (Unified Server Settings module, §21) ship in the first release.
 
 Status (2026-12-04): the direction is **[Approved 2026-12-03]** by the PO's
 decisions Q-SC1 to Q-SC12
@@ -1439,8 +1441,8 @@ platforms.
 | Change | Existing sessions | New sessions |
 | --- | --- | --- |
 | Provider off | `UNSUPPORTED` from the next query | Not offered |
-| Provider on | Not until the player reconnects (V1) | Offered |
-| Per-player limits | Buckets rebuilt at once; the client keeps its negotiated pacing and gets `BUSY` | New limits in `WELCOME` |
+| Provider on | Since SC9.2: `OFFER_CHANGED`, the client renegotiates. Plain V1 clients: not until the player reconnects | Offered |
+| Per-player limits | Buckets rebuilt at once. Since SC9.2-D12 (corrected 2026-12-14): `OFFER_CHANGED`, the client renegotiates and paces by the new limits. Plain V1 clients keep their negotiated pacing and get `BUSY` | New limits in `WELCOME` |
 | Per-tick limits, rejection log | Next frame | Same |
 | `enabled: false` | `BYE`, then client-only until reconnect | No channel |
 | `enabled: true` | Reconnect (see §15.2) | Negotiate |
@@ -1458,10 +1460,13 @@ platforms.
 
 ### 15.5 Limitations
 
-- Players already connected do not discover a newly enabled companion or
-  provider without reconnecting (Protocol V1 has no push; SC9.2).
-- A lowered per-player limit is enforced with `BUSY` rather than
-  communicated: V1 clients keep their negotiated pacing.
+- Players already connected do not discover a newly enabled companion
+  without reconnecting (no session exists to tell them). *Updated
+  2026-12-14:* since SC9.2, clients that declared `unified:offer_changed`
+  discover a newly enabled provider and new per-player limits without
+  reconnecting; plain V1 clients still need a reconnect.
+- For plain V1 clients a lowered per-player limit is enforced with `BUSY`
+  rather than communicated: they keep their negotiated pacing.
 - Permission plugins (LuckPerms on Paper, a Fabric permission mod) and a
   permission revoked mid-session are not tested on real servers; the check
   runs on every command.
@@ -1574,7 +1579,8 @@ Bukkit's flag. Paper 26.4 remains blocked (MV2.2).
 ## 20. SC9.2: Protocol V1 extensions (2026-12-13)
 
 Implements [administration specification §5](../specifications/unified-server-administration-v1.md#5-protocol-extensions-sc92)
-(details SC9.2-D1–D15 in §5.7, **[Proposed]**).
+(details SC9.2-D1–D15 in §5.7, **[Approved 2026-12-14]** with the D6, D7
+and D12 corrections of §20.2).
 
 | Part | Where |
 | --- | --- |
@@ -1615,3 +1621,14 @@ turned off live, the client now renegotiates before asking, so the owner
 check expects no query instead of one `UNSUPPORTED` answer (the fixture
 was updated; the artifacts are unchanged). Server game tests: 52/52 on
 26.3 and 26.4. Paper 26.4: blocked (MV2.2).
+
+### 20.2 Decision closure (2026-12-14)
+
+The PO approved SC9.2-D1–D15 in the SC9.3 brief, with three corrections,
+implemented in `AdminDesk` and `CompanionEndpoint`:
+
+| Decision | Correction | Test (`AdminEndpointTest`) |
+| --- | --- | --- |
+| D6 | Writing needs `admin.config` **and** `admin`; `admin.config` alone is refused everywhere (no write-only state, nothing granted implicitly). The commands already behaved this way. | `writeNeedsReadAndTheConfigPermissionAloneGrantsNothing` |
+| D7 | A remembered result is re-authorized: still never applied twice, but `DENIED` (no values, revision 0) after the permission is revoked; `INFO` stays public | `aReplayIsReauthorizedAndNeverReapplied` |
+| D12 | A change of the advertised `WELCOME` limits sends `OFFER_CHANGED` too, with the same pacing and coalescing; server-only budgets do not | `liveChangesArePacedToOnePerSecondPerSession` |

@@ -138,8 +138,9 @@ public final class CompanionEndpoint<P> {
      * Applies a configuration changed live (SC9.1), on the server thread between frames: new WELCOMEs offer its
      * capabilities and limits; a negotiated grant it no longer offers is answered {@code UNSUPPORTED} from the next
      * query; every open session gets a bucket with its player limits (when they changed); the global budgets and the
-     * rejection log follow at once. Sessions stay open: V1 cannot tell a client its offer changed, so newly enabled
-     * capabilities reach a player at the next negotiation (reconnect).
+     * rejection log follow at once. Sessions stay open; sessions that declared {@code unified:offer_changed} (SC9.2)
+     * are told when the grants or the advertised limits change and renegotiate, while plain V1 sessions see newly
+     * enabled capabilities and new limits only at their next negotiation (reconnect).
      */
     public void reconfigure(CompanionConfig config) {
         ServerLimits before = offer.limits();
@@ -155,11 +156,13 @@ public final class CompanionEndpoint<P> {
     }
 
     /**
-     * Replaces the offer; when its grants changed, every session that declared {@code unified:offer_changed} gets
+     * Replaces the offer; when its grants or its advertised limits changed (SC9.2-D12 as corrected 2026-12-14), every
+     * session that declared {@code unified:offer_changed} gets
      * {@code OFFER_CHANGED} now, or within a second if it got one less than a second ago (SC9.2, §5.2).
      */
     private void changeOffer(ServerOffer next) {
-        boolean changed = offer == null || !offer.enabled().equals(next.enabled());
+        boolean changed = offer == null || !offer.enabled().equals(next.enabled())
+                || !offer.limits().equals(next.limits());
         offer = next;
         if (!changed) {
             return;

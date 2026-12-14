@@ -505,7 +505,7 @@ server involvement.
 
 | Item | Recommendation |
 | --- | --- |
-| SC9.1–SC9.3 (live configuration, V2, remote administration) | **After the first release** (feature freeze). SC9.1 is the most valuable and smallest. *Decided 2026-12-11: SC9.1 is an approved operational exception and ships in the first release; SC9.2 and SC9.3 after it* |
+| SC9.1–SC9.3 (live configuration, V2, remote administration) | **After the first release** (feature freeze). SC9.1 is the most valuable and smallest. *Decided 2026-12-11: SC9.1 is an approved operational exception and ships in the first release; SC9.2 and SC9.3 after it*  *Superseded 2026-12-14: SC9.2 (2026-12-13) and SC9.3 (2026-12-14) were approved before REL1 under the pre-release development policy, under Protocol V1.* |
 | Protocol commitments (§7.3 rules) | Approve now as documentation, so the first release's protocol has a stated support policy |
 | Release metadata (UPD1): immutable GitHub releases, SHA-256 in release notes, artifact attestations, the signed manifest's format and offline key | Release infrastructure, allowed under the freeze; PO decision whether it is in REL1 (Q-UPD2). *Decided: before the first release* |
 | Update notification (UPD2) | After the first release (a new feature) |
@@ -570,7 +570,7 @@ kept in the third column.
 | Q-SC19 | Paper `unified.admin.config` `default: false`; Fabric fallback level 4 | Approve | **[Approved]**; implemented |
 | Q-SC20 | Audit to the server log only (no separate file) | Approve | **[Approved]**; implemented |
 | Q-SC21 | Paper live `enabled` toggling: restart required until verified on a real Paper server | Approve | **[Approved as an investigation]**: investigate live activation before accepting a restart. Result: live, reaching players who join afterwards (architecture §15) |
-| Q-SC22 | Settings module simplified to Overview, Configuration and later Updates | Approve | **[Approved]** three pages (SC9.3, after the release) |
+| Q-SC22 | Settings module simplified to Overview, Configuration and later Updates | Approve | **[Approved]** three pages (SC9.3; placed before REL1 on 2026-12-14, Updates with UPD2) |
 | Q-SC23 | Product version visible only to administrators | Approve | **[Approved, changed]** the product version is exposed to connected Unified clients; sensitive diagnostics stay restricted to administrators |
 | Q-UPD1 | Update-check defaults (client and server) | Server off; client: PO's choice (opt-in is the privacy-preserving default) | **[Approved]** client checks opt-in; server checks off by default |
 | Q-UPD2 | UPD1 release metadata in the first release | Yes, as release infrastructure | **[Approved]** UPD1 before the first release |

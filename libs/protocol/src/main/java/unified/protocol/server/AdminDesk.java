@@ -64,7 +64,7 @@ public final class AdminDesk<P> {
         AdminOp op = request.op();
         AdminResult remembered = session.remembered(requestId);
         if (remembered != null) {
-            return remembered;
+            return replay(player, remembered);
         }
         if (requestId <= session.highestAdminId()) {
             return new AdminResult(requestId, op.code(), AdminStatus.INVALID, 0, AdminDetail.REQUEST_ID, null);
@@ -81,6 +81,42 @@ public final class AdminDesk<P> {
         return result;
     }
 
+    /**
+     * A remembered result, re-authorized now (SC9.2-D7 as corrected 2026-12-14): the effect is never repeated, but a
+     * player who lost the permission the operation needs gets {@code DENIED} instead of the remembered values, and a
+     * player who lost the read permission no longer sees the revision.
+     */
+    private AdminResult replay(P player, AdminResult remembered) {
+        boolean read = mayRead(player);
+        boolean allowed = switch (remembered.op()) {
+            case AdminOp.SCHEMA, AdminOp.DIAGNOSTICS -> read;
+            case AdminOp.SET, AdminOp.RELOAD -> mayWrite(player);
+            default -> true; // INFO is public (Q-SC23); an unknown op carried nothing
+        };
+        if (!allowed) {
+            return AdminResult.of(remembered.requestId(), remembered.op(), AdminStatus.DENIED, 0);
+        }
+        if (!read && remembered.revision() != 0) {
+            return new AdminResult(remembered.requestId(), remembered.op(), remembered.status(), 0,
+                    remembered.detail(), remembered.payload());
+        }
+        return remembered;
+    }
+
+    /** The read tier: {@code admin}. */
+    private boolean mayRead(P player) {
+        return backend.mayRead(player);
+    }
+
+    /**
+     * The write tier (SC9.2-D6 as corrected 2026-12-14): {@code admin.config} counts only together with
+     * {@code admin}. A player holding the write permission alone could change values they cannot read, so they get
+     * neither; nothing is granted that the platform did not grant.
+     */
+    private boolean mayWrite(P player) {
+        return backend.mayRead(player) && backend.mayChange(player);
+    }
+
     /** A request over the server's global budgets: BUSY, never remembered. */
     static AdminResult busy(AdminRequest request) {
         return AdminResult.of(request.requestId(), request.op().code(), AdminStatus.BUSY, 0);
@@ -89,7 +125,7 @@ public final class AdminDesk<P> {
     private AdminResult compute(P player, UUID id, String name, int requestId, AdminOp op,
             java.util.function.Supplier<List<AdminPayload.Counter>> counters) {
         LiveConfig live = backend.live();
-        boolean read = backend.mayRead(player);
+        boolean read = mayRead(player);
         long revision = read && live != null ? live.revision() : 0;
         switch (op) {
             case AdminOp.Info info -> {
@@ -102,7 +138,7 @@ public final class AdminDesk<P> {
                 if (!read) {
                     return AdminResult.of(requestId, op.code(), AdminStatus.DENIED, 0);
                 }
-                AdminPayload.SchemaPage page = page(live.config(), schema.page(), backend.mayChange(player));
+                AdminPayload.SchemaPage page = page(live.config(), schema.page(), mayWrite(player));
                 if (page == null) {
                     return new AdminResult(requestId, op.code(), AdminStatus.INVALID, revision, AdminDetail.RANGE, null);
                 }
@@ -112,7 +148,7 @@ public final class AdminDesk<P> {
                 if (live == null) {
                     return AdminResult.of(requestId, op.code(), AdminStatus.UNSUPPORTED_OPERATION, 0);
                 }
-                if (!backend.mayChange(player)) {
+                if (!mayWrite(player)) {
                     return AdminResult.of(requestId, op.code(), AdminStatus.DENIED, revision);
                 }
                 ConfigKey key = ConfigKey.byKey(set.key());
@@ -133,7 +169,7 @@ public final class AdminDesk<P> {
                 if (live == null) {
                     return AdminResult.of(requestId, op.code(), AdminStatus.UNSUPPORTED_OPERATION, 0);
                 }
-                if (!backend.mayChange(player)) {
+                if (!mayWrite(player)) {
                     return AdminResult.of(requestId, op.code(), AdminStatus.DENIED, revision);
                 }
                 if (reload.baseRevision() != live.revision()) {

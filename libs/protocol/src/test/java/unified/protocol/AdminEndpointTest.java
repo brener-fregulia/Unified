@@ -247,10 +247,23 @@ class AdminEndpointTest {
         assertEquals(2, p.all(Message.OfferChanged.class).size(), "flushed by the tick");
         endpoint.tick();
         assertEquals(2, p.all(Message.OfferChanged.class).size());
-        live.set(LiveConfig.Actor.console(), "limits.burst", "9");
         clock.advanceMillis(5_000);
+        live.set(LiveConfig.Actor.console(), "limits.burst", "9");
+        assertEquals(3, p.all(Message.OfferChanged.class).size(),
+                "SC9.2-D12 (corrected 2026-12-14): advertised WELCOME limits changed, so renegotiate");
+        live.set(LiveConfig.Actor.console(), "limits.burst", "10");
+        live.set(LiveConfig.Actor.console(), "limits.requests_per_second", "7");
         endpoint.tick();
-        assertEquals(2, p.all(Message.OfferChanged.class).size(), "a limit change keeps the grants");
+        assertEquals(3, p.all(Message.OfferChanged.class).size(), "paced");
+        clock.advanceMillis(1_000);
+        endpoint.tick();
+        assertEquals(4, p.all(Message.OfferChanged.class).size(), "coalesced into one");
+        Message.Welcome again = hello(p);
+        assertEquals(10, again.limits().burst());
+        assertEquals(7, again.limits().requestsPerSecond());
+        clock.advanceMillis(5_000);
+        live.set(LiveConfig.Actor.console(), "limits.requests_per_tick", "33");
+        assertEquals(4, p.all(Message.OfferChanged.class).size(), "a server-only budget is not in the WELCOME");
     }
 
     @Test
@@ -377,6 +390,60 @@ class AdminEndpointTest {
         p.change = false;
         assertEquals(AdminStatus.DENIED, admin(p, 2, new AdminOp.Schema(0)).status());
         assertEquals(0, admin(p, 3, new AdminOp.Info()).revision());
+    }
+
+    @Test
+    void writeNeedsReadAndTheConfigPermissionAloneGrantsNothing() {
+        // SC9.2-D6 (corrected 2026-12-14): admin.config without admin is not a usable write-only state.
+        Player p = player("WriteOnly", false, true);
+        join(p);
+        long before = live.revision();
+        assertEquals(AdminStatus.DENIED, admin(p, 1, new AdminOp.Set(0, "limits.burst", new AdminValue.Int(16)))
+                .status());
+        clock.advanceMillis(1_000);
+        assertEquals(AdminStatus.DENIED, admin(p, 2, new AdminOp.Reload(0)).status());
+        assertEquals(AdminStatus.DENIED, admin(p, 3, new AdminOp.Schema(0)).status(), "no read granted either");
+        assertEquals(AdminStatus.DENIED, admin(p, 4, new AdminOp.Diagnostics(1)).status());
+        assertEquals(before, live.revision());
+        // Both tiers: writable entries; read alone: read-only entries.
+        Player both = player("Both", true, true);
+        join(both);
+        AdminPayload.SchemaPage page = assertInstanceOf(AdminPayload.SchemaPage.class,
+                admin(both, 1, new AdminOp.Schema(0)).payload());
+        assertTrue(page.entries().stream().allMatch(e -> (e.flags() & AdminPayload.WRITABLE) != 0));
+    }
+
+    @Test
+    void aReplayIsReauthorizedAndNeverReapplied() {
+        // SC9.2-D7 (corrected 2026-12-14): a cached result is re-checked against current permissions.
+        Player p = player("Admin", true, true);
+        join(p);
+        long revision = admin(p, 1, new AdminOp.Info()).revision();
+        Message.AdminResult schema = admin(p, 2, new AdminOp.Schema(0));
+        assertEquals(AdminStatus.OK, schema.status());
+        Message.AdminResult checks = admin(p, 3, new AdminOp.Diagnostics(1));
+        Message.AdminResult set = admin(p, 4, new AdminOp.Set(revision, "limits.burst", new AdminValue.Int(16)));
+        assertEquals(AdminStatus.OK, set.status());
+        int audited = audit.size();
+        clock.advanceMillis(5_000);
+        assertEquals(schema, admin(p, 2, new AdminOp.Schema(0)), "still authorized: the same result");
+        p.change = false;
+        Message.AdminResult deniedSet = admin(p, 4, new AdminOp.Set(revision, "limits.burst", new AdminValue.Int(16)));
+        assertEquals(AdminStatus.DENIED, deniedSet.status(), "write revoked");
+        assertEquals(audited, audit.size(), "never applied again");
+        assertEquals(16, live.config().burst());
+        p.read = false;
+        Message.AdminResult deniedSchema = admin(p, 2, new AdminOp.Schema(0));
+        assertEquals(AdminStatus.DENIED, deniedSchema.status());
+        assertEquals(null, deniedSchema.payload(), "the remembered values are not exposed");
+        assertEquals(0, deniedSchema.revision());
+        assertEquals(AdminStatus.DENIED, admin(p, 3, new AdminOp.Diagnostics(1)).status());
+        Message.AdminResult info = admin(p, 1, new AdminOp.Info());
+        assertEquals(AdminStatus.OK, info.status(), "version information stays public");
+        assertEquals(0, info.revision(), "the revision is hidden after revocation");
+        p.read = true;
+        p.change = true;
+        assertEquals(checks, admin(p, 3, new AdminOp.Diagnostics(1)), "restored: replayed, still not recomputed");
     }
 
     @Test

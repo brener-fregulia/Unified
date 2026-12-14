@@ -7,12 +7,15 @@ Status, by section:
 - §5–§6 (protocol evolution): revised on 2026-12-11 for the PO decision
   "Protocol V1 until REL1" (Q-SC17, [Approved 2026-12-11]); the policy in
   §6 is approved. SC9.2 (PO brief 2026-12-13) **implemented** §5 on the
-  Fabric server, Paper, the integrated host and Unified Client; the frames
-  of §5.1–§5.6 are the approved brief's scope, and the details SC9.2 had
-  to decide are listed in §5.7 as **[Proposed]** for PO review.
-- §7 (Settings module) and §8 (updates): **[Proposed]**; the three-page
-  structure (Q-SC22) and the update-discovery direction (Q-UPD1–Q-UPD5,
-  D§15) are approved, the details are not.
+  Fabric server, Paper, the integrated host and Unified Client. The
+  details SC9.2 decided (§5.7, SC9.2-D1–D15) are **[Approved 2026-12-14]**
+  by the PO brief SC9.3, with corrections to D6, D7 and D12 (implemented
+  the same day).
+- §7 (Settings module): **[Approved 2026-12-14]** by the PO brief SC9.3
+  and its navigation addendum, and implemented (Overview and
+  Configuration; Updates waits for UPD2).
+- §8 (updates): **[Proposed]**; the update-discovery direction
+  (Q-UPD1–Q-UPD5, D§15) is approved, the details are not.
 
 Written by SC9-D (2026-12-11). Rationale, evidence and alternatives:
 [SC9-D discovery](../discovery/unified-server-administration-and-updates.md)
@@ -21,10 +24,13 @@ Written by SC9-D (2026-12-11). Rationale, evidence and alternatives:
 **[Approved 2026-12-03]**; every frame drafted here is an additive V1
 extension (§6).
 
-Release scope (D§12): SC9.1 was approved as an operational exception to
-the feature freeze (revoked later on 2026-12-11 by the pre-release
-development policy) and ships in the first release. SC9.2, SC9.3 and UPD2–UPD3
-come after it; UPD1 is release infrastructure.
+Release scope: SC9.1 was approved as an operational exception to the
+feature freeze, which the pre-release development policy replaced later on
+2026-12-11. Under that policy the PO approved SC9.2 (2026-12-13) and SC9.3
+(2026-12-14) **before REL1**; all three are pre-release scope and ship in
+the first release, under Protocol V1 (§6). UPD1 is release infrastructure;
+UPD2 and UPD3 still need their own PO briefs. (D§12's original placement
+"after the first release" is superseded.)
 
 ## Contents
 
@@ -65,8 +71,8 @@ to the registry with its translation entries (`en_us`, `pt_br`) in the
 client in the same milestone; older clients show the raw key (§7.3).
 
 Implemented as `ConfigKey` (SC9.1). Command sections follow the configuration file
-structure (SC9.1.1). The schema categories and `SENSITIVE` flag are planned
-for the Settings module (SC9.3).
+structure (SC9.1.1). The schema categories and the `SENSITIVE` flag reach
+clients through `SCHEMA` (SC9.2-D14) and the Settings module (§7).
 
 ## 2. Live configuration lifecycle (SC9.1)
 
@@ -87,7 +93,7 @@ current configuration, never a copy taken at session start:
 
 ### 2.2 Change procedure
 
-For `config set` and `reload` (and, later, a remote `SET` or `RELOAD`):
+For `config set` and `reload`, and a remote `SET` or `RELOAD` (§5.3):
 
 1. **Validate strictly:**
    - Unknown key → `UNKNOWN_KEY`.
@@ -95,7 +101,7 @@ For `config set` and `reload` (and, later, a remote `SET` or `RELOAD`):
      one-line reason. Nothing is clamped.
    - `reload` validates the whole file and lists every problem; unknown
      keys are kept and reported ("not used by this version"), not refused.
-2. **Check the base revision** (remote requests only, SC9.3): if it
+2. **Check the base revision** (remote requests only, SC9.2): if it
    differs from the current revision → `CONFLICT`.
 3. **Unchanged value:** `UNCHANGED` (a success), no write, no new revision.
 4. **Persist** (`set` only; `reload` never writes the file):
@@ -128,15 +134,19 @@ writes an existing file.
   wording "not negotiated, or no longer offered", Q-SC18). A policy denial
   (for example the integrated host's) stays `DENIED`. New sessions are not
   offered the grant.
-- **Providers turned on:** offered to new sessions. Sessions already open
-  keep their `WELCOME` grants: under Protocol V1, players already
-  connected reconnect to use a newly enabled provider. The command says so.
+- **Providers turned on:** offered to new sessions. Since SC9.2, a
+  session that declared `unified:offer_changed` (current Unified Client)
+  gets `OFFER_CHANGED` and renegotiates at once; a plain V1 session keeps
+  its `WELCOME` grants until the player reconnects.
 - **Limits:** new `WELCOME`s advertise the new values. Every open
   session's token bucket is rebuilt with the new per-player limits at
-  once; clients keep pacing by the limits they negotiated and receive
-  `BUSY` (with a retry hint, which V1 clients honour) when they exceed the
-  new ones. Per-tick limits and `diagnostics.log_rejections` apply from
-  the next frame.
+  once. Since SC9.2 (D12, corrected 2026-12-14) a change of the
+  advertised per-player limits also sends `OFFER_CHANGED`, so declared
+  sessions renegotiate and pace by the new values; plain V1 clients keep
+  pacing by the limits they negotiated and receive `BUSY` (with a retry
+  hint, which V1 clients honour) when they exceed the new ones. Per-tick
+  limits and `diagnostics.log_rejections` apply from the next frame (they
+  are not in the `WELCOME`, so they send nothing).
 - **`enabled: false`:** a `BYE` is sent to every open session (V1 clients
   then stay client-only until they reconnect); then every session and
   HELLO entry is dropped and the channel is withdrawn (Fabric: the global
@@ -201,7 +211,17 @@ Fabric uses `PermissionPredicates.require` for commands and the
 
 - Every remote admin request is authorized on the server thread when it is
   handled, using the platform check for the sending player's own
-  connection. Nothing is cached between requests.
+  connection. No authorization is cached between requests; a replayed
+  request id is authorized again (SC9.2-D7).
+- **Tiers [Approved 2026-12-14, SC9.2-D6 correction]:** the write tier is
+  `admin.config` **and** `admin`. Configuration write and reload need
+  both permissions; holding `admin.config` alone grants nothing (not even
+  reading). This matches the commands, whose `config set` and `reload`
+  sit under the `admin`-gated `/unified` root, and it is refused rather
+  than repaired: no permission is ever granted implicitly. Fabric's
+  fallback levels (3 and 4) already nest. A permission plugin that grants
+  only `admin.config` produces a player who is refused everywhere, which
+  the Settings module shows as read-only guest access.
 - Commands use the platform's command-source check.
 - A client-side disabled control is never an authorization.
 
@@ -210,8 +230,9 @@ Fabric uses `PermissionPredicates.require` for commands and the
 One `INFO` line per applied change:
 `Unified Server configuration revision N: <key> <old> -> <new> by <name> (<uuid>) via <console|command|settings>`.
 
-Implemented: `<via>` is `console` or `command` (`settings` arrives with
-SC9.3); the UUID is omitted for the console. Writes that fail to save or
+Implemented: `<via>` is `console`, `command` or `protocol` (a remote
+`SET` or `RELOAD`, SC9.2-D11, including those sent by the Settings module
+of §7); the UUID is omitted for the console. Writes that fail to save or
 apply, and refused reloads, produce one `WARN` line naming the actor.
 Invalid values, unknown keys and missing permissions are answered to the
 sender only and are not logged (on Fabric a command without permission is
@@ -339,8 +360,13 @@ category ids are translated by the client; unknown ids are shown raw.
 
 ### 5.7 SC9.2 implementation details
 
-**[Proposed]**, decided during SC9.2 (2026-12-13) where §5 left a detail
-open or was ambiguous; each awaits PO review. Vectors:
+**[Approved 2026-12-14]** (PO brief SC9.3, stage 1), decided during SC9.2
+(2026-12-13) where §5 left a detail open or was ambiguous. D6, D7 and D12
+were approved with corrections, which the table states and which were
+implemented and tested on 2026-12-14 (`AdminEndpointTest`
+`writeNeedsReadAndTheConfigPermissionAloneGrantsNothing`,
+`aReplayIsReauthorizedAndNeverReapplied`,
+`liveChangesArePacedToOnePerSecondPerSession`). Vectors:
 `libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt` (SC9.2
 section, from an independent encoder).
 
@@ -351,13 +377,13 @@ section, from an independent encoder).
 | SC9.2-D3 | Querying an extension like a provider (§5.1 open detail) | `UNSUPPORTED`, as proposed. |
 | SC9.2-D4 | Extension frames without the grant | A `SCHEMAS` or `ADMIN_REQUEST` from a session that was not granted it is malformed (`FAILURE MALFORMED`, the session ends), like any frame a session may not send. Without a session it is ignored. |
 | SC9.2-D5 | How the version reaches non-administrators (Q-SC23 open detail) | `INFO` is open to every session that negotiated `unified:admin`. `SCHEMA` and `DIAGNOSTICS` need `admin`; `SET` and `RELOAD` need `admin.config`. |
-| SC9.2-D6 | Revision for players without `admin` | `0` in every result (the revision is configuration state). |
-| SC9.2-D7 | Request order | Remembered id → its result; lower unremembered id → `INVALID` with new detail **5 `REQUEST_ID`**; request bucket or write slot → `BUSY` (not remembered: the same id may be retried); then no live configuration → `UNSUPPORTED_OPERATION`, permission → `DENIED`, key → `UNKNOWN_KEY`, type and range → `INVALID`, base revision → `CONFLICT`, apply. |
+| SC9.2-D6 | Revision for players without `admin`; read and write tiers | `0` in every result (the revision is configuration state). **Corrected 2026-12-14:** `SET`, `RELOAD` and the `WRITABLE` flag need `admin.config` **and** `admin` (§4.2). A player with `admin.config` alone is refused every gated op, so no write-only state exists, and no permission is granted implicitly. |
+| SC9.2-D7 | Request order | Remembered id → its result, **re-authorized (corrected 2026-12-14)**: never applied again, but if the op's permission is gone now (`SCHEMA`/`DIAGNOSTICS`: `admin`; `SET`/`RELOAD`: both tiers) the answer is `DENIED` with revision 0 and no values, and a player without `admin` gets revision 0; `INFO` stays public; lower unremembered id → `INVALID` with new detail **5 `REQUEST_ID`**; request bucket or write slot → `BUSY` (not remembered: the same id may be retried); then no live configuration → `UNSUPPORTED_OPERATION`, permission → `DENIED`, key → `UNKNOWN_KEY`, type and range → `INVALID`, base revision → `CONFLICT`, apply. |
 | SC9.2-D8 | Write slot | Only a `SET` or `RELOAD` that reached the live configuration (`OK` or `FAILED`) spends the one-per-second write slot; refusals spend only a request token. |
 | SC9.2-D9 | `DIAGNOSTICS` result | Starts with `u8 kind` (the request's), then the list, so a result decodes without the request. |
 | SC9.2-D10 | Global budgets | An `ADMIN_REQUEST` passes the endpoint's per-tick request and time budgets before decoding; over them it is decoded (≤ 256 bytes) only to echo its id in `BUSY`. |
 | SC9.2-D11 | Writes and audit | `SET` and `RELOAD` go through the same `LiveConfig` as `/unified config set` and `/unified reload` (validation, atomic write, rollback); the audit line names the player and ends `via protocol`. |
-| SC9.2-D12 | `OFFER_CHANGED` | Sent when the granted list changes (providers, or `unified:admin` attached or removed), not for limit-only changes. At most once per second per session; a later change is flushed by a once-per-tick check that returns at once when nothing is pending. Sending it lets the invited `HELLO` through the tick-based HELLO throttle, so a renegotiation the server asked for is never dropped. |
+| SC9.2-D12 | `OFFER_CHANGED` | Sent when the granted list changes (providers, or `unified:admin` attached or removed) **or, corrected 2026-12-14, when the limits the `WELCOME` advertises change** (`requests_per_second`, `burst`); server-only budgets (`requests_per_tick`, `max_tick_micros`) send nothing. At most once per second per session; a later change is flushed by a once-per-tick check that returns at once when nothing is pending. Sending it lets the invited `HELLO` through the tick-based HELLO throttle, so a renegotiation the server asked for is never dropped. |
 | SC9.2-D13 | Integrated host | Offers `unified:admin` with `INFO` only (platform `unified:integrated`); every other op is `UNSUPPORTED_OPERATION`, since the host has no file to administer. |
 | SC9.2-D14 | Schema entries | `SCHEMA` lists every key in registry order, 16 per page, with category `unified:general` or `unified:<section>`, `LIVE` on every key, `WRITABLE` only for `admin.config`, and `SENSITIVE` on `providers.shulker_summary`. Values carry the key's type and INT range; no ENUM key exists yet. |
 | SC9.2-D15 | Checks and counters | Check ids are the `/unified validate` check names in lowercase id form (`unified:companion_endpoint`, …); counters are endpoint totals (`unified:sessions`, `unified:queries`, …), never per-player data. |
