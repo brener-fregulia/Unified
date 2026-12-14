@@ -32,4 +32,11 @@ public final class TestEra {
         }
         return true;
     }
+
+    /** SA1 prototype: draw after the screen (26.3 passes the mouse and frame time too; 26.4 does not). */
+    public static void afterExtract(net.minecraft.client.gui.screens.Screen screen,
+            java.util.function.BiConsumer<net.minecraft.client.gui.screens.Screen,
+                    net.minecraft.client.gui.GuiGraphicsExtractor> draw) {
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register(draw::accept);
+    }
 }

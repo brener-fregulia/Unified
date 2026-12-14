@@ -248,9 +248,10 @@ class ProfileTest(unittest.TestCase):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         for profile, suites in runner.PROFILES.items():
             selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
-            # Development spikes (R4-S0 and MV1) are evidence for a discovery, not formal acceptance.
+            # Development spikes (R4-S0, MV1) and the SA1 prototypes are evidence for a discovery or specification,
+            # not formal acceptance.
             formal = {c["id"] for c in manifest["cases"] if c["kind"] not in ("server-spike", "client-probe", "portability")
-                      and (c["expected"] == "PASS" or "at3" in c["suites"])}
+                      and (c["expected"] == "PASS" or "at3" in c["suites"]) and "sa1" not in c["suites"]}
             # Q-R4S1-3: the release profile adds the production universal-server cases (r4-s1).
             if profile == "release":
                 formal |= {c["id"] for c in manifest["cases"] if "r4-s1" in c["suites"]}

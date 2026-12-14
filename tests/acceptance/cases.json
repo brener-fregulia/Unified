@@ -945,6 +945,46 @@
       "suites": [
         "mv1"
       ]
+    },
+    {
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestSa1Fabric",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "integrated",
+      "references": [
+        "docs/qol/specifications/shulker-access-v1.md#14-sa1-runtime-evidence",
+        "development-only prototype, never distributed"
+      ],
+      "suites": [
+        "sa1"
+      ],
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
+      },
+      "id": "SA1-FABRIC"
+    },
+    {
+      "id": "SA1-PAPER",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestSa1Paper",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "docs/qol/specifications/shulker-access-v1.md#14-sa1-runtime-evidence",
+        "development-only prototype, never distributed"
+      ],
+      "suites": [
+        "sa1"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "tests/server-runtime/build/paper-cache/26.3-273/versions"
+      ]
     }
   ],
   "fixtures": {

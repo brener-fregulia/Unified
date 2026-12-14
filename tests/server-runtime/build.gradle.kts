@@ -2,6 +2,7 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.Properties
 import java.util.concurrent.TimeUnit
 
 plugins {
@@ -72,7 +73,12 @@ val scenarios = mapOf(
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
-).filterKeys { minecraft != "26.4" || !it.startsWith("Paper") } // MV2.2: no stable Paper 26.4 build
+    // SA1 (docs/qol/specifications/shulker-access-v1.md §14): development-only Shulker Access prototypes. Sa1Fabric runs
+    // the prototype engine on the integrated server with Unified Client loaded (layout coordinator, UI screenshots);
+    // Sa1Paper runs the Bukkit-only prototype plugin (src/sa1paper) in the isolated Paper fixture, no Unified plugin.
+    "Sa1Fabric" to listOf(qolJar),
+    "Sa1Paper" to listOf(),
+).filterKeys { minecraft != "26.4" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {
     jar == qolJar && frozenClientJar != null -> frozenClientJar
@@ -142,6 +148,26 @@ val installFabricServer by tasks.registering {
             throw GradleException("Minecraft $mc server.jar does not match Mojang's SHA-1")
         }
     }
+}
+
+// SA1: the development-only Paper prototype plugin, compiled against the public Paper API only (no NMS) and packed
+// into a JAR that only the Sa1Paper scenario copies into the isolated Paper fixture. Never part of any distribution.
+repositories {
+    maven("https://repo.papermc.io/repository/maven-public/") { name = "PaperMC" }
+}
+val sa1paper: SourceSet = sourceSets.create("sa1paper")
+// The same pinned API as Unified Server Paper (plugins/paper/gradle.properties).
+val sa1PaperApi = Properties().apply {
+    rootProject.file("plugins/paper/gradle.properties").reader().use { load(it) }
+}.getProperty("paper_api_version")
+dependencies {
+    "sa1paperCompileOnly"("io.papermc.paper:paper-api:$sa1PaperApi")
+}
+val sa1PaperJar by tasks.registering(Jar::class) {
+    description = "Packs the SA1 development-only Paper prototype plugin (never distributed)."
+    from(sa1paper.output)
+    archiveFileName = "unified-sa1-paper-prototype-dev.jar"
+    destinationDirectory = layout.buildDirectory.dir("sa1")
 }
 
 // AT3: Paperclip's Mojang server, patched JAR and libraries, kept outside every EULA fixture (bundlerRepoDir).
@@ -232,7 +258,10 @@ loom {
                         fabricApiRuntime.singleFile
                     property("unified_server.test.fabric.mods", mods.joinToString(File.pathSeparator) { it.absolutePath })
                 }
-                if (name.startsWith("Paper")) {
+                if (name == "Sa1Paper") {
+                    property("unified_server.test.sa1.paperPlugin", sa1PaperJar.get().archiveFile.get().asFile.absolutePath)
+                }
+                if (name.startsWith("Paper") || name == "Sa1Paper") {
                     property("unified_server.test.paper.server", paperServer.get().asFile.absolutePath)
                     property("unified_server.test.paper.plugin",
                         (frozenPaperJar ?: paperPluginJar.get().archiveFile.get().asFile).absolutePath)
@@ -252,6 +281,9 @@ loom {
 scenarios.forEach { (name, jars) ->
     tasks.matching { it.name == "runGameTest$name" }.configureEach {
         dependsOn(jars.filter { (it != qolJar || frozenClientJar == null) && (it != serverJar || frozenServerJar == null) })
+        if (name == "Sa1Paper") {
+            dependsOn(downloadPaperServer, sa1PaperJar)
+        }
         if (name.startsWith("Paper")) {
             dependsOn(downloadPaperServer)
             if (frozenPaperJar == null) dependsOn(paperPluginJar)

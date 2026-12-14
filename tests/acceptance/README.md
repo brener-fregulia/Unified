@@ -155,6 +155,20 @@ replies do not depend on the desktop locale. The LAN case writes `host/` and `gu
 [architecture](../../docs/architecture/autonomous-acceptance.md#at3-dedicated-server-and-tcp-acceptance-implemented-by-the-at3-brief-2026-12-12)
 lists every scenario and limitation.
 
+## SA1 Shulker Access prototypes (development only)
+
+```sh
+python3 tests/acceptance/runner.py SA1-FABRIC                    # 26.3, integrated
+python3 tests/acceptance/runner.py --minecraft 26.4 SA1-FABRIC   # 26.4, integrated
+python3 tests/acceptance/runner.py SA1-PAPER                     # Paper 26.3 fixture (PO EULA)
+```
+
+Suite `sa1`, in no profile: evidence for the
+[Shulker Access V1 specification](../../docs/qol/specifications/shulker-access-v1.md#14-sa1-runtime-evidence),
+not formal acceptance. The prototypes live only in `tests/server-runtime`
+(`sa1/`, `Sa1PaperScenario`, the `src/sa1paper` plugin built by
+`:tests:server-runtime:sa1PaperJar`) and are never distributed.
+
 ## R4-S0 universal server spike (development only)
 
 ```sh

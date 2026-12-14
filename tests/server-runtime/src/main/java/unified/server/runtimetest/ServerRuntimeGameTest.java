@@ -72,6 +72,31 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         if (AcceptanceInputs.acceptance()) {
             AcceptanceInputs.recordFabricMods();
         }
+        if (scenario.equals("Sa1Fabric")) {
+            // SA1 development-only Shulker Access prototypes (never distributed; shulker-access-v1.md §14).
+            check(qol && !companion, "SA1 Fabric: Unified Client only (integrated server)");
+            ctx.waitForScreen(TitleScreen.class);
+            unified.server.runtimetest.sa1.PanelPrototype.install();
+            new unified.server.runtimetest.sa1.Sa1FabricScenario(ctx).run();
+            LOGGER.info("[server-runtime] {} passed", scenario);
+            return;
+        }
+        if (scenario.equals("Sa1Paper")) {
+            ctx.waitForScreen(TitleScreen.class);
+            boolean ran;
+            try {
+                ran = new Sa1PaperScenario(ctx).run();
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new AssertionError(scenario + " failed", e);
+            }
+            LOGGER.info("[server-runtime] {} {}", scenario, ran ? "passed" : "BLOCKED (not run)");
+            if (!ran && AcceptanceInputs.acceptance()) {
+                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Paper 26.3 fixture");
+            }
+            return;
+        }
         if (scenario.startsWith("Paper")) {
             // SC4: a real Paper server in its own process; the client has no Fabric server companion.
             check(!companion, "no Fabric companion in a Paper scenario");
