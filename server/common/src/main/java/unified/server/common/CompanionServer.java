@@ -125,6 +125,14 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
     }
 
     /**
+     * SA2: attaches the Shulker Access engine ({@code unified:shulker_access}); {@code null} detaches it. Only the
+     * integrated host calls this in SA2, for its owner; Unified Server Fabric and Paper never do (SA3, SA4).
+     */
+    public void attachShulkerAccess(unified.server.common.shulker.ShulkerEngine engine) {
+        endpoint.attachShulkerAccess(engine);
+    }
+
+    /**
      * Applies a configuration changed live (SC9.1; server thread): the provider checks and the endpoint use it from the
      * next frame. See {@link CompanionEndpoint#reconfigure}.
      */
