@@ -410,6 +410,34 @@ class ReleaseAcceptanceBuildLock(private val service: Provider<AcceptanceBuildLo
     }
 }
 
+/**
+ * AT4 background execution (docs/architecture/autonomous-acceptance.md, background execution). An automated client
+ * must never take the PO's keyboard focus. On Fabric the test-only mod tests/background-window (on the run's
+ * classpath, never distributed) creates the window with SDL's NOT_FOCUSABLE flag, which SDL's X11 backend turns into
+ * a window the window manager does not activate (Verified on KWin 6.8 under Wayland, through Xwayland, with hardware
+ * rendering). The SDL hints stop activation requests too, and no activation token of the launching terminal is passed
+ * on. -Punified.test.visible=true (the runner's --visible) is the explicit debugging mode that skips all of this.
+ */
+val testVisible = providers.gradleProperty("unified.test.visible").map { it.toBoolean() }.getOrElse(false)
+
+/** AT4: test-only mods (the Fast profile's optimization mods), verified by the runner; never distributed. */
+val testExtraMods: List<String> = providers.gradleProperty("unified.test.extraMods").orNull
+    ?.split(File.pathSeparator)?.filter { it.isNotBlank() } ?: emptyList()
+
+fun Project.backgroundWindow(task: JavaExec) {
+    task.environment("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
+    task.environment("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
+    task.environment.remove("XDG_ACTIVATION_TOKEN")
+    task.environment.remove("DESKTOP_STARTUP_ID")
+    if (plugins.hasPlugin("net.fabricmc.fabric-loom")) {
+        task.environment("SDL_VIDEO_DRIVER", "x11")
+        task.environment("SDL_VIDEO_FORCE_EGL", "1")
+        val jar = rootProject.project(":tests:background-window").tasks.named<Jar>("jar")
+        task.dependsOn(jar)
+        task.classpath(jar.flatMap { it.archiveFile })
+    }
+}
+
 subprojects {
     // Loom's and ModDevGradle's run tasks (both named RunGameTask, both JavaExec).
     tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
@@ -434,6 +462,11 @@ subprojects {
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
             if (gameDir.isPresent) {
                 environment("ALSOFT_DRIVERS", "null")
+            }
+            if (!testVisible) backgroundWindow(this)
+            if (testExtraMods.isNotEmpty() && project.plugins.hasPlugin("net.fabricmc.fabric-loom")) {
+                // AT4 optimized environment: the runner's verified copies of tests/acceptance/optimization-mods.json.
+                classpath(testExtraMods.map { file(it) })
             }
             timeout = Duration.ofMinutes(timeoutMinutes)
         }
