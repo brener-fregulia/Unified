@@ -13,6 +13,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Shulker Access** in singleplayer on Fabric 26.3 and 26.4. Middle-click a Shulker Box in your inventory or an
+  open chest, barrel, trapped chest, Ender Chest or double chest to open it beside the container and move items in
+  and out with ordinary clicks; Shift-click moves between the box and the container. Hold Alt and scroll over a box
+  to pick an item in the Shulker Preview, then Alt-click to take it, or Alt + right-click to put the held stack in.
+  Escape closes the panel first. The game's server checks every move. Nothing is moved if anything changed in the
+  meantime. A box never goes into another box. Multiplayer servers are not supported yet. Settings: QoL → Inventory
+  → Shulker Access.
+
 - **Inventory Sort** on Fabric 26.3 and 26.4. Sort your inventory or open storage separately with
   contextual buttons or configurable shortcuts. Protect individual slots, opt into hotbar sorting,
   merge compatible stacks and choose category or ID order in QoL → Inventory. Remote servers require

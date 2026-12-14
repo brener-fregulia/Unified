@@ -37,6 +37,7 @@ public final class Features {
         builder.register(new TargetInfoFeature());
         builder.register(new SoundControlFeature());
         builder.register(new ShulkerPreviewFeature());
+        builder.register(new unified.qol.feature.shulkeraccess.ShulkerAccessFeature());
         builder.register(new ZoomFeature());
         builder.register(new unified.qol.feature.inventorysort.InventorySort());
         builder.register(new MouseTweaksFeature());

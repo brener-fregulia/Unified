@@ -592,5 +592,13 @@
   "qol_unified.feature.enhanced_item_tooltip.setting.show_max_enchantment_levels": "Show maximum enchantment levels",
   "qol_unified.feature.enhanced_item_tooltip.setting.use_roman_numerals": "Use Roman numerals",
   "qol_unified.feature.enhanced_item_tooltip.setting.show_enchantment_damage_bonus": "Show enchantment damage bonus",
-  "qol_unified.feature.enhanced_item_tooltip.attack_damage": "%1$s: %2$s %3$s = %4$s"
+  "qol_unified.feature.enhanced_item_tooltip.attack_damage": "%1$s: %2$s %3$s = %4$s",
+  "qol_unified.feature.shulker_access.name": "Shulker Access",
+  "qol_unified.feature.shulker_access.description": "Take items from and put items into a Shulker Box without placing it: Alt + wheel selects an item in Shulker Preview's grid, Alt + click takes it or puts the cursor stack in, and middle-click opens the box beside the inventory.",
+  "qol_unified.feature.shulker_access.note": "Works in singleplayer for the world's owner, in the inventory and in chests, barrels and Ender Chests. Every change is made and checked by the game's server. Not in the creative inventory.",
+  "qol_unified.feature.shulker_access.setting.quick_access": "Alt gestures over a box",
+  "qol_unified.feature.shulker_access.setting.panel": "Middle-click opens the box",
+  "qol_unified.shulker_access.unknown": "Shulker Access: no confirmation arrived; showing the box as the server has it",
+  "qol_unified.shulker_access.fault": "Shulker Access stopped for this session: a change could not be confirmed",
+  "qol_unified.shulker_access.not_allowed": "That item cannot go into a Shulker Box"
 }

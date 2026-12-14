@@ -3,19 +3,31 @@ package unified.qol.feature.shulkerpreview;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.shulkerpreview.ShulkerPreviewSettings.Mode;
 import java.util.Optional;
+import unified.qol.core.item.ShulkerSelection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
-/** Tooltip data for a shulker box with known contents: the compact or the full preview (shulker-preview-v1.md §6). */
-public record ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, int accent, boolean shiftHint)
-        implements TooltipComponent {
+/**
+ * Tooltip data for a shulker box with known contents: the compact or the full preview (shulker-preview-v1.md §6).
+ * {@code selected} is Shulker Access's quick-access selection (0–26, or -1): while one is set for the hovered box the
+ * full grid shows it, so quick access and the preview are one tooltip (shulker-access-v1.md §10.2, Q-SA12).
+ */
+public record ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, int accent, boolean shiftHint,
+        int selected) implements TooltipComponent {
+
+    public ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, int accent, boolean shiftHint) {
+        this(summary, full, accent, shiftHint, -1);
+    }
 
     /** The preview mode for {@code stack} now, or {@link Mode#VANILLA} when nothing should change. */
     public static Mode mode(ItemStack stack) {
         SettingsSnapshot settings = ShulkerPreviewFeature.activeSettings();
         if (settings == null || ShulkerContents.summary(stack) == null) {
             return Mode.VANILLA;
+        }
+        if (ShulkerSelection.of(stack) >= 0) {
+            return Mode.FULL; // quick access is selecting in this box: the grid shows where
         }
         return ShulkerPreviewSettings.mode(settings.getBoolean(ShulkerPreviewSettings.COMPACT_PREVIEW),
                 settings.getBoolean(ShulkerPreviewSettings.FULL_PREVIEW_ON_SHIFT),
@@ -35,6 +47,6 @@ public record ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, in
         boolean hint = mode == Mode.COMPACT && settings != null
                 && settings.getBoolean(ShulkerPreviewSettings.FULL_PREVIEW_ON_SHIFT);
         return Optional.of(new ShulkerTooltip(ShulkerContents.summary(stack), mode == Mode.FULL,
-                ShulkerContents.accent(stack), hint));
+                ShulkerContents.accent(stack), hint, ShulkerSelection.of(stack)));
     }
 }

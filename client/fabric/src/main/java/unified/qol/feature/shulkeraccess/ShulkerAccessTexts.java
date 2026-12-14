@@ -1,0 +1,16 @@
+package unified.qol.feature.shulkeraccess;
+
+/** Translation keys of Shulker Access. Every constant must exist in en_us and pt_br. */
+public final class ShulkerAccessTexts {
+    private static final String P = "qol_unified.shulker_access.";
+
+    /** Action bar: no result within 5 s; nothing is retried and the server's state is shown. */
+    public static final String UNKNOWN = P + "unknown";
+    /** Action bar: a write could not be proven; Shulker Access stopped for this session. */
+    public static final String FAULT = P + "fault";
+    /** Action bar: the item may not go into a Shulker Box. */
+    public static final String NOT_ALLOWED = P + "not_allowed";
+
+    private ShulkerAccessTexts() {
+    }
+}

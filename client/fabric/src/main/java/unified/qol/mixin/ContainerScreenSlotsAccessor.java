@@ -16,6 +16,10 @@ public interface ContainerScreenSlotsAccessor {
     @Accessor("isQuickCrafting")
     void qolUnified$setQuickCrafting(boolean quickCrafting);
 
+    /** Shulker Access (SA2): a vanilla drag-to-spread is in progress, so no request may start now. */
+    @Accessor("isQuickCrafting")
+    boolean qolUnified$isQuickCrafting();
+
     @Accessor("quickCraftSlots")
     java.util.Set<Slot> qolUnified$quickCraftSlots();
 }

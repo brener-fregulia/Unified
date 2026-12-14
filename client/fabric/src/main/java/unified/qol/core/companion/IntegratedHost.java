@@ -77,12 +77,21 @@ public final class IntegratedHost {
             current.outbound(IntegratedHost::sendFrame);
             // SC9.2: the host offers unified:admin with INFO only (it has no file to administer).
             current.attachAdmin(new HostAdmin());
+            // SA2: Shulker Access for the owner only (Q-SA9): LAN guests never reach this receiver, and the engine
+            // re-checks ownership on every frame.
+            current.attachShulkerAccess(new unified.server.common.shulker.ShulkerEngine(
+                    p -> p.level().getServer() == server && server.isSingleplayerOwner(p.nameAndId()),
+                    LoggerFactory.getLogger("unified_client/shulker_access")));
             currentServer = server;
         }
         CompanionServer host = current;
         ServerPlayNetworking.registerReceiver(player.connection, CompanionPayload.TYPE, (payload, context) -> {
             if (current == host && payload instanceof FrameCarrier carrier) {
                 host.receive(context.player(), carrier.frame(), bytes -> {
+                    if (holdShulkerResults && bytes.length > 0 && (bytes[0] & 0xFF) == SA_RESULT) {
+                        HELD.add(new Object[] {context.player(), bytes}); // development: a result that arrives late
+                        return;
+                    }
                     if (ServerPlayNetworking.canSend(context.player(), CompanionPayload.TYPE)) {
                         ServerPlayNetworking.send(context.player(), new CompanionPayload(bytes));
                     }
@@ -135,6 +144,26 @@ public final class IntegratedHost {
      */
     public static void suspendForDevelopment(boolean value) {
         suspended = value;
+    }
+
+    private static final int SA_RESULT = unified.protocol.message.MessageType.SA_RESULT.code();
+    /** Development game tests only: hold SA_RESULT frames (a lost or late answer); never set in production. */
+    private static volatile boolean holdShulkerResults;
+    private static final java.util.List<Object[]> HELD = new java.util.ArrayList<>();
+
+    /** Development game tests only (server thread): hold Shulker Access results, or stop holding them. */
+    public static void holdShulkerResultsForDevelopment(boolean hold) {
+        holdShulkerResults = hold;
+    }
+
+    /** Development game tests only (server thread): delivers the held results now, late. */
+    public static int releaseShulkerResultsForDevelopment() {
+        int n = HELD.size();
+        for (Object[] held : HELD) {
+            sendFrame((ServerPlayer) held[0], (byte[]) held[1]);
+        }
+        HELD.clear();
+        return n;
     }
 
     /** The running host companion, or {@code null}; for development game tests (server thread). */

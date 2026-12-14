@@ -1,0 +1,301 @@
+package unified.qol.feature.shulkeraccess;
+
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import unified.protocol.message.Message;
+import unified.protocol.message.Message.SaAction;
+import unified.protocol.message.Message.SaResult;
+import unified.protocol.message.Message.SaState;
+import unified.protocol.message.Message.SaStateRequest;
+import unified.protocol.shulker.ShulkerAccessLimits;
+import unified.protocol.shulker.ShulkerAmount;
+import unified.protocol.shulker.ShulkerDetail;
+import unified.protocol.shulker.ShulkerOp;
+import unified.protocol.shulker.ShulkerStatus;
+import unified.qol.core.companion.CompanionClient;
+import unified.server.common.shulker.CursorDigest;
+
+/**
+ * The client side of Shulker Access (shulker-access-v1.md §7, SA2). Client thread only. It never writes or predicts
+ * anything (Q-SA7): vanilla sync is the only source of what the panel shows.
+ *
+ * <ul>
+ *   <li><b>One outstanding request per parent menu</b> (correction 3): while a token request or an action is in flight,
+ *       every further Shulker Access input on that menu is consumed and ignored.</li>
+ *   <li><b>Observation</b> (correction 2): an action carries the menu state id and the cursor digest the player saw
+ *       when acting. An action that needed a token first is sent only if the token was issued for that same state;
+ *       otherwise it is dropped, never re-aimed at a newer state.</li>
+ *   <li><b>Completion</b> (correction 4): an {@code OK} names the state id after the write; the operation is complete
+ *       when the client's menu has reached it. Refusals complete at once; nothing was written.</li>
+ *   <li><b>Unknown</b> (corrections 4, 5): no completion within 5 s means the outcome is unknown. The client says so,
+ *       forgets its tokens and shows the server's state; it never retries or replays the action.</li>
+ *   <li><b>Fault</b> (correction 6): the server resynchronized and stopped Shulker Access for the session; the client
+ *       stops too until the next session.</li>
+ * </ul>
+ */
+public final class ShulkerAccessClient {
+    private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified/shulker_access");
+
+    /** An action the player asked for, with what they saw. */
+    public record Intent(int slot, ShulkerOp op, int inner, int other, ShulkerAmount amount, int stateId,
+            int cursor) {
+    }
+
+    /** The request in flight on the current menu. */
+    private record Pending(int requestId, AbstractContainerMenu menu, int slot, Intent intent, boolean action,
+            long sentAt, int awaitState) {
+        Pending awaiting(int stateId) {
+            return new Pending(requestId, menu, slot, intent, action, sentAt, stateId);
+        }
+    }
+
+    /** What the last finished request ended as, for diagnostics and development tests. */
+    public enum Last {
+        NONE, OK, REFUSED, UNKNOWN, FAULT
+    }
+
+    private static AbstractContainerMenu menu;
+    /** Box slot → token, for {@link #menu} only. */
+    private static final Map<Integer, Long> TOKENS = new HashMap<>();
+    /** Box slot → the state id a refused token request saw; no new request until the state moves. */
+    private static final Map<Integer, Integer> REFUSED_AT = new HashMap<>();
+    private static Pending pending;
+    private static int nextRequestId;
+    private static Object faultedSession;
+    private static Last last = Last.NONE;
+    private static ShulkerStatus lastStatus;
+    private static int lastDetail;
+    private static long sentActions;
+    private static Message lastMessage;
+
+    private ShulkerAccessClient() {
+    }
+
+    /** Whether the server granted Shulker Access on this connection, and no fault stopped it. */
+    public static boolean available() {
+        Object session = CompanionClient.session().orElse(null);
+        return session != null && CompanionClient.shulkerAccess() && session != faultedSession;
+    }
+
+    /** Whether a request is in flight for the current menu: Shulker Access input waits. */
+    public static boolean busy() {
+        follow();
+        return pending != null;
+    }
+
+    /** Whether the in-flight action concerns {@code slot} (drawn as pending). */
+    public static boolean pendingFor(int slot) {
+        return pending != null && pending.slot() == slot;
+    }
+
+    /** Asks for a token for the box at {@code slot} ahead of an action (panel open, Alt over a box). */
+    public static void prefetch(int slot) {
+        follow();
+        AbstractContainerMenu current = currentMenu();
+        if (current == null || pending != null || TOKENS.containsKey(slot) || !available()) {
+            return;
+        }
+        Integer refused = REFUSED_AT.get(slot);
+        if (refused != null && refused == current.getStateId()) {
+            return;
+        }
+        int id = ++nextRequestId;
+        if (CompanionClient.shulker(new SaStateRequest(id, current.containerId, current.getStateId(), slot))) {
+            pending = new Pending(id, current, slot, null, false, System.nanoTime(), -1);
+        }
+    }
+
+    /** What the player observes now, for an action on {@code slot}. */
+    public static Intent observe(int slot, ShulkerOp op, int inner, int other, ShulkerAmount amount) {
+        AbstractContainerMenu current = currentMenu();
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (current == null || connection == null) {
+            return null;
+        }
+        return new Intent(slot, op, inner, other, amount, current.getStateId(),
+                CursorDigest.of(current.getCarried(), connection.decoratedHashOpsGenenerator()));
+    }
+
+    /** Starts {@code intent}; false when it was not sent (busy, unavailable, no channel). */
+    public static boolean act(Intent intent) {
+        follow();
+        AbstractContainerMenu current = currentMenu();
+        if (intent == null || current == null || pending != null || !available()) {
+            return false;
+        }
+        Long token = TOKENS.remove(intent.slot());
+        if (token != null) {
+            return sendAction(current, intent, token);
+        }
+        int id = ++nextRequestId;
+        if (!CompanionClient.shulker(new SaStateRequest(id, current.containerId, intent.stateId(), intent.slot()))) {
+            return false;
+        }
+        pending = new Pending(id, current, intent.slot(), intent, false, System.nanoTime(), -1);
+        return true;
+    }
+
+    private static boolean sendAction(AbstractContainerMenu current, Intent intent, long token) {
+        int id = ++nextRequestId;
+        boolean sent = CompanionClient.shulker(new SaAction(id, token, current.containerId, intent.stateId(),
+                intent.cursor(), intent.op(), intent.slot(), intent.inner(), intent.other(), intent.amount()));
+        if (sent) {
+            sentActions++;
+            pending = new Pending(id, current, intent.slot(), intent, true, System.nanoTime(), -1);
+        }
+        return sent;
+    }
+
+    /** A Shulker Access answer from the link (client thread). */
+    static void receive(Message message) {
+        lastMessage = message;
+        follow();
+        Pending p = pending;
+        switch (message) {
+            case SaState state -> {
+                if (p == null || p.action() || p.requestId() != state.requestId()) {
+                    return; // late (after unknown or a menu change): its token is simply never used
+                }
+                pending = null;
+                if (state.status() != ShulkerStatus.OK) {
+                    REFUSED_AT.put(p.slot(), state.stateId());
+                    finish(Last.REFUSED, state.status(), state.detail());
+                    return;
+                }
+                REFUSED_AT.remove(p.slot());
+                if (p.intent() == null) {
+                    TOKENS.put(p.slot(), state.token());
+                } else if (p.intent().stateId() == state.stateId()) {
+                    sendAction(p.menu(), p.intent(), state.token());
+                } else {
+                    // The token is for a later state than the player saw: the action is dropped, not re-aimed.
+                    TOKENS.put(p.slot(), state.token());
+                    finish(Last.REFUSED, ShulkerStatus.STALE, 0);
+                }
+            }
+            case SaResult result -> {
+                if (p == null || !p.action() || p.requestId() != result.requestId()) {
+                    return;
+                }
+                if (result.status() == ShulkerStatus.OK) {
+                    TOKENS.put(p.slot(), result.token());
+                    pending = p.awaiting(result.stateId());
+                    follow(); // complete now if vanilla's updates already arrived (they precede the result)
+                    return;
+                }
+                pending = null;
+                if (result.status() == ShulkerStatus.FAULT) {
+                    faultedSession = CompanionClient.session().orElse(null);
+                    TOKENS.clear();
+                    tell(ShulkerAccessTexts.FAULT);
+                    LOGGER.warn("[shulker_access] the server could not prove a write and stopped Shulker Access "
+                            + "for this session");
+                    finish(Last.FAULT, result.status(), 0);
+                    return;
+                }
+                if (result.status() == ShulkerStatus.INVALID && result.detail() == ShulkerDetail.NOT_ALLOWED) {
+                    tell(ShulkerAccessTexts.NOT_ALLOWED);
+                }
+                finish(Last.REFUSED, result.status(), result.detail());
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Follows the menu, completion and the unknown deadline; called on every use and every client tick. */
+    static void follow() {
+        AbstractContainerMenu current = currentMenu();
+        if (current != menu) {
+            // Closing or changing the parent discards everything for it; a late answer is ignored.
+            menu = current;
+            TOKENS.clear();
+            REFUSED_AT.clear();
+            pending = null;
+        }
+        Pending p = pending;
+        if (p == null) {
+            return;
+        }
+        if (p.awaitState() >= 0 && ShulkerAccessLimits.reached(current.getStateId(), p.awaitState())) {
+            pending = null;
+            finish(Last.OK, ShulkerStatus.OK, 0);
+            return;
+        }
+        if (System.nanoTime() - p.sentAt() > ShulkerAccessLimits.UNKNOWN_AFTER_NANOS) {
+            pending = null;
+            TOKENS.clear();
+            if (p.action()) {
+                tell(ShulkerAccessTexts.UNKNOWN);
+                LOGGER.info("[shulker_access] no confirmed outcome within 5 s; nothing is retried");
+                finish(Last.UNKNOWN, null, 0);
+            } else {
+                finish(Last.REFUSED, null, 0);
+            }
+        }
+    }
+
+    private static AbstractContainerMenu currentMenu() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player == null ? null : mc.player.containerMenu;
+    }
+
+    private static void finish(Last outcome, ShulkerStatus status, int detail) {
+        last = outcome;
+        lastStatus = status;
+        lastDetail = detail;
+    }
+
+    private static void tell(String key) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.sendOverlayMessage(Component.translatable(key));
+        }
+    }
+
+    // ---- Development and diagnostics ----
+
+    public static Last lastForDevelopment() {
+        return last;
+    }
+
+    public static ShulkerStatus lastStatusForDevelopment() {
+        return lastStatus;
+    }
+
+    public static int lastDetailForDevelopment() {
+        return lastDetail;
+    }
+
+    public static long sentActionsForDevelopment() {
+        return sentActions;
+    }
+
+    /** Development only: the last Shulker Access frame received, whoever sent its request. */
+    public static Message lastMessageForDevelopment() {
+        return lastMessage;
+    }
+
+    /** Development only: a request id above every id used so far, for a raw frame a test sends itself. */
+    public static int nextRequestIdForDevelopment() {
+        return ++nextRequestId;
+    }
+
+    public static void resetForDevelopment() {
+        last = Last.NONE;
+        lastStatus = null;
+        lastDetail = 0;
+    }
+
+    /** Development only: whether a token is held for {@code slot} on the current menu. */
+    public static boolean hasTokenForDevelopment(int slot) {
+        follow();
+        return TOKENS.containsKey(slot);
+    }
+}

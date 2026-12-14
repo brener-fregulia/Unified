@@ -128,7 +128,12 @@ public final class CompanionClient {
     private static void join() {
         end();
         link = new CompanionLink(FABRIC, CLOCK, UNDERSTOOD, LISTENERS,
-                () -> wanted.getAsBoolean() || settingsWanted, LOGGER);
+                () -> wanted.getAsBoolean() || settingsWanted || shulkerWanted.getAsBoolean(), LOGGER);
+        link.shulkerSink(message -> {
+            if (shulkerSink != null) {
+                shulkerSink.accept(message);
+            }
+        });
         link.adminSink(result -> {
             if (adminSink != null) {
                 adminSink.accept(result);
@@ -144,6 +149,34 @@ public final class CompanionClient {
     public static void wantForSettings() {
         settingsWanted = true;
         installHooks();
+    }
+
+    /** SA2: where Shulker Access answers go; one listener (the Shulker Access coordinator). */
+    private static java.util.function.Consumer<unified.protocol.message.Message> shulkerSink;
+    private static BooleanSupplier shulkerWanted = () -> false;
+
+    /**
+     * SA2: Shulker Access needs the companion while {@code wanted} holds (the feature is enabled). Installs the
+     * receiver if no other consumer did; the handshake starts as for Target Info.
+     */
+    public static void wantForShulkerAccess(BooleanSupplier wanted) {
+        shulkerWanted = wanted;
+        installHooks();
+    }
+
+    public static void shulkerSink(java.util.function.Consumer<unified.protocol.message.Message> sink) {
+        shulkerSink = sink;
+    }
+
+    /** SA2: whether this connection negotiated {@code unified:shulker_access}. */
+    public static boolean shulkerAccess() {
+        return link != null && link.session().map(s -> s.supports(unified.protocol.Capabilities.SHULKER_ACCESS))
+                .orElse(false);
+    }
+
+    /** SA2: sends one Shulker Access frame; false when it was not sent (no grant, no channel). */
+    public static boolean shulker(unified.protocol.message.Message frame) {
+        return link != null && link.shulker(frame);
     }
 
     /** SC9.3: where every admin result of the current connection goes; one listener (the Settings model). */

@@ -82,6 +82,8 @@ final class CompanionLink {
     private long offerChanges;
     /** SC9.3: where admin results go (the Unified Server Settings model); null when nobody listens. */
     private java.util.function.Consumer<Message.AdminResult> adminSink;
+    /** SA2: where Shulker Access answers go (the client coordinator); null when nobody listens. */
+    private java.util.function.Consumer<Message> shulkerSink;
     /** SC9.3: the companion's protocol range after a VERSION_MISMATCH, else null. */
     private int[] mismatch;
     /** SC9.3: the companion ended the session with BYE (turned off or stopping). */
@@ -239,6 +241,17 @@ final class CompanionLink {
                     adminSink.accept(result);
                 }
             }
+            case Message.SaState state -> {
+                if (shulkerSink != null) {
+                    shulkerSink.accept(state);
+                }
+            }
+            case Message.SaResult result -> {
+                // Delivered even after the session ended: an outcome is evidence the client must not guess.
+                if (shulkerSink != null) {
+                    shulkerSink.accept(result);
+                }
+            }
             case Message.VersionMismatch mismatch -> {
                 handshake.receive(mismatch);
                 this.mismatch = new int[] {mismatch.minProtocol(), mismatch.maxProtocol()};
@@ -287,7 +300,8 @@ final class CompanionLink {
             return;
         }
         List<Message.SchemaSet> sets = new ArrayList<>();
-        for (NamespacedId extension : List.of(Capabilities.OFFER_CHANGED, Capabilities.ADMIN)) {
+        for (NamespacedId extension : List.of(Capabilities.OFFER_CHANGED, Capabilities.ADMIN,
+                Capabilities.SHULKER_ACCESS)) {
             session.grantIndex(extension).ifPresent(i -> sets.add(new Message.SchemaSet(i, List.of(Extensions.SCHEMA))));
         }
         if (!sets.isEmpty()) {
@@ -311,6 +325,16 @@ final class CompanionLink {
     /** The last administration results received, oldest first. */
     List<Message.AdminResult> adminResults() {
         return List.copyOf(adminResults);
+    }
+
+    void shulkerSink(java.util.function.Consumer<Message> sink) {
+        this.shulkerSink = sink;
+    }
+
+    /** SA2: sends one Shulker Access frame if {@code unified:shulker_access} was granted; false when not sent. */
+    boolean shulker(Message frame) {
+        ClientSession session = session().orElse(null);
+        return session != null && session.supports(Capabilities.SHULKER_ACCESS) && send(frame);
     }
 
     void adminSink(java.util.function.Consumer<Message.AdminResult> sink) {
