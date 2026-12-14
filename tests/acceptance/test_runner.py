@@ -158,26 +158,44 @@ class RunnerTest(unittest.TestCase):
     def test_every_production_jar_of_a_target_is_frozen_and_selected(self):
         """MV2.2: client and server companion JARs are frozen for every runtime run, on 26.3 as on 26.4."""
         for name in ("unified-client-26.3.0.jar", "server/unified-server-fabric-26.3.0.jar",
-                     "server/unified-server-paper-26.3.0.jar"):
+                     "server/unified-server-paper-26.3.0.jar", "server/unified-server-26.3.0.jar"):
             (self.evidence / "dist" / name).parent.mkdir(parents=True, exist_ok=True)
             (self.evidence / "dist" / name).write_bytes(name.encode())
         (self.evidence / "build/26.4/dist/server").mkdir(parents=True)
         (self.evidence / "build/26.4/dist/unified-client-26.4.0.jar").write_bytes(b"c")
         (self.evidence / "build/26.4/dist/server/unified-server-fabric-26.4.0.jar").write_bytes(b"s")
         self.addCleanup(runner.FROZEN.clear)
+        self.addCleanup(runner.SERVER_ARTIFACT.update, mode="universal")
         run = self.evidence / "run"
         run.mkdir()
         with patch.object(runner, "ROOT", self.evidence):
+            runner.SERVER_ARTIFACT["mode"] = "fallback"
             args = runner.freeze_artifacts(run, "26.3")
             self.assertEqual(["clientJar", "serverJar", "paperJar"],
                              [a.split("=")[0].rsplit(".", 1)[1] for a in args])
             self.assertTrue(all(not Path(a.split("=", 1)[1]).stat().st_mode & 0o222 for a in args), "read-only")
+            self.assertEqual(3, len({a.split("=", 1)[1] for a in args}))
             args = runner.freeze_artifacts(run, "26.4")
             self.assertEqual(2, len(args), "no Paper companion for 26.4")
             inputs = [{"file": "unified-server-fabric-26.4.0.jar", "dist_match": False},
                       {"file": "unified-client-26.4.0.jar", "dist_match": True},
                       {"file": "LuckPerms.jar", "dist_match": None}]
             self.assertEqual(["unified-server-fabric-26.4.0.jar"], runner.frozen_mismatches(inputs))
+
+    def test_the_universal_server_jar_serves_fabric_and_paper_from_one_frozen_copy(self):
+        """R4-S1: by default both companion roles load the same read-only copy of unified-server-<v>.jar."""
+        for name in ("unified-client-26.3.0.jar", "server/unified-server-fabric-26.3.0.jar",
+                     "server/unified-server-paper-26.3.0.jar", "server/unified-server-26.3.0.jar"):
+            (self.evidence / "dist" / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.evidence / "dist" / name).write_bytes(name.encode())
+        self.addCleanup(runner.FROZEN.clear)
+        run = self.evidence / "run"
+        run.mkdir()
+        with patch.object(runner, "ROOT", self.evidence):
+            args = runner.freeze_artifacts(run, "26.3")
+        paths = {a.split("=")[0].rsplit(".", 1)[1]: a.split("=", 1)[1] for a in args}
+        self.assertEqual(paths["serverJar"], paths["paperJar"])
+        self.assertEqual("unified-server-26.3.0.jar", Path(paths["serverJar"]).name)
 
     def test_a_26_3_case_ported_to_26_4_uses_the_26_4_fixture_and_server(self):
         case = {"id": "AT3-FABRIC-TCP", "kind": "game", "fixture": "fabric-26.3", "server": "fabric-process-26.3",
@@ -364,10 +382,11 @@ class FixtureTest(unittest.TestCase):
         spikes = [c for c in manifest["cases"] if c["kind"] == "server-spike"]
         self.assertTrue(spikes)
         for case in spikes:
-            self.assertEqual(["r4-s0"], case["suites"], case["id"])
+            self.assertIn(case["suites"], (["r4-s0"], ["r4-s1"]), case["id"])
             self.assertTrue((runner.ROOT / case["script"]).is_file(), case["id"])
         for suites in runner.PROFILES.values():
             self.assertNotIn("r4-s0", suites)
+            self.assertNotIn("r4-s1", suites)
 
     def test_manifest_cases_reference_known_fixtures_and_adapters(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())

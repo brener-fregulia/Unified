@@ -156,7 +156,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         Path install = Path.of(System.getProperty("unified_server.test.fabric.install"));
         List<Path> mods = Arrays.stream(System.getProperty("unified_server.test.fabric.mods", "")
                 .split(File.pathSeparator)).filter(m -> !m.isBlank()).map(Path::of).toList();
-        check(mods.stream().anyMatch(m -> m.getFileName().toString().startsWith("unified-server-fabric-"))
+        // R4-S1: the companion is the universal unified-server-<v>.jar or the unified-server-fabric-<v>.jar fallback.
+        check(mods.stream().anyMatch(m -> m.getFileName().toString().startsWith("unified-server-"))
                 == companion, "server mods match the scenario: " + mods);
         if (AcceptanceInputs.acceptance()) {
             for (Path mod : mods) {

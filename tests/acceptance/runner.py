@@ -800,18 +800,26 @@ ARTIFACTS = {
 }
 
 
+# R4-S1: the universal Unified Server JAR serves both companion roles (Fabric and Paper) with one frozen copy, so
+# every companion case on a target loads the same physical bytes. "fallback" selects the loader-specific JARs.
+UNIVERSAL_SERVER = ("server", "unified-server-{mc}.*.jar")
+SERVER_ARTIFACT = {"mode": "universal"}
+
+
 def freeze_artifacts(directory, minecraft):
     """Freezes every production JAR the target's distribution holds; returns the Gradle arguments that select them."""
     args = [f"-P{ARTIFACTS['client'][2]}={freeze_client(directory, minecraft)['path']}"]
     for role in ("server-fabric", "server-paper"):
         folder, pattern, prop = ARTIFACTS[role]
+        if SERVER_ARTIFACT["mode"] == "universal":
+            folder, pattern = UNIVERSAL_SERVER
         jars = sorted((distribution(minecraft) / folder).glob(pattern.format(mc=minecraft)))
         if not jars:
             continue  # e.g. no Paper companion for 26.4: its cases are never selected
         if len(jars) != 1:
             raise FileNotFoundError(f"expected one verified {pattern.format(mc=minecraft)} in "
                                     f"{distribution(minecraft) / folder}; rebuild it (collectJars)")
-        key = f"{minecraft}:{role}"
+        key = f"{minecraft}:{jars[0].name}"
         if key not in FROZEN:
             target = directory / "artifacts" / minecraft / jars[0].name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -939,11 +947,14 @@ def main():
     adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "mv1"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1"), help="select a manifest suite")
     parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: every AT2 and AT3 case; release also needs a clean commit")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
+    parser.add_argument("--server-artifact", choices=("universal", "fallback"), default="universal",
+                        help="companion cases load the universal Unified Server JAR (default) or the loader-specific "
+                             "fallback JARs (R4-S1)")
     parser.add_argument("--timeout", type=int, default=1800, help="whole Gradle invocation limit, in seconds")
     parser.add_argument("--window-output", default=os.environ.get("UNIFIED_TEST_OUTPUT", "HDMI-A-1"))
     parser.add_argument("--jobs", type=int, default=None,
@@ -961,6 +972,7 @@ def main():
     source = source_state()
     if args.profile == "release" and source["dirty"] is not False:
         parser.error("the release profile needs a committed, clean working tree for traceability")
+    SERVER_ARTIFACT["mode"] = args.server_artifact
     suites = PROFILES[args.profile] if args.profile else (args.suite or "at1",)
     selected = ([by_id[case] for case in dict.fromkeys(args.cases)] if args.cases else
                 [case for case in cases if set(suites) & set(case["suites"])])

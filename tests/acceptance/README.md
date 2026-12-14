@@ -173,6 +173,32 @@ not acceptance, and no profile includes it. The NeoForge server install
 (`spikes/multiloader/packaged/run/server-neoforge-install`) comes from
 `java -jar neoforge-26.3.0.119-installer.jar --install-server <dir>`.
 
+## R4-S1 universal Unified Server JAR
+
+Since R4-S1 every companion case (AT3 Fabric and Paper dedicated, LuckPerms,
+integrated companion) freezes **one** read-only copy of the verified
+`dist/server/unified-server-<mc>.*.jar` and loads it for both the Fabric and
+the Paper role, so the same bytes run on both platforms.
+`--server-artifact fallback` selects the loader-specific JARs instead.
+
+```sh
+./gradlew collectJars
+./gradlew --no-configuration-cache -Punified.mc=26.4 collectJars   # for R4S1-FABRIC-26.4 and the unvalidated-artifact step
+python3 tests/acceptance/runner.py --suite r4-s1   # R4S1-FABRIC, R4S1-FABRIC-26.4, R4S1-PAPER
+```
+
+`tests/acceptance/universal_server.py` (no client, network `server-only`)
+runs the universal production JAR alone on a dedicated server in the PO's
+fixture, with a class-load log. Fabric: own adapter only, no Paper class
+loaded, companion enabled, clean exit. Paper, in one fixture: cold start
+(one verified extraction), warm start (reuse, file untouched), truncated
+and same-size corrupt cache repaired, a tampered nested library refused
+before the cache changes, the 26.4 artifact refused as not validated on
+Paper 26.3, a final reuse; on every start no Fabric, NeoForge, Forge,
+Mixin or companion-core class loaded, the protocol loaded from the
+verified cache, clean exit. The suite is outside every profile
+([server companion §22](../../docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)).
+
 ## One-time EULA setup for the PO
 
 1. Read the [Minecraft EULA](https://www.minecraft.net/en-us/eula). Proceed

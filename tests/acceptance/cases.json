@@ -327,8 +327,13 @@
       "kind": "game",
       "module": "client/fabric",
       "expected": "PASS",
-      "suites": ["at2"],
-      "references": ["docs/qol/specifications/rm3-features.md", "ISort1–3"],
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/rm3-features.md",
+        "ISort1–3"
+      ],
       "task": ":client:fabric:runGameTestInventorysort"
     },
     {
@@ -798,6 +803,78 @@
       ]
     },
     {
+      "id": "R4S1-FABRIC",
+      "kind": "server-spike",
+      "script": "tests/acceptance/universal_server.py",
+      "platform": "fabric-26.3",
+      "module": "server/universal",
+      "expected": "PASS",
+      "network": "server-only",
+      "references": [
+        "docs/architecture/unified-server-companion.md §22 (R4-S1)",
+        "Q-U2",
+        "Q-U6"
+      ],
+      "suites": [
+        "r4-s1"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "r4s1-fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "dist/server"
+      ]
+    },
+    {
+      "id": "R4S1-FABRIC-26.4",
+      "kind": "server-spike",
+      "script": "tests/acceptance/universal_server.py",
+      "platform": "fabric-26.4",
+      "module": "server/universal",
+      "expected": "PASS",
+      "network": "server-only",
+      "references": [
+        "docs/architecture/unified-server-companion.md §22 (R4-S1)",
+        "Q-U2",
+        "Q-U6"
+      ],
+      "suites": [
+        "r4-s1"
+      ],
+      "fixture": "fabric-26.4",
+      "fixture_role": "server",
+      "server": "r4s1-fabric-process-26.4",
+      "offline_inputs": [
+        "tests/server-runtime/build/26.4/fabric-server/26.4-0.20.1/fabric-server-launch.jar",
+        "build/26.4/dist/server"
+      ]
+    },
+    {
+      "id": "R4S1-PAPER",
+      "kind": "server-spike",
+      "script": "tests/acceptance/universal_server.py",
+      "platform": "paper-26.3",
+      "module": "server/universal",
+      "expected": "PASS",
+      "network": "server-only",
+      "references": [
+        "docs/architecture/unified-server-companion.md §22 (R4-S1)",
+        "Q-U2",
+        "Q-U6"
+      ],
+      "suites": [
+        "r4-s1"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "r4s1-paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "dist/server"
+      ]
+    },
+    {
       "id": "MV2-CONFIG",
       "kind": "portability",
       "module": "tests/settings-runtime",
@@ -935,6 +1012,24 @@
       "status": "planned",
       "fixture": "paper-<minecraft>",
       "note": "other Paper builds need a separate PO companion approval and real-network evidence; Paper 26.4 has no STABLE build (MV2.2, 2026-12-12)"
+    },
+    "r4s1-fabric-process-26.3": {
+      "status": "implemented",
+      "fixture": "fabric-26.3",
+      "launcher": "the fabric-process-26.3 launcher install, no client",
+      "companion": "the universal unified-server-26.3 production JAR (read-only copy of the verified dist/ file) and Fabric API 0.166.2+26.3 via fabric.addMods"
+    },
+    "r4s1-fabric-process-26.4": {
+      "status": "implemented",
+      "fixture": "fabric-26.4",
+      "launcher": "the fabric-process-26.4 launcher install, no client",
+      "companion": "the universal unified-server-26.4 production JAR (read-only copy of the verified build/26.4/dist/ file) and Fabric API 0.169.3+26.4 via fabric.addMods"
+    },
+    "r4s1-paper-process-26.3-273": {
+      "status": "implemented",
+      "fixture": "paper-26.3",
+      "launcher": "Paper 26.3 build 273, no client",
+      "companion": "the universal unified-server-26.3 production JAR copied into plugins/ for each start of the Q-U6 sequence, a tampered copy and the 26.4 universal JAR (refused)"
     },
     "r4s0-fabric-process-26.3": {
       "status": "implemented",
