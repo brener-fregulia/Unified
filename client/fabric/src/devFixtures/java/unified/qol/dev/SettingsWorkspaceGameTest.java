@@ -1308,17 +1308,32 @@ final class SettingsWorkspaceGameTest {
             ctx.waitTicks(2);
             click(UiKeys.category(category));
         }
-        // A long category can leave the row below the sidebar's visible
-        // area; scroll down with the wheel, as a player would, until clicking it selects it.
-        for (int attempt = 0; attempt < 6 && !id.equals(selected()); attempt++) {
-            if (attempt > 0) {
+        // A long category can leave the row below the sidebar's visible area (SA2 made Inventory one row longer);
+        // a clipped row is still laid out, and clicking it would hit the footer button drawn there. Scroll down with
+        // the wheel, as a player would, until the row sits above the footer, then click it.
+        for (int attempt = 0; attempt < 12 && !id.equals(selected()); attempt++) {
+            if (attempt > 0 || !aboveFooter(nameKey)) {
                 ctx.getInput().setCursorPos(ctx.computeOnClient(mc -> 40.0 * mc.getWindow().getGuiScale()),
                         ctx.computeOnClient(mc -> 100.0 * mc.getWindow().getGuiScale()));
                 ctx.getInput().scroll(-1);
                 ctx.waitTicks(2);
             }
-            click(nameKey);
+            if (aboveFooter(nameKey)) {
+                click(nameKey);
+            }
         }
+    }
+
+    /** Whether the row's centre is above the footer buttons (Back on a feature page, otherwise the sidebar's end). */
+    private boolean aboveFooter(String key) {
+        Optional<double[]> row = locate(key);
+        if (row.isEmpty()) {
+            return false;
+        }
+        double limit = locate(WorkspaceKeys.BACK).map(back -> back[1])
+                .orElseGet(() -> ctx.computeOnClient(mc -> (double) mc.getWindow().getHeight()));
+        double margin = ctx.computeOnClient(mc -> 16.0 * mc.getWindow().getGuiScale());
+        return row.get()[1] < limit - margin;
     }
 
     private void selectFeatureSafely(String id) {
