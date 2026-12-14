@@ -54,6 +54,11 @@ import java.util.zip.ZipInputStream;
  * <li>{@code --paper-main CLASS}, {@code --paper-loader CLASS}: {@code paper-plugin.yml} names these and they exist.</li>
  * <li>{@code --loader-only LOADER=CONFIG}: that Mixin configuration is declared by that loader's descriptor only.</li>
  * <li>{@code --no-client-mixins}: no Mixin configuration has client Mixins.</li>
+ * <li>{@code --library-manifest ENTRY} (R4-S1, Q-U6): ENTRY lists every nested JAR ({@code <sha256> <length> <name>
+ * <platforms>}); each digest and length is recomputed, and duplicates, omissions, extra libraries and unsafe names
+ * are rejected.</li>
+ * <li>{@code --isolate GLOB=PREFIX} (R4-S1): no class whose entry matches GLOB ({@code *} within a directory,
+ * {@code **} across directories) references a class name starting with PREFIX, e.g. the Paper adapter and Fabric.</li>
  * </ul>
  * Always checked: no duplicate entry; no Minecraft, loader, platform API, Mixin or Kotlin runtime class; descriptors
  * parse; every referenced entry point, Mixin configuration, Mixin class, config plugin and nested JAR exists; every
@@ -93,6 +98,8 @@ public final class ArchiveVerifier {
         String modId;
         String paperMain;
         String paperLoader;
+        String libraryManifest;
+        final List<Map.Entry<String, String>> isolate = new ArrayList<>();
         boolean noClientMixins;
 
         JarContract(String glob) {
@@ -142,6 +149,11 @@ public final class ArchiveVerifier {
                 case "--neoforge-mod" -> current(jar, option).neoforgeMods.add(value);
                 case "--paper-main" -> current(jar, option).paperMain = value;
                 case "--paper-loader" -> current(jar, option).paperLoader = value;
+                case "--library-manifest" -> current(jar, option).libraryManifest = value;
+                case "--isolate" -> {
+                    int eq = value.indexOf('=');
+                    current(jar, option).isolate.add(Map.entry(value.substring(0, eq), value.substring(eq + 1)));
+                }
                 case "--loader-only" -> {
                     int eq = value.indexOf('=');
                     current(jar, option).loaderOnly.put(value.substring(eq + 1), value.substring(0, eq));
@@ -215,7 +227,7 @@ public final class ArchiveVerifier {
         for (char c : glob.toCharArray()) {
             regex.append(c == '*' ? "[^/]*" : Pattern.quote(String.valueOf(c)));
         }
-        return Pattern.compile(regex.toString());
+        return Pattern.compile(regex.toString().replace("[^/]*[^/]*", ".*"));
     }
 
     // ---- one JAR ----
@@ -335,6 +347,20 @@ public final class ArchiveVerifier {
                     if (text.contains(prefix)) problems.add(name + ": " + entry + " references " + prefix + "*");
                 }
             }
+        }
+
+        for (Map.Entry<String, String> rule : c.isolate) {
+            Pattern scope = glob(rule.getKey());
+            for (String entry : files) {
+                if (!entry.endsWith(".class") || !scope.matcher(entry).matches()) continue;
+                if (new String(content.get(entry), StandardCharsets.ISO_8859_1).contains(rule.getValue())) {
+                    problems.add(name + ": " + entry + " references " + rule.getValue() + "* (isolated from "
+                            + rule.getKey() + ")");
+                }
+            }
+        }
+        if (c.libraryManifest != null) {
+            checkLibraryManifest(name, content, nested, c.libraryManifest, problems);
         }
 
         // Descriptors.
@@ -509,6 +535,55 @@ public final class ArchiveVerifier {
             }
         } catch (RuntimeException e) {
             problems.add(jar + ": META-INF/jarjar/metadata.json does not parse: " + e.getMessage());
+        }
+    }
+
+    private static final Pattern LIBRARY_LINE =
+            Pattern.compile("^([0-9a-f]{64}) (\\d+) ([A-Za-z0-9][A-Za-z0-9._+-]{0,127}\\.jar) ([a-z]+(,[a-z]+)*)$");
+
+    /** R4-S1: the integrity manifest names exactly the nested JARs, with their real lengths and SHA-256. */
+    private static void checkLibraryManifest(String jar, Map<String, byte[]> content, List<String> nested,
+            String manifest, List<String> problems) {
+        byte[] bytes = content.get(manifest);
+        if (bytes == null) {
+            problems.add(jar + ": missing library manifest " + manifest);
+            return;
+        }
+        Map<String, String> listed = new LinkedHashMap<>();
+        for (String line : new String(bytes, StandardCharsets.UTF_8).split("\n")) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            Matcher m = LIBRARY_LINE.matcher(line.strip());
+            if (!m.matches() || m.group(3).contains("..")) {
+                problems.add(jar + ": malformed library manifest line: " + line);
+                continue;
+            }
+            String path = "META-INF/jars/" + m.group(3);
+            if (listed.put(path, m.group(1) + " " + m.group(2)) != null) {
+                problems.add(jar + ": library manifest lists " + m.group(3) + " twice");
+            }
+        }
+        for (String n : nested) {
+            if (!listed.containsKey(n)) problems.add(jar + ": nested " + n + " is not in the library manifest");
+        }
+        listed.forEach((path, expected) -> {
+            byte[] lib = content.get(path);
+            if (lib == null) {
+                problems.add(jar + ": library manifest lists " + path + ", which is not nested");
+                return;
+            }
+            String actual = sha256(lib) + " " + lib.length;
+            if (!actual.equals(expected)) {
+                problems.add(jar + ": library manifest digest or length mismatch for " + path + " (manifest "
+                        + expected + ", actual " + actual + ")");
+            }
+        });
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

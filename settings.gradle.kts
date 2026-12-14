@@ -28,6 +28,9 @@ include(":mods:server")
 // (its integrated-server host); the first piece of R4's server/common.
 include(":server:common")
 
+// R4-S1: the universal Unified Server JAR (unified-server-<version>.jar): assembly of the Fabric and Paper companions.
+include(":server:universal")
+
 // Optional server companion for Paper (SC4): an ordinary Paper plugin, plain Java, no Loom.
 include(":plugins:paper")
 

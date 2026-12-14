@@ -1,0 +1,14 @@
+name: UnifiedServer
+version: '${version}'
+main: unified.server.paper.UnifiedServerPaper
+loader: unified.server.paper.boot.UnifiedServerPaperLoader
+api-version: '26.3'
+description: Optional server companion for Unified Client (universal Unified Server JAR). Clients without it are never contacted.
+load: POSTWORLD
+permissions:
+  unified.admin:
+    description: Read-only Unified Server diagnostics (/unified status, validate, stats, player).
+    default: op
+  unified.admin.config:
+    description: Change the Unified Server configuration live (/unified config set, /unified reload). Grant explicitly; operators do not get it by default.
+    default: false

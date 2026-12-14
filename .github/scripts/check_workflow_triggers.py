@@ -37,6 +37,8 @@ MODULE_OWNERS = {
     "libs/protocol/": "protocol",
     "libs/core/": "client",
     "server/common/": "server",
+    # R4-S1: assembly-only project of the universal Unified Server JAR, built and verified by the dist workflow.
+    "server/universal/": "dist",
 }
 
 # R1: one client workflow replaces the former qol, optimizations and settings workflows.
@@ -140,6 +142,8 @@ MATRIX = [
     ("Server common source (SC8)", ["server/common/src/main/java/unified/server/common/CompanionServer.java"],
      {"server", "client", "dist"}),
     ("Paper source", ["plugins/paper/src/main/java/unified/server/paper/PaperCompanion.java"], {"paper", "dist"}),
+    ("Universal server assembly (R4-S1)", ["server/universal/build.gradle.kts",
+                                           "server/universal/src/main/resources/paper-plugin.yml"], {"dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),
     ("Acceptance runner and manifest", ["tests/acceptance/runner.py", "tests/acceptance/cases.json"], {"client"}),
     ("Acceptance documentation", ["tests/acceptance/README.md"], set()),

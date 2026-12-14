@@ -19,7 +19,7 @@ val port = clientTarget == "26.4"
 val distribution = layout.projectDirectory.dir(if (port) "build/26.4/dist" else "dist")
 subprojects {
     // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4).
-    if (path in setOf(":client:common", ":client:fabric", ":server:common", ":mods:server",
+    if (path in setOf(":client:common", ":client:fabric", ":server:common", ":mods:server", ":server:universal",
             ":tests:settings-runtime", ":tests:server-runtime")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir("build/26.4"))
         val suffix = if (port) "_26_4" else ""
@@ -492,6 +492,10 @@ val collectJars by tasks.registering(Sync::class) {
     from(if (port) distPortServerJars else distServerJars) {
         into("server")
     }
+    // R4-S1: the universal Unified Server JAR, next to the loader-specific fallbacks.
+    from(project(":server:universal").tasks.named("universalJar")) {
+        into("server")
+    }
     into(distribution)
     // Always sync: Gradle's up-to-date check does not notice files added to dist/ by hand, and the copy is small.
     outputs.upToDateWhen { false }
@@ -533,8 +537,10 @@ val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.fin
  */
 val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
-    if (port) listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar").forEach { addAll(listOf("--expect", it)) }
-    else listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar")
+    // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
+    val universal = "server/unified-server-${project(":mods:server").version}.jar"
+    if (port) listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", universal).forEach { addAll(listOf("--expect", it)) }
+    else listOf("unified-client-*.jar", "server/unified-server-fabric-*.jar", "server/unified-server-paper-*.jar", universal)
         .forEach { addAll(listOf("--expect", it)) }
     addAll(developmentOutputArgs)
     val clientOnly = listOf("--forbid-prefix", "unified/server/", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml")
@@ -594,6 +600,25 @@ val distContract: List<String> = buildList {
         "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":mods:server") + serverOnly)
+    // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
+    // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
+    // covering every nested library; no NeoForge or Forge part yet; each adapter isolated from the other platform.
+    val universalMetadata = project(":server:universal").layout.buildDirectory.dir("universal-metadata").get().asFile
+    addAll(listOf("--jar", universal, "--mod-id", "unified_server",
+        "--require", "unified/server/UnifiedServerFabric.class", "--require", "fabric.mod.json",
+        "--paper-main", "unified.server.paper.UnifiedServerPaper",
+        "--paper-loader", "unified.server.paper.boot.UnifiedServerPaperLoader",
+        "--require", "META-INF/unified/server-libraries.txt", "--require", "META-INF/unified/server-platforms.properties",
+        "--library-manifest", "META-INF/unified/server-libraries.txt",
+        "--nested", "unified-protocol-*.jar",
+        "--forbid", "plugin.yml", "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "META-INF/mods.toml",
+        "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/",
+        "--from", universalMetadata.path) +
+        listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/", "org/spongepowered/", "net/minecraft/",
+            "unified/server/common/").flatMap { listOf("--isolate", "unified/server/paper/**=$it") } +
+        listOf("org/bukkit/", "io/papermc/", "unified/server/paper/").flatMap { listOf("--isolate", "unified/server/*=$it") } +
+        protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
+        fromArgs(":mods:server", ":plugins:paper") + serverOnly)
     if (port) return@buildList
     addAll(listOf("--jar", "server/unified-server-paper-*.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
@@ -614,8 +639,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    if (port) inputs.files(mainOutputs(":client:fabric", ":mods:server", ":libs:protocol", ":server:common"))
-    else inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
+    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)
     outputs.upToDateWhen { false }

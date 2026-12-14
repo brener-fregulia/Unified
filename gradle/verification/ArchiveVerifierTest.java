@@ -53,11 +53,12 @@ public final class ArchiveVerifierTest {
             failures.add("baseline must pass: " + baseline);
         }
         List<Scenario> scenarios = switch (suite) {
-            case "dist" -> dist(PAPER);
+            case "dist" -> concat(dist(PAPER), universalServerProduct());
             case "fabric-client" -> dist(CLIENT).stream()
                     .filter(s -> CLIENT.equals(s.jar()) || s.jar() == null).toList();
             // MV2.2: the 26.4 distribution holds the client and Unified Server Fabric (no Paper companion).
-            case "fabric" -> dist(SERVER).stream().filter(s -> !PAPER.equals(s.jar())).toList();
+            case "fabric" -> concat(dist(SERVER).stream().filter(s -> !PAPER.equals(s.jar())).toList(),
+                    universalServerProduct());
             case "universal-client" -> universalClient();
             case "universal-server" -> universalServer();
             default -> throw new IllegalArgumentException("unknown suite " + suite);
@@ -217,6 +218,62 @@ public final class ArchiveVerifierTest {
                 Scenario.jar("23 Optimizations Mixin configuration dropped from the descriptor", CLIENT,
                         e -> e.replaceAll("fabric.mod.json", ",\\s*\"unified_optimizations.mixins.json\"", ""),
                         "unified_optimizations.mixins.json is not declared by any descriptor"));
+    }
+
+    static List<Scenario> concat(List<Scenario> a, List<Scenario> b) {
+        return Stream.concat(a.stream(), b.stream()).toList();
+    }
+
+    static final String UNIVERSAL = "server/unified-server-26.*.jar";
+    static final String LIBRARIES = "META-INF/unified/server-libraries.txt";
+
+    static String manifestLine(Entries e, String library) {
+        return new String(e.get(LIBRARIES), StandardCharsets.UTF_8).lines().filter(l -> l.contains(library))
+                .findFirst().orElseThrow();
+    }
+
+    /** R4-S1: the universal Unified Server JAR (integrity manifest, adapter isolation, descriptors). */
+    static List<Scenario> universalServerProduct() {
+        return List.of(
+                Scenario.jar("U1 library manifest digest does not match the nested JAR", UNIVERSAL,
+                        e -> e.replaceAll(LIBRARIES, "(?m)^[0-9a-f]{8}", "00000000"),
+                        "library manifest digest or length mismatch for META-INF/jars/unified-"),
+                Scenario.jar("U2 nested library missing from the manifest", UNIVERSAL,
+                        e -> e.replaceAll(LIBRARIES, "(?m)^.*unified-server-common-.*$", ""),
+                        "nested META-INF/jars/unified-server-common-.* is not in the library manifest"),
+                Scenario.jar("U3 extra nested library", UNIVERSAL,
+                        e -> e.add("META-INF/jars/unified-extra-1.0.jar", emptyJar()),
+                        "nested META-INF/jars/unified-extra-1.0.jar is not in the library manifest"),
+                Scenario.jar("U4 library listed twice", UNIVERSAL,
+                        e -> e.append(LIBRARIES, manifestLine(e, "unified-protocol-") + "\n"),
+                        "library manifest lists unified-protocol-.* twice"),
+                Scenario.jar("U5 manifest names a library that is not nested", UNIVERSAL,
+                        e -> e.append(LIBRARIES, manifestLine(e, "unified-protocol-").replace("unified-protocol-",
+                                "unified-ghost-") + "\n"),
+                        "lists META-INF/jars/unified-ghost-.*, which is not nested"),
+                Scenario.jar("U6 unsafe library name in the manifest", UNIVERSAL,
+                        e -> e.append(LIBRARIES, manifestLine(e, "unified-protocol-").replace("unified-protocol-",
+                                "../unified-protocol-") + "\n"),
+                        "malformed library manifest line"),
+                Scenario.jar("U7 Paper adapter references Fabric", UNIVERSAL,
+                        e -> e.add("unified/server/paper/Leak.class", "Lnet/fabricmc/api/ModInitializer;"),
+                        "unified/server/paper/Leak.class references net/fabricmc/\\* \\(isolated"),
+                Scenario.jar("U8 Fabric adapter references Paper", UNIVERSAL,
+                        e -> e.add("unified/server/Leak.class", "Lorg/bukkit/Bukkit;"),
+                        "unified/server/Leak.class references org/bukkit/\\* \\(isolated"),
+                Scenario.jar("U9 Paper library loader removed from paper-plugin.yml", UNIVERSAL,
+                        e -> e.replaceAll("paper-plugin.yml", "(?m)^loader: .*$", ""),
+                        "paper-plugin.yml loader is null, expected unified.server.paper.boot.UnifiedServerPaperLoader"),
+                Scenario.jar("U10 companion core flattened", UNIVERSAL,
+                        e -> e.add("unified/server/common/CompanionServer.class", "x"),
+                        "contains forbidden unified/server/common/CompanionServer.class"),
+                Scenario.jar("U11 NeoForge descriptor without a validated adapter", UNIVERSAL,
+                        e -> e.add("META-INF/neoforge.mods.toml", "modLoader = \"javafml\"\n"),
+                        "contains forbidden META-INF/neoforge.mods.toml"),
+                Scenario.jar("U12 missing integrity manifest", UNIVERSAL, e -> e.remove(LIBRARIES),
+                        "missing library manifest META-INF/unified/server-libraries.txt"),
+                Scenario.dir("U13 missing universal JAR", d -> delete(single(d, UNIVERSAL)),
+                        "exactly one server/unified-server-26"));
     }
 
     static List<Scenario> universalClient() {
