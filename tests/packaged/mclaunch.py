@@ -47,6 +47,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 
@@ -55,7 +56,10 @@ import governor  # noqa: E402  (AT4 resource governor, shared with the acceptanc
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 USER_AGENT = "unified-mlspike-launcher"
-MAX_INSTANCES = 3
+# The hard instance ceiling: 6 on the validated desktop (Q-AT4-1, AT4.1), 3 elsewhere (governor.host_policy).
+# UNIFIED_TEST_MAX_INSTANCES can only lower it (the gate tests pin 3).
+MAX_INSTANCES = min(governor.host_policy()["ceiling"],
+                    int(os.environ.get("UNIFIED_TEST_MAX_INSTANCES") or governor.host_policy()["ceiling"]))
 MAX_FPS = 30
 UNLIMITED_FPS = 260  # the game's "Unlimited" step of framerateLimit (Options: 10..260)
 MARKER = "-Dunified.test.instance="
@@ -148,6 +152,8 @@ def managed_by(pid, holders):
 # Slots this process holds, by index. POSIX locks belong to the process: probing an owned slot again would succeed,
 # and closing that second file would drop the lock, so owned slots are never reopened.
 _OWNED = {}
+# The acceptance runner reserves slots from several scenario threads (AT4.1 direct launch).
+_LOCK = threading.RLock()
 
 
 class Slots:
@@ -157,12 +163,21 @@ class Slots:
         self.indices = indices
 
     def release(self):
+        with _LOCK:
+            self._release()
+
+    def _release(self):
         for i in self.indices:
             _OWNED.pop(i).close()
         self.indices = []
 
 
 def try_reserve(needed):
+    with _LOCK:
+        return _try_reserve(needed)
+
+
+def _try_reserve(needed):
     """One attempt under the gate lock: the held slots, plus marked instances no slot holder launched (older
     checkouts, Fabric game tests without the marker), plus needed must stay within MAX_INSTANCES."""
     GATE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -561,7 +576,7 @@ def main():
           f"({linked} linked, {downloaded} downloaded)", flush=True)
     # AT4: resource admission first (machine-wide, shared with the acceptance runner), then the instance gate.
     reservation = None
-    if sys.platform == "linux" and not a.benchmark_fps:
+    if sys.platform == "linux" and not a.benchmark_fps and not os.environ.get(governor.RESERVED_VARIABLE):
         gov = governor.Governor()
         deadline = time.monotonic() + 1800
         last = None
@@ -569,10 +584,10 @@ def main():
             reservation, why = gov.try_admit("mclaunch", {"client": 1})
             if reservation is None:
                 if time.monotonic() > deadline:
-                    print(f"mclaunch: resource-interrupted: not admitted within 30 minutes ({why})", flush=True)
+                    print(f"mclaunch: BLOCKED_RESOURCES: not admitted within 30 minutes, not started ({why})", flush=True)
                     return 4
                 if why != last:
-                    print(f"mclaunch: waiting for resources ({why})", flush=True)
+                    print(f"mclaunch: WAITING_RESOURCES ({why})", flush=True)
                     last = why
                 time.sleep(2)
     # A benchmark reserves every slot: no other test instance may run during a measurement.

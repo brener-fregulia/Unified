@@ -453,10 +453,12 @@ class ParallelAcceptanceTest(unittest.TestCase):
     def test_concurrency_limit_follows_the_governor_policy(self):
         """AT4: the validated desktop's limit is the instance ceiling (admission decides); every other host stays
         sequential; a request only lowers it."""
-        self.assertEqual(3, runner.concurrency_limit(None, {}, "desktop-brener", "linux", False)[0])
-        self.assertEqual(3, runner.concurrency_limit(None, {}, "desktop-brener.local", "linux", False)[0])
+        # Q-AT4-1 (AT4.1): ceiling 6 on the validated desktop; admission decides how many really run.
+        self.assertEqual(6, runner.concurrency_limit(None, {}, "desktop-brener", "linux", False)[0])
+        self.assertEqual(6, runner.concurrency_limit(None, {}, "desktop-brener.local", "linux", False)[0])
         self.assertEqual(1, runner.concurrency_limit(1, {}, "desktop-brener", "linux", False)[0])
-        self.assertEqual(3, runner.concurrency_limit(5, {}, "desktop-brener", "linux", False)[0], "never above")
+        self.assertEqual(5, runner.concurrency_limit(5, {}, "desktop-brener", "linux", False)[0])
+        self.assertEqual(6, runner.concurrency_limit(9, {}, "desktop-brener", "linux", False)[0], "never above")
         self.assertEqual(1, runner.concurrency_limit(None, {}, "desktop-brener", "linux", True)[0], "a laptop")
         self.assertEqual(1, runner.concurrency_limit(None, {}, "laptop", "linux", False)[0])
         self.assertEqual(1, runner.concurrency_limit(2, {"CI": "true"}, "desktop-brener", "linux", False)[0])
@@ -468,7 +470,7 @@ class ParallelAcceptanceTest(unittest.TestCase):
 
     def test_admission_refusals_wait_and_others_start_first(self):
         """AT4 dynamic queue: a refused case waits while an admitted one runs; a case never admitted is reported
-        RESOURCE_INTERRUPTED, not PASS or FAIL; reservations are closed when each case ends."""
+        BLOCKED_RESOURCES (never started), not PASS or FAIL; reservations are closed when each case ends."""
         import threading
         closed, order = [], []
 
@@ -496,7 +498,7 @@ class ParallelAcceptanceTest(unittest.TestCase):
         cases = [self.game("A", ":a"), self.game("B", ":b"), self.game("NEVER", ":n")]
         results = runner.schedule(cases, 2, run, lambda c, r: None, admit, admission_wait=2)
         self.assertEqual("B", order[0], "B started while A waited")
-        self.assertEqual({"A": "PASS", "B": "PASS", "NEVER": "RESOURCE_INTERRUPTED"},
+        self.assertEqual({"A": "PASS", "B": "PASS", "NEVER": "BLOCKED_RESOURCES"},
                          {r["id"]: r["status"] for r in results})
         self.assertEqual({"A", "B"}, set(closed))
 

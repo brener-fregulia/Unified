@@ -93,6 +93,132 @@ class DecideTest(unittest.TestCase):
         self.assertIsNone(governor.host_policy({}, "desktop-brener", "linux", False)["scenarios"])
 
 
+class SixInstanceCeilingTest(unittest.TestCase):
+    """AT4.1, Q-AT4-1: a hard ceiling of six on the validated desktop only; admission still decides."""
+    SIX = {"ceiling": 6, "scenarios": None, "reason": "test"}
+
+    def test_the_validated_desktop_has_ceiling_six_and_other_hosts_three(self):
+        self.assertEqual(6, governor.host_policy({}, "desktop-brener", "linux", False)["ceiling"])
+        for env, host, system, battery in (({}, "other", "linux", False), ({"CI": "1"}, "desktop-brener", "linux",
+                                           False), ({}, "desktop-brener", "linux", True),
+                                           ({}, "desktop-brener", "win32", False)):
+            self.assertEqual(3, governor.host_policy(env, host, system, battery)["ceiling"])
+
+    def test_six_is_a_ceiling_not_a_target(self):
+        big = snapshot(cpus=64, ram_total=256 * GIB, ram_available=240 * GIB, vram_total=64 * GIB)
+        held = [reservation("client", 1) for _ in range(3)] + [reservation("server", 1) for _ in range(2)]
+        self.assertTrue(governor.decide(big, "NORMAL", {"client": 1}, held, COSTS, self.SIX)[0])
+        ok, why = governor.decide(big, "NORMAL", {"server": 1}, held + [reservation("client", 1)], COSTS, self.SIX)
+        self.assertFalse(ok)
+        self.assertIn("ceiling 6", why)
+        # The PO's 32 GiB desktop with a game of their own running: far fewer than six are admitted.
+        busy = snapshot(ram_available=10 * GIB)
+        self.assertFalse(governor.decide(busy, "NORMAL", {"client": 1}, [], COSTS, self.SIX)[0])
+
+    def test_the_gpu_reserve_allows_at_most_four_clients(self):
+        """15 % per client against the 60 % the PO's 40 % reserve leaves: a fifth graphical client is refused even
+        below the ceiling (AT4.1 finding)."""
+        big = snapshot(cpus=64, ram_total=256 * GIB, ram_available=240 * GIB, vram_total=64 * GIB)
+        held = [reservation("client", 1) for _ in range(4)]
+        ok, why = governor.decide(big, "NORMAL", {"client": 1}, held, COSTS, self.SIX)
+        self.assertFalse(ok)
+        self.assertIn("GPU", why)
+        self.assertTrue(governor.decide(big, "NORMAL", {"server": 1}, held, COSTS, self.SIX)[0])
+
+    def test_a_dedicated_scenario_holds_two_of_the_six(self):
+        big = snapshot(cpus=64, ram_total=256 * GIB, ram_available=240 * GIB, vram_total=64 * GIB)
+        held = [reservation("client", 1), reservation("client", 1), reservation("server", 1),
+                reservation("server", 1)]
+        ok, why = governor.decide(big, "NORMAL", {"client": 1, "server": 1}, held, COSTS, self.SIX)
+        self.assertTrue(ok, why)
+        ok, why = governor.decide(big, "NORMAL", {"client": 1, "server": 1}, held + [reservation("server", 1)],
+                                  COSTS, self.SIX)
+        self.assertFalse(ok)
+        self.assertIn("ceiling", why)
+
+    def test_unreserved_test_jvms_count_against_the_ceiling(self):
+        big = snapshot(cpus=64, ram_total=256 * GIB, ram_available=240 * GIB, vram_total=64 * GIB,
+                       unreserved_jvms=5)
+        ok, why = governor.decide(big, "NORMAL", {"client": 1, "server": 1}, [], COSTS, self.SIX)
+        self.assertFalse(ok)
+        self.assertIn("ceiling", why)
+
+    def test_jvms_below_a_reservation_root_are_not_counted_twice(self):
+        parents = {101: 100, 102: 101, 201: 200, 301: 1}
+        reserved = [{"root": 100, "instances": {"client": 1}}, {"pid": 200, "instances": {"client": 1}}]
+        self.assertEqual([301], governor.unreserved_test_jvms(reserved, [102, 201, 301], parents.get))
+
+
+class HoldTest(unittest.TestCase):
+    """governor.py hold: admission for a direct Gradle launch, released when the launcher's pipe closes."""
+
+    def test_hold_admits_holds_and_releases(self):
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            original = governor.Governor.__init__
+
+            def local(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0):
+                original(self, {"ceiling": 6, "scenarios": None, "reason": "test"}, pathlib.Path(directory),
+                         lambda: snapshot(), calm_seconds)
+            governor.Governor.__init__ = local
+            try:
+                out = io.StringIO()
+                seen = []
+
+                class Input:
+                    def read(self):
+                        seen.extend(governor.live_reservations(pathlib.Path(directory)))
+                        return ""
+                self.assertEqual(0, governor.hold("gradle :x", {"client": 1}, 4242, out=out, stdin=Input()))
+            finally:
+                governor.Governor.__init__ = original
+            self.assertIn("ADMITTED", out.getvalue())
+            self.assertEqual(1, len(seen))
+            self.assertEqual(4242, seen[0]["root"])
+            self.assertEqual([], governor.live_reservations(pathlib.Path(directory)), "released on end of input")
+
+    def test_hold_reports_blocked_resources_when_never_admitted(self):
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            original = governor.Governor.__init__
+
+            def full(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0):
+                original(self, {"ceiling": 6, "scenarios": None, "reason": "test"}, pathlib.Path(directory),
+                         lambda: snapshot(ram_available=1 * GIB), calm_seconds)
+            governor.Governor.__init__ = full
+            try:
+                out = io.StringIO()
+                self.assertEqual(4, governor.hold("gradle :x", {"client": 1}, 1, wait=0, out=out))
+            finally:
+                governor.Governor.__init__ = original
+            self.assertIn("BLOCKED_RESOURCES", out.getvalue())
+
+    def test_a_waiting_hold_ends_when_its_launcher_is_gone(self):
+        import io
+        import subprocess
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
+        gone.wait()
+        with tempfile.TemporaryDirectory() as directory:
+            original = governor.Governor.__init__
+
+            def full(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0):
+                original(self, {"ceiling": 6, "scenarios": None, "reason": "test"}, pathlib.Path(directory),
+                         lambda: snapshot(ram_available=1 * GIB), calm_seconds)
+            governor.Governor.__init__ = full
+            try:
+                self.assertEqual(5, governor.hold("gradle :x", {"client": 1}, gone.pid, wait=60, out=io.StringIO()))
+            finally:
+                governor.Governor.__init__ = original
+
+    def test_ceiling_command(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            governor.main(["ceiling"])
+        self.assertIn(out.getvalue().strip(), ("3", "6"))
+
+
 class PressureTest(unittest.TestCase):
     def test_hysteresis(self):
         p = governor.Pressure(calm_seconds=10)

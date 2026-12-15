@@ -45,7 +45,8 @@ subprojects {
 // processes of :tests:server-runtime. Configured before the subprojects are evaluated, so its actions run
 // after each project's own launch preparation (for example the seeds that write options.txt).
 //
-// - At most 3 test instances at once on the machine, dedicated and Paper servers included. Inside one build a
+// - At most TestLimits.MAX_INSTANCES test instances at once on the machine (6 on the validated desktop since AT4.1,
+//   Q-AT4-1; 3 elsewhere: tests/packaged/governor.py decides), dedicated and Paper servers included. Inside one build a
 //   shared build service runs game tasks one at a time (-Punified.test.maxInstances=2 or 3 allows more). Across
 //   builds and launchers, a launch reserves machine-wide slots: under a gate lock it locks slot files in
 //   $XDG_RUNTIME_DIR/unified-test-gate-<user>/ (POSIX locks, the same files tests/packaged/mclaunch.py uses; the
@@ -74,6 +75,38 @@ subprojects {
 abstract class TestInstanceSlots : BuildService<BuildServiceParameters.None>, AutoCloseable {
     private val owned = HashMap<Int, java.nio.channels.FileChannel>()
     private val byTask = HashMap<String, List<Int>>()
+    private val holds = HashMap<String, Process>()
+
+    /**
+     * AT4.1: resource admission for a direct Gradle launch (governor.py hold), held until [release]. Skipped when the
+     * launch already runs under a reservation (the acceptance runner or mclaunch set UNIFIED_GOVERNOR_RESERVED), so a
+     * scenario is never reserved twice. Without python3 the gate alone applies, with a warning.
+     */
+    fun admit(task: String, script: File, clients: Int, servers: Int, log: Logger) {
+        if (!System.getenv("UNIFIED_GOVERNOR_RESERVED").isNullOrBlank() || !script.isFile) return
+        val process = try {
+            ProcessBuilder("python3", "-I", script.path, "hold", "--owner", task, "--client", "$clients",
+                "--server", "$servers", "--root", "${ProcessHandle.current().pid()}")
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        } catch (e: java.io.IOException) {
+            log.warn("$task: resource governor unavailable (${e.message}); instance gate only")
+            return
+        }
+        val lines = process.inputStream.bufferedReader()
+        while (true) {
+            val line = lines.readLine()
+            when {
+                line == null || line.startsWith("BLOCKED_RESOURCES") -> {
+                    process.destroy()
+                    throw GradleException("$task: BLOCKED_RESOURCES, not admitted by the resource governor; not started" +
+                        (line?.let { " (${it.removePrefix("BLOCKED_RESOURCES").trim()})" } ?: ""))
+                }
+                line.startsWith("WAITING") -> log.lifecycle("$task: WAITING_RESOURCES (${line.removePrefix("WAITING ")})")
+                line.startsWith("ADMITTED") -> break
+            }
+        }
+        synchronized(this) { holds.put(task, process)?.destroy() }
+    }
     private var gate: java.nio.channels.FileChannel? = null
 
     /** Waits until [needed] slots are free machine-wide and holds them for [task]. */
@@ -139,12 +172,19 @@ abstract class TestInstanceSlots : BuildService<BuildServiceParameters.None>, Au
     @Synchronized
     fun release(task: String) {
         byTask.remove(task)?.forEach { owned.remove(it)?.close() }
+        holds.remove(task)?.let { process ->
+            process.outputStream.close() // the holder releases its reservation on end of input
+            process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            process.destroy()
+        }
     }
 
     @Synchronized
     override fun close() {
         owned.values.forEach { it.close() }
         owned.clear()
+        holds.values.forEach { it.destroy() }
+        holds.clear()
         byTask.clear()
         gate?.close()
         gate = null
@@ -158,7 +198,13 @@ class TestInstanceMarker(@get:Input val id: String) : CommandLineArgumentProvide
 
 /** Process inspection shared by the gate (Linux /proc). */
 object TestLimits {
-    const val MAX_INSTANCES = 3
+    /**
+     * The machine-wide hard ceiling, from the resource governor's host policy (governor.py ceiling, read when the
+     * build is configured and carried by each launch action): 6 on the validated desktop (Q-AT4-1, AT4.1), 3 on every
+     * other host and whenever the policy cannot be read.
+     */
+    @Volatile
+    var MAX_INSTANCES: Int = 3
     const val MAX_FPS = 30
     const val UNLIMITED_FPS = 260 // the game's "Unlimited" step of framerateLimit (Options: 10..260)
     private val MARKERS = listOf("-Dunified.test.instance=", "-Dfabric.client.gametest")
@@ -289,9 +335,17 @@ class BeforeTestLaunch(
     private val needed: Int,
     private val windowOutput: String = "",
     private val placer: File? = null,
+    private val governor: File? = null,
+    private val ceiling: Int = 3,
 ) : Action<Task> {
     override fun execute(task: Task) {
+        TestLimits.MAX_INSTANCES = ceiling // also after a configuration-cache hit, which skips the script
         if (Path.of("/proc").toFile().isDirectory) {
+            // A benchmark reserves every slot instead; otherwise admission first, then the instance gate.
+            if (governor != null && needed < TestLimits.MAX_INSTANCES) {
+                val clients = if (clientGameDir.isPresent) 1 else 0
+                slots.get().admit(task.path, governor, clients, needed - clients, task.logger)
+            }
             slots.get().acquire(task.path, needed, task.logger)
         } else {
             task.logger.warn("${task.path}: no /proc; machine-wide test instance limit not checked")
@@ -318,6 +372,16 @@ class AfterTestLaunch(
     }
 }
 
+val governorScript = rootProject.file("tests/packaged/governor.py")
+TestLimits.MAX_INSTANCES = try {
+    providers.exec {
+        commandLine("python3", "-I", governorScript.path, "ceiling")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim().toIntOrNull()?.coerceIn(1, 6) ?: 3 }.get()
+} catch (e: Exception) {
+    3 // no python3 (Windows hosts, minimal CI images): the conservative ceiling
+}
+val instanceCeiling = TestLimits.MAX_INSTANCES
 val requested = providers.gradleProperty("unified.test.maxInstances").map { it.toInt() }.getOrElse(1)
 val slots = gradle.sharedServices.registerIfAbsent("unifiedTestInstances", TestInstanceSlots::class) {
     maxParallelUsages = requested.coerceIn(1, TestLimits.MAX_INSTANCES)
@@ -420,6 +484,20 @@ class ReleaseAcceptanceBuildLock(private val service: Provider<AcceptanceBuildLo
  */
 val testVisible = providers.gradleProperty("unified.test.visible").map { it.toBoolean() }.getOrElse(false)
 
+/**
+ * AT4.1 direct launch: with -Punified.acceptance.captureDir=<dir> (the acceptance runner's capture build), every Loom
+ * game-test launch runs the test-only agent tests/launch-capture, which writes the exact command, working directory
+ * and environment to <dir>/<task path>.json and stops the JVM before the game starts. No game, slot, admission or
+ * window placement happens in that build; the runner later starts the recorded command itself.
+ */
+val captureDir: String? = providers.gradleProperty("unified.acceptance.captureDir").orNull
+
+/** The agent option for one capture; the agent leaves itself out of the recorded command. */
+class LaunchCaptureAgent(@get:Internal val jar: Provider<File>, @get:Input val output: String) :
+    CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> = listOf("-javaagent:${jar.get().absolutePath}=$output")
+}
+
 /** AT4: test-only mods (the Fast profile's optimization mods), verified by the runner; never distributed. */
 val testExtraMods: List<String> = providers.gradleProperty("unified.test.extraMods").orNull
     ?.split(File.pathSeparator)?.filter { it.isNotBlank() } ?: emptyList()
@@ -452,13 +530,22 @@ subprojects {
             else -> 1
         }
         val gameDir = project.clientGameDir(this)
-        doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed, windowOutput, windowPlacer))
+        val capture = captureDir != null && project.plugins.hasPlugin("net.fabricmc.fabric-loom")
+        if (capture) {
+            val agent = rootProject.project(":tests:launch-capture").tasks.named<Jar>("jar")
+            dependsOn(agent)
+            jvmArgumentProviders.add(LaunchCaptureAgent(agent.map { it.archiveFile.get().asFile },
+                File(captureDir!!, path.removePrefix(":").replace(':', '_') + ".json").absolutePath))
+        } else {
+            doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed, windowOutput, windowPlacer, governorScript,
+                instanceCeiling))
+        }
         // Added last, so it runs first (doFirst prepends): the build lock is released before waiting for a slot.
         acceptanceBuildLock?.let { service ->
             usesService(service)
             doFirst(ReleaseAcceptanceBuildLock(service))
         }
-        doLast(AfterTestLaunch(slots, gameDir, gameFps))
+        if (!capture) doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
             if (gameDir.isPresent) {
                 environment("ALSOFT_DRIVERS", "null")
@@ -474,7 +561,8 @@ subprojects {
     tasks.matching { it.name == "runPaperBenchmark" }.configureEach {
         usesService(slots)
         val noGameDir = providers.provider<File> { null }
-        doFirst(BeforeTestLaunch(slots, noGameDir, gameFps, if (benchmarkFps != null) TestLimits.MAX_INSTANCES else 1))
+        doFirst(BeforeTestLaunch(slots, noGameDir, gameFps, if (benchmarkFps != null) instanceCeiling else 1,
+            ceiling = instanceCeiling))
         doLast(AfterTestLaunch(slots, noGameDir, gameFps))
     }
 }

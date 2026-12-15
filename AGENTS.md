@@ -147,15 +147,20 @@ speed.
   the development machine, across Fabric, NeoForge, Paper, game tests,
   packaged tests and background runs; dedicated and Paper servers count.
   Prefer sequential runs; with three running, wait for one to end. Background
-  runs are not exempt.
+  runs are not exempt. **Exception [Approved 2026-12-14, PO, Q-AT4-1]:** on
+  the validated desktop (`desktop-brener`) the hard ceiling is **six**
+  Minecraft JVMs, always subject to the resource governor's admission. Six
+  is a ceiling, not a target; every other host keeps three.
 - **Parallel acceptance on the desktop [Approved 2026-12-13, PO; limit
   replaced by AT4 resource admission, PO brief 2026-12-14].** On the PO's
   desktop (`desktop-brener`) the runner's resource governor
   (`tests/packaged/governor.py`) admits scenarios while CPU, RAM, GPU and
   VRAM stay above the PO's reserve and pressure is normal, up to the
-  three-instance ceiling; laptops, CI, Windows and unknown hosts stay
-  sequential. The global limit of three Minecraft instances still applies to
-  every tool (a multiplayer scenario may hold several slots), as do the
+  instance ceiling (six there, Q-AT4-1); laptops, CI, Windows and unknown
+  hosts stay sequential. The instance ceiling applies to every tool, and
+  every repository-owned launch path, direct Gradle game tests included,
+  goes through admission (a multiplayer scenario may hold several slots), as
+  do the
   30 FPS cap, silent audio, hardware rendering and `HDMI-A-1` placement.
   Concurrent scenarios never share a dedicated-server fixture, network
   server ports, a Gradle launch task, a profile, world, configuration, log or
@@ -339,8 +344,17 @@ speed.
   screenshots, structured reports, the instance, FPS and timeout limits,
   secondary-monitor placement, EULA authorization, commit and artifact
   SHA-256 traceability, and explicit PASS, FAIL, BLOCKED, NOT_APPLICABLE
-  and RESOURCE_INTERRUPTED (host pressure; never a PASS) verdicts. Commands are in the
+  BLOCKED_RESOURCES (never admitted, never started) and RESOURCE_INTERRUPTED
+  (started, then stopped by host pressure) verdicts; none is a PASS or rerun
+  automatically. WAITING_RESOURCES is only the live state while a case
+  awaits admission. Commands are in the
   [runner guide](tests/acceptance/README.md#validation-profiles-local-first-po-direction-2026-12-12).
+- **AT4 decisions [Approved 2026-12-14, PO, AT4.1 brief]:** Q-AT4-1
+  ceiling of six JVMs on the validated desktop (above); Q-AT4-2 test-only
+  use of Sodium and Entity Culling, from official downloads, under their
+  licenses, never redistributed or in production artifacts; Q-AT4-3 remove
+  the extra Gradle process per game launch first (Fast starts captured
+  launches directly since AT4.1), scenario grouping deferred.
 
 ## Autonomous acceptance (AT1)
 

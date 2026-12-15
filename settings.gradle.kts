@@ -45,3 +45,4 @@ include(":tests:settings-neoforge-runtime")
 // Development-only runtime tests for the optional server companion (SC2); never published.
 include(":tests:server-runtime")
 include(":tests:background-window")
+include(":tests:launch-capture")

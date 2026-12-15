@@ -110,5 +110,87 @@ class At4Test(unittest.TestCase):
         self.assertNotIn("renderDistance", at4.options_text(5023))
 
 
+
+class DirectLaunchTest(unittest.TestCase):
+    """AT4.1: captured launches started without Gradle, with the guarantees of a Gradle launch."""
+
+    def setUp(self):
+        self.saved = dict(runner.RUN)
+        runner.RUN.update(visible=False, extra_mods={"optimized": [Path("/m/sodium.jar")]}, specs={})
+
+    def tearDown(self):
+        runner.RUN.clear()
+        runner.RUN.update(self.saved)
+
+    def test_capture_groups_split_by_project_environment_and_configuration(self):
+        cases = [
+            {"id": "A+optimized", "kind": "game", "task": ":client:fabric:runGameTestShulkerpreview",
+             "environment": "optimized"},
+            {"id": "A", "kind": "game", "task": ":client:fabric:runGameTestShulkerpreview", "environment": "baseline"},
+            {"id": "B", "kind": "game", "task": ":tests:settings-runtime:runGameTestClient",
+             "environment": "optimized"},
+            {"id": "C", "kind": "game", "tasks": [":client:fabric:runGameTestMain", ":client:fabric:runGameTestRestart"],
+             "environment": "optimized"},
+            {"id": "D", "kind": "game", "task": ":tests:server-runtime:runGameTestFabricDedicated",
+             "fixture": "fabric-26.3", "fixture_role": "server", "env": {"UNIFIED_ACCEPTANCE_NETWORK": "dedicated"}},
+            {"id": "L", "kind": "lan"},
+        ]
+        groups = runner.capture_groups(cases)
+        tasks = sorted(tuple(g["tasks"]) for g in groups.values())
+        self.assertEqual(4, len(groups), "Fabric optimized and baseline, settings-runtime, the fixture case")
+        self.assertIn((":client:fabric:runGameTestShulkerpreview", ":client:fabric:runGameTestMain",
+                       ":client:fabric:runGameTestRestart"), tasks)
+        dedicated = next(k for k, g in groups.items() if g["case"]["id"] == "D")
+        self.assertIn("UNIFIED_ACCEPTANCE_SERVER_DIR", dedicated[3])
+        self.assertIn(("UNIFIED_ACCEPTANCE_NETWORK", "dedicated"), dedicated[4])
+
+    def test_the_launch_key_matches_the_captured_key(self):
+        case = {"id": "D", "kind": "game", "task": ":t:runGameTestFabricDedicated", "fixture": "f",
+                "fixture_role": "server", "env": {"UNIFIED_ACCEPTANCE_NETWORK": "dedicated"}}
+        env = {"UNIFIED_ACCEPTANCE_PROFILE": "/p", "UNIFIED_ACCEPTANCE_CASE": "D", "UNIFIED_ACCEPTANCE_OPENAL": "/o",
+               "UNIFIED_ACCEPTANCE_SERVER_DIR": "/s", "UNIFIED_ACCEPTANCE_NETWORK": "dedicated"}
+        self.assertEqual(next(iter(runner.capture_groups([case]))), runner.capture_key(case, case["task"], env))
+        env.pop("UNIFIED_ACCEPTANCE_SERVER_DIR")
+        self.assertNotEqual(next(iter(runner.capture_groups([case]))), runner.capture_key(case, case["task"], env),
+                            "a launch configured differently never reuses the capture")
+
+    def test_direct_launch_substitutes_seeds_and_keeps_the_gate_and_placement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            seed = root / "capture" / "profile"
+            seed.mkdir(parents=True)
+            (seed / "options.txt").write_text("seeded\n")
+            profile = root / "real-profile"
+            profile.mkdir()
+            spec = {"command": ["java", "-Dunified.acceptance.case=PH-CASE", f"-Dx={seed}/config", "Main"],
+                    "cwd": str(seed), "seed": str(seed),
+                    "env_set": {"SDL_VIDEO_DRIVER": "x11", "UNIFIED_ACCEPTANCE_PROFILE": str(seed)},
+                    "env_unset": ["XDG_ACTIVATION_TOKEN"],
+                    "placeholders": {"UNIFIED_ACCEPTANCE_PROFILE": str(seed), "UNIFIED_ACCEPTANCE_CASE": "PH-CASE"}}
+            env = {"UNIFIED_ACCEPTANCE_PROFILE": str(profile), "UNIFIED_ACCEPTANCE_CASE": "AT1-SETTINGS",
+                   "XDG_ACTIVATION_TOKEN": "t", "UNIFIED_TEST_OUTPUT": "none"}
+            slots = mock.Mock()
+            fake_gate = mock.Mock(acquire_slot=mock.Mock(return_value=slots))
+            with mock.patch.dict("sys.modules", mclaunch=fake_gate), \
+                    mock.patch.object(runner, "launch", return_value=(0, False, True)) as launch:
+                result = runner.direct_launch({"id": "AT1-SETTINGS", "kind": "game", "task": ":t:x"}, ":t:x", spec,
+                                              profile, root / "launch.log", 60, env)
+            self.assertEqual((0, False, True), result)
+            command, _, _, launch_env = launch.call_args.args
+            self.assertEqual(["java", "-Dunified.acceptance.case=AT1-SETTINGS", f"-Dx={profile}/config", "Main"],
+                             command)
+            self.assertEqual(profile, launch.call_args.kwargs["cwd"])
+            self.assertEqual(str(profile), launch_env["UNIFIED_ACCEPTANCE_PROFILE"])
+            self.assertEqual("x11", launch_env["SDL_VIDEO_DRIVER"])
+            self.assertNotIn("XDG_ACTIVATION_TOKEN", launch_env)
+            self.assertEqual("seeded\n", (profile / "options.txt").read_text(), "the task's own seed, as Gradle")
+            fake_gate.acquire_slot.assert_called_once_with(1, timeout=60)
+            slots.release.assert_called_once()
+
+    def test_launches_carry_the_runner_reservation(self):
+        env = runner.game_env({"id": "X"}, Path("/p"), "none")
+        self.assertEqual("X", env["UNIFIED_GOVERNOR_RESERVED"], "Gradle and mclaunch must not admit it again")
+
+
 if __name__ == "__main__":
     unittest.main()

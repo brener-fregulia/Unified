@@ -61,6 +61,7 @@ class GateTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         sys.path.insert(0, str(HERE))
+        os.environ["UNIFIED_TEST_MAX_INSTANCES"] = "3"  # the scenarios below are written for a ceiling of 3
         import mclaunch
         cls.m = mclaunch
         if mclaunch.test_instances():

@@ -52,9 +52,9 @@ CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 # Per-run AT4 state shared by the scheduler, launches and the pressure monitor.
 RUN = {"visible": False, "guard": None, "fast_options": None, "extra_mods": {}, "stop": threading.Event(),
        "stop_reason": "", "governor": None, "instances_now": 0, "max_instances": 0, "max_scenarios": 0,
-       "refusals": 0, "lock": threading.Lock()}
+       "refusals": 0, "lock": threading.Lock(), "specs": {}, "launch_builds": 0}
 CURRENT = threading.local()
-ADMISSION_WAIT = 1800  # seconds a scenario may wait for resources before it is reported resource-interrupted
+ADMISSION_WAIT = 1800  # seconds a scenario may wait for admission before it is reported BLOCKED_RESOURCES
 # Kinds that never share the machine: they launch several targets or probe the environment itself.
 EXCLUSIVE_KINDS = ("portability", "client-probe", "server-spike", "lan", "eula-preflight", "timeout")
 EXCLUSIVE = "exclusive"
@@ -148,7 +148,7 @@ def schedule(cases, jobs, run, on_result, admit=None, admission_wait=ADMISSION_W
 
     AT4: admit(case, running_count) returns a held reservation (closed when the case ends) or None when resources are
     short now; a refused case waits (dynamic queue) and others that fit may start first. A case refused for longer
-    than admission_wait is reported RESOURCE_INTERRUPTED, never PASS or FAIL."""
+    than admission_wait is reported BLOCKED_RESOURCES (it never started), never PASS or FAIL, and is not retried."""
     pending = list(cases)
     running = {}
     results = {}
@@ -186,9 +186,9 @@ def schedule(cases, jobs, run, on_result, admit=None, admission_wait=ADMISSION_W
                                 started = waiting_since.setdefault(case["id"], time.monotonic())
                                 if time.monotonic() - started > admission_wait:
                                     pending.remove(case)
-                                    result = {"id": case["id"], "status": "RESOURCE_INTERRUPTED",
-                                              "detail": "resource-interrupted: not admitted within "
-                                                        f"{admission_wait} s"}
+                                    result = {"id": case["id"], "status": "BLOCKED_RESOURCES",
+                                              "detail": "not admitted within "
+                                                        f"{admission_wait} s; not started"}
                                     results[case["id"]] = result
                                     on_result(case, result)
                                 continue
@@ -239,13 +239,171 @@ def prepare_builds(cases, online):
     """Runs the prepare builds in sequence. Returns None, or why the run cannot start."""
     for command in prepare_commands(cases, online):
         try:
-            done = subprocess.run(command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            done = subprocess.run(lowered(command), cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                   text=True, timeout=1800)
         except (OSError, subprocess.SubprocessError) as error:
             return f"prepare build failed: {error}"
         if done.returncode != 0:
             return "prepare build failed: " + (done.stderr.strip().splitlines() or ["exit " + str(done.returncode)])[-1]
     return None
+
+
+# AT4.1 direct launch. A capture build runs each launch task once with the test-only agent tests/launch-capture,
+# which records the exact command, working directory and environment Gradle starts the game with (classpath, Loom's
+# arguments, fixtures, background window, frozen artifacts) and stops before the game runs. Launches then start that
+# command themselves: no Gradle process per game. Per-case values Gradle reads while configuring are captured as
+# placeholders and substituted at launch; what a task's own setup writes into the run directory (for example the
+# settings-runtime options.txt seed) is captured too and copied in before each launch, as Gradle would.
+CAPTURE_ROOT = ROOT / "build" / "acceptance" / "launch-capture"
+# Read while Gradle configures a launch, set per case: captured as placeholders.
+CONFIG_PATHS = ("UNIFIED_ACCEPTANCE_PROFILE", "UNIFIED_ACCEPTANCE_OPENAL", "UNIFIED_ACCEPTANCE_SERVER_DIR")
+CONFIG_TEXT = ("UNIFIED_ACCEPTANCE_CASE",)
+# Read while Gradle configures a launch, constant per case: part of the capture key.
+CONFIG_VALUES = ("UNIFIED_ACCEPTANCE_NETWORK",)
+
+
+def at4_arguments(case):
+    arguments = ["-Punified.test.visible=true"] if RUN["visible"] else []
+    if mods := RUN["extra_mods"].get(case.get("environment")):
+        arguments.append("-Punified.test.extraMods=" + os.pathsep.join(str(m) for m in mods))
+    return arguments
+
+
+def capture_key(case, task, present):
+    """What makes Gradle configure a launch differently: arguments, the task's project, which per-case values are
+    set, and the constant ones."""
+    project = task.rsplit(":", 1)[0]
+    return (tuple(case.get("gradle_args", ())), tuple(at4_arguments(case)), project,
+            tuple(name for name in CONFIG_PATHS + CONFIG_TEXT if present.get(name)),
+            tuple((name, present.get(name)) for name in CONFIG_VALUES))
+
+
+def predicted_config(case):
+    """The configuration-time variables a game case's launch will carry (run_in_profile and run_fixture_game)."""
+    names = {name: "1" for name in ("UNIFIED_ACCEPTANCE_PROFILE", "UNIFIED_ACCEPTANCE_OPENAL",
+                                    "UNIFIED_ACCEPTANCE_CASE")}
+    if case.get("fixture") and case.get("fixture_role", "profile") != "profile":
+        names["UNIFIED_ACCEPTANCE_SERVER_DIR"] = "1"
+    for name in CONFIG_VALUES:
+        if value := case.get("env", {}).get(name):
+            names[name] = value
+    return names
+
+
+def capture_groups(cases):
+    groups = {}
+    for case in cases:
+        if case["kind"] != "game":
+            continue
+        present = predicted_config(case)
+        for task in case.get("tasks") or ([case["task"]] if case.get("task") else []):
+            key = capture_key(case, task, present)
+            group = groups.setdefault(key, {"case": case, "present": present, "tasks": []})
+            if task not in group["tasks"]:
+                group["tasks"].append(task)
+    return groups
+
+
+def capture_launches(cases, online):
+    """Runs the capture builds (sequential, after the prepare build). Returns ({(key, task): spec}, builds, notes);
+    a launch without a spec falls back to Gradle."""
+    specs, notes, builds = {}, [], 0
+    shutil.rmtree(CAPTURE_ROOT, ignore_errors=True)
+    for index, (key, group) in enumerate(capture_groups(cases).items()):
+        directory = CAPTURE_ROOT / f"group-{index}"
+        (directory / "profile").mkdir(parents=True)
+        placeholders = {"UNIFIED_ACCEPTANCE_PROFILE": str(directory / "profile"),
+                        "UNIFIED_ACCEPTANCE_OPENAL": str(directory / "placeholder-openal.so"),
+                        "UNIFIED_ACCEPTANCE_SERVER_DIR": str(directory / "placeholder-server"),
+                        "UNIFIED_ACCEPTANCE_CASE": f"unified-placeholder-case-{index}"}
+        env = game_env(group["case"], directory / "profile", "none")
+        for name in CONFIG_PATHS + CONFIG_TEXT:
+            env.pop(name, None)
+            if group["present"].get(name):
+                env[name] = placeholders[name]
+        network = () if online else ("--offline",)
+        command = gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain", "-q",
+                                 *key[0], *key[1], f"-Punified.acceptance.captureDir={directory}", *group["tasks"])
+        builds += 1
+        try:
+            done = subprocess.run(lowered(command), cwd=ROOT, env=env, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.PIPE, text=True, timeout=1800)
+            failed = done.returncode != 0 and (done.stderr.strip().splitlines() or [f"exit {done.returncode}"])[-1]
+        except (OSError, subprocess.SubprocessError) as error:
+            failed = str(error)
+        if failed:
+            notes.append(f"capture build for {', '.join(group['tasks'])} failed ({failed}): Gradle launches")
+            continue
+        for task in group["tasks"]:
+            file = directory / (task.lstrip(":").replace(":", "_") + ".json")
+            if not file.is_file():
+                notes.append(f"{task}: no launch captured (not a Loom game task): Gradle launch")
+                continue
+            captured = json.loads(file.read_text(encoding="utf-8"))
+            command = []
+            for argument in captured["command"]:
+                if argument.startswith("@"):
+                    # Loom's per-task argument file is rewritten by the next capture of the same task: keep a copy.
+                    copy = directory / ("args-" + file.stem)
+                    shutil.copyfile(argument[1:], copy)
+                    argument = "@" + str(copy)
+                command.append(argument)
+            specs[(key, task)] = {
+                "command": command, "cwd": captured["cwd"], "seed": str(directory / "profile"),
+                "env_set": {k: v for k, v in captured["env"].items() if env.get(k) != v},
+                "env_unset": sorted(k for k in env if k not in captured["env"]),
+                "placeholders": {name: placeholders[name] for name in CONFIG_PATHS + CONFIG_TEXT
+                                 if group["present"].get(name)},
+            }
+    return specs, builds, notes
+
+
+def direct_launch(case, task, spec, profile, log, timeout, env):
+    """Starts a captured launch without Gradle: placeholders substituted, the task's run-directory seed copied in,
+    the instance gate's slots and the KWin placement taken as Gradle's launch actions would (root build.gradle.kts
+    BeforeTestLaunch), and the same owned-process supervision as every launch."""
+    values = {placeholder: env[name] for name, placeholder in spec["placeholders"].items()}
+
+    def substitute(text):
+        for placeholder in sorted(values, key=len, reverse=True):
+            text = text.replace(placeholder, values[placeholder])
+        return text
+
+    seed = Path(spec["seed"])
+    for path in sorted(seed.rglob("*")):
+        if path.is_file():
+            target = profile / path.relative_to(seed)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+    launch_env = dict(env)
+    for name in spec["env_unset"]:
+        launch_env.pop(name, None)
+    launch_env.update({name: substitute(value) for name, value in spec["env_set"].items()})
+    command = [substitute(argument) for argument in spec["command"]]
+    import mclaunch  # the instance gate (shared slot files with Gradle); Linux only, never on Windows
+    needed = max(1, sum(at4.instances(case).values()))
+    try:
+        slots = mclaunch.acquire_slot(needed, timeout=max(1, int(timeout)))
+    except SystemExit as error:
+        log.write_text(f"instance gate: {error}\n", encoding="utf-8")
+        return None, True, True
+    placer = None
+    output = env.get("UNIFIED_TEST_OUTPUT", "")
+    try:
+        if output and output != "none" and shutil.which("python3"):
+            with (profile / "kwin-place.log").open("wb") as placement:
+                placer = subprocess.Popen(["python3", "-I", str(ROOT / "tests/packaged/kwin_place.py"),
+                                           f"--marker=-Dunified.test.instance={task}", "--output", output],
+                                          stdout=placement, stderr=subprocess.STDOUT)
+        return launch(command, log, timeout, launch_env, cwd=Path(substitute(spec["cwd"])))
+    finally:
+        if placer is not None:
+            placer.terminate()
+            try:
+                placer.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                placer.kill()
+        slots.release()
 
 
 def fixture_path(fixture_id):
@@ -295,7 +453,7 @@ def game_pids(root):
     return pids
 
 
-def launch(command, log, timeout, env):
+def launch(command, log, timeout, env, cwd=ROOT):
     """Runs an owned launch in its own session (one process group, one scheduler autogroup) at lowered priority, and
     watches it: peak memory and CPU time of the tree, its game PIDs (for the focus check) and the run's critical
     pressure signal, on which only this owned group is stopped (AT4)."""
@@ -304,7 +462,7 @@ def launch(command, log, timeout, env):
         if sys.platform == "win32":
             return windows.launch(command, output, timeout, env, ROOT)
         niced = ["nice", "-n", "10", *command] if shutil.which("nice") else command
-        process = subprocess.Popen(niced, cwd=ROOT, env=env, stdout=output,
+        process = subprocess.Popen(niced, cwd=cwd, env=env, stdout=output,
                                    stderr=subprocess.STDOUT, start_new_session=True)
         try:
             # The new session is its own autogroup: lower the whole group's CPU weight (owned processes only).
@@ -377,7 +535,7 @@ def prepare_audio(profile, evidence, env, online=False):
 
 
 def copy_evidence(profile, evidence):
-    for name in ("verdict.txt", "production-jar.txt", "production-jars.txt", "kwin-place.log"):
+    for name in ("verdict.txt", "production-jar.txt", "production-jars.txt", "kwin-place.log", "bug-ti-01.txt"):
         path = profile / name
         if path.is_file():
             shutil.copyfile(path, evidence / name)
@@ -473,6 +631,8 @@ def game_env(case, profile, output):
     env.update(UNIFIED_ACCEPTANCE_CASE=case["id"], UNIFIED_ACCEPTANCE_PROFILE=str(profile),
                UNIFIED_TEST_OUTPUT="none" if sys.platform == "win32" else output)
     env["UNIFIED_ACCEPTANCE_MC"] = case.get("minecraft", "26.3")
+    # The runner holds this scenario's governor reservation: Gradle and mclaunch must not admit it again (AT4.1).
+    env[governor.RESERVED_VARIABLE] = case["id"]
     env.update(case.get("env", {}))
     return env
 
@@ -760,10 +920,17 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return "FAIL", f"{task}: case timed out before launch"
-        network = () if online else ("--offline",)
-        command = launch_command(case, task, online)
+        spec = RUN["specs"].get((capture_key(case, task, env), task))
+        stats = getattr(CURRENT, "stats", None)
+        if stats is not None:
+            stats.setdefault("launchers", []).append("direct" if spec else "gradle")
         try:
-            code, timed_out, cleaned = launch(command, phase / "launch.log", remaining, env)
+            if spec:
+                code, timed_out, cleaned = direct_launch(case, task, spec, profile, phase / "launch.log", remaining,
+                                                         env)
+            else:
+                code, timed_out, cleaned = launch(launch_command(case, task, online), phase / "launch.log",
+                                                  remaining, env)
         finally:
             copy_evidence(profile, phase)
         stats = getattr(CURRENT, "stats", None)
@@ -793,9 +960,7 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
 def launch_command(case, task, online):
     """A launch: the shared build lock serializes the Gradle work of concurrent launches until each game starts."""
     network = () if online else ("--offline",)
-    at4_args = ["-Punified.test.visible=true"] if RUN["visible"] else []
-    if mods := RUN["extra_mods"].get(case.get("environment")):
-        at4_args.append("-Punified.test.extraMods=" + os.pathsep.join(str(m) for m in mods))
+    at4_args = at4_arguments(case)
     return gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain",
                           *case.get("gradle_args", ()), *at4_args, f"-Punified.acceptance.buildLock={BUILD_LOCK}",
                           task)
@@ -829,6 +994,11 @@ def gradle_command(*args):
     if sys.platform == "win32":
         return [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", "gradlew.bat", *args]
     return [str(ROOT / "gradlew"), *args]
+
+
+def lowered(command):
+    """Build work the runner starts outside a launch (prepare and capture builds) also yields to the PO (AT4.1)."""
+    return ["nice", "-n", "10", *command] if sys.platform != "win32" and shutil.which("nice") else command
 
 
 def eula_preflight():
@@ -1001,9 +1171,12 @@ def proof_matches(case, result):
 SOFTWARE_RENDERERS = ("llvmpipe", "softpipe", "swrast", "lavapipe", "microsoft basic render", "swiftshader")
 # Q-R4S1-3 [Approved 2026-12-14]: the release profile also runs the universal server checks (r4-s1).
 PROFILES = {"acceptance": ("at2", "at3"), "release": ("at2", "at3", "r4-s1"), "fast": ()}
-# AT4: verdicts. RESOURCE_INTERRUPTED: the case was stopped or never admitted because of host resource pressure; it
-# is neither a PASS nor a product FAIL and the run exits non-zero.
-STATUSES = ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE", "RESOURCE_INTERRUPTED")
+# AT4.1 resource verdicts (PO, 2026-12-14): WAITING_RESOURCES is the live state while a case awaits admission (printed,
+# never a final verdict); BLOCKED_RESOURCES: the admission deadline expired before the case started;
+# RESOURCE_INTERRUPTED: the case started and its owned processes were stopped under critical pressure. None is a PASS
+# or a product FAIL, none is rerun automatically, and the run exits non-zero. The functional timeout starts only after
+# admission.
+STATUSES = ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE", "BLOCKED_RESOURCES", "RESOURCE_INTERRUPTED")
 
 
 def read_renderers(evidence):
@@ -1048,6 +1221,9 @@ def main():
                         help="Fast profile: select the features whose paths the current changes touch")
     parser.add_argument("--visible", action="store_true",
                         help="debugging only: let test windows take focus normally (no background isolation)")
+    parser.add_argument("--launch", choices=("auto", "direct", "gradle"), default="auto",
+                        help="AT4.1: start captured game launches without a Gradle process per launch (direct; the "
+                             "default for --profile fast on Linux) or through Gradle (the default otherwise)")
     parser.add_argument("--online", action="store_true", help="allow dependency resolution and native bootstrap")
     parser.add_argument("--server-artifact", choices=("universal", "fallback"), default="universal",
                         help="companion cases load the universal Unified Server JAR (default) or the loader-specific "
@@ -1161,6 +1337,16 @@ def main():
             # SC9.3.1: a broken build is reported, never hidden behind a sequential fallback.
             print(f"Prepare build failed, no scenario started: {problem}", flush=True)
             sys.exit(1)
+    direct = args.launch == "direct" or (args.launch == "auto" and args.profile == "fast")
+    if direct and sys.platform == "linux":
+        captured_at = time.monotonic()
+        RUN["specs"], RUN["launch_builds"], notes = capture_launches(selected, args.online)
+        for note in notes:
+            print(f"Launch capture: {note}", flush=True)
+        print(f"Launch: direct for {len(RUN['specs'])} captured launch task(s), {RUN['launch_builds']} capture "
+              f"build(s) in {time.monotonic() - captured_at:.1f} s", flush=True)
+    else:
+        print("Launch: through Gradle (one Gradle process per game launch)", flush=True)
     print(f"Concurrency: up to {jobs} ({reason})", flush=True)
     report_lock = threading.Lock()
     RUN["governor"] = governor.Governor(governor.host_policy())
@@ -1197,7 +1383,7 @@ def main():
             RUN["refusals"] += 1
             if last_refusal.get(case["id"]) != why:
                 last_refusal[case["id"]] = why
-                print(f"{case['id']}: waiting for resources ({why})", flush=True)
+                print(f"{case['id']}: WAITING_RESOURCES ({why})", flush=True)
             return None
         RUN["reservations"][case["id"]] = reservation
         with RUN["lock"]:
@@ -1256,7 +1442,8 @@ def main():
         diagnostics = at4.log_diagnostics(sorted(evidence.rglob("launch.log")))
         diagnostics.update(instances=at4.instances(case), peak_rss_mib=round(stats.get("peak_rss", 0) / 2 ** 20),
                            cpu_seconds=round(stats.get("cpu_seconds", 0.0), 1),
-                           launch_seconds=round(stats.get("wall", 0.0), 1))
+                           launch_seconds=round(stats.get("wall", 0.0), 1),
+                           launchers=stats.get("launchers", []))
         focus = None
         if RUN["guard"] and stats.get("pids"):
             seen = RUN["guard"].check(stats["pids"], epoch)
@@ -1290,7 +1477,8 @@ def main():
                 "wall_seconds": round(time.monotonic() - run_started, 1), "visible": args.visible,
                 "focus_guard": bool(RUN["guard"]), "fast_features": fast_features,
                 "optimization_mods": [m.name for m in RUN["extra_mods"].get("optimized", [])],
-                "fast_options": RUN["fast_options"]}
+                "fast_options": RUN["fast_options"], "capture_builds": RUN["launch_builds"],
+                "captured_launch_tasks": len(RUN["specs"])}
 
     def finished(case, result):
         result.setdefault("network", case.get("network", "client"))

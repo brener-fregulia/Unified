@@ -107,13 +107,16 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
 | Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 server packaging implemented by R4-S1 (2026-12-14); universal client packaging **[Proposed]** |
 | MV-Legacy | Late pre-release: port the remaining 1.21.x targets from the adapters proven on 1.21.11 and run their full applicable autonomous acceptance, reusing the target-parameterized scenarios and platform adapters | **[Approved]** sequencing (2026-12-12), needs its brief |
-| AT4 | [Fast Acceptance, resource governor and background isolation](docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review): Fast profile with pinned test-only optimization mods, resource-aware admission, test windows that never take focus | **Implemented 2026-12-14, awaiting PO review**; Fast PASS on Fabric 26.3 and 26.4 |
-| Release matrix + QA1 (planned as "AT4" before the AT4 brief) | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
+| AT4 | [Fast Acceptance, resource governor and background isolation](docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review): Fast profile with pinned test-only optimization mods, resource-aware admission, test windows that never take focus | **Accepted 2026-12-14** (PO); Fast PASS on Fabric 26.3 and 26.4; Q-AT4-1–3 decided (AT4.1 brief) |
+| AT4.1 + BUG-TI-01 | [Direct launch without a Gradle process per game, six-instance ceiling under admission, governed direct Gradle game tests](docs/architecture/autonomous-acceptance.md#at41-direct-launch-six-instance-ceiling-and-bug-ti-01-2026-12-14); Target Info suppressed while the vanilla Player List is shown ([BUG-TI-01](docs/qol/specifications/target-info-v1.md#28-bug-ti-01-target-info-and-the-player-list-implemented-2026-12-14)) | **Implemented 2026-12-14, awaiting PO review** |
+| Release matrix + QA1 (planned as "AT4" before the AT4 brief; name approved 2026-12-14, PO) | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
 | REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
 
 **Test infrastructure first [PO, AT4 brief 2026-12-14].** AT4 (Fast
 Acceptance, resource governor, background isolation) is prioritized
-before SA3. **First-release boundary:** Unified's own graphics and
+before SA3; AT4 was accepted and AT4.1 (direct launch, six-instance
+ceiling) with BUG-TI-01 follows it (PO, AT4.1 brief 2026-12-14). SA3
+remains next after AT4.1. **First-release boundary:** Unified's own graphics and
 upscaling work (G0+) begins only after REL1.
 
 **Feature sequence [Approved 2026-12-14, PO, R4-S1 brief].** Universal

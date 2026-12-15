@@ -2,10 +2,17 @@
 """AT4 resource governor: resource-aware admission for every repository-owned Minecraft launch.
 
 Shared by the acceptance runner (tests/acceptance/runner.py) and the packaged launcher (tests/packaged/mclaunch.py).
-The Gradle and mclaunch instance gate (slot files, at most 3 Minecraft instances) stays in force underneath as the
-hard ceiling; the governor decides *whether a new scenario may start now*, from what the host actually has free.
+The Gradle and mclaunch instance gate (slot files) stays in force underneath as the hard ceiling (`ceiling`: 6 on the
+validated desktop since AT4.1, 3 elsewhere); the governor decides *whether a new scenario may start now*, from what
+the host actually has free.
 
     python3 tests/packaged/governor.py          # print this host's telemetry, policy and decision for one client
+    python3 tests/packaged/governor.py ceiling  # the instance ceiling for this host (read by the Gradle gate)
+    python3 tests/packaged/governor.py hold --owner T --client 1 [--server 1] --root PID
+        # admission for one direct Gradle launch: prints ADMITTED, holds the reservation until stdin closes (AT4.1)
+
+A launch started by a holder of a reservation carries UNIFIED_GOVERNOR_RESERVED in its environment and is not
+admitted twice (the runner reserves per scenario; Gradle and mclaunch then skip their own admission).
 
 Design (docs/architecture/autonomous-acceptance.md, "AT4 resource governor"):
 
@@ -48,9 +55,13 @@ COST_FLOORS = {
     "server": {"cpu": 1.5, "ram": 2.0 * GIB, "gpu": 0.0, "vram": 0.0},
 }
 COST_CAP = 2.0  # adapted costs stay within [floor, 2 x floor]
-# Hosts whose isolation was validated (AT4 2026-12-14). The instance ceiling stays the approved 3 until the PO raises
-# it with evidence; the scenario limit follows from admission, not from a fixed number.
-VALIDATED_HOSTS = {"desktop-brener": {"ceiling": 3}}
+# Hosts whose isolation was validated (AT4 2026-12-14). Ceiling 6 approved by the PO (Q-AT4-1, AT4.1 brief
+# 2026-12-14): a hard ceiling, not a target; admission decides how many really run. Elsewhere the ceiling stays 3.
+VALIDATED_HOSTS = {"desktop-brener": {"ceiling": 6}}
+DEFAULT_CEILING = 3
+RESERVED_VARIABLE = "UNIFIED_GOVERNOR_RESERVED"
+# Test JVM markers, as the instance gate counts them (Gradle TestLimits, mclaunch MARKERS).
+TEST_MARKERS = (b"-Dunified.test.instance=", b"-Dfabric.client.gametest")
 CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 # Headroom never offered to tests (the PO's foreground use and games).
 RESERVE = {"cpu_fraction": 0.30, "cpu_min": 4.0, "ram_fraction": 0.25, "ram_min": 8 * GIB,
@@ -175,14 +186,14 @@ def host_policy(env=None, host=None, system=None, battery=None):
     if battery is None:
         battery = any(pathlib.Path("/sys/class/power_supply").glob("BAT*"))
     if any(env.get(name) for name in CI_VARIABLES):
-        return {"ceiling": 3, "scenarios": 1, "reason": "CI: sequential"}
+        return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": "CI: sequential"}
     if system != "linux":
-        return {"ceiling": 3, "scenarios": 1, "reason": f"{system}: sequential (governor validated on Linux only)"}
+        return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": f"{system}: sequential (governor validated on Linux only)"}
     if battery:
-        return {"ceiling": 3, "scenarios": 1, "reason": f"host {host}: laptop, sequential until validated"}
+        return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": f"host {host}: laptop, sequential until validated"}
     known = VALIDATED_HOSTS.get(host)
     if not known:
-        return {"ceiling": 3, "scenarios": 1, "reason": f"host {host}: not validated, sequential"}
+        return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": f"host {host}: not validated, sequential"}
     return {"ceiling": known["ceiling"], "scenarios": None,
             "reason": f"host {host}: adaptive admission up to {known['ceiling']} instances"}
 
@@ -311,7 +322,9 @@ def decide(snapshot, pressure_state, instances, reserved, costs, policy, running
     if pressure_state != "NORMAL":
         return False, f"pressure {pressure_state}"
     want = sum(instances.values())
-    held = sum(sum(r["instances"].values()) for r in reserved)
+    # Every Minecraft JVM counts: reserved instances, plus marked test JVMs no reservation covers (a direct launch
+    # from an older checkout, a person's game test run without admission).
+    held = sum(sum(r["instances"].values()) for r in reserved) + snapshot.get("unreserved_jvms", 0)
     if held + want > policy["ceiling"]:
         return False, f"instance ceiling {policy['ceiling']} ({held} held)"
     if policy["scenarios"] is not None and running_scenarios >= policy["scenarios"]:
@@ -392,19 +405,21 @@ class Governor:
         self.pressure.update(self.last)
         return self.last
 
-    def try_admit(self, owner, instances, running_scenarios=0):
+    def try_admit(self, owner, instances, running_scenarios=0, root=None):
         """A Reservation, or (None, reason). Decided under the machine-wide governor lock."""
         self.directory.mkdir(parents=True, exist_ok=True)
         with open(self.directory / "governor.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             snapshot = self.observe()
             reserved = live_reservations(self.directory)
+            snapshot["unreserved_jvms"] = len(unreserved_test_jvms(reserved))
             costs = load_costs(self.directory)
             ok, reason = decide(snapshot, self.pressure.state, instances, reserved, costs, self.policy,
                                 running_scenarios)
             if not ok:
                 return None, reason
-            record = {"owner": owner, "pid": os.getpid(), "instances": instances,
+            # root: the process whose descendants this reservation covers (the holder, or a Gradle build).
+            record = {"owner": owner, "pid": os.getpid(), "root": root or os.getpid(), "instances": instances,
                       "demand": demand(instances, costs), "since": time.time(), "measured": False}
             path = self.directory / f"res-{os.getpid()}-{time.monotonic_ns()}.json"
             handle = path.open("w")
@@ -412,6 +427,91 @@ class Governor:
             handle.write(json.dumps(record))
             handle.flush()
             return Reservation(path, handle, record), reason
+
+
+# ---------------------------------------------------------------- test JVM accounting
+
+def test_jvms():
+    """This user's marked test JVMs (never Prism Launcher or an unmarked game)."""
+    found = []
+    me = os.getuid() if hasattr(os, "getuid") else None
+    for entry in pathlib.Path("/proc").glob("[0-9]*"):
+        try:
+            if me is not None and entry.stat().st_uid != me:
+                continue
+            argv = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        words = argv.split(b"\0")
+        if words and os.path.basename(words[0]).startswith(b"java") and b"prismlauncher" not in argv.lower() \
+                and any(marker in argv for marker in TEST_MARKERS):
+            found.append(int(entry.name))
+    return found
+
+
+def _parent(pid):
+    try:
+        return int(pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def unreserved_test_jvms(reserved, jvms=None, parent=_parent):
+    """Marked test JVMs that descend from no reservation's root."""
+    roots = {r.get("root", r.get("pid")) for r in reserved}
+    out = []
+    for pid in test_jvms() if jvms is None else jvms:
+        node, depth = pid, 0
+        while node and node not in roots and depth < 64:
+            node, depth = parent(node), depth + 1
+        if node not in roots:
+            out.append(pid)
+    return out
+
+
+def hold(owner, instances, root, wait=1800, out=sys.stdout, stdin=sys.stdin):
+    """CLI admission for one launch: wait for a reservation, print ADMITTED, hold it until stdin closes."""
+    policy = host_policy()
+    if fcntl is None:
+        print("ADMITTED (no reservations on this platform)", file=out, flush=True)
+        return 0
+    gov = Governor(policy)
+    deadline = time.monotonic() + wait
+    last = None
+    while True:
+        running = len(live_reservations(gov.directory))
+        reservation, why = gov.try_admit(owner, instances, running, root=root)
+        if reservation is not None:
+            break
+        if time.monotonic() > deadline:
+            print(f"BLOCKED_RESOURCES not admitted within {wait // 60} minutes ({why})", file=out, flush=True)
+            return 4
+        if not _alive(root):
+            return 5  # the launcher is gone: nothing to admit
+        if why != last:
+            print(f"WAITING {why}", file=out, flush=True)
+            last = why
+        time.sleep(2)
+    print(f"ADMITTED {reason_text(policy)}", file=out, flush=True)
+    try:
+        stdin.read()  # until the launcher closes the pipe or dies
+    finally:
+        reservation.close()
+    return 0
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def reason_text(policy):
+    return policy["reason"]
 
 
 # ---------------------------------------------------------------- owned process measurement and priority
@@ -465,7 +565,22 @@ def lower_priority_in_child():
         pass
 
 
-def main():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["ceiling"]:
+        print(host_policy()["ceiling"])
+        return 0
+    if argv[:1] == ["hold"]:
+        import argparse
+        parser = argparse.ArgumentParser(prog="governor.py hold")
+        parser.add_argument("--owner", required=True)
+        parser.add_argument("--client", type=int, default=0)
+        parser.add_argument("--server", type=int, default=0)
+        parser.add_argument("--root", type=int, default=os.getppid())
+        parser.add_argument("--wait", type=int, default=1800)
+        a = parser.parse_args(argv[1:])
+        wanted = {kind: n for kind, n in (("client", a.client), ("server", a.server)) if n}
+        return hold(a.owner, wanted or {"client": 1}, a.root, a.wait)
     governor = Governor()
     snapshot = governor.observe()
     print(json.dumps({"policy": governor.policy, "pressure": governor.pressure.state, "snapshot": snapshot,
