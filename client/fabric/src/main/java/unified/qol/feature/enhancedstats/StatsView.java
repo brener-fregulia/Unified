@@ -1,8 +1,11 @@
 package unified.qol.feature.enhancedstats;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import org.jspecify.annotations.Nullable;
@@ -12,7 +15,8 @@ import unified.qol.search.SearchQuery;
  * Search, filters and sorting over prepared rows (enhanced-statistics-v1.md §4). Pure: the same inputs always give the
  * same list, independent of drawing; nothing is formatted or folded here.
  * <ul>
- * <li>Search: the shared core's AND of words over each row's prepared name and id.
+ * <li>Search: {@link StatsSearch} over the rows the filters allow (the shared core's AND of words over each row's
+ * prepared name and id, plus Unified Search's matching while that feature is on; it never reorders).
  * <li>Sorting is total and stable: the chosen key in the chosen direction, then the folded name ascending, then the
  * id ascending, whatever the direction, so equal values never swap between two sorts. A "not applicable" value (-1,
  * Items tab) always sorts last.
@@ -28,16 +32,27 @@ public final class StatsView {
 
     public static List<GeneralSection> general(List<GeneralStat> rows, SearchQuery query, SortKey sort,
             boolean descending, boolean hideZeros, UnitGroup group) {
+        return general(rows, StatsSearch.basic(query), sort, descending, hideZeros, group);
+    }
+
+    public static List<GeneralSection> general(List<GeneralStat> rows, StatsSearch search, SortKey sort,
+            boolean descending, boolean hideZeros, UnitGroup group) {
         Comparator<GeneralStat> comparator = valueComparator(sort == SortKey.VALUE ? GeneralStat::value : null,
                 descending, GeneralStat::sortName, GeneralStat::id);
+        // Eligible: the group and hide-zeros filters, before the search; the search only narrows them.
+        List<GeneralStat> eligible = new ArrayList<>();
+        for (GeneralStat row : rows) {
+            if ((group.unit() == null || group.unit() == row.unit()) && (!hideZeros || row.value() != 0)) {
+                eligible.add(row);
+            }
+        }
+        Set<GeneralStat> found = Collections.newSetFromMap(new IdentityHashMap<>());
+        found.addAll(search.general(eligible));
         List<GeneralSection> sections = new ArrayList<>();
         for (StatUnit unit : StatUnit.values()) {
-            if (group.unit() != null && group.unit() != unit) {
-                continue;
-            }
             List<GeneralStat> matching = new ArrayList<>();
-            for (GeneralStat row : rows) {
-                if (row.unit() == unit && (!hideZeros || row.value() != 0) && query.matchesAll(row.text())) {
+            for (GeneralStat row : eligible) {
+                if (row.unit() == unit && found.contains(row)) {
                     matching.add(row);
                 }
             }
@@ -51,30 +66,42 @@ public final class StatsView {
 
     public static List<ItemStat> items(List<ItemStat> rows, SearchQuery query, SortKey sort, boolean descending,
             boolean hideZeros) {
+        return items(rows, StatsSearch.basic(query), sort, descending, hideZeros);
+    }
+
+    public static List<ItemStat> items(List<ItemStat> rows, StatsSearch search, SortKey sort, boolean descending,
+            boolean hideZeros) {
         ItemColumn column = sort.column();
-        List<ItemStat> out = new ArrayList<>();
+        List<ItemStat> eligible = new ArrayList<>();
         for (ItemStat row : rows) {
-            if ((!hideZeros || column == null || row.value(column) > 0) && query.matchesAll(row.text())) {
-                out.add(row);
+            if (!hideZeros || column == null || row.value(column) > 0) {
+                eligible.add(row);
             }
         }
+        List<ItemStat> out = new ArrayList<>(search.items(eligible));
         out.sort(itemComparator(column, descending));
         return out;
     }
 
     public static List<MobStat> mobs(List<MobStat> rows, SearchQuery query, SortKey sort, boolean descending,
             boolean hideZeros) {
+        return mobs(rows, StatsSearch.basic(query), sort, descending, hideZeros);
+    }
+
+    public static List<MobStat> mobs(List<MobStat> rows, StatsSearch search, SortKey sort, boolean descending,
+            boolean hideZeros) {
         @Nullable ToIntFunction<MobStat> value = switch (sort) {
             case KILLED -> MobStat::killed;
             case KILLED_BY -> MobStat::killedBy;
             default -> null;
         };
-        List<MobStat> out = new ArrayList<>();
+        List<MobStat> eligible = new ArrayList<>();
         for (MobStat row : rows) {
-            if ((!hideZeros || value == null || value.applyAsInt(row) > 0) && query.matchesAll(row.text())) {
-                out.add(row);
+            if (!hideZeros || value == null || value.applyAsInt(row) > 0) {
+                eligible.add(row);
             }
         }
+        List<MobStat> out = new ArrayList<>(search.mobs(eligible));
         out.sort(valueComparator(value, descending, MobStat::sortName, MobStat::id));
         return out;
     }

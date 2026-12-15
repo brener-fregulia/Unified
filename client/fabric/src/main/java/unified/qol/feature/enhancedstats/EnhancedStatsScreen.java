@@ -30,7 +30,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import unified.qol.feature.unifiedsearch.UnifiedSearchFeature;
 import unified.qol.search.SearchQuery;
+import unified.qol.search.item.ItemSearchResources;
 
 /**
  * The enhanced Statistics screen (enhanced-statistics-v1.md §4–§6). A subclass of vanilla's {@link StatsScreen}, so
@@ -73,7 +75,14 @@ public final class EnhancedStatsScreen extends StatsScreen {
     private StatFormat format;
     private StatsData data;
     private String query = "";
-    private SearchQuery search = SearchQuery.EMPTY;
+    private SearchQuery typed = SearchQuery.EMPTY;
+    /** The search of the current rows: Unified Search's matching while that feature is on (ES2). */
+    private StatsSearch search = StatsSearch.EMPTY;
+    private StatsSearchIndexes searchIndexes;
+    private StatsData searchIndexesData;
+    private long searchIndexesGeneration = -1;
+    private boolean unifiedSearch = UnifiedSearchFeature.isActive();
+    private long searchGeneration = ItemSearchResources.generation();
     private boolean requested;
     private boolean awaitingReply;
     private long lastRequest;
@@ -212,8 +221,8 @@ public final class EnhancedStatsScreen extends StatsScreen {
     private void onSearch(String value) {
         query = value;
         SearchQuery next = SearchQuery.of(value);
-        if (!next.equals(search)) {
-            search = next;
+        if (!next.equals(typed)) {
+            typed = next;
             rebuildEntries(false);
         }
     }
@@ -270,6 +279,43 @@ public final class EnhancedStatsScreen extends StatsScreen {
     public void tick() {
         super.tick();
         updateRefreshButton();
+        followSearchChanges();
+    }
+
+    /**
+     * Live changes (ES2): Unified Search switched on or off, or the shared search data advanced (a language or resource
+     * reload, synchronised tags). A reload re-reads the rows from the counter already held, so their names follow the
+     * language; nothing is requested from the server.
+     */
+    private void followSearchChanges() {
+        boolean unified = UnifiedSearchFeature.isActive();
+        long generation = ItemSearchResources.generation();
+        if (unified == unifiedSearch && generation == searchGeneration) {
+            return;
+        }
+        boolean reloaded = generation != searchGeneration;
+        unifiedSearch = unified;
+        searchGeneration = generation;
+        if (data != null) {
+            if (reloaded) {
+                data = StatsReader.read(counter, format);
+            }
+            rebuildEntries(true);
+        }
+    }
+
+    /** The current search: Unified Search's data is prepared once per data or generation, not per keystroke. */
+    private StatsSearch currentSearch() {
+        if (typed.isEmpty() || data == null || !UnifiedSearchFeature.isActive()) {
+            return StatsSearch.of(query, null);
+        }
+        long generation = ItemSearchResources.generation();
+        if (searchIndexes == null || searchIndexesData != data || searchIndexesGeneration != generation) {
+            searchIndexes = StatsSearchTerms.build(data, ItemSearchResources.language());
+            searchIndexesData = data;
+            searchIndexesGeneration = generation;
+        }
+        return StatsSearch.of(query, searchIndexes);
     }
 
     @Override
@@ -305,6 +351,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
             return;
         }
         double scroll = list.scrollAmount();
+        search = currentSearch();
         var rows = new ArrayList<Row>();
         if (data != null) {
             StatsTab tab = prefs.tab();

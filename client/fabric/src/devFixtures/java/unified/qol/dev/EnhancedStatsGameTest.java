@@ -61,6 +61,7 @@ final class EnhancedStatsGameTest {
             general();
             items();
             mobs();
+            unifiedSearch();
             updatesWhileOpen();
             resizing();
             if (System.getProperty("unified.acceptance.case") == null) {
@@ -87,6 +88,9 @@ final class EnhancedStatsGameTest {
             p.awardStat(Stats.ITEM_CRAFTED.get(Items.TORCH), 64);
             p.awardStat(Stats.ITEM_USED.get(Items.DIAMOND_PICKAXE), 900);
             p.awardStat(Stats.ITEM_PICKED_UP.get(Items.APPLE), 5);
+            p.awardStat(Stats.ITEM_USED.get(Items.FLINT_AND_STEEL), 4);
+            p.awardStat(Stats.ITEM_USED.get(Items.OAK_LOG), 20);
+            p.awardStat(Stats.ITEM_USED.get(Items.OAK_PLANKS), 3);
             p.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.ZOMBIE), 30);
             p.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.SKELETON), 30);
             p.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.CREEPER), 5);
@@ -185,6 +189,94 @@ final class EnhancedStatsGameTest {
         setView(new TabView(SortKey.KILLED_BY, true, UnitGroup.ALL));
         check(screen().rowNames().get(2).equals("Creeper"), "killed by");
         shot("07-mobs-killed-by");
+    }
+
+    /**
+     * ES2, en_us: Unified Search's matching through the real search box (typed characters), per tab: English names,
+     * mod statistics, identifiers, tags, typing mistakes, unknown queries, filters and the player's sort order.
+     */
+    private void unifiedSearch() {
+        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        check(ctx.computeOnClient(mc -> unified.qol.feature.unifiedsearch.UnifiedSearchFeature.isActive()),
+                "Unified Search is on by default");
+        StatsData before = screen().data();
+        long killed = before.killed().sum();
+        long mined = before.blocksMined().sum();
+        // General
+        type("dev test points");
+        check(screen().rowNames().contains("Dev Test Points"), "General: a mod statistic by name");
+        shot("14-es2-general-mod-stat");
+        clearSearch();
+        type("qol_unified_dev:");
+        check(screen().rowNames().contains("Dev Test Points") && screen().rowNames().stream()
+                .noneMatch(n -> n.equals("Jumps")), "General: stable identifier");
+        clearSearch();
+        type("JUMPZ");
+        check(screen().rowNames().contains("Jumps") && screen().rowNames().stream()
+                .noneMatch(n -> n.equals("Distance Walked")), "General: one typing mistake, case-insensitive: "
+                + screen().rowNames());
+        shot("15-es2-general-fuzzy");
+        clearSearch();
+        type("walked distance");
+        check(screen().rowNames().contains("Distance Walked"), "General: several words in any order");
+        clearSearch();
+        // Items
+        key(InputConstants.KEY_2, InputConstants.MOD_CONTROL, 0);
+        type("#logs");
+        check(rowsOf("Oak Log") && !rowsOf("Torch"), "Items: a tag query: " + screen().rowNames());
+        shot("16-es2-items-tag");
+        clearSearch();
+        type("#minecraft:planks");
+        check(rowsOf("Oak Planks") && !rowsOf("Oak Log"), "Items: a tag query with namespace");
+        clearSearch();
+        type("flint steel");
+        check(rowsOf("Flint and Steel"), "Items: words in any order");
+        clearSearch();
+        type("isqueiro");
+        check(!rowsOf("Flint and Steel"), "Items: a Portuguese alias is not an English-language alias");
+        clearSearch();
+        type("minecraft:oak");
+        check(rowsOf("Oak Log") && rowsOf("Oak Planks") && !rowsOf("Torch"), "Items: identifier query");
+        clearSearch();
+        type("pickaxx");
+        check(rowsOf("Diamond Pickaxe") && !rowsOf("Torch"), "Items: a typing mistake");
+        clearSearch();
+        setView(new TabView(SortKey.USED, true, UnitGroup.ALL));
+        type("oak");
+        List<String> oak = screen().rowNames().subList(2, screen().rowNames().size());
+        check(oak.equals(List.of("Oak Log", "Oak Planks")), "Items: the player's sort (used, descending): " + oak);
+        setView(new TabView(SortKey.USED, false, UnitGroup.ALL));
+        oak = screen().rowNames().subList(2, screen().rowNames().size());
+        check(oak.equals(List.of("Oak Planks", "Oak Log")), "Items: ascending is not reordered by relevance: " + oak);
+        setView(new TabView(SortKey.CRAFTED, true, UnitGroup.ALL));
+        setHideZeros(true);
+        check(screen().rowNames().subList(2, screen().rowNames().size()).isEmpty(),
+                "Items: hide zeros still applies to the search (nothing crafted)");
+        setHideZeros(false);
+        setView(new TabView(SortKey.NAME, false, UnitGroup.ALL));
+        clearSearch();
+        // Mobs
+        key(InputConstants.KEY_3, InputConstants.MOD_CONTROL, 0);
+        type("zombei");
+        check(screen().rowNames().contains("Zombie") && !screen().rowNames().contains("Skeleton"),
+                "Mobs: a transposition");
+        shot("17-es2-mobs-fuzzy");
+        clearSearch();
+        type("minecraft:skeleton");
+        check(screen().rowNames().contains("Skeleton") && !screen().rowNames().contains("Zombie"),
+                "Mobs: entity identifier");
+        clearSearch();
+        type("xyzzy");
+        check(screen().rowNames().subList(2, screen().rowNames().size()).isEmpty(), "Mobs: an unknown query");
+        shot("18-es2-mobs-unknown");
+        clearSearch();
+        check(screen().data() == before && before.killed().sum() == killed && before.blocksMined().sum() == mined,
+                "searching never changes the data or the totals");
+        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+    }
+
+    private boolean rowsOf(String name) {
+        return screen().rowNames().contains(name);
     }
 
     /** Refresh: one request at a time, a cooldown, and the rows follow the new values. */
@@ -293,9 +385,64 @@ final class EnhancedStatsGameTest {
         clearSearch();
         key(InputConstants.KEY_2, InputConstants.MOD_CONTROL, 0);
         shot("12-items-pt-br");
+        portugueseSearch();
         key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
         close();
         language("en_us");
+    }
+
+    /** ES2 in pt_br: English fallback, the Portuguese alias, accents, then Unified Search off and on while open. */
+    private void portugueseSearch() {
+        String jump = screen().data().general().stream().filter(g -> g.id().equals("minecraft:jump")).findFirst()
+                .orElseThrow().name();
+        String flint = screen().data().items().stream().filter(i -> i.id().equals("minecraft:flint_and_steel"))
+                .findFirst().orElseThrow().name();
+        type("isqueiro");
+        check(rowsOf(flint), "Items pt_br: the Flint and Steel alias finds '" + flint + "': " + screen().rowNames());
+        shot("19-es2-items-alias-pt-br");
+        clearSearch();
+        type("flint and steel");
+        check(rowsOf(flint), "Items pt_br: the English name");
+        clearSearch();
+        type("tabuas CARVALHO");
+        check(screen().rowNames().stream().anyMatch(n -> n.toLowerCase().contains("carvalho")),
+                "Items pt_br: accent- and case-insensitive, several words");
+        clearSearch();
+        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        type("jumps");
+        check(rowsOf(jump), "General pt_br: the English name finds the Portuguese row: " + screen().rowNames());
+        shot("20-es2-general-english-pt-br");
+        clearSearch();
+        type("test points");
+        check(rowsOf("Pontos de Teste"), "General pt_br: a mod statistic by its English name");
+        clearSearch();
+        key(InputConstants.KEY_3, InputConstants.MOD_CONTROL, 0);
+        type("zombie");
+        check(rowsOf("Zumbi"), "Mobs pt_br: English name");
+        clearSearch();
+        type("zombei");
+        check(rowsOf("Zumbi"), "Mobs pt_br: typing mistake in the English name");
+        clearSearch();
+        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        type("jumps");
+        check(rowsOf(jump), "before switching Unified Search off");
+        setEnabled("unified_search", false); // live, with the screen open and the query typed
+        ctx.waitTicks(3);
+        check(!rowsOf(jump), "Unified Search off: Enhanced Statistics keeps its basic search: "
+                + screen().rowNames());
+        shot("21-es2-unified-search-off");
+        clearSearch();
+        type(jump.toLowerCase());
+        check(rowsOf(jump), "basic search still finds names with Unified Search off");
+        clearSearch();
+        type("distancia");
+        check(rowsOf("Distância caminhada"), "basic search is accent-insensitive");
+        clearSearch();
+        type("jumps");
+        setEnabled("unified_search", true);
+        ctx.waitTicks(3);
+        check(rowsOf(jump), "Unified Search on again: back to enhanced matching, live");
+        clearSearch();
     }
 
     /** Off: vanilla's own screen opens; on again without a restart. */
@@ -391,7 +538,11 @@ final class EnhancedStatsGameTest {
     }
 
     private void setEnabled(boolean enabled) {
-        on(core -> core.saveAndApply(Map.of(ID, core.choices().get(ID).withEnabled(enabled))));
+        setEnabled(ID, enabled);
+    }
+
+    private void setEnabled(String id, boolean enabled) {
+        on(core -> core.saveAndApply(Map.of(id, core.choices().get(id).withEnabled(enabled))));
         ctx.waitTicks(1);
     }
 

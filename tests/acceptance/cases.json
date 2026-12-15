@@ -1230,6 +1230,17 @@
           "client/fabric/src/main/java/unified/qol/search/"
         ]
       },
+      "enhanced_statistics": {
+        "cases": [
+          "AT2-STATS"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/enhancedstats/",
+          "client/fabric/src/main/java/unified/qol/mixin/GuiStatsScreenMixin.java",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/EnhancedStatsGameTest.java",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/DevStats.java"
+        ]
+      },
       "mouse_tweaks": {
         "cases": [
           "AT2-MOUSE"
@@ -1292,6 +1303,7 @@
       "CH2-COEXIST",
       "AT2-EFFECT",
       "AT2-ZOOM",
+      "AT2-STATS",
       "AT1-SETTINGS",
       "AT2-SHULKER",
       "TI-PLAYERLIST-TCP"

@@ -210,6 +210,17 @@ Details, field width and tests:
 The two features are independent: each retains the shared data while
 enabled (§9).
 
+### 4.6 Enhanced Statistics (ES2, 2026-12-15)
+
+Enhanced Statistics' search box uses the same matcher while Unified Search is
+on, in every tab: names in the active language and English, the item aliases of
+§8 on the Items tab only, stable identifiers (`namespace:path`, strict),
+registry tags on the Items tab (`#tag`, strict), accents, case, any word order
+and the conservative fuzzy fallback of §5.3, judged over the rows the tab's
+filters allow. It narrows rows and never reorders them. With Unified Search off
+the tab keeps its basic search. Details and limits (no aliases for statistics or
+entities): [enhanced-statistics-v1.md](enhanced-statistics-v1.md) §16.
+
 ## 5. Matching and ranking
 
 Implemented by `ItemMatcher` (US1).

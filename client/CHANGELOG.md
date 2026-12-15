@@ -13,6 +13,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Enhanced Statistics** search now uses **Unified Search** while that feature is on. In General, Items and
+  Mobs you can type names in your language or in English, any word order, with or without accents, and a small
+  typing mistake still finds the row when nothing matches exactly. Items also understand their aliases (for
+  example "Isqueiro" for Flint and Steel in Brazilian Portuguese), `namespace:id` and `#tag` queries. Results keep
+  your chosen sort order, group and hide-zeros filters. With Unified Search off, Enhanced Statistics keeps its
+  basic name-and-id search; nothing else about the screen changes.
+
 - **Effect HUD** now pulses a thin red outline around each effect with less than five seconds left.
   Infinite effects keep their usual appearance. Turn off **Expiration warning** on the Effect HUD page
   to hide the outline.

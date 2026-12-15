@@ -45,7 +45,7 @@ Case template:
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
-| QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29) | Medium | 0 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
+| QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1) and on the slot (SP1.1), 2026-12-10 | Medium | 2 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
@@ -1528,6 +1528,21 @@ commits, so none are recorded here.
     button plus the toolbar; the values match between the two (formatting
     aside: localized numbers and units).
   - Observations / evidence: Passed in the PO's manual QA session on Windows 11, reported to the agent on 2026-11-30. The PO reported the result only; no logs, screenshots or timings were supplied.
+
+- [ ] **ES-08 — Unified Search in Enhanced Statistics (ES2)** · Medium · Status: Pending
+  - Preconditions: a world with some play; Unified Search on.
+  - Steps: in each tab search by an English name while playing in pt_br, an
+    item alias ("isqueiro"), a typing mistake ("zombei"), `#logs` on Items and
+    `minecraft:` ids; combine with Hide zeros and a sort; switch Unified Search
+    off in Settings and repeat; switch Enhanced Statistics off.
+  - Expected: Unified on: matches as in
+    [the specification](../qol/specifications/enhanced-statistics-v1.md) §16;
+    the sort and values never change; Unified off: only name and id words
+    match; Enhanced Statistics off: vanilla's screen. Needs a real-play check
+    with modded entries and a large profile (the automated run uses synthetic
+    statistics and one mod statistic).
+  - Observations / evidence: Automated Fast acceptance only (AT2-STATS, Fabric
+    26.3 and 26.4, 2026-12-15); no manual report yet.
 
 - [x] **ES-02 — Paper server** · Medium · Status: Passed
   - Preconditions: the Paper test server; some play on it.

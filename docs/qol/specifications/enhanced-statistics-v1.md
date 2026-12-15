@@ -207,7 +207,7 @@ requests.
 | Refresh | Vanilla's own `REQUEST_STATS` sent by `StatsScreen.init()`, and `onStatsUpdated()` | Verified |
 | Layout | `MenuTabBar`, `HeaderAndFooterLayout`, `ObjectSelectionList`, `ItemDisplayWidget`, `EditBox` | Verified, public |
 | Text | Vanilla translation keys `stat.*`, `stat_type.*`, `gui.stats.*` | Verified |
-| Search | The shared `unified.qol.search` core: `SearchQuery.matchesAll` over prepared `SearchableText` ([architecture](../../discovery/unified-search-architecture.md) §7) | Implemented 2026-11-28 |
+| Search | The shared `unified.qol.search` core: `SearchQuery.matchesAll` over prepared `SearchableText` ([architecture](../../discovery/unified-search-architecture.md) §7); since ES2 also Unified Search's matcher while that feature is on (§16) | Implemented 2026-11-28; ES2 2026-12-15 |
 | Settings | QoL `FeatureDescriptor`, Configuration Service, Unified Settings workspace | Verified (existing) |
 
 ## 4. Proposed behavior
@@ -666,3 +666,76 @@ strings.
     are not localized.
 - **Manual QA still needed:** refresh against Paper's packet limiter (ES-02),
   and persistence across a game restart (ES-07).
+
+## 16. ES2: Unified Search in Enhanced Statistics [Approved 2026-12-15, PO brief ES2]
+
+Implemented 2026-12-15. Enhanced Statistics reuses the current Unified Search
+engine ([unified-search-v1.md](unified-search-v1.md) §4.6, §5) instead of only
+the original shared core. No second matcher, fuzzy algorithm, translation
+catalog or alias list was added; no configuration key was added.
+
+### 16.1 Feature independence
+
+| Unified Search | Enhanced Statistics search |
+| --- | --- |
+| On | Enhanced matching (below). |
+| Off | The basic search of §4 item 1, exactly as before ES2: name and id words, ignoring case and accents. |
+
+Enhanced Statistics off still opens vanilla's screen. The switch is LIVE: an
+open screen follows Unified Search being switched on or off on its next tick
+and rebuilds its rows; a resource reload (language, resource packs) or a tag
+synchronisation re-reads the rows from the counter the screen already holds
+(no server request) and prepares the search data again.
+
+### 16.2 What matches, per tab
+
+Plain text is the union of the basic rule and Unified Search's strong matches
+(exact, word prefix, substring over every field; any word order; every word must
+match), then, only when both found nothing among the **eligible** rows
+(those the group and hide-zeros filters allow), the conservative fuzzy fallback
+(whole-word OSA distance: one edit for 4 to 7 characters, two for 8 or more,
+never for 3 or fewer; no prefix-fuzzy). Thresholds are Unified Search's and
+were not changed.
+
+| Tab | Fields | Identifier query (`namespace:path`) | `#tag` query |
+| --- | --- | --- | --- |
+| General | Active-language name (`stat.<ns>.<path>`), English name, stable id (basic rule). A mod statistic type's row (`type/key`) has only its composed name. | Strict substring over the statistic id. | Not applicable: the basic rule only (finds nothing). |
+| Items | Active-language and English names, the item's curated aliases (`search/aliases/<language>.json`: for example "Isqueiro" for Flint and Steel in pt_br), stable id (basic rule). A block-only row has its block's names and **no aliases** (an item alias is never a block alias). | Strict, as Inventory Search. | Strict over the item's registry tags; for a block-only row over the block's tags. |
+| Mobs | Active-language and English entity name, stable id (basic rule). | Strict substring over the entity id. | Not applicable (entity-type tags are not searched). |
+
+An identifier query also keeps the basic rule's matches, so nothing that matched
+before ES2 stops matching. No alias catalog exists for statistics or entities,
+so General and Mobs have no alias field; none was invented. English names
+resolve only for pure translation keys (Unified Search's rule), so a mod type's
+composed row keeps its active-language name only.
+
+### 16.3 Ordering and filters
+
+The search only narrows the rows the existing filters allow. The result keeps
+the player's sort (value, name, column, direction, with the name-then-id
+tie-break); there is no relevance ordering. Totals, values, number formatting,
+group filters, hide zeros, keyboard navigation and the single vanilla statistics
+request are unchanged (searching sends nothing).
+
+### 16.4 Preparation and lifecycle
+
+Entries are built once per statistics reply or per search-resource generation
+(`ItemSearchResources`, the same generation Inventory Search uses), lazily on
+the first non-empty query, never per keystroke or frame. Unified Search being
+on retains the shared English names and alias catalog; with it off nothing is
+loaded for Enhanced Statistics. Code: `StatsSearch`, `StatsSearchIndex`,
+`StatsSearchTerms` in `unified.qol.feature.enhancedstats`; `StatsView` keeps its
+`SearchQuery` overloads.
+
+### 16.5 Validation
+
+- Unit tests: `StatsSearchTest` (per tab: local and English names, accents,
+  case, aliases, identifiers, tags, several words, typing mistakes, unknown
+  queries, filters with fuzzy eligibility, sort preservation, basic fallback).
+- Game test (`AT2-STATS`, Fast on Fabric 26.3 and 26.4): typed characters
+  through the real search box, framebuffer screenshots 14 to 21, a mod custom
+  statistic and statistic type, en_us and pt_br, Unified Search switched off
+  and on with the screen open, totals and data unchanged by searching.
+- Fuzzy examples were confirmed against the shared matcher, with its thresholds
+  unchanged: "jumpz" (Jumps), "zombei" (Zombie), "skeletn", "pickaxx".
+- Manual QA: ES-08 in [pending-manual-tests.md](../../qa/pending-manual-tests.md).
