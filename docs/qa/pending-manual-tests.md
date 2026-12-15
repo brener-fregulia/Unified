@@ -1519,6 +1519,19 @@ commits, so none are recorded here.
   - Expected: the box is unknown until opened again.
   - Observations / evidence: Passed in the PO's manual QA session on Windows 11, reported to the agent on 2026-11-30. The PO reported the result only; no logs, screenshots or timings were supplied.
 
+#### Unified Server wording in Portuguese (L10N1)
+
+- [ ] **L10N-01 — pt_br Unified Server tab on a dedicated server** · Low · Status: Pending
+  - Preconditions: game language Portuguese (Brasil); a Unified Server Fabric or Paper test server; an operator
+    account and a non-operator account.
+  - Steps: open Settings → Unified Server with no world, then connected to the server (Overview, Configuration,
+    the diagnostics section); as the operator, turn "Unified Server ativado" off and read the warning and results;
+    connect to a vanilla server.
+  - Expected: every text says "Unified Server" or "módulo do servidor", never "companheiro"; texts fit their
+    layout at GUI scales 2 to 4; the meaning matches the English text.
+  - Observations / evidence: Automated pt_br screenshots exist for no world and the integrated host only
+    (2026-12-15); a dedicated-server connection needs the PO's EULA-accepted fixtures.
+
 #### Enhanced Statistics (`enhanced_statistics`)
 
 - [x] **ES-01 — Vanilla parity and switch** · Medium · Status: Passed

@@ -64,7 +64,7 @@ export const articles: Article[] = [
       },
       'pt-BR': {
         title: 'Quando Informações do Alvo consulta o servidor',
-        summary: 'O painel filtra os alvos antes de enviar solicitações ao complemento.',
+        summary: 'O painel filtra os alvos antes de enviar solicitações ao Unified Server.',
         method: 'Testes de jogo contaram quadros QUERY separadamente de HELLO em uma janela de 60 ticks por cena no servidor integrado (CachyOS, limite de 30 FPS). Testes unitários usaram transporte e relógio simulados.',
         findings: ['Funcional: blocos comuns, um porco, um gerador inativo e painéis ocultos geraram zero consultas nas cenas testadas. Um gerador de desafio em recarga gerou 1 e uma caixa de shulker cheia gerou 3 em 3 segundos.', 'Funcional: só solicitações aceitas pelo transporte ficam pendentes. As estimativas de tamanho e as regras de atualização de futuros provedores são teóricas.'],
         limits: 'São janelas curtas de teste funcional. O PO confirmou separadamente o resumo de shulker em um servidor Paper real após SC8.1. A regressão remota completa e as contagens de rede continuam pendentes.',
@@ -129,7 +129,7 @@ export const articles: Article[] = [
         limits: 'Network reads and dispatch are outside the injected benchmark. Paper per-query costs are not comparable to Fabric because the offline adapter uses a proxied world. The real-network flood was never measured.',
       },
       'pt-BR': {
-        title: 'Proteções do complemento sob carga',
+        title: 'Proteções do módulo do servidor sob carga',
         summary: 'A sessão e os limites são verificados antes de decodificar uma solicitação.',
         method: 'SC3 e SC3.1 injetaram quadros a 20 TPS em fases de 300 ticks, uma execução por fase, no Windows 11 (Ryzen 7 5700X, 32 GB, Temurin 25.0.5.1, heap de 2 GB, G1). SC4.1 usou proxies de mundo do Paper em um teste offline.',
         findings: ['Medido sob sobrecarga simulada (100 × 8 consultas por tick): média, p99 e máximo passaram de 496 / 1.016 / 2.527 µs para 91 / 390 / 792 µs após SC3.1. A alocação caiu de 1.526 B para 60 B por quadro.', 'Funcional: o endpoint compartilhado produziu as mesmas contagens de respostas nos cenários testados de quadros inválidos, HELLO repetido e reconexões.'],

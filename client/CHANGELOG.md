@@ -66,6 +66,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- **Brazilian Portuguese: Unified Server wording.** The Unified Server tab of Unified Settings no longer calls the
+  server component "companheiro". It now says "Unified Server" (for example "Unified Server ativado", "Conexão
+  estabelecida com o Unified Server.") and "módulo do servidor" where the reference is generic. Only the
+  Portuguese text changed; the English text, settings and behavior are unchanged.
+
 - **Unified Settings: module selector** (SC9.3). Modules are now tabs at the top of the workspace, and the sidebar
   lists only the selected module's categories. Each module remembers its own last page; switching modules keeps unsaved
   edits. Left and Right move between tabs. Search still covers every module and groups results by module.

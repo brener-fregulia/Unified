@@ -1926,3 +1926,24 @@ Layout and codes are [Proposed] until the PO reviews SA2.
   - Tokens and remembered answers live in memory per session and die with it.
   - Nothing is persisted and no world data is added: the box keeps vanilla's `CONTAINER` component only, so vanilla world compatibility is unchanged.
 - **Packaging.** No new artifact, entry point, Mixin configuration or nested library. `verifyDist` passes unchanged on 26.3 and 26.4.
+
+## 24. L10N1: Brazilian Portuguese terminology (2026-12-15)
+
+[Approved 2026-12-15, PO brief L10N1.] The literal "companheiro (do servidor)" for "companion" read as unnatural in
+Brazilian Portuguese, so player-facing pt_br text follows this convention. English text, translation keys, feature,
+capability, configuration and protocol identifiers, class and artifact names, permissions and commands are unchanged
+(this is wording only).
+
+| Use | Where | Example |
+| --- | --- | --- |
+| **Unified Server** (the product name, the same in both languages) | The thing the player is connected to or administers: status, errors, configuration, diagnostics. | "Unified Server ativado"; "Conexão estabelecida com o Unified Server."; "Unified Server indisponível" |
+| **módulo do servidor** | A generic reference to the optional server component (not the named product), or a diagnostic row about the component itself. | "Ponto de acesso do módulo do servidor"; the integrated host "responde como o módulo do servidor" |
+| **em tempo real** | The live (no restart) configuration. | "Configuração do Unified Server em tempo real (administradores)" |
+| Not used | "companheiro", "acompanhante" for the server component. | |
+
+Applied to `client/fabric/src/main/resources/assets/unified_client/lang/pt_br.json` and, as a consistency edit of the
+Portuguese copy, to the website's pt-BR text (formerly "complemento"). Historical records, the engineering article about
+the SC8 evidence, the English text and technical documentation keep their original wording. `ServerTerminologyTest`
+keeps both language files complete, their placeholders equal and "companheiro" out of pt_br. Evidence: real pt_br
+screenshots of the Unified Server module on the integrated host (`AT3-INTEGRATED-COMPANION`, `sc93-*-pt-br`) and with no
+world (`AT2-SETTINGS`, screenshot 73); a dedicated-server connection in pt_br is manual QA (L10N-01).

@@ -312,6 +312,36 @@ final class ServerSettingsUiScenario {
         check(ctx.computeOnClient(mc -> shows(mc, K + "configuration.integrated")), where + ": host page text");
         ctx.takeScreenshot("sc93-" + where + "-host-configuration");
         close(ctx);
+        portugueseHost(ctx, where);
+    }
+
+    /** L10N1: the same connected host pages in Brazilian Portuguese, then back to English. */
+    private static void portugueseHost(ClientGameTestContext ctx, String where) {
+        language(ctx, "pt_br");
+        try {
+            open(ctx, ServerSettingsWorkspace.OVERVIEW);
+            waitFor(ctx, m -> m.info() != null && m.link().integratedWorld(), where + ": pt_br host overview");
+            check(ctx.computeOnClient(mc -> shows(mc, K + "state.ready_integrated")
+                    && !screenText(mc).toLowerCase(java.util.Locale.ROOT).contains("companheiro")),
+                    where + ": pt_br host overview text");
+            ctx.takeScreenshot("sc93-" + where + "-host-overview-pt-br");
+            select(ctx, ServerSettingsWorkspace.CONFIGURATION);
+            waitFor(ctx, m -> m.access() == Access.NOTHING_TO_ADMINISTER, where + ": pt_br nothing to administer");
+            ctx.takeScreenshot("sc93-" + where + "-host-configuration-pt-br");
+            close(ctx);
+        } finally {
+            language(ctx, "en_us");
+        }
+    }
+
+    private static void language(ClientGameTestContext ctx, String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
     }
 
     /** Unified Client on a server without a companion. */
@@ -411,5 +441,17 @@ final class ServerSettingsUiScenario {
                 && t.getKey().equals(key))
                 || list.widgets().stream().anyMatch(w -> w.getMessage().getContents() instanceof TranslatableContents t
                 && t.getKey().equals(key));
+    }
+
+    /** Every text and widget label of the Unified Server page, as shown. */
+    private static String screenText(Minecraft mc) {
+        var list = ((ServerSettingsWorkspace) screen(mc).workspace(ServerSettingsWorkspace.MODULE_ID)).list();
+        if (list == null) {
+            return "";
+        }
+        var out = new StringBuilder();
+        list.texts().forEach(c -> out.append(c.getString()).append('\n'));
+        list.widgets().forEach(w -> out.append(w.getMessage().getString()).append('\n'));
+        return out.toString();
     }
 }
