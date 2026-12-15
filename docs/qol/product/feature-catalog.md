@@ -74,7 +74,7 @@ and currently has no QoL feature.
 | Keybinding conflict detection | Controls | `keybind_conflicts` | [Open] | |
 | Visual keyboard and key-binding search | Controls | `keyboard_map` | M1.3 [Approved 2026-11-23] | Controlling, Keyboard Wizard CE, Keymap; spec: [Keymap V1](../specifications/keymap-v1.md) [Approved 2026-11-23]; implemented. Would cover `keybind_search` and `keybind_conflicts` (Q-KM10) |
 | Camera zoom with optional scroll lock (ZM2 [Approved 2026-12-15]) | Controls | `zoom` [Approved 2026-11-26] | M1.8 [Approved 2026-11-26] | Zoomify, Ok Zoomer; spec: [Zoom V1](../specifications/zoom-v1.md) [Approved 2026-11-26]; implemented |
-| Player heads in chat | Chat & Social | `chat_heads` | M1.2 [Approved 2026-11-22] | Chat Heads; spec: [Chat Heads V1](../specifications/chat-heads-v1.md) [Approved 2026-11-22]; implemented. Uses vanilla's skin cache only. CH2 [Approved 2026-12-15] yields chat messages to the installed Chat Heads mod and keeps the configured choice. See Q-F3 |
+| Player heads in chat and command suggestions | Chat & Social | `chat_heads` | M1.2 [Approved 2026-11-22] | Chat Heads; spec: [Chat Heads V1](../specifications/chat-heads-v1.md) [Approved 2026-11-22]; implemented. Uses vanilla's skin cache only. CH2 [Approved 2026-12-15] yields chat messages to the installed Chat Heads mod and keeps the configured choice. CH3 [Approved 2026-12-15] adds a live popup option for known players in typed arguments and independently yields that surface on verified overlap. See Q-F3 |
 | Minimap | Maps & Navigation | `minimap` | M4 [Approved] | |
 | World map | Maps & Navigation | `world_map` | M4 [Approved] | |
 | Waypoints | Maps & Navigation | `waypoints` | M4 [Approved] | |

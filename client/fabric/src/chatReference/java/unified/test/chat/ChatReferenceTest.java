@@ -37,6 +37,12 @@ public final class ChatReferenceTest implements FabricClientGameTest {
                     }
                 });
                 ctx.takeScreenshot("chatheads-external-only");
+                String name = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
+                ctx.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
+                ctx.getInput().typeChars("/msg " + name.substring(0, name.length() - 1));
+                ctx.waitTicks(7);
+                ctx.takeScreenshot("chatheads-popup-external");
+                ctx.setScreen(() -> null);
             }
         });
     }

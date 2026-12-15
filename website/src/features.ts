@@ -35,11 +35,11 @@ export const features = [
     usage: 'Segure um alimento para prever a recuperação no HUD ou consulte a descrição do item. A previsão de vida é uma estimativa baseada nos dados disponíveis no cliente.',
   }),
   feature('chat_heads', qol + 'chat-heads-v1.md', {
-    name: 'Chat Heads', summary: 'Show player heads beside chat messages.',
-    usage: 'The chat uses skins available through Minecraft’s own skin pipeline and cache.',
+    name: 'Chat Heads', summary: 'Show player heads in chat and command suggestions.',
+    usage: 'Heads in command suggestions shows a face after each known player name in player arguments. Turn it off to keep heads only in messages. Minecraft supplies the skins. With Chat Heads installed, the external mod draws both.',
   }, {
-    name: 'Cabeças no Chat', summary: 'Mostra as cabeças dos jogadores ao lado das mensagens.',
-    usage: 'O chat usa as skins disponíveis no sistema e no cache do próprio Minecraft.',
+    name: 'Cabeças no Chat', summary: 'Mostra as cabeças dos jogadores no chat e nas sugestões de comandos.',
+    usage: 'A opção Cabeças nas sugestões de comandos mostra uma cabeça após o nome de cada jogador conhecido em argumentos de jogador. Desative a opção para manter as cabeças só nas mensagens. O Minecraft fornece as skins. Com o Chat Heads instalado, o mod externo controla as duas exibições.',
   }),
   feature('keyboard_map', qol + 'keymap-v1.md', {
     name: 'Keyboard Map', summary: 'Explore and edit key bindings on a visual keyboard.',

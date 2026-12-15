@@ -1,5 +1,7 @@
 package unified.qol.dev;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.screens.ChatScreen;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -55,6 +57,157 @@ final class ChatHeadsGameTest {
             server.runCommand("gamemode survival @a");
             singleplayer();
         }
+    }
+
+    private int[] senderFace;
+    private final int[][] initialFaces = new int[10][];
+
+    // Match the real chat glyph against the single-row popup, independent of the randomized test UUID.
+    private void verifyFace(java.nio.file.Path screenshot, String label) {
+        boolean expected = List.of("msg", "give", "effect", "tp", "scale-one").contains(label);
+        if (!expected && !List.of("many", "scrolled", "edge", "setting-off", "master-off",
+                "coexist", "same-text-objective", "unknown",
+                "selectors", "items", "blocks", "coordinates").contains(label)) {
+            return;
+        }
+        try {
+            var image = javax.imageio.ImageIO.read(screenshot.toFile());
+            int scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+            if (label.equals("coexist")) {
+                int[] reference = face(image, scale, 9, 49);
+                check(matches(image, scale, 25, reference) == 1, "one external face");
+                check(matches(image, scale, 26, reference) == 0, "no trailing Unified face");
+                return;
+            }
+            if (List.of("many", "scrolled", "edge").contains(label)) {
+                // Ten visible rows. Twelve Down presses shift the first visible row by three.
+                int left = ctx.computeOnClient(mc -> 4 + mc.font.width("/msg CH3LongProfile10") + 2);
+                for (int row = 0; row < initialFaces.length; row++) {
+                    int y = 26 + (9 - row) * 12;
+                    if (label.equals("many")) {
+                        initialFaces[row] = face(image, scale, left, y);
+                    } else if (label.equals("edge")) {
+                        check(matches(image, scale, y, initialFaces[row]) == 1, "edge face " + row);
+                    } else if (row < 7) {
+                        check(java.util.Arrays.equals(face(image, scale, left, y), initialFaces[row + 3]),
+                                "scrolled face " + row);
+                    }
+                }
+                check(!java.util.Arrays.equals(initialFaces[0], initialFaces[1]), "distinct player skins");
+                return;
+            }
+            if (label.equals("msg")) senderFace = face(image, scale, 9, 49);
+            int matches = matches(image, scale, 26, senderFace);
+            check(matches == (expected ? 1 : 0), label + " sender faces in popup row: " + matches);
+        } catch (java.io.IOException error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private static int matches(java.awt.image.BufferedImage image, int scale, int y, int[] expected) {
+        int count = 0;
+        for (int x = 0; x <= image.getWidth() / scale - 8; x++) {
+            if (java.util.Arrays.equals(expected, face(image, scale, x, y))) count++;
+        }
+        return count;
+    }
+
+    private static int[] face(java.awt.image.BufferedImage image, int scale, int left, int fromBottom) {
+        int[] pixels = new int[64];
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = image.getRGB((left + i % 8) * scale, image.getHeight() - (fromBottom - i / 8) * scale);
+        }
+        return pixels;
+    }
+
+    private void popup(String command, String label) {
+        ctx.setScreen(() -> new ChatScreen("", false));
+        ctx.getInput().typeChars(command);
+        ctx.waitTicks(4);
+        verifyFace(ctx.takeScreenshot("chatheads-popup-" + label), label);
+    }
+
+    private void key(String key) {
+        ctx.getInput().pressKey(InputConstants.getKey("key.keyboard." + key));
+        ctx.waitTicks(2);
+    }
+
+    private void suggestionSetting(boolean enabled) {
+        on(core -> {
+            var choice = core.choices().get("chat_heads");
+            core.saveAndApply(Map.of("chat_heads", choice.withSettings(
+                    choice.settings().with(ChatHeadsSettings.SUGGESTIONS, enabled))));
+            check(ChatHeadsFeature.suggestionsEnabled() == enabled, "live suggestion setting");
+        });
+    }
+
+    private void suggestions() {
+        server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> s.getPlayerList()
+                .op(new net.minecraft.server.players.NameAndId(p.getGameProfile()))));
+        ctx.waitTicks(5);
+        String prefix = name.substring(0, name.length() - 1);
+        popup("/msg " + prefix, "msg");
+        key("tab");
+        shot("popup-tab");
+        ctx.getInput().typeChars(" CH3");
+        key("enter");
+        ctx.waitFor(mc -> mc.gui.screen() == null, 40);
+        check(ctx.computeOnClient(mc -> mc.gui.hud.getChat().getRecentChat().getLast())
+                .equals("/msg " + name + " CH3"), "TAB and Enter preserve command");
+        popup("/tp " + prefix, "tp");
+        key("escape");
+        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ChatScreen), "Escape dismisses popup");
+        shot("popup-dismissed");
+        suggestionSetting(false);
+        popup("/msg " + prefix, "setting-off");
+        suggestionSetting(true);
+        setEnabled(false);
+        popup("/msg " + prefix, "master-off");
+        setEnabled(true);
+        popup("/give " + prefix, "give");
+        popup("/effect give " + prefix, "effect");
+        popup("/tp @", "selectors");
+        popup("/give @s sto", "items");
+        popup("/setblock ~ ~ ~ sto", "blocks");
+        ctx.runOnClient(mc -> mc.player.setXRot(90));
+        ctx.waitTicks(3);
+        popup("/setblock ", "coordinates");
+        popup("/msg NobodyCH3", "unknown");
+        server.runCommand("scoreboard objectives add " + name + " dummy");
+        ctx.waitTicks(4);
+        popup("/scoreboard objectives remove " + prefix, "same-text-objective");
+        server.runCommand("scoreboard objectives remove " + name);
+
+        // Populate the disposable connection via vanilla player-list updates. No extra logins or saved players.
+        var packet = server.computeOnServer(s -> {
+            var players = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>();
+            for (int i = 10; i < 25; i++) {
+                var profile = new com.mojang.authlib.GameProfile(new UUID(0, i), "CH3LongProfile" + i);
+                var player = new net.minecraft.server.level.ServerPlayer(s, s.overworld(), profile,
+                        net.minecraft.server.level.ClientInformation.createDefault());
+                player.connection = s.getPlayerList().getPlayers().getFirst().connection;
+                players.add(player);
+            }
+            return net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(players);
+        });
+        ctx.runOnClient(mc -> mc.player.connection.handlePlayerInfoUpdate(packet));
+        popup("/msg CH3", "many");
+        for (int i = 0; i < 12; i++) key("down");
+        verifyFace(ctx.takeScreenshot("chatheads-popup-scrolled"), "scrolled");
+        popup("/execute positioned 10000 10000 10000 positioned 10000 10000 10000 run msg CH3", "edge");
+        ctx.setScreen(() -> null);
+        ctx.runOnClient(mc -> {
+            mc.player.connection.handlePlayerInfoRemove(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(
+                    packet.entries().stream().map(e -> e.profileId()).toList()));
+            mc.options.guiScale().set(1);
+            mc.resizeGui();
+        });
+        popup("/msg " + prefix, "scale-one");
+        ctx.setScreen(() -> null);
+        ctx.runOnClient(mc -> {
+            mc.options.guiScale().set(0);
+            mc.resizeGui();
+        });
     }
 
     private void singleplayer() {
@@ -173,6 +326,8 @@ final class ChatHeadsGameTest {
         status(false, "en_us");
         setEnabled(true);
         on(core -> check(core.lifecycle().state("food_hud") == FeatureState.ACTIVE, "Food HUD unaffected"));
+        chat("CH3 sender");
+        suggestions();
     }
 
     /** Use a list objective so vanilla shows TAB even with only one integrated player. */
@@ -212,6 +367,19 @@ final class ChatHeadsGameTest {
                     "localized guidance " + language);
         });
         shot("status-" + language);
+        ctx.getInput().setCursorPos(ctx.computeOnClient(mc -> mc.getWindow().getScreenWidth() * 0.7),
+                ctx.computeOnClient(mc -> mc.getWindow().getScreenHeight() * 0.6));
+        ctx.getInput().scroll(-20);
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> {
+            String key = "qol_unified.feature.chat_heads.setting.command_suggestions";
+            check(I18n.get(key).equals(language.equals("pt_br")
+                    ? "Cabeças nas sugestões de comandos" : "Heads in command suggestions"), "popup label");
+            check(I18n.get(key + ".description").equals(language.equals("pt_br")
+                    ? "Exibe as cabeças dos jogadores conhecidos nas sugestões de comandos."
+                    : "Displays player heads next to known players in command suggestions."), "popup description");
+        });
+        shot("suggestion-option-" + language);
         ctx.setScreen(() -> null);
     }
 
@@ -240,6 +408,9 @@ final class ChatHeadsGameTest {
             check(heads(chat("External decoration only")) == 1, "external head survives Unified OFF");
             setEnabled(true);
             check(heads(chat("Both mods enabled")) == 1, "explicit enable never stacks");
+            check(!ChatHeadsFeature.suggestionsEnabled(), "external popup overlap");
+            popup("/msg " + name.substring(0, name.length() - 1), "coexist");
+            ctx.setScreen(() -> null);
             GuiMessage longLine = chat("Long player message " + "wrapped text ".repeat(13) + "end");
             check(heads(longLine) == 1 && longLine.source() == GuiMessageSource.PLAYER, "one head across wraps");
             shot("both-enabled");

@@ -11,6 +11,7 @@ import java.util.Objects;
  */
 public final class ChatHeadsFeature implements Feature {
     private static volatile FeatureContext messageContext;
+    private static volatile FeatureContext suggestionContext;
 
     private final Runnable installHooks;
     private boolean hooksInstalled;
@@ -33,6 +34,8 @@ public final class ChatHeadsFeature implements Feature {
     public void enable(FeatureContext context) {
         Objects.requireNonNull(context, "context");
 
+        // Both CH2 pins also inject into SuggestionsList. Keep this decision separate from messages.
+        suggestionContext = context.overlaps(ChatHeadsSettings.CHAT_HEADS_MOD) ? null : context;
         if (context.overlaps(ChatHeadsSettings.CHAT_HEADS_MOD)) {
             messageContext = null;
             return;
@@ -46,7 +49,13 @@ public final class ChatHeadsFeature implements Feature {
 
     @Override
     public void disable() {
+        suggestionContext = null;
         messageContext = null;
+    }
+
+    public static boolean suggestionsEnabled() {
+        FeatureContext context = suggestionContext;
+        return context != null && context.settings().getBoolean(ChatHeadsSettings.SUGGESTIONS);
     }
 
     /** The current head position ({@code before_name} or {@code before_line}), or {@code null} while inactive or suppressed. */

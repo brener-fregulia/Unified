@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Chat Heads** shows a head after each known player name in command suggestions when the command identifies
+  a player argument. The new **Heads in command suggestions** option is on by default. Completion and command
+  text stay unchanged. With the external Chat Heads mod installed, Unified leaves both messages and suggestions
+  to that mod to prevent duplicates.
+
 - **Enhanced Statistics** search now uses **Unified Search** while that feature is on. In General, Items and
   Mobs you can type names in your language or in English, any word order, with or without accents, and a small
   typing mistake still finds the row when nothing matches exactly. Items also understand their aliases (for

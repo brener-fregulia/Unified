@@ -1,5 +1,7 @@
 package unified.qol.core.era;
 
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.arguments.ArgumentType;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -12,13 +14,24 @@ import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
+import unified.qol.mixin.CommandSuggestionsEraAccessor;
 
 /** 26.4 client registrations and small lookups (MV2.2 adapter). */
 public final class EraClient {
     private EraClient() {}
+
+    public static Object commandArgument(ArgumentType<?> type) {
+        return type instanceof SerializableArgument.BrigadierWrapper<?> wrapper ? wrapper.argument() : type;
+    }
+
+    public static ParseResults<?> commandParse(CommandSuggestionsEraAccessor source) {
+        var result = source.qolUnified$result();
+        return result == null ? null : result.parseResults();
+    }
 
     /** Registers an F3 entry once, in the client registry 26.4 uses. */
     public static void registerDebugEntry(Identifier id, DebugScreenEntry entry) {

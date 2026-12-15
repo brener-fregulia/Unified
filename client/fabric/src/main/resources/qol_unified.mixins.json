@@ -9,6 +9,8 @@
     "ChatComponentAccessor",
     "ClientLevelBlockChangeMixin",
     "ChatListenerMixin",
+    "CommandSuggestionsEraAccessor",
+    "SuggestionHeadsMixin",
     "ContainerScreenLayoutAccessor",
     "ContainerScreenEraAccessor",
     "ContainerScreenEraMixin",

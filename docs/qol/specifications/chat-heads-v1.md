@@ -300,3 +300,63 @@ supported per-message activity signal. The verified reference JARs expose
 no public API package. Presence therefore suppresses Unified even when
 the external decorator is disabled. Removing the mod restores the saved
 preference on next launch. See [CH2 tests and limitations](../../qa/ch2.md).
+
+## 15. CH3 · Command suggestion popup [Approved 2026-12-15, PO brief]
+
+Add a live boolean `command_suggestions` (default true, including old configs)
+under Chat Heads. The master switch gates both surfaces. Keep §14 limited
+to messages. Yield the popup independently when the installed reference
+also draws suggestion heads. Explain both overlaps in localized Settings.
+
+In the vanilla command popup only, draw one cached vanilla base and hat
+glyph immediately after an exact, unique current player name in a typed
+player-compatible argument. Use the vanilla default while loading. No new
+lookups, command-name lists or name heuristics. Reject unknown or ambiguous
+profiles, selectors, coordinates, registry values, unrelated arguments and
+opaque completions. Apply the same rule to plugin and mod commands.
+
+Include the glyph in popup bounds and preserve selection, scrolling, clipping,
+tooltips and input at different scales. Never edit suggestions, ranges, order,
+editable text, submission, history or signatures. Check both Fabric targets
+with real input, screenshots, TAB, Enter, Escape, live settings, both locales
+and the CH2 controls. See [CH3 evidence](../../qa/ch3.md).
+
+### 15.1 Implementation and limits [Approved scope §15]
+
+Inspection of both local Mojang client JARs with `javap` found the same
+popup constructor and row text call. Brigadier's `Suggestion` has replacement
+text, a range and an optional tooltip. It carries neither a UUID nor the
+node that supplied the row. `CommandSuggestionsEraAccessor` reads the
+command flag, input and current parse. 26.3 stores `ParseResults` directly.
+26.4 uses `SuggestionBox.Result.parseResults()` and wraps argument types
+in `SerializableArgument.BrigadierWrapper`. The two `EraClient` adapters
+expose the underlying types without reparsing or invoking providers.
+
+At popup construction, recover the parent at the replacement end with
+`findSuggestionContext` and require the replacement to start at the
+argument boundary. Accept entity and game profile arguments, including
+custom commands that retain that metadata. An ordinary three-coordinate
+alternative can coexist with an entity argument (teleport). Decline
+mixed literal or opaque branches because Brigadier merges their results.
+This deliberately excludes plain strings, aliases without typed context,
+standalone server-provided names in untyped arguments, score holders,
+selector fragments and ordinary chat autocomplete.
+
+Index current connection profiles once per eligible popup. Exclude
+case-insensitive collisions and require exact spelling and the vanilla
+username alphabet. Reuse `ChatHeadComponents.head` with the resolved
+profile. No separate skin request or cross-connection cache. The
+`SuggestionHeadsMixin` measures the glyph and a two-pixel gap, expands
+the vanilla rectangle as needed and shifts it left at the input or screen
+edge. Skip a head that cannot fit. The row wrapper forwards vanilla text
+unchanged and draws the glyph at the same baseline. The popup retains
+its own hit testing, tooltip, scroll offset, selection and key handlers.
+Changes take effect on the next popup without restarting. An open popup
+also checks the live switch before drawing.
+
+Both [CH2 pins](../../../tests/acceptance/chat-heads.json) register
+`CommandSuggestionSuggestionsListMixin`. External-only and coexistence
+captures show a leading head. Unified therefore independently yields
+the popup for this overlap, using the existing localized status. §14
+continues to govern messages. External placement, eligibility and options
+remain under the external mod's control.

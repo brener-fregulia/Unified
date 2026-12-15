@@ -46,7 +46,7 @@ class ChatHeadsFeatureTest {
         assertEquals(FeatureCategory.CHAT_SOCIAL, d.category());
         assertTrue(d.defaultEnabled());
         assertEquals(ApplyMode.LIVE, d.toggleMode());
-        assertEquals(1, d.settings().size());
+        assertEquals(2, d.settings().size());
         var position = (SettingDescriptor.EnumSetting) d.setting("position").orElseThrow();
         assertEquals("before_name", position.defaultValue());
         assertEquals(List.of("before_name", "before_line"), position.values());
@@ -63,6 +63,7 @@ class ChatHeadsFeatureTest {
     @Test
     void enabledByDefaultAndTogglesLive() {
         var core = start(mod -> false);
+        assertTrue(ChatHeadsFeature.suggestionsEnabled());
         assertEquals(FeatureState.ACTIVE, core.lifecycle().state("chat_heads"));
         assertEquals("before_name", ChatHeadsFeature.position());
 
@@ -73,6 +74,7 @@ class ChatHeadsFeatureTest {
 
         core.saveAndApply(Map.of("chat_heads", core.choices().get("chat_heads").withEnabled(false)));
         assertEquals(FeatureState.INACTIVE, core.lifecycle().state("chat_heads"));
+        assertEquals(false, ChatHeadsFeature.suggestionsEnabled());
         assertNull(ChatHeadsFeature.position());
 
         core.saveAndApply(Map.of("chat_heads", core.choices().get("chat_heads").withEnabled(true)));
@@ -81,9 +83,10 @@ class ChatHeadsFeatureTest {
     }
 
     @Test
-    void externalModSuppressesOnlyMessagesAndPreservesChoicesAcrossRestarts() {
+    void externalModYieldsBothVerifiedSurfacesAndPreservesChoicesAcrossRestarts() {
         ModPresence external = "chat_heads"::equals;
         var core = start(external);
+        assertEquals(false, ChatHeadsFeature.suggestionsEnabled());
         assertEquals(FeatureState.ACTIVE, core.lifecycle().state("chat_heads"));
         assertEquals(false, core.choices().get("chat_heads").explicitEnabled());
         assertEquals(false, core.compatibility("chat_heads").defaultSuppressed());
@@ -103,7 +106,9 @@ class ChatHeadsFeatureTest {
         assertEquals("before_line", ChatHeadsFeature.position());
         restored.saveAndApply(Map.of("chat_heads", restored.choices().get("chat_heads").withEnabled(false)));
         assertEquals(FeatureState.INACTIVE, start(external).lifecycle().state("chat_heads"));
+        assertEquals(false, ChatHeadsFeature.suggestionsEnabled());
         assertEquals(FeatureState.INACTIVE, start(mod -> false).lifecycle().state("chat_heads"));
+        assertEquals(false, ChatHeadsFeature.suggestionsEnabled());
         assertNull(ChatHeadsFeature.position());
     }
 }

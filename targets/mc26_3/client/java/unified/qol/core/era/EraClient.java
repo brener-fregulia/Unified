@@ -1,5 +1,7 @@
 package unified.qol.core.era;
 
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.arguments.ArgumentType;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -13,10 +15,19 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
+import unified.qol.mixin.CommandSuggestionsEraAccessor;
 
 /** 26.3 client registrations and small lookups (MV2.2 adapter). */
 public final class EraClient {
     private EraClient() {}
+
+    public static Object commandArgument(ArgumentType<?> type) {
+        return type;
+    }
+
+    public static ParseResults<?> commandParse(CommandSuggestionsEraAccessor source) {
+        return source.qolUnified$parse();
+    }
 
     /** Registers an F3 entry once. */
     public static void registerDebugEntry(Identifier id, DebugScreenEntry entry) {
