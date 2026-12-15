@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.resources.language.I18n;
@@ -62,7 +63,10 @@ final class ZoomGameTest {
             vanillaFov = fov();
             log("vanilla FOV", vanillaFov);
             holdAndRelease();
+            setSetting("zoom_lock", false);
             scroll();
+            setSetting("zoom_lock", true);
+            lockCycle();
             sensitivity();
             perspectives();
             spyglass();
@@ -75,7 +79,77 @@ final class ZoomGameTest {
             check(Arrays.equals(before, after), "Z-AC-8: FOV and sensitivity options unchanged");
             ctx.runOnClient(mc -> mc.options.save());
             check(Arrays.equals(optionsBefore, read(options)), "options.txt identical after zoom cycles");
+            language("pt_br");
+            lock();
+            checkHint("Zoom travado — Pressione %s para sair");
+            shot("07-locked-pt");
         }
+        ctx.runOnClient(mc -> check(mc.level == null && !ZoomHooks.locked() && ZoomHooks.state().equals("IDLE")
+                && ZoomHooks.sensitivity() == 1, "disconnect and world exit clear lock"));
+    }
+
+    private void language(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        reload.join();
+        ctx.waitTicks(5);
+    }
+
+    private void lock() {
+        ctx.getInput().holdKey(ZoomHooks.key());
+        ctx.waitTicks(3);
+        ctx.getInput().scroll(1);
+        ctx.getInput().releaseKey(ZoomHooks.key());
+        ctx.waitTicks(15);
+        check(ctx.computeOnClient(mc -> ZoomHooks.locked() && ZoomHooks.level() == 5)
+                && Math.abs(fov() - vanillaFov / 5) < 0.1, "released at 5×");
+    }
+
+    private void checkHint(String format) {
+        ctx.runOnClient(mc -> {
+            String key = ZoomHooks.key().getTranslatedKeyMessage().getString();
+            check(ZoomHooks.lockMessage().getString().equals(format.formatted(key)), "localized hint for " + key);
+        });
+    }
+
+    private void lockCycle() {
+        ctx.runOnClient(mc -> {
+            ZoomHooks.key().setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F7));
+            KeyMapping.resetMapping();
+        });
+        String before = config();
+        lock();
+        checkHint("Zoom locked — Press %s to exit");
+        check(config().equals(before), "lock is transient");
+        int slot = ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> slot != mc.player.getInventory().getSelectedSlot()
+                && ZoomHooks.locked() && ZoomHooks.level() == 5), "hotbar while locked");
+        server.runCommand("title @a actionbar 'Server message'");
+        ctx.waitTicks(3);
+        shot("06-locked-f7");
+        ctx.getInput().holdKey(ZoomHooks.key());
+        ctx.waitTicks(8);
+        check(state().equals("IDLE"), "second press exits even while held");
+        ctx.getInput().releaseKey(ZoomHooks.key());
+        ctx.waitTicks(4);
+        check(state().equals("IDLE"), "unlock release stays idle");
+        ctx.runOnClient(mc -> {
+            ZoomHooks.key().setKey(ZoomHooks.key().getDefaultKey());
+            KeyMapping.resetMapping();
+        });
+        holdAndRelease();
+        lock();
+        setEnabled(false);
+        check(state().equals("IDLE") && !ctx.computeOnClient(mc -> ZoomHooks.locked()), "disable clears lock");
+        setEnabled(true);
+        ctx.waitTicks(3);
+        check(state().equals("IDLE"), "enable stays idle");
     }
 
     // Z-AC-13 (part), localization (Z-AC-15).
@@ -132,6 +206,7 @@ final class ZoomGameTest {
                 "Z-AC-6: hotbar unchanged while zoomed");
         ctx.getInput().releaseKey(ZoomHooks.key());
         ctx.waitTicks(8);
+        check(state().equals("IDLE"), "released without lock");
         ctx.getInput().scroll(-1);
         ctx.waitTicks(1);
         check(slot != (int) ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()),

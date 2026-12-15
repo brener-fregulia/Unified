@@ -25,6 +25,7 @@ public final class ZoomSettings {
     public static final String MIN = "min_magnification";
     public static final String MAX = "max_magnification";
     public static final String SCROLL = "scroll_zoom";
+    public static final String LOCK = "zoom_lock";
     public static final String IN_MS = "zoom_in_ms";
     public static final String OUT_MS = "zoom_out_ms";
     public static final String TRANSITION = "transition";
@@ -55,6 +56,7 @@ public final class ZoomSettings {
                     new IntegerSetting(MIN, 2, 1, 10, ApplyMode.LIVE),
                     new IntegerSetting(MAX, 14, 2, 50, ApplyMode.LIVE),
                     new BooleanSetting(SCROLL, true, ApplyMode.LIVE),
+                    new BooleanSetting(LOCK, true, ApplyMode.LIVE),
                     new IntegerSetting(IN_MS, 1000, 0, 2000, ApplyMode.LIVE),
                     new IntegerSetting(OUT_MS, 0, 0, 2000, ApplyMode.LIVE),
                     new EnumSetting(TRANSITION, SMOOTH, List.of(SMOOTH, LINEAR, INSTANT), ApplyMode.LIVE),

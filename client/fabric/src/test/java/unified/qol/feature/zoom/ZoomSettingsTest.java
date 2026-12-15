@@ -64,9 +64,9 @@ class ZoomSettingsTest {
             defaults.put(s.key(), s.defaultValue());
         }
         assertEquals(List.of("zoom_mode", "initial_magnification", "min_magnification", "max_magnification",
-                "scroll_zoom", "zoom_in_ms", "zoom_out_ms", "transition", "reduce_sensitivity"),
+                "scroll_zoom", "zoom_lock", "zoom_in_ms", "zoom_out_ms", "transition", "reduce_sensitivity"),
                 List.copyOf(defaults.keySet()));
-        assertEquals(List.of("hold", 4, 2, 14, true, 1000, 0, "smooth", true), List.copyOf(defaults.values()));
+        assertEquals(List.of("hold", 4, 2, 14, true, true, 1000, 0, "smooth", true), List.copyOf(defaults.values()));
         assertEquals(List.of("zoomify", "ok_zoomer", "logical_zoom"),
                 d.conflicts().stream().map(ConflictDescriptor::modId).toList());
     }

@@ -5,7 +5,7 @@ Approved by the Product Owner on 2026-11-26 (§0). The sections below keep
 their original labels; §0 records the resolution of each.
 
 A client-side camera zoom: hold (or toggle) a key to narrow the field of view
-smoothly, scroll to zoom further, release to return. Inspired by the behavior
+smoothly. In hold mode a scroll adjustment can lock the view on release (§20). Inspired by the behavior
 of Zoomify (isXander) and Ok Zoomer. No third-party code, assets,
 configuration files or translations are used.
 
@@ -289,6 +289,7 @@ descriptors validate one value at a time.
 | `min_magnification` | Integer (×) | 1–10 | 2 | Lower bound for scrolling |
 | `max_magnification` | Integer (×) | 2–50 | 14 | Upper bound for scrolling |
 | `scroll_zoom` | Boolean | — | ON | |
+| `zoom_lock` | Boolean | — | ON | Hold mode, ZM2 (§20) |
 | `zoom_in_ms` | Integer (ms) | 0–2000 | 1000 | Q-Z3 |
 | `zoom_out_ms` | Integer (ms) | 0–2000 | 0 | Instant |
 | `transition` | Enum | `smooth`, `linear`, `instant` | `smooth` | |
@@ -532,3 +533,25 @@ Run on Windows 11 and CachyOS (Prism, production JAR):
 - The scroll factor ignores vanilla Scroll Sensitivity by design.
 - Sodium, Iris and the other zoom mods were not installed in automated tests;
   conflict handling is covered by unit tests with their mod ids.
+
+## 20. ZM2 Zoom Lock [Approved 2026-12-15, PO brief]
+
+This amendment takes precedence over the hold-release rules in §§5, 7 and 17.
+Add one LIVE boolean, `zoom_lock`, after `scroll_zoom`, default true including
+older files missing the key. Only the preference persists. Toggle mode and
+hold mode with the preference off retain V1 behavior.
+
+- In hold mode, only a wheel adjustment that changes the bounded target arms
+  the lock. Further scrolling while held still adjusts it. Release without
+  adjustment ends zoom normally. Otherwise release retains the target and
+  returns the wheel to vanilla immediately.
+- The next Zoom press exits. Ignore that held key until release. A fresh
+  activation targets the configured initial level even during zoom-out.
+  Keep V1 timing, sensitivity, bounds, conflict handling and reset conditions.
+  Disable, world exit and disconnect clear transient state immediately.
+- Draw a persistent localized hint with the current key above the hotbar
+  while locked, following HUD visibility and leaving the action bar free.
+  The existing Zoom page explains the setting in its description.
+- Exercise both preferences, remapping, the hint, hotbar, unlock, re-entry,
+  resets and V1 camera regressions through AT2-ZOOM on both modern Fabric
+  targets with framebuffer captures. [QA](../../qa/zm2.md)

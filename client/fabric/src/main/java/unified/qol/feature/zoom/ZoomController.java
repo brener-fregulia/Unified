@@ -21,7 +21,10 @@ final class ZoomController {
     static final double FOLLOW_SECONDS = 0.08;
     private static final double EPSILON = 1e-9;
 
+    private enum Lock { OFF, ARMED, LOCKED, WAIT_FOR_RELEASE }
+
     private ZoomConfig config = ZoomConfig.DEFAULTS;
+    private Lock lock = Lock.OFF;
     private boolean requested;
     private double progress;
     private double level = config.initial();
@@ -31,6 +34,11 @@ final class ZoomController {
     private double appliedFactor = 1;
 
     void configure(ZoomConfig config) {
+        if (config.toggle() && lock != Lock.OFF || !config.lock() && locked()) {
+            release();
+        } else if (!config.lock() && lock == Lock.ARMED) {
+            lock = Lock.OFF;
+        }
         this.config = config;
         level = clamp(level);
         if (!requested && progress == 0) {
@@ -44,26 +52,57 @@ final class ZoomController {
 
     /** Hold mode: the key's current state, sampled every tick and frame. */
     void hold(boolean down) {
-        if (!config.toggle()) {
-            request(down);
+        if (config.toggle()) {
+            return;
+        }
+        switch (lock) {
+            case OFF -> request(down);
+            case ARMED -> {
+                if (!down) {
+                    lock = Lock.LOCKED;
+                }
+            }
+            case LOCKED -> {
+                if (down) {
+                    unlock();
+                }
+            }
+            case WAIT_FOR_RELEASE -> {
+                if (!down) {
+                    lock = Lock.OFF;
+                }
+            }
         }
     }
 
-    /** Toggle mode: one press of the key. */
-    void togglePressed() {
+    boolean locked() {
+        return lock == Lock.LOCKED;
+    }
+
+    private void unlock() {
+        lock = Lock.WAIT_FOR_RELEASE;
+        request(false);
+        level = config.initial(); // keep shownLevel continuous on a quick reversal
+    }
+
+    /** Queued key press, including taps between two samples. */
+    void keyPressed() {
         if (config.toggle()) {
             request(!requested);
+        } else if (locked()) {
+            unlock(); // also catch a press and release between samples
         }
     }
 
     /** A reset condition (menu, pause, focus loss, death, respawn, dimension change): zoom out smoothly. */
     void release() {
+        lock = Lock.OFF;
         request(false);
     }
 
     /** Feature disabled or world left: no zoom at once. */
     void reset() {
-        requested = false;
+        release();
         progress = 0;
         level = shownLevel = config.initial();
         appliedFactor = 1;
@@ -126,14 +165,18 @@ final class ZoomController {
             return false;
         }
         if (notches != 0 && Double.isFinite(notches)) {
-            level = clamp(level * Math.pow(STEP, notches));
+            double adjusted = clamp(level * Math.pow(STEP, notches));
+            if (!config.toggle() && config.lock() && adjusted != level) {
+                lock = Lock.ARMED;
+            }
+            level = adjusted;
         }
         return true;
     }
 
     /** The wheel belongs to zoom only while zooming in or zoomed, and only with scroll zoom enabled. */
     boolean ownsScroll() {
-        return requested && config.scroll();
+        return requested && config.scroll() && !locked();
     }
 
     /** Current zoom factor: 1 when idle, the shown level when fully zoomed, eased in log space between. */

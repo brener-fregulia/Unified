@@ -1168,6 +1168,16 @@
           "tests/settings-runtime/"
         ]
       },
+      "zoom": {
+        "cases": [
+          "AT2-ZOOM"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/zoom/",
+          "client/fabric/src/main/java/unified/qol/mixin/Zoom",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/ZoomGameTest.java"
+        ]
+      },
       "inventory_search": {
         "cases": [
           "AT2-INVENTORY-SEARCH"
@@ -1235,6 +1245,7 @@
       "AT1-SETTINGS"
     ],
     "baseline": [
+      "AT2-ZOOM",
       "AT1-SETTINGS",
       "AT2-SHULKER",
       "TI-PLAYERLIST-TCP"

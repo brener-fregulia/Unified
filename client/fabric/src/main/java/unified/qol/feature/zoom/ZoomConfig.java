@@ -3,7 +3,7 @@ package unified.qol.feature.zoom;
 import unified.qol.core.SettingsSnapshot;
 
 /** The zoom settings as plain fields, built once per settings change so frames never look values up by name. */
-record ZoomConfig(boolean toggle, int initial, int min, int max, boolean scroll, int inMs, int outMs,
+record ZoomConfig(boolean toggle, int initial, int min, int max, boolean scroll, boolean lock, int inMs, int outMs,
         Curve curve, boolean reduceSensitivity) {
 
     enum Curve {
@@ -27,7 +27,8 @@ record ZoomConfig(boolean toggle, int initial, int min, int max, boolean scroll,
     static ZoomConfig from(SettingsSnapshot s) {
         return new ZoomConfig(ZoomSettings.MODE_TOGGLE.equals(s.getEnum(ZoomSettings.MODE)),
                 s.getInt(ZoomSettings.INITIAL), s.getInt(ZoomSettings.MIN), s.getInt(ZoomSettings.MAX),
-                s.getBoolean(ZoomSettings.SCROLL), s.getInt(ZoomSettings.IN_MS), s.getInt(ZoomSettings.OUT_MS),
+                s.getBoolean(ZoomSettings.SCROLL), s.getBoolean(ZoomSettings.LOCK),
+                s.getInt(ZoomSettings.IN_MS), s.getInt(ZoomSettings.OUT_MS),
                 switch (s.getEnum(ZoomSettings.TRANSITION)) {
                     case ZoomSettings.LINEAR -> Curve.LINEAR;
                     case ZoomSettings.INSTANT -> Curve.INSTANT;

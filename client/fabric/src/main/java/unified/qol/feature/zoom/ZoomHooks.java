@@ -9,8 +9,10 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 /**
@@ -71,7 +73,7 @@ public final class ZoomHooks {
         lastLevel = minecraft.level;
         while (key.consumeClick()) {
             if (!blocked) {
-                CONTROLLER.togglePressed();
+                CONTROLLER.keyPressed();
             }
         }
         if (blocked) {
@@ -122,7 +124,35 @@ public final class ZoomHooks {
         if (ZoomFeature.active() == null) {
             return false;
         }
+        if (refresh() && CONTROLLER.config().lock() && !CONTROLLER.config().toggle()) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null || !mc.isWindowActive() || mc.isPaused()
+                    || mc.player.isDeadOrDying()) {
+                return false;
+            }
+            // The wheel can arrive before the next tick or camera sample.
+            while (key.consumeClick()) {
+                CONTROLLER.keyPressed(); // consume the original press before arming a same-tick lock
+            }
+            CONTROLLER.hold(key.isDown());
+        }
         return CONTROLLER.scroll(discrete ? Math.signum(vertical) : vertical);
+    }
+
+    /** Use the hotbar visibility gate and a separate line above vanilla's action bar. */
+    public static void renderLock(GuiGraphicsExtractor graphics) {
+        if (CONTROLLER.locked()) {
+            graphics.centeredText(Minecraft.getInstance().font, lockMessage(), graphics.guiWidth() / 2,
+                    graphics.guiHeight() - 86, 0xFFE0E0E0);
+        }
+    }
+
+    public static Component lockMessage() {
+        return Component.translatable("qol_unified.feature.zoom.locked", key.getTranslatedKeyMessage());
+    }
+
+    public static boolean locked() {
+        return CONTROLLER.locked();
     }
 
     /** MouseHandler.turnPlayer: multiplier for the turn deltas. */

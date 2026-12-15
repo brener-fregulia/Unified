@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import unified.qol.feature.armorhud.ArmorHudRenderer;
 import unified.qol.feature.effecthud.EffectHudRenderer;
 import unified.qol.feature.foodhud.FoodHudRenderer;
+import unified.qol.feature.zoom.ZoomHooks;
 
 /**
  * 26.3 HUD join points whose descriptors name the GUI pipeline type or the hotbar delta tracker (MV2.2 adapter).
@@ -34,8 +35,9 @@ abstract class HudEraMixin {
     }
 
     @Inject(method = "extractItemHotbar", at = @At("RETURN"))
-    private void qolUnified$drawArmor(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void qolUnified$drawHotbarExtras(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         ArmorHudRenderer.render(graphics, getCameraPlayer());
+        ZoomHooks.renderLock(graphics);
     }
 
     @WrapOperation(method = "extractEffects", at = @At(value = "INVOKE",

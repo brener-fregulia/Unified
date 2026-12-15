@@ -66,11 +66,11 @@ class ZoomControllerTest {
     void toggleStaysZoomedUntilPressedAgain() {
         zoom.configure(config(Map.of(ZoomSettings.MODE, ZoomSettings.MODE_TOGGLE)));
         start();
-        zoom.togglePressed();
+        zoom.keyPressed();
         zoom.hold(false); // key released: ignored in toggle mode
         run(300, 60);
         assertEquals(State.ZOOMED, zoom.state());
-        zoom.togglePressed();
+        zoom.keyPressed();
         run(200, 60);
         assertEquals(State.IDLE, zoom.state());
     }
@@ -78,7 +78,7 @@ class ZoomControllerTest {
     @Test
     void holdModeIgnoresTogglePresses() {
         start();
-        zoom.togglePressed();
+        zoom.keyPressed();
         assertEquals(State.IDLE, zoom.state());
     }
 
@@ -216,9 +216,56 @@ class ZoomControllerTest {
         run(250, 60);
         zoom.scroll(3);
         zoom.hold(false);
+        assertTrue(zoom.locked());
+        zoom.hold(true);
+        zoom.hold(false);
         run(150, 60);
         zoom.hold(true);
         assertEquals(4, zoom.level(), 1e-9, "Q-Z6");
+    }
+
+    @Test
+    void lockedZoomKeepsSensitivityAndGivesTheWheelBackUntilASecondPress() {
+        start();
+        zoom.hold(true);
+        zoom.scroll(1);
+        zoom.scroll(1);
+        zoom.hold(false);
+        run(900, 60);
+        assertTrue(zoom.locked());
+        assertFalse(zoom.scroll(-1));
+        assertEquals(6.25, zoom.level());
+        assertEquals(FOV / 6.25, zoom.fov(FOV), 0.001);
+        assertEquals(1 / 6.25, zoom.sensitivityScale(), 0.001);
+        zoom.keyPressed();
+        zoom.hold(true);
+        run(200, 60);
+        assertTrue(zoom.idle());
+        zoom.hold(false);
+        assertTrue(zoom.idle());
+        zoom.hold(true);
+        assertEquals(4, zoom.level());
+    }
+
+    @Test
+    void noAdjustmentNoLockAndResetsForgetTheLock() {
+        zoom.configure(config(Map.of(ZoomSettings.MAX, 4)));
+        for (double delta : new double[] {0, Double.NaN, 1}) {
+            zoom.hold(true);
+            zoom.scroll(delta);
+            zoom.hold(false);
+            assertTrue(zoom.idle());
+        }
+        for (Runnable reset : java.util.List.<Runnable>of(zoom::reset, zoom::release,
+                () -> zoom.configure(config(Map.of(ZoomSettings.LOCK, false))))) {
+            zoom.hold(true);
+            zoom.scroll(-1);
+            zoom.hold(false);
+            assertTrue(zoom.locked());
+            reset.run();
+            assertFalse(zoom.locked());
+            assertTrue(zoom.idle());
+        }
     }
 
     @Test
@@ -252,13 +299,13 @@ class ZoomControllerTest {
     void releaseAndResetEndTheZoom() {
         zoom.configure(config(Map.of(ZoomSettings.MODE, ZoomSettings.MODE_TOGGLE)));
         start();
-        zoom.togglePressed();
+        zoom.keyPressed();
         run(250, 60);
         zoom.release(); // Z-AC-9: a menu opened
         assertEquals(State.ZOOMING_OUT, zoom.state());
         run(150, 60);
         assertEquals(State.IDLE, zoom.state(), "toggle does not come back after the menu");
-        zoom.togglePressed();
+        zoom.keyPressed();
         run(100, 60);
         zoom.reset(); // Z-AC-10: disabled or disconnected
         assertEquals(State.IDLE, zoom.state());
@@ -273,7 +320,7 @@ class ZoomControllerTest {
         zoom.scroll(4); // about 9.8×
         zoom.configure(config(Map.of(ZoomSettings.MAX, 6)));
         assertEquals(6, zoom.level(), 1e-9, "a lower maximum re-clamps at once");
-        zoom.configure(config(Map.of(ZoomSettings.OUT_MS, 1000)));
+        zoom.configure(config(Map.of(ZoomSettings.OUT_MS, 1000, ZoomSettings.LOCK, false)));
         zoom.hold(false);
         run(500, 60);
         assertEquals(State.ZOOMING_OUT, zoom.state(), "the new zoom-out time is used");

@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Zoom Lock** is on by default in Hold mode. Scroll while holding Zoom, then release to keep the adjusted
+  view. The wheel now changes hotbar slots until you press Zoom again to exit. The HUD shows your assigned
+  key. Turn off **Lock zoom after scrolling** to always exit on release.
+
 - **Shulker Access** in singleplayer on Fabric 26.3 and 26.4. Middle-click a Shulker Box in your inventory or an
   open chest, barrel, trapped chest, Ender Chest or double chest to open it beside the container and move items in
   and out with ordinary clicks; Shift-click moves between the box and the container. Hold Alt and scroll over a box
