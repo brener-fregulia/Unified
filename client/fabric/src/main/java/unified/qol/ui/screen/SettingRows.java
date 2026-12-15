@@ -76,6 +76,11 @@ final class SettingRows {
         // A setting that requires another boolean (FeatureDescriptor.requires) is inactive while that one is off;
         // its value is kept.
         control.active = draft.editable() && descriptor.settingApplies(key, draft.choice(id).settings());
+        String description = setting.nameKey(id) + ".description";
+        if (restart == null && net.minecraft.locale.Language.getInstance().has(description)) {
+            return new PanelList.SettingRow(font, label, Component.translatable(description), PanelList.MUTED,
+                    List.of(control), dimmed, key, width);
+        }
         return new PanelList.SettingRow(font, label, restart, PanelList.WARNING, List.of(control), dimmed, key,
                 width);
     }

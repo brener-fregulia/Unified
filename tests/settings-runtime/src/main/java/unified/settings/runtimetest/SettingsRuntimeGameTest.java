@@ -474,9 +474,10 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.waitTicks(5);
         ctx.runOnClient(mc -> unified.qol.feature.effecthud.EffectHudRenderer.resetDrawn());
         ctx.waitTicks(3);
-        String drawn = ctx.computeOnClient(mc -> String.valueOf(
-                unified.qol.feature.effecthud.EffectHudRenderer.drawn().get(net.minecraft.world.effect.MobEffects.LUCK)));
-        check(drawn.equals("Drawn[label=CCLVI, lit=18]"), "Effect HUD: Luck 255 drawn as CCLVI with a full bar; " + drawn);
+        var drawn = ctx.computeOnClient(mc -> unified.qol.feature.effecthud.EffectHudRenderer.drawn()
+                .get(net.minecraft.world.effect.MobEffects.LUCK));
+        check(drawn != null && "CCLVI".equals(drawn.label()) && drawn.lit() == 18 && !drawn.warning(),
+                "Effect HUD: Luck 255 drawn as CCLVI with a full bar and no warning for 30 seconds; " + drawn);
         log("effect hud", "luck 255 -> CCLVI, full bar");
         world.getServer().runCommand("effect clear @a");
         ctx.waitTicks(2);

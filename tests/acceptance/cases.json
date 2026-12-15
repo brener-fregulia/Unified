@@ -1168,6 +1168,16 @@
           "tests/settings-runtime/"
         ]
       },
+      "effect_hud": {
+        "cases": [
+          "AT2-EFFECT",
+          "AT2-SETTINGS"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/effecthud/",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/EffectHudGameTest.java"
+        ]
+      },
       "zoom": {
         "cases": [
           "AT2-ZOOM"
@@ -1245,6 +1255,7 @@
       "AT1-SETTINGS"
     ],
     "baseline": [
+      "AT2-EFFECT",
       "AT2-ZOOM",
       "AT1-SETTINGS",
       "AT2-SHULKER",

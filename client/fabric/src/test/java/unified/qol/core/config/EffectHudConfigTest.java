@@ -47,15 +47,18 @@ class EffectHudConfigTest {
         assertFalse(s.getBoolean(EffectHudSettings.SHOW_DURATION_BAR));
         assertTrue(s.getBoolean(EffectHudSettings.SHOW_EFFECT_LEVEL));
         assertTrue(s.getBoolean(EffectHudSettings.USE_ROMAN_NUMERALS), "the number format gets its default");
+        assertTrue(s.getBoolean(EffectHudSettings.EXPIRATION_WARNING));
         FeatureChoice choice = service.choices().get("effect_hud");
         assertEquals(SaveResult.SAVED, service.save(Map.of("effect_hud",
-                choice.withSettings(choice.settings().with(EffectHudSettings.USE_ROMAN_NUMERALS, false)))));
+                choice.withSettings(choice.settings().with(EffectHudSettings.USE_ROMAN_NUMERALS, false)
+                        .with(EffectHudSettings.EXPIRATION_WARNING, false)))));
         assertTrue(Files.readString(file).contains("some_future_feature"), "unknown entries are kept");
         var reloaded = service();
         assertEquals(LoadStatus.LOADED, reloaded.load());
         var r = reloaded.choices().get("effect_hud").settings();
         assertFalse(r.getBoolean(EffectHudSettings.USE_ROMAN_NUMERALS));
         assertFalse(r.getBoolean(EffectHudSettings.SHOW_DURATION_BAR));
+        assertFalse(r.getBoolean(EffectHudSettings.EXPIRATION_WARNING));
     }
 
     @Test

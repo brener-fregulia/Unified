@@ -11,7 +11,7 @@ PO brief; §8 to §11 record how they were implemented and checked.
 
 Implementation status: **implemented 2026-12-10**; manual QA pending
 (EH-01 to EH-08 in the [manual QA backlog](../../qa/pending-manual-tests.md)).
-Not homologated by the PO.
+Not homologated by the PO. See §12 for the EH2 expiration warning.
 
 ## 1. Goal and requirements
 
@@ -121,6 +121,7 @@ configurations get the defaults; unknown entries are kept.
 | `show_duration_bar` | Show duration bar / Mostrar barra de duração | ON |
 | `show_effect_level` | Show effect level / Mostrar nível do efeito | ON |
 | `use_roman_numerals` | Use Roman numerals / Usar números romanos | ON |
+| `expiration_warning` (EH2, §12) | Expiration warning / Aviso de expiração | ON |
 
 - The addendum recommended `useRomanNumerals`; setting keys must match
   `^[a-z][a-z0-9_]{0,63}$`, so the key is `use_roman_numerals`.
@@ -189,3 +190,30 @@ and rejects other values.
 ## 11. Open questions
 
 None.
+
+## 12. EH2 expiration warning [Approved 2026-12-15, PO brief]
+
+Add one independent LIVE boolean, `expiration_warning`, enabled by default
+including in older files. Show its localized description under the label.
+
+| Locale | Label | Description |
+| --- | --- | --- |
+| en_us | Expiration warning | Highlights effects with less than 5 seconds remaining. |
+| pt_br | Aviso de expiração | Destaca efeitos com menos de 5 segundos restantes. |
+
+For each visible panel in §5 use the current client effect's remaining ticks
+directly. Only 1–99 ticks qualify, including harmful and beneficial effects.
+At 100 or more, zero, infinite duration, removal or renewal above the
+threshold the outline is absent on the next draw. The bar baseline in §3
+does not control this warning.
+
+Draw a subtle one-pixel red outline inside the existing 24 × 24 edge.
+Opacity varies smoothly once per second using the existing render clock.
+Keep the icon blink, labels, bar, ordering, visibility and layout intact.
+No stored warning state, timers, extra render pass or gameplay changes.
+Show one expiring sample in the enhanced Settings comparison only.
+
+Check the exact boundary and pulse with unit tests and exercise mixed
+durations, refresh, removal, expiry, opt-out, persistence, localization
+and existing decorations with AT2-EFFECT and configuration tests.
+See [EH2 evidence](../../qa/eh2.md).

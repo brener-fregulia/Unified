@@ -5,6 +5,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectInstance;
 import unified.qol.core.SettingsSnapshot;
 
@@ -36,7 +37,7 @@ public final class EffectHudRenderer {
     static final float INFINITE = -1f;
 
     /** What one panel got: its level label ({@code null} if hidden) and lit bar pixels (-1 infinite, -2 no bar). */
-    public record Drawn(String label, int lit) {
+    public record Drawn(String label, int lit, boolean warning) {
     }
 
     private static long decorated;
@@ -61,8 +62,28 @@ public final class EffectHudRenderer {
                     settings.getBoolean(EffectHudSettings.USE_ROMAN_NUMERALS));
             drawLevel(g, label, x, y);
         }
+        boolean warning = drawWarning(g, settings, instance.getDuration(), x, y);
         decorated++;
-        drawn.put(instance.getEffect(), new Drawn(label, lit));
+        drawn.put(instance.getEffect(), new Drawn(label, lit, warning));
+    }
+
+    static boolean expiring(int ticks) {
+        return ticks > 0 && ticks < 100;
+    }
+
+    static int warningColor(long millis) {
+        double phase = (millis % 1000L) * (2 * Math.PI / 1000);
+        int alpha = 136 - (int) Math.round(64 * Math.cos(phase));
+        return (alpha << 24) | 0xFF3838;
+    }
+
+    /** Only the opacity uses elapsed time. Eligibility follows the current effect, independent of its bar. */
+    static boolean drawWarning(GuiGraphicsExtractor g, SettingsSnapshot settings, int ticks, int x, int y) {
+        if (!expiring(ticks) || !settings.getBoolean(EffectHudSettings.EXPIRATION_WARNING)) {
+            return false;
+        }
+        g.outline(x, y, 24, 24, warningColor(Util.getMillis()));
+        return true;
     }
 
     private static int drawBar(GuiGraphicsExtractor g, MobEffectInstance instance, int x, int y) {

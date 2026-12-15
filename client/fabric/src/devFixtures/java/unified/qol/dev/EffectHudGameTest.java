@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -51,6 +52,7 @@ final class EffectHudGameTest {
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
+            expirationWarning();
             several();
             levels();
             progressAndRefresh();
@@ -64,6 +66,40 @@ final class EffectHudGameTest {
         }
         ctx.waitTicks(5);
         check(ctx.computeOnClient(mc -> EffectHudRenderer.tracked()) == 0, "leaving the world forgets durations");
+    }
+
+    private void expirationWarning() {
+        give("haste 60 2");
+        give("luck infinite 0");
+        give("speed 4 1");
+        give("weakness 3 0");
+        Map<Object, Drawn> d = drawn();
+        check(!d.get(MobEffects.HASTE).warning() && !d.get(MobEffects.LUCK).warning(),
+                "long and infinite effects have no outline");
+        check(d.get(MobEffects.SPEED).warning() && d.get(MobEffects.WEAKNESS).warning(),
+                "short beneficial and harmful effects warn independently");
+        check(label(d, MobEffects.SPEED).equals("II") && d.get(MobEffects.SPEED).lit() > 0,
+                "warning preserves the level and duration bar");
+        shot("eh2-warning");
+        apply(s -> s.with(EffectHudSettings.EXPIRATION_WARNING, false));
+        d = drawn();
+        check(!d.get(MobEffects.SPEED).warning() && !d.get(MobEffects.WEAKNESS).warning(), "warning off");
+        shot("eh2-disabled");
+        apply(s -> s.with(EffectHudSettings.EXPIRATION_WARNING, true));
+        give("speed 30 1");
+        d = drawn();
+        check(!d.get(MobEffects.SPEED).warning() && d.get(MobEffects.WEAKNESS).warning(),
+                "renewal stops only the renewed effect's warning");
+        shot("eh2-renewed");
+        ctx.waitFor(mc -> !mc.player.hasEffect(MobEffects.WEAKNESS), 100);
+        check(!drawn().containsKey(MobEffects.WEAKNESS), "expired panel disappears");
+        shot("eh2-normal");
+        give("unluck 4 0");
+        check(drawn().get(MobEffects.UNLUCK).warning(), "warning before explicit removal");
+        server.runCommand("effect clear @a unluck");
+        ctx.waitTicks(3);
+        check(!drawn().containsKey(MobEffects.UNLUCK), "cleared panel disappears");
+        clear();
     }
 
     /** Several effects, beneficial and harmful, at levels I to III. */
@@ -248,29 +284,48 @@ final class EffectHudGameTest {
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(3);
         List<Boolean> active = settingButtons();
-        check(active.equals(List.of(true, true, true)), "three active controls: " + active);
-        scrollPanel();
+        check(active.equals(List.of(true, true, true, true)), "four active controls: " + active);
+        translation("Expiration warning", "Highlights effects with less than 5 seconds remaining.");
+        scrollPanel(-3);
+        shot("eh2-preview");
+        scrollPanel(-20);
         shot("12-settings-page");
         ctx.setScreen(() -> null);
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = "pt_br";
+            mc.getLanguageManager().setSelected("pt_br");
+        });
+        var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        reload.join();
+        translation("Aviso de expiração", "Destaca efeitos com menos de 5 segundos restantes.");
         apply(s -> s.with(EffectHudSettings.SHOW_EFFECT_LEVEL, false));
         ctx.setScreen(() -> QolWorkspace.open(new TitleScreen(), ID));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(3);
         active = settingButtons();
-        check(active.equals(List.of(true, true, false)), "format inactive while the level is hidden: " + active);
-        scrollPanel();
+        check(active.equals(List.of(true, true, false, true)), "format inactive while the level is hidden: " + active);
+        scrollPanel(-20);
         shot("13-settings-format-inactive");
         ctx.setScreen(() -> null);
         apply(s -> SettingsSnapshot.defaults(EffectHudSettings.DESCRIPTOR));
     }
 
+    private void translation(String label, String description) {
+        ctx.runOnClient(mc -> {
+            String key = "qol_unified.feature.effect_hud.setting.expiration_warning";
+            check(I18n.get(key).equals(label) && I18n.get(key + ".description").equals(description),
+                    "localized warning control: " + label);
+        });
+    }
+
     // ---- Helpers ----
 
     /** Scrolls the feature panel down with the wheel, as a player would, to show the setting controls. */
-    private void scrollPanel() {
+    private void scrollPanel(int amount) {
         ctx.getInput().setCursorPos(ctx.computeOnClient(mc -> mc.getWindow().getScreenWidth() * 0.7),
                 ctx.computeOnClient(mc -> mc.getWindow().getScreenHeight() * 0.6));
-        ctx.getInput().scroll(-5);
+        ctx.getInput().scroll(amount);
         ctx.waitTicks(2);
     }
 

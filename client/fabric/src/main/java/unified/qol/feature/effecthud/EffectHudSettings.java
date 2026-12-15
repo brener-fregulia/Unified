@@ -20,12 +20,15 @@ public final class EffectHudSettings {
     /** The brief's recommended {@code useRomanNumerals}, in the setting-key convention (snake_case). */
     public static final String USE_ROMAN_NUMERALS = "use_roman_numerals";
 
+    public static final String EXPIRATION_WARNING = "expiration_warning";
+
     public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.HUD_INFORMATION, true,
             ApplyMode.LIVE,
             List.of(
                     new BooleanSetting(SHOW_DURATION_BAR, true, ApplyMode.LIVE),
                     new BooleanSetting(SHOW_EFFECT_LEVEL, true, ApplyMode.LIVE),
-                    new BooleanSetting(USE_ROMAN_NUMERALS, true, ApplyMode.LIVE)),
+                    new BooleanSetting(USE_ROMAN_NUMERALS, true, ApplyMode.LIVE),
+                    new BooleanSetting(EXPIRATION_WARNING, true, ApplyMode.LIVE)),
             List.of(), SettingsRule.NONE, Map.of(USE_ROMAN_NUMERALS, SHOW_EFFECT_LEVEL));
 
     private EffectHudSettings() {

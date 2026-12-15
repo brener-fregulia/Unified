@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Effect HUD** now pulses a thin red outline around each effect with less than five seconds left.
+  Infinite effects keep their usual appearance. Turn off **Expiration warning** on the Effect HUD page
+  to hide the outline.
+
 - **Zoom Lock** is on by default in Hold mode. Scroll while holding Zoom, then release to keep the adjusted
   view. The wheel now changes hotbar slots until you press Zoom again to exit. The HUD shows your assigned
   key. Turn off **Lock zoom after scrolling** to always exit on release.

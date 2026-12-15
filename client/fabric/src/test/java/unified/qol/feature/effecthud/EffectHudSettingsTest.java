@@ -24,7 +24,8 @@ class EffectHudSettingsTest {
         assertEquals(ApplyMode.LIVE, d.toggleMode());
         assertEquals(List.of(new BooleanSetting("show_duration_bar", true, ApplyMode.LIVE),
                 new BooleanSetting("show_effect_level", true, ApplyMode.LIVE),
-                new BooleanSetting("use_roman_numerals", true, ApplyMode.LIVE)), d.settings());
+                new BooleanSetting("use_roman_numerals", true, ApplyMode.LIVE),
+                new BooleanSetting("expiration_warning", true, ApplyMode.LIVE)), d.settings());
         assertEquals(Map.of("use_roman_numerals", "show_effect_level"), d.requires());
         assertEquals(List.of(), d.conflicts());
     }
@@ -54,6 +55,26 @@ class EffectHudSettingsTest {
         feature.disable();
         assertNull(EffectHudFeature.activeSettings());
         assertEquals(0, EffectHudState.TRACKER.size(), "disabling forgets tracked durations");
+    }
+
+    @Test
+    void warningUsesOnlyPositiveDurationsStrictlyBelowFiveSeconds() {
+        for (int ticks : new int[] {-1, 0, 100, 101, Integer.MAX_VALUE}) {
+            assertFalse(EffectHudRenderer.expiring(ticks));
+        }
+        assertTrue(EffectHudRenderer.expiring(1));
+        assertTrue(EffectHudRenderer.expiring(99));
+    }
+
+    @Test
+    void outlinePulsesOncePerSecondWithoutChangingItsColor() {
+        int low = EffectHudRenderer.warningColor(0);
+        int mid = EffectHudRenderer.warningColor(250);
+        int high = EffectHudRenderer.warningColor(500);
+        assertTrue((low >>> 24) > 0 && (low >>> 24) < (mid >>> 24) && (mid >>> 24) < (high >>> 24));
+        assertEquals(low & 0xFFFFFF, high & 0xFFFFFF);
+        assertEquals(mid, EffectHudRenderer.warningColor(750));
+        assertEquals(low, EffectHudRenderer.warningColor(1000));
     }
 
     @Test
