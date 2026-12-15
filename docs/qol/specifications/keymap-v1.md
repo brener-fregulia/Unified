@@ -415,3 +415,62 @@ findings for the PO.
 - Multiplayer on the PO's Paper server.
 - Keyboard-only use of the toolbar (vanilla Tab focus; not scripted).
 - Mods that dispatch input outside `KeyMapping` (TR-4).
+
+## 18. KM2 · Binding inspection [Approved 2026-12-15, PO brief]
+
+This supersedes V1's modifier inspection exclusion, ownership question
+Q-KM5 and unconditional dispatch wording. Keep the physical map, mouse,
+layouts and vanilla remap store. The Filters popup combines mod, category,
+state and search. Clear filters resets the transient view. Selecting an
+input always reveals all its actions including those outside the filter.
+
+Use the complete Options catalog for occupancy. Free means zero registered
+mappings on that physical input, independent of mod or category. Search
+free positions by key label. Assigned includes overlaps. Unbound actions
+have no physical input and remain remappable. Two registrations are an
+overlap, potentially a conflict unless known contexts are disjoint.
+Only evidence of competing actions would confirm a conflict. No such
+evidence follows from registration alone.
+
+Attribute a mapping from its construction site when the vanilla constructor
+or a unique installed mod class establishes origin. Never infer ownership
+from text, category or translation namespace. Preserve ambiguous and missing
+sources as Unknown origin. Show names from Fabric metadata.
+
+Ctrl, Shift, Alt and Super combine as inspection flags. Keep ordinary
+bindings visible because they may still run. Show known Unified screen
+gestures separately, including the platform search shortcut. These do not
+occupy a registered slot. Other modifier behavior can be unknown. No
+combination is guaranteed safe from OS shortcuts, unregistered handlers
+or contextual dispatch. Do not intercept, save or remap combinations.
+Refresh on reopen, resource changes and remap. Keep derivations out of
+frame rendering. Validate both layouts, languages, scales, remaps and
+real mod registrations in baseline and optimized Fabric runs.
+
+### KM2 implementation notes
+
+The catalog keeps the legacy slot states and indexes physical inputs
+separately from action rows. Green and numbered red fills always describe
+the whole catalog. A pale outline shows the filtered positions, including
+free keys on either page. For Free keys, category and mod stay selected
+for returning to action states but cannot narrow ownerless positions.
+The existing initial filter setting also accepts Free keys. Popup choices
+are temporary. The selected card keeps all mappings, dimming excluded
+ones. The toolbar marker and footer summarize active filters.
+
+A blue underline identifies a known screen gesture. The search modifier
+follows Minecraft's edit shortcut convention (Ctrl or Command). F focuses
+Keyboard Map search and can focus Enhanced Statistics and Inventory
+Search where enabled and supported. Alt with mouse buttons indicates
+conditional Shulker Access quick take, transfer or panel toggle. Shift
+with left click indicates panel quick move. These are contextual hints,
+not a test of current permissions, cursor contents, settings or which
+handler wins with extra modifiers. They add no remappable rows. Other
+bindings stay visible and their modifier response is unknown.
+
+The screen checks key registration, bound key references and Minecraft
+language identity while idle. It reuses its sorted catalog and folded
+search text while those inputs are unchanged. Filtering rebuilds result
+rows and outlined positions, independently of the binding store. For
+provenance and the 26.4 context adapter see the [compatibility notes](../../architecture/multi-version-client.md#km2--fabric-input-inspection-approved-2026-12-15).
+See also the [acceptance record](../../qa/km2.md).

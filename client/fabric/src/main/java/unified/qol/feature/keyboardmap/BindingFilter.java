@@ -18,7 +18,8 @@ public final class BindingFilter {
         ALL("all"),
         OVERLAPS("overlaps"),
         ASSIGNED("assigned"),
-        UNBOUND("unbound");
+        UNBOUND("unbound"),
+        FREE("free");
 
         private final String id;
 
@@ -40,6 +41,7 @@ public final class BindingFilter {
         }
     }
 
+    private final BindingOwner owner;
     private final String query;
     private final String category;
     private final Visibility visibility;
@@ -48,6 +50,11 @@ public final class BindingFilter {
     private final SearchQuery keyQuery;
 
     public BindingFilter(String query, String category, Visibility visibility) {
+        this(query, category, visibility, null);
+    }
+
+    public BindingFilter(String query, String category, Visibility visibility, BindingOwner owner) {
+        this.owner = owner;
         this.query = query == null ? "" : query;
         this.category = category;
         this.visibility = visibility == null ? Visibility.ALL : visibility;
@@ -69,7 +76,11 @@ public final class BindingFilter {
 
     /** Whether this filter was made from the same inputs, so a caller can keep it instead of making a new one. */
     public boolean sameAs(String query, String category, Visibility visibility) {
-        return this.query.equals(query == null ? "" : query) && Objects.equals(this.category, category)
+        return sameAs(query, category, visibility, null);
+    }
+
+    public boolean sameAs(String query, String category, Visibility visibility, BindingOwner owner) {
+        return Objects.equals(this.owner, owner) && this.query.equals(query == null ? "" : query) && Objects.equals(this.category, category)
                 && this.visibility == (visibility == null ? Visibility.ALL : visibility);
     }
 
@@ -78,15 +89,24 @@ public final class BindingFilter {
     }
 
     public boolean isEmpty() {
-        return query.isBlank() && category == null && visibility == Visibility.ALL;
+        return owner == null && query.isBlank() && category == null && visibility == Visibility.ALL;
+    }
+
+    /** A free position has neither an action category nor an owner. Only its label is searchable. */
+    public boolean matchesFree(InputId input, String label, BindingCatalog catalog) {
+        if (visibility != Visibility.FREE || !catalog.on(input).isEmpty()) return false;
+        var needle = keyQuery == null ? prepared : keyQuery;
+        return needle.isEmpty() || SearchableText.of(label).field(0).contains(needle.text());
     }
 
     public boolean matches(Binding binding, BindingCatalog catalog) {
+        if (owner != null && !owner.equals(binding.owner())) return false;
         if (category != null && !category.equals(binding.category())) {
             return false;
         }
         boolean visible = switch (visibility) {
             case ALL -> true;
+            case FREE -> false;
             case OVERLAPS -> catalog.state(binding) == InputState.OVERLAP;
             case ASSIGNED -> !binding.unbound();
             case UNBOUND -> binding.unbound();
@@ -108,16 +128,16 @@ public final class BindingFilter {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof BindingFilter f && sameAs(f.query, f.category, f.visibility);
+        return o instanceof BindingFilter f && sameAs(f.query, f.category, f.visibility, f.owner);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(query, category, visibility);
+        return Objects.hash(query, category, visibility, owner);
     }
 
     @Override
     public String toString() {
-        return "BindingFilter[query=" + query + ", category=" + category + ", visibility=" + visibility + "]";
+        return "BindingFilter[query=" + query + ", category=" + category + ", visibility=" + visibility + ", owner=" + owner + "]";
     }
 }

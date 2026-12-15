@@ -56,7 +56,7 @@ class KeyboardMapFeatureTest {
                 "default_filter", "all"), defaults);
         assertEquals(List.of("us_ansi", "abnt2"),
                 ((SettingDescriptor.EnumSetting) d.setting("layout").orElseThrow()).values());
-        assertEquals(List.of("all", "overlaps", "assigned", "unbound"),
+        assertEquals(List.of("all", "overlaps", "assigned", "unbound", "free"),
                 ((SettingDescriptor.EnumSetting) d.setting("default_filter").orElseThrow()).values());
         assertTrue(Features.createRegistry().features().stream()
                 .anyMatch(f -> f.descriptor().id().equals("keyboard_map")));

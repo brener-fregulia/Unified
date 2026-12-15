@@ -2,7 +2,7 @@ package unified.qol.feature.keyboardmap;
 
 /**
  * V1 classification of an input (keymap-v1.md §0): no mapping, exactly one, or two or more. Two or more is an
- * overlap whatever the actions do; Minecraft runs every mapping bound to a pressed input (F-6).
+ * overlap whatever the actions do. Context can still prevent dispatch.
  */
 public enum InputState {
     UNBOUND,

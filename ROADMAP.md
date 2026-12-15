@@ -55,6 +55,7 @@ upscaling or LOD.
 | Milestone | Result | Record |
 | --- | --- | --- |
 | M0, M1.x, V1 features | Platform foundations and the QoL features (Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Enhanced Statistics, Inventory Tabs); manual QA partly pending | [feature catalog](docs/qol/product/feature-catalog.md), [manual QA](docs/qa/pending-manual-tests.md) |
+| KM2 | Keyboard Map ownership, global occupancy, contextual overlaps and modifier inspection on Fabric 26.3 and 26.4. PO regression pending. | [spec](docs/qol/specifications/keymap-v1.md#18-km2--binding-inspection-approved-2026-12-15-po-brief), [evidence](docs/qa/km2.md) |
 | Optimizations V1 | Fast IP Ping, FastQuit | [Optimizations](docs/optimizations/README.md) |
 | Search Core V1 | Shared internal matching layer for Settings, Keyboard Map, Sound Control, Enhanced Statistics, Inventory Search | [search architecture §7](docs/discovery/unified-search-architecture.md#7-implementation-search-core-v1) |
 | SC0–SC2, SC3.1, SC4, SC4.1 (offline parts) | Protocol V1, Unified Server Fabric and Paper; real-network parts blocked (below) | [server companion](docs/architecture/unified-server-companion.md) |

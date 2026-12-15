@@ -81,6 +81,24 @@ class LocalizationTest {
     }
 
     @Test
+    void keyboardInspectionTextAndPlaceholders() throws Exception {
+        var en = load("en_us");
+        var pt = load("pt_br");
+        for (var lang : List.of(en, pt)) {
+            assertTrue(!lang.get(KeyboardMapTexts.RESET).equals(lang.get("qol_unified.keyboard_map.clear_filters")));
+        }
+        for (String suffix : List.of("mod", "all_mods", "unknown", "clear_filters", "ctrl", "shift", "alt", "super",
+                "modifiers", "uncertain", "gesture", "quick_take", "quick_transfer", "panel", "quick_move", "mouse_hint",
+                "disjoint", "free_help", "overlap_explanation")) {
+            String key = "qol_unified.keyboard_map." + suffix;
+            String english = en.get(key).getAsString();
+            String portuguese = pt.get(key).getAsString();
+            assertTrue(!english.isBlank() && !portuguese.isBlank(), key);
+            assertEquals(english.split("%s", -1).length, portuguese.split("%s", -1).length, key);
+        }
+    }
+
+    @Test
     void bothLanguagesHaveTheSameKeys() throws Exception {
         assertEquals(new TreeSet<>(load("en_us").keySet()), new TreeSet<>(load("pt_br").keySet()));
     }

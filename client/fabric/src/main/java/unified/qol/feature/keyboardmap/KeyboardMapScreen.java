@@ -67,6 +67,12 @@ public final class KeyboardMapScreen extends Screen {
     private String layoutId;
     private String query = "";
     private BindingFilter filter;
+    private BindingOwner owner;
+    private final Inspection inspection = new Inspection();
+    private final Set<InputId> highlighted = new LinkedHashSet<>();
+    private String modifierLabel = "";
+    private Component summary;
+    private static final int POPUP = 236;
     private String category;
     private Visibility visibility;
     private boolean moreKeys;
@@ -114,11 +120,19 @@ public final class KeyboardMapScreen extends Screen {
         return active != null ? active : SettingsSnapshot.defaults(KeyboardMapSettings.DESCRIPTOR);
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        if (session.state() == RemapSession.State.IDLE && source.changed()) refreshUi();
+    }
+
     // ---- Widgets ----
 
     @Override
     protected void init() {
         catalog = source.snapshot();
+        if (owner != null && !catalog.owners().contains(owner)) owner = null;
+        if (category != null && !catalog.categories().contains(category)) category = null;
         layout = KeyboardLayouts.byId(layoutId);
         geometry = KeyboardMapGeometry.plan(width, height, layout);
         rowButtons.clear();
@@ -149,10 +163,10 @@ public final class KeyboardMapScreen extends Screen {
         search.setResponder(this::onSearch);
         addRenderableWidget(search);
         x += searchWidth + 4;
-        boolean filtering = category != null || visibility != Visibility.ALL;
-        filters = addRenderableWidget(Button.builder(Component.translatable(KeyboardMapTexts.FILTERS)
-                        .append(filtering ? " •" : ""), b -> {
+
+        filters = addRenderableWidget(Button.builder(Component.translatable(KeyboardMapTexts.FILTERS), b -> {
                     filtersOpen = !filtersOpen;
+                    if (filtersOpen) selection.clear();
                     refreshUi();
                 }).bounds(x, y, filtersWidth, 20).build());
         x += filtersWidth + 4;
@@ -175,16 +189,13 @@ public final class KeyboardMapScreen extends Screen {
         addRenderableWidget(binds);
         addRenderableWidget(done);
 
-        // Filters popup under its button: category and visibility.
+        filters.active = session.state() == RemapSession.State.IDLE;
         if (filtersOpen) {
-            int px = filters.getX();
-            int popupWidth = Math.min(160, width - px - m);
+            int px = popupX();
+            int popupWidth = POPUP;
             var categories = new ArrayList<String>();
             categories.add("");
             categories.addAll(catalog.categories());
-            if (category != null && !categories.contains(category)) {
-                category = null;
-            }
             addRenderableWidget(CycleButton.<String>builder(c -> c.isEmpty()
                                     ? Component.translatable(KeyboardMapTexts.ALL_CATEGORIES) : Component.literal(c),
                             category == null ? "" : category)
@@ -204,6 +215,34 @@ public final class KeyboardMapScreen extends Screen {
                                 listScroll = 0;
                                 rebuildRows();
                             }));
+            var mods = new ArrayList<String>();
+            mods.add("");
+            for (var mod : catalog.owners()) mods.add(mod.id());
+            addRenderableWidget(CycleButton.<String>builder(id -> id.isEmpty() ? km("all_mods")
+                            : Component.literal(ownerName(ownerById(id))), owner == null ? "" : owner.id())
+                    .withValues(mods).create(px + 4, y + 74, popupWidth - 8, 20, km("mod"), (b, id) -> {
+                        owner = ownerById(id);
+                        listScroll = 0;
+                        rebuildRows();
+                    }));
+            for (var mod : Inspection.Modifier.values()) {
+                addRenderableWidget(Button.builder(modifierButton(mod), b -> {
+                    inspection.toggle(mod);
+                    b.setMessage(modifierButton(mod));
+                    rebuildRows();
+                }).bounds(px + 4 + mod.ordinal() * 58, y + 98, 54, 20)
+                        .tooltip(Tooltip.create(km("modifiers"))).build());
+            }
+            addRenderableWidget(Button.builder(km("clear_filters"), b -> {
+                category = null;
+                owner = null;
+                query = "";
+                inspection.clear();
+                visibility = Visibility.ALL;
+                listScroll = 0;
+                filtersOpen = false;
+                refreshUi();
+            }).bounds(px + 4, y + 122, popupWidth - 8, 20).build());
         }
 
         // Bottom row: page and tab switches, then the status line.
@@ -230,6 +269,58 @@ public final class KeyboardMapScreen extends Screen {
         if (panelVisible() && selection.mode() != Selection.Mode.EXPLORE) {
             addCardWidgets();
         }
+    }
+
+    private int popupX() {
+        return Math.min(filters.getX(), width - geometry.margin() - POPUP);
+    }
+
+    private static Component km(String suffix, Object... args) {
+        return Component.translatable("qol_unified.keyboard_map." + suffix, args);
+    }
+
+    private BindingOwner ownerById(String id) {
+        return catalog.owners().stream().filter(o -> o.id().equals(id)).findFirst().orElse(null);
+    }
+
+    private static String ownerName(BindingOwner value) {
+        return value.equals(BindingOwner.UNKNOWN) ? km("unknown").getString() : value.name();
+    }
+
+    private Component modifierButton(Inspection.Modifier modifier) {
+        boolean selected = inspection.selected(modifier);
+        return Component.literal(selected ? "✓ " : "").append(modifierName(modifier))
+                .withStyle(selected ? ChatFormatting.YELLOW : ChatFormatting.WHITE);
+    }
+
+    private static Component modifierName(Inspection.Modifier modifier) {
+        return km(modifier.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private boolean searchGesture(InputId input) {
+        return inspection.focusSearch(input, InputConstants.KEY_F,
+                net.minecraft.client.input.InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY);
+    }
+
+    private void updateSummary() {
+        var parts = new ArrayList<String>();
+        var modifiers = new ArrayList<String>();
+        for (var mod : Inspection.Modifier.values()) {
+            if (inspection.selected(mod)) modifiers.add(modifierName(mod).getString());
+        }
+        modifierLabel = String.join("+", modifiers);
+        if (inspection.active()) parts.add(modifierLabel);
+        if (owner != null) parts.add(ownerName(owner));
+        if (visibility != Visibility.ALL) parts.add(Component.translatable(filterKey(visibility.id())).getString());
+        if (category != null) parts.add(category);
+        if (searchGesture(InputId.key(InputConstants.KEY_F))) parts.add(km("gesture").getString());
+        if (inspection.selected(Inspection.Modifier.ALT) || inspection.selected(Inspection.Modifier.SHIFT)) {
+            parts.add(km("mouse_hint").getString());
+        }
+        if (inspection.active()) parts.add(km("uncertain").getString());
+        summary = parts.isEmpty() ? null : Component.literal(String.join(" · ", parts));
+        filters.setMessage(Component.translatable(KeyboardMapTexts.FILTERS).append(summary == null ? "" : " •"));
+        filters.setTooltip(summary == null ? null : Tooltip.create(summary));
     }
 
     private int buttonWidth(Component text) {
@@ -313,12 +404,19 @@ public final class KeyboardMapScreen extends Screen {
 
     private void rebuildRows() {
         rows.clear();
-        var filter = filter();
+        filter = new BindingFilter(query, category, visibility, owner);
+        updateSummary();
+        highlighted.clear();
+        if (visibility == Visibility.FREE) {
+            for (var key : layout.keys()) checkFree(InputId.key(key.scancode()));
+            for (var region : MouseLayout.REGIONS) checkFree(region.input());
+        }
         String lastCategory = null;
         for (Binding binding : catalog.bindings()) {
             if (!filter.matches(binding, catalog)) {
                 continue;
             }
+            if (!filter.isEmpty() && !binding.unbound()) highlighted.add(binding.input());
             if (!binding.category().equals(lastCategory)) {
                 rows.add(new ListRow(null, binding.category()));
                 lastCategory = binding.category();
@@ -328,12 +426,8 @@ public final class KeyboardMapScreen extends Screen {
         listScroll = Math.clamp(listScroll, 0, maxListScroll());
     }
 
-    /** The current filter; remade only when the query, category or visibility changed, so drawing never refolds. */
-    private BindingFilter filter() {
-        if (filter == null || !filter.sameAs(query, category, visibility)) {
-            filter = new BindingFilter(query, category, visibility);
-        }
-        return filter;
+    private void checkFree(InputId input) {
+        if (filter.matchesFree(input, MinecraftBindings.label(input), catalog)) highlighted.add(input);
     }
 
     // ---- Card ----
@@ -367,6 +461,8 @@ public final class KeyboardMapScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable(KeyboardMapTexts.FIND_UNBOUND), b -> {
                 selection.clear();
                 visibility = Visibility.UNBOUND;
+                owner = null;
+                query = "";
                 category = null;
                 listScroll = 0;
                 refreshUi();
@@ -643,8 +739,8 @@ public final class KeyboardMapScreen extends Screen {
         }
         drawStatus(g);
         if (filtersOpen) {
-            g.fill(filters.getX(), geometry.toolbarY() + 22, filters.getX() + Math.min(160,
-                    width - filters.getX() - geometry.margin()), geometry.toolbarY() + 74, 0xF0101010);
+            g.fill(popupX(), geometry.toolbarY() + 22, popupX() + POPUP,
+                    geometry.toolbarY() + 146, 0xFF101010);
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         if (hovered != null) {
@@ -723,6 +819,7 @@ public final class KeyboardMapScreen extends Screen {
         } else if (matchesSearch(input)) {
             g.outline(x, y, w, h, MATCH);
         }
+        if (searchGesture(input) || inspection.mouseGesture(input) != null) g.fill(x + 2, y + h - 4, x + w - 2, y + h - 2, SELECTED);
         int color = state == InputState.UNBOUND ? TEXT_DIM : TEXT;
         drawFitted(g, label, x, y, w, h, color);
         if (state == InputState.OVERLAP && w >= 10) {
@@ -756,9 +853,8 @@ public final class KeyboardMapScreen extends Screen {
         pose.popMatrix();
     }
 
-    private boolean matchesSearch(InputId input) {
-        BindingFilter filter = filter();
-        return !filter.isEmpty() && catalog.on(input).stream().anyMatch(b -> filter.matches(b, catalog));
+    public boolean matchesSearch(InputId input) {
+        return highlighted.contains(input);
     }
 
     private int stateColor(InputState state) {
@@ -793,7 +889,9 @@ public final class KeyboardMapScreen extends Screen {
         int top = panelTop();
         int bottom = panelBottom();
         if (rows.isEmpty()) {
-            g.text(font, Component.translatable(KeyboardMapTexts.NO_MATCHES), x + 4, top + 4, TEXT_DIM);
+            Component empty = visibility == Visibility.FREE ? km("free_help", highlighted.size())
+                    : Component.translatable(KeyboardMapTexts.NO_MATCHES);
+            g.textWithWordWrap(font, empty, x + 4, top + 4, w - 8, TEXT_DIM, false);
             return;
         }
         g.enableScissor(x, top, x + w, bottom);
@@ -805,7 +903,7 @@ public final class KeyboardMapScreen extends Screen {
                     g.text(font, font.plainSubstrByWidth(row.header(), w - 6), x + 3, y + 3, TEXT_HEADER);
                 } else {
                     Binding binding = row.binding();
-                    boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h && mouseY < bottom;
+                    boolean over = !filtersOpen && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h && mouseY < bottom;
                     if (over) {
                         g.fill(x, y, x + w, y + h, 0x26FFFFFF);
                         if (!binding.unbound() && !layout.contains(binding.input())
@@ -819,7 +917,7 @@ public final class KeyboardMapScreen extends Screen {
                     InputState state = catalog.state(binding);
                     int color = state == InputState.OVERLAP ? TEXT_SHARED
                             : state == InputState.SINGLE ? TEXT_ONE : TEXT_DIM;
-                    g.text(font, font.plainSubstrByWidth(inputText(binding), w - 16), x + 14, y + 11, color);
+                    g.text(font, font.plainSubstrByWidth(inputText(binding) + " · " + ownerName(binding.owner()), w - 16), x + 14, y + 11, color);
                 }
             }
             y += h;
@@ -839,7 +937,7 @@ public final class KeyboardMapScreen extends Screen {
             subtitle = Component.translatable(KeyboardMapTexts.UNBOUND).getString();
         } else {
             InputId input = selection.highlightedInput(catalog);
-            title = MinecraftBindings.label(input);
+            title = (inspection.active() ? modifierLabel + "+" : "") + MinecraftBindings.label(input);
             subtitle = Component.translatable(KeyboardMapTexts.ACTION_COUNT, bindings.size()).getString();
         }
         g.text(font, font.plainSubstrByWidth(title, w - 26), x + 4, top + 3, TEXT);
@@ -858,7 +956,8 @@ public final class KeyboardMapScreen extends Screen {
                 g.fill(x, y - 1, x + 2, y + CARD_ROW - 4, SELECTED);
             }
             drawStateMark(g, binding, x + 5, y + 2);
-            g.text(font, font.plainSubstrByWidth(binding.name(), w - 18), x + 15, y, TEXT);
+            g.text(font, font.plainSubstrByWidth(binding.name() + " · " + ownerName(binding.owner()),
+                    w - 18), x + 15, y, filter.matches(binding, catalog) ? TEXT : TEXT_DIM);
             Component detail;
             int color = TEXT_DIM;
             if (session.state() == RemapSession.State.CAPTURING && binding.id().equals(session.target())) {
@@ -884,7 +983,8 @@ public final class KeyboardMapScreen extends Screen {
         if (bindings.size() > 1 && selection.mode() == Selection.Mode.INPUT) {
             int noteY = top + CARD_HEADER + rowsShown * CARD_ROW + 10;
             List<FormattedCharSequence> lines = font.split(Component.translatable(
-                    KeyboardMapTexts.OVERLAP_EXPLANATION, bindings.size()), w - 8);
+                    catalog.potentialConflict(bindings.getFirst().input()) ? KeyboardMapTexts.OVERLAP_EXPLANATION
+                            : "qol_unified.keyboard_map.disjoint", bindings.size()), w - 8);
             for (int i = 0; i < lines.size() && noteY + i * 10 < panelBottom() - 8; i++) {
                 g.text(font, lines.get(i), x + 4, noteY + i * 10, TEXT_DIM);
             }
@@ -896,7 +996,7 @@ public final class KeyboardMapScreen extends Screen {
             case CAPTURING -> Component.translatable(KeyboardMapTexts.CAPTURING,
                     catalog.binding(session.target()).map(Binding::name).orElse("")).withStyle(ChatFormatting.AQUA);
             case CONFIRMING -> Component.translatable(KeyboardMapTexts.CONFIRM_HINT).withStyle(ChatFormatting.GOLD);
-            case IDLE -> Component.translatable(selection.mode() == Selection.Mode.EXPLORE
+            case IDLE -> summary != null ? summary : Component.translatable(selection.mode() == Selection.Mode.EXPLORE
                     ? KeyboardMapTexts.LEGEND : KeyboardMapTexts.CARD_HINT);
         };
         int x = geometry.margin();
@@ -916,11 +1016,17 @@ public final class KeyboardMapScreen extends Screen {
     private void drawHoverLabel(GuiGraphicsExtractor g, InputId input, int mouseX, int mouseY) {
         List<Binding> on = catalog.on(input);
         var lines = new ArrayList<Component>();
-        lines.add(Component.literal(MinecraftBindings.label(input)).withStyle(ChatFormatting.WHITE));
+        lines.add(Component.literal((inspection.active() ? modifierLabel + "+" : "") + MinecraftBindings.label(input))
+                .withStyle(ChatFormatting.WHITE));
+        if (searchGesture(input)) lines.add(km("gesture").copy().withStyle(ChatFormatting.AQUA));
+        String mouseGesture = inspection.mouseGesture(input);
+        if (mouseGesture != null) lines.add(km(mouseGesture).copy().withStyle(ChatFormatting.AQUA));
+        if (inspection.active()) lines.add(km("uncertain"));
+        if (on.size() > 1) lines.add(km(catalog.potentialConflict(input) ? "overlap_explanation" : "disjoint", on.size()));
         boolean labels = settings().getBoolean(KeyboardMapSettings.CONTEXTUAL_LABELS);
         if (labels) {
-            on.stream().limit(TAG_LINES).forEach(b -> lines.add(Component.literal(b.name())
-                    .withStyle(ChatFormatting.GRAY)));
+            on.stream().limit(TAG_LINES).forEach(b -> lines.add(Component.literal(b.name() + " · " + ownerName(b.owner()))
+                    .withStyle(filter.matches(b, catalog) ? ChatFormatting.WHITE : ChatFormatting.GRAY)));
             if (on.size() > TAG_LINES) {
                 lines.add(Component.translatable(KeyboardMapTexts.MORE_ACTIONS, on.size() - TAG_LINES)
                         .withStyle(ChatFormatting.DARK_GRAY));

@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Keyboard Map** filters actions by mod and highlights free inputs across all registered controls.
+  Inspect Ctrl, Shift, Alt and Super together, see contextual Unified shortcuts and check which actions
+  share a key before changing it. Clear filters to return to the full map.
+
 - **Inventory Search** now counts matching items across stacks, Shulker Boxes and bundles. Hover over the count
   for a breakdown. A ≥ sign marks a partial result. **Shulker Preview** shows the matching quantity and highlights
   the corresponding slots while searching inside containers. The Shulker Access panel shares those highlights.

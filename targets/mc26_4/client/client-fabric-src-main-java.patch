@@ -144,8 +144,8 @@
                  ? inputAt(mouseX, mouseY) : null;
          if (controlsVisible()) {
 @@ -646,7 +648,7 @@
-             g.fill(filters.getX(), geometry.toolbarY() + 22, filters.getX() + Math.min(160,
-                     width - filters.getX() - geometry.margin()), geometry.toolbarY() + 74, 0xF0101010);
+             g.fill(popupX(), geometry.toolbarY() + 22, popupX() + POPUP,
+                     geometry.toolbarY() + 146, 0xFF101010);
          }
 -        super.extractRenderState(g, mouseX, mouseY, partialTick);
 +        super.extractRenderState(g);
@@ -243,3 +243,14 @@
                  int x = getContentX();
                  int y = getContentY();
                  // Both boxes share one width, capped so they do not stretch across a wide panel.
+--- a/unified/qol/feature/keyboardmap/MinecraftBindings.java
++++ b/unified/qol/feature/keyboardmap/MinecraftBindings.java
+@@ -33,5 +33,8 @@
+     }
+
+     private static Binding.Context context(KeyMapping mapping) {
++        var context = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext.of(mapping);
++        if (context == net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext.IN_GAME) return Binding.Context.GAME;
++        if (context == net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext.IN_SCREEN) return Binding.Context.SCREEN;
+         return Binding.Context.UNKNOWN;
+     }

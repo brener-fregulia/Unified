@@ -43,6 +43,7 @@ Case template:
 | --- | --- | --- | --- | --- | --- | --- |
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
+| QoL | Keyboard Map (KM2) | Medium | 1 | 0 | 0 | [keymap-v1](../qol/specifications/keymap-v1.md) §18 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
@@ -98,6 +99,16 @@ acceptance evidence: the feature removes a reverse DNS lookup, not network
 latency. Never try to bypass Mojang's server blocklist.
 
 ## Unified: QoL
+
+### Keyboard Map · KM2
+
+- [ ] **KM2-01 — Consolidated PO regression before SA3** · Medium · Status: Pending
+  - Steps: in a disposable modpack profile, compare ANSI and ABNT2 at your usual and smallest GUI sizes.
+    Filter by mod, inspect shared keyboard and mouse inputs, combine modifiers and clear filters.
+    Check unknown origins, long labels and narrator usability in English and Portuguese.
+  - Expected: the map remains readable, excluded bindings still occupy inputs, inspection leaves controls
+    intact and the distinction between registered actions and contextual gestures is clear.
+  - Evidence: [automated coverage](km2.md). Record manual observations separately.
 
 ### Target Info: Player List overlap (BUG-TI-01) — High priority
 

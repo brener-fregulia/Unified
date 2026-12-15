@@ -23,6 +23,7 @@
     "HudEraMixin",
     "HudFoodMixin",
     "HudHeartsMixin",
+    "KeyMappingOriginMixin",
     "ItemEnchantmentsTooltipMixin",
     "ItemStackAttackDamageMixin",
     "ItemStackDurabilityMixin",

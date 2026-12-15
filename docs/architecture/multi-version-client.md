@@ -447,3 +447,23 @@ fails the 26.4 build when a shared edit conflicts with it.
 
 **Unified Server 26.4.** See
 [server companion §16](unified-server-companion.md#16-mv22-unified-server-fabric-for-minecraft-264-2026-12-12).
+
+### KM2 · Fabric input inspection [Approved 2026-12-15]
+
+Inspection of the pinned Mojang client JARs and Fabric Key Mapping API
+modules on both targets found no owner or chord on a vanilla KeyMapping.
+The Fabric helper exposes the bound key. On 26.4 the public
+`KeyMappingContext.of` additionally distinguishes IN_GAME and IN_SCREEN.
+The 26.4 source adapter reads those identities. Treat custom, all-context
+and 26.3 mappings conservatively. Neither signatures nor shared inputs
+prove that actions execute or compete.
+
+The client mixin records only the class constructing each mapping and
+its immediate caller on the common five-argument constructor. On map
+open the feature resolves the Options constructor directly and looks
+up other class files in Fabric mod roots, caching unique results by
+class. For nested library factories, require the caller's mod to match
+the containing mod. Missing or ambiguous evidence stays unknown.
+This identifies creation provenance, not necessarily the consumer of
+a shared action. No scan of mod fields, registration hooks or input
+dispatch changes. See [KM2 evidence](../qa/km2.md).

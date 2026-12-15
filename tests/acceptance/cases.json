@@ -1221,6 +1221,16 @@
           "client/fabric/src/devFixtures/java/unified/qol/dev/ZoomGameTest.java"
         ]
       },
+      "keyboard_map": {
+        "cases": [
+          "AT2-KEYBOARD"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/keyboardmap/",
+          "client/fabric/src/main/java/unified/qol/mixin/KeyMappingOriginMixin.java",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/KeyboardMapGameTest.java"
+        ]
+      },
       "inventory_search": {
         "cases": [
           "AT2-INVENTORY-SEARCH"
@@ -1299,6 +1309,7 @@
       "AT1-SETTINGS"
     ],
     "baseline": [
+      "AT2-KEYBOARD",
       "AT2-CHAT",
       "CH2-COEXIST",
       "AT2-EFFECT",

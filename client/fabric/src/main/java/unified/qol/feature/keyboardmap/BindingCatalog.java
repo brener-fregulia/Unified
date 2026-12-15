@@ -14,6 +14,7 @@ public final class BindingCatalog {
     private final List<Binding> bindings;
     private final Map<InputId, List<Binding>> byInput = new LinkedHashMap<>();
     private final List<String> categories;
+    private final List<BindingOwner> owners;
     /** Each binding's folded search fields (name, category, input label), prepared once per snapshot. */
     private final Map<Binding, SearchableText> searchTexts = new IdentityHashMap<>();
 
@@ -29,6 +30,13 @@ public final class BindingCatalog {
         }
         byInput.replaceAll((input, list) -> List.copyOf(list));
         this.categories = List.copyOf(categories);
+        var choices = new LinkedHashSet<BindingOwner>();
+        choices.add(BindingOwner.MINECRAFT);
+        choices.add(BindingOwner.UNIFIED);
+        bindings.stream().map(Binding::owner).filter(o -> !o.equals(BindingOwner.UNKNOWN))
+                .sorted(java.util.Comparator.comparing(BindingOwner::name)).forEach(choices::add);
+        choices.add(BindingOwner.UNKNOWN);
+        owners = List.copyOf(choices);
     }
 
     /**
@@ -42,6 +50,19 @@ public final class BindingCatalog {
 
     private static SearchableText prepare(Binding binding) {
         return SearchableText.of(binding.name(), binding.category(), binding.inputLabel());
+    }
+
+    public List<BindingOwner> owners() {
+        return owners;
+    }
+
+    /** Two known disjoint contexts cannot compete. No dispatch evidence proves a functional conflict. */
+    public boolean potentialConflict(InputId input) {
+        var group = on(input);
+        if (group.size() != 2) return group.size() > 2;
+        var a = group.getFirst().context();
+        var b = group.getLast().context();
+        return a == Binding.Context.UNKNOWN || b == Binding.Context.UNKNOWN || a == b;
     }
 
     public List<Binding> bindings() {

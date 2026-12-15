@@ -43,10 +43,10 @@ export const features = [
   }),
   feature('keyboard_map', qol + 'keymap-v1.md', {
     name: 'Keyboard Map', summary: 'Explore and edit key bindings on a visual keyboard.',
-    usage: 'Open the map from the controls interface. Switch between US ANSI and ABNT2 layouts, search actions or filter overlaps, then select a binding to edit it.',
+    usage: 'Open the map from the controls interface. Switch between US ANSI and ABNT2, filter by mod or binding state and inspect modifiers. Free keys have no registered binding. Other shortcuts may still apply. Select an action to remap it.',
   }, {
     name: 'Mapa do Teclado', summary: 'Explore e edite atalhos em um teclado visual.',
-    usage: 'Abra o mapa pela interface de controles. Alterne entre US ANSI e ABNT2, pesquise ações ou filtre conflitos e selecione um atalho para editá-lo.',
+    usage: 'Abra o mapa pela interface de controles. Alterne entre US ANSI e ABNT2, filtre por mod ou estado e inspecione modificadores. Teclas livres não têm atalhos registrados. Outros atalhos ainda podem funcionar. Selecione uma ação para reatribuí-la.',
   }),
   feature('sound_control', qol + 'sound-control-v1.md', {
     name: 'Sound Control', summary: 'Adjust volume or mute individual sound events.',

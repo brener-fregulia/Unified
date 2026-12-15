@@ -7,7 +7,13 @@ import java.util.Objects;
  * when the mapping is unbound; {@code defaultInput} is {@code null} when its declared default is unbound.
  */
 public record Binding(String id, String name, String category, String inputLabel, InputId input,
-        InputId defaultInput) {
+        InputId defaultInput, BindingOwner owner, Context context) {
+    public enum Context { GAME, SCREEN, UNKNOWN }
+
+    public Binding(String id, String name, String category, String inputLabel, InputId input, InputId defaultInput) {
+        this(id, name, category, inputLabel, input, defaultInput, BindingOwner.UNKNOWN, Context.UNKNOWN);
+    }
+
     public Binding {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(name, "name");

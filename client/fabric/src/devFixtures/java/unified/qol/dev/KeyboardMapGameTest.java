@@ -64,9 +64,18 @@ final class KeyboardMapGameTest {
                 mc.resizeGui();
             });
             ctx.waitTicks(3);
+            ctx.runOnClient(mc -> {
+                var handler = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
+                var event = unified.test.era.TestEra.key(SCANCODE_W, 'w', InputConstants.MOD_CONTROL);
+                handler.invokeKeyPress(mc.getWindow().handle(), InputConstants.PRESS, event);
+                boolean forward = mc.options.keyUp.isDown();
+                handler.invokeKeyPress(mc.getWindow().handle(), InputConstants.RELEASE, event);
+                check(forward && !mc.options.keyUp.isDown(), "ordinary W remains active with Ctrl held");
+            });
             catalogAndOverlaps();
             mouseSelection();
             searchAndFilters();
+            inspection();
             remapping();
             noGameplayInput(world);
             scales();
@@ -148,6 +157,15 @@ final class KeyboardMapGameTest {
             return null;
         });
         shot("07-unbound-action-card");
+        pressButton(row(screen, DevKeyMappings.UNBOUND, KeyboardMapTexts.CHANGE));
+        pressKey(SCANCODE_F7);
+        check(ctx.computeOnClient(mc -> !screen.visibleRowIds().contains(DevKeyMappings.UNBOUND)
+                && screen.catalog().state(InputId.key(SCANCODE_F7)) == InputState.SINGLE),
+                "assigned action leaves unbound filter");
+        pressButton(row(screen, DevKeyMappings.UNBOUND, KeyboardMapTexts.RESET));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().contains(DevKeyMappings.UNBOUND)
+                && screen.catalog().state(InputId.key(SCANCODE_F7)) == InputState.UNBOUND),
+                "reset restores unbound action and global free position");
         // Row in Explore → its input's card with that action in focus.
         ctx.runOnClient(mc -> screen.selectBinding("key.forward"));
         check(ctx.computeOnClient(mc -> InputId.key(SCANCODE_W).equals(
@@ -203,6 +221,86 @@ final class KeyboardMapGameTest {
         pressKey(InputConstants.KEY_ESCAPE);
         check(ctx.computeOnClient(mc -> mc.gui.screen() == screen && screen.visibleRowIds().size()
                 == screen.catalog().bindings().size()), "first Escape clears the search");
+    }
+
+    private void inspection() {
+        var screen = current();
+        var before = ctx.computeOnClient(mc -> java.util.Arrays.stream(mc.options.keyMappings)
+                .map(KeyMapping::saveString).toList());
+        ctx.runOnClient(mc -> {
+            var catalog = screen.catalog();
+            System.out.println("[KM2] " + catalog.owners());
+            if (FabricLoader.getInstance().isModLoaded("entityculling")) {
+                var external = catalog.binding("key.entityculling.toggle").orElseThrow();
+                check(external.owner().id().equals("entityculling"), "nested factory origin " + external);
+            }
+            check(catalog.binding("key.drop").orElseThrow().owner().id().equals("minecraft"), "vanilla creator");
+            check(catalog.binding(KeyboardMapTexts.KEY_OPEN).orElseThrow().owner().id().equals("unified_client"),
+                    "Unified creator");
+            check(catalog.binding(DevKeyMappings.ON_Q).orElseThrow().owner().id().equals("qol_unified_dev"),
+                    "external Fabric fixture creator");
+        });
+        // Modified events go through the real handler, as in the inventory search scenario.
+        ctx.runOnClient(mc -> {
+            var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
+            var event = unified.test.era.TestEra.key(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
+            keyboard.invokeKeyPress(mc.getWindow().handle(), InputConstants.PRESS, event);
+            keyboard.invokeKeyPress(mc.getWindow().handle(), InputConstants.RELEASE, event);
+        });
+        ctx.getInput().typeChars("key:q");
+        ctx.waitTicks(2);
+        pressButton(toolbar(screen, 1));
+        pressButton(popup(screen, 2));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().equals(java.util.List.of("key.drop"))),
+                "Ctrl+F, search and Minecraft ownership");
+        pressButton(popup(screen, 2));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().isEmpty()
+                && screen.catalog().state(InputId.key(SCANCODE_Q)) == InputState.OVERLAP), "excluded Q remains occupied");
+        pressButton(popup(screen, 4));
+        pressButton(toolbar(screen, 1));
+        int index = ctx.computeOnClient(mc -> screen.catalog().owners().stream().map(o -> o.id()).toList()
+                .indexOf("qol_unified_dev"));
+        for (int n = 0; n <= index; n++) pressButton(popup(screen, 2));
+        pressButton(popup(screen, 1));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().equals(java.util.List.of(DevKeyMappings.ON_Q))),
+                "external owner overlap");
+        pressButton(popup(screen, 1));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().equals(java.util.List.of(DevKeyMappings.ON_Q))),
+                "external assigned only");
+        shot("km2-owner-assigned");
+        pressButton(popup(screen, 1));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().equals(java.util.List.of(DevKeyMappings.UNBOUND))),
+                "external unbound only");
+        pressButton(popup(screen, 1));
+        check(ctx.computeOnClient(mc -> screen.matchesSearch(InputId.key(SCANCODE_F7))
+                && !screen.matchesSearch(InputId.key(SCANCODE_W)) && !screen.matchesSearch(InputId.mouse(1))),
+                "free across all mods");
+        pressKey(InputConstants.KEY_ESCAPE);
+        shot("km2-free");
+        pressButton(toolbar(screen, 1));
+        pressButton(popup(screen, 4));
+        pressButton(toolbar(screen, 1));
+        var buttons = widgetsAt(screen, ctx.computeOnClient(mc -> screen.geometry().toolbarY()) + 98);
+        pressButton(buttons.getFirst());
+        hover(new int[] {10, 10});
+        shot("km2-ctrl");
+        for (int n = 1; n < 4; n++) pressButton(buttons.get(n));
+        hover(new int[] {10, 10});
+        shot("km2-combined");
+        pressKey(InputConstants.KEY_ESCAPE);
+        hover(ctx.computeOnClient(mc -> screen.inputCenter(InputId.key(InputConstants.KEY_F))));
+        shot("km2-gesture");
+        pressButton(toolbar(screen, 1));
+        var held = widgetsAt(screen, ctx.computeOnClient(mc -> screen.geometry().toolbarY()) + 98);
+        for (int n : new int[] {0, 1, 3}) pressButton(held.get(n));
+        pressKey(InputConstants.KEY_ESCAPE);
+        hover(ctx.computeOnClient(mc -> screen.inputCenter(InputId.mouse(3))));
+        shot("km2-mouse");
+        pressButton(toolbar(screen, 1));
+        pressButton(popup(screen, 4));
+        check(ctx.computeOnClient(mc -> screen.visibleRowIds().size() == screen.catalog().bindings().size()
+                && before.equals(java.util.Arrays.stream(mc.options.keyMappings).map(KeyMapping::saveString).toList())),
+                "clear filters with every binding unchanged");
     }
 
     // Per-action remapping in the card with V1 semantics (KMUX-AC-4, KM-AC-R1..R3).
@@ -282,6 +380,17 @@ final class KeyboardMapGameTest {
     }
 
     // KM-AC-13: GUI scales and window sizes; screenshots for review.
+    private void language(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(mc -> mc.getLanguageManager().getSelected()).equals(code), "language " + code);
+    }
+
     private void scales() {
         int[][] windows = {{854, 480}, {1280, 720}, {1920, 1080}};
         for (int[] window : windows) {
@@ -308,6 +417,15 @@ final class KeyboardMapGameTest {
         });
         ctx.getInput().resizeWindow(854, 480);
         ctx.waitTicks(2);
+        language("pt_br");
+        pressButton(toolbar(current(), 1));
+        pressButton(popup(current(), 1));
+        pressButton(popup(current(), 2));
+        pressButton(popup(current(), 3));
+        hover(new int[] {10, 10});
+        shot("km2-small-pt");
+        pressButton(popup(current(), 4));
+        language("en_us");
         // ABNT2 drawing, through the toolbar layout button (fourth toolbar button).
         KeyboardMapScreen screen = current();
         pressButton(toolbar(screen, 2));
