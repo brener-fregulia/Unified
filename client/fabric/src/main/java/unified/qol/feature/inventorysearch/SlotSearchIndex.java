@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
@@ -35,6 +36,9 @@ public final class SlotSearchIndex<T, P> {
     private final BiPredicate<T, T> same;
     private final UnaryOperator<T> snapshot;
     private final Function<T, P> prepare;
+    private final ToIntFunction<T> quantity;
+    private int[] quantities = new int[0];
+    private boolean quantitiesChanged;
     private @Nullable Object context;
     private final List<@Nullable T> stored = new ArrayList<>();
     private final List<@Nullable P> texts = new ArrayList<>();
@@ -48,6 +52,12 @@ public final class SlotSearchIndex<T, P> {
      * @param prepare the prepared search data of a value
      */
     public SlotSearchIndex(BiPredicate<T, T> same, UnaryOperator<T> snapshot, Function<T, P> prepare) {
+        this(same, snapshot, prepare, value -> 1);
+    }
+
+    public SlotSearchIndex(BiPredicate<T, T> same, UnaryOperator<T> snapshot, Function<T, P> prepare,
+            ToIntFunction<T> quantity) {
+        this.quantity = quantity;
         this.same = same;
         this.snapshot = snapshot;
         this.prepare = prepare;
@@ -70,10 +80,11 @@ public final class SlotSearchIndex<T, P> {
 
     /**
      * Brings the index up to date with {@code size} slots; {@code entry} gives slot {@code i}'s current value, or null
-     * when it is empty. Returns whether anything changed.
+     * when it is empty. Returns whether metadata changed. Count-only changes invalidate just the totals.
      */
     public boolean refresh(int size, Object context, IntFunction<? extends @Nullable T> entry) {
         boolean changed = false;
+        if (quantities.length != size) quantities = java.util.Arrays.copyOf(quantities, size);
         if (!Objects.equals(context, this.context)) {
             this.context = context;
             stored.clear();
@@ -90,6 +101,11 @@ public final class SlotSearchIndex<T, P> {
             if (i >= texts.size()) {
                 stored.add(null);
                 texts.add(null);
+            }
+            int units = current == null ? 0 : quantity.applyAsInt(current);
+            if (quantities[i] != units) {
+                quantities[i] = units;
+                quantitiesChanged = true;
             }
             T old = stored.get(i);
             if (current == null) {
@@ -123,7 +139,9 @@ public final class SlotSearchIndex<T, P> {
     public <Q> SlotMatches matches(Q query, boolean empty, Matcher<P, Q> matcher) {
         SlotMatches last = lastMatches;
         if (last != null && last.version == version && last.query().equals(query)) {
-            return last;
+            if (!quantitiesChanged) return last;
+            quantitiesChanged = false;
+            return lastMatches = last.recount(quantities);
         }
         BitSet occupied = new BitSet(texts.size());
         for (int i = 0; i < texts.size(); i++) {
@@ -132,7 +150,8 @@ public final class SlotSearchIndex<T, P> {
             }
         }
         SlotMarks marks = empty ? new SlotMarks(texts.size()) : matcher.match(texts, version, query);
-        SlotMatches result = new SlotMatches(query, !empty, version, occupied, marks);
+        SlotMatches result = new SlotMatches(query, !empty, version, occupied, marks, quantities);
+        quantitiesChanged = false;
         lastMatches = result;
         return result;
     }

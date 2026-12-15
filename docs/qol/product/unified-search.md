@@ -39,7 +39,7 @@ creative inventory and recipe book), manual QA pending.
 
 | | Inventory Search (`inventory_search`) | Unified Search |
 | --- | --- | --- |
-| Searches | Items inside open inventories and containers (highlights slots) | Item discovery in supported search interfaces (creative inventory, recipe book, optional JEI) |
+| Searches | Items inside open inventories and containers (highlights slots and counts matching units, including supported nested contents under US2.3 [Approved 2026-12-15]) | Item discovery in supported search interfaces (creative inventory, recipe book, optional JEI) |
 | Status | Implemented 2026-11-28 | Not started |
 
 Both may reuse **Search Core V1**, the internal matching layer that already

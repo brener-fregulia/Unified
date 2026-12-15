@@ -97,6 +97,7 @@ final class InventorySearchGameTest {
             independence();
             longQueries();
             nestedContainers();
+            quantities();
         }
     }
 
@@ -228,6 +229,8 @@ final class InventorySearchGameTest {
         type("stone");
         check(matches().count() == 2 && matches().isMatch(0) && matches().isMatch(13), "two stone stacks");
         check(matches().isDimmed(1) && matches().isDimmed(4), "dirt and sword dimmed");
+        check(matches().totals().units() == 13, "chest units");
+        breakdown("chest-en");
         moveTo(0);
         shot("04-chest-stone-tooltip");
         close();
@@ -841,6 +844,11 @@ final class InventorySearchGameTest {
         expectDepths("copper", 11, 1); // a strong nested match: the Hopper's fuzzy match is suppressed
         expectDepths("elyrta", 10, 1, 12, 2, 13, 1); // nothing strong: the fuzzy fallback reaches nested items
         check(matches().count() == 3, "count: matching visible slots");
+        check(matches().totals().partial() && matches().totals().units() == 4, "partial fuzzy result");
+        breakdown("partial-pt");
+        expectDepths("zzzzzzzz");
+        check(matches().totals().partial() && matches().totals().units() == 0, "qualified zero");
+        breakdown("partial-zero");
         check(ctx.computeOnClient(mc -> describe(menu(mc))).equals(before), "searching changed nothing in the menu");
 
         // Contents changed, same item id and count: results follow.
@@ -902,6 +910,94 @@ final class InventorySearchGameTest {
     }
 
     // ---- Search helpers ----
+    private void breakdown(String label) {
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos((fieldX() + fieldWidth() - 7) * scale, (fieldY() + 6) * scale);
+        ctx.waitTicks(4);
+        shot("breakdown-" + label);
+    }
+
+    private void preview(int slot, boolean searching, String label) {
+        moveTo(slot);
+        ctx.waitTicks(3);
+        var image = ctx.computeOnClient(mc -> menu(mc).getSlot(slot).getItem().getTooltipImage().orElseThrow());
+        check(image instanceof unified.qol.feature.shulkerpreview.ShulkerTooltip box
+                && box.full() == searching && (box.search() != null) == searching, "preview " + label);
+        shot("preview-" + label);
+    }
+
+    private void quantities() {
+        ctx.runOnClient(mc -> {
+            var box = new ItemStack(Items.SHULKER_BOX);
+            var slots = net.minecraft.core.NonNullList.withSize(28, ItemStack.EMPTY);
+            slots.set(27, new ItemStack(Items.DIAMOND, 64));
+            box.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                    net.minecraft.world.item.component.ItemContainerContents.fromItems(slots));
+            var index = ItemSearchFields.newIndex(() -> true);
+            index.refresh(1, "pt_br", i -> box);
+            var totals = index.matches(InventoryQuery.of("minecraft:diamond"), false,
+                    ItemSearchFields.newMatcher()).totals();
+            check(totals.partial() && totals.units() == 0, "out-of-grid contents must qualify zero");
+        });
+        clear();
+        guiScale(2);
+        String diamonds = stack("diamond").replace("count:1", "count:64");
+        server.runCommand("item replace entity @a inventory.0 with diamond 32");
+        server.runCommand("item replace entity @a inventory.1 with " + shulker(diamonds));
+        server.runCommand("item replace entity @a inventory.2 with " + shulker(diamonds, diamonds));
+        ctx.waitTicks(4);
+        openInventory();
+        searchUnfocused("diamond");
+        var result = matches();
+        check(result.totals().equals(new SlotMatches.Totals(32, 192, 4, 2, false))
+                && result.totals().units() == 224 && result.count() == 3
+                && result.inside(10) == 64 && result.inside(11) == 128, "224 units " + result.totals());
+        breakdown("224-pt");
+        preview(11, true, "128");
+        long prepared = session().index().getPreparedCount();
+        server.runCommand("item replace entity @a inventory.0 with diamond 17");
+        ctx.waitTicks(4);
+        check(matches().totals().units() == 209 && session().index().getPreparedCount() == prepared,
+                "count-only change reuses metadata");
+        server.runCommand("item replace entity @a inventory.2 with "
+                + shulker(diamonds, bundleStack(stack("diamond")), stack("dirt")).replace("slot:1", "slot:13"));
+        ctx.waitTicks(4);
+        check(matches().inside(11) == 65 && matches().branchDepth(11, 0) == 0
+                && matches().branchDepth(11, 1) == -1 && matches().branchDepth(11, 2) == 1,
+                "gaps, direct, dimmed and bundle");
+        preview(11, true, "sparse-bundle");
+        server.runCommand("item replace entity @a inventory.2 with "
+                + shulker(diamonds, bundleStack(stack("diamond").replace("count:1", "count:7")), stack("dirt")));
+        ctx.waitTicks(4);
+        check(matches().inside(11) == 71 && matches().totals().units() == 152, "changed bundle content");
+        setNested(false);
+        check(matches().totals().units() == 17 && !matches().totals().partial(), "visible scope");
+        preview(11, false, "nested-off");
+        setNested(true);
+        setFeature("shulker_preview", false);
+        check(matches().totals().units() == 152, "count independent of preview");
+        setFeature("shulker_preview", true);
+        setEnabled(false);
+        preview(11, false, "search-off");
+        setEnabled(true);
+        ctx.waitTicks(3);
+        preview(11, true, "restored");
+        guiScale(1);
+        locateSlots();
+        check(matches().totals().units() == 152, "resized");
+        preview(11, true, "scale-one");
+        ctrlF();
+        clearField();
+        key(InputConstants.KEY_RETURN, 0);
+        check(!matches().active(), "no counter after clearing");
+        preview(11, false, "cleared");
+        close();
+        guiScale(2);
+        openInventory();
+        check(!matches().active(), "no search on reopen");
+        close();
+    }
+
 
     private InventorySearchSession session() {
         return ctx.computeOnClient(mc -> mc.gui.screen() instanceof InventorySearchHolder h

@@ -4,6 +4,7 @@ import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.shulkerpreview.ShulkerPreviewSettings.Mode;
 import java.util.Optional;
 import unified.qol.core.item.ShulkerSelection;
+import unified.qol.core.item.ContainerSearch;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
@@ -14,10 +15,10 @@ import net.minecraft.world.item.ItemStack;
  * full grid shows it, so quick access and the preview are one tooltip (shulker-access-v1.md §10.2, Q-SA12).
  */
 public record ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, int accent, boolean shiftHint,
-        int selected) implements TooltipComponent {
+        int selected, ContainerSearch.View search) implements TooltipComponent {
 
     public ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, int accent, boolean shiftHint) {
-        this(summary, full, accent, shiftHint, -1);
+        this(summary, full, accent, shiftHint, -1, null);
     }
 
     /** The preview mode for {@code stack} now, or {@link Mode#VANILLA} when nothing should change. */
@@ -44,9 +45,10 @@ public record ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, in
             return vanilla;
         }
         SettingsSnapshot settings = ShulkerPreviewFeature.activeSettings();
-        boolean hint = mode == Mode.COMPACT && settings != null
+        var search = ContainerSearch.of(stack);
+        boolean hint = search == null && mode == Mode.COMPACT && settings != null
                 && settings.getBoolean(ShulkerPreviewSettings.FULL_PREVIEW_ON_SHIFT);
-        return Optional.of(new ShulkerTooltip(ShulkerContents.summary(stack), mode == Mode.FULL,
-                ShulkerContents.accent(stack), hint, ShulkerSelection.of(stack)));
+        return Optional.of(new ShulkerTooltip(ShulkerContents.summary(stack), mode == Mode.FULL || search != null,
+                ShulkerContents.accent(stack), hint, ShulkerSelection.of(stack), search));
     }
 }

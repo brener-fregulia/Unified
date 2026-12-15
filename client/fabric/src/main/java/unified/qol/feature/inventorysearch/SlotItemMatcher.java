@@ -39,8 +39,8 @@ import unified.qol.search.match.SearchSnapshot;
  * @param <S> the stack type
  */
 public final class SlotItemMatcher<S> implements SlotSearchIndex.Matcher<SlotItem<S>, InventoryQuery> {
-    /** Where a candidate is: its visible slot and its depth. */
-    private record Place(int slot, int depth) {
+    /** Where a candidate is: its visible slot and its DFS ordinal (-1 for the root). */
+    private record Place(int slot, int ordinal) {
     }
 
     /** One distinct item and every place it occurs. */
@@ -72,7 +72,7 @@ public final class SlotItemMatcher<S> implements SlotSearchIndex.Matcher<SlotIte
 
     @FunctionalInterface
     private interface Visitor<S> {
-        void visit(int slot, int depth, SlotItem<S> item);
+        void visit(int slot, int ordinal, SlotItem<S> item);
     }
 
     private static <S> void forEach(List<@Nullable SlotItem<S>> slots, Visitor<S> visitor) {
@@ -81,28 +81,28 @@ public final class SlotItemMatcher<S> implements SlotSearchIndex.Matcher<SlotIte
             if (slot == null) {
                 continue;
             }
-            visitor.visit(i, 0, slot);
-            for (SlotItem.Nested<S> nested : slot.contents()) {
-                visitor.visit(i, nested.depth(), nested.item());
+            visitor.visit(i, -1, slot);
+            for (int n = 0; n < slot.contents().size(); n++) {
+                visitor.visit(i, n, slot.contents().get(n).item());
             }
         }
     }
 
     @Override
     public SlotMarks match(List<@Nullable SlotItem<S>> slots, int version, InventoryQuery query) {
-        SlotMarks out = new SlotMarks(slots.size());
+        SlotMarks out = SlotMarks.forItems(slots);
         ItemQuerySyntax syntax = query.syntax();
         switch (syntax.kind()) {
             case EMPTY -> {
             }
-            case TAG -> forEach(slots, (i, depth, item) -> {
+            case TAG -> forEach(slots, (i, ordinal, item) -> {
                 if (hasTag(item, syntax)) {
-                    out.mark(i, depth);
+                    out.occurrence(i, ordinal, slots.get(i));
                 }
             });
-            case IDENTIFIER -> forEach(slots, (i, depth, item) -> {
+            case IDENTIFIER -> forEach(slots, (i, ordinal, item) -> {
                 if (syntax.matchesId(item.namespace(), item.path())) {
-                    out.mark(i, depth);
+                    out.occurrence(i, ordinal, slots.get(i));
                 }
             });
             case PLAIN -> plain(slots, version, query, out);
@@ -120,21 +120,26 @@ public final class SlotItemMatcher<S> implements SlotSearchIndex.Matcher<SlotIte
     }
 
     private void plain(List<@Nullable SlotItem<S>> slots, int version, InventoryQuery query, SlotMarks out) {
-        forEach(slots, (i, depth, item) -> {
-            if (query.words().matchesAll(item.words())) {
-                out.mark(i, depth);
-            }
-        });
+        wordsOnly(slots, query, out);
         SearchSnapshot<Object> s = snapshot(slots, version);
         SearchResult<Object> unified = ItemMatcher.search(s, query.item(), out.any());
         for (SearchMatch<Object> match : unified.matches()) {
             Candidate<S> candidate = candidates.get(match.entry().host());
             if (candidate != null) {
                 for (Place place : candidate.places()) {
-                    out.mark(place.slot(), place.depth());
+                    out.occurrence(place.slot(), place.ordinal(), slots.get(place.slot()));
                 }
             }
         }
+    }
+
+    static <S> SlotMarks wordsOnly(List<@Nullable SlotItem<S>> slots, InventoryQuery query, SlotMarks out) {
+        if (query.syntax().kind() == ItemQuerySyntax.Kind.PLAIN) {
+            forEach(slots, (i, ordinal, item) -> {
+                if (query.words().matchesAll(item.words())) out.occurrence(i, ordinal, slots.get(i));
+            });
+        }
+        return out;
     }
 
     private SearchSnapshot<Object> snapshot(List<@Nullable SlotItem<S>> slots, int version) {
@@ -144,8 +149,8 @@ public final class SlotItemMatcher<S> implements SlotSearchIndex.Matcher<SlotIte
             return s;
         }
         Map<Object, Candidate<S>> found = new LinkedHashMap<>();
-        forEach(slots, (i, depth, item) -> found.computeIfAbsent(key.apply(item.stack()),
-                k -> new Candidate<>(item.stack(), new ArrayList<>())).places().add(new Place(i, depth)));
+        forEach(slots, (i, ordinal, item) -> found.computeIfAbsent(key.apply(item.stack()),
+                k -> new Candidate<>(item.stack(), new ArrayList<>())).places().add(new Place(i, ordinal)));
         Map<Object, SearchEntry<Object>> kept = current == snapshotGeneration ? entries : Map.of();
         Map<Object, SearchEntry<Object>> next = new HashMap<>();
         List<SearchEntry<Object>> list = new ArrayList<>(found.size());

@@ -95,7 +95,7 @@
              graphics.text(font, font.plainSubstrByWidth(name, getContentWidth() - 2 * MOB_COLUMN - 8),
 --- a/unified/qol/feature/inventorysearch/InventorySearchBox.java
 +++ b/unified/qol/feature/inventorysearch/InventorySearchBox.java
-@@ -40,8 +40,8 @@
+@@ -57,8 +57,10 @@
      }
 
      @Override
@@ -103,6 +103,8 @@
 -        super.extractWidgetRenderState(graphics, mouseX, mouseY, a);
 +    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 +        super.extractWidgetRenderState(graphics);
++        int mouseX = graphics.mouseX();
++        int mouseY = graphics.mouseY();
          if (isVisible() && !countText.isEmpty()) {
              int x = getX() + getWidth() - 4 - font.width(countText);
              int y = getY() + (getHeight() - 8) / 2;

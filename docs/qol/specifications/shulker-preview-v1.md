@@ -500,3 +500,17 @@ slot and predominant kind with the first-seen tie rule (§5, §15.1).
 random boxes. Target Info draws this feature's slot-overlay bars
 (§17.4) with the same colours (`ShulkerSlotDecorator.BAR`, `BAR_FULL`,
 `SLOT_BAR`, now public). Shulker Preview's behaviour is unchanged.
+
+## 19. US2.3 · Search-aware preview [Approved 2026-12-15, PO brief]
+
+For an active Inventory Search including contents, use the existing full
+grid for an enabled preview of an indexed box so each matching position
+is visible. Show the localized internal quantity, qualified if incomplete.
+Use the parent search's yellow direct frame, turquoise nested frame and
+relative depth, and dim occupied nonmatches. Preserve empty positions,
+counts, bars and the outer quick-selection outline. Restore normal mode
+when cleared or disabled. Do not force a tooltip in vanilla mode.
+
+The SA2 panel can read the same slot marks underneath its hover and pending
+layers without changing its layout, inputs or operations. It never supplies
+another inventory to count. See [US2.3](inventory-search-v1.md#1513-us23--matching-quantities-approved-2026-12-15-po-brief).

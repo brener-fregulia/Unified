@@ -197,6 +197,8 @@ final class ShulkerPanel {
         NonNullList<ItemStack> items = contents(box);
         int hovered = covers(mouseX, mouseY) ? innerAt(mouseX, mouseY) : -1;
         boolean pending = ShulkerAccessClient.pendingFor(boxSlot);
+        var search = unified.qol.core.item.ContainerSearch.of(box);
+        int ordinal = 0;
         for (int i = 0; i < 27; i++) {
             int sx = x + PAD + (i % 9) * SLOT;
             int sy = y + PAD + TITLE + (i / 9) * SLOT;
@@ -204,6 +206,7 @@ final class ShulkerPanel {
             ItemStack s = items.get(i);
             if (!s.isEmpty()) {
                 g.item(s, sx + 1, sy + 1);
+                if (search != null) search.draw(g, mc.font, ordinal++, sx + 1, sy + 1);
                 g.itemDecorations(mc.font, s, sx + 1, sy + 1);
             }
             if (i == hovered) {

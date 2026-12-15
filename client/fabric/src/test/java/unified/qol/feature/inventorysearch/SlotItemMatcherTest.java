@@ -229,4 +229,84 @@ class SlotItemMatcherTest {
         SlotMatches logs = index.matches(InventoryQuery.of("#logs"), false, matcher);
         assertTrue(logs.isDirect(1) && logs.nestedDepth(2) == 1 && logs.count() == 2);
     }
+
+    private record Stack(SlotItem<Item> item, int count) {}
+
+    private final SlotSearchIndex<Stack, SlotItem<Item>> quantities = new SlotSearchIndex<>(
+            (a, b) -> a.item().equals(b.item()), s -> s, Stack::item, Stack::count);
+
+    private SlotMatches result(String query, Stack... items) {
+        quantities.refresh(items.length, "pt_br", i -> items[i]);
+        var q = InventoryQuery.of(query);
+        return quantities.matches(q, q.isEmpty(), matcher);
+    }
+
+    @Test
+    void repeatedMatchesCountUnitsAtEachLocationOnce() {
+        var log = prepare(OAK_LOG);
+        var first = new Stack(prepare(SHULKER).withContents(List.of(new SlotItem.Nested<>(1, log, 64, 0))), 1);
+        var second = new Stack(prepare(SHULKER).withContents(List.of(
+                new SlotItem.Nested<>(1, log, 64, 0), new SlotItem.Nested<>(1, log, 64, 1))), 1);
+        for (String q : List.of("oak log", "tronco carvalho", "#logs", "minecraft:oak_log")) {
+            var m = result(q, new Stack(log, 32), first, second);
+            assertEquals(new SlotMatches.Totals(32, 192, 4, 2, false), m.totals());
+            assertEquals(224, m.totals().units());
+            assertEquals(64, m.inside(1));
+            assertEquals(128, m.inside(2));
+            assertEquals(3, m.count());
+        }
+        assertEquals(128, result("oak", first, first).totals().units(), "equal boxes in distinct slots");
+    }
+
+    @Test
+    void countOnlyReusesMatchesAndPreparedDataAcrossSplitsMovesAndMerges() {
+        var log = prepare(OAK_LOG);
+        var a = new Stack(log, 32);
+        var b = new Stack(log, 16);
+        var before = result("carvalho", a, null);
+        assertEquals(32, before.totals().units());
+        assertEquals(16, result("carvalho", b, null).totals().units());
+        assertEquals(1, quantities.getPreparedCount());
+        assertEquals(1, matcher.snapshotsBuilt());
+        assertEquals(32, before.totals().units());
+        assertEquals(2, result("carvalho", b, b).totals().stacks());
+        var merged = result("carvalho", null, a);
+        assertEquals(32, merged.totals().units());
+        assertEquals(1, merged.count());
+        assertTrue(merged.isDirect(1));
+        assertEquals(0, result("  ", null, a).totals().units());
+        assertEquals(0, result("zzzzz", null, a).totals().units());
+    }
+
+    @Test
+    void directWinsWithoutDiscardingBranchesOrApplyingLocalFuzzyFallback() {
+        var root = new Stack(prepare(BUNDLE).withContents(List.of(
+                new SlotItem.Nested<>(1, prepare(BUNDLE), 1, 0),
+                new SlotItem.Nested<>(2, prepare(ELYTRA), 1, 0),
+                new SlotItem.Nested<>(1, prepare(FLINT_AND_STEEL), 1, 1))), 1);
+        var both = result("trouxa", root);
+        assertTrue(both.isDirect(0));
+        assertEquals(new SlotMatches.Totals(1, 1, 2, 1, false), both.totals());
+        assertEquals(0, both.branchDepth(0, 0));
+        assertEquals(1, result("isqueiro", root).totals().units());
+        assertEquals(0, result("isqueiro", root).branchDepth(0, 1));
+        assertEquals(1, result("elyrta", root).branchDepth(0, 0));
+        var strong = new Stack(prepare(new Item("test:elyrta", "Elyrta", null, List.of(), List.of(), "")), 5);
+        var suppressed = result("elyrta", root, strong);
+        assertEquals(SlotMarks.NONE, suppressed.branchDepth(0, 0));
+        assertEquals(5, suppressed.totals().units());
+    }
+
+    @Test
+    void partialZeroAndWideTotals() {
+        var broken = new Stack(prepare(SHULKER).withContents(List.of(), true), 1);
+        var zero = result("paper", broken);
+        assertEquals(0, zero.totals().units());
+        assertTrue(zero.totals().partial() && zero.partial(0));
+        var large = new Stack(prepare(PAPER), Integer.MAX_VALUE);
+        assertEquals(4294967294L, result("paper", large, large, broken).totals().units());
+        assertEquals(Long.MAX_VALUE, SlotMatches.Totals.add(Long.MAX_VALUE - 1, 10));
+        assertEquals("1.234", new SearchQuantities("pt_br").format(1234, false));
+        assertEquals("1,234", new SearchQuantities("en_us").format(1234, false));
+    }
 }

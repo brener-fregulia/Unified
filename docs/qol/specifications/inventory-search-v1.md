@@ -783,3 +783,34 @@ contents in creative), decorated pots, beehives and modded containers are not
 searched. Contents hidden by the item's tooltip display or behind a loot
 table are not searched. Lore and full tooltips are still not searched
 (Q-IS1).
+
+### 15.13 US2.3 · Matching quantities [Approved 2026-12-15, PO brief]
+
+Supersedes the displayed slot count in §§5, 10 and 15.12. An active
+query shows matching item units at the right of the existing field.
+Hover the number for localized total, direct units, units in containers,
+matching stacks, distinct visible roots with matching contents and any
+partial status. If the exact label is too wide, use a localized short
+number with ≈ for approximations or ≥ for a lower bound, rounded down.
+Empty queries hide the count. Keep the icon fallback,
+layout coordinator and existing visible-slot count for consumers.
+
+Count a physical stack once per location, regardless of how many terms,
+aliases, tags or matching rules find it. Sum its actual count. Two equal
+stacks in different slots are separate. A matching container contributes
+its own count as well as the matching stacks in its component tree. Walk
+each stored branch once. Direct highlighting still wins. Exclude inactive
+slots, duplicate backing slots, virtual crafting outputs, cursor stacks,
+previews and SA2 panel copies. Use wide sums and qualify saturated values.
+
+Scope stays §15.12. With nested search enabled, incomplete reads of supported
+boxes or bundles (hidden, unopened loot, missing or malformed data, depth
+17 or 2048-entry cutoff with more to visit, or positions beyond the 27-cell
+grid) qualify the known quantity,
+including zero. Explicit empty components are complete. Unsupported items
+such as chest items, pots, hives and custom storage formats are outside
+scope. With nested search off only visible items are counted. No requests
+for inaccessible data. Quantities refresh independently of prepared names
+on count changes. Cache occurrence marks, per-root totals and branch depths
+on the screen. Reuse the shared search generation, settings and query
+invalidation rules. See [US2.3 checks](../../qa/us2-3.md).

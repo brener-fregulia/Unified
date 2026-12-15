@@ -15,13 +15,15 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.LoggerFactory;
+import unified.qol.core.item.ClientItemContents;
+import unified.qol.core.item.ContainerSearch;
 import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
 import unified.qol.core.gui.InventoryLayouts;
-import unified.qol.search.item.ItemQuerySyntax;
 import unified.qol.search.item.ItemSearchResources;
 
 /**
@@ -54,6 +56,10 @@ public final class InventorySearchSession {
     private String text = "";
     private InventoryQuery query = InventoryQuery.EMPTY;
     private SlotMatches matches;
+    private SearchQuantities numbers;
+    private String language;
+    private Preview[] previews = new Preview[0];
+    private int[] previousAlias = new int[0];
     /** Opened from the collapsed icon; collapses again when focus leaves an empty field. */
     private boolean expanded;
     private boolean shown;
@@ -87,6 +93,7 @@ public final class InventorySearchSession {
         List<AbstractWidget> widgets = Screens.getWidgets(screen);
         widgets.add(field);
         widgets.add(toggle);
+        indexBackingSlots(screen.getMenu().slots);
         refresh(mc);
         lastLayoutKey = null; // new widgets
         layout();
@@ -174,15 +181,41 @@ public final class InventorySearchSession {
         }
     }
 
+    // Menu positions that refer to the same storage slot form a chain. Equal items in separate slots still count.
+    private void indexBackingSlots(List<Slot> slots) {
+        previousAlias = new int[slots.size()];
+        java.util.Arrays.fill(previousAlias, -1);
+        for (int i = 0; i < slots.size(); i++) {
+            Slot slot = slots.get(i);
+            for (int j = i - 1; j >= 0; j--) {
+                Slot other = slots.get(j);
+                if (slot.container == other.container && slot.getContainerSlot() == other.getContainerSlot()) {
+                    previousAlias[i] = j;
+                    break;
+                }
+            }
+        }
+    }
+
     private void refresh(Minecraft mc) {
         if (!InventorySearchFeature.isActive()) {
             return;
         }
         List<Slot> slots = screen.getMenu().slots;
         nested = InventorySearchFeature.searchInsideContainers();
-        var context = new Context(mc.getLanguageManager().getSelected(), ItemSearchResources.generation(), nested);
+        if (slots.size() != previousAlias.length) indexBackingSlots(slots);
+        if (!mc.getLanguageManager().getSelected().equals(language)) {
+            language = mc.getLanguageManager().getSelected();
+            numbers = new SearchQuantities(language);
+        }
+        var context = new Context(language, ItemSearchResources.generation(), nested);
         index.refresh(slots.size(), context, i -> {
-            ItemStack stack = slots.get(i).getItem();
+            Slot slot = slots.get(i);
+            if (!slot.isActive() || slot instanceof ResultSlot) return null;
+            for (int j = previousAlias[i]; j >= 0; j = previousAlias[j]) {
+                if (slots.get(j).isActive()) return null;
+            }
+            ItemStack stack = slot.getItem();
             return stack.isEmpty() ? null : stack;
         });
         updateMatches();
@@ -198,14 +231,43 @@ public final class InventorySearchSession {
     }
 
     private void updateMatches() {
+        SlotMatches previous = matches;
         try {
             matches = index.matches(query, query.isEmpty(), matcher);
         } catch (RuntimeException e) {
             // A failure in the shared item data leaves V1's own rule (inventory-search-v1.md §4).
             failed(e);
-            matches = index.matches(query, query.isEmpty(), (slots, version, q) -> wordsOnly(slots, q));
+            matches = index.matches(query, query.isEmpty(), (slots, version, q) -> SlotItemMatcher.wordsOnly(slots, q, SlotMarks.forItems(slots)));
         }
-        field.setCount(matches.count(), matches.active());
+        field.setCount(matches, numbers);
+        if (matches == previous) return;
+        previews = new Preview[index.size()];
+        if (matches.active() && nested) {
+            for (int i = 0; i < previews.length; i++) {
+                var root = index.text(i);
+                if (root != null && ClientItemContents.shulkerBox(root.stack()) != null) {
+                    previews[i] = new Preview(matches, i, numbers.label(matches.inside(i), matches.partial(i)));
+                }
+            }
+        }
+    }
+
+    ContainerSearch.View preview(ItemStack stack) {
+        if (!nested || !InventorySearchFeature.searchInsideContainers() || matches == null || !matches.active()) return null;
+        var slots = screen.getMenu().slots;
+        for (int i = 0; i < previews.length && i < slots.size(); i++) {
+            if (previews[i] != null && slots.get(i).getItem() == stack
+                    && ItemStack.isSameItemSameComponents(index.text(i).stack(), stack)) return previews[i];
+        }
+        return null;
+    }
+
+    private record Preview(SlotMatches matches, int slot, Component label) implements ContainerSearch.View {
+        @Override
+        public void draw(GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font, int ordinal, int x, int y) {
+            int depth = matches.branchDepth(slot, ordinal);
+            mark(graphics, font, x, y, depth == SlotMarks.NONE, depth == 0, depth);
+        }
     }
 
     /**
@@ -213,28 +275,6 @@ public final class InventorySearchSession {
      * "Search inside containers" setting.
      */
     private record Context(String language, long generation, boolean nested) {
-    }
-
-    private static SlotMarks wordsOnly(List<SlotItem<ItemStack>> slots, InventoryQuery q) {
-        var out = new SlotMarks(slots.size());
-        if (q.syntax().kind() != ItemQuerySyntax.Kind.PLAIN) {
-            return out;
-        }
-        for (int i = 0; i < slots.size(); i++) {
-            SlotItem<ItemStack> slot = slots.get(i);
-            if (slot == null) {
-                continue;
-            }
-            if (q.words().matchesAll(slot.words())) {
-                out.mark(i, 0);
-            }
-            for (SlotItem.Nested<ItemStack> n : slot.contents()) {
-                if (q.words().matchesAll(n.item().words())) {
-                    out.mark(i, n.depth());
-                }
-            }
-        }
-        return out;
     }
 
     private static boolean reported;

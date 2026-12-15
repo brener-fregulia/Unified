@@ -69,6 +69,7 @@ class NestedContentsTest {
         assertEquals(NestedContents.MAX_DEPTH, walk.found().stream().mapToInt(NestedContents.Found::depth).max()
                 .orElseThrow());
         assertTrue(walk.limited());
+        assertTrue(walk.partial());
     }
 
     @Test
@@ -99,10 +100,11 @@ class NestedContentsTest {
         var walk = NestedContents.walk(new Box("huge", many), CHILDREN);
         assertEquals(NestedContents.MAX_ENTRIES, walk.found().size());
         assertTrue(walk.limited());
+        assertTrue(walk.partial());
     }
 
     @Test
-    void unreadableContentsCountAsEmpty() {
+    void unreadableContentsKeepReadableSiblingsAndQualifyResults() {
         Box broken = Box.item("broken");
         Box shulker = Box.of("shulker", Box.item("log"), broken, Box.item("stone"));
         var walk = NestedContents.walk(shulker, b -> {
@@ -113,8 +115,20 @@ class NestedContentsTest {
         });
         assertEquals(List.of("log@1", "broken@1", "stone@1"), names(walk));
         assertTrue(walk.malformed());
+        assertTrue(walk.partial());
         assertEquals(List.of(), NestedContents.walk(broken, b -> {
             throw new IllegalStateException("x");
         }).found());
+    }
+
+    @Test
+    void missingHiddenAndMalformedReadsArePartialEvenWithoutAnyMatches() {
+        var root = Box.item("root");
+        assertTrue(NestedContents.walk(root, CHILDREN, 17, 2048, b -> true).partial());
+        assertTrue(NestedContents.walk(root, b -> null).partial());
+        assertTrue(NestedContents.walk(root, CHILDREN, 17, 2048, b -> {
+            throw new IllegalArgumentException("broken metadata");
+        }).malformed());
+        assertFalse(NestedContents.walk(root, CHILDREN).partial());
     }
 }

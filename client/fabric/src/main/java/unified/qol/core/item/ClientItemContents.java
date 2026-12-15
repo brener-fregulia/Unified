@@ -3,6 +3,7 @@ package unified.qol.core.item;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -17,12 +18,25 @@ import org.jspecify.annotations.Nullable;
  * an unopened loot table, or when the item's own tooltip display hides the component (as vanilla's tooltip does).
  */
 public final class ClientItemContents {
+    private static final int BOX_SLOTS = 27;
+
     private ClientItemContents() {
     }
 
     public static boolean isShulkerBox(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof BlockItem item
                 && item.getBlock() instanceof ShulkerBoxBlock;
+    }
+
+    /** Missing and deliberately hidden data must not be interpreted as a verified empty component. */
+    public static boolean unknown(ItemStack stack) {
+        if (isShulkerBox(stack)) {
+            var contents = stack.get(DataComponents.CONTAINER);
+            return stack.has(DataComponents.CONTAINER_LOOT) || contents == null || contents.size() > BOX_SLOTS
+                    || !shows(stack, DataComponents.CONTAINER);
+        }
+        return (stack.getItem() instanceof BundleItem || stack.has(DataComponents.BUNDLE_CONTENTS))
+                && (!stack.has(DataComponents.BUNDLE_CONTENTS) || !shows(stack, DataComponents.BUNDLE_CONTENTS));
     }
 
     /** A shulker box's known, non-empty {@code minecraft:container} component, or null. */
@@ -54,9 +68,9 @@ public final class ClientItemContents {
      * item or unknown contents. May throw for a malformed component; callers decide how to degrade.
      */
     public static List<ItemStack> children(ItemStack stack) {
-        ItemContainerContents box = shulkerBox(stack);
-        if (box != null) {
-            return box.nonEmptyItemCopyStream().toList();
+        if (isShulkerBox(stack)) {
+            ItemContainerContents box = shulkerBox(stack);
+            return box == null ? List.of() : box.itemCopies().limit(BOX_SLOTS).filter(s -> !s.isEmpty()).toList();
         }
         BundleContents bundle = bundle(stack);
         if (bundle != null) {

@@ -6,6 +6,7 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Walks the items inside a visible container item (US2.2, inventory-search-v1.md §16): depth 1 is an item directly
@@ -22,7 +23,7 @@ import java.util.function.Function;
  *       entries each (each entry weighs at least 1/64 of its outermost bundle), 27 + 27 × 64 = 1755.</li>
  * </ul>
  * Deeper or larger data (made with commands) is walked up to the limits and the rest ignored. A container whose
- * contents cannot be read is treated as empty.
+ * contents cannot be read contributes no guessed children and qualifies the total.
  */
 final class NestedContents {
     static final int MAX_DEPTH = 17;
@@ -33,10 +34,15 @@ final class NestedContents {
     }
 
     /** What a walk found and whether a limit or unreadable data cut it short. */
-    record Walk<S>(List<Found<S>> found, boolean limited, boolean malformed) {
-        static <S> Walk<S> none() {
-            return new Walk<>(List.of(), false, false);
+    record Walk<S>(List<Found<S>> found, boolean limited, boolean malformed, boolean unknown) {
+        boolean partial() {
+            return limited || malformed || unknown;
         }
+    }
+
+    private static final class Status {
+        boolean malformed;
+        boolean unknown;
     }
 
     private NestedContents() {
@@ -47,10 +53,15 @@ final class NestedContents {
     }
 
     static <S> Walk<S> walk(S root, Function<S, List<S>> children, int maxDepth, int maxEntries) {
-        boolean[] malformed = {false};
-        Iterator<S> top = read(root, children, malformed);
+        return walk(root, children, maxDepth, maxEntries, value -> false);
+    }
+
+    static <S> Walk<S> walk(S root, Function<S, List<S>> children, int maxDepth, int maxEntries,
+            Predicate<S> unknown) {
+        Status status = new Status();
+        Iterator<S> top = read(root, children, unknown, status);
         if (!top.hasNext()) {
-            return malformed[0] ? new Walk<>(List.of(), false, true) : Walk.none();
+            return new Walk<>(List.of(), false, status.malformed, status.unknown);
         }
         List<Found<S>> found = new ArrayList<>();
         boolean limited = false;
@@ -69,7 +80,7 @@ final class NestedContents {
             S item = level.next();
             int depth = path.size();
             found.add(new Found<>(depth, item));
-            Iterator<S> inner = read(item, children, malformed);
+            Iterator<S> inner = read(item, children, unknown, status);
             if (inner.hasNext()) {
                 if (depth >= maxDepth) {
                     limited = true; // its contents would be deeper than the limit
@@ -78,15 +89,16 @@ final class NestedContents {
                 }
             }
         }
-        return new Walk<>(List.copyOf(found), limited, malformed[0]);
+        return new Walk<>(List.copyOf(found), limited, status.malformed, status.unknown);
     }
 
-    private static <S> Iterator<S> read(S value, Function<S, List<S>> children, boolean[] malformed) {
+    private static <S> Iterator<S> read(S value, Function<S, List<S>> children,
+            Predicate<S> unknown, Status status) {
         try {
-            List<S> list = children.apply(value);
-            return list == null ? List.<S>of().iterator() : List.copyOf(list).iterator();
+            status.unknown |= unknown.test(value);
+            return List.copyOf(children.apply(value)).iterator();
         } catch (RuntimeException e) {
-            malformed[0] = true;
+            status.malformed = true;
             return List.<S>of().iterator();
         }
     }

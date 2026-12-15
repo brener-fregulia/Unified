@@ -14,15 +14,19 @@ import unified.qol.search.SearchableText;
  * @param <S> the stack type (an item stack in game, a plain value in unit tests)
  */
 public record SlotItem<S>(S stack, SearchableText words, String namespace, String path, List<TagId> tags,
-        List<Nested<S>> contents) {
+        List<Nested<S>> contents, boolean partial) {
     /** A tag identifier split into its two parts, lower case as the registry stores them. */
     public record TagId(String namespace, String path) {
     }
 
     /** An item inside the slot's container item, at {@code depth} 1 or more. */
-    public record Nested<S>(int depth, SlotItem<S> item) {
+    public record Nested<S>(int depth, SlotItem<S> item, int units, int branch) {
+        public Nested(int depth, SlotItem<S> item) {
+            this(depth, item, 1, 0);
+        }
+
         public Nested {
-            if (depth < 1) {
+            if (depth < 1 || units < 1 || branch < 0) {
                 throw new IllegalArgumentException("depth " + depth);
             }
             Objects.requireNonNull(item, "item");
@@ -40,11 +44,15 @@ public record SlotItem<S>(S stack, SearchableText words, String namespace, Strin
 
     /** An item without contents (or with contents not searched). */
     public SlotItem(S stack, SearchableText words, String namespace, String path, List<TagId> tags) {
-        this(stack, words, namespace, path, tags, List.of());
+        this(stack, words, namespace, path, tags, List.of(), false);
     }
 
     /** The same item with {@code contents}. */
     public SlotItem<S> withContents(List<Nested<S>> contents) {
-        return new SlotItem<>(stack, words, namespace, path, tags, contents);
+        return withContents(contents, false);
+    }
+
+    public SlotItem<S> withContents(List<Nested<S>> contents, boolean partial) {
+        return new SlotItem<>(stack, words, namespace, path, tags, contents, partial);
     }
 }

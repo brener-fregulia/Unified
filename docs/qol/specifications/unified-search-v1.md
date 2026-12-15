@@ -963,3 +963,12 @@ available on supported Minecraft/loader tuples. Q-USR13 still governs
 the unresolved lifecycle choice. Deferring JEI as a whole no longer
 satisfies the release scope. See the [RV plan](../../discovery/rm3-recipe-viewers.md)
 for public API alternatives and autonomous migration of US-05.
+
+## US2.3 · Inventory result identities [Approved 2026-12-15, PO brief]
+
+Extend §4.5 with [quantity aggregation](inventory-search-v1.md#1513-us23--matching-quantities-approved-2026-12-15-po-brief).
+Preserve strict identifier and tag matching and the single screen-wide
+strong-match decision for fuzzy fallback. Retain physical occurrences
+beneath distinct search entries. A match from both substring and Unified
+rules contributes once. The field, Shulker Preview and SA2 read these
+same results. No tooltip-local search or change to ranking or settings.

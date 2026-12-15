@@ -57,10 +57,10 @@ export const features = [
   }),
   feature('shulker_preview', qol + 'shulker-preview-v1.md', {
     name: 'Shulker Preview', summary: 'Preview a Shulker Box item and its capacity as you browse inventory.',
-    usage: 'Hover over the box item and hold Shift for the grid preview. The capacity bars distinguish item count from occupied slots. Placed boxes use Target Info instead.',
+    usage: 'Hover over the box item and hold Shift for the grid preview. With an inventory search active and nested search enabled, the preview shows the grid automatically. Yellow marks matching items and turquoise marks containers with matches. Both capacity bars still describe the entire box. Placed boxes use Target Info instead.',
   }, {
     name: 'Prévia de Shulker', summary: 'Veja o conteúdo e a capacidade de uma caixa de shulker no inventário.',
-    usage: 'Passe o cursor sobre a caixa e segure Shift para ver a grade. As barras distinguem a quantidade de itens dos espaços ocupados. Para caixas colocadas, use Informações do Alvo.',
+    usage: 'Passe o cursor sobre a caixa e segure Shift para ver a grade. Durante uma busca que inclui recipientes, a prévia mostra a grade automaticamente. Amarelo indica os itens encontrados e turquesa indica recipientes com resultados. As duas barras continuam mostrando a capacidade da caixa inteira. Para caixas colocadas, use Informações do Alvo.',
   }),
   feature('zoom', qol + 'zoom-v1.md', {
     name: 'Zoom', summary: 'Bring distant details closer with adjustable camera zoom.',
@@ -85,10 +85,10 @@ export const features = [
   }),
   feature('inventory_search', qol + 'inventory-search-v1.md', {
     name: 'Inventory Search', summary: 'Highlight matching slots, including items inside containers.',
-    usage: 'Type in the inventory search field. Name, alias, identifier and #tag queries highlight matches visually. Search inside containers can be disabled separately.',
+    usage: 'Type in the inventory search field. Name, alias, identifier and #tag queries highlight matches visually. Hover over the item count for a breakdown. The ≥ sign means the count is a lower bound. You can turn off searching inside Shulker Boxes and bundles.',
   }, {
     name: 'Busca no Inventário', summary: 'Destaque espaços correspondentes, inclusive itens dentro de recipientes.',
-    usage: 'Digite no campo de busca do inventário. Consultas por nome, apelido, identificador ou #tag destacam as correspondências. A busca dentro de recipientes pode ser desativada separadamente.',
+    usage: 'Digite no campo de busca do inventário. Consultas por nome, apelido, identificador ou #tag destacam as correspondências. Passe o cursor sobre a quantidade de itens para ver os detalhes. O sinal ≥ indica a quantidade mínima confirmada. Você pode desativar a busca dentro de caixas de shulker e trouxas.',
   }),
   feature('enhanced_statistics', qol + 'enhanced-statistics-v1.md', {
     name: 'Enhanced Statistics', summary: 'Search and sort the statistics Minecraft already records.',

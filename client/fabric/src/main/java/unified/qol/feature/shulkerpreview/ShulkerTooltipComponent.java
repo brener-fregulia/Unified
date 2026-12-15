@@ -49,7 +49,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
     @Override
     public int getHeight(Font font) {
         if (data.full()) {
-            return 3 + 3 * SLOT_SIZE + 2 + BARS_HEIGHT + 2;
+            return 3 + 3 * SLOT_SIZE + 2 + BARS_HEIGHT + 2 + (data.search() == null ? 0 : 11);
         }
         int height = 3 + ROW + 2; // accent + predominant row
         if (!summary().listedOthers().isEmpty()) {
@@ -66,7 +66,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
     @Override
     public int getWidth(Font font) {
         if (data.full()) {
-            return 9 * SLOT_SIZE;
+            return data.search() == null ? 9 * SLOT_SIZE : Math.max(9 * SLOT_SIZE, font.width(data.search().label()));
         }
         Kind<ItemStack> main = summary().predominant();
         int width = 20 + Math.max(font.width(kindName(main)), font.width(itemsText(main.total())));
@@ -91,7 +91,11 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
         int top = y + 3;
         if (data.full()) {
             full(g, font, x, top);
-            bars(g, x, top + 3 * SLOT_SIZE + 2, getWidth(font));
+            int barY = top + 3 * SLOT_SIZE + 2;
+            bars(g, x, barY, 9 * SLOT_SIZE);
+            if (data.search() != null) {
+                g.text(font, data.search().label(), x, barY + BARS_HEIGHT + 2, TEXT, true);
+            }
         } else {
             compact(g, font, x, top, getWidth(font));
         }
@@ -145,6 +149,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
 
     private void full(GuiGraphicsExtractor g, Font font, int x, int y) {
         List<Slot<ItemStack>> slots = summary().slots();
+        int ordinal = 0;
         for (int i = 0; i < ShulkerSummary.SLOTS; i++) {
             int sx = x + (i % 9) * SLOT_SIZE;
             int sy = y + (i / 9) * SLOT_SIZE;
@@ -153,6 +158,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
             if (!slot.empty()) {
                 // The original stack, as a container draws it: count, durability bar and glint.
                 g.item(slot.stack(), sx + 1, sy + 1);
+                if (data.search() != null) data.search().draw(g, font, ordinal++, sx + 1, sy + 1);
                 g.itemDecorations(font, slot.stack(), sx + 1, sy + 1);
             }
             if (i == data.selected()) {

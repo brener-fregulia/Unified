@@ -41,7 +41,7 @@ public final class ItemSearchFields {
      */
     public static SlotSearchIndex<ItemStack, SlotItem<ItemStack>> newIndex(BooleanSupplier nested) {
         return new SlotSearchIndex<>(ItemStack::isSameItemSameComponents, stack -> stack.copyWithCount(1),
-                stack -> prepare(stack, nested.getAsBoolean()));
+                stack -> prepare(stack, nested.getAsBoolean()), ItemStack::getCount);
     }
 
     /** The matcher of one screen: Unified entries come from the shared item search data. */
@@ -68,18 +68,22 @@ public final class ItemSearchFields {
         if (!nested) {
             return item;
         }
-        NestedContents.Walk<ItemStack> walk = NestedContents.walk(stack, ClientItemContents::children);
+        NestedContents.Walk<ItemStack> walk = NestedContents.walk(stack, ClientItemContents::children,
+                NestedContents.MAX_DEPTH, NestedContents.MAX_ENTRIES, ClientItemContents::unknown);
         if (walk.malformed()) {
             malformed();
         }
-        if (walk.found().isEmpty()) {
+        if (walk.found().isEmpty() && !walk.partial()) {
             return item;
         }
         List<SlotItem.Nested<ItemStack>> contents = new ArrayList<>(walk.found().size());
+        int branch = -1;
         for (NestedContents.Found<ItemStack> found : walk.found()) {
-            contents.add(new SlotItem.Nested<>(found.depth(), prepareOne(found.item())));
+            // Depth-first, non-empty slot order. Descendants belong to the same preview cell.
+            if (found.depth() == 1) branch++;
+            contents.add(new SlotItem.Nested<>(found.depth(), prepareOne(found.item()), found.item().getCount(), branch));
         }
-        return item.withContents(contents);
+        return item.withContents(contents, walk.partial());
     }
 
     private static SlotItem<ItemStack> prepareOne(ItemStack stack) {

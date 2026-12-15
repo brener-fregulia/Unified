@@ -1,5 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -15,6 +17,9 @@ final class InventorySearchBox extends EditBox {
 
     private final Font font;
     private String countText = "";
+    private List<Component> breakdown = List.of();
+    private SlotMatches displayed;
+    private int measuredWidth;
     private int countColor = COUNT_COLOR;
 
     InventorySearchBox(Font font, Component narration) {
@@ -24,11 +29,22 @@ final class InventorySearchBox extends EditBox {
         setHint(Component.translatable(InventorySearchTexts.HINT));
     }
 
-    /** Shows {@code count} matches, or nothing when no query is active. */
-    void setCount(int count, boolean active) {
-        countText = active ? Integer.toString(count) : "";
-        countColor = count == 0 ? NO_MATCH_COLOR : COUNT_COLOR;
-        setMessage(active ? Component.translatable(InventorySearchTexts.NARRATION_COUNT, count)
+    void setCount(SlotMatches matches, SearchQuantities numbers) {
+        if (matches == displayed && measuredWidth == getWidth()) return;
+        measuredWidth = getWidth();
+        displayed = matches;
+        var totals = matches.totals();
+        String exact = numbers.format(totals.units(), totals.partial());
+        countText = matches.active() ? exact : "";
+        if (font.width(countText) > getWidth() - 24) {
+            countText = numbers.compact(totals.units(), totals.partial());
+            if (font.width(countText) > getWidth() - 19) {
+                countText = font.plainSubstrByWidth(countText, getWidth() - 26) + "…";
+            }
+        }
+        breakdown = matches.active() ? numbers.breakdown(totals) : List.of();
+        countColor = totals.units() == 0 && !totals.partial() ? NO_MATCH_COLOR : COUNT_COLOR;
+        setMessage(matches.active() ? Component.translatable(InventorySearchTexts.NARRATION_COUNT, exact)
                 : Component.translatable(InventorySearchTexts.NARRATION));
     }
 
@@ -46,6 +62,9 @@ final class InventorySearchBox extends EditBox {
             int x = getX() + getWidth() - 4 - font.width(countText);
             int y = getY() + (getHeight() - 8) / 2;
             graphics.text(font, countText, x, y, countColor);
+            if (mouseX >= x - 2 && isMouseOver(mouseX, mouseY)) {
+                graphics.setTooltipForNextFrame(font, breakdown, Optional.empty(), mouseX, mouseY);
+            }
         }
     }
 }

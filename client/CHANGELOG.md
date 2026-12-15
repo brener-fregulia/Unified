@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Inventory Search** now counts matching items across stacks, Shulker Boxes and bundles. Hover over the count
+  for a breakdown. A ≥ sign marks a partial result. **Shulker Preview** shows the matching quantity and highlights
+  the corresponding slots while searching inside containers. The Shulker Access panel shares those highlights.
+
 - **Chat Heads** shows a head after each known player name in command suggestions when the command identifies
   a player argument. The new **Heads in command suggestions** option is on by default. Completion and command
   text stay unchanged. With the external Chat Heads mod installed, Unified leaves both messages and suggestions

@@ -39,12 +39,12 @@ public final class InventorySearchComparison implements FeatureComparisons.Compa
 
     @Override
     public int width() {
-        return COUNT * SLOT_SIZE + (COUNT - 1) * GAP;
+        return 128;
     }
 
     @Override
     public int height() {
-        return SLOT_SIZE;
+        return SLOT_SIZE + 12;
     }
 
     @Override
@@ -56,6 +56,10 @@ public final class InventorySearchComparison implements FeatureComparisons.Compa
                     new ItemStack(Items.STONE, 64));
         }
         boolean nested = !InventorySearchFeature.isActive() || InventorySearchFeature.searchInsideContainers();
+        if (qol) {
+            g.text(font, net.minecraft.network.chat.Component.translatable("qol_unified.inventory_search.total",
+                    nested ? 22 : 13), x, y + SLOT_SIZE + 2, 0xFFFFFFFF);
+        }
         int sx = x;
         for (int i = 0; i < COUNT; i++) {
             ItemStack stack = stacks.get(i);

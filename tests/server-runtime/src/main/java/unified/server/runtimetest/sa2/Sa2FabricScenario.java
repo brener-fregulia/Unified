@@ -35,6 +35,7 @@ import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
 import unified.qol.core.gui.InventoryLayouts;
 import unified.qol.core.item.ShulkerSelection;
+import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.qol.feature.shulkeraccess.ShulkerAccessHooks;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
@@ -318,12 +319,24 @@ public final class Sa2FabricScenario {
 
     // ---------------------------------------------------------------- P. panel operations (physical input)
 
+    private long matchingUnits() {
+        return ctx.computeOnClient(m -> ((InventorySearchHolder) m.gui.screen()).qolUnified$searchSession()
+                .matches().totals().units());
+    }
+
     void panelOperations() {
+        var field = ctx.computeOnClient(m -> ((InventorySearchHolder) m.gui.screen()).qolUnified$searchSession().fieldWidget());
+        double scale = ctx.computeOnClient(m -> m.getWindow().getGuiScale());
+        click(new int[] {(int) ((field.getX() + 7) * scale), (int) ((field.getY() + 6) * scale)}, LEFT);
+        ctx.getInput().typeChars("cobblestone");
+        ctx.waitTicks(3);
+        long original = matchingUnits();
         ItemStack box0 = serverSlot(0);
         List<ItemStack> before = totals();
         click(slotPixel(0), MIDDLE);
         String placed = panel();
         record("P1 middle-click-opens", "RIGHT".equals(placed), "middle-click on the box opened the panel: " + placed);
+        record("US2.3 single source", original == 64 && matchingUnits() == original, "panel keeps one nested stack");
         boolean token = ctx.computeOnClient(m -> ShulkerAccessClient.hasTokenForDevelopment(0));
         record("P2 token-prefetched", token, "opening the panel fetched a token for the observed state");
         shot("chest-1920x1080-gui3-right");
@@ -333,6 +346,8 @@ public final class Sa2FabricScenario {
         record("E1 extract-all", serverCursor().is(Items.COBBLESTONE) && serverCursor().getCount() == 64
                 && inner(0, 4).isEmpty() && last() == ShulkerAccessClient.Last.OK,
                 "left-click took 64 cobblestone to the cursor; " + outcome());
+        ctx.waitTicks(2);
+        record("US2.3 cursor excluded", matchingUnits() == 0, "extraction removes units");
         record("E1b conserved-synced", sameTotals(before, totals()) && synced(0)
                 && boxComponentsKept(box0, serverSlot(0)), "totals equal, client = server, box components kept");
 
@@ -496,6 +511,11 @@ public final class Sa2FabricScenario {
         boolean parentOpen = ctx.computeOnClient(m -> m.gui.screen() instanceof AbstractContainerScreen<?>);
         record("K2 escape-closes-panel-first", panel() == null && parentOpen,
                 "Escape closed the panel; the chest stayed open");
+        var field = ctx.computeOnClient(m -> ((InventorySearchHolder) m.gui.screen()).qolUnified$searchSession().fieldWidget());
+        double scale = ctx.computeOnClient(m -> m.getWindow().getGuiScale());
+        click(new int[] {(int) ((field.getX() + field.getWidth() - 8) * scale), (int) ((field.getY() + 6) * scale)}, LEFT);
+        for (int i = 0; i < "cobblestone".length(); i++) ctx.getInput().pressKey(InputConstants.getKey("key.keyboard.backspace"));
+        ctx.getInput().pressKey(InputConstants.getKey("key.keyboard.enter"));
     }
 
     GuiRect rect() {
