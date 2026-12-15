@@ -23,6 +23,17 @@ class RunnerTest(unittest.TestCase):
     def verdict(self, status):
         (self.evidence / "verdict.txt").write_text(status + "\n")
 
+    def test_chat_heads_reference_requires_exact_target_and_verified_bytes(self):
+        profile = self.evidence / "profile"
+        with patch.object(runner.urllib.request, "urlopen") as download:
+            self.assertIn("no Chat Heads reference", runner.chat_heads_reference("unknown", profile, self.evidence))
+            download.assert_not_called()
+            download.return_value.__enter__.return_value.read.return_value = b"unexpected"
+            for target in ("26.3", "26.4"):
+                self.assertIn("SHA-512 mismatch", runner.chat_heads_reference(target, profile, self.evidence))
+                self.assertTrue(download.call_args.args[0].full_url.endswith(f"-fabric-{target}.jar"))
+            self.assertFalse((profile / "mods").exists())
+
     def test_zero_exit_without_verdict_is_failure(self):
         self.assertEqual("FAIL", self.result())
 

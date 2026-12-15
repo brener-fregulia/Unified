@@ -10,7 +10,7 @@ import java.util.Objects;
  * first enable; both only act on the current {@link #position()}, so enabling and disabling is LIVE and cannot fail.
  */
 public final class ChatHeadsFeature implements Feature {
-    private static volatile FeatureContext active;
+    private static volatile FeatureContext messageContext;
 
     private final Runnable installHooks;
     private boolean hooksInstalled;
@@ -32,21 +32,26 @@ public final class ChatHeadsFeature implements Feature {
     @Override
     public void enable(FeatureContext context) {
         Objects.requireNonNull(context, "context");
+
+        if (context.overlaps(ChatHeadsSettings.CHAT_HEADS_MOD)) {
+            messageContext = null;
+            return;
+        }
         if (!hooksInstalled) {
             installHooks.run();
             hooksInstalled = true;
         }
-        active = context;
+        messageContext = context;
     }
 
     @Override
     public void disable() {
-        active = null;
+        messageContext = null;
     }
 
-    /** The current head position ({@code before_name} or {@code before_line}), or {@code null} while inactive. */
+    /** The current head position ({@code before_name} or {@code before_line}), or {@code null} while inactive or suppressed. */
     public static String position() {
-        FeatureContext context = active;
+        FeatureContext context = messageContext;
         return context == null ? null : context.settings().getEnum(ChatHeadsSettings.POSITION);
     }
 }

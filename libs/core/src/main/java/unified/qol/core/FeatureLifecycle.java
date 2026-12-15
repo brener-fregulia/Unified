@@ -1,5 +1,6 @@
 package unified.qol.core;
 
+import unified.qol.core.compat.DetectedConflict;
 import unified.qol.core.FailureRecord.Operation;
 import unified.qol.core.TransitionOutcome.Kind;
 import java.time.Clock;
@@ -31,6 +32,11 @@ public final class FeatureLifecycle {
     }
 
     FeatureLifecycle(FeatureRegistry registry, Map<String, DesiredFeature> initial, Clock clock) {
+        this(registry, initial, clock, id -> List.of());
+    }
+
+    FeatureLifecycle(FeatureRegistry registry, Map<String, DesiredFeature> initial, Clock clock,
+            java.util.function.Function<String, List<DetectedConflict>> overlaps) {
         this.clock = Objects.requireNonNull(clock, "clock");
         for (String id : initial.keySet()) {
             registry.require(id);
@@ -39,7 +45,7 @@ public final class FeatureLifecycle {
             FeatureDescriptor descriptor = feature.descriptor();
             DesiredFeature desired = initial.getOrDefault(descriptor.id(), DesiredFeature.defaults(descriptor));
             requireMatching(descriptor, desired);
-            entries.put(descriptor.id(), new Entry(feature, desired));
+            entries.put(descriptor.id(), new Entry(feature, desired, overlaps.apply(descriptor.id())));
         }
     }
 
@@ -210,13 +216,23 @@ public final class FeatureLifecycle {
         SettingsSnapshot desiredSettings;
         volatile SettingsSnapshot effectiveSettings;
 
-        Entry(Feature feature, DesiredFeature desired) {
+        Entry(Feature feature, DesiredFeature desired, List<DetectedConflict> overlaps) {
             this.feature = feature;
             this.startupEnabled = desired.enabled();
             this.desiredEnabled = desired.enabled();
             this.desiredSettings = desired.settings();
             this.effectiveSettings = desired.settings();
-            this.context = () -> effectiveSettings;
+            this.context = new FeatureContext() {
+                @Override
+                public SettingsSnapshot settings() {
+                    return effectiveSettings;
+                }
+
+                @Override
+                public boolean overlaps(String modId) {
+                    return overlaps.stream().anyMatch(match -> match.modId().equals(modId));
+                }
+            };
         }
 
         String id() {

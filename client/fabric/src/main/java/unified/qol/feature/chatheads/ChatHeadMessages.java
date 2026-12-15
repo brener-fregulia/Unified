@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>For each player message shown, the original decorated component, the bound name and the sender profile are
  * remembered, for as many messages as vanilla keeps in chat. Every display copy is built from that original, never
- * from another copy, so a message has at most one head and switching back restores the original component itself.
+ * from another copy, so a message has at most one Unified head and switching back restores the original component itself.
  * Nothing else is stored: signatures, tags and timestamps stay in vanilla's {@link GuiMessage}.
  */
 public final class ChatHeadMessages {
@@ -40,6 +40,11 @@ public final class ChatHeadMessages {
             return message;
         }
         try {
+            // Replayed display copies belong to their original source. Never treat arbitrary sprites as ours.
+            Source previous = find(message);
+            if (previous != null && previous.original != message) {
+                return previous.display(ChatHeadsFeature.position());
+            }
             Source source = new Source(message, name, sender);
             SOURCES.addFirst(source);
             while (SOURCES.size() > CAPACITY) {

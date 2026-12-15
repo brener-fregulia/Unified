@@ -70,7 +70,7 @@ public final class CoreRuntime {
         var desired = new LinkedHashMap<String, DesiredFeature>();
         configuration.choices().forEach((id, choice) -> desired.put(id,
                 gate(registry, id, compatibility.resolve(id, choice).toDesired(), allowed)));
-        var lifecycle = new FeatureLifecycle(registry, desired);
+        var lifecycle = new FeatureLifecycle(registry, desired, java.time.Clock.systemUTC(), compatibility::overlaps);
         ApplyReport report = lifecycle.startup();
         LOGGER.info("Configuration {}{}; {} of {} features active", status,
                 status.readOnly() ? " (read-only)" : "",

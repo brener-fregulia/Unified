@@ -38,6 +38,12 @@ val devFixtures: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
+// CH2 control: the reference mod without Unified Client, even during packaged acceptance.
+val chatReference: SourceSet by sourceSets.creating {
+    java.srcDir(rootProject.file("tests/acceptance/java"))
+    compileClasspath += sourceSets.main.get().compileClasspath
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath - sourceSets.main.get().output
+}
 // Optimizations client game tests.
 val gametest: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
@@ -106,6 +112,9 @@ loom {
         if (!packagedAcceptance) register("unified_client") {
             sourceSet(sourceSets.main.get())
         }
+        register("ch2_control") {
+            sourceSet(chatReference)
+        }
         register("qol_unified_dev") {
             sourceSet(devFixtures)
         }
@@ -114,6 +123,14 @@ loom {
         }
     }
     runs {
+        register("gameTestChatheadsControl") {
+            client()
+            source(chatReference)
+            acceptanceDirectory("build/run-gametest-chatheads-control")
+            property("fabric.client.gametest")
+            property("fabric.client.gametest.modid", "ch2_control")
+            ideConfigGenerated(false)
+        }
         // Manual QA with sample features, in a disposable game directory.
         register("fixtureClient") {
             client()
@@ -132,6 +149,9 @@ loom {
                 "armorhud" to "build/run-gametest-armorhud",
                 "itemtooltip" to "build/run-gametest-itemtooltip",
                 "chatheads" to "build/run-gametest-chatheads",
+                "chatheadscoexist" to "build/run-gametest-chatheads-coexist",
+                "chatheadssaved" to "build/run-gametest-chatheads-coexist",
+                "chatheadsrestore" to "build/run-gametest-chatheads-coexist",
                 "keyboardmap" to "build/run-gametest-keyboardmap",
                 "targetinfo" to "build/run-gametest-targetinfo",
                 "soundcontrol" to "build/run-gametest-soundcontrol",
@@ -290,7 +310,7 @@ tasks.processResources {
 
 // Keep the development source sets compiling in CI without packaging them.
 tasks.check {
-    dependsOn(devFixtures.classesTaskName, gametest.classesTaskName, dnsprobe.classesTaskName)
+    dependsOn(devFixtures.classesTaskName, gametest.classesTaskName, dnsprobe.classesTaskName, chatReference.classesTaskName)
 }
 // A "restart" scenario reuses the directory its seed scenario wrote, so it never runs before that scenario when both
 // are requested, whatever the concurrency settings (the launch gate serialises them but does not order them).

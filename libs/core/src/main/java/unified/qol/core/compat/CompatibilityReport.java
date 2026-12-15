@@ -22,7 +22,11 @@ public final class CompatibilityReport {
 
     private final Map<String, List<DetectedConflict>> conflicts;
 
-    private CompatibilityReport(Map<String, List<DetectedConflict>> conflicts) {
+    private final Map<String, List<DetectedConflict>> overlaps;
+
+    private CompatibilityReport(Map<String, List<DetectedConflict>> conflicts,
+            Map<String, List<DetectedConflict>> overlaps) {
+        this.overlaps = overlaps;
         this.conflicts = conflicts;
     }
 
@@ -33,9 +37,11 @@ public final class CompatibilityReport {
      */
     public static CompatibilityReport detect(FeatureRegistry registry, ModPresence presence) {
         var result = new LinkedHashMap<String, List<DetectedConflict>>();
+        var overlaps = new LinkedHashMap<String, List<DetectedConflict>>();
         for (Feature feature : registry.features()) {
             String featureId = feature.descriptor().id();
             var found = new ArrayList<DetectedConflict>();
+            var decorations = new ArrayList<DetectedConflict>();
             var seen = new HashSet<String>();
             for (ConflictDescriptor conflict : feature.descriptor().conflicts()) {
                 if (!seen.add(conflict.modId())) {
@@ -50,14 +56,23 @@ public final class CompatibilityReport {
                     continue;
                 }
                 if (loaded) {
-                    found.add(new DetectedConflict(featureId, conflict.modId(), conflict.reasonKey()));
+                    var detected = new DetectedConflict(featureId, conflict.modId(), conflict.reasonKey());
+                    (conflict.decorationOnly() ? decorations : found).add(detected);
                 }
+            }
+            if (!decorations.isEmpty()) {
+                overlaps.put(featureId, List.copyOf(decorations));
             }
             if (!found.isEmpty()) {
                 result.put(featureId, List.copyOf(found));
             }
         }
-        return new CompatibilityReport(Collections.unmodifiableMap(result));
+        return new CompatibilityReport(Collections.unmodifiableMap(result), Map.copyOf(overlaps));
+    }
+
+    /** Visual overlaps leave the configured switch, lifecycle and conflict override UI alone. */
+    public List<DetectedConflict> overlaps(String featureId) {
+        return overlaps.getOrDefault(featureId, List.of());
     }
 
     /** Detected conflicts of one feature, in declaration order; empty if none. */
@@ -92,6 +107,8 @@ public final class CompatibilityReport {
 
     /** Logs each detected conflict once, with the startup outcome for its feature. */
     void log(Map<String, FeatureChoice> configured) {
+        overlaps.forEach((id, matches) -> matches.forEach(match ->
+                LOGGER.info("Feature {} yields overlapping decoration to {}", id, match.modId())));
         for (DetectedConflict conflict : all()) {
             FeatureChoice choice = configured.get(conflict.featureId());
             String outcome = !choice.explicitEnabled() ? "disabled by default"

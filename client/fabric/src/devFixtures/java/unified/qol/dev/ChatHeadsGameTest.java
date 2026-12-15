@@ -5,7 +5,14 @@ import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.config.FeatureChoice;
 import unified.qol.feature.chatheads.ChatHeadComponents;
+import unified.qol.feature.chatheads.ChatHeadsFeature;
+import unified.qol.feature.chatheads.ChatHeadsSettings;
 import unified.qol.mixin.ChatComponentAccessor;
+import unified.qol.mixin.PlayerTabOverlayAccessor;
+import unified.qol.ui.screen.QolWorkspace;
+import unified.settings.ui.UnifiedSettingsScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.resources.language.I18n;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -158,56 +165,130 @@ final class ChatHeadsGameTest {
         shot("08-scrolled");
         ctx.setScreen(() -> null);
 
-        // CH-AC-16 (TAB) is checked manually on a server: singleplayer shows no player list for one player.
+        tab("unified-on");
         setEnabled(false);
         check(messages().stream().allMatch(m -> heads(m) == 0), "disabling removes every head");
         shot("11-disabled-existing-lines");
+        tab("unified-off");
+        status(false, "en_us");
         setEnabled(true);
         on(core -> check(core.lifecycle().state("food_hud") == FeatureState.ACTIVE, "Food HUD unaffected"));
     }
 
-    /**
-     * CH-AC-15 / CH-AC-17, with the original Chat Heads loaded: this feature starts disabled by the conflict, and the
-     * same messages are captured with the reference drawing, for side-by-side review with {@link #run()}. An explicit
-     * enable then wins over the conflict default.
-     */
-    void compareWithReference() {
+    /** Use a list objective so vanilla shows TAB even with only one integrated player. */
+    private void tab(String label) {
+        server.runCommand("scoreboard objectives add ch2 dummy");
+        server.runCommand("scoreboard objectives setdisplay list ch2");
+        ctx.waitTicks(3);
+        ctx.getInput().holdKey(o -> o.keyPlayerList);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> ((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible()),
+                "vanilla player list opens");
+        shot("tab-" + label);
+        ctx.getInput().releaseKey(o -> o.keyPlayerList);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> !((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible()),
+                "vanilla player list closes");
+        server.runCommand("scoreboard objectives remove ch2");
+    }
+
+    private void status(boolean external, String language) {
+        if (!ctx.computeOnClient(mc -> mc.getLanguageManager().getSelected().equals(language))) {
+            ctx.runOnClient(mc -> {
+                mc.options.languageCode = language;
+                mc.getLanguageManager().setSelected(language);
+            });
+            var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+            ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+            reload.join();
+        }
+        ctx.setScreen(() -> QolWorkspace.open(new TitleScreen(), "chat_heads"));
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> {
+            check(QolWorkspace.of(mc.gui.screen()).orElseThrow().panelShows(ChatHeadsSettings.OVERLAP) == external,
+                    "overlap guidance follows mod presence");
+            check(I18n.get(ChatHeadsSettings.OVERLAP).contains(language.equals("pt_br") ? "duplicatas" : "duplicates"),
+                    "localized guidance " + language);
+        });
+        shot("status-" + language);
+        ctx.setScreen(() -> null);
+    }
+
+    /** CH2: the external mod alone owns message decoration, including after a saved explicit enable. */
+    void compareWithReference(boolean saved) {
         check(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("chat_heads"), "Chat Heads loaded");
         on(core -> {
-            check(core.lifecycle().state("chat_heads") == FeatureState.INACTIVE, "conflict default disables");
-            check(core.compatibility("chat_heads").defaultSuppressed(), "suppressed by Chat Heads");
+            FeatureChoice choice = core.choices().get("chat_heads");
+            check(choice.enabled() && choice.explicitEnabled() == saved, "configured switch on");
+            check(choice.settings().getEnum("position").equals(saved ? "before_line" : "before_name"), "position");
+            check(core.lifecycle().state("chat_heads") == FeatureState.ACTIVE, "independent lifecycle");
+            check(ChatHeadsFeature.position() == null, "message decoration suppressed");
         });
-        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+        try (var world = ctx.worldBuilder().create()) {
             server = world.getServer();
             world.getConnection().waitForChunksRender();
-            server.runCommand("time set noon");
             name = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
+            UUID self = ctx.computeOnClient(mc -> mc.player.getUUID());
             GuiMessage hello = chat("Hello from chat heads");
-            // The reference may insert its own glyph; record what it produced, for comparison only.
-            int referenceHeads = heads(hello);
-            org.slf4j.LoggerFactory.getLogger("qol_unified_dev").info(
-                    "Chat Heads comparison: reference message has {} PlayerSprite glyph(s): {}", referenceHeads,
-                    hello.content());
-            server.runCommand("tellraw @a \"<" + name + "> fake player line\"");
-            chat("This is a long chat message that keeps going so that it has to wrap onto several lines in the chat"
-                    + " window at the default chat width, to check that the head stays on the first line.");
-            for (int gui : new int[] {1, 2}) {
-                ctx.runOnClient(mc -> {
-                    mc.options.guiScale().set(gui);
-                    mc.resizeGui();
-                });
-                chat("GUI scale " + gui);
-                shot("ref-gui-scale-" + gui);
+            check(heads(hello) == 1 && self.equals(headProfile(hello.content())), "one external sender glyph");
+            shot(saved ? "saved" : "default");
+            if (saved) {
+                return;
             }
-            ctx.runOnClient(mc -> {
-                mc.options.guiScale().set(0);
-                mc.resizeGui();
-            });
+            setEnabled(false);
+            check(heads(chat("External decoration only")) == 1, "external head survives Unified OFF");
             setEnabled(true);
-            on(core -> check(core.choices().get("chat_heads").explicitEnabled(), "explicit choice recorded"));
-            GuiMessage both = chat("Both mods enabled");
-            check(heads(both) == referenceHeads + 1, "this feature adds exactly one head on top of the reference");
-            shot("ref-both-enabled");
+            check(heads(chat("Both mods enabled")) == 1, "explicit enable never stacks");
+            GuiMessage longLine = chat("Long player message " + "wrapped text ".repeat(13) + "end");
+            check(heads(longLine) == 1 && longLine.source() == GuiMessageSource.PLAYER, "one head across wraps");
+            shot("both-enabled");
+            server.runCommand("tellraw @a \"CH2 system line\"");
+            ctx.runOnClient(mc -> mc.player.connection.sendCommand("msg " + name + " CH2 whisper"));
+            ctx.waitTicks(10);
+            List<GuiMessage> before = messages();
+            check(before.stream().anyMatch(m -> m.content().getString().contains("CH2 system line") && heads(m) == 0),
+                    "system message unchanged");
+            check(before.stream().anyMatch(m -> m.content().getString().contains("CH2 whisper") && heads(m) <= 1),
+                    "whisper not doubled");
+            int reports = loggedHeads();
+            for (int i = 0; i < 3; i++) {
+                setPosition("before_line");
+                setEnabled(false);
+                setPosition("before_name");
+                setEnabled(true);
+                ctx.runOnClient(mc -> mc.gui.hud.getChat().rescaleChat());
+                List<GuiMessage> after = messages();
+                check(after.size() == before.size(), "history size");
+                for (int j = 0; j < before.size(); j++) {
+                    check(before.get(j) == after.get(j), "external message, signature, source and tag retained");
+                }
+                check(loggedHeads() == reports && heads(hello) == 1, "report and displayed heads unchanged");
+            }
+            setPosition("before_line");
+            check(heads(chat("After repeated changes")) == 1, "one head after live changes");
+            shot("history");
+            tab("coexist");
+            status(true, "en_us");
+            status(true, "pt_br");
+        }
+    }
+
+    /** Third launch of the same profile after the disposable reference JAR has left its mods directory. */
+    void restored() {
+        check(!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("chat_heads"), "reference absent");
+        on(core -> {
+            FeatureChoice choice = core.choices().get("chat_heads");
+            check(choice.enabled() && choice.explicitEnabled(), "explicit ON preserved");
+            check("before_line".equals(ChatHeadsFeature.position()), "saved position effective again");
+        });
+        try (var world = ctx.worldBuilder().create()) {
+            world.getConnection().waitForChunksRender();
+            GuiMessage message = chat("Restored Unified decoration");
+            check(heads(message) == 1 && headProfile(message.content().getSiblings().getFirst()) != null,
+                    "one restored glyph before the line");
+            shot("restored");
+            status(false, "en_us");
         }
     }
 

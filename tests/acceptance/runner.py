@@ -654,6 +654,27 @@ def run_in_profile(case, evidence, profile, timeout, output, online, extra_env=N
         return run_phases(case, evidence, profile, timeout, env, online, phases)
 
 
+def chat_heads_reference(minecraft, profile, evidence):
+    """CH2 uses only an exact Modrinth release inside the runner's disposable game directory."""
+    pin = json.loads((HERE / "chat-heads.json").read_text(encoding="utf-8")).get(minecraft)
+    if not pin:
+        return f"no Chat Heads reference for {minecraft}"
+    try:
+        request = urllib.request.Request(pin["url"], headers={"User-Agent": "Unified-CH2-acceptance"})
+        with urllib.request.urlopen(request, timeout=60) as source:
+            data = source.read()
+        if hashlib.sha512(data).hexdigest() != pin["sha512"]:
+            return "Chat Heads SHA-512 mismatch"
+        jar = profile / "mods" / pin["filename"]
+        jar.parent.mkdir(exist_ok=True)
+        jar.write_bytes(data)
+        jar.chmod(0o444)
+        (evidence / "chat-heads.json").write_text(json.dumps(pin, indent=2), encoding="utf-8")
+    except OSError as error:
+        return f"Chat Heads reference unavailable: {error}"
+    return None
+
+
 def run_game(case, evidence, timeout, output, online=False, adapters=None):
     fixture = case.get("fixture")
     if fixture and (problem := fixture_preflight(fixture_path(fixture), fixture)):
@@ -666,6 +687,11 @@ def run_game(case, evidence, timeout, output, online=False, adapters=None):
     profile_parent = ROOT / case["module"] / "build"
     profile_parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="run-gametest-acceptance-", dir=profile_parent) as temporary:
+        if case.get("chat_heads_reference"):
+            if not online:
+                return "BLOCKED", "CH2 requires --online to fetch the pinned reference in the disposable profile"
+            if problem := chat_heads_reference(case.get("minecraft", "26.3"), Path(temporary), evidence):
+                return "BLOCKED", problem
         return run_in_profile(case, evidence, Path(temporary), timeout, output, online)
 
 
@@ -915,6 +941,10 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
     phases = phases or case.get("tasks") or [case["task"]]
     deadline = time.monotonic() + timeout
     for index, task in enumerate(phases, 1):
+        if case.get("chat_heads_reference") and task == ":client:fabric:runGameTestChatheadsrestore":
+            # CH2: the previous client has exited. Keep the profile and its saved preference for a clean restart.
+            pin = json.loads((evidence / "chat-heads.json").read_text(encoding="utf-8"))
+            (profile / "mods" / pin["filename"]).rename(profile / pin["filename"])
         phase = evidence if len(phases) == 1 else evidence / f"phase-{index}"
         phase.mkdir(exist_ok=True)
         remaining = deadline - time.monotonic()
@@ -1209,7 +1239,7 @@ def main():
     adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2", "ch2"), help="select a manifest suite")
     parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: fast (AT4: feature scenarios and regressions, optimized and "

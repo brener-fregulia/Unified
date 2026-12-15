@@ -13,6 +13,8 @@ public final class ChatHeadsSettings {
     /** Mod id of the original Chat Heads mod (R-11). */
     public static final String CHAT_HEADS_MOD = "chat_heads";
 
+    public static final String OVERLAP = "qol_unified.feature.chat_heads.conflict.chat_heads";
+
     public static final String POSITION = "position";
     public static final String BEFORE_NAME = "before_name";
     public static final String BEFORE_LINE = "before_line";
@@ -20,7 +22,7 @@ public final class ChatHeadsSettings {
     public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.CHAT_SOCIAL,
             true, ApplyMode.LIVE,
             List.of(new EnumSetting(POSITION, BEFORE_NAME, List.of(BEFORE_NAME, BEFORE_LINE), ApplyMode.LIVE)),
-            List.of(new ConflictDescriptor(CHAT_HEADS_MOD, "qol_unified.feature.chat_heads.conflict.chat_heads")));
+            List.of(new ConflictDescriptor(CHAT_HEADS_MOD, OVERLAP, true)));
 
     private ChatHeadsSettings() {
     }

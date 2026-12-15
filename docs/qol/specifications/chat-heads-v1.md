@@ -11,7 +11,7 @@ in §1.1. Implementation notes are in §13.
 | --- | --- |
 | **R-1** | Feature id `chat_heads`, category Chat & Social. |
 | **R-2** | 100% client-side. No custom networking or required server component. |
-| **R-3** | Enabled by default unless a known conflict is detected. |
+| **R-3** | Enabled by default. CH2 separates configured state from message decoration (§14). |
 | **R-4** | Turning it on and off applies live where technically safe. |
 | **R-5** | Original chat contents, formatting, signatures and interactions are preserved. |
 | **R-6** | No copied third-party code, textures or translations. |
@@ -19,7 +19,7 @@ in §1.1. Implementation notes are in §13.
 | **R-8** | Close visual and functional parity with the original Chat Heads mod. |
 | **R-9** | Player identity comes from reliable sender metadata, never only from parsing names in message text. Not every server uses `<PlayerName>`. |
 | **R-10** | TAB player heads are vanilla in 26.3 when the server is in online mode. Chat Heads does not draw or change anything in TAB. |
-| **R-11** | If the original Chat Heads is installed, the M0 conflict policy applies: disabled by default, the player's explicit choice wins, and a warning is shown when both run. |
+| **R-11** | **Superseded by CH2 (§14, 2026-12-15).** With Chat Heads installed, Unified yields chat messages even when explicitly enabled. |
 
 ### 1.1 Approval and clarifications [Approved 2026-11-22]
 
@@ -88,7 +88,7 @@ GUI scale and line height all work with no extra code.
 
 ## 6. Technical approach [Approved 2026-11-22]
 
-- **TA-1** `chat_heads` is registered through `Features`, in category `CHAT_SOCIAL`, enabled by default, with toggle mode `LIVE`, and a `ConflictDescriptor("chat_heads", …)`.
+- **TA-1** `chat_heads` is registered through `Features`, in category `CHAT_SOCIAL`, enabled by default, with toggle mode `LIVE`, and a decoration-only `ConflictDescriptor` for `chat_heads` (§14).
 - **TA-2** Building the head and locating the name are pure functions on `Component` trees, with unit tests (vanilla format, custom chat types, nested styles, missing name).
 - **TA-3** Mixin **C-1**: a MixinExtras `@WrapOperation` on both `ChatComponent.addPlayerMessage` calls inside `ChatListener.showMessageToPlayer`. The handler receives the `ChatType.Bound` and `GameProfile` arguments (`@Local(argsOnly = true)`).
   - *Why Fabric isn't enough:* there is no event to modify player chat (F-8).
@@ -102,7 +102,7 @@ GUI scale and line height all work with no extra code.
 
 | Key | Type | Default | Apply |
 | --- | --- | --- | --- |
-| (feature toggle) | — | enabled (disabled when `chat_heads` is installed) | LIVE |
+| (feature toggle) | — | enabled (message decoration subject to §14) | LIVE |
 | `position` | ENUM `before_name` / `before_line` | `before_name` | LIVE for new messages; existing lines are rebuilt through C-2 |
 
 Left out on purpose, as cosmetic or out of V1 scope:
@@ -133,7 +133,7 @@ Left out on purpose, as cosmetic or out of V1 scope:
 
 ## 9. Compatibility [Approved 2026-11-22]
 
-- **Chat Heads (`chat_heads`):** declared conflict. Both would insert heads into the same messages (duplicates). The M0 policy applies (R-11).
+- **Chat Heads (`chat_heads`):** message-only visual overlap under the CH2 refinement of M0 (§14).
 - **Chat Patches:** the reference ships a compatibility Mixin for it (confirmed), so it changes chat storage. No documented conflict with this design. Listed for QA, not declared.
 - **No other verified conflicts.** Mods that replace `ChatComponent` drawing could still show the head, because it is an ordinary text glyph.
 
@@ -157,7 +157,7 @@ Left out on purpose, as cosmetic or out of V1 scope:
 | **CH-AC-14** | All new text is in `en_us` and `pt_br`. |
 | **CH-AC-15** | Visual comparison with Chat Heads 1.3.3 in a separate disposable profile: same messages, Before Name and Before Line, at GUI scales 1 and 2. Differences are listed and accepted or fixed. |
 | **CH-AC-16** | TAB looks the same with the feature on and off: vanilla heads in online mode, no duplicates. |
-| **CH-AC-17** | With `chat_heads` installed, the feature starts disabled with the conflict status, and an explicit enable wins. |
+| **CH-AC-17** | With `chat_heads` installed, default and explicit ON both yield chat decoration to the external mod. Show the reason in Settings (§14). |
 
 ## 11. Manual QA checklist [Approved 2026-11-22]
 
@@ -223,6 +223,8 @@ access widener, no padding Mixin (Q-CH3), nothing on TAB.
 
 ### 13.5 Reference comparison (CH-AC-15, CH-AC-17)
 
+Historical V1 evidence. CH2 supersedes the duplicate-producing override below.
+
 Run with the downloaded reference JAR (SHA-512 checked against Modrinth) in
 the disposable `build/run-gametest-chatheads-reference` directory:
 `./gradlew runGameTestChatheadsReference -PchatHeadsJar=<path>`. Nothing is
@@ -240,10 +242,12 @@ added to the build.
 
 ### 13.6 Tests
 
-- Unit tests: `ChatHeadsFeatureTest` (descriptor, registration, LIVE, conflict default and explicit override), `ChatHeadComponentsTest` (glyph, Before Name, nested styled names, Before Line, fallback by identity, first occurrence only, hover contents not searched) and `ChatHeadMessagesTest` (no head while off or without a sender, refresh keeps time, signature, source and tag, idempotence, no stacking, original restored, history bound). Translation completeness is covered by `LocalizationTest`, which reads every registered feature.
+- Unit tests: `ChatHeadsFeatureTest` (descriptor, registration, LIVE, CH2 overlap and preference restoration), `ChatHeadComponentsTest` (glyph, Before Name, nested styled names, Before Line, fallback by identity, first occurrence only, hover contents not searched) and `ChatHeadMessagesTest` (no head while off or without a sender, refresh keeps time, signature, source and tag, idempotence, no stacking, original restored, history bound). Translation completeness is covered by `LocalizationTest`, which reads every registered feature.
 - Client game test `./gradlew runGameTestChatheads` (disposable singleplayer world). It asserts: one head from the sender's UUID, unchanged text, the player source and trust tag the same with the feature on and off, the report log without heads, no head on `tellraw`, console `/say` or `/help` output, live refresh on enable, position change and disable, with order, time, signature and tag kept, and Food HUD still active. Screenshots cover the default skin, Before Name and Before Line, styled chat types, wrapping, chat scale 0.5 and 1.0, GUI scale 1 to 4, scrolling and existing lines after disabling.
 
-### 13.7 Not covered automatically
+### 13.7 Original V1 coverage gaps
+
+CH2 now checks TAB with a list objective and localized guidance in both languages (§14).
 
 - TAB (CH-AC-16): singleplayer shows no player list for one player. No code touches TAB; check it on the server.
 - Custom skins and other players (CH-AC-2, QA 1–2), Paper and signed secure chat (CH-AC-4, CH-AC-11), the report screen (QA 8), opacity and fading, and Portuguese in game (QA 10) remain in the manual QA checklist (§11).
@@ -272,3 +276,27 @@ plus this change): AT2-SETTINGS PASS on 26.3 (`run-o1dtru8u`, client
 26.4 (`run-204lnkle`, client
 `75847b946e3cde5aeb10e66aaf5450298a9c523c22ae82500c488f1243f7caea`); both
 contain `0070_settings-21f-chat-heads-preview-alex-steve.png`.
+
+## 14. Chat message overlap [Approved 2026-12-15, PO]
+
+CH2 supersedes R-11, TA-1, §9, CH-AC-17 and the explicit override in
+§13.5. The M0 report identifies the installed Fabric id `chat_heads`
+as a visual overlap. The configured switch and position remain editable
+and persist normally. The feature lifecycle follows that switch. Only
+message decoration yields, regardless of position or explicit enable.
+A future suggestion surface needs its own decision and is outside CH2.
+
+C-1 passes through the component unchanged under overlap. C-2 never adds
+a glyph to that history. Otherwise reuse the original and the two owned
+display copies by identity, including repeated input of an owned copy.
+Never strip player sprites, infer names from text, modify signed data,
+or touch reporting, narration, TAB, skin resolution or another mod's state.
+
+Settings explains detection, duplicate prevention and optional removal if
+the external mod's extra features are unnecessary, in both languages.
+The [project description](https://modrinth.com/mod/chat-heads) and
+[published project](https://github.com/dzwdz/chat_heads) document no
+supported per-message activity signal. The verified reference JARs expose
+no public API package. Presence therefore suppresses Unified even when
+the external decorator is disabled. Removing the mod restores the saved
+preference on next launch. See [CH2 tests and limitations](../../qa/ch2.md).

@@ -106,6 +106,36 @@ class ChatHeadMessagesTest {
     }
 
     @Test
+    void replayingAnOwnedCopyNeverStacksOrStripsCustomSprites() {
+        feature.enable(context);
+        Component name = Component.literal("Alex");
+        Component custom = ChatHeadComponents.head(ALEX);
+        Component original = Component.translatable("chat.type.text", name, custom);
+        Component first = ChatHeadMessages.display(original, name, ALEX);
+        assertEquals(2, ChatHeadComponents.countHeads(first));
+        assertSame(first, ChatHeadMessages.display(first, name, ALEX));
+        position("before_line");
+        Component moved = ChatHeadMessages.display(first, name, ALEX);
+        assertEquals(2, ChatHeadComponents.countHeads(moved));
+        feature.disable();
+        assertSame(original, ChatHeadMessages.display(moved, name, ALEX));
+        assertEquals(1, ChatHeadComponents.countHeads(original));
+    }
+
+    @Test
+    void externalWrapperIsNeverUnwrappedOrReplaced() {
+        feature.enable(context);
+        Component name = Component.literal("Alex");
+        Component original = Component.translatable("chat.type.text", name, Component.literal("hi"));
+        Component ours = ChatHeadMessages.display(original, name, ALEX);
+        Component wrapper = Component.empty().append(ChatHeadComponents.head(ALEX)).append(ours);
+        var message = gui(1, wrapper, new MessageSignature(new byte[256]), GuiMessageTag.chatNotSecure());
+        List<GuiMessage> chat = new ArrayList<>(List.of(message));
+        assertFalse(ChatHeadMessages.refresh(chat, null));
+        assertSame(message, chat.getFirst());
+    }
+
+    @Test
     void onlyAsManyMessagesAsVanillaKeepsAreRemembered() {
         feature.enable(context);
         Component first = Component.literal("first");

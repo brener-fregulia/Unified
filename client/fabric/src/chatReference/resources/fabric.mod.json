@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "ch2_control",
+  "version": "0.0.0-dev",
+  "name": "CH2 external-only control",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["unified.test.chat.ChatReferenceTest"]
+  },
+  "depends": {"chat_heads": "*"}
+}

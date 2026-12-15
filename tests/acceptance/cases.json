@@ -377,6 +377,31 @@
       "task": ":client:fabric:runGameTestChatheads"
     },
     {
+      "id": "CH2-CONTROL",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": ["at2", "ch2"],
+      "references": ["docs/qol/specifications/chat-heads-v1.md"],
+      "client_mod": false,
+      "chat_heads_reference": true,
+      "task": ":client:fabric:runGameTestChatheadsControl"
+    },
+    {
+      "id": "CH2-COEXIST",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": ["at2", "ch2"],
+      "references": ["docs/qol/specifications/chat-heads-v1.md"],
+      "chat_heads_reference": true,
+      "tasks": [
+        ":client:fabric:runGameTestChatheadscoexist",
+        ":client:fabric:runGameTestChatheadssaved",
+        ":client:fabric:runGameTestChatheadsrestore"
+      ]
+    },
+    {
       "id": "AT2-ZOOM",
       "kind": "game",
       "module": "client/fabric",
@@ -1168,6 +1193,14 @@
           "tests/settings-runtime/"
         ]
       },
+      "chat_heads": {
+        "cases": ["AT2-CHAT", "CH2-CONTROL", "CH2-COEXIST", "AT2-SETTINGS"],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/chatheads/",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/ChatHeadsGameTest.java",
+          "client/fabric/src/chatReference/"
+        ]
+      },
       "effect_hud": {
         "cases": [
           "AT2-EFFECT",
@@ -1255,6 +1288,8 @@
       "AT1-SETTINGS"
     ],
     "baseline": [
+      "AT2-CHAT",
+      "CH2-COEXIST",
       "AT2-EFFECT",
       "AT2-ZOOM",
       "AT1-SETTINGS",
@@ -1262,6 +1297,7 @@
       "TI-PLAYERLIST-TCP"
     ],
     "baseline_only": [
+      "CH2-CONTROL",
       "AT3-FABRIC-TCP"
     ]
   }

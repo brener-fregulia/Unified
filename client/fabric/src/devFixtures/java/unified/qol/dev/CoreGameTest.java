@@ -62,7 +62,9 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "itemtooltip" -> new ItemTooltipGameTest(ctx).run();
             case "appleskin" -> new FoodHudGameTest(ctx).compareWithAppleSkin();
             case "chatheads" -> new ChatHeadsGameTest(ctx).run();
-            case "chatheads_reference" -> new ChatHeadsGameTest(ctx).compareWithReference();
+            case "chatheads_reference", "chatheadscoexist" -> new ChatHeadsGameTest(ctx).compareWithReference(false);
+            case "chatheadsrestore" -> new ChatHeadsGameTest(ctx).restored();
+            case "chatheadssaved" -> new ChatHeadsGameTest(ctx).compareWithReference(true);
             case "keyboardmap" -> new KeyboardMapGameTest(ctx).run();
             case "targetinfo" -> new TargetInfoGameTest(ctx).run();
             case "settings" -> new SettingsWorkspaceGameTest(ctx).run();

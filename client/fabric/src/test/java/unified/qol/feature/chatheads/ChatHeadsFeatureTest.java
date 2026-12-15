@@ -81,18 +81,29 @@ class ChatHeadsFeatureTest {
     }
 
     @Test
-    void originalChatHeadsDisablesByDefaultAndAnExplicitEnableWins() {
-        ModPresence chatHeads = "chat_heads"::equals;
-        var core = start(chatHeads);
-        assertEquals(FeatureState.INACTIVE, core.lifecycle().state("chat_heads"));
-        assertTrue(core.compatibility("chat_heads").defaultSuppressed());
+    void externalModSuppressesOnlyMessagesAndPreservesChoicesAcrossRestarts() {
+        ModPresence external = "chat_heads"::equals;
+        var core = start(external);
+        assertEquals(FeatureState.ACTIVE, core.lifecycle().state("chat_heads"));
+        assertEquals(false, core.choices().get("chat_heads").explicitEnabled());
+        assertEquals(false, core.compatibility("chat_heads").defaultSuppressed());
+        assertEquals(ChatHeadsSettings.OVERLAP, core.compatibilityReport().overlaps("chat_heads").getFirst().reasonKey());
         assertNull(ChatHeadsFeature.position());
         assertEquals(0, installs.get());
 
-        core.saveAndApply(Map.of("chat_heads", core.choices().get("chat_heads").withEnabled(true)));
-        assertEquals(FeatureState.ACTIVE, core.lifecycle().state("chat_heads"));
-
-        new ChatHeadsFeature(() -> { }).disable();
-        assertEquals(FeatureState.ACTIVE, start(chatHeads).lifecycle().state("chat_heads"), "explicit choice persists");
+        var choice = core.choices().get("chat_heads");
+        core.saveAndApply(Map.of("chat_heads", choice.withEnabled(true)
+                .withSettings(choice.settings().with("position", "before_line"))));
+        assertNull(ChatHeadsFeature.position());
+        var saved = start(external);
+        assertTrue(saved.choices().get("chat_heads").explicitEnabled());
+        assertEquals(FeatureState.ACTIVE, saved.lifecycle().state("chat_heads"));
+        assertNull(ChatHeadsFeature.position());
+        var restored = start(mod -> false);
+        assertEquals("before_line", ChatHeadsFeature.position());
+        restored.saveAndApply(Map.of("chat_heads", restored.choices().get("chat_heads").withEnabled(false)));
+        assertEquals(FeatureState.INACTIVE, start(external).lifecycle().state("chat_heads"));
+        assertEquals(FeatureState.INACTIVE, start(mod -> false).lifecycle().state("chat_heads"));
+        assertNull(ChatHeadsFeature.position());
     }
 }

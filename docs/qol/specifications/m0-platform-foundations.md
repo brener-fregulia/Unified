@@ -554,3 +554,16 @@ in each run directory.
   description lines are shortened with "..."; conflict mod names are in the
   toggle tooltip.
 - The game tests ran in English only.
+
+## CH2 compatibility refinement [Approved 2026-12-15, PO]
+
+Complementary features coexist. For a declared visual overlap, suppress
+only the conflicting Unified decoration. For a behavioral conflict suppress
+the conflicting Unified operation when necessary. Settings may discreetly
+identify redundancy. Never disable or reconfigure another mod.
+
+For [Chat Heads](chat-heads-v1.md#14-chat-message-overlap-approved-2026-12-15-po)
+only, this supersedes CMP-2 and CMP-5 at the message surface. Detection
+preserves both the configured default and explicit choices. The lifecycle
+follows the choice and the overlapping decoration stays suppressed even
+when enabled. Other existing conflict declarations retain their M0 rules.

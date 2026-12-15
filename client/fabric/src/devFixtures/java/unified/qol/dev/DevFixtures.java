@@ -82,8 +82,8 @@ public final class DevFixtures implements DevelopmentFeatures {
                 case "foodhud", "effecthud", "armorhud", "itemtooltip", "appleskin", "chatheads", "chatheads_reference", "keyboardmap", "targetinfo",
                         "targetinfo_jade", "soundcontrol", "shulkerpreview", "settings", "zoom", "mousetweaks", "inventorysort",
                         "inventorysearch", "inventorytabs", "enhancedstats", "unifiedsearch", "benchfixture",
-                        "settingsbench", "modmenu" -> deleteTree(dir);
-                case "restart", "soundcontrolrestart", "settingsrestart" -> {
+                        "settingsbench", "modmenu", "chatheadscoexist" -> deleteTree(dir);
+                case "restart", "soundcontrolrestart", "settingsrestart", "chatheadssaved", "chatheadsrestore" -> {
                     // Reuse the configuration written by the "main" (or "soundcontrol") scenario.
                 }
                 case "newer" -> {
