@@ -51,6 +51,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
     boolean qol;
     /** Unified Server runs on the server under test (in this JVM for integrated runs, in the server's for dedicated). */
     boolean companion;
+    /** BUG-TI-01: the Player List scenario on a Fabric dedicated server, without the companion. */
+    private boolean playerList;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -127,7 +129,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         if (scenario.startsWith("FabricDedicated")) {
             check(!companion, "dedicated: no server companion inside the client");
             check(qol == !scenario.equals("FabricDedicatedVanilla"), "Unified Client installed: " + qol);
-            companion = !scenario.equals("FabricDedicatedNoCompanion");
+            companion = !scenario.equals("FabricDedicatedNoCompanion") && !scenario.equals("FabricDedicatedPlayerList");
+            playerList = scenario.equals("FabricDedicatedPlayerList");
             ctx.waitForScreen(TitleScreen.class);
             try {
                 dedicatedProcess();
@@ -200,6 +203,17 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             AcceptanceInputs.record("minecraft-server", install.resolve("server.jar"));
         }
         int port = freePort();
+        if (playerList) {
+            // BUG-TI-01: a real multiplayer connection, where vanilla shows the Player List for a single player.
+            try (ServerProcess server = ServerProcess.startFabric(install, dir, mods, port)) {
+                use(server);
+                connect(port);
+                PlayerListScenario.run(ctx, this::setUp, "fabric-dedicated");
+                disconnect();
+            }
+            process = null;
+            return;
+        }
         FabricTcpScenario at3 = new FabricTcpScenario(this);
         try (ServerProcess first = ServerProcess.startFabric(install, dir, mods, port)) {
             use(first);

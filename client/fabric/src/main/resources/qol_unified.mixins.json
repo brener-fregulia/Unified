@@ -26,6 +26,7 @@
     "ItemStackDurabilityMixin",
     "ItemStackTooltipMixin",
     "MultiPlayerGameModeAccessor",
+    "PlayerTabOverlayAccessor",
     "RecipeBookSearchMixin",
     "SessionSearchTreesMixin",
     "ShulkerContainerTooltipMixin",

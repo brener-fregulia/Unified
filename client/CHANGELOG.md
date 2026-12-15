@@ -37,6 +37,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Target Info no longer overlaps the Player List** (BUG-TI-01). On multiplayer servers the overlay and the list
+  shown while the Player List key is held used the same area at the top of the screen. Target Info now steps aside
+  while the list is shown, and comes back as soon as it closes; a remapped Player List key works the same way.
+
 - **Unified Server: switching the companion off** (SC9.3.1). The settings page says the companion is off only after
   the server confirmed the change; when the session ends before the answer, it says the outcome is unknown, and a
   session the server ended by itself is no longer reported as this player's change.

@@ -99,6 +99,23 @@ latency. Never try to bypass Mojang's server blocklist.
 
 ## Unified: QoL
 
+### Target Info: Player List overlap (BUG-TI-01) — High priority
+
+Added 2026-12-14. The PO reproduced the overlap on their own multiplayer
+server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
+[Target Info §28](../qol/specifications/target-info-v1.md#28-bug-ti-01-target-info-and-the-player-list-implemented-2026-12-14).
+
+- [ ] **TI-PL-M1 — Player List on your server** · High · Status: Pending
+  - Preconditions: the Unified Client build from this change, your own
+    multiplayer server.
+  - Steps: look at a block so Target Info shows; hold the Player List key;
+    release it; then rebind the Player List key in Controls and repeat with
+    the new key, and also hold the old key.
+  - Expected: Target Info disappears while the Player List is shown and
+    comes back as soon as it closes; with the new binding, holding the old
+    key alone changes nothing; the rest of the HUD is unaffected.
+  - Observations / evidence:
+
 ### Target Info: placed Shulker Box — Medium priority
 
 **Observed by the PO, preliminary (CachyOS, Paper server, 2026-11-27):**

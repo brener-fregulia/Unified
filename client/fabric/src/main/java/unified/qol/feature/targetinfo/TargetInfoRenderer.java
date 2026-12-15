@@ -2,6 +2,7 @@ package unified.qol.feature.targetinfo;
 
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.mixin.BossHealthOverlayAccessor;
+import unified.qol.mixin.PlayerTabOverlayAccessor;
 import unified.qol.mixin.MultiPlayerGameModeAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
@@ -69,6 +70,12 @@ public final class TargetInfoRenderer {
                 mc.gui.hud.isHidden(), screenOpen, mc.gui.hud.getDebugOverlay().showDebugScreen());
         if (!visibleAtAll || mc.level == null) {
             view = null;
+            return;
+        }
+        if (((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible()) {
+            // BUG-TI-01 (§8): vanilla's Player List occupies the same upper-center region. Draw nothing while vanilla
+            // shows it, keep the cached view, settings and providers, and draw again on the first frame after it
+            // closes. Vanilla sets the flag later in the frame, so the answer is the previous frame's.
             return;
         }
         // Client ticks, not game time: game time stops under /tick freeze, which would keep a stale view (§20).

@@ -583,6 +583,33 @@
       ]
     },
     {
+      "id": "TI-PLAYERLIST-TCP",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestFabricDedicatedPlayerList",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "BUG-TI-01",
+        "docs/qol/specifications/target-info-v1.md#8-visual-layout-proposed",
+        "TI-PL-01 (visible before)",
+        "TI-PL-02 (suppressed while the Player List is shown)",
+        "TI-PL-03 (restored after it closes)",
+        "TI-PL-04 (remapped binding)",
+        "TI-PL-05 (hotbar unchanged)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
+    },
+    {
       "id": "AT3-FABRIC-NO-COMPANION",
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestFabricDedicatedNoCompanion",
@@ -1181,10 +1208,12 @@
       },
       "target_info": {
         "cases": [
-          "AT2-TARGET"
+          "AT2-TARGET",
+          "TI-PLAYERLIST-TCP"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/targetinfo/"
+          "client/fabric/src/main/java/unified/qol/feature/targetinfo/",
+          "tests/server-runtime/src/main/java/unified/server/runtimetest/PlayerListScenario.java"
         ]
       },
       "server": {
@@ -1207,7 +1236,8 @@
     ],
     "baseline": [
       "AT1-SETTINGS",
-      "AT2-SHULKER"
+      "AT2-SHULKER",
+      "TI-PLAYERLIST-TCP"
     ],
     "baseline_only": [
       "AT3-FABRIC-TCP"

@@ -70,6 +70,9 @@ val scenarios = mapOf(
     "FabricDedicated" to listOf(qolJar),
     "FabricDedicatedNoCompanion" to listOf(qolJar),
     "FabricDedicatedVanilla" to listOf(),
+    // BUG-TI-01: Target Info and the vanilla Player List on a real multiplayer connection (Unified Client, a Fabric
+    // dedicated server without the companion).
+    "FabricDedicatedPlayerList" to listOf(qolJar),
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
@@ -96,6 +99,7 @@ val serverMods = mapOf(
     "FabricDedicated" to true,
     "FabricDedicatedNoCompanion" to false,
     "FabricDedicatedVanilla" to true,
+    "FabricDedicatedPlayerList" to false,
 )
 
 // AT3.1: a production Fabric server install for 26.3 and Loader 0.20.1, made by the official Fabric installer 1.1.2
