@@ -776,31 +776,115 @@ final class TargetInfoGameTest {
      * Horse family (§19): the tame flag is synced, the owner is not. Even with the local player as owner on the
      * integrated server, the client shows "Tamed" and never a name; untamed shows nothing.
      */
-    /** BUG-TI-02: unnamed, empty-named and renamed entities never get a blank title. */
+    /** BUG-TI-02 / BUG-TI-02.1: titles in en_us and pt_br, switched without restarting. */
     private void nameFallback(String player) {
-        for (String type : new String[] {"wolf", "cat", "horse", "skeleton_horse", "pig", "cow"}) {
-            server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
-            ctx.waitTicks(5);
-            String plain = drawn().name().getString();
-            check(!plain.isBlank(), type + ": title not blank");
-            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"\"}");
-            ctx.waitTicks(5);
-            check(drawn().name().getString().equals(plain), type + ": empty custom name -> " + drawn().name().getString());
-            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"   \"}");
-            ctx.waitTicks(5);
-            check(drawn().name().getString().equals(plain), type + ": blank custom name");
-            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"Grumm\"}");
-            ctx.waitTicks(5);
-            check(drawn().name().getString().equals("Grumm"), type + ": custom name wins");
-            server.runCommand("data remove entity @e[type=" + type + ",limit=1] CustomName");
-            ctx.waitTicks(5);
-            check(drawn().name().getString().equals(plain), type + ": removed name -> type name");
-            if (type.equals("wolf") || type.equals("horse")) {
-                shot("21c-" + type + "-name");
+        for (String language : new String[] {"en_us", "pt_br", "en_us"}) {
+            setLanguage(language);
+            for (String type : new String[] {"wolf", "cat", "horse", "skeleton_horse", "pig", "cow", "sheep"}) {
+                nameFallback(type, language);
             }
-            server.runCommand("tp @e[type=" + type + "] 0 -200 0");
-            server.runCommand("kill @e[type=" + type + "]");
         }
+        blankTranslation();
+    }
+
+    /** BUG-TI-02.1: a language or pack that defines a blank type name shows the en_us text, never the identifier. */
+    private void blankTranslation() {
+        setLanguage("pt_br");
+        net.minecraft.locale.Language original = ctx.computeOnClient(mc -> net.minecraft.locale.Language.getInstance());
+        String key = "entity.minecraft.skeleton_horse";
+        ctx.runOnClient(mc -> net.minecraft.locale.Language.inject(new net.minecraft.locale.Language() {
+            @Override
+            public String getOrDefault(String k, String fallback) {
+                return k.equals(key) ? "" : original.getOrDefault(k, fallback);
+            }
+
+            @Override
+            public boolean has(String k) {
+                return original.has(k);
+            }
+
+            @Override
+            public boolean isDefaultRightToLeft() {
+                return original.isDefaultRightToLeft();
+            }
+
+            @Override
+            public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText t) {
+                return original.getVisualOrder(t);
+            }
+        }));
+        try {
+            server.runCommand("summon skeleton_horse 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals(vanilla("skeleton_horse", "en_us")),
+                    "blank pt_br type name -> en_us text, was \"" + drawn().name().getString() + "\"");
+            shot("21d-blank-translation");
+        } finally {
+            ctx.runOnClient(mc -> net.minecraft.locale.Language.inject(original));
+            server.runCommand("kill @e[type=skeleton_horse]");
+            setLanguage("en_us");
+        }
+    }
+
+    private void setLanguage(String code) {
+        ctx.runOnClient(mc -> {
+            mc.options.languageCode = code;
+            mc.getLanguageManager().setSelected(code);
+        });
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
+    }
+
+    /** The vanilla text of the entity type, read straight from the language file, independent of Component code. */
+    private String vanilla(String type, String language) {
+        return ctx.computeOnClient(mc -> {
+            var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "lang/" + language + ".json");
+            try (var in = mc.getResourceManager().getResourceOrThrow(id).open();
+                    var reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
+                return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject()
+                        .get("entity.minecraft." + type).getAsString();
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private String describe(String type) {
+        return ctx.computeOnClient(mc -> mc.level.getEntities((net.minecraft.world.entity.Entity) null,
+                mc.player.getBoundingBox().inflate(8), e -> !(e instanceof net.minecraft.world.entity.player.Player)
+                        && !(e instanceof net.minecraft.world.entity.item.ItemEntity))
+                .stream().map(e -> e.getType().getDescription() + "|" + e.getType().getDescription().getString()
+                        + "|custom=" + e.getCustomName() + "|name=" + e.getName().getString()).toList().toString());
+    }
+
+    private void nameFallback(String type, String language) {
+        String expected = vanilla(type, language);
+        String tag = type + " [" + language + "]";
+        server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().name().getString().equals(expected), tag + ": unnamed -> \"" + drawn().name().getString()
+                + "\", expected \"" + expected + "\" " + describe(type));
+        for (String blank : new String[] {"", "   "}) {
+            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"" + blank + "\"}");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals(expected), tag + ": blank custom name -> "
+                    + drawn().name().getString());
+        }
+        server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"Grumm\"}");
+        ctx.waitTicks(5);
+        check(drawn().name().getString().equals("Grumm"), tag + ": custom name wins");
+        server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"" + type + "\"}");
+        ctx.waitTicks(5);
+        check(drawn().name().getString().equals(type), tag + ": identifier-like custom name is kept");
+        server.runCommand("data remove entity @e[type=" + type + ",limit=1] CustomName");
+        ctx.waitTicks(5);
+        check(drawn().name().getString().equals(expected), tag + ": removed name -> type name");
+        if (type.equals("wolf") || type.equals("skeleton_horse")) {
+            shot("21c-" + type + "-" + language);
+        }
+        server.runCommand("tp @e[type=" + type + "] 0 -200 0");
+        server.runCommand("kill @e[type=" + type + "]");
     }
 
     private void tameFamily(String type, String player) {

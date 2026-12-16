@@ -1386,7 +1386,7 @@ tracked in the [technical backlog](../development/technical-backlog.md).
 Added 2026-12-16. Automated: `AT2-TARGET` (wolf, cat, horse, skeleton horse, pig, cow; empty, blank, set and
 removed custom names) passed Fast on Fabric 26.3 and 26.4. Pending on the PO's Paper 26.3 server:
 
-- [ ] **TI-NM-M1 — Unnamed tameables on your server** · High · Status: Pending
+- [ ] **TI-NM-M1 — Unnamed tameables on your server** · High · Status: Partial (PO, 2026-12-16): the empty title was corrected, but `pt_br` showed `skeleton_horse` (BUG-TI-02.1); retest with the BUG-TI-02.1 build and, if still wrong, send the `Feature target_info` line from `latest.log` and the list of resource packs
   - Steps: look at unnamed and named wolves, dogs, horses and skeleton horses (wild and tamed), in English and
     Brazilian Portuguese; rename and un-name one with a name tag/anvil.
   - Expected: the title is always the mob's name or its custom name, never blank.

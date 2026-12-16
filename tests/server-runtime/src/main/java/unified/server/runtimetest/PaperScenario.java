@@ -78,6 +78,7 @@ final class PaperScenario {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "paper: negotiated (HELLO and WELCOME)");
             check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "paper: capability negotiated");
+            EntityTitleScenario.run(ctx, paper::command, "paper");
             if (AcceptanceInputs.acceptance()) {
                 PaperAdminScenario.consoleDiagnostics(paper, ctx);
             }

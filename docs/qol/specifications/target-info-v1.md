@@ -1452,15 +1452,36 @@ restored after it closes, TI-PL-04 remapped binding, TI-PL-05 hotbar unchanged. 
 the list state is vanilla's flag, and the panel is checked in real screenshots. It passed in the Fast runs on 26.3
 and 26.4 on 2026-12-16. Manual case TI-PL-M1: **Passed by the PO on 2026-12-16** (including remapping).
 
-## 29. BUG-TI-02: entity title fallback [Implemented 2026-12-16]
+## 29. BUG-TI-02 and BUG-TI-02.1: entity titles [Implemented 2026-12-16]
 
-A non-player entity's title is its custom name when that name has visible text.
-An absent, empty or whitespace-only custom name falls back to the localized
-entity-type name (`EntityType.getDescription()`, vanilla translation; no catalog
-of our own). Players, dropped items and blocks keep their existing titles.
-Client-only: no server request, protocol change or setting.
+**Rule [Approved, PO briefs 2026-12-16].** A non-player entity's title is its custom name when that name has
+visible text (not empty, not whitespace-only; a name that merely looks like a registry identifier is a legitimate
+name and is kept). Otherwise it is the vanilla entity-type text (`EntityType.getDescription()`), resolved by the
+active language and resource packs; there is no catalog of our own. Players, dropped items and blocks keep their
+titles. Client-only: no server request, protocol change or setting. Code: `EntityTitles`.
 
-Verified: vanilla `Entity.getName()` returns an empty custom name as-is, so the
-title was blank (reproduced in-game before the fix). Not confirmed: that the
-Paper 26.3 server sends empty custom names for unnamed tameables; the PO's
-server was not reachable by the agent, so only the fallback is verified.
+**BUG-TI-02 (blank title).** Vanilla `Entity.getName()` returns a custom name as it is, so an empty custom name gave
+a blank title; reproduced in-game before the fix (a wolf with `CustomName:""`). Whether the PO's Paper 26.3 server
+sends empty custom names for unnamed tameables was not observed by the agent.
+
+**PO manual result, 2026-12-16 (Paper 26.3, `pt_br`), partial.** The empty title was corrected, but the fallback
+showed the raw identifier `skeleton_horse` instead of a localized name. Not acceptable in any language.
+
+**BUG-TI-02.1 investigation.** The identifier `skeleton_horse` is not vanilla text: the only code that produced a
+bare registry path was the last-resort branch of the BUG-TI-02 fix, taken when the entity-type text had no visible
+character. Real-game checks in a clean environment could not reproduce it: on Fabric 26.3 and 26.4 (singleplayer,
+`AT2-TARGET`) and on the real Paper 26.3 fixture over TCP (`AT3-PAPER-TCP`), the rendered titles equal the
+vanilla language-file entries in `en_us` and `pt_br` (for example "Cavalo-Esqueleto"), including tamed and
+identifier-like custom names. The server therefore does not supply the identifier in that environment. The cause
+that remains is on the PO's client: the active language or a resource pack giving `entity.minecraft.skeleton_horse` a
+blank string. **This is a hypothesis, not confirmed.** Correction (verified): when the type text is blank, the en_us
+entry of the same key from the loaded resources is shown, and only if that is blank too the registry path; each such
+case logs `Feature target_info: the active language gives entity type ... a blank name` once per type with the
+description, custom name and what is shown, so the PO's log identifies the real cause if the title is still wrong.
+
+**Validation.** Unit: `EntityNameTest`. Client (`AT2-TARGET`, Fast, Fabric 26.3 and 26.4): wolf, cat, horse, skeleton
+horse, pig, cow and sheep, each in `en_us`, `pt_br`, `en_us` switched without restarting, unnamed, empty, blank,
+"Grumm", identifier-like and removed names, asserting the exact title from the vanilla language file read straight
+from the resources; a blank `pt_br` translation injected for the skeleton horse shows the en_us text. Paper 26.3
+(`AT3-PAPER-TCP`, `EntityTitleScenario`): the same matrix plus tamed wolves, cats, horses and skeleton horses.
+Framebuffer evidence is saved by both. `TI-PLAYERLIST-TCP` (§28) still passes.
