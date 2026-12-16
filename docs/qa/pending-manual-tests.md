@@ -100,15 +100,35 @@ latency. Never try to bypass Mojang's server blocklist.
 
 ## Unified: QoL
 
+### Consolidated regression before SA3
+
+On 2026-12-16 the PO reported **48 PASS, 0 FAIL, 1 PENDING** on the
+consolidated checklist. These are manual results, counted separately
+from automated runs and the historical backlog. Only AT4-01 remains
+on this checklist (focus isolation and perceived performance during
+active desktop use). It does not block SA3.
+
+The PO passed all listed checks for BUG-TI-01 (Player List overlap and
+remapping), ZM2 (Zoom Lock), EH2 (expiration warning), CH2 (Chat Heads
+compatibility), CH3 (command suggestion heads), ES2 (statistics search),
+US2.3 (counts and Shulker Preview), KM2 (filters and modifier inspection)
+and L10N1 (Unified Server wording and the dedicated Paper interface).
+
+General checks passed for Food HUD, Armor HUD, Item Tooltips, shulker
+capacity bars, Creative and recipe book search, Settings navigation and
+button placement, persistence across restart and singleplayer Inventory
+Search with the SA2 panel. This report establishes no additional platform,
+loader, narrator, modded statistics or dedicated Shulker Access coverage.
+
 ### Keyboard Map · KM2
 
-- [ ] **KM2-01 — Consolidated PO regression before SA3** · Medium · Status: Pending
+- [ ] **KM2-01 — Remaining layout and accessibility checks** · Medium · Status: Pending
   - Steps: in a disposable modpack profile, compare ANSI and ABNT2 at your usual and smallest GUI sizes.
     Filter by mod, inspect shared keyboard and mouse inputs, combine modifiers and clear filters.
     Check unknown origins, long labels and narrator usability in English and Portuguese.
   - Expected: the map remains readable, excluded bindings still occupy inputs, inspection leaves controls
     intact and the distinction between registered actions and contextual gestures is clear.
-  - Evidence: [automated coverage](km2.md). Record manual observations separately.
+  - Evidence: [automated coverage](km2.md). PO passed filters and modifier inspection on 2026-12-16.
 
 ### Target Info: Player List overlap (BUG-TI-01) — High priority
 
@@ -116,7 +136,7 @@ Added 2026-12-14. The PO reproduced the overlap on their own multiplayer
 server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
 [Target Info §28](../qol/specifications/target-info-v1.md#28-bug-ti-01-target-info-and-the-player-list-implemented-2026-12-14).
 
-- [ ] **TI-PL-M1 — Player List on your server** · High · Status: Pending
+- [x] **TI-PL-M1 — Player List on your server** · High · Status: Passed (PO, 2026-12-16, including remapping)
   - Preconditions: the Unified Client build from this change, your own
     multiplayer server.
   - Steps: look at a block so Target Info shows; hold the Player List key;
@@ -1533,6 +1553,7 @@ commits, so none are recorded here.
 #### Unified Server wording in Portuguese (L10N1)
 
 - [ ] **L10N-01 — pt_br Unified Server tab on a dedicated server** · Low · Status: Pending
+  - PO, 2026-12-16: wording and dedicated Paper UI passed. Account and scale matrix unconfirmed.
   - Preconditions: game language Portuguese (Brasil); a Unified Server Fabric or Paper test server; an operator
     account and a non-operator account.
   - Steps: open Settings → Unified Server with no world, then connected to the server (Overview, Configuration,
@@ -1554,6 +1575,7 @@ commits, so none are recorded here.
   - Observations / evidence: Passed in the PO's manual QA session on Windows 11, reported to the agent on 2026-11-30. The PO reported the result only; no logs, screenshots or timings were supplied.
 
 - [ ] **ES-08 — Unified Search in Enhanced Statistics (ES2)** · Medium · Status: Pending
+  - PO, 2026-12-16: search passed. Modded entries and large profiles remain unconfirmed.
   - Preconditions: a world with some play; Unified Search on.
   - Steps: in each tab search by an English name while playing in pt_br, an
     item alias ("isqueiro"), a typing mistake ("zombei"), `#logs` on Items and
