@@ -130,23 +130,6 @@ loader, narrator, modded statistics or dedicated Shulker Access coverage.
     intact and the distinction between registered actions and contextual gestures is clear.
   - Evidence: [automated coverage](km2.md). PO passed filters and modifier inspection on 2026-12-16.
 
-### Target Info: Player List overlap (BUG-TI-01) — High priority
-
-Added 2026-12-14. The PO reproduced the overlap on their own multiplayer
-server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
-[Target Info §28](../qol/specifications/target-info-v1.md#28-bug-ti-01-target-info-and-the-player-list-implemented-2026-12-14).
-
-- [x] **TI-PL-M1 — Player List on your server** · High · Status: Passed (PO, 2026-12-16, including remapping)
-  - Preconditions: the Unified Client build from this change, your own
-    multiplayer server.
-  - Steps: look at a block so Target Info shows; hold the Player List key;
-    release it; then rebind the Player List key in Controls and repeat with
-    the new key, and also hold the old key.
-  - Expected: Target Info disappears while the Player List is shown and
-    comes back as soon as it closes; with the new binding, holding the old
-    key alone changes nothing; the rest of the HUD is unaffected.
-  - Observations / evidence:
-
 ### Target Info: placed Shulker Box — Medium priority
 
 **Observed by the PO, preliminary (CachyOS, Paper server, 2026-11-27):**
@@ -1397,6 +1380,23 @@ Pending work that is not a QA case (layout, themes, experimental defaults) is
 tracked in the [technical backlog](../development/technical-backlog.md).
 
 ## Completed
+
+### Target Info: Player List overlap (BUG-TI-01) — High priority
+
+Added 2026-12-14. The PO reproduced the overlap on their own multiplayer
+server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
+[Target Info §28](../qol/specifications/target-info-v1.md#28-bug-ti-01-target-info-and-the-player-list-implemented-2026-12-14).
+
+- [x] **TI-PL-M1 — Player List on your server** · High · Status: Passed (PO, 2026-12-16, including remapping)
+  - Preconditions: the Unified Client build from this change, your own
+    multiplayer server.
+  - Steps: look at a block so Target Info shows; hold the Player List key;
+    release it; then rebind the Player List key in Controls and repeat with
+    the new key, and also hold the old key.
+  - Expected: Target Info disappears while the Player List is shown and
+    comes back as soon as it closes; with the new binding, holding the old
+    key alone changes nothing; the rest of the HUD is unaffected.
+  - Observations / evidence: PO consolidated regression on 2026-12-16, including remapped bindings.
 
 ### Dropped cases
 

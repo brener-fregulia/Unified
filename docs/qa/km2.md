@@ -38,7 +38,8 @@ python3 tests/acceptance/runner.py --profile fast --feature keyboard_map --featu
   actions, overlap confirmation and ABNT2. The resize sequence requests
   GUI scales 1–4 at 854×480, 1280×720 and 1920×1080 subject to vanilla
   clamping. The [PO regression](pending-manual-tests.md#keyboard-map--km2)
-  remains pending.
+  passed filtering and modifier inspection on 2026-12-16. Layout and
+  narrator checks remain separate.
 
 ## Distribution verification · 2026-12-15
 
