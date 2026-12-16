@@ -31,4 +31,10 @@ public final class EntityDetails {
         return rounded == Math.rint(rounded) ? Integer.toString((int) rounded)
                 : String.format(Locale.ROOT, "%.1f", rounded);
     }
+
+    /** Whether {@code text} has at least one visible character (not empty, not only whitespace/control). */
+    public static boolean hasVisibleText(String text) {
+        return text != null && text.codePoints().anyMatch(c -> !Character.isWhitespace(c)
+                && !Character.isSpaceChar(c) && !Character.isISOControl(c));
+    }
 }

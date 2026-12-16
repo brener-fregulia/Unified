@@ -270,7 +270,7 @@ final class TargetResolver {
                 ? modName(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace()) : null;
         List<Component> lines = new ArrayList<>();
         ItemStack icon = ItemStack.EMPTY;
-        Component name = entity.getName();
+        Component name = entityName(entity);
         EntityDetails.Health health = null;
         if (entity instanceof ItemEntity item) {
             ItemStack stack = item.getItem();
@@ -301,6 +301,20 @@ final class TargetResolver {
         EntityQueries.flush();
         return new TargetView(null, icon, name, source, List.of(), ToolAdvice.Mark.NONE, List.copyOf(lines), health,
                 false);
+    }
+
+    /**
+     * The title of a non-player entity (BUG-TI-02): a custom name with visible text wins; an absent, empty or
+     * whitespace-only one falls back to the localized entity-type name (vanilla translation, no catalog of ours).
+     */
+    static Component entityName(Entity entity) {
+        Component custom = entity.getCustomName();
+        if (custom != null && EntityDetails.hasVisibleText(custom.getString())) {
+            return entity.getName();
+        }
+        Component type = entity.getType().getDescription();
+        return EntityDetails.hasVisibleText(type.getString()) ? type : Component.literal(
+                BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath());
     }
 
     /**

@@ -70,6 +70,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   explicitly enabled Unified's feature. Unified keeps your switch and position for when you remove that mod.
   While it is installed, chat heads depend on its settings.
 
+- **Target Info no longer shows a blank title for unnamed mobs** (BUG-TI-02). A mob whose custom name is empty or
+  only spaces now shows its regular localized name (Wolf, Horse, Skeleton Horse...); a real custom name still wins.
+
 - **Target Info no longer overlaps the Player List** (BUG-TI-01). On multiplayer servers the overlay and the list
   shown while the Player List key is held used the same area at the top of the screen. Target Info now steps aside
   while the list is shown, and comes back as soon as it closes; a remapped Player List key works the same way.

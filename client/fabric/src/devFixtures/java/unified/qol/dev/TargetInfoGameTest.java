@@ -557,6 +557,7 @@ final class TargetInfoGameTest {
         server.runCommand("tp @e[type=wolf] 0 -200 0");
         server.runCommand("kill @e[type=wolf]");
 
+        nameFallback(player);
         tameFamily("horse", player);
         tameFamily("llama", player);
         // Camels need no taming (Camel.isTamed() is always true), so no ownership row, before or after taming.
@@ -775,6 +776,33 @@ final class TargetInfoGameTest {
      * Horse family (§19): the tame flag is synced, the owner is not. Even with the local player as owner on the
      * integrated server, the client shows "Tamed" and never a name; untamed shows nothing.
      */
+    /** BUG-TI-02: unnamed, empty-named and renamed entities never get a blank title. */
+    private void nameFallback(String player) {
+        for (String type : new String[] {"wolf", "cat", "horse", "skeleton_horse", "pig", "cow"}) {
+            server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+            ctx.waitTicks(5);
+            String plain = drawn().name().getString();
+            check(!plain.isBlank(), type + ": title not blank");
+            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"\"}");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals(plain), type + ": empty custom name -> " + drawn().name().getString());
+            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"   \"}");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals(plain), type + ": blank custom name");
+            server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"Grumm\"}");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals("Grumm"), type + ": custom name wins");
+            server.runCommand("data remove entity @e[type=" + type + ",limit=1] CustomName");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals(plain), type + ": removed name -> type name");
+            if (type.equals("wolf") || type.equals("horse")) {
+                shot("21c-" + type + "-name");
+            }
+            server.runCommand("tp @e[type=" + type + "] 0 -200 0");
+            server.runCommand("kill @e[type=" + type + "]");
+        }
+    }
+
     private void tameFamily(String type, String player) {
         server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
         ctx.waitTicks(5);
