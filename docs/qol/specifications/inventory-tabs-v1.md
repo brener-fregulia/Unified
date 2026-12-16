@@ -1,5 +1,9 @@
 # Inventory Tabs V1
 
+**Scope update [Approved, PO 2026-12-16].** See [SA3.1](#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
+for the planned replacement. The nearby-container design below describes
+only the existing experimental implementation.
+
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 **Implemented 2026-11-30 (V1, conservative subset) under the PO's
 implementation brief of 2026-11-30**, which approved the identity, the default
@@ -665,3 +669,24 @@ visible widget"); the rest of §21 stands.
 - The selected tab joins the container only when no row is in between
   (Q-GUI4 still [Open]).
 - Switching, refusals, request lifecycle, discovery and order are unchanged.
+
+## SA3.1 — Shulker Access tabs [Approved direction, PO 2026-12-16]
+
+Planned between SA3 and SA4. Implementation requires a separate brief.
+This supersedes nearby world-container navigation as a release goal.
+Existing V1 may remain experimental in Development. REL1 packaging
+exclusions remain in force.
+
+- Use the modular GUI coordinator. The first tab is the open parent.
+  Add one tab per supported box directly in its storage slots. Keep
+  bundle-like quick access for boxes in the player's own inventory.
+- Show each box icon, representative item, full Item Tooltip, Shulker
+  Preview and both existing capacity bars. Hovering a parent box offers
+  a compact button that selects its tab.
+- Selecting a tab shows its contents. Inventory Search highlights internal
+  matches and counts each result once across the parent and tab.
+- Use only Shulker Access transactions. Bind tabs to authoritative source
+  validity. Moving, removing or replacing the box invalidates the binding.
+  Never retarget an outstanding operation. Without authorization retain
+  read-only behavior. No simulated vanilla clicks, remote world-container
+  access or separate transaction engine.

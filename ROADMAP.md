@@ -136,11 +136,14 @@ new specification. Revised order, each step still needing its own brief:
    26.3 (runner suite `sa1`). Q-SA11–Q-SA17 closed by the SA2 brief.
    **SA2 (engine, protocol extension, integrated host and client)
    implemented 2026-12-14**: `SA2-FABRIC` PASS on Fabric 26.3 and 26.4
-   (spec §17); functionally delivered (PO, AT4 brief). Q-SA18–Q-SA22 stay
-   open until Shulker Access development resumes. **SA3–SA5 temporarily
-   suspended** for AT4 (PO, 2026-12-14); **SA3 (Fabric dedicated) is next
-   after AT4**, then SA4 (Paper) and SA5 (hardening), each with its own
-   brief.
+   (spec §17); functionally delivered (PO, AT4 brief). Q-SA18–Q-SA22 resolved
+   by the PO on 2026-12-16. **SA3 (dedicated Fabric) resumed** with
+   remote mutations blocked pending observation and conservation proof.
+   **SA3.1** [Approved direction, PO 2026-12-16] will redesign
+   [Inventory Tabs](docs/qol/specifications/inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
+   as a Shulker Access presentation layer for the current parent.
+   Nearby world-container navigation leaves intended release scope.
+   SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.

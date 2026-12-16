@@ -225,6 +225,11 @@ uses them):
 
 ### 4.1 Inventory Tabs becomes Development-only [Approved 2026-12-10]
 
+**[Approved direction 2026-12-16, PO].** Nearby world-container navigation
+leaves intended release scope. [SA3.1](../qol/specifications/inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
+plans a Shulker Access presentation layer after SA3 and before SA4.
+The REL1 artifact exclusion remains unchanged.
+
 Replaces its EXPERIMENTAL classification of 2026-12-01
 ([settings §23.2](../architecture/unified-settings-integration.md#232-classification)).
 Requirements for R3, not implemented in RM0:
