@@ -1,28 +1,34 @@
 package unified.qol.feature.targetinfo;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Title of a non-player entity (BUG-TI-02, BUG-TI-02.1; target-info-v1.md §29). A custom name with visible text wins.
- * Otherwise the vanilla entity-type text in the active language and resource packs. Only when that text is itself
- * blank (a pack or language file that defines an empty string) the en_us entry of the same key is used, then,
- * as a last resort, the registry path; each such case is logged once per type with the evidence.
+ * Title of a non-player entity (BUG-TI-02, BUG-TI-02.1, BUG-TI-02.2; target-info-v1.md §29). In order:
+ * <ol>
+ *   <li>a custom name with visible text (identifier-like names included);</li>
+ *   <li>the entity-type text the game resolves (active language, resource packs, mods), kept as a translatable
+ *       component so it follows the language;</li>
+ *   <li>when that text is blank (a pack that blanks the name, as some GUI packs do to hide container titles), the
+ *       highest-priority entry with visible text in the active language: a lower-priority pack, a mod, and at the
+ *       bottom of the stack the vanilla file of that language;</li>
+ *   <li>then the en_us entry the same way;</li>
+ *   <li>the registry path only when no layer has readable text.</li>
+ * </ol>
+ * Steps 3 to 5 are read by {@link TranslationRecovery}, cached per language load; the game's language is never
+ * changed, so vanilla nameplates and every other screen keep the pack's text. Each recovered type is logged once
+ * per language with the pack that blanked it.
  */
 final class EntityTitles {
     private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified");
+    /** Bound on the diagnostics: one line per type and language, never more than this many in a session. */
+    private static final int MAX_REPORTS = 256;
     private static final Set<String> REPORTED = new HashSet<>();
 
     private EntityTitles() {
@@ -38,34 +44,21 @@ final class EntityTitles {
         if (EntityDetails.hasVisibleText(description.getString())) {
             return description;
         }
-        return unresolved(type, description, custom);
+        return recovered(type);
     }
 
-    private static Component unresolved(EntityType<?> type, Component description, Component custom) {
+    private static Component recovered(EntityType<?> type) {
         String path = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
-        String english = english(type.getDescriptionId());
-        if (REPORTED.add(path)) {
-            LOGGER.warn("Feature {}: the active language gives entity type {} a blank name (description {}, custom"
-                    + " name {}); showing {}", TargetInfoSettings.ID, path, description, custom,
-                    english == null ? "the identifier" : "the en_us text");
+        TranslationRecovery.Result result = TranslationRecovery.resolve(type.getDescriptionId());
+        String text = result.text() != null ? result.text() : path;
+        if (REPORTED.size() < MAX_REPORTS && REPORTED.add(path + "/" + result.language())) {
+            LOGGER.warn("Feature {}: entity type {} has a blank name in {} (blank entry from pack {}); showing {}",
+                    TargetInfoSettings.ID, path, result.language(), result.blankPack(), switch (result.step()) {
+                        case ACTIVE_LANGUAGE -> "the " + result.language() + " text from pack " + result.textPack();
+                        case ENGLISH -> "the en_us text from pack " + result.textPack();
+                        case NONE -> "the identifier: no language layer has text for it";
+                    });
         }
-        return Component.literal(english != null ? english : path);
-    }
-
-    /** The en_us text of a key from the loaded resources (every pack, highest priority first), or null. */
-    private static String english(String key) {
-        Minecraft mc = Minecraft.getInstance();
-        Identifier lang = Identifier.fromNamespaceAndPath("minecraft", "lang/en_us.json");
-        for (var resource : mc.getResourceManager().getResourceStack(lang)) {
-            try (var in = resource.open(); var reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-                JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-                if (json.has(key) && EntityDetails.hasVisibleText(json.get(key).getAsString())) {
-                    return json.get(key).getAsString();
-                }
-            } catch (Exception e) {
-                // A broken pack file: try the next one.
-            }
-        }
-        return null;
+        return Component.literal(text);
     }
 }

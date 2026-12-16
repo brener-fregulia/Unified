@@ -784,45 +784,210 @@ final class TargetInfoGameTest {
                 nameFallback(type, language);
             }
         }
-        blankTranslation();
+        resourcePackNames();
     }
 
-    /** BUG-TI-02.1: a language or pack that defines a blank type name shows the en_us text, never the identifier. */
-    private void blankTranslation() {
-        setLanguage("pt_br");
-        net.minecraft.locale.Language original = ctx.computeOnClient(mc -> net.minecraft.locale.Language.getInstance());
-        String key = "entity.minecraft.skeleton_horse";
-        ctx.runOnClient(mc -> net.minecraft.locale.Language.inject(new net.minecraft.locale.Language() {
-            @Override
-            public String getOrDefault(String k, String fallback) {
-                return k.equals(key) ? "" : original.getOrDefault(k, fallback);
-            }
+    // ---- BUG-TI-02.2: blank names from real resource packs (§29.3) ----
 
-            @Override
-            public boolean has(String k) {
-                return original.has(k);
-            }
+    /** Highest of the three: blanks the horse family and wolves in pt_br and en_us, as the PO's GUI pack does. */
+    private static final String BLANK_PACK = "unified_ti_blank";
+    /** Below the blank pack: meaningful pt_br names for mule and cat, and an en_us cat. */
+    private static final String NAMES_PACK = "unified_ti_names";
+    /** Defines the language {@code qa_ti}, whose only entry is a blank horse: English is the only text left. */
+    private static final String LANGUAGE_PACK = "unified_ti_language";
+    private static final String TEST_LANGUAGE = "qa_ti";
+    private static final String[] PACK_TYPES = {"horse", "skeleton_horse", "donkey", "mule", "wolf", "cat"};
 
-            @Override
-            public boolean isDefaultRightToLeft() {
-                return original.isDefaultRightToLeft();
-            }
-
-            @Override
-            public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText t) {
-                return original.getVisualOrder(t);
-            }
-        }));
+    /**
+     * BUG-TI-02.2 regression: a resource pack that blanks entity names in pt_br and en_us (U+2000 and ""), as
+     * Recolourful Containers 3.1.4 does on the PO's instance. Target Info shows the highest-priority readable text of
+     * the active language, never English or an identifier while such text exists; vanilla keeps the pack's text
+     * everywhere else. Expected texts come from the vanilla pack's own files and the test packs' files, read
+     * directly, not from the merged language or Unified code.
+     */
+    private void resourcePackNames() {
+        writeNamePacks();
         try {
-            server.runCommand("summon skeleton_horse 0.5 100 2.5 {NoAI:1b,Silent:1b}");
-            ctx.waitTicks(5);
-            check(drawn().name().getString().equals(vanilla("skeleton_horse", "en_us")),
-                    "blank pt_br type name -> en_us text, was \"" + drawn().name().getString() + "\"");
-            shot("21d-blank-translation");
-        } finally {
-            ctx.runOnClient(mc -> net.minecraft.locale.Language.inject(original));
-            server.runCommand("kill @e[type=skeleton_horse]");
+            setLanguage("pt_br");
+            enableNamePack(NAMES_PACK, true);
+            enableNamePack(BLANK_PACK, true);
+            enableNamePack(LANGUAGE_PACK, true);
+            check(effective("entity.minecraft.mule").isBlank(), "blank pack above the names pack: "
+                    + ctx.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds()));
+            // Outside Target Info vanilla keeps the pack's text: the game's language is not changed.
+            for (String type : new String[] {"horse", "skeleton_horse", "donkey", "mule", "wolf"}) {
+                String key = "entity.minecraft." + type;
+                check(effective(key).isBlank(), "vanilla language keeps the blank " + key + ": \"" + effective(key)
+                        + "\"");
+            }
+            check(ctx.computeOnClient(mc -> net.minecraft.world.entity.EntityTypes.HORSE.getDescription().getString())
+                    .equals("\u2000"), "vanilla horse description keeps the pack's U+2000");
+
+            int builds = recoveryBuilds();
+            Map<String, String> ptBr = new java.util.LinkedHashMap<>();
+            ptBr.put("horse", vanilla("horse", "pt_br"));
+            ptBr.put("skeleton_horse", vanilla("skeleton_horse", "pt_br"));
+            ptBr.put("donkey", vanilla("donkey", "pt_br"));
+            ptBr.put("mule", packText(NAMES_PACK, "pt_br", "mule"));
+            ptBr.put("wolf", vanilla("wolf", "pt_br"));
+            ptBr.put("cat", packText(NAMES_PACK, "pt_br", "cat"));
+            packTitles("pt_br", ptBr, true);
+            check(recoveryBuilds() == builds + 1, "one language read for every title and frame: "
+                    + (recoveryBuilds() - builds));
+            check(!ptBr.get("horse").equals(vanilla("horse", "en_us")), "the pt_br horse is not the English one");
+
+            // A resource reload (F3+T) with the same packs: the cache is read again once and gives the same titles.
+            builds = recoveryBuilds();
+            reloadResources();
+            packTitles("pt_br reloaded", ptBr, false);
+            check(recoveryBuilds() == builds + 1, "reload invalidates the cache once: " + (recoveryBuilds() - builds));
+
+            // Language switch without restart: en_us is blanked too, so vanilla en_us under it; the pack's en_us cat.
             setLanguage("en_us");
+            Map<String, String> enUs = new java.util.LinkedHashMap<>();
+            for (String type : PACK_TYPES) {
+                enUs.put(type, type.equals("cat") ? packText(NAMES_PACK, "en_us", "cat") : vanilla(type, "en_us"));
+            }
+            packTitles("en_us", enUs, true);
+
+            // A language with no readable horse at all: the en_us text, never the identifier.
+            setLanguage(TEST_LANGUAGE);
+            check(ctx.computeOnClient(mc -> mc.getLanguageManager().getSelected()).equals(TEST_LANGUAGE),
+                    "test language selected");
+            check(effective("entity.minecraft.horse").isEmpty(), "qa_ti horse is blank");
+            expectTitle("horse", vanilla("horse", "en_us"), TEST_LANGUAGE);
+            shot("21e-pack-horse-" + TEST_LANGUAGE);
+            remove("horse");
+
+            // The blank pack removed: the names pack's own text (a meaningful override) and vanilla again.
+            setLanguage("pt_br");
+            enableNamePack(BLANK_PACK, false);
+            builds = recoveryBuilds();
+            expectTitle("mule", packText(NAMES_PACK, "pt_br", "mule"), "pt_br override");
+            remove("mule");
+            expectTitle("cat", packText(NAMES_PACK, "pt_br", "cat"), "pt_br override");
+            remove("cat");
+            expectTitle("horse", vanilla("horse", "pt_br"), "pt_br vanilla");
+            shot("21e-pack-horse-pt_br-unblanked");
+            remove("horse");
+            check(recoveryBuilds() == builds, "no blank title, no language read");
+        } finally {
+            for (String pack : new String[] {BLANK_PACK, NAMES_PACK, LANGUAGE_PACK}) {
+                if (ctx.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds()
+                        .contains("file/" + pack))) {
+                    enableNamePack(pack, false);
+                }
+            }
+            setLanguage("en_us");
+        }
+    }
+
+    /** Each pack-test type unnamed, named, identifier-named and unnamed again, with screenshots of the horses. */
+    private void packTitles(String tag, Map<String, String> expected, boolean shots) {
+        expected.forEach((type, text) -> {
+            expectTitle(type, text, tag);
+            if (shots && (type.equals("horse") || type.equals("skeleton_horse"))) {
+                shot("21e-pack-" + type + "-" + tag.replace(' ', '-'));
+            }
+            for (String name : new String[] {"Grumm", type}) {
+                server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"" + name + "\"}");
+                ctx.waitTicks(5);
+                check(drawn().name().getString().equals(name), tag + " " + type + ": custom name " + name + " -> \""
+                        + drawn().name().getString() + "\"");
+            }
+            server.runCommand("data remove entity @e[type=" + type + ",limit=1] CustomName");
+            ctx.waitTicks(5);
+            check(drawn().name().getString().equals(text), tag + " " + type + ": removed name -> \""
+                    + drawn().name().getString() + "\"");
+            remove(type);
+        });
+    }
+
+    private void expectTitle(String type, String expected, String tag) {
+        server.runCommand("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        String shown = drawn().name().getString();
+        LOGGER.info("Target Info BUG-TI-02.2 [{}] {}: shown \"{}\", expected \"{}\"", tag, type, shown, expected);
+        check(shown.equals(expected), tag + " " + type + ": \"" + shown + "\", expected \"" + expected + "\" "
+                + describe(type));
+    }
+
+    private int recoveryBuilds() {
+        return ctx.computeOnClient(mc -> unified.qol.feature.targetinfo.TranslationRecovery.builds());
+    }
+
+    private String effective(String key) {
+        return ctx.computeOnClient(mc -> net.minecraft.locale.Language.getInstance().getOrDefault(key));
+    }
+
+    private void reloadResources() {
+        java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitTicks(5);
+    }
+
+    private java.nio.file.Path packDir(String pack) {
+        return ctx.computeOnClient(mc -> mc.getResourcePackDirectory().resolve(pack));
+    }
+
+    private void writeNamePacks() {
+        var format = net.minecraft.SharedConstants.getCurrentVersion()
+                .packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
+        String version = "[" + format.major() + ", " + format.minor() + "]";
+        String blank = "{\"entity.minecraft.horse\": \"\\u2000\", \"entity.minecraft.skeleton_horse\": \"\\u2000\", "
+                + "\"entity.minecraft.donkey\": \"\\u2000\", \"entity.minecraft.zombie_horse\": \"\\u2000\", "
+                + "\"entity.minecraft.mule\": \"\", \"entity.minecraft.wolf\": \"\"}";
+        writePack(BLANK_PACK, version, "", Map.of("pt_br", blank, "en_us", blank));
+        writePack(NAMES_PACK, version, "", Map.of(
+                "pt_br", "{\"entity.minecraft.mule\": \"Mula do Pacote\", \"entity.minecraft.cat\": \"Gata do Pacote\"}",
+                "en_us", "{\"entity.minecraft.cat\": \"Pack Cat\"}"));
+        writePack(LANGUAGE_PACK, version, ", \"language\": {\"" + TEST_LANGUAGE + "\": {\"name\": \"QA Target Info\", "
+                + "\"region\": \"Test\", \"bidirectional\": false}}",
+                Map.of(TEST_LANGUAGE, "{\"entity.minecraft.horse\": \"\"}"));
+    }
+
+    private void writePack(String pack, String version, String extra, Map<String, String> languages) {
+        java.nio.file.Path dir = packDir(pack);
+        try {
+            java.nio.file.Files.createDirectories(dir.resolve("assets/minecraft/lang"));
+            java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified "
+                    + "Target Info test\", \"min_format\": " + version + ", \"max_format\": " + version + "}"
+                    + extra + "}", java.nio.charset.StandardCharsets.UTF_8);
+            for (var language : languages.entrySet()) {
+                java.nio.file.Files.writeString(dir.resolve("assets/minecraft/lang/" + language.getKey() + ".json"),
+                        language.getValue(), java.nio.charset.StandardCharsets.UTF_8);
+            }
+        } catch (java.io.IOException e) {
+            throw new AssertionError("test pack " + pack, e);
+        }
+    }
+
+    private void enableNamePack(String pack, boolean enabled) {
+        String id = "file/" + pack;
+        ctx.runOnClient(mc -> {
+            var packs = mc.getResourcePackRepository();
+            packs.reload();
+            check(packs.isAvailable(id), "test pack available: " + packs.getAvailableIds());
+            if (enabled) {
+                packs.addPack(id);
+            } else {
+                packs.removePack(id);
+            }
+        });
+        reloadResources();
+        check(ctx.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds().contains(id)) == enabled,
+                pack + " selected " + enabled);
+    }
+
+    /** A test pack's own text for an entity type, read from the file the test wrote. */
+    private String packText(String pack, String language, String type) {
+        try {
+            String json = java.nio.file.Files.readString(packDir(pack).resolve("assets/minecraft/lang/" + language
+                    + ".json"), java.nio.charset.StandardCharsets.UTF_8);
+            return com.google.gson.JsonParser.parseString(json).getAsJsonObject().get("entity.minecraft." + type)
+                    .getAsString();
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
         }
     }
 
@@ -836,11 +1001,14 @@ final class TargetInfoGameTest {
         ctx.waitTicks(5);
     }
 
-    /** The vanilla text of the entity type, read straight from the language file, independent of Component code. */
+    /**
+     * The vanilla text of the entity type, read straight from the vanilla pack's own language file: independent of
+     * resource packs above it, of the merged game language and of Unified code.
+     */
     private String vanilla(String type, String language) {
         return ctx.computeOnClient(mc -> {
             var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "lang/" + language + ".json");
-            try (var in = mc.getResourceManager().getResourceOrThrow(id).open();
+            try (var in = mc.getVanillaPackResources().asResourceManager().getResourceOrThrow(id).open();
                     var reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
                 return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject()
                         .get("entity.minecraft." + type).getAsString();

@@ -1452,7 +1452,7 @@ restored after it closes, TI-PL-04 remapped binding, TI-PL-05 hotbar unchanged. 
 the list state is vanilla's flag, and the panel is checked in real screenshots. It passed in the Fast runs on 26.3
 and 26.4 on 2026-12-16. Manual case TI-PL-M1: **Passed by the PO on 2026-12-16** (including remapping).
 
-## 29. BUG-TI-02 and BUG-TI-02.1: entity titles [Implemented 2026-12-16]
+## 29. BUG-TI-02, BUG-TI-02.1 and BUG-TI-02.2: entity titles [Implemented 2026-12-16]
 
 **Rule [Approved, PO briefs 2026-12-16].** A non-player entity's title is its custom name when that name has
 visible text (not empty, not whitespace-only; a name that merely looks like a registry identifier is a legitimate
@@ -1474,14 +1474,139 @@ character. Real-game checks in a clean environment could not reproduce it: on Fa
 vanilla language-file entries in `en_us` and `pt_br` (for example "Cavalo-Esqueleto"), including tamed and
 identifier-like custom names. The server therefore does not supply the identifier in that environment. The cause
 that remains is on the PO's client: the active language or a resource pack giving `entity.minecraft.skeleton_horse` a
-blank string. **This is a hypothesis, not confirmed.** Correction (verified): when the type text is blank, the en_us
+blank string. **This is a hypothesis, not confirmed.** *(Confirmed by BUG-TI-02.2, §29.2: a resource pack.)* Correction (verified): when the type text is blank, the en_us
 entry of the same key from the loaded resources is shown, and only if that is blank too the registry path; each such
 case logs `Feature target_info: the active language gives entity type ... a blank name` once per type with the
 description, custom name and what is shown, so the PO's log identifies the real cause if the title is still wrong.
 
-**Validation.** Unit: `EntityNameTest`. Client (`AT2-TARGET`, Fast, Fabric 26.3 and 26.4): wolf, cat, horse, skeleton
+**BUG-TI-02.1 validation (superseded in part by §29.5).** Unit: `EntityNameTest`. Client (`AT2-TARGET`, Fast, Fabric 26.3 and 26.4): wolf, cat, horse, skeleton
 horse, pig, cow and sheep, each in `en_us`, `pt_br`, `en_us` switched without restarting, unnamed, empty, blank,
 "Grumm", identifier-like and removed names, asserting the exact title from the vanilla language file read straight
-from the resources; a blank `pt_br` translation injected for the skeleton horse shows the en_us text. Paper 26.3
+from the resources; a blank `pt_br` translation injected for the skeleton horse shows the en_us text (that
+synthetic injection replaced the game's whole `Language` and never a real pack stack, so it could not catch §29.2;
+§29.5 replaces it). Paper 26.3
 (`AT3-PAPER-TCP`, `EntityTitleScenario`): the same matrix plus tamed wolves, cats, horses and skeleton horses.
 Framebuffer evidence is saved by both. `TI-PLAYERLIST-TCP` (§28) still passes.
+
+### 29.1 BUG-TI-02.2: PO evidence (2026-12-16)
+
+With the BUG-TI-02.1 build in `pt_br`, the horse showed `Horse` and the skeleton horse `Skeleton Horse`, both on the
+PO's Paper 26.3 server and in a local singleplayer Creative world. Other Target Info labels were translated. The
+server is not needed to trigger it. BUG-TI-02 stays open until the PO passes TI-NM-M1
+([QA backlog](../../qa/pending-manual-tests.md)).
+
+### 29.2 Root cause (Verified on the PO's instance, read-only, 2026-12-16)
+
+Collected from the Prism instance the PO plays on ("SERVER BDR26"), without changing anything in it:
+
+- Minecraft 26.3, Fabric Loader 0.20.1, `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` (SHA-256 `4991ca67…2c792`,
+  installed 2026-12-16 13:36, the BUG-TI-02.1 build). `options.txt`: `lang:pt_br`.
+- Enabled resource packs, lowest to highest priority: vanilla, LowOnFire, Better Leaves, Fresh Animations, Fast Better
+  Grass, Connected Paths, Continuity (2 built-in), crops-3d, Weskerson's 3D Items, FA+All Extensions, Low Shield,
+  Round Trees, Enhanced Boss Bars, **Recolourful Containers 3.1.4**, Enchanted Books. The log's last
+  `Reloading ResourceManager` line lists the same order.
+- Every enabled pack and every mod JAR (31 mods, none a language or name mod) was scanned for language files that
+  define the horse-family, wolf or cat keys. Only **Recolourful Containers 3.1.4** does. In each of its language files
+  (`pt_br` and `en_us` included) `entity.minecraft.horse`, `skeleton_horse`, `donkey`, `mule` and `zombie_horse` are
+  `" "` (EN QUAD, a space character). The same files blank about sixty container titles. That fits a GUI pack
+  that draws its own container titles, since the horse inventory screen titles itself with the entity name; this
+  purpose is an inference, not stated by the pack.
+- `latest.log` (session started 13:36): `Feature target_info: the active language gives entity type horse a blank name
+  … showing the en_us text`, and the same for `skeleton_horse`.
+
+So the effective `pt_br` text of these keys is blank because of the resource pack. The language loader and other mods
+are not involved. The BUG-TI-02.1 fallback then searched only `en_us`, skipped the pack's blank `en_us` entry and
+showed the vanilla English text. The vanilla `pt_br` text ("Cavalo", "Cavalo-Esqueleto") was loaded but never
+consulted. That part was Unified's defect. The earlier `skeleton_horse` identifier is consistent with the BUG-TI-02
+build, which had no English fallback; that log was not available to confirm it.
+
+### 29.3 Rule: title hierarchy [Approved, PO brief BUG-TI-02.2, 2026-12-16]
+
+1. A custom name with visible text (identifier-like names included).
+2. The entity-type text the game resolves (active language, every resource pack and mod). It stays a translatable
+   component, so it follows the language.
+3. When that text is blank: the highest-priority entry with visible text in the active language's lower layers (a
+   lower-priority pack or a mod).
+4. Then the original vanilla entry of the active language. It is the bottom layer of the same stack, so steps 3 and
+   4 are one walk from the top layer down.
+5. Then the en_us entry, chosen the same way (highest-priority entry with visible text).
+6. The registry path only when no layer has readable text.
+
+"Visible text" uses the same test as custom names: at least one character that is not whitespace, a space separator
+or a control character. Layers are read exactly as `ClientLanguage.loadFrom` loads them: every namespace's
+`lang/<code>.json`, each resource stack from the lowest-priority pack to the highest, parsed with vanilla's
+`Language.loadFromJson`. That covers modded entities in their own namespace and keys defined in another namespace's
+file. Nothing is hardcoded. The game's `Language`, vanilla nameplates, the horse inventory title and every other
+screen keep the pack's text. Only Target Info's title recovers. When the active language is English or does not
+exist (the game then shows English), only steps 5 and 6 apply after step 2. Code: `EntityTitles`,
+`TranslationRecovery`, `TranslationLayers`.
+
+### 29.4 Performance and diagnostics
+
+- **No cost while titles have text.** Steps 1–2 are what Target Info already did.
+- **One read per language load.** The first blank title after a load reads the active language's and en_us's files
+  once. Only the keys whose effective text is blank are kept (a few dozen with the PO's pack), each with its
+  recovered text and evidence. Every later lookup is a map read; nothing is parsed per frame or per entity.
+- **Invalidation.** The cache is tied to the identity of the `Language` instance the game installs on every
+  language reload: a language change, a resource-pack change or F3+T. The next blank title after a reload reads the
+  files again. Only a weak reference to the old instance is kept.
+- **Bounded log.** One `Feature target_info: entity type <path> has a blank name in <language> (blank entry from pack
+  <id>); showing …` line per type and language, at most 256 in a session. It names the pack that blanked the name
+  and the layer used.
+
+### 29.5 BUG-TI-02.2 validation
+
+**Unit.** `TranslationLayersTest`: lower layer over a blank top, highest-priority readable layer rather than
+vanilla, every layer blank, untracked keys not stored, modded keys. `EntityNameTest` also covers U+2000.
+
+**Client, real resource packs** (`AT2-TARGET`, `TargetInfoGameTest.resourcePackNames`). The test writes three packs
+into the test profile:
+
+- `unified_ti_blank` (highest): blanks horse, skeleton horse, donkey, zombie horse (U+2000), mule and wolf (`""`) in
+  `pt_br` and `en_us`, as the PO's pack does.
+- `unified_ti_names` (below it): readable `pt_br` mule and cat names and an `en_us` cat name.
+- `unified_ti_language`: defines the language `qa_ti`, whose only entry is a blank horse.
+
+Expected texts come from the vanilla pack's own files (`getVanillaPackResources()`) and the test packs' files on
+disk, never from the merged language or Unified code. Checked with exact rendered-title assertions (the title
+Target Info drew) and framebuffer screenshots (`21e-pack-*`):
+
+- `pt_br`: horse "Cavalo", skeleton horse "Cavalo-Esqueleto", donkey "Burro", wolf "Lobo" (vanilla `pt_br`); mule
+  "Mula do Pacote" (the lower pack's readable entry, not vanilla); cat "Gata do Pacote" (a meaningful override,
+  step 2). Each type was also tested named ("Grumm"), with an identifier-like name and with the name removed.
+- Outside Target Info, the game's language still returns the blank entries and `EntityTypes.HORSE`'s description
+  is still U+2000.
+- One language read serves all those titles and frames. F3+T (`reloadResourcePacks`) reads the files exactly once
+  more and gives the same titles.
+- `en_us` (switched without restart): vanilla English for the blanked types, "Pack Cat" for the cat.
+- `qa_ti`: the horse shows the vanilla `en_us` "Horse" (no readable `qa_ti` layer).
+- After the blank pack is removed: the pack override and vanilla titles come back through step 2, with no language
+  read.
+
+The earlier en_us/pt_br matrix (wolf, cat, horse, skeleton horse, pig, cow, sheep) still runs unchanged.
+
+**Runs (2026-12-16, Fast, `--feature target_info`, direct launch, hash-verified distribution JARs rebuilt from this
+change, `verifyDist` passed on both targets):**
+
+| Run | Target | Client JAR SHA-256 | Verdicts |
+| --- | --- | --- | --- |
+| `run-i5mylv6p` | Fabric 26.3 | `b2025429…c2ed495f` | 5 PASS (`AT2-TARGET` optimized; `AT1-SETTINGS` and `TI-PLAYERLIST-TCP` optimized and baseline) |
+| `run-if3e7x_o` | Fabric 26.4 | `fb6c1dda…f5ba6e6a` | 5 PASS (same cases) |
+
+Each run logged 22 BUG-TI-02.2 title checks with no mismatch, plus one `Feature target_info` diagnostic line per
+type and language naming `file/unified_ti_blank` (or `file/unified_ti_language`) as the source of the blank entry.
+`TI-PLAYERLIST-TCP` is the BUG-TI-01 regression (§28) over real TCP.
+
+An earlier 26.3 attempt (`run-1o7araku`) froze the stale BUG-TI-02.1 JAR from `dist/` (SHA-256 `4991ca67…`, the
+same build as the PO's). Its game stopped with `NoClassDefFoundError`, so the run failed and nothing passed on the
+wrong artifact. The distribution was rebuilt before the runs above.
+
+**Not done:** the PO's own instance was not modified or launched. Its pack set was not reproduced as a whole; the
+regression reproduces the mechanism (blank `pt_br` and `en_us` entries above vanilla) in a disposable profile.
+
+### 29.6 Limitations
+
+- Vanilla's `DeprecatedTranslationsInfo` key renames are not replayed in the recovery walk. A pack that still uses a
+  renamed key's old name is not consulted for that key. No such case is known for entity names.
+- Recovery reads the client's resources only. A server that sends its own entity names (custom names) is shown as
+  sent (step 1).

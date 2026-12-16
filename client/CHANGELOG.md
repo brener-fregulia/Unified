@@ -71,8 +71,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   While it is installed, chat heads depend on its settings.
 
 - **Target Info no longer shows a blank title for unnamed mobs** (BUG-TI-02). A mob whose custom name is empty or
-  only spaces now shows its regular localized name (Wolf, Horse, Skeleton Horse...); a real custom name still wins. The name follows the game language and resource packs (BUG-TI-02.1); if a pack leaves an entity's
-  name blank, the English name is shown instead of a raw identifier and the reason is logged.
+  only spaces now shows its regular localized name (Wolf, Horse, Skeleton Horse...); a real custom name still wins.
+  The name follows the game language and resource packs (BUG-TI-02.1). When a resource pack blanks an entity's name
+  (some GUI packs do this to hide the horse inventory title), Target Info now shows the next readable name in your
+  language, from a lower pack or the game's own translation, instead of the English name (BUG-TI-02.2). English is
+  used only when your language has no readable name, and the registry identifier only when no language does. The
+  pack's blank name still applies everywhere else in the game. The language files are read once per language or
+  resource reload, not every frame, and the pack that blanked the name is logged once per entity type.
 
 - **Target Info no longer overlaps the Player List** (BUG-TI-01). On multiplayer servers the overlay and the list
   shown while the Player List key is held used the same area at the top of the screen. Target Info now steps aside

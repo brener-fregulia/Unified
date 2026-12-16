@@ -44,6 +44,7 @@ Case template:
 | Optimizations | FastQuit (`fast_quit`) | High | 0 | 1 | 10 | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) §12 |
 | Optimizations | Fast IP Ping (`fast_ip_ping`) | Medium | 0 | 0 | 7 | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) §15 |
 | QoL | Keyboard Map (KM2) | Medium | 1 | 0 | 0 | [keymap-v1](../qol/specifications/keymap-v1.md) §18 |
+| QoL | Target Info entity titles (BUG-TI-02, BUG-TI-02.1, BUG-TI-02.2, 2026-12-16) | High | 1 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §29 |
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
@@ -119,6 +120,37 @@ capacity bars, Creative and recipe book search, Settings navigation and
 button placement, persistence across restart and singleplayer Inventory
 Search with the SA2 panel. This report establishes no additional platform,
 loader, narrator, modded statistics or dedicated Shulker Access coverage.
+
+### Target Info: entity titles (BUG-TI-02, BUG-TI-02.1, BUG-TI-02.2) — High priority
+
+Added 2026-12-16; moved out of Completed on 2026-12-16 because the case is
+still open. **Not resolved** until the PO passes TI-NM-M1. The cause found
+on the PO's instance, the fix and the automated regression are in
+[Target Info §29](../qol/specifications/target-info-v1.md#29-bug-ti-02-bug-ti-021-and-bug-ti-022-entity-titles-implemented-2026-12-16).
+
+- [ ] **TI-NM-M1 — Entity titles on your server and in singleplayer** · High · Status: Pending (retest with the BUG-TI-02.2 build)
+  - Preconditions: the Unified Client build from the BUG-TI-02.2 change, in
+    your usual instance with your usual resource packs (Recolourful
+    Containers enabled), game language Português (Brasil).
+  - Steps: on your Paper 26.3 server and in a singleplayer Creative world,
+    look at unnamed and named horses, skeleton horses, donkeys, mules,
+    wolves and cats (wild and tamed); rename and un-name one with a name
+    tag; switch the game language to English and back without restarting;
+    press F3+T once.
+  - Expected: the title is the custom name, or the mob's Portuguese name
+    (Cavalo, Cavalo-Esqueleto, Burro, Mula, Lobo, Gato, as the game's own Portuguese file
+    spells it), never English, blank or an identifier; in English, the
+    English names. The horse inventory screen title stays as your
+    resource pack draws it (hidden).
+  - Observations / evidence:
+    - PO, 2026-12-16, BUG-TI-02 build, `pt_br`: **Partial**. The empty
+      title was fixed, but the skeleton horse showed `skeleton_horse`.
+    - PO, 2026-12-16, BUG-TI-02.1 build, `pt_br`, Paper 26.3 and
+      singleplayer Creative: **Failed**. Horse showed `Horse` and skeleton
+      horse showed `Skeleton Horse`; other labels were translated. Cause
+      confirmed from the instance (read-only): Recolourful Containers
+      3.1.4 sets these names to U+2000 in `pt_br` and `en_us`, and the
+      BUG-TI-02.1 fallback went straight to English.
 
 ### Keyboard Map · KM2
 
@@ -1380,16 +1412,6 @@ Pending work that is not a QA case (layout, themes, experimental defaults) is
 tracked in the [technical backlog](../development/technical-backlog.md).
 
 ## Completed
-
-### Target Info: unnamed tameable titles (BUG-TI-02) — High priority
-
-Added 2026-12-16. Automated: `AT2-TARGET` (wolf, cat, horse, skeleton horse, pig, cow; empty, blank, set and
-removed custom names) passed Fast on Fabric 26.3 and 26.4. Pending on the PO's Paper 26.3 server:
-
-- [ ] **TI-NM-M1 — Unnamed tameables on your server** · High · Status: Partial (PO, 2026-12-16): the empty title was corrected, but `pt_br` showed `skeleton_horse` (BUG-TI-02.1); retest with the BUG-TI-02.1 build and, if still wrong, send the `Feature target_info` line from `latest.log` and the list of resource packs
-  - Steps: look at unnamed and named wolves, dogs, horses and skeleton horses (wild and tamed), in English and
-    Brazilian Portuguese; rename and un-name one with a name tag/anvil.
-  - Expected: the title is always the mob's name or its custom name, never blank.
 
 ### Target Info: Player List overlap (BUG-TI-01) — High priority
 

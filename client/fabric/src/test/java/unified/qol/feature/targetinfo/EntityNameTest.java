@@ -12,6 +12,8 @@ class EntityNameTest {
         assertFalse(EntityDetails.hasVisibleText(null));
         assertFalse(EntityDetails.hasVisibleText(""));
         assertFalse(EntityDetails.hasVisibleText("   \t"));
+        // BUG-TI-02.2: the EN QUAD a GUI resource pack uses to hide horse names (Recolourful Containers 3.1.4).
+        assertFalse(EntityDetails.hasVisibleText("\u2000"));
     }
 
     @Test
