@@ -24,9 +24,9 @@ import unified.protocol.shulker.ShulkerStatus;
  *   <li>A session disabled by a {@code FAULT} gets {@code DENIED} for everything, replays included.</li>
  *   <li>Authorization now ({@link Backend#allowed}). It runs before a remembered result is returned, so a replay never
  *       reveals or confirms anything to a player who is no longer allowed (correction 7).</li>
- *   <li>A remembered request id gets its remembered answer; the operation is never applied twice (correction 5).</li>
+ *   <li>The session bucket (20/s, burst 64, Q-SA16) includes replays.</li>
+ *   <li>An identical request gets its remembered answer; the operation is never applied twice (correction 5).</li>
  *   <li>A lower, unremembered id is {@code INVALID REQUEST_ID}.</li>
- *   <li>The session bucket (20/s, burst 64, Q-SA16) gives {@code BUSY}, not remembered.</li>
  *   <li>The token is looked up and <em>consumed</em>: single use, whatever the outcome.</li>
  *   <li>The backend checks the observed menu state and cursor and applies the operation.</li>
  * </ol>
@@ -67,7 +67,8 @@ public final class ShulkerDesk<P> {
     /** At most this many live tokens per session; the oldest is forgotten first. */
     public static final int MAX_TOKENS = 8;
 
-    /** Per-session state. */
+    private record Exchange(Message request, Message answer) {}
+
     static final class State {
         final TokenBucket bucket;
         final LinkedHashMap<Long, Object> tokens = new LinkedHashMap<>() {
@@ -76,9 +77,9 @@ public final class ShulkerDesk<P> {
                 return size() > MAX_TOKENS;
             }
         };
-        final LinkedHashMap<Integer, Message> remembered = new LinkedHashMap<>() {
+        final LinkedHashMap<Integer, Exchange> remembered = new LinkedHashMap<>() {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<Integer, Message> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<Integer, Exchange> eldest) {
                 return size() > ShulkerAccessLimits.REMEMBERED;
             }
         };
@@ -109,17 +110,19 @@ public final class ShulkerDesk<P> {
         State state = sessions.computeIfAbsent(session.id(), id -> new State(clock));
         int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
         if (state.disabled || !backend.allowed(player)) {
+            state.tokens.clear();
+            state.remembered.clear();
             return refuse(frame, requestId, ShulkerStatus.DENIED, 0, 0);
-        }
-        Message remembered = state.remembered.get(requestId);
-        if (remembered != null) {
-            return remembered;
-        }
-        if (requestId <= state.highestId) {
-            return refuse(frame, requestId, ShulkerStatus.INVALID, ShulkerDetail.REQUEST_ID, 0);
         }
         if (!state.bucket.tryAcquire()) {
             return refuse(frame, requestId, ShulkerStatus.BUSY, 0, 0);
+        }
+        Exchange remembered = state.remembered.get(requestId);
+        if (remembered != null && remembered.request().equals(frame)) {
+            return remembered.answer();
+        }
+        if (requestId <= state.highestId) {
+            return refuse(frame, requestId, ShulkerStatus.INVALID, ShulkerDetail.REQUEST_ID, 0);
         }
         Message answer = switch (frame) {
             case SaStateRequest request -> {
@@ -146,7 +149,7 @@ public final class ShulkerDesk<P> {
             default -> throw new IllegalArgumentException("not a Shulker Access frame: " + frame.type());
         };
         state.highestId = requestId;
-        state.remembered.put(requestId, answer);
+        state.remembered.put(requestId, new Exchange(frame, answer));
         return answer;
     }
 

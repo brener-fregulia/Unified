@@ -9,6 +9,9 @@ import unified.protocol.ProtocolException;
 import unified.protocol.ProtocolException.Reason;
 import unified.protocol.ProtocolLimits;
 import unified.protocol.Target;
+import unified.protocol.shulker.ShulkerAccessLimits;
+import unified.protocol.shulker.ShulkerAmount;
+import unified.protocol.shulker.ShulkerOp;
 
 /**
  * The frames of protocol V1 (docs/specifications/unified-server-protocol-v1.md §2–§3). Every record validates its
@@ -241,8 +244,8 @@ public sealed interface Message {
      * {@code QUICK_MOVE_IN} (0 otherwise).
      */
     record SaAction(int requestId, long token, int containerId, int stateId, int cursor,
-            unified.protocol.shulker.ShulkerOp op, int slot, int inner, int other,
-            unified.protocol.shulker.ShulkerAmount amount) implements Message {
+            ShulkerOp op, int slot, int inner, int other,
+            ShulkerAmount amount) implements Message {
         public SaAction {
             checkRequestId(requestId, false);
             saRange(containerId, stateId, slot);
@@ -251,6 +254,16 @@ public sealed interface Message {
                             && inner != unified.protocol.shulker.ShulkerAccessLimits.AUTO_SLOT
                     || other < 0 || other > unified.protocol.shulker.ShulkerAccessLimits.MAX_MENU_SLOT) {
                 throw new ProtocolException(Reason.BAD_VALUE, "shulker action");
+            }
+            boolean auto = inner == ShulkerAccessLimits.AUTO_SLOT;
+            boolean valid = switch (op) {
+                case EXTRACT -> !auto && other == 0 && amount != ShulkerAmount.ONE;
+                case INSERT -> other == 0 && amount != ShulkerAmount.HALF;
+                case SWAP, QUICK_MOVE_OUT -> !auto && other == 0 && amount == ShulkerAmount.ALL;
+                case QUICK_MOVE_IN -> auto && other != slot && amount == ShulkerAmount.ALL;
+            };
+            if (!valid) {
+                throw new ProtocolException(Reason.BAD_VALUE, "shulker operation fields");
             }
         }
 

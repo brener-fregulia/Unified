@@ -83,6 +83,7 @@ public final class Sa2FabricScenario {
             escapeAndSearch();
             pendingAndUnknown();
             stale();
+            snapshotChecks();
             duplicateAndReusedIds(chest);
             popover(chest);
             otherParents();
@@ -187,6 +188,20 @@ public final class Sa2FabricScenario {
         ctx.getInput().setCursorPos(at[0], at[1]);
         ctx.waitTicks(1);
         ctx.getInput().pressMouse(button);
+        idle();
+    }
+
+    // TestInput.pressMouse omits GLFW modifiers. Vanilla reads the event's Shift bit.
+    void shiftClick(int slot) {
+        int[] at = slotPixel(slot);
+        ctx.getInput().setCursorPos(at[0], at[1]);
+        ctx.waitTicks(1);
+        for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
+            ctx.runOnClient(mc -> ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor)
+                    mc.mouseHandler).invokeOnButton(mc.getWindow().handle(),
+                    new net.minecraft.client.input.MouseButtonInfo(LEFT, InputConstants.MOD_SHIFT), action));
+            ctx.waitTicks(1);
+        }
         idle();
     }
 
@@ -340,6 +355,21 @@ public final class Sa2FabricScenario {
         boolean token = ctx.computeOnClient(m -> ShulkerAccessClient.hasTokenForDevelopment(0));
         record("P2 token-prefetched", token, "opening the panel fetched a token for the observed state");
         shot("chest-1920x1080-gui3-right");
+        ItemStack dirt = serverSlot(1);
+        ctx.getInput().holdShift();
+        shiftClick(1);
+        int moved = onServer(player -> {
+            for (int i = 27; i < player.containerMenu.slots.size(); i++) {
+                if (ItemStack.matches(player.containerMenu.getSlot(i).getItem(), dirt)) return i;
+            }
+            return -1;
+        });
+        record("Q0 vanilla shift", moved >= 0 && serverSlot(1).isEmpty() && ItemStack.matches(box0, serverSlot(0))
+                && sameTotals(before, totals()), "ordinary parent Shift-click targets player inventory");
+        if (moved >= 0) shiftClick(moved);
+        record("Q0b vanilla return", serverCursor().isEmpty() && ItemStack.matches(serverSlot(1), dirt)
+                && sameTotals(before, totals()), "vanilla quick move back preserves the cursor and items");
+        ctx.getInput().releaseShift();
         ItemStack sword = inner(0, 0).copy();
 
         click(innerPixel(4), LEFT);
@@ -403,11 +433,13 @@ public final class Sa2FabricScenario {
         }
 
         ctx.getInput().holdShift();
+        ctx.getInput().holdAlt();
         click(slotPixel(landed), LEFT);
+        ctx.getInput().releaseAlt();
         ctx.getInput().releaseShift();
         boolean inBox = contents(serverSlot(0)).stream().anyMatch(s -> ItemStack.matches(s, rockets));
         record("Q2 quick-move-in", inBox && serverSlot(landed).isEmpty(),
-                "Shift + click on the parent slot moved the fireworks back into the box; " + outcome());
+                "Alt + Shift + click on the parent slot moved the fireworks back into the box; " + outcome());
         record("P3 conserved-after-all", sameTotals(before, totals()) && synced(0, landed)
                 && boxComponentsKept(box0, serverSlot(0)), "every item and component is conserved");
     }
@@ -461,6 +493,20 @@ public final class Sa2FabricScenario {
             return;
         }
         shot("chest-quick-selection");
+        ctx.runOnClient(m -> {
+            var core = unified.qol.QolUnifiedClient.core();
+            core.saveAndApply(java.util.Map.of("shulker_preview",
+                    core.choices().get("shulker_preview").withEnabled(false)));
+        });
+        ctx.getInput().scroll(1);
+        ctx.waitTicks(3);
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(4);
+        record("A1b standalone", ctx.computeOnClient(m -> ShulkerSelection.visible(
+                m.player.containerMenu.getSlot(0).getItem(), selected)
+                && unified.qol.feature.shulkerpreview.ShulkerPreviewFeature.activeSettings() == null),
+                "selected stack indicated with preview off");
+        shot("chest-standalone-selection");
         ItemStack expected = inner(0, selected).copy();
         ctx.getInput().pressMouse(LEFT);
         idle();
@@ -469,6 +515,11 @@ public final class Sa2FabricScenario {
         ctx.getInput().pressMouse(RIGHT);
         idle();
         ctx.getInput().releaseAlt();
+        ctx.runOnClient(m -> {
+            var core = unified.qol.QolUnifiedClient.core();
+            core.saveAndApply(java.util.Map.of("shulker_preview",
+                    core.choices().get("shulker_preview").withEnabled(true)));
+        });
         boolean back = contents(serverSlot(0)).stream().anyMatch(s -> ItemStack.matches(s, expected));
         record("A3 alt-right-inserts", serverCursor().isEmpty() && back && boxComponentsKept(box0, serverSlot(0)),
                 "Alt + right-click put the cursor stack into the first fitting slot; " + outcome());
@@ -605,6 +656,43 @@ public final class Sa2FabricScenario {
         });
         cmd("item replace block 0 100 3 container.2 with minecraft:air");
         ctx.waitTicks(4);
+    }
+
+    /** Direct backend probes in the disposable integrated world, independent of the client cache. */
+    void snapshotChecks() {
+        List<ItemStack> before = totals();
+        boolean[] checks = onServer(player -> {
+            var engine = new ShulkerEngine(p -> p == player, Log.LOG);
+            var menu = player.containerMenu;
+            var source = menu.getSlot(0);
+            ItemStack original = source.getItem().copy();
+            var request = new Message.SaStateRequest(1, menu.containerId, menu.getStateId(), 0);
+            var issued = engine.issue(player, request);
+            if (issued.status() != ShulkerStatus.OK) throw new AssertionError("fixture token");
+            source.set(original.copy());
+            var extract = new Message.SaAction(2, 1, menu.containerId, menu.getStateId(), 0,
+                    ShulkerOp.EXTRACT, 0, 4, 0, ShulkerAmount.ALL);
+            boolean identity = engine.apply(player, issued.binding(), extract).status() == ShulkerStatus.STALE
+                    && menu.getCarried().isEmpty() && ItemStack.matches(original, source.getItem());
+            var next = engine.issue(player, request);
+            if (next.status() != ShulkerStatus.OK) throw new AssertionError("replacement token");
+            ItemStack cursor = new ItemStack(Items.FLINT);
+            menu.setCarried(cursor.copy());
+            try {
+                // Even an action with the exact current digest cannot override the bound empty cursor.
+                var swap = new Message.SaAction(3, 1, menu.containerId, menu.getStateId(),
+                        CursorDigest.of(cursor, CursorDigest.server(player)), ShulkerOp.SWAP, 0, 4, 0, ShulkerAmount.ALL);
+                boolean unchanged = engine.apply(player, next.binding(), swap).status() == ShulkerStatus.STALE
+                        && ItemStack.matches(cursor, menu.getCarried()) && ItemStack.matches(original, source.getItem());
+                return new boolean[] {identity, unchanged};
+            } finally {
+                menu.setCarried(ItemStack.EMPTY);
+                menu.broadcastChanges();
+            }
+        });
+        ctx.waitTicks(3);
+        record("T3 source identity", checks[0] && sameTotals(before, totals()), "equal replacement invalidated token");
+        record("T4 semantic cursor", checks[1] && synced(0), "matching digest cannot override bound cursor");
     }
 
     // ---------------------------------------------------------------- R. duplicates and reused menu ids
@@ -778,7 +866,8 @@ public final class Sa2FabricScenario {
     void faults(BlockPos chest) {
         open(chest);
         click(slotPixel(0), MIDDLE);
-        for (ShulkerEngine.Fault f : List.of(ShulkerEngine.Fault.BETWEEN_WRITES, ShulkerEngine.Fault.READ_BACK)) {
+        for (ShulkerEngine.Fault f : List.of(ShulkerEngine.Fault.BETWEEN_WRITES, ShulkerEngine.Fault.READ_BACK,
+                ShulkerEngine.Fault.RESTORE_BEFORE, ShulkerEngine.Fault.RESTORE_AFTER)) {
             List<ItemStack> before = totals();
             ItemStack box = serverSlot(0);
             ShulkerEngine.faultForDevelopment(f);

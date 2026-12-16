@@ -128,17 +128,18 @@ rules are in §6 and §7.
   - the session;
   - the menu **object**: a reused vanilla `containerId` (SA1 F2) names a new object, so an old token never matches it (Verified, SA2 R2);
   - the `Slot` object and raw index;
-  - an equal copy of the box (`ItemStack.matches`).
+  - the source stack object and semantic copies of all parent slots
+    (including the box) and the cursor, checked with `ItemStack.matches`
+    at application. These detect post-issue differences only.
 - **A token alone authorizes nothing** (correction 2). Every action must
   also carry an observed state id and cursor equal to the server's
-  (§4). So a token issued later than the player's observation cannot
-  apply an action to a state the player did not see.
+  (§4). See the SA3 limits below.
 - **Single use.** Any action consumes its token, whatever the outcome.
   `OK` returns a fresh token bound to the written box.
 - **Lifetime.**
   - Tokens die with the menu, the session (BYE, disconnect, a new HELLO), detaching the engine, or a server stop.
   - They are never persisted.
-  - SA1's 600-tick expiry is dropped: every use already requires the current state.
+  - [Approved 2026-12-16, PO, Q-SA21] At age 600 authoritative server ticks return STALE. Only a new deliberate interaction may request another token after expiry.
 - **Bound.** At most 8 live tokens per session; the oldest is forgotten
   first.
 
@@ -157,7 +158,7 @@ A vanilla click the client predicted **correctly** does not advance the
 server's state id. The client therefore holds every input on the menu
 while a request is in flight. It starts a request only when no other
 mouse button is held and no vanilla drag is in progress (Shulker Access
-V1 §7). This makes the state the server checks the one the player saw.
+V1 §7). This limits local races but cannot establish remote observation.
 
 ### 4.2 Cursor digest
 
@@ -176,7 +177,7 @@ digest of the observed cursor, and the server compares it with its own
 - **Hash generators:**
   - the client uses its connection's generator;
   - the server builds the generator vanilla builds for remote slots (`CRC32C` `HashOps` over the player's registries).
-- **Collision:** a false match needs a collision of the item, the count and the 32-bit fold, on top of an equal state id.
+- **Collision:** distinct cursors can have the same fold and state id.
 - **Paper (SA4)** must provide an equivalent from the Bukkit API or an approved alternative.
 
 ### 4.3 One outstanding mutation per parent menu
@@ -208,9 +209,9 @@ Correction 4:
 - **Order of checks for each frame** (correction 7):
   1. a `FAULT`-disabled session gets `DENIED`;
   2. **current authorization**, so a replay never reaches a player who is no longer allowed;
-  3. a remembered id gets its remembered answer and is **never applied again**;
-  4. a lower, unremembered id is `INVALID 7`;
-  5. the bucket gives `BUSY`, which is not remembered;
+  3. charge the session bucket including replay and old ids (SA3, 2026-12-16). Over budget gives `BUSY`, which is not remembered;
+  4. an identical remembered request gets its remembered answer and is **never applied again**;
+  5. a changed request reusing an id or a lower, unremembered id is `INVALID 7`;
   6. then the frame is processed.
 
 ## 5. Rate limits and admission
@@ -220,7 +221,7 @@ Correction 4:
 
 ## 6. Server order for an action
 
-1. Authorization, replay and bucket (§4.5).
+1. Authorization, bucket and replay (§4.5).
 2. Token lookup and consumption.
 3. Menu identity:
    - the same menu object;
@@ -250,3 +251,26 @@ Correction 4:
 
 Each would need a new PO decision. `SORT` (op 6) is reserved for the
 Inventory Sort redesign and is not part of schema 1.
+
+## SA3 dedicated observation [Approved direction, PO 2026-12-16]
+
+Dedicated writes require an additional negotiated observation schema under
+V1. Older peers and unknown schemas retain read-only behavior. This is a
+requirement, not a claim of wire or runtime support.
+
+Order a fresh server revision after a complete vanilla synchronization.
+Bind it to the connection, session, open menu generation, source slot and
+stack identity, full semantic slot copies and carried stack. Invalidate
+on any relevant change, including predicted clicks without state advance,
+source replacement, menu transitions, permission loss and disconnect.
+Recheck the authoritative snapshot and revision at issue and application.
+Require a fresh deliberate action after invalidation. An observation
+response cannot authorize automatic replay of an earlier intent.
+
+Schema 1 cannot establish this. The 15-bit counter repeats after 32768
+increments, predicted updates can leave it unchanged and cursor-only
+updates need no increment. Equality of two 32-bit folds does not establish
+equality of any individual field. A snapshot at issuance alone cannot
+detect a change before issuance or a delayed gesture against a reused
+counter. Neither revision nor digest proves rendering by an untrusted peer.
+The server must always derive the operation from its own state.

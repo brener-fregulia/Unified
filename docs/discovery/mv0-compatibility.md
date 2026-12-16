@@ -175,3 +175,11 @@ The next-year transitions apply to Unified launches and are not implied
 by this publication census. Paper and other optional companion targets
 remain separate.
 [Support lifecycle and distribution policy](../development/versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification).
+
+### Shulker Access compatibility note (2026-12-16)
+
+The [SA3 review](../qa/sa3.md) covers Fabric 26.3 and 26.4.
+Singleplayer owner evidence does not qualify either dedicated target.
+Dedicated Fabric, LAN guests and Paper have no mutation grant from these
+builds. Existing read-only preview behavior remains available. The new
+observation schema is approved for dedicated Fabric but not shipped.

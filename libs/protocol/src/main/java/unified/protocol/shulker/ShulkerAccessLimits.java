@@ -15,6 +15,10 @@ public final class ShulkerAccessLimits {
     /** Client: how long an operation may stay unconfirmed before it is "unknown" (never retried). */
     public static final long UNKNOWN_AFTER_NANOS = 5_000_000_000L;
 
+    public static boolean expired(int issued, int now) {
+        return Integer.compareUnsigned(now - issued, 600) >= 0;
+    }
+
     private ShulkerAccessLimits() {
     }
 

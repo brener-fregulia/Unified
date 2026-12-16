@@ -11,6 +11,12 @@ released yet.
 
 ## [Unreleased]
 
+### Fixed
+
+- Release per-session Shulker Access state when repeated malformed frames
+  close a protocol session. This shared endpoint safeguard does not enable
+  dedicated Shulker Access.
+
 ### Added
 
 - Universal Unified Server JAR (R4-S1): `unified-server-<version>.jar` carries this companion unchanged together with

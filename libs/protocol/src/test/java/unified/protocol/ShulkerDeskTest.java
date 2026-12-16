@@ -33,6 +33,42 @@ import unified.protocol.shulker.ShulkerStatus;
  * replay without re-application, authorization before replay, rate limit, fault disabling, and session drops.
  */
 class ShulkerDeskTest {
+    @Test
+    void expiryIncludesTick600AcrossSignedTickWrap() {
+        int issued = Integer.MAX_VALUE - 300;
+        assertFalse(ShulkerAccessLimits.expired(issued, issued + 599));
+        assertTrue(ShulkerAccessLimits.expired(issued, issued + 600));
+        assertTrue(ShulkerAccessLimits.expired(issued, issued + 601));
+    }
+
+    @Test
+    void completionUsesHalfRangeOrderingAcrossWrap() {
+        assertTrue(ShulkerAccessLimits.reached(0, 32767));
+        assertFalse(ShulkerAccessLimits.reached(32767, 0));
+        assertFalse(ShulkerAccessLimits.reached(16384, 0));
+        assertTrue(ShulkerAccessLimits.reached(0, 0));
+    }
+
+    @Test
+    void tokensAreBoundedAndCannotCrossPlayersOrRenegotiation() {
+        endpoint.attachShulkerAccess(game);
+        Player a = new Player();
+        Player b = new Player();
+        hello(a);
+        hello(b);
+        long oldest = token(a, 1);
+        long latest = 0;
+        for (int i = 2; i <= ShulkerDesk.MAX_TOKENS + 1; i++) latest = token(a, i);
+        send(a, extract(ShulkerDesk.MAX_TOKENS + 2, oldest));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) a.last()).status());
+        send(b, extract(1, latest));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) b.last()).status());
+        hello(a);
+        send(a, extract(1, latest));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) a.last()).status());
+        assertEquals(0, game.applied);
+    }
+
     private final FakeClock clock = new FakeClock();
     private long tick;
     private CompanionEndpoint<Player> endpoint;
@@ -198,13 +234,16 @@ class ShulkerDeskTest {
         Player p = new Player();
         hello(p);
         long t = token(p, 1);
-        send(p, extract(2, t));
+        var original = extract(2, t);
+        send(p, original);
         SaResult first = (SaResult) p.last();
-        send(p, new SaAction(2, t, 3, 50, 9, ShulkerOp.EXTRACT, 12, 0, 0, ShulkerAmount.ALL));
+        send(p, original);
         assertEquals(first, p.last());
+        send(p, new SaAction(2, t, 3, 50, 9, ShulkerOp.EXTRACT, 12, 0, 0, ShulkerAmount.ALL));
+        assertEquals(ShulkerStatus.INVALID, ((SaResult) p.last()).status());
         assertEquals(1, game.applied);
-        send(p, extract(1, first.token())); // lower and remembered: the STATE answer, not an application
-        assertTrue(p.last() instanceof SaState);
+        send(p, extract(1, first.token()));
+        assertEquals(ShulkerStatus.INVALID, ((SaResult) p.last()).status());
         assertEquals(1, game.applied);
     }
 
@@ -255,6 +294,40 @@ class ShulkerDeskTest {
         assertEquals(ShulkerStatus.DENIED, ((SaResult) p.last()).status(), "replays too");
         hello(p);
         token(p, 1);
+    }
+
+    @Test
+    void denialRemovesTokensAndFiltersTheOffer() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        p.allowed = false;
+        assertFalse(grants(hello(p)));
+        p.allowed = true;
+        assertTrue(grants(hello(p)));
+        long t = token(p, 1);
+        p.allowed = false;
+        send(p, extract(2, t));
+        assertEquals(ShulkerStatus.DENIED, ((SaResult) p.last()).status());
+        p.allowed = true;
+        send(p, extract(3, t));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) p.last()).status());
+        assertEquals(0, game.applied);
+    }
+
+    @Test
+    void repeatedFramesConsumeBurstAndRefillAtTwentyPerSecond() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        hello(p);
+        var frame = new SaStateRequest(1, 3, game.stateId, 12);
+        for (int i = 0; i < 64; i++) send(p, frame);
+        assertEquals(ShulkerStatus.OK, ((SaState) p.last()).status());
+        clock.advanceMillis(49);
+        send(p, frame);
+        assertEquals(ShulkerStatus.BUSY, ((SaState) p.last()).status());
+        clock.advanceMillis(1);
+        send(p, frame);
+        assertEquals(ShulkerStatus.OK, ((SaState) p.last()).status());
     }
 
     @Test

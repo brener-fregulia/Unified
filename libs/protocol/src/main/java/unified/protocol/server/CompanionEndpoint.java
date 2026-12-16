@@ -362,14 +362,16 @@ public final class CompanionEndpoint<P> {
                 malformed++;
                 send(player, bad.reply());
                 if (bad.closeSession()) {
-                    participants.remove(id);
+                    dropSession(participants.remove(id));
                     log.warn("Closed the Unified Server session of {} after repeated malformed frames", platform.name(player));
                 } else {
                     admission.quietAfterFailure(session);
                 }
             }
             case Inbound.HelloReceived hello -> {
-                Message answer = Negotiation.answer(hello.hello(), offer, nextSessionId());
+                ServerOffer personal = shulker != null && !shulker.backend().allowed(player)
+                        ? offer(config, admin != null, false) : offer;
+                Message answer = Negotiation.answer(hello.hello(), personal, nextSessionId());
                 dropSession(participants.get(id)); // a new HELLO forgets the old session's tokens
                 if (answer instanceof Message.Welcome welcome) {
                     participants.put(id, ServerSession.open(welcome, clock));

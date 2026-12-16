@@ -12,7 +12,9 @@ integrated-server host and Unified Server (Fabric and Paper).
 - **Evidence:** [evidence](shulker-access-v1/evidence/) and [screenshots](shulker-access-v1/screenshots/).
 
 The decisions in §1 and the SA2 brief's closures in §15 are
-**[Approved 2026-12-14, PO]**. Everything else is **[Proposed]**. SA2
+**[Approved 2026-12-14, PO]**. The SA3 brief and PO follow-up
+(2026-12-16) supersede the earlier decisions where marked. Other
+requirements remain **[Proposed]**. SA2
 implements §5–§7 and §10 for the integrated host only, in Unified Client;
 dedicated Fabric (SA3) and Paper (SA4) stay unimplemented. The SA1
 prototypes remain development-only code in `tests/server-runtime` (§14).
@@ -108,12 +110,12 @@ One **server-authoritative operation engine** with two client front ends:
 quick access (§10.2) and the 9×3 panel (§10.3).
 
 - **Fabric and the integrated host:** the engine lives in `server/common`.
-- **Paper:** a Bukkit-API twin lives in `plugins/paper`, with no NMS.
+- **Paper [Deferred to SA4]:** use the Bukkit API without NMS.
 - **Shared code:** a platform-neutral planner (`libs/protocol` or `libs/core`) computes plans and conservation checks.
 
-The parent menu is always the vanilla one. The engine writes exactly two
-things: the source box's `CONTAINER` component (copy-on-write) and either
-the cursor or one parent slot. Vanilla menu synchronization carries the
+The parent menu is always the vanilla one. The engine updates the source
+box's `CONTAINER` component (copy-on-write) and the cursor or affected
+parent slots. Quick extraction may span several destinations. Vanilla menu synchronization carries the
 result. There is no second menu, no virtual container and no write-back
 container that outlives an operation. This is the dupe class SA0 §5
 rejected.
@@ -151,7 +153,7 @@ change.
    - The session is negotiated, the policy is on and the permission is held **now**.
    - The per-session rate limit is not exceeded.
    - Authorization is checked again before a replayed result is returned (protocol draft §5).
-2. **Token.** It exists (single use, no expiry since SA2: protocol draft §3), and it is bound to the following, all equal:
+2. **Token.** It exists (single use, expires at age 600 server ticks under Q-SA21: protocol draft §3), and it is bound to the following, all equal:
    - the connection and the session;
    - the open menu object (Fabric) or view object (Paper);
    - the menu **generation**: a server counter per opened menu, so a reused vanilla `containerId` never revives a token (Verified);
@@ -162,8 +164,8 @@ change.
 
    **SA2 (corrections 1 and 2):** the action also carries the menu state
    id and a cursor digest the client observed; both must equal the
-   server's after `broadcastChanges()`, so a fresh token never authorizes
-   an action against a state the player did not see. On Fabric the menu
+   server's after `broadcastChanges()`. These are mismatch checks only.
+   Neither establishes exact client observation. On Fabric the menu
    object replaces the generation counter (protocol draft §3, §4).
 3. **Parent.**
    - The parent is still valid (`stillValid` on Fabric; on Paper the same view).
@@ -220,7 +222,14 @@ Lifecycle:
   - An intent made before its token arrived is sent only if the token's state id equals the state id the player observed.
 - **Closing the parent** discards the client state for it.
 
-## 8. Authorization and configuration [Proposed]
+## 8. Authorization and configuration
+
+**[Approved 2026-12-16, PO, Fabric dedicated requirements only].**
+Default off. Require the current policy, an eligible non-spectator and
+permission independent of configuration privileges. Explicit denial wins.
+Use level 2 only on an undefined permission decision. Revoke outstanding
+access on policy or permission loss and revalidate before every replay.
+The dedicated implementation is blocked (§18). Paper remains [Proposed].
 
 | Context | Default | Control |
 | --- | --- | --- |
@@ -282,7 +291,9 @@ moved the hovered box out of the chest. Quick access therefore runs in an
 
 **Screenshot finding:** the quick strip and the Shulker Preview tooltip
 overlap. While quick access is active over a box, the two must be merged
-or one suppressed (Q-SA12).
+or one suppressed (Q-SA12). Under Q-SA20 the merged grid shows the
+selection when Preview is on. Otherwise the tooltip shows one item icon,
+count and name. Only a rendered selection can be extracted.
 
 ### 10.3 Full 9×3 panel
 
@@ -319,14 +330,18 @@ the input (Verified in SA2 unless marked):
 | G-1 | **Middle-click** on an accessible box opens the panel; again (or on its source) closes it | In creative with an empty cursor middle-click is vanilla's clone pick: kept for vanilla, **Alt + middle-click** opens there |
 | G-2 | **Alt + wheel** over a box selects a filled slot; the selection shows in the merged Shulker Preview (Q-SA12) | Plain wheel stays with Mouse Tweaks and the hotbar (A4); runs in the early event phase and is consumed only when handled |
 | G-3 | **Alt + left-click** extracts the selection; Alt + right-click with an empty cursor extracts half; **Alt + right-click** with a cursor stack inserts it (first fitting slots) | Static: vanilla binds nothing to Alt in containers. On KDE, Alt + drag moves windows by default (desktop setting, not Unified's) |
-| G-4 | Panel: left = take all, put all or swap; right = take half, put one or swap; **Shift + left** on a panel slot = quick move out; **Shift + left** on a parent storage slot while the panel is open = quick move in | Drag distribution and double-click collect **deferred** (brief); quick move in replaces vanilla's shift-click for that slot only while the panel is open (open question Q-SA18) |
+| G-4 | Panel: left = take all, put all or swap; right = take half, put one or swap; **Shift + left** on a panel slot = quick move out; **Alt + Shift + left** on a parent storage slot while the panel is open = quick move in | Drag distribution and double-click collect **deferred** (brief); ordinary parent Shift-click stays vanilla (Q-SA18) |
 | G-5 | **Escape** closes the panel before the parent; closing the parent closes the panel | Verified (K2) |
-| G-6 | Keyboard focus and keys inside the panel | Not in SA2 (open question Q-SA19) |
+| G-6 | Keyboard focus and keys inside the panel | Deferred to SA5 (Q-SA19) |
 | G-7 | Automatic placement only (§10.3 order); no user choice | Unchanged |
 
 Bindings are fixed mouse gestures, not key mappings, so they cannot
 silently override a user's binding; the Alt gestures are inactive unless
-the cursor is over an accessible box. Settings: `shulker_access`
+the cursor is over an accessible box or an eligible insertion source
+in the open parent. The early handler claims a parent insertion only
+when the coordinator sends the request. Ordinary Shift presses reach
+Mouse Tweaks and vanilla. Inventory Sort excludes Alt from its keyboard
+shortcuts and its buttons do not own storage slots. Settings: `shulker_access`
 (on), `quick_access` and `panel` (both on), in en_us and pt_br.
 
 ## 11. Future Inventory Sort integration [Requirements only; IS1 unchanged]
@@ -445,15 +460,20 @@ SA1 recommendations for history.
 | Q-SA16 | Rate limits: 20 operations/s per session, burst 64 | Accept |
 | Q-SA17 | The auto-sort close deadline (§11.7), proposed 250 ms | Decide in the Inventory Sort redesign |
 
-**Open after SA2 [Open]:**
+**SA3 brief [Approved 2026-12-16, PO]**
 
-| Id | Question |
+| Id | Decision |
 | --- | --- |
-| Q-SA18 | Shift + click on a parent slot while the panel is open moves into the box instead of vanilla's quick move: keep, or require a modifier? |
-| Q-SA19 | Keyboard navigation inside the panel (G-6) |
-| Q-SA20 | Quick access while Shulker Preview is disabled: SA2 still selects and acts, but shows no selection tooltip. Show its own strip, or require the preview? |
-| Q-SA21 | Token expiry dropped in favour of state id + cursor binding (protocol draft §3): confirm |
-| Q-SA22 | Paper has no vanilla menu state id or cursor digest in the Bukkit API (§9): SA4 needs an approved equivalent before the protocol's observation rule can hold there |
+| Q-SA18 | Preserve ordinary parent Shift-click. Alt + Shift + left inserts from eligible parent storage while the panel is open. Shift + left in the panel extracts. |
+| Q-SA19 | Keep Escape. Defer full keyboard navigation and accessibility to SA5. |
+| Q-SA20 | Show the selected stack in the merged grid or a compact standalone indicator with Preview disabled. Require visible selection for extraction. |
+| Q-SA21 | Tokens expire at age 600 authoritative server ticks, in addition to existing checks. No automatic retry. |
+| Q-SA22 | Defer Bukkit observation to SA4. No NMS or Paper mutations. |
+
+**SA3.1 [Approved direction, PO 2026-12-16].** After SA3, use the
+[Inventory Tabs presentation](inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
+for direct parent boxes with the same authorization, transaction engine,
+source invalidation and search counts. No SA3.1 implementation in SA3.
 
 ## 16. Batches SA2–SA5 [Proposed]
 
@@ -461,6 +481,7 @@ SA1 recommendations for history.
 | --- | --- | --- | --- |
 | **SA2** | Shared planner and conservation; the integrated-host engine (Fabric `server/common`); protocol extension frames and client session handling; the 9×3 panel and quick access on the client; settings and localization | Dedicated servers, Paper, Inventory Sort | SA-AC-01–05, 10–16 on the integrated host, 26.3 and 26.4; packaging guard unchanged or updated in the same commit |
 | **SA3** | Unified Server Fabric: policy, permission, administration status, frames, rate limits | Paper | SA-AC-01–11, 15–16 on Fabric dedicated TCP (26.3, 26.4), including two real clients |
+| **SA3.1** | Current parent and direct box tabs in the modular GUI coordinator | Nearby world containers, separate engine | Separate implementation brief required |
 | **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms |
 | **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
@@ -530,3 +551,14 @@ both.
 | Inventory, barrel, trapped, ender, double chest | [inventory](shulker-access-v1/sa2-26.3-inventory-1920x1080-gui3-right.png), [barrel](shulker-access-v1/sa2-26.3-barrel-1920x1080-gui3-right.png), [trapped](shulker-access-v1/sa2-26.3-trapped-chest-1920x1080-gui3-right.png), [ender](shulker-access-v1/sa2-26.3-ender-chest-1920x1080-gui3-right.png), [double](shulker-access-v1/sa2-26.3-double-chest-1920x1080-gui3-right.png) | [inventory](shulker-access-v1/sa2-26.4-inventory-1920x1080-gui3-right.png), [barrel](shulker-access-v1/sa2-26.4-barrel-1920x1080-gui3-right.png), [trapped](shulker-access-v1/sa2-26.4-trapped-chest-1920x1080-gui3-right.png), [ender](shulker-access-v1/sa2-26.4-ender-chest-1920x1080-gui3-right.png), [double](shulker-access-v1/sa2-26.4-double-chest-1920x1080-gui3-right.png) |
 
 Manual checks are in the [QA backlog](../../qa/pending-manual-tests.md).
+
+## 18. SA3 safety gate [Approved 2026-12-16, PO]
+
+Reject sources whose stored contents exceed the planner’s 27 slots.
+Validate source object identity as well as full semantic equality.
+On failed write, attempt each affected restoration independently even
+if an earlier setter throws. Verify the whole before-state after
+restoration, including setters that threw after changing their target.
+The implementation makes a bounded second restoration attempt within
+the same server-thread operation when verification fails. Never replay the operation.
+An unproven restore is FAULT and blocks dedicated deployment.

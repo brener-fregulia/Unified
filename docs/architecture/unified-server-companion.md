@@ -1947,3 +1947,23 @@ the SC8 evidence, the English text and technical documentation keep their origin
 keeps both language files complete, their placeholders equal and "companheiro" out of pt_br. Evidence: real pt_br
 screenshots of the Unified Server module on the integrated host (`AT3-INTEGRATED-COMPANION`, `sc93-*-pt-br`) and with no
 world (`AT2-SETTINGS`, screenshot 73); a dedicated-server connection in pt_br is manual QA (L10N-01).
+
+## SA3 dedicated Fabric safety review (2026-12-16)
+
+**[Approved requirements, PO].** Reuse the endpoint's server-thread
+admission, negotiation, desk and common engine. Dedicated Fabric requires
+`providers.shulker_access = false` by default and a separate
+`unified.shulker_access` permission. Use operator level 2 only when the
+permission provider has no decision. Explicit denial wins, including
+on replays. Neither administration permission grants access by itself.
+Reload, policy changes, spectator transitions and permission loss must
+invalidate access and update the negotiated offer. Administration must
+expose the policy, grant and per-session outcomes without item details.
+
+**Implementation boundary.** Dedicated Fabric still does not attach
+the engine or expose these controls. The shared endpoint filters HELLO
+by current authorization and drops the desk on malformed-session closure.
+The desk discards tokens and cached replies on denial and checks requests
+against both id and payload. These protections do not monitor a permission
+transition between requests. See the [SA3 audit](../qa/sa3.md) before
+enabling any remote mutation. Paper remains deferred to SA4.

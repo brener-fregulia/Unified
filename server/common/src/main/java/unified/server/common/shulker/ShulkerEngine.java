@@ -6,6 +6,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
@@ -15,6 +16,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
 import org.slf4j.Logger;
 import unified.protocol.message.Message.SaAction;
 import unified.protocol.message.Message.SaStateRequest;
@@ -32,9 +36,7 @@ import unified.protocol.shulker.ShulkerStatus;
  * <p>Binding (correction 1): a token stands for one menu <em>object</em> (so a reused container id is a different
  * menu), one {@link Slot} object and a semantic copy of the box. Observation (correction 2): every action carries the
  * menu state id and the cursor digest the client saw; after {@code broadcastChanges()} both must equal the server's,
- * so a token never authorizes an action against slots or a cursor the player did not see. The state id covers every
- * slot of the menu, destinations and sources included; the digest covers the cursor, which vanilla syncs without a
- * state id.
+ * these mismatch checks cannot prove exact observation (SA3 audit).
  *
  * <p>Writes: plan with {@link ShulkerPlanner}, check conservation and limits, write the box, the parent slots and the
  * cursor, then read every written place back. On any failure the previous stacks are restored and read back; if that
@@ -51,6 +53,10 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         BETWEEN_WRITES,
         /** The written state is reported as reading back wrong (as if a listener changed it). */
         READ_BACK,
+        /** First source restore throws before changing it. */
+        RESTORE_BEFORE,
+        /** First source restore throws after changing it. */
+        RESTORE_AFTER,
         /** As BETWEEN_WRITES, and the restored state is reported as reading back wrong too. */
         ROLLBACK
     }
@@ -63,7 +69,22 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     }
 
     /** What a token stands for. */
-    record Binding(AbstractContainerMenu menu, int containerId, Slot slot, int slotIndex, ItemStack box) {
+    private record Binding(AbstractContainerMenu menu, Slot slot, int slotIndex, ItemStack source,
+            List<ItemStack> slots, ItemStack cursor, int issued) {
+        static Binding capture(ServerPlayer player, AbstractContainerMenu menu, Slot slot, int index) {
+            return new Binding(menu, slot, index, slot.getItem(),
+                    menu.slots.stream().map(s -> s.getItem().copy()).toList(),
+                    menu.getCarried().copy(), player.level().getServer().getTickCount());
+        }
+
+        boolean unchanged() {
+            if (menu.slots.size() != slots.size() || slot.getItem() != source
+                    || !ItemStack.matches(menu.getCarried(), cursor)) return false;
+            for (int i = 0; i < slots.size(); i++) {
+                if (!ItemStack.matches(menu.getSlot(i).getItem(), slots.get(i))) return false;
+            }
+            return true;
+        }
     }
 
     private final Predicate<ServerPlayer> allowed;
@@ -80,7 +101,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
 
     @Override
     public boolean allowed(ServerPlayer player) {
-        return !player.isSpectator() && !player.isRemoved() && allowed.test(player);
+        return player.isAlive() && !player.isSpectator() && !player.isRemoved() && allowed.test(player);
     }
 
     // ---- Token requests ----
@@ -88,12 +109,12 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     @Override
     public ShulkerDesk.Issue issue(ServerPlayer player, SaStateRequest request) {
         AbstractContainerMenu menu = player.containerMenu;
-        menu.broadcastChanges(); // the client must have seen every pending change first
+        menu.broadcastChanges(); // flush pending changes before comparing the counter
         int stateId = menu.getStateId();
         if (menu.containerId != request.containerId() || !menu.stillValid(player)) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.STALE, 0, stateId);
         }
-        if (!supportedParent(menu)) {
+        if (!supportedParent(menu, player)) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.PARENT, stateId);
         }
         if (request.stateId() != stateId) {
@@ -104,12 +125,21 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.SOURCE, stateId);
         }
         return new ShulkerDesk.Issue(ShulkerStatus.OK, 0, stateId,
-                new Binding(menu, menu.containerId, slot, request.slot(), slot.getItem().copy()));
+                Binding.capture(player, menu, slot, request.slot()));
     }
 
     /** Parents in SA2: the player inventory and generic chest menus (chests, double chests, barrels, ender chests). */
-    static boolean supportedParent(AbstractContainerMenu menu) {
-        return menu instanceof InventoryMenu || menu instanceof ChestMenu;
+    private static boolean supportedParent(AbstractContainerMenu menu, ServerPlayer player) {
+        if (menu instanceof InventoryMenu) return menu == player.inventoryMenu;
+        if (!(menu instanceof ChestMenu chest) || menu.getClass() != ChestMenu.class) return false;
+        var container = chest.getContainer();
+        if (chest.getRowCount() == 6) {
+            return container.getClass() == CompoundContainer.class && container.getContainerSize() == 54;
+        }
+        return chest.getRowCount() == 3 && container.getContainerSize() == 27
+                && (container == player.getEnderChestInventory() || container.getClass() == BarrelBlockEntity.class
+                        || container.getClass() == ChestBlockEntity.class
+                        || container.getClass() == TrappedChestBlockEntity.class);
     }
 
     /** The slot at {@code index} if it holds one accessible box the player may change, else null. */
@@ -120,6 +150,8 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         Slot slot = menu.getSlot(index);
         ItemStack stack = slot.getItem();
         if (!isBox(stack) || stack.getCount() != 1 || stack.has(DataComponents.CONTAINER_LOOT)
+                || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).size()
+                        > ShulkerAccessLimits.SLOTS
                 || !storageSlot(menu, slot) || !slot.mayPickup(player) || !slot.mayPlace(stack)
                 || !slot.allowModification(player)) {
             return null;
@@ -148,8 +180,10 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         AbstractContainerMenu menu = player.containerMenu;
         menu.broadcastChanges();
         int stateId = menu.getStateId();
-        if (menu != binding.menu() || menu.containerId != action.containerId()
-                || action.slot() != binding.slotIndex() || menu.getSlot(action.slot()) != binding.slot()
+        if (ShulkerAccessLimits.expired(binding.issued(), player.level().getServer().getTickCount())
+                || menu != binding.menu() || !supportedParent(menu, player) || menu.containerId != action.containerId()
+                || action.slot() != binding.slotIndex() || action.slot() >= menu.slots.size()
+                || menu.getSlot(action.slot()) != binding.slot()
                 || !menu.stillValid(player)) {
             return refuse(ShulkerStatus.STALE, 0, stateId);
         }
@@ -158,7 +192,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             return refuse(ShulkerStatus.STALE, 0, stateId);
         }
         Slot slot = boxSlot(menu, action.slot(), player);
-        if (slot == null || !ItemStack.matches(slot.getItem(), binding.box())) {
+        if (slot == null || !binding.unchanged()) {
             return refuse(ShulkerStatus.STALE, 0, stateId);
         }
         ItemStack box = slot.getItem();
@@ -175,7 +209,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
                 plan = planner.quickMoveOut(inner, cursor, action.inner(), destinations);
             }
             case QUICK_MOVE_IN -> {
-                Slot from = action.other() < menu.slots.size() ? menu.getSlot(action.other()) : null;
+                Slot from = action.other() >= 0 && action.other() < menu.slots.size() ? menu.getSlot(action.other()) : null;
                 if (from == null || from == slot || !storageSlot(menu, from) || !from.mayPickup(player)
                         || !from.allowModification(player) || action.inner() != ShulkerAccessLimits.AUTO_SLOT) {
                     return refuse(ShulkerStatus.INVALID, ShulkerDetail.SLOT, stateId);
@@ -217,9 +251,16 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         List<ItemStack> parentOld = new ArrayList<>();
         for (ShulkerPlanner.ParentChange<ItemStack> change : plan.parent()) {
             Slot target = menu.getSlot(change.index());
+            ItemStack proposed = change.after();
+            if (!ItemStack.matches(target.getItem(), change.before())
+                    || !proposed.isEmpty() && (!target.mayPlace(proposed)
+                            || proposed.getCount() > Math.min(proposed.getMaxStackSize(), target.getMaxStackSize(proposed)))) {
+                return refuse(ShulkerStatus.INVALID, ShulkerDetail.SLOT, menu.getStateId());
+            }
             parentSlots.add(target);
             parentOld.add(target.getItem().copy());
         }
+        if (!binding.unchanged()) return refuse(ShulkerStatus.STALE, 0, menu.getStateId());
         ItemStack oldBox = box.copy();
         ItemStack oldCursor = cursor.copy();
         Fault injected = fault;
@@ -233,39 +274,63 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
                 throw new IllegalStateException("injected fault between writes");
             }
             menu.setCarried(plan.cursor().copy());
-            written = injected != Fault.READ_BACK && readBack(menu, slot, newBox, parentSlots, plan.parent().stream()
+            written = injected != Fault.READ_BACK && injected != Fault.RESTORE_BEFORE
+                    && injected != Fault.RESTORE_AFTER && readBack(menu, slot, newBox, parentSlots, plan.parent().stream()
                     .map(ShulkerPlanner.ParentChange::after).toList(), plan.cursor());
         } catch (RuntimeException e) {
-            log.warn("[{}] a write failed; restoring the previous state: {}", FEATURE, e.toString());
+            log.warn("[{}] a write failed, restoring the previous state", FEATURE);
             written = false;
         }
         if (written) {
             menu.broadcastChanges();
-            ItemStack placed = slot.getItem();
             return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, menu.getStateId(),
-                    new Binding(menu, menu.containerId, slot, binding.slotIndex(), placed.copy()));
+                    Binding.capture(player, menu, slot, binding.slotIndex()));
         }
-        boolean restored;
-        try {
-            slot.set(oldBox.copy());
+        boolean restored = false;
+        for (int attempt = 0; attempt < 2 && !restored; attempt++) {
+            restoreSlot(slot, oldBox, attempt == 0 ? injected : Fault.NONE);
             for (int i = 0; i < parentSlots.size(); i++) {
-                parentSlots.get(i).set(parentOld.get(i).copy());
+                restoreSlot(parentSlots.get(i), parentOld.get(i), Fault.NONE);
             }
-            menu.setCarried(oldCursor.copy());
-            restored = injected != Fault.ROLLBACK && readBack(menu, slot, oldBox, parentSlots, parentOld, oldCursor);
-        } catch (RuntimeException e) {
-            log.error("[{}] restoring after a failed write failed too: {}", FEATURE, e.toString());
-            restored = false;
+            try {
+                menu.setCarried(oldCursor.copy());
+            } catch (RuntimeException failure) {
+                log.error("[{}] cursor restoration threw", FEATURE);
+            }
+            try {
+                restored = readBack(menu, slot, oldBox, parentSlots, parentOld, oldCursor);
+            } catch (RuntimeException failure) {
+                log.error("[{}] restoration read-back threw", FEATURE);
+            }
         }
+        if (injected == Fault.ROLLBACK) restored = false;
         if (restored) {
             menu.broadcastChanges();
             return refuse(ShulkerStatus.UNAVAILABLE, 0, menu.getStateId());
         }
         // Not proven: the server state stays authoritative; send it all and stop for this session.
-        log.error("[{}] could not prove the state after a failed write; resynchronized {} and disabled Shulker "
-                + "Access for the session", FEATURE, player.getGameProfile().name());
-        menu.sendAllDataToRemote();
+        log.error("[{}] restoration unproven, disabling access for this session and requesting full sync", FEATURE);
+        try {
+            menu.sendAllDataToRemote();
+        } catch (RuntimeException failure) {
+            log.error("[{}] full resynchronization failed", FEATURE);
+        }
         return refuse(ShulkerStatus.FAULT, 0, menu.getStateId());
+    }
+
+    private void restoreSlot(Slot slot, ItemStack original, Fault injected) {
+        try {
+            try {
+                if (ItemStack.matches(slot.getItem(), original)) return;
+            } catch (RuntimeException failure) {
+                log.warn("[{}] could not inspect slot before restoration", FEATURE);
+            }
+            if (injected == Fault.RESTORE_BEFORE) throw new IllegalStateException();
+            slot.set(original.copy());
+            if (injected == Fault.RESTORE_AFTER) throw new IllegalStateException();
+        } catch (RuntimeException failure) {
+            log.error("[{}] slot restoration threw, checking all affected locations", FEATURE);
+        }
     }
 
     private static boolean readBack(AbstractContainerMenu menu, Slot slot, ItemStack box, List<Slot> parentSlots,

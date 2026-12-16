@@ -1275,6 +1275,8 @@
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/",
+          "client/fabric/src/main/java/unified/qol/core/item/ShulkerSelection.java",
+          "libs/protocol/src/main/java/unified/protocol/server/ShulkerDesk.java",
           "server/common/src/main/java/unified/server/common/shulker/",
           "libs/protocol/src/main/java/unified/protocol/shulker/",
           "tests/server-runtime/src/main/java/unified/server/runtimetest/sa2/"
@@ -1309,6 +1311,7 @@
       "AT1-SETTINGS"
     ],
     "baseline": [
+      "SA2-FABRIC",
       "AT2-KEYBOARD",
       "AT2-CHAT",
       "CH2-COEXIST",
