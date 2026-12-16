@@ -463,7 +463,8 @@ follows Minecraft's edit shortcut convention (Ctrl or Command). F focuses
 Keyboard Map search and can focus Enhanced Statistics and Inventory
 Search where enabled and supported. Alt with mouse buttons indicates
 conditional Shulker Access quick take, transfer or panel toggle. Shift
-with left click indicates panel quick move. These are contextual hints,
+with left click indicates extraction inside the panel. Alt + Shift with
+left click indicates insertion from parent storage (Q-SA18, PO 2026-12-16). These are contextual hints,
 not a test of current permissions, cursor contents, settings or which
 handler wins with extra modifiers. They add no remappable rows. Other
 bindings stay visible and their modifier response is unknown.

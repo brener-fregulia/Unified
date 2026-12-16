@@ -162,6 +162,7 @@ public final class ShulkerTooltipComponent implements ClientTooltipComponent {
                 g.itemDecorations(font, slot.stack(), sx + 1, sy + 1);
             }
             if (i == data.selected()) {
+                unified.qol.core.item.ShulkerSelection.displayed(data.source(), i);
                 // Shulker Access quick-access selection: the bundle's convention, a light fill and a white frame.
                 g.fill(sx + 1, sy + 1, sx + SLOT_SIZE - 1, sy + SLOT_SIZE - 1, 0x60FFFFFF);
                 g.outline(sx, sy, SLOT_SIZE, SLOT_SIZE, 0xFFFFFFFF);

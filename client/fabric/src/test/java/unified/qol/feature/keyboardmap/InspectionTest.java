@@ -77,6 +77,9 @@ class InspectionTest {
         view.toggle(Modifier.CTRL);
         view.toggle(Modifier.SHIFT);
         assertEquals("quick_move", view.mouseGesture(InputId.mouse(1)));
+        view.toggle(Modifier.ALT);
+        assertEquals("quick_insert", view.mouseGesture(InputId.mouse(1)));
+        view.toggle(Modifier.ALT);
         view.toggle(Modifier.SHIFT);
         view.toggle(Modifier.ALT);
         assertEquals("quick_transfer", view.mouseGesture(InputId.mouse(3)));

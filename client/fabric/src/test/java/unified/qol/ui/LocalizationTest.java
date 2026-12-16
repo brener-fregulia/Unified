@@ -88,7 +88,7 @@ class LocalizationTest {
             assertTrue(!lang.get(KeyboardMapTexts.RESET).equals(lang.get("qol_unified.keyboard_map.clear_filters")));
         }
         for (String suffix : List.of("mod", "all_mods", "unknown", "clear_filters", "ctrl", "shift", "alt", "super",
-                "modifiers", "uncertain", "gesture", "quick_take", "quick_transfer", "panel", "quick_move", "mouse_hint",
+                "modifiers", "uncertain", "gesture", "quick_take", "quick_transfer", "panel", "quick_move", "quick_insert", "mouse_hint",
                 "disjoint", "free_help", "overlap_explanation")) {
             String key = "qol_unified.keyboard_map." + suffix;
             String english = en.get(key).getAsString();

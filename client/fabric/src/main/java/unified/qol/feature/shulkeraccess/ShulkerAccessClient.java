@@ -61,6 +61,8 @@ public final class ShulkerAccessClient {
     }
 
     private static AbstractContainerMenu menu;
+    private static Object sessionIdentity;
+
     /** Box slot → token, for {@link #menu} only. */
     private static final Map<Integer, Long> TOKENS = new HashMap<>();
     /** Box slot → the state id a refused token request saw; no new request until the state moves. */
@@ -73,6 +75,11 @@ public final class ShulkerAccessClient {
     private static int lastDetail;
     private static long sentActions;
     private static Message lastMessage;
+
+    /** Vanilla can predict a parent click without advancing its state id. */
+    static void forgetTokens() {
+        TOKENS.clear();
+    }
 
     private ShulkerAccessClient() {
     }
@@ -212,7 +219,9 @@ public final class ShulkerAccessClient {
     /** Follows the menu, completion and the unknown deadline; called on every use and every client tick. */
     static void follow() {
         AbstractContainerMenu current = currentMenu();
-        if (current != menu) {
+        Object session = CompanionClient.session().orElse(null);
+        if (current != menu || session != sessionIdentity) {
+            sessionIdentity = session;
             // Closing or changing the parent discards everything for it; a late answer is ignored.
             menu = current;
             TOKENS.clear();

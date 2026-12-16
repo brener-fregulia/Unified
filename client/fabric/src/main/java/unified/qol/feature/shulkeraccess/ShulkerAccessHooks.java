@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -43,7 +44,7 @@ import unified.qol.mixin.ContainerScreenSlotsAccessor;
  *   <li><b>Middle-click</b> over the box: opens or closes the panel, except where vanilla's own middle-click applies
  *       (creative pick, empty cursor), which keeps it; there <b>Alt + middle-click</b> opens the panel.</li>
  *   <li>In the panel: left-click takes, places, merges or swaps; right-click takes half or places one; Shift + left
- *       click moves the stack to the inventory; Shift + left-click on a parent slot moves it into the box.</li>
+ *       click moves the stack to the inventory; Alt + Shift + left-click on a parent slot moves it into the box.</li>
  *   <li><b>Escape</b> closes the panel before the parent.</li>
  * </ul>
  */
@@ -69,6 +70,8 @@ public final class ShulkerAccessHooks {
             return;
         }
         installed = true;
+        ClientTooltipComponentCallback.EVENT.register(data ->
+                data instanceof ShulkerSelection.Indicator indicator ? new SelectionTooltip(indicator) : null);
         CompanionClient.wantForShulkerAccess(() -> ShulkerAccessFeature.activeSettings() != null);
         CompanionClient.shulkerSink(ShulkerAccessClient::receive);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -76,7 +79,18 @@ public final class ShulkerAccessHooks {
             if (panel != null && (mc.gui.screen() != panel.screen || !stillOpen(panel))) {
                 close();
             }
-            if (!altDown() || settings() == null) {
+            if (altDown() && mc.gui.screen() instanceof AbstractContainerScreen<?> screen
+                    && !(screen instanceof CreativeModeInventoryScreen)
+                    && enabled(ShulkerAccessSettings.QUICK_ACCESS)) {
+                int[] at = mouse();
+                int index = boxAt(screen, at[0], at[1]);
+                if (index >= 0 && (panel == null || !panel.covers(at[0], at[1]))) {
+                    ItemStack box = screen.getMenu().getSlot(index).getItem();
+                    ShulkerSelection.select(box, selection(box));
+                } else {
+                    ShulkerSelection.clear();
+                }
+            } else {
                 ShulkerSelection.clear();
             }
         });
@@ -99,8 +113,10 @@ public final class ShulkerAccessHooks {
                 }
                 // The event's modifiers, or the keyboard state behind them (the same keys; simulated input in
                 // tests sets only the latter).
-                return !press(container, event.x(), event.y(), event.button(),
+                boolean handled = press(container, event.x(), event.y(), event.button(),
                         event.hasShiftDown() || mc.hasShiftDown(), event.hasAltDown() || altDown(), others);
+                if (!handled) ShulkerAccessClient.forgetTokens();
+                return !handled;
             });
             var drag = ScreenMouseEvents.allowMouseDrag(screen);
             drag.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
@@ -162,7 +178,8 @@ public final class ShulkerAccessHooks {
     }
 
     static boolean supportedParent(AbstractContainerMenu menu) {
-        return menu instanceof InventoryMenu || menu instanceof ChestMenu;
+        return menu instanceof InventoryMenu || menu instanceof ChestMenu chest
+                && (chest.getRowCount() == 3 || chest.getRowCount() == 6);
     }
 
     /** The parent's storage slots: the player's inventory and a chest menu's container (Q-SA2, Q-SA3). */
@@ -252,22 +269,22 @@ public final class ShulkerAccessHooks {
             }
             return true;
         }
-        if (p != null && shift && button == LEFT) {
+        if (p != null && alt && shift && button == LEFT) {
             Slot slot = SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
-            if (slot != null && slot.index != p.boxSlot && slot.hasItem() && storage(screen.getMenu(), slot)) {
+            if (slot != null && slot.index != p.boxSlot && slot.hasItem() && storage(screen.getMenu(), slot)
+                    && slot.getItem().getItem().canFitInsideContainerItems() && screen.getMenu().getCarried().isEmpty()
+                    && quiet(screen, otherButtons)
+                    && ShulkerAccessClient.act(ShulkerAccessClient.observe(p.boxSlot, ShulkerOp.QUICK_MOVE_IN,
+                            ShulkerAccessLimits.AUTO_SLOT, slot.index, ShulkerAmount.ALL))) {
                 consume(button);
-                if (!ShulkerAccessClient.busy() && quiet(screen, otherButtons)) {
-                    ShulkerAccessClient.act(ShulkerAccessClient.observe(p.boxSlot, ShulkerOp.QUICK_MOVE_IN,
-                            ShulkerAccessLimits.AUTO_SLOT, slot.index, ShulkerAmount.ALL));
-                }
                 return true;
             }
+            return false;
         }
-        if (alt && box >= 0 && (button == LEFT || button == RIGHT) && enabled(ShulkerAccessSettings.QUICK_ACCESS)) {
+        if (alt && !shift && box >= 0 && (button == LEFT || button == RIGHT)
+                && enabled(ShulkerAccessSettings.QUICK_ACCESS) && quiet(screen, otherButtons)
+                && quickClick(screen, box, button)) {
             consume(button);
-            if (!ShulkerAccessClient.busy() && quiet(screen, otherButtons)) {
-                quickClick(screen, box, button);
-            }
             return true;
         }
         return false;
@@ -316,21 +333,17 @@ public final class ShulkerAccessHooks {
         ShulkerAccessClient.act(ShulkerAccessClient.observe(p.boxSlot, op, inner, 0, amount));
     }
 
-    private static void quickClick(AbstractContainerScreen<?> screen, int box, int button) {
+    private static boolean quickClick(AbstractContainerScreen<?> screen, int box, int button) {
         ItemStack cursor = screen.getMenu().getCarried();
         ItemStack stack = screen.getMenu().getSlot(box).getItem();
         if (!cursor.isEmpty()) {
-            if (button == RIGHT) {
-                ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.INSERT,
-                        ShulkerAccessLimits.AUTO_SLOT, 0, ShulkerAmount.ALL));
-            }
-            return;
+            return button == RIGHT && ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.INSERT,
+                    ShulkerAccessLimits.AUTO_SLOT, 0, ShulkerAmount.ALL));
         }
         int selected = selection(stack);
-        if (selected >= 0) {
-            ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.EXTRACT, selected, 0,
-                    button == RIGHT ? ShulkerAmount.HALF : ShulkerAmount.ALL));
-        }
+        return ShulkerSelection.visible(stack, selected)
+                && ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.EXTRACT, selected, 0,
+                        button == RIGHT ? ShulkerAmount.HALF : ShulkerAmount.ALL));
     }
 
     /** The current selection of {@code box}, starting on its first filled slot. */

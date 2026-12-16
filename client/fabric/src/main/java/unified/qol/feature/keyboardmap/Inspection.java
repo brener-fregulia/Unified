@@ -29,7 +29,7 @@ final class Inspection {
         if (input.kind() != InputId.Kind.MOUSE) return null;
         if (selected(Modifier.ALT)) {
             return switch (input.code()) {
-                case MouseLayout.LEFT -> "quick_take";
+                case MouseLayout.LEFT -> selected(Modifier.SHIFT) ? "quick_insert" : "quick_take";
                 case MouseLayout.RIGHT -> "quick_transfer";
                 case MouseLayout.MIDDLE -> "panel";
                 default -> null;
