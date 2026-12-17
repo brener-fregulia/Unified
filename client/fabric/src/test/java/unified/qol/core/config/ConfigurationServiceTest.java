@@ -135,6 +135,28 @@ class ConfigurationServiceTest {
         assertTrue(Files.readString(file).contains("2.5"), "numbers keep their original form");
     }
 
+    /**
+     * SA3.3: a suspended feature (Inventory Sort, absent from the distributed registry) keeps its stored preferences
+     * across saves, so reactivating it later needs no configuration reset.
+     */
+    @Test
+    void suspendedFeaturePreferencesSurviveSaves() throws IOException {
+        String json = """
+                {"schemaVersion":1,"features":{
+                   "alpha":{"enabled":true,"settings":{}},
+                   "inventory_sort":{"enabled":true,"settings":{"player":true,"storage":false,"merge":true,
+                     "remote":true,"order":"identifier","player_key":"shift_r","storage_key":"k"}}}}""";
+        writeFile(json);
+        var service = service();
+        service.load();
+        assertTrue(service.choices().get("inventory_sort") == null, "the suspended feature is not registered");
+        var alpha = service.choices().get("alpha");
+        assertEquals(SaveResult.SAVED, service.save(Map.of("alpha", alpha.withEnabled(false))));
+        JsonObject stored = readFile().getAsJsonObject("features").getAsJsonObject("inventory_sort");
+        assertEquals(JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("features")
+                .getAsJsonObject("inventory_sort"), stored);
+    }
+
     @Test
     void invalidValuesFallBackToDefaultsAndArePreservedUntilChanged() throws IOException {
         String json = """

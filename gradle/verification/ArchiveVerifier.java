@@ -90,6 +90,8 @@ public final class ArchiveVerifier {
         final List<String> forbid = new ArrayList<>();
         final List<String> forbidPrefix = new ArrayList<>();
         final List<String> forbidReference = new ArrayList<>();
+        /** Text that no resource (a non-class entry such as a translation or Mixin configuration) may contain. */
+        final List<String> forbidText = new ArrayList<>();
         final List<String> forbidDependency = new ArrayList<>();
         final List<String> nested = new ArrayList<>();
         final List<Map.Entry<String, Path>> nestedFrom = new ArrayList<>();
@@ -138,6 +140,7 @@ public final class ArchiveVerifier {
                 case "--forbid" -> current(jar, option).forbid.add(value);
                 case "--forbid-prefix" -> current(jar, option).forbidPrefix.add(value);
                 case "--forbid-reference" -> current(jar, option).forbidReference.add(value);
+                case "--forbid-text" -> current(jar, option).forbidText.add(value);
                 case "--forbid-dependency" -> current(jar, option).forbidDependency.add(value);
                 case "--nested" -> current(jar, option).nested.add(value);
                 case "--nested-from" -> {
@@ -338,6 +341,15 @@ public final class ArchiveVerifier {
         }
         for (String entry : c.forbid) {
             if (files.contains(entry)) problems.add(name + ": contains forbidden " + entry);
+        }
+        if (!c.forbidText.isEmpty()) {
+            for (String entry : files) {
+                if (entry.endsWith(".class") || entry.endsWith(".jar") || entry.endsWith(".png") || content.get(entry) == null) continue;
+                String text = new String(content.get(entry), StandardCharsets.UTF_8);
+                for (String forbidden : c.forbidText) {
+                    if (text.contains(forbidden)) problems.add(name + ": " + entry + " contains forbidden text " + forbidden);
+                }
+            }
         }
         if (!c.forbidReference.isEmpty()) {
             for (String entry : files) {

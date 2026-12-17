@@ -1340,7 +1340,7 @@
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/inventorytabs/",
-          "client/fabric/src/main/java/unified/qol/feature/inventorysort/",
+          "client/fabric/src/suspended/java/unified/qol/feature/inventorysort/",
           "client/fabric/src/main/java/unified/qol/core/gui/ContainerViews.java",
           "client/fabric/src/main/java/unified/qol/mixin/SlotHiddenMixin.java",
           "client/fabric/src/main/java/unified/qol/mixin/SlotPositionAccessor.java",

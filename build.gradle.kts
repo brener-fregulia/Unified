@@ -717,7 +717,12 @@ val distContract: List<String> = buildList {
         "--require", "unified/qol/mixin/SlotPositionAccessor.class",
         "--require", "unified/qol/mixin/ContainerViewGeometryAccessor.class",
         "--require", "unified/qol/mixin/ChestScreenRowsAccessor.class",
-        "--require", "unified/qol/feature/inventorysort/SortIcon.class",
+        // SA3.3: Inventory Sort is suspended (PO, 2026-12-14). No class of it, no class that names it (registration,
+        // hooks, Mixins), and no resource with its translations or a Mixin of it may ship; its sources live in the
+        // development-only src/suspended set, which the provenance rule also rejects.
+        "--forbid-prefix", "unified/qol/feature/inventorysort/",
+        "--forbid-reference", "unified/qol/feature/inventorysort/",
+        "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-text", "inventorysort",
         // SC8: the integrated-server host (IntegratedHost) runs the nested companion core.
         "--require", "unified/qol/core/companion/IntegratedHost.class",
         // SC9.3: the Unified Server settings module and its own translations.

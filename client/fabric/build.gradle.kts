@@ -32,8 +32,14 @@ sourceSets.main {
 // Development-only source sets; never in the distributable JAR (the jar task packages only main, and verifyDist
 // rejects any file that main did not produce).
 // QoL fixture mod: sample features and the QoL client game tests.
+// SA3.3: suspended features (Inventory Sort, PO 2026-12-14) keep their sources, specification and tests here, compiled
+// only into the development fixture mod and the unit tests; the production source set never sees them, so verifyDist's
+// provenance rule rejects any of their classes in a distributed JAR.
+val suspendedJava = file("src/suspended/java")
 val devFixtures: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
+    java.srcDir(suspendedJava)
+    resources.srcDir("src/suspended/resources")
     java.srcDir(eraDir.resolve("test-java"))
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
@@ -54,7 +60,7 @@ val gametest: SourceSet by sourceSets.creating {
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
-sourceSets.test { java.srcDir(eraDir.resolve("test-java")) }
+sourceSets.test { java.srcDir(eraDir.resolve("test-java")); java.srcDir(suspendedJava) }
 
 // MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
 // acceptance games always load the runner's frozen copy of the verified JAR.

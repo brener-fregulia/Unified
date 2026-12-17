@@ -76,7 +76,6 @@ public final class QolUnifiedClient implements ClientComponent {
         // it opens nothing then.
         KeyboardMapHooks.registerKeyMapping();
         unified.qol.feature.zoom.ZoomHooks.register();
-        unified.qol.feature.inventorysort.InventorySort.register();
         unified.qol.feature.mousetweaks.MouseTweaksHooks.register();
         unified.qol.feature.inventorysearch.InventorySearchHooks.register();
         // Unified Search: its Mixins are always installed and act only while it is on; the reload listener only

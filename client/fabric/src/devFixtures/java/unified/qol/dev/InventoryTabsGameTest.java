@@ -791,26 +791,25 @@ final class InventoryTabsGameTest {
         return (rgb >> 16 & 0xFF) > 200 && (rgb >> 8 & 0xFF) < 60 && (rgb & 0xFF) > 200;
     }
 
-    /** Storage sorting never runs on a hidden parent; the compact controls stay inside the image (SA3.2). */
+    /**
+     * Inventory Sort is suspended and absent (SA3.3): no feature, no control in the parent or a shown box, and its
+     * storage key never sorts anything, hidden parent included.
+     */
     private void sorting() {
-        on(core -> core.saveAndApply(Map.of("inventory_sort", core.choices().get("inventory_sort")
-                .withSettings(core.choices().get("inventory_sort").settings().with("storage_key", "k")))));
+        on(core -> check(!core.choices().containsKey("inventory_sort"), "Inventory Sort is not registered"));
         openByHand(0);
-        check(sortControl("sort_storage") && sortControl("sort_player"), "compact sort controls in the parent view");
-        noRowAboveForSort();
+        check(!sortControl(), "no sort control in the parent view");
         selectTab(2);
-        check(!sortControl("sort_storage") && sortControl("sort_player"),
-                "with a box shown the storage control is not offered");
+        check(!sortControl(), "no sort control with a box shown");
         var parent = parentSlots();
         var before = totals();
         ctx.getInput().pressKey(InputConstants.KEY_K);
-        ctx.waitTicks(30);
-        check(parent.equals(parentSlots()) && before.equals(totals()), "the storage key never sorts the hidden parent");
-        shot("sort-controls-view");
+        ctx.waitTicks(10);
+        check(parent.equals(parentSlots()) && before.equals(totals()), "no key sorts the hidden parent");
+        shot("no-sort-controls");
         close();
-        on(core -> core.saveAndApply(Map.of("inventory_sort", core.choices().get("inventory_sort")
-                .withSettings(core.choices().get("inventory_sort").settings().with("storage_key", "off")))));
     }
+
     private void portuguese() {
         language("pt_br");
         openByHand(0);
@@ -1106,31 +1105,18 @@ final class InventoryTabsGameTest {
         return out;
     }
 
-    private boolean sortControl(String key) {
+    /** Any visible widget of Inventory Sort, by its translation keys or its former compact icon class. */
+    private boolean sortControl() {
         return ctx.computeOnClient(mc -> {
             for (var child : mc.gui.screen().children()) {
-                if (child instanceof net.minecraft.client.gui.components.AbstractButton b && EraWidgets.visible(b)
-                        && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                        && t.getKey().equals("qol_unified.feature.inventory_sort." + key)) {
+                if (child instanceof net.minecraft.client.gui.components.AbstractWidget b && EraWidgets.visible(b)
+                        && (b.getClass().getName().contains("inventorysort")
+                        || b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                                && t.getKey().startsWith("qol_unified.feature.inventory_sort."))) {
                     return true;
                 }
             }
             return false;
-        });
-    }
-
-    /** The sort controls sit inside the container image: no row of large buttons above it (SA3.2). */
-    private void noRowAboveForSort() {
-        ctx.runOnClient(mc -> {
-            var acc = (ContainerScreenLayoutAccessor) mc.gui.screen();
-            for (var child : mc.gui.screen().children()) {
-                if (child instanceof net.minecraft.client.gui.components.AbstractButton b && EraWidgets.visible(b)
-                        && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                        && t.getKey().startsWith("qol_unified.feature.inventory_sort.")) {
-                    check(b.getWidth() <= 10 && b.getY() >= acc.qolUnified$layoutTop(), "compact sort control "
-                            + t.getKey() + " at " + b.getX() + "," + b.getY() + " size " + b.getWidth());
-                }
-            }
         });
     }
 

@@ -44,7 +44,14 @@ public final class DevFixtures implements DevelopmentFeatures {
         add(SampleFeature.builder("dev_filler_chat", FeatureCategory.CHAT_SOCIAL));
         add(SampleFeature.builder("dev_filler_network", FeatureCategory.PERFORMANCE_NETWORK));
         add(SampleFeature.builder("dev_filler_map", FeatureCategory.MAPS_NAVIGATION));
-        return new ArrayList<>(FEATURES.values());
+        List<Feature> features = new ArrayList<>(FEATURES.values());
+        // Inventory Sort is suspended (PO, 2026-12-14; SA3.3): never in the distributed client, and registered in
+        // development only for its own game test (IS1-SORT), so every other scenario runs without it, as players do.
+        if ("inventorysort".equals(System.getProperty(SCENARIO_PROPERTY))) {
+            features.add(new unified.qol.feature.inventorysort.InventorySort());
+            unified.qol.feature.inventorysort.InventorySort.register();
+        }
+        return features;
     }
 
     static SampleFeature feature(String id) {

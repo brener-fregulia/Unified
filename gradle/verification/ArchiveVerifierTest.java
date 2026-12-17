@@ -223,7 +223,22 @@ public final class ArchiveVerifierTest {
                         "unexpected distribution file unified-qol-26.3.0-alpha.1-SNAPSHOT.jar"),
                 Scenario.jar("23 Optimizations Mixin configuration dropped from the descriptor", CLIENT,
                         e -> e.replaceAll("fabric.mod.json", ",\\s*\"unified_optimizations.mixins.json\"", ""),
-                        "unified_optimizations.mixins.json is not declared by any descriptor"));
+                        "unified_optimizations.mixins.json is not declared by any descriptor"),
+                // SA3.3: Inventory Sort stays suspended and out of every distributed client.
+                Scenario.jar("24a suspended Inventory Sort class in the client", CLIENT,
+                        e -> e.add("unified/qol/feature/inventorysort/InventorySort.class", "x"),
+                        "(contains forbidden|development or test content) unified/qol/feature/inventorysort/InventorySort.class"),
+                Scenario.jar("24b production class registering Inventory Sort", CLIENT,
+                        e -> e.append("unified/qol/Features.class", "unified/qol/feature/inventorysort/InventorySort"),
+                        "references unified/qol/feature/inventorysort/"),
+                Scenario.jar("24c Inventory Sort translations in the client", CLIENT,
+                        e -> e.replaceAll("assets/qol_unified/lang/en_us.json", "^\\{",
+                                "{\"qol_unified.feature.inventory_sort.name\": \"Inventory Sort\","),
+                        "contains forbidden text qol_unified.feature.inventory_sort."),
+                Scenario.jar("24d Inventory Sort Mixin declared in the client", CLIENT,
+                        e -> e.replaceAll("qol_unified.mixins.json", "\"client\"\\s*:\\s*\\[",
+                                "\"client\": [\"inventorysort.SortScreenMixin\","),
+                        "contains forbidden text inventorysort"));
     }
 
     static List<Scenario> concat(List<Scenario> a, List<Scenario> b) {
