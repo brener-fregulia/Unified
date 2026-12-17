@@ -10,9 +10,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * One tab (inventory-tabs-v1.md §8): an item icon on a frame in the container's grey, lighter and joined to the
- * container when selected. Drawn with fills, so no texture is copied. Focusable; Enter or Space activates it as a
- * click does. Previous and Next are tabs with a "‹" or "›" label and no item; inactive at either end.
+ * One tab (inventory-tabs-v1.md §8, SA3.1): an item icon on a frame in the container's grey, lighter and joined to the
+ * container when selected. A Shulker Box tab draws the box as vanilla draws the stack (color, Shulker Preview's
+ * content icon and both capacity bars come from the shared item decorations), a turquoise edge when Inventory
+ * Search matches something inside, and the box's full item tooltip on hover. Drawn with fills, so no texture is
+ * copied. Focusable; Enter or Space activates it as a click does. Previous and Next are tabs with a "‹" or "›" label
+ * and no item; inactive at either end.
  */
 public final class TabButton extends AbstractButton {
     private static final int FACE = 0xFFC6C6C6;
@@ -22,6 +25,7 @@ public final class TabButton extends AbstractButton {
     private static final int EDGE = 0xFF000000;
     private static final int FOCUS = 0xFFFFFFFF;
     private static final int BUSY = 0x80000000;
+    private static final int MATCH = 0xFF2FD3C5;
 
     private final Consumer<TabButton> action;
     ItemStack icon = ItemStack.EMPTY;
@@ -41,17 +45,24 @@ public final class TabButton extends AbstractButton {
         return busy;
     }
 
-    /** The tab's container, or null for the page button. */
-    public TabTarget target() {
-        return target;
+    /** The box's parent menu slot; {@link #PARENT} for the parent's tab, -2 for a page button. */
+    public int slot() {
+        return slot;
+    }
+
+    /** Whether Inventory Search matches something inside this tab's box. */
+    public boolean isMatched() {
+        return matched;
     }
 
     public Component narration() {
         return narration;
     }
 
+    static final int PARENT = -1;
     boolean busy;
-    TabTarget target;
+    boolean matched;
+    int slot = -2;
     /** The row touches the container (no other row between them): the selected tab joins it. */
     boolean joined = true;
     Component narration = Component.empty();
@@ -79,7 +90,9 @@ public final class TabButton extends AbstractButton {
         g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, SHADOW);
         g.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, SHADOW);
         if (!icon.isEmpty()) {
+            var font = net.minecraft.client.Minecraft.getInstance().font;
             g.item(icon, x + (w - 16) / 2, y + (h - 16) / 2);
+            if (slot >= 0) g.itemDecorations(font, icon, x + (w - 16) / 2, y + (h - 16) / 2);
         } else if (!label.isEmpty()) {
             var font = net.minecraft.client.Minecraft.getInstance().font;
             g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1,
@@ -97,8 +110,17 @@ public final class TabButton extends AbstractButton {
         if ((isHovered() || isFocused()) && !selected && active) {
             g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x30FFFFFF);
         }
+        if (matched) {
+            g.outline(x + 1, y + 1, w - 2, h - 2, MATCH);
+        }
         if (isFocused()) {
             g.outline(x - 1, y - 1, w + 2, h + 2, FOCUS);
+        }
+        if (slot >= 0 && isHovered()) {
+            // The box's full item tooltip: Enhanced Item Tooltip, Shulker Preview and Inventory Search's label.
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            g.setTooltipForNextFrame(mc.font, icon, (int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+                    (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
         }
     }
 

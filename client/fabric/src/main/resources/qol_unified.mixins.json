@@ -34,6 +34,7 @@
     "SessionSearchTreesMixin",
     "ShulkerContainerTooltipMixin",
     "ShulkerSlotDecorationsMixin",
+    "SlotHiddenMixin",
     "SoundEngineAccessor",
     "SoundEngineVolumeMixin",
     "SoundManagerAccessor",

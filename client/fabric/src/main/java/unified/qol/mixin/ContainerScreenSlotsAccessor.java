@@ -20,6 +20,10 @@ public interface ContainerScreenSlotsAccessor {
     @Accessor("isQuickCrafting")
     boolean qolUnified$isQuickCrafting();
 
+    /** Inventory Tabs SA3.1: cancels vanilla's double-click collection while a Shulker Box view hides slots. */
+    @Accessor("doubleclick")
+    void qolUnified$setDoubleclick(boolean doubleclick);
+
     @Accessor("quickCraftSlots")
     java.util.Set<Slot> qolUnified$quickCraftSlots();
 }

@@ -176,6 +176,89 @@ final class Sa3TcpScenario {
         }
     }
 
+    // ---- SA3.1: Inventory Tabs over dedicated TCP ----
+
+    private int[] cellCenter(int menuSlot) {
+        return ctx.computeOnClient(mc -> {
+            var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+            var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
+            var slot = screen.getMenu().getSlot(menuSlot);
+            return new int[] {acc.qolUnified$layoutLeft() + slot.x + 8, acc.qolUnified$layoutTop() + slot.y + 8};
+        });
+    }
+
+    private void press(int[] at) {
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        ctx.waitTicks(2);
+        ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+        ctx.waitFor(mc -> !unified.qol.feature.shulkeraccess.ShulkerAccessClient.busy(), 200);
+        ctx.waitTicks(6);
+    }
+
+    private boolean viewShown() {
+        return ctx.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory
+                .AbstractContainerScreen<?> screen && unified.qol.core.gui.ContainerViews.active(screen) != null);
+    }
+
+    private void selectBoxTab() {
+        ctx.waitFor(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen()) != null
+                && unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen()).shown(), 100);
+        int[] tab = ctx.computeOnClient(mc -> {
+            var b = unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen()).visibleButtons()
+                    .getFirst();
+            return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
+        });
+        press(tab);
+        check(viewShown(), "the box tab shows the box in place of the chest grid");
+        ctx.waitTicks(10); // the schema 2 observation follows a complete synchronization
+    }
+
+    /**
+     * Real clicks through the tab view over dedicated TCP, an external source replacement while the tab is shown, and
+     * policy revocation while it is shown: read-only, nothing sent, nothing written.
+     */
+    private void tabs(String replace) {
+        test.side.command("setblock 1 100 2 air");
+        test.side.command("setblock 0 100 2 chest");
+        test.side.command(replace);
+        ctx.runOnClient(mc -> {
+            try {
+                unified.settings.api.ExperimentalFeatures.setEnabled(true);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        open();
+        List<String> before = test.side.console("data get block 0 100 2 Items");
+        selectBoxTab();
+        press(cellCenter(0));
+        check(carried().is(Items.DIAMOND_SWORD), "tab view extraction over TCP: "
+                + unified.qol.feature.shulkeraccess.ShulkerAccessClient.lastStatusForDevelopment());
+        ctx.takeScreenshot("sa31-tab-view-" + me);
+        press(cellCenter(0));
+        check(carried().isEmpty() && before.equals(test.side.console("data get block 0 100 2 Items")),
+                "tab view insertion restored every component");
+        // A visible external change (an identical replacement sends nothing; "equal replacement" above covers it).
+        test.side.command("item replace block 0 100 2 container.0 with minecraft:shulker_box");
+        ctx.waitTicks(6);
+        check(!viewShown(), "an external replacement returned the view to the parent");
+        test.side.command(replace);
+        ctx.waitTicks(6);
+        selectBoxTab();
+        test.side.console("unified config set providers.shulker_access false");
+        ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+        long sent = unified.qol.feature.shulkeraccess.ShulkerAccessClient.sentActionsForDevelopment();
+        press(cellCenter(0));
+        check(viewShown() && carried().isEmpty()
+                && sent == unified.qol.feature.shulkeraccess.ShulkerAccessClient.sentActionsForDevelopment()
+                && before.equals(test.side.console("data get block 0 100 2 Items")),
+                "after revocation the shown box is read-only: nothing sent, nothing written");
+        ctx.takeScreenshot("sa31-read-only-" + me);
+        LOGGER.info("SA3.1 TCP tab view operations, replacement and revocation verified");
+    }
+
     void run(int port) {
         if (host) sync.signal("port", Integer.toString(port));
         else port = Integer.parseInt(sync.read(sync.await("port")));
@@ -263,8 +346,7 @@ final class Sa3TcpScenario {
             check(move(disconnected.token(), ShulkerOp.EXTRACT).status() == ShulkerStatus.STALE, "reconnect isolation");
             check(before.equals(test.side.console("data get block 0 100 2 Items")), "authoritative final state");
             parents(replace);
-            test.side.console("unified config set providers.shulker_access false");
-            ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+            tabs(replace);
             sync.signal("done");
         } else sync.await("done");
         test.disconnect();

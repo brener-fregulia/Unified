@@ -27,6 +27,7 @@ import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.core.era.EraGui;
 import unified.qol.core.era.SlotLookup;
+import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.item.ShulkerSelection;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 
@@ -74,8 +75,16 @@ public final class ShulkerAccessHooks {
                 data instanceof ShulkerSelection.Indicator indicator ? new SelectionTooltip(indicator) : null);
         CompanionClient.wantForShulkerAccess(() -> ShulkerAccessFeature.activeSettings() != null);
         CompanionClient.shulkerSink(ShulkerAccessClient::receive);
+        // Inventory Tabs (SA3.1) shows a parent's box in place of its grid; its input reaches this engine only.
+        ContainerViews.install();
+        ContainerViews.pendingProbe(ShulkerAccessClient::pendingFor);
+        ContainerViews.ownWriteProbe(ShulkerAccessClient::ownWrite);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             ShulkerAccessClient.follow();
+            if (mc.gui.screen() instanceof AbstractContainerScreen<?> shown && writable()) {
+                var view = ContainerViews.active(shown);
+                if (view != null) ShulkerAccessClient.prefetchOnce(view.boxSlot());
+            }
             if (panel != null && (mc.gui.screen() != panel.screen || !stillOpen(panel))) {
                 close();
             }
@@ -104,6 +113,7 @@ public final class ShulkerAccessHooks {
             }
             var click = ScreenMouseEvents.allowMouseClick(screen);
             click.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
+            click.addPhaseOrdering(EARLY, ContainerViews.PHASE);
             click.register(EARLY, (s, event) -> {
                 boolean others = DOWN.stream().anyMatch(b -> b != event.button());
                 DOWN.add(event.button());
@@ -120,20 +130,24 @@ public final class ShulkerAccessHooks {
             });
             var drag = ScreenMouseEvents.allowMouseDrag(screen);
             drag.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
+            drag.addPhaseOrdering(EARLY, ContainerViews.PHASE);
             drag.register(EARLY, (s, event, dx, dy) -> !CONSUMED.contains(event.button()) && !holding(container));
             var release = ScreenMouseEvents.allowMouseRelease(screen);
             release.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
+            release.addPhaseOrdering(EARLY, ContainerViews.PHASE);
             release.register(EARLY, (s, event) -> {
                 DOWN.remove(event.button());
                 return !CONSUMED.remove(event.button());
             });
             var scroll = ScreenMouseEvents.allowMouseScroll(screen);
             scroll.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
+            scroll.addPhaseOrdering(EARLY, ContainerViews.PHASE);
             // The selection is client state, never a mutation, so it moves even while a request is in flight; any
             // other wheel use waits then (Mouse Tweaks' wheel transfer clicks).
             scroll.register(EARLY, (s, x, y, h, v) -> !scroll(container, x, y, v) && !holding(container));
             var key = ScreenKeyboardEvents.allowKeyPress(screen);
             key.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
+            key.addPhaseOrdering(EARLY, ContainerViews.PHASE);
             key.register(EARLY, (s, event) -> {
                 if (panel != null && panel.screen == container && event.isEscape()) {
                     close(); // Escape closes the panel first, never the parent with it
@@ -211,6 +225,11 @@ public final class ShulkerAccessHooks {
                 && isBox(menu.getSlot(p.boxSlot).getItem()) && enabled(ShulkerAccessSettings.PANEL);
     }
 
+    /** Shulker Access may write here: the feature is on and the server granted it on this connection. */
+    static boolean writable() {
+        return settings() != null && ShulkerAccessClient.available();
+    }
+
     private static boolean altDown() {
         return Minecraft.getInstance().hasAltDown();
     }
@@ -251,11 +270,21 @@ public final class ShulkerAccessHooks {
             consume(button);
             int inner = p.innerAt(x, y);
             if (inner >= 0 && !ShulkerAccessClient.busy() && quiet(screen, otherButtons)) {
-                panelClick(screen, p, inner, button, shift);
+                boxClick(screen, p.boxSlot, p.box(), inner, button, shift);
             }
             return true; // the panel owns every press inside it, so a covered parent slot never sees one
         }
+        var view = ContainerViews.active(screen);
+        if (view != null) {
+            return viewPress(screen, view.boxSlot(), x, y, button, shift, otherButtons);
+        }
         int box = boxAt(screen, x, y);
+        if (button == MIDDLE && box >= 0 && (alt || !vanillaMiddleClick(screen))
+                && ContainerViews.select(screen, box)) {
+            consume(button); // a parent's own box opens its tab (SA3.1), never the floating panel
+            close();
+            return true;
+        }
         if (button == MIDDLE && box >= 0 && enabled(ShulkerAccessSettings.PANEL)
                 && (alt || !vanillaMiddleClick(screen))) {
             consume(button);
@@ -300,10 +329,42 @@ public final class ShulkerAccessHooks {
         CONSUMED.add(button);
     }
 
-    private static void panelClick(AbstractContainerScreen<?> screen, ShulkerPanel p, int inner, int button,
-            boolean shift) {
+    /**
+     * A press while a parent's box is shown in place of its grid (SA3.1). Without access the view stays read-only and
+     * {@link ContainerViews} consumes the press. With access, every press inside the grid belongs to the box; Shift +
+     * left-click on a player inventory stack moves it into the box instead of the hidden parent storage.
+     */
+    private static boolean viewPress(AbstractContainerScreen<?> screen, int boxSlot, double x, double y, int button,
+            boolean shift, boolean otherButtons) {
+        if (!writable()) {
+            return false;
+        }
+        ItemStack box = screen.getMenu().getSlot(boxSlot).getItem();
+        if (ContainerViews.covers(screen, x, y)) {
+            consume(button);
+            int inner = ContainerViews.innerAt(screen, x, y);
+            if (inner >= 0 && !ShulkerAccessClient.busy() && quiet(screen, otherButtons)) {
+                boxClick(screen, boxSlot, box, inner, button, shift);
+            }
+            return true;
+        }
+        Slot slot = SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
+        if (!shift || slot == null || !(slot.container instanceof Inventory) || !slot.hasItem()) {
+            return false;
+        }
+        consume(button);
+        if (button == LEFT && storage(screen.getMenu(), slot) && slot.getItem().getItem().canFitInsideContainerItems()
+                && screen.getMenu().getCarried().isEmpty() && quiet(screen, otherButtons)) {
+            ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_IN,
+                    ShulkerAccessLimits.AUTO_SLOT, slot.index, ShulkerAmount.ALL));
+        }
+        return true; // never a vanilla move into the hidden parent storage
+    }
+
+    private static void boxClick(AbstractContainerScreen<?> screen, int boxSlot, ItemStack box, int inner,
+            int button, boolean shift) {
         ItemStack cursor = screen.getMenu().getCarried();
-        ItemStack there = ShulkerPanel.contents(p.box()).get(inner);
+        ItemStack there = ShulkerPanel.contents(box).get(inner);
         ShulkerOp op;
         ShulkerAmount amount;
         if (shift && button == LEFT) {
@@ -330,7 +391,7 @@ public final class ShulkerAccessHooks {
         } else {
             return;
         }
-        ShulkerAccessClient.act(ShulkerAccessClient.observe(p.boxSlot, op, inner, 0, amount));
+        ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, op, inner, 0, amount));
     }
 
     private static boolean quickClick(AbstractContainerScreen<?> screen, int box, int button) {
@@ -363,8 +424,8 @@ public final class ShulkerAccessHooks {
 
     /** Returns true when Shulker Access consumed the wheel. */
     static boolean scroll(AbstractContainerScreen<?> screen, double x, double y, double vertical) {
-        if (panel != null && panel.screen == screen && panel.covers(x, y)) {
-            return true; // nothing under the panel scrolls (Mouse Tweaks' wheel transfer included)
+        if (panel != null && panel.screen == screen && panel.covers(x, y) || ContainerViews.covers(screen, x, y)) {
+            return true; // nothing under the panel or a shown box scrolls (Mouse Tweaks' wheel transfer included)
         }
         if (!altDown() || !enabled(ShulkerAccessSettings.QUICK_ACCESS)) {
             return false;

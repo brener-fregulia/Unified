@@ -416,3 +416,22 @@ optimized one was `LithiumStackList` (`INVALID`, read-only).
   regression and AT4-01 remain open.
 - This is reduced-scope qualification. It does not complete the original
   full SA3 criteria.
+
+## SA3.1 Inventory Tabs
+
+Brief: SA3.1 (PO, 2026-12-17). Implementation and behavior:
+[Inventory Tabs SA3.1](../qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17).
+SA3.1 changes presentation only: the transaction whitelist, schema 2, the
+authorization and the storage qualification above are unchanged, and
+Lithium storage stays refused.
+
+### Evidence
+
+Recorded after the implementation commit (see below).
+
+### Not covered
+
+- Manual cases IT-15 to IT-21 ([backlog](pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31--medium-priority)).
+- Paper and vanilla servers with the tab view (covered by the unchanged
+  read-only client path, not by a live run of this view).
+- The original full SA3 acceptance matrix is not claimed by SA3.1.

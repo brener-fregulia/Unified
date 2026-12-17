@@ -7,11 +7,11 @@ import net.minecraft.world.item.Items;
 import unified.qol.ui.FeatureComparisons;
 
 /**
- * The settings comparison for Inventory Tabs (settings-ux-v1.md §8, inventory-tabs-v1.md §8.4): a schematic chest
- * screen, drawn with fills, without tabs (vanilla) and with a row of nearby-container tabs above it (the player
- * inventory, the open chest selected and joined to the container, a barrel, an Ender Chest and a Shulker Box). It is
- * an illustration, not a live inventory: nothing is read from the world or the player. Item icons appear once a
- * world is loaded; before that each tab shows a plain colored mark.
+ * The settings comparison for Inventory Tabs (settings-ux-v1.md §8, inventory-tabs-v1.md SA3.1): a schematic chest
+ * screen, drawn with fills, without tabs (vanilla) and with its tab row above it: the open chest first, selected and
+ * joined to the container, then the Shulker Boxes stored in it. It is an illustration, not a live inventory: nothing
+ * is read from the world or the player. Item icons appear once a world is loaded; before that each tab shows a plain
+ * colored mark.
  */
 public final class InventoryTabsComparison implements FeatureComparisons.Comparison {
     private static final int TAB = 18;
@@ -22,8 +22,8 @@ public final class InventoryTabsComparison implements FeatureComparisons.Compari
     private static final int TITLE = 9;
     private static final int CONTAINER_W = COLUMNS * SLOT + 2 * PAD;
     private static final int CONTAINER_H = TITLE + 3 * SLOT + 2 * PAD;
-    private static final int SELECTED = 1;
-    private static final int[] MARKS = {0xFF3A6EA5, 0xFFA0723A, 0xFF7A5A32, 0xFF1F5B4E, 0xFF7E4A8C};
+    private static final int SELECTED = 0;
+    private static final int[] MARKS = {0xFFA0723A, 0xFF7E4A8C, 0xFFB03A2E, 0xFF3A6EA5, 0xFF5E8C31};
     private static final int FACE = 0xFFC6C6C6;
     private static final int FACE_IDLE = 0xFF8B8B8B;
 
@@ -54,8 +54,9 @@ public final class InventoryTabsComparison implements FeatureComparisons.Compari
             return;
         }
         if (icons == null && FeatureComparisons.itemsAvailable()) {
-            icons = new ItemStack[] {new ItemStack(Items.PLAYER_HEAD), new ItemStack(Items.CHEST),
-                    new ItemStack(Items.BARREL), new ItemStack(Items.ENDER_CHEST), new ItemStack(Items.SHULKER_BOX)};
+            icons = new ItemStack[] {new ItemStack(Items.CHEST), new ItemStack(Items.SHULKER_BOX),
+                    new ItemStack(Items.DYED_SHULKER_BOX.red()), new ItemStack(Items.DYED_SHULKER_BOX.blue()),
+                    new ItemStack(Items.DYED_SHULKER_BOX.lime())};
         }
         for (int i = 0; i < MARKS.length; i++) {
             int tx = x + i * STEP;
@@ -65,7 +66,7 @@ public final class InventoryTabsComparison implements FeatureComparisons.Compari
             g.fill(tx + 1, y + 1, tx + TAB - 1, y + 2, 0xFFFFFFFF);
             g.fill(tx + 1, y + 1, tx + 2, y + TAB - 1, 0xFFFFFFFF);
             if (selected) {
-                // Joined to the container, as the open container's tab is in game.
+                // Joined to the container, as the open parent's tab is in game.
                 g.fill(tx + 1, y + TAB - 2, tx + TAB - 1, top + 2, FACE);
             }
             if (icons != null) {

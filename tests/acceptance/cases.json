@@ -482,16 +482,15 @@
         "at2"
       ],
       "references": [
-        "docs/qol/specifications/inventory-tabs-v1.md",
-        "IT-01",
-        "IT-02",
-        "IT-04",
-        "IT-05",
-        "IT-06",
-        "IT-12",
-        "IT-13",
-        "IT-14",
-        "R22-02"
+        "docs/qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17",
+        "IT-SA31-01",
+        "IT-SA31-02",
+        "IT-SA31-03",
+        "IT-SA31-04",
+        "IT-SA31-05",
+        "IT-SA31-06",
+        "IT-SA31-07",
+        "IT-SA31-08"
       ],
       "task": ":client:fabric:runGameTestInventorytabs"
     },
@@ -1085,7 +1084,7 @@
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
       ],
-      "references": ["docs/qa/sa3.md#resumed-investigation"],
+      "references": ["docs/qa/sa3.md#resumed-investigation", "IT-SA31-09"],
       "suites": ["at3", "sa3"]
     }
   ],
@@ -1296,6 +1295,21 @@
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/shulkerpreview/"
+        ]
+      },
+      "inventory_tabs": {
+        "cases": [
+          "AT2-TABS",
+          "AT2-INVENTORY-SEARCH",
+          "AT2-SHULKER",
+          "SA2-FABRIC",
+          "SA3-STORAGE"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/inventorytabs/",
+          "client/fabric/src/main/java/unified/qol/core/gui/ContainerViews.java",
+          "client/fabric/src/main/java/unified/qol/mixin/SlotHiddenMixin.java",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/InventoryTabsGameTest.java"
         ]
       },
       "shulker_access": {

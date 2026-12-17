@@ -225,10 +225,12 @@ uses them):
 
 ### 4.1 Inventory Tabs becomes Development-only [Approved 2026-12-10]
 
-**[Approved direction 2026-12-16, PO].** Nearby world-container navigation
-leaves intended release scope. [SA3.1](../qol/specifications/inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
-plans a Shulker Access presentation layer after SA3 and before SA4.
-The REL1 artifact exclusion remains unchanged.
+**[Approved direction 2026-12-16, PO; implemented 2026-12-17].** Nearby
+world-container navigation was removed by
+[SA3.1](../qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17),
+which makes Inventory Tabs the Shulker Access presentation for the open
+container. The REL1 artifact exclusion and the experimental classification
+remain unchanged; whether SA3.1 changes them is a separate PO decision.
 
 Replaces its EXPERIMENTAL classification of 2026-12-01
 ([settings §23.2](../architecture/unified-settings-integration.md#232-classification)).
@@ -255,7 +257,8 @@ Requirements for R3, not implemented in RM0:
 Technical notes for R3 **[Proposed]**: Inventory Tabs shares the modular
 inventory GUI coordinator with Inventory Search (MG1–MG3, Tabs above
 Search); R3 must check that Inventory Search keeps its layout and behavior
-with Tabs absent. Inventory Tabs QA (IT-01 to IT-14) stays open but is not
+with Tabs absent. Inventory Tabs QA (IT-15 to IT-21 since SA3.1; IT-01 to
+IT-14 dropped with the nearby behavior) stays open but is not
 release-blocking. Q-EX1 and Q-EX2 stay open for its eventual return.
 
 ## 5. Universal distribution (R4)

@@ -671,7 +671,7 @@ the enchantment registry and show the existing note on the title screen.
 | Food HUD | Saturation overlay and food preview always drawn | Existing, incomplete | Follows `saturation_overlay` and `food_preview` (health preview and off-hand are not part of the hunger-bar sample) |
 | Shulker Preview | Three boxes; no case where the two slot bars differ | Existing, outdated (SP1.1) | Fourth box: every slot used, a quarter of the items (short item bar, full slot bar); follows `slot_icon_source` |
 | Target Info | Follows `show_tools` and `show_source` | Existing, current | Unchanged |
-| Inventory Tabs | Development-only | Existing, current | Unchanged |
+| Inventory Tabs | Development-only | Existing, current | Unchanged; since SA3.1 (2026-12-17) the comparison shows the container tab first, then its Shulker Box tabs |
 | Effect HUD | None | Beneficial, missing | Three effect panels with bar and level; follows all three settings (Roman or Arabic) |
 | Armor HUD | New feature | Beneficial, missing | Offhand slot alone and with the strip; follows every setting (FR1.1): slot frames, numbers on/off, above or below, 50/75/100 % (world only) |
 | Enhanced Item Tooltip | New feature | Beneficial, missing | A worn netherite sword with Sharpness IV, Unbreaking III and Mending (FR1.1; was a pickaxe): name, enchantment, main-hand and durability lines, vanilla and enhanced, from the registry; follows all four settings, including the attack damage bonus (world only) |

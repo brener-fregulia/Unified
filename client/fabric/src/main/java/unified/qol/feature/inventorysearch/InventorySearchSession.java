@@ -1,5 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
+import unified.qol.core.gui.ContainerViews;
+
 import unified.qol.core.era.EraGui;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -211,9 +213,10 @@ public final class InventorySearchSession {
         var context = new Context(language, ItemSearchResources.generation(), nested);
         index.refresh(slots.size(), context, i -> {
             Slot slot = slots.get(i);
-            if (!slot.isActive() || slot instanceof ResultSlot) return null;
+            // A parent slot behind a Shulker Box view still counts: one stable parent total (SA3.1).
+            if (!ContainerViews.counted(slot) || slot instanceof ResultSlot) return null;
             for (int j = previousAlias[i]; j >= 0; j = previousAlias[j]) {
-                if (slots.get(j).isActive()) return null;
+                if (ContainerViews.counted(slots.get(j))) return null;
             }
             ItemStack stack = slot.getItem();
             return stack.isEmpty() ? null : stack;
@@ -263,6 +266,11 @@ public final class InventorySearchSession {
     }
 
     private record Preview(SlotMatches matches, int slot, Component label) implements ContainerSearch.View {
+        @Override
+        public boolean hasMatches() {
+            return matches.inside(slot) > 0;
+        }
+
         @Override
         public void draw(GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font, int ordinal, int x, int y) {
             int depth = matches.branchDepth(slot, ordinal);

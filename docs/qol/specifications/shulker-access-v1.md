@@ -593,3 +593,27 @@ and notification from item writes. No compensation after observation.
 Ordinary persistent setters must not compromise conservation. This is an
 in-memory contract, excluding JVM tampering, termination, hardware failure
 and persistent corruption. No escrow, journal or cross-mod transaction API.
+
+## SA3.1 presentation [Implemented 2026-12-17, SA3.1 brief]
+
+Inventory Tabs is now the container presentation of this engine
+([Inventory Tabs SA3.1](inventory-tabs-v1.md#sa31-implementation-2026-12-17)).
+There is no second engine, client prediction or extra menu.
+
+- **Boxes in a parent's storage** are shown in place of the parent's grid
+  by their tab. Clicks inside the shown grid follow the §10.3 panel click
+  semantics. Shift + left-click on a player stack quick-moves it into the
+  shown box. Middle-click on a parent box selects its tab when Inventory
+  Tabs shows a row there.
+- **Boxes in the player's inventory** keep the bundle-like quick access
+  (§10.4) with the approved modifiers. The selection appears in Shulker
+  Preview, or the compact indicator (Q-SA20) with Preview off.
+- **The floating panel** (§10.3) is no longer the default.
+  `shulker_access.panel` now defaults to off. When enabled, middle-click
+  opens it for player inventory boxes, and for parent boxes where no tab
+  row is shown. Its stored value is kept.
+- On dedicated Fabric, a shown box requests its schema 2 observation once
+  and never repeats a refused one. Without access (vanilla or Paper
+  servers, policy off, revoked permission, older schema, unqualified
+  storage such as Lithium's `LithiumStackList`), nothing is sent. The view
+  stays a read-only preview with a localized notice.

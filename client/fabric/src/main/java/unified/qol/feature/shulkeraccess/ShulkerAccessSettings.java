@@ -20,7 +20,7 @@ public final class ShulkerAccessSettings {
     public static final FeatureDescriptor DESCRIPTOR = new FeatureDescriptor(ID, FeatureCategory.INVENTORY, true,
             ApplyMode.LIVE,
             List.of(new BooleanSetting(QUICK_ACCESS, true, ApplyMode.LIVE),
-                    new BooleanSetting(PANEL, true, ApplyMode.LIVE)),
+                    new BooleanSetting(PANEL, false, ApplyMode.LIVE)),
             List.of());
 
     private ShulkerAccessSettings() {

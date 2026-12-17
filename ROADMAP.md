@@ -140,10 +140,11 @@ new specification. Revised order, each step still needing its own brief:
    by the PO on 2026-12-16. **SA3 (dedicated Fabric)** has a controlled
    vanilla adapter, opt-in schema 2 and autonomous two-client tests.
    [Qualification and remaining limits](docs/qa/sa3.md#controlled-publication).
-   **SA3.1** [Approved direction, PO 2026-12-17] will replace
-   [Inventory Tabs](docs/qol/specifications/inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
-   with parent and direct-box tabs. Remove nearby navigation entirely,
-   including its experimental mode. Player inventory boxes use quick access.
+   **SA3.1 implemented 2026-12-17**:
+   [Inventory Tabs](docs/qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17)
+   now shows the open parent and its direct boxes. Nearby navigation was
+   removed. Player inventory boxes use quick access. The feature stays
+   experimental and Development-only for REL1.
    SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
    ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1

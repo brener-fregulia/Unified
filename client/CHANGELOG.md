@@ -47,12 +47,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   view. The wheel now changes hotbar slots until you press Zoom again to exit. The HUD shows your assigned
   key. Turn off **Lock zoom after scrolling** to always exit on release.
 
-- **Shulker Access** in singleplayer on Fabric 26.3 and 26.4. Middle-click a Shulker Box in your inventory or an
-  open chest, barrel, trapped chest, Ender Chest or double chest to open it beside the container and move items in
-  and out with ordinary clicks. Shift-click in the panel extracts to your inventory. Shift-click in the
-  parent keeps its usual behavior. Alt + Shift + left-click moves a stack into the open box.
-  Hold Alt and scroll to select an item in Shulker Preview or a compact indicator if Preview is off.
-  Alt-click takes the selection. Alt + right-click inserts a held stack. Escape closes the panel first.
+- **Shulker Access** in singleplayer on Fabric 26.3 and 26.4. In an open chest, barrel, trapped chest, Ender Chest
+  or double chest, select a box's tab (Inventory Tabs) and move items in and out with ordinary clicks.
+  Shift-click in the box extracts to your inventory; Shift-click on your stack moves it into the shown box.
+  For boxes in your inventory, hold Alt and scroll to select an item in Shulker Preview or a compact indicator
+  if Preview is off. Alt-click takes the selection. Alt + right-click inserts a held stack. An optional floating
+  panel (off by default) opens on middle-click; Escape closes it first.
   The integrated server checks each move and expires access tokens after 600 server ticks. A box never goes into another box. Dedicated Fabric requires the server's opt-in policy, permission and a fresh
   schema 2 observation. After a refresh, check the contents before clicking again. Settings: QoL → Inventory
   → Shulker Access.
@@ -95,6 +95,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   session the server ended by itself is no longer reported as this player's change.
 
 ### Changed
+
+- **Inventory Tabs** (experimental) now shows the open chest, barrel or Ender Chest first, then one tab
+  per Shulker Box stored in it. Selecting a box shows its contents in place of the container's grid, and
+  your inventory stays usable. Hover a box for a small tab button. Escape or the first tab returns. Moving
+  items uses Shulker Access; without it the box is read-only. Inventory Search keeps one total and marks
+  matching boxes. The navigation between nearby containers was removed, with its competing-mod rules.
+  Your on/off choice is kept.
 
 - **Brazilian Portuguese: Unified Server wording.** The Unified Server tab of Unified Settings no longer calls the
   server component "companheiro". It now says "Unified Server" (for example "Unified Server ativado", "Conexão

@@ -21,6 +21,7 @@ abstract class ContainerScreenEraMixin {
 
     @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("TAIL"))
     private void qolUnified$drawSearch(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+        unified.qol.core.gui.ContainerViews.draw((AbstractContainerScreen<?>) (Object) this, graphics, mouseX, mouseY);
         InventorySearchSession session = ((InventorySearchHolder) this).qolUnified$searchSession();
         if (session != null) {
             session.drawSlots(graphics, menu.slots);

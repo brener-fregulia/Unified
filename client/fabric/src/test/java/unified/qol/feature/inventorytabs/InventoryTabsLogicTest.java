@@ -55,9 +55,10 @@ class InventoryTabsLogicTest {
     }
 
     @Test
-    void theContributionNeedsTwoSlotsOrAPagedRow() {
-        assertEquals(TabLayout.width(2), TabLayout.contribution(W, 2, true).minWidth(), "two tabs fit in two slots");
-        assertEquals(TabLayout.width(3), TabLayout.contribution(W, 9, true).minWidth(), "Previous, a tab, Next");
+    void theContributionNeedsTheParentAndABoxOrAPagedRow() {
+        assertEquals(TabLayout.width(2), TabLayout.contribution(W, 1, true).minWidth(), "the parent and one box");
+        assertEquals(TabLayout.width(4), TabLayout.contribution(W, 9, true).minWidth(),
+                "the pinned parent, Previous, a box, Next");
         assertEquals(W, TabLayout.contribution(W, 9, true).preferredWidth(), "the container's width");
         assertEquals(TabLayout.TAB, TabLayout.contribution(W, 9, true).preferredHeight());
         assertEquals(TabLayout.COMPACT, TabLayout.contribution(W, 9, true).compactHeight());
@@ -79,10 +80,12 @@ class InventoryTabsLogicTest {
     @Test
     void anObstacleShortensTheRowAndTooFewSlotsHidesIt() {
         // A widget another mod registered at the right of the row on a 960 × 540 chest (topPos 186).
-        var p = alone(960, 540, 168, 8, new GuiRect(392 + 80, 186 - 20, 20, 12));
-        assertEquals(TabLayout.Side.ABOVE, p.side());
+        var p = alone(960, 540, 168, 2, new GuiRect(392 + 80, 186 - 20, 20, 12));
+        assertEquals(TabLayout.Side.ABOVE, p.side(), "the parent and two boxes fit unpaged");
         assertEquals(3, p.capacity(), "80 − 2 px left: (78 + 2) / 24");
         assertTrue(p.slotX(2) + TabLayout.TAB <= 392 + 80 - 2, "ends before the widget");
+        // Room for 3 slots but 8 boxes: a paged row needs the parent, Previous, a box and Next.
+        assertEquals(TabLayout.Side.HIDDEN, alone(960, 540, 168, 8, new GuiRect(392 + 80, 186 - 20, 20, 12)).side());
         // Room for only 1 slot: hidden rather than an unusable bar.
         assertEquals(TabLayout.Side.HIDDEN, alone(960, 540, 168, 5, new GuiRect(392 + 40, 186 - 20, 100, 12)).side());
     }
@@ -117,64 +120,16 @@ class InventoryTabsLogicTest {
         assertEquals(0, TabLayout.pageFor(3, -1, 20, 7), "a new session without memory: the active tab's page");
     }
 
-    // ---- Order ----
-
-    @Test
-    void orderIsByWorldPositionWhateverIsOpen() {
-        BlockPos a = new BlockPos(-2, 100, 5);
-        BlockPos b = new BlockPos(0, 101, -3);
-        BlockPos c = new BlockPos(0, 100, 1);
-        BlockPos d = new BlockPos(0, 99, 1);
-        var sorted = new java.util.ArrayList<>(List.of(c, a, d, b));
-        sorted.sort(TabOrder.POSITION);
-        assertEquals(List.of(a, b, d, c), sorted, "X, then Z, then Y");
-        var again = new java.util.ArrayList<>(List.of(b, c, d, a));
-        again.sort(TabOrder.POSITION);
-        assertEquals(sorted, again, "independent of discovery order");
-        var removed = new java.util.ArrayList<>(List.of(c, a, b));
-        removed.sort(TabOrder.POSITION);
-        assertEquals(List.of(a, b, c), removed, "a removed container keeps the others' relative order");
-    }
-
-    // ---- Pre-checks ----
-
-    @Test
-    void everyUnsafeMomentRefusesBeforeAnyPacket() {
-        assertNull(Refusal.check(false, true, false, false, false, true), "all clear");
-        assertEquals(Refusal.PENDING, Refusal.check(true, true, false, false, false, true));
-        assertEquals(Refusal.CURSOR, Refusal.check(false, false, false, false, false, true));
-        assertEquals(Refusal.DRAG, Refusal.check(false, true, true, false, false, true));
-        assertEquals(Refusal.SNEAK, Refusal.check(false, true, false, true, false, true));
-        assertEquals(Refusal.SPECTATOR, Refusal.check(false, true, false, false, true, true));
-        assertEquals(Refusal.UNAVAILABLE, Refusal.check(false, true, false, false, false, false));
-        assertEquals(Refusal.PENDING, Refusal.check(true, false, true, true, true, false), "pending first");
-    }
-
-    // ---- Identity ----
-
-    @Test
-    void bothHalvesOfADoubleChestAreOneTab() {
-        // Block states need the game's bootstrap; the game test checks real double chests (IT-T1).
-        BlockPos a = new BlockPos(0, 100, 2);
-        BlockPos b = new BlockPos(1, 100, 2);
-        assertEquals(TabDiscovery.canonical(a, b), TabDiscovery.canonical(b, a), "same key from either half");
-        assertEquals(a, TabDiscovery.canonical(b, a));
-        BlockPos below = new BlockPos(5, 99, -3);
-        assertEquals(below, TabDiscovery.canonical(a, below), "y first, as BlockPos orders");
-    }
-
     // ---- Descriptor ----
 
     @Test
-    void oneLiveSwitchOnByDefaultThatYieldsToCompetingTabMods() {
+    void oneLiveSwitchOnByDefaultWithoutTheNearbyContainerRules() {
         var d = InventoryTabsSettings.DESCRIPTOR;
         assertEquals("inventory_tabs", d.id());
         assertEquals(FeatureCategory.INVENTORY, d.category());
         assertTrue(d.defaultEnabled());
         assertEquals(ApplyMode.LIVE, d.toggleMode());
         assertTrue(d.settings().isEmpty());
-        assertEquals(List.of("inventorytabs", "inventory_tabs"),
-                d.conflicts().stream().map(ConflictDescriptor::modId).toList());
-        assertFalse(d.conflicts().stream().anyMatch(c -> c.modId().equals("qol_unified")));
+        assertTrue(d.conflicts().isEmpty(), "SA3.1 removed the nearby-container competitor rules");
     }
 }

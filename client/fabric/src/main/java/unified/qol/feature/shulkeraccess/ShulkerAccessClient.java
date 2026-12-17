@@ -75,6 +75,8 @@ public final class ShulkerAccessClient {
     private static int lastDetail;
     private static long sentActions;
     private static Message lastMessage;
+    /** The menu state id this player's last confirmed write reached, on {@link #menu}; -1 when none. */
+    private static int ownState = -1;
 
     /** Vanilla can predict a parent click without advancing its state id. */
     static void forgetTokens() {
@@ -99,6 +101,25 @@ public final class ShulkerAccessClient {
     /** Whether the in-flight action concerns {@code slot} (drawn as pending). */
     public static boolean pendingFor(int slot) {
         return pending != null && pending.slot() == slot;
+    }
+
+    /**
+     * Whether the menu's latest slot changes are this player's own Shulker Access request: a request in flight (a
+     * schema 2 observation resynchronizes the whole menu), or the last confirmed answer with no state change since.
+     * Inventory Tabs keeps its view bound across that resync only; the server still binds every token to its source.
+     */
+    public static boolean ownWrite() {
+        follow();
+        AbstractContainerMenu current = currentMenu();
+        return current != null && (pending != null || ownState >= 0 && current.getStateId() == ownState);
+    }
+
+    /** Prefetches once for a shown box: never again after a refusal on this menu (no repeated notices). */
+    static void prefetchOnce(int slot) {
+        follow();
+        if (!REFUSED_AT.containsKey(slot) && !TOKENS.containsKey(slot)) {
+            prefetch(slot);
+        }
     }
 
     /** Asks for a token for the box at {@code slot} ahead of an action (panel open, Alt over a box). */
@@ -180,6 +201,7 @@ public final class ShulkerAccessClient {
                     return;
                 }
                 REFUSED_AT.remove(p.slot());
+                ownState = p.menu().getStateId(); // the observation's resync preceded this answer
                 if (p.intent() == null) {
                     TOKENS.put(p.slot(), state.token());
                 } else if (p.intent().stateId() == state.stateId()) {
@@ -229,6 +251,7 @@ public final class ShulkerAccessClient {
             sessionIdentity = session;
             // Closing or changing the parent discards everything for it; a late answer is ignored.
             menu = current;
+            ownState = -1;
             TOKENS.clear();
             REFUSED_AT.clear();
             pending = null;
@@ -239,6 +262,7 @@ public final class ShulkerAccessClient {
         }
         if (p.awaitState() >= 0 && ShulkerAccessLimits.reached(current.getStateId(), p.awaitState())) {
             pending = null;
+            ownState = current.getStateId();
             finish(Last.OK, ShulkerStatus.OK, 0);
             return;
         }

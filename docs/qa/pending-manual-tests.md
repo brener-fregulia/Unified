@@ -55,7 +55,7 @@ Case template:
 | QoL | Armor HUD (`armor_hud`, implemented FR1 2026-12-10, refined FR1.1 2026-12-11; final pre-freeze refinement) | High | 7 | 0 | 0 | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) §7 |
 | QoL | Enhanced Item Tooltip (`enhanced_item_tooltip`, implemented FR1 2026-12-10, attack damage FR1.1 2026-12-11; final pre-freeze refinement) | High | 8 | 0 | 0 | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) §7 |
 | Settings | Feature comparisons (FR1 audit, 2026-12-10) | Medium | 3 | 0 | 0 | [settings-ux-v1](../qol/design/settings-ux-v1.md) §21 |
-| QoL | Inventory Tabs (`inventory_tabs`, implemented 2026-11-30; Development-only from R3, not release-blocking) | Medium | 14 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) §16 |
+| QoL | Inventory Tabs (`inventory_tabs`, SA3.1 2026-12-17; Development-only from R3, not release-blocking) | Medium | 7 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17) |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 3 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
@@ -545,95 +545,58 @@ Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earli
   - Expected: each round puts 7 in every slot (14 after the second) and leaves 1 on the cursor; stacks never exceed 64 and the different item is untouched; collection, right-drag, Shift + drag and wheel work as before; with the feature off the result is the same; no item is lost or duplicated after closing and reopening the container.
   - Observations / evidence:
 
-### Inventory Tabs (`inventory_tabs`) — Medium priority
+### Inventory Tabs (`inventory_tabs`, SA3.1) — Medium priority
 
-**Development-only from R3 [Approved 2026-12-10]:** Inventory Tabs is excluded from the first public release, so these cases are **not release-blocking**. They stay open for its future development builds ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+**Development-only from R3 [Approved 2026-12-10]:** not release-blocking
+([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+SA3.1 (2026-12-17) replaced nearby navigation with tabs for the open
+container and the Shulker Boxes stored in it
+([spec](../qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17)).
+IT-01–IT-14 tested the removed behavior and are dropped (see
+[Dropped cases](#dropped-cases)). Turn on Unified Settings Home → **Enable
+experimental features** first. Use disposable worlds and test servers only;
+never the PO's own server.
 
-Implemented 2026-11-30 ([spec](../qol/specifications/inventory-tabs-v1.md) §20); revised 2026-12-01 (§21: always a row above the container, world-position order, Previous/Next) and classified **experimental**: it runs only when Unified Settings Home → **Enable experimental features** is Yes (default No). Turn that on before IT-01 to IT-14. V1 supports chests (single, double, trapped, copper), barrels, Ender Chests and placed Shulker Boxes; everything else shows no tab. Disposable worlds and test servers only; never the PO's own server.
-
-- [ ] **IT-01 — Basic switching** · Medium · Status: Pending
-  - Preconditions: a room with a single chest, a double chest, a barrel, an Ender Chest and a Shulker Box within reach; feature on.
-  - Steps: open the chest by hand; click each tab in turn, then the inventory tab.
-  - Expected: each container opens only after the server responds; the active tab is marked; a double chest is one tab; slots and layout unchanged.
+- [ ] **IT-15 — Look and feel of the tab row and box view** · Medium · Status: Pending
+  - Preconditions: a chest, a double chest with more boxes than fit in one row, a barrel and an Ender Chest, each holding dyed and renamed Shulker Boxes; a box in the player's inventory.
+  - Steps: open each container at GUI scales 2, 3, 4 and auto, 1920×1080 and 1280×720; select boxes, page with Previous and Next, return with the first tab and with Escape.
+  - Expected: the container's tab is always first; box tabs follow storage order with their real color, name, Shulker Preview icon and both capacity bars; the shown box replaces the grid (double chests show three rows and blank the rest); the player's box gets no tab; nothing overlaps Inventory Search, Inventory Sort or vanilla controls; the row is hidden only where it cannot fit.
   - Observations / evidence:
 
-- [ ] **IT-02 — Reach and removal** · Medium · Status: Pending
-  - Preconditions: as IT-01.
-  - Steps: walk away from a chest while a screen is open; break a chest another player can see; place a new one.
-  - Expected: out-of-reach and removed containers lose their tab at the next refresh; new ones appear; no packet is sent for a missing tab.
+- [ ] **IT-16 — Clicking through the shown box feels like a container** · Medium · Status: Pending
+  - Preconditions: singleplayer; then a dedicated Fabric test server with `providers.shulker_access` on and permission granted.
+  - Steps: take, place, swap, half and one-by-one clicks in the shown box; Shift + click in the box and on your stacks; try to click, drag, scroll, double-click and use number keys over the blanked rows of a double chest.
+  - Expected: every action moves exactly what it shows; nothing ever enters or leaves the hidden container grid; the parent's own items are unchanged until you return to it; no item is lost or duplicated.
   - Observations / evidence:
 
-- [ ] **IT-03 — Server refusals** · Medium · Status: Pending
-  - Preconditions: a locked chest (`lock` component), a chest under a solid block, a Shulker Box with no lid room.
-  - Steps: click each tab from an open chest.
-  - Expected: nothing new opens and the inventory is unchanged. The blocked chest and the Shulker Box leave the current chest open. The locked chest closes the current chest and shows vanilla's lock message (the server closes before checking the lock; spec §20.3). The busy tab clears within a second.
+- [ ] **IT-17 — Quick-access button** · Medium · Status: Pending
+  - Preconditions: as IT-15.
+  - Steps: hover boxes in the container, with and without a cursor stack; click the corner button; click elsewhere in the slot; drag across boxes.
+  - Expected: the button appears only with an empty cursor, selects the box's tab without moving it, and never blocks ordinary clicks or drags elsewhere in the slot.
   - Observations / evidence:
 
-- [ ] **IT-04 — Screen transition** · Medium · Status: Pending
-  - Preconditions: a vanilla server on LAN or a dedicated test server.
-  - Steps: switch tabs 20 times quickly.
-  - Expected: no flicker that grabs the mouse, no stuck cursor, no duplicated or lost items; one open per click.
+- [ ] **IT-18 — Read-only places** · Medium · Status: Pending
+  - Preconditions: a vanilla server, a Paper server, a Fabric server with the policy off, then on without permission; a hopper feeding a chest with Lithium installed.
+  - Steps: open a box tab in each and try to move items.
+  - Expected: the box is shown read-only with the localized notice; nothing moves; Shulker Preview still works; Lithium keeps working normally.
   - Observations / evidence:
 
-- [ ] **IT-05 — Cursor stack, drag and sneaking** · Medium · Status: Pending
-  - Preconditions: Inventory Mouse Tweaks on.
-  - Steps: click a tab with an item on the cursor; during a right-drag; while sneaking with a block in hand.
-  - Expected: no request is sent; the tab's tooltip names the reason; no item is placed, dropped or moved.
+- [ ] **IT-19 — Changes while a box is shown** · Medium · Status: Pending
+  - Preconditions: a dedicated Fabric test server, two players at one chest.
+  - Steps: while one player shows a box, the other takes it out, replaces it, or edits its contents; an operator revokes the permission.
+  - Expected: removal or replacement returns the first player to the container; a stale click is refused and never acts on another box; revocation turns the view read-only at once.
   - Observations / evidence:
 
-- [ ] **IT-06 — Inventory Search together** · Medium · Status: Pending
-  - Preconditions: Inventory Search on.
-  - Steps: on the player inventory and a double chest at GUI scales 2, 3 and 4 and a 1280×720 window; search, then switch tabs.
-  - Expected: the field and tabs never overlap; the query resets after a switch (Q-IT10 proposal); Ctrl+F still works. With Inventory Profiles Next installed, note whether its buttons and the tabs overlap (KI-IS1 itself stays as reported).
+- [ ] **IT-20 — Inventory Search with box tabs** · Medium · Status: Pending
+  - Preconditions: Inventory Search on with "Search inside containers"; boxes holding matching items.
+  - Steps: search, switch between the container and box tabs, move matching items, change language between English and Portuguese.
+  - Expected: one stable total for the container; matching box tabs are marked and their tooltip shows the box's own count; the shown box marks its matching cells; counts follow real changes.
   - Observations / evidence:
 
-- [ ] **IT-07 — Keyboard and narration** · Medium · Status: Pending
-  - Preconditions: narrator on; English, then Português (Brasil).
-  - Steps: focus a tab with Tab navigation and press Enter; type in the search field.
-  - Expected: Enter switches as a click does; typing in the field never switches tabs; tabs narrate name, position and selection; pt_br strings correct. V1 has no next/previous key mappings (Q-IT1).
-  - Observations / evidence:
-
-- [ ] **IT-08 — JEI / REI layout** · Medium · Status: Pending
-  - Preconditions: JEI or REI for 26.3 installed.
-  - Steps: open a double chest and the inventory with the recipe book open.
-  - Expected: tabs avoid their panels and the recipe book, or fall back as specified.
-  - Observations / evidence:
-
-- [ ] **IT-09 — Paper server with protection** · Medium · Status: Pending
-  - Preconditions: a disposable Paper test server (never the PO's server) with a claim/lock plugin.
-  - Steps: as a non-member, click a tab for a protected chest; as a member, switch tabs.
-  - Expected: protected chests do not open; allowed ones do; no kick, error or item change.
-  - Observations / evidence:
-
-- [ ] **IT-10 — Uninstall safety** · Medium · Status: Pending
-  - Preconditions: a disposable world used for IT-01 to IT-05.
-  - Steps: remove Unified: QoL and open the world in vanilla 26.3.
-  - Expected: the world, containers and inventory are intact; nothing Unified-specific is left in the world.
-  - Observations / evidence:
-
-- [ ] **IT-11 — Competing tab mod** · Medium · Status: Pending
-  - Preconditions: Inventory Tabs Next (or Improved Inventory Tabs, or Inventory Tabs) for 26.3 installed alongside; fresh QoL configuration.
-  - Steps: open Unified Settings → Inventory Tabs; open a chest.
-  - Expected: Inventory Tabs is off by default and names the other mod; only the other mod's tabs appear. Turning Unified's on explicitly is allowed and remembered.
-  - Observations / evidence:
-
-- [ ] **IT-12 — Horizontal layout, stable order and paging** · Medium · Status: Pending
-  - Preconditions: experimental features Yes; as IT-01, plus enough barrels nearby for more tabs than fit (about 10); Windows 11 at 1920×1080 with GUI scales 2, 3 and 4, and a small window (854×480); optionally Inventory Profiles Next installed.
-  - Steps: open the single chest, then switch by tab to the large chest, the barrel, the Shulker Box and the player inventory; note the tab order each time. Page with › and ‹. Break one barrel and reopen. Repeat at each GUI scale and in the small window; with Inventory Profiles Next, look at its buttons next to the tabs.
-  - Expected: tabs are always one row above the container (never beside it); the order of the same containers is identical on every screen; the open container's tab is visible and selected after each switch; ‹ and › move one page without reordering, ‹ is inactive on the first page and › on the last; removing a barrel drops only its tab. Where there is no room above (for example a large chest in the small window) no tabs appear, and nothing covers the container, its title, the search field or another mod's buttons. Note any overlap with Inventory Profiles Next (KI-IS1 itself stays as reported).
-  - Observations / evidence:
-
-- [ ] **IT-14 — Tabs above Search (MG3 shared layout)** · Medium · Status: Pending
-  - Added 2026-12-02 ([modular-inventory-gui-v1 §18](../qol/specifications/modular-inventory-gui-v1.md#18-mg3-implementation-record-shared-snapshot-and-inventory-tabs-2026-12-02)).
-  - Preconditions: experimental features Yes; Inventory Tabs and Inventory Search on; as IT-12 (about 10 barrels); Windows 11 and CachyOS at 1920×1080 with GUI scales 2, 3, 4 and auto, and 1280×720 at scale 3.
-  - Steps: open the player inventory (with and without the recipe book), a single chest, a large chest and a Shulker Box. Turn Inventory Search off, then Inventory Tabs off, then both on again, with a screen open. Turn the experimental gate No and Yes with a screen open. Change GUI scale while on page 2 of the tabs.
-  - Expected: with both on, the order is tabs, then the search field, then the container, with no overlap; either one alone sits directly above the container with no empty gap; with both off the screen looks vanilla. At 1280×720 scale 3 the tabs are shorter but both rows remain on single chests; on a large chest at GUI scale 4 the tabs keep their row and Search shows its title-row icon. The selected tab looks joined to the container only when the search field is not between them. A GUI scale change keeps the tab page. Item counts never change.
-  - Observations / evidence:
-
-- [ ] **IT-13 — Experimental gate and kept preference** · Medium · Status: Pending
-  - Preconditions: a QoL configuration from before 2026-12-01 with Inventory Tabs ON (or no choice), and one with it explicitly OFF; disposable world.
-  - Steps: start the new build; open a chest; open Unified Settings → Inventory Tabs; then Home → Enable experimental features → Yes; open a chest; turn the gate back to No with a chest open (via the settings key in game); restart the game with the gate Yes and check again; repeat with the explicit-OFF configuration.
-  - Expected: with the gate No: no tabs, the Inventory Tabs switch is gray and locked showing the stored choice, the panel says the feature is experimental and how to enable it, and the sidebar shows "(Experimental)". With Yes: the switch works and tabs appear at once when the choice is ON; an explicit OFF stays OFF. Turning the gate to No removes the tabs at once. Both the gate and the feature choice survive a restart. Other QoL features and Unified: Optimizations behave as before. Check en_us and pt_br texts.
+- [ ] **IT-21 — Player inventory boxes and the optional panel** · Medium · Status: Pending
+  - Preconditions: Shulker Access on, Inventory Mouse Tweaks on.
+  - Steps: Alt + wheel, Alt + click and Alt + right-click on a box in your inventory with Shulker Preview on and off; turn on "Middle-click opens a floating panel" and use it.
+  - Expected: bundle-like access works with Mouse Tweaks unaffected; the panel opens only when its setting is on.
   - Observations / evidence:
 
 ## Unified Server Fabric (with Unified: QoL)
@@ -1434,6 +1397,35 @@ server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
   - Observations / evidence: PO consolidated regression on 2026-12-16, including remapped bindings.
 
 ### Dropped cases
+
+- [ ] **IT-01 — Basic switching** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-02 — Reach and removal** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-03 — Server refusals** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-04 — Screen transition** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-05 — Cursor stack, drag and sneaking** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-06 — Inventory Search together** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-07 — Keyboard and narration** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-08 — JEI / REI layout** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-09 — Paper server with protection** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-10 — Uninstall safety** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-11 — Competing tab mod** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-12 — Horizontal layout, stable order and paging** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-14 — Tabs above Search (MG3 shared layout)** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-13 — Experimental gate and kept preference** · Medium · Status: Dropped 2026-12-17 (SA3.1)
+  - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
 
 - [ ] **SET-ML-04 — NeoForge: missing Kotlin for Forge** · Medium · Status: Dropped 2026-12-09 (R2.4)
   - Reason: since R2.4 the interim NeoForge mod does not require Kotlin for Forge, so the expected refusal no longer applies. The opposite (start without it) is checked automatically by `tests/packaged/settings.sh start neoforge no-kotlin` ([integration §28](../architecture/unified-settings-integration.md#28-no-kotlin-runtime-r24-implemented-2026-12-09)). Never run manually; no result recorded.

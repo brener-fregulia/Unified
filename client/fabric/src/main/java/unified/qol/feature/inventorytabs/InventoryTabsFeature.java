@@ -7,8 +7,9 @@ import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.FeatureMaturity;
 
 /**
- * Inventory Tabs (inventory-tabs-v1.md). The screen hooks are installed once and act only while this feature is
- * active, so the switch is LIVE: an open screen shows or hides its tabs on the next tick.
+ * Inventory Tabs (inventory-tabs-v1.md SA3.1): the open container first, then one tab per Shulker Box stored in it.
+ * The screen hooks are installed once and act only while this feature is active, so the switch is LIVE: an open
+ * screen shows or hides its tabs on the next tick, and a shown box returns to its parent.
  */
 public final class InventoryTabsFeature implements Feature {
     private static volatile boolean active;
@@ -33,7 +34,6 @@ public final class InventoryTabsFeature implements Feature {
     @Override
     public void disable() {
         active = false;
-        TabSwitcher.reset();
     }
 
     public static boolean isActive() {

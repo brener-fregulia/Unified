@@ -265,6 +265,13 @@ public final class Sa2FabricScenario {
             cmd("gamemode survival @a");
             cmd("tp @a 0.5 100 0.5 0 0");
             cmd("setblock 0 99 0 stone");
+            // SA3.1: the floating panel is opt-in; this scenario still qualifies it.
+            ctx.runOnClient(m -> {
+                var core = unified.qol.QolUnifiedClient.core();
+                var choice = core.choices().get("shulker_access");
+                core.saveAndApply(java.util.Map.of("shulker_access",
+                        choice.withSettings(choice.settings().with("panel", true))));
+            });
             negotiation();
             BlockPos chest = place("chest", 0);
             fill(chest);

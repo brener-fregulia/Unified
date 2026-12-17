@@ -58,24 +58,28 @@ public final class TabLayout {
     }
 
     /**
-     * Inventory Tabs' contribution for a container {@code imageWidth} wide with {@code count} tabs. Not {@code visible}
-     * (feature off, gate off, no other container): no space is reserved. The row wants the container's width and needs
-     * two slots, or Previous, a tab and Next when {@code count} does not fit in two.
+     * Inventory Tabs' contribution for a container {@code imageWidth} wide with {@code boxes} Shulker Box tabs after the
+     * pinned parent tab (SA3.1). Not {@code visible} (feature off, gate off, no box): no space is reserved. The row wants
+     * the container's width and needs the parent and one box, or the parent, Previous, a box and Next.
      */
-    public static GuiContribution contribution(int imageWidth, int count, boolean visible) {
-        int min = width(count <= MIN_CAPACITY ? MIN_CAPACITY : MIN_PAGED);
+    public static GuiContribution contribution(int imageWidth, int boxes, boolean visible) {
+        int min = width(Math.min(boxes + 1, 1 + MIN_PAGED));
         return new GuiContribution(ID, ORDER, PRIORITY, TAB, COMPACT, Math.max(min, imageWidth), min, GuiAlign.START,
                 visible);
     }
 
-    /** The tabs inside the coordinator's {@code allocation} (null or without a rectangle: hidden). */
-    public static Placement inRow(@Nullable GuiAllocation allocation, int count) {
+    /**
+     * The tabs inside the coordinator's {@code allocation} (null or without a rectangle: hidden), for the pinned parent
+     * and {@code boxes} box tabs. Slot 0 is the parent; the box tabs page in the remaining {@code capacity - 1} slots.
+     */
+    public static Placement inRow(@Nullable GuiAllocation allocation, int boxes) {
+        int count = boxes + 1;
         GuiRect r = allocation == null ? null : allocation.rect();
         if (r == null) {
             return HIDDEN_PLACEMENT;
         }
         int capacity = Math.max(0, (r.width() + GAP) / STEP);
-        boolean usable = count <= capacity ? capacity >= MIN_CAPACITY : capacity >= MIN_PAGED;
+        boolean usable = count <= capacity ? capacity >= MIN_CAPACITY : capacity >= 1 + MIN_PAGED;
         int height = allocation.state() == GuiSlotState.COMPACT ? COMPACT : TAB;
         return usable ? new Placement(Side.ABOVE, r.x(), r.y(), capacity, height) : HIDDEN_PLACEMENT;
     }

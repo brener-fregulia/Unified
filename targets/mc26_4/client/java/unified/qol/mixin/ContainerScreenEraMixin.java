@@ -38,6 +38,16 @@ abstract class ContainerScreenEraMixin {
 
     @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
     private void qolUnified$drawSearch(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        var self = (AbstractContainerScreen<?>) (Object) this;
+        if (unified.qol.core.gui.ContainerViews.active(self) != null) {
+            graphics.pose().pushMatrix();
+            try {
+                graphics.pose().translate(leftPos, topPos);
+                unified.qol.core.gui.ContainerViews.draw(self, graphics, graphics.mouseX(), graphics.mouseY());
+            } finally {
+                graphics.pose().popMatrix();
+            }
+        }
         InventorySearchSession session = ((InventorySearchHolder) this).qolUnified$searchSession();
         if (session != null) {
             // 26.4 restores the screen pose before extracting slot widgets.

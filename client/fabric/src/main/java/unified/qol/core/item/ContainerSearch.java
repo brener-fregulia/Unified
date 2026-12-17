@@ -19,6 +19,11 @@ public interface ContainerSearch {
     interface View {
         Component label();
 
+        /** Whether anything inside matches the query (Inventory Tabs marks the box's tab, SA3.1). */
+        default boolean hasMatches() {
+            return true;
+        }
+
         /** Ordinal counts occupied cells only, in the same order as the container component. */
         void draw(GuiGraphicsExtractor graphics, Font font, int ordinal, int x, int y);
     }

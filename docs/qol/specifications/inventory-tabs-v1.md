@@ -1,8 +1,9 @@
 # Inventory Tabs V1
 
-**Scope update [Approved, PO 2026-12-16].** See [SA3.1](#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
-for the planned replacement. The nearby-container design below describes
-only the existing experimental implementation.
+**Superseded 2026-12-17 (SA3.1).** Nearby world-container navigation was
+removed: its code, competitor rules, translations and tests are gone. §1–§22
+are kept as the historical record of that design and its QA. The current
+behavior is in [SA3.1 implementation](#sa31-implementation-2026-12-17).
 
 Status labels follow [AGENTS.md](../../../AGENTS.md#decision-status-labels).
 **Implemented 2026-11-30 (V1, conservative subset) under the PO's
@@ -390,7 +391,7 @@ changes no world, block, inventory, registry or server state
 ## 16. Manual QA plan
 
 Cases IT-01 to IT-11 in the
-[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs--medium-priority),
+[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31--medium-priority),
 Pending until the PO reports results.
 
 ## 17. Risks
@@ -705,3 +706,133 @@ engine and preserve read-only Preview without qualified storage or access.
   Never retarget an outstanding operation. Without authorization retain
   read-only behavior. No simulated vanilla clicks, remote world-container
   access or separate transaction engine.
+
+## SA3.1 implementation 2026-12-17
+
+Brief: SA3.1 (PO, 2026-12-17). Implements the approved direction above on
+Fabric 26.3 and 26.4. Identity unchanged (`inventory_tabs`, Inventory,
+LIVE, on by default, EXPERIMENTAL behind the global gate). Release
+classification unchanged: Development-only for REL1 (release plan §4.1).
+
+### Behavior
+
+- **Screens.** Vanilla's exact `ContainerScreen` with a 3- or 6-row chest
+  menu: single, trapped and double chests, barrels and Ender Chests. The
+  player inventory, Shulker Box screens and modded subclasses get no tabs.
+- **Tabs.** The first tab is the open parent (its block's icon, the screen
+  title). Then one tab per Shulker Box stored directly in the parent's
+  storage, in storage-slot order. Boxes in the player's inventory get no
+  tab. No row without a box. Box tabs show the box as vanilla draws the
+  stack (color, custom name, Shulker Preview's representative item, both
+  capacity bars) and its full item tooltip.
+- **Layout.** The coordinator row (order 100, above Inventory Search). The
+  parent stays pinned in the first slot. The box tabs page with Previous and
+  Next in the rest of the row. A paged row needs four slots. Where the row
+  does not fit, it is hidden and any shown box returns to the parent.
+- **Selecting a box** shows its 27 cells at the parent's first 27 slot
+  positions. A double chest's other three rows are blanked. The player's
+  inventory and hotbar stay usable. The first tab or Escape returns to the
+  parent (a second Escape closes the menu). No other menu is opened.
+- **Quick access.** Hovering a parent box with an empty cursor shows an
+  8 × 8 tab button in the slot's top-right corner. A left press selects the
+  box's tab without moving it; the rest of the slot stays vanilla's.
+- **Player inventory boxes** keep Shulker Access quick access: Alt + wheel
+  selection in Shulker Preview (or the compact indicator with Preview off),
+  Alt + click extract, Alt + right-click insert. The floating panel is now
+  opt-in (Shulker Access §SA3.1).
+
+### Input routing and hidden slots
+
+`ContainerViews` (core) holds the shown view. While it is shown,
+`SlotHiddenMixin` makes `Slot.isActive()` false for exactly the client's
+parent storage slot objects. Both slot eras gate drawing, hovering,
+tooltips and hit testing on it (26.3 screen lookup, 26.4
+slot widgets; verified in the 26.3 and 26.4 bytecode). Inventory Search,
+Inventory Mouse Tweaks and Inventory Sort already skip inactive slots.
+Inventory Search still counts them (`ContainerViews.counted`).
+
+Shulker Access's early listener handles presses first. With access, every
+press inside the parent region belongs to the box (§10.3 panel click
+semantics), and Shift + left-click on a player stack quick-moves it into
+the shown box. Without access, the core guard (phase
+`qol_unified:container_view`, before Mouse Tweaks, Inventory Sort and
+vanilla) consumes presses, drags, releases and wheel inside the region and
+Shift + clicks on player stacks, and shows
+`qol_unified.inventory_tabs.read_only`. Vanilla's double-click collection
+is cancelled while a box is shown, so it cannot gather from hidden slots.
+
+### Transaction and observation safety
+
+Only the Shulker Access engine writes, with schema 2 on dedicated Fabric
+and schema 1 on the integrated host. A tab is a presentation of one source
+stack object. When vanilla synchronizes another object into the source
+slot, the view returns to the parent. The one exception is a resync this
+player's own Shulker Access request explains: a write or a schema 2
+observation in flight, or its answer with no state change since. A schema 2
+observation resynchronizes the whole menu, so without this exception every
+dedicated-server view would close itself (found by `SA3-TCP`). This is
+presentation only: the server binds every token to its exact source. Pending client state is per menu and per slot, so an
+outstanding operation is never redirected. Vanilla sends nothing for an
+identical replacement, so the view cannot see it. The server's token is
+bound to the replaced stack and answers `STALE`, and only a new gesture
+acts on the new box (AT2-TABS).
+
+### Inventory Search
+
+The parent session keeps one total. Hidden slots stay in the index, so
+showing a box never changes the count or counts a box twice. A box tab
+with internal matches gets a turquoise edge. Its tooltip shows the box's
+own match count (Shulker Preview's label), and the shown cells carry the
+usual marks. Direct, internal and partial semantics are unchanged (US2.3).
+
+### Configuration
+
+The old feature had no setting besides its switch. The identity and the
+stored switch are kept, so no schema migration is needed. Unknown keys from
+older builds are preserved as the configuration contract requires. The
+competitor conflict rules (§12) were removed with the nearby behavior.
+
+### Acceptance
+
+`AT2-TABS` (integrated host, Fast feature `inventory_tabs`) and the
+`SA3-TCP` tab segment (dedicated Fabric over TCP). Cases:
+
+| Id | Check |
+| --- | --- |
+| IT-SA31-01 | Parent first, storage order, no tab for player boxes, custom name |
+| IT-SA31-02 | Hidden parent slots: inactive, no key, wheel or click effect, blanked double-chest rows |
+| IT-SA31-03 | Extract, insert, swap, quick move out and in through the view with exact authoritative conservation |
+| IT-SA31-04 | Quick-access button selects without moving the box |
+| IT-SA31-05 | Escape and the parent tab return; a second Escape closes |
+| IT-SA31-06 | Removal returns to the parent; identical replacement refused `STALE`, then a fresh gesture |
+| IT-SA31-07 | Search: stable parent total, marked tab, marked cells |
+| IT-SA31-08 | 54 boxes in a double chest, paging, parent reachable; barrel and Ender Chest; GUI scales; Portuguese |
+| IT-SA31-09 | Dedicated TCP: tab view operations, external replacement, revocation while shown (read-only, nothing sent) |
+
+### Limitations
+
+- At 1280 × 720 with GUI scale 3 or 4 there is no room above a double
+  chest, so the row is hidden and no box can be shown there.
+- The double chest's title stays "Large Chest" while a box is shown; the
+  selected tab names the box.
+- The quick-access button covers the top-right 8 × 8 pixels of a parent
+  box's slot while hovered with an empty cursor.
+- An identical external replacement is invisible to the client (above).
+
+### Open questions
+
+- **Q-SA31-1 [Open]:** Escape returns to the parent first, and a second
+  Escape closes the menu, following the panel's precedent (§10.3). Keep,
+  or close at once?
+- **Q-SA31-2 [Open]:** the Shulker Access panel now defaults to off
+  (`shulker_access.panel`), so it no longer competes with the tabs. Stored
+  choices are kept. Confirm the new default.
+- **Q-SA31-3 [Open]:** the stored Inventory Tabs switch is kept across the
+  behavior change, with no reset or migration notice. Confirm.
+- **Q-SA31-4 [Open]:** the competitor conflict rules (§12) were removed with
+  nearby navigation. Should another inventory-tab mod still be detected?
+- **Q-SA31-5 [Open]:** the release classification is unchanged
+  (EXPERIMENTAL; Development-only for REL1 by §4.1, whose artifact exclusion
+  has not landed yet). Does SA3.1 change it?
+
+Evidence and remaining limits: [SA3 audit](../../qa/sa3.md#sa31-inventory-tabs).
