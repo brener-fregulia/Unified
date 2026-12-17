@@ -16,7 +16,10 @@ The decisions in §1 and the SA2 brief's closures in §15 are
 (2026-12-16) supersede the earlier decisions where marked. Other
 requirements remain **[Proposed]**. SA2
 implements §5–§7 and §10 for the integrated host only, in Unified Client;
-dedicated Fabric (SA3) and Paper (SA4) stay unimplemented. The SA1
+SA3 adds the controlled Fabric adapter and dedicated schema 2 under
+the [2026-12-17 scope](#controlled-publication-approved-2026-12-17-po).
+See [qualification evidence](../../qa/sa3.md#controlled-publication).
+Paper mutations remain deferred to SA4. The SA1
 prototypes remain development-only code in `tests/server-runtime` (§14).
 
 Evidence labels:
@@ -165,8 +168,8 @@ change.
    **SA2 (corrections 1 and 2):** the action also carries the menu state
    id and a cursor digest the client observed; both must equal the
    server's after `broadcastChanges()`. These are mismatch checks only.
-   Neither establishes exact client observation. On Fabric the menu
-   object replaces the generation counter (protocol draft §3, §4).
+   Neither establishes exact client observation. Dedicated Fabric binds
+   a menu generation as well as the object and full semantic snapshot.
 3. **Parent.**
    - The parent is still valid (`stillValid` on Fabric; on Paper the same view).
    - The parent is on the Q-SA2 whitelist, identified by menu class and size, not by title.
@@ -187,9 +190,8 @@ change.
    - Fire the cancellable event: cancelled means `DENIED`.
    - Then re-run steps 1–6 against current state: any change means `STALE`.
 8. **Apply.**
-   - Write the box, then the cursor or parent slots, in one call.
-   - Read every written place back and compare with the plan.
-   - On any exception or mismatch, restore every before-state and read it back: proven answers `UNAVAILABLE`; unproven resends the whole menu, answers `FAULT` and disables Shulker Access for the session (correction 6; Verified in SA2 with three injected faults).
+   - Fabric prepares all affected physical cells and the cursor, then publishes and verifies their references without callbacks (§18).
+   - Abort before external observation restores the original references. After commit a notification exception triggers `FAULT` and best-effort full synchronization. Never compensate or retry an observable transfer.
    - The token is consumed whatever the outcome; `OK` returns a fresh one.
 9. **Broadcast.** On Fabric, call `broadcastChanges()`; Paper tracks its own slot changes.
 
@@ -219,7 +221,7 @@ Lifecycle:
   - A refusal completes at once and drops the token; the next gesture fetches a fresh one. Contents stay as vanilla last sent them.
   - **No completion within 5 s:** the outcome is unknown, never assumed successful. The client says so, forgets its tokens, shows the box as vanilla shows it and **never retries or replays** (correction 5). A late result is ignored.
   - **`FAULT`:** the client says Shulker Access stopped for this world session; the panel and quick access stay off until the next session.
-  - An intent made before its token arrived is sent only if the token's state id equals the state id the player observed.
+  - Schema 1 on the integrated host checks the observed state id before dispatching a pending intent. Schema 2 requires a new gesture after obtaining a missing observation.
 - **Closing the parent** discards the client state for it.
 
 ## 8. Authorization and configuration
@@ -229,7 +231,7 @@ Default off. Require the current policy, an eligible non-spectator and
 permission independent of configuration privileges. Explicit denial wins.
 Use level 2 only on an undefined permission decision. Revoke outstanding
 access on policy or permission loss and revalidate before every replay.
-The dedicated implementation is blocked (§18). Paper remains [Proposed].
+Dedicated Fabric uses schema 2 and the qualified storage subset in §18. Paper remains [Proposed].
 
 | Context | Default | Control |
 | --- | --- | --- |
@@ -556,10 +558,10 @@ Manual checks are in the [QA backlog](../../qa/pending-manual-tests.md).
 
 Reject sources whose stored contents exceed the planner’s 27 slots.
 Validate source object identity as well as full semantic equality.
-On failed write, attempt each affected restoration independently even
+Historical SA2 recovery (superseded for controlled storage) attempted each affected restoration independently even
 if an earlier setter throws. Verify the whole before-state after
 restoration, including setters that threw after changing their target.
-The implementation makes a bounded second restoration attempt within
+The SA2 implementation made a bounded second restoration attempt within
 the same server-thread operation when verification fails. Never replay the operation.
 An unproven restore is FAULT and blocks dedicated deployment.
 

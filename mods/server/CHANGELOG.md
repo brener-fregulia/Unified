@@ -11,12 +11,6 @@ released yet.
 
 ## [Unreleased]
 
-### Known limitations
-
-- Dedicated Shulker Access remains unavailable. Protocol V1 schema 1 cannot
-  establish a fresh observation for remote writes. See the
-  [SA3 safety review](../../docs/qa/sa3.md#resumed-investigation).
-
 ### Fixed
 
 - Release per-session Shulker Access state when repeated malformed frames
@@ -24,6 +18,11 @@ released yet.
   dedicated Shulker Access.
 
 ### Added
+
+- Dedicated Fabric Shulker Access is opt-in through `providers.shulker_access`
+  and requires the independent `unified:shulker_access` permission. Undefined
+  decisions fall back to operator level 2. Older peers and incompatible
+  storage retain read-only behavior. See [qualification](../../docs/qa/sa3.md#controlled-publication).
 
 - Universal Unified Server JAR (R4-S1): `unified-server-<version>.jar` carries this companion unchanged together with
   Unified Server Paper, so one file serves Fabric and Paper 26.3 (Fabric only on 26.4). This JAR

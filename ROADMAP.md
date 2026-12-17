@@ -137,14 +137,13 @@ new specification. Revised order, each step still needing its own brief:
    **SA2 (engine, protocol extension, integrated host and client)
    implemented 2026-12-14**: `SA2-FABRIC` PASS on Fabric 26.3 and 26.4
    (spec §17); functionally delivered (PO, AT4 brief). Q-SA18–Q-SA22 resolved
-   by the PO on 2026-12-16. **SA3 (dedicated Fabric) resumed** with
-   remote mutations blocked pending observation and conservation proof.
-   The [SA3 investigation](docs/qa/sa3.md#resumed-investigation) reproduces
-   persistent restore and backing alias failures in a storage model.
-   **SA3.1** [Approved direction, PO 2026-12-16] will redesign
+   by the PO on 2026-12-16. **SA3 (dedicated Fabric)** has a controlled
+   vanilla adapter, opt-in schema 2 and autonomous two-client tests.
+   [Qualification and remaining limits](docs/qa/sa3.md#controlled-publication).
+   **SA3.1** [Approved direction, PO 2026-12-17] will replace
    [Inventory Tabs](docs/qol/specifications/inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
-   as a Shulker Access presentation layer for the current parent.
-   Nearby world-container navigation leaves intended release scope.
+   with parent and direct-box tabs. Remove nearby navigation entirely,
+   including its experimental mode. Player inventory boxes use quick access.
    SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
 3. Inventory Sort redesign.
 4. Light Overlay.

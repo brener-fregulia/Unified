@@ -1960,10 +1960,19 @@ Reload, policy changes, spectator transitions and permission loss must
 invalidate access and update the negotiated offer. Administration must
 expose the policy, grant and per-session outcomes without item details.
 
-**Implementation boundary.** Dedicated Fabric still does not attach
-the engine or expose these controls. The shared endpoint filters HELLO
-by current authorization and drops the desk on malformed-session closure.
-The desk discards tokens and cached replies on denial and checks requests
-against both id and payload. These protections do not monitor a permission
-transition between requests. See the [SA3 audit](../qa/sa3.md) before
-enabling any remote mutation. Paper remains deferred to SA4.
+**Controlled implementation [Approved 2026-12-17, PO].** Dedicated
+Fabric attaches the same engine as the integrated host when enabled.
+Fabric Permission API uses identifier `unified:shulker_access` and
+`PermissionLevel.GAMEMASTERS` (level 2). The client must explicitly
+negotiate schema 2. Each tick the server checks live authorization on
+participating connections and invalidates stale revisions. Each request
+also checks live authorization before replay. The two Fabric server
+Mixins invalidate menu lifecycle and observation generations, including
+vanilla inventory reuse and predicted clicks. The lifecycle hooks are
+required in both Fabric and universal distributions.
+
+`/unified status` includes attachment state. `/unified player <name>`
+reports the negotiated grant, action outcomes and replay counts without
+inventory details. Changing the policy through the existing configuration
+path updates the offer. A disabled policy detaches the desk. Paper has no
+backend. See the [SA3 evidence and limits](../qa/sa3.md#controlled-publication).

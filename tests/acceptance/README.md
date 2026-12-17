@@ -456,3 +456,15 @@ Before freezing game, LAN or portability inputs, the runner must successfully
 run target-specific collectJars and verifyDist. Require the selected artifacts,
 compare frozen SHA-256 with the verified distribution and stop the run before
 launch on failure. Keep build commands, logs and hashes with the report.
+
+### SA3 controlled storage and TCP
+
+Run `python3 tests/acceptance/runner.py SA3-TCP --launch direct --minecraft 26.3`
+and repeat for 26.4. The dedicated variant of the two-role launcher
+holds one authorized Fabric fixture and reserves three Minecraft JVMs.
+The host client starts the disposable dedicated server. A separately
+named guest joins it over loopback TCP. Each client has its own profile,
+log, screenshot and input evidence. Both roles must pass.
+Use `--profile fast --feature shulker_access --feature server` for
+SA3-STORAGE, integrated SA2 and the existing administration regressions.
+See the [audit](../../docs/qa/sa3.md#controlled-publication).

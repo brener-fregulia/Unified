@@ -24,7 +24,7 @@ rules are in §6 and §7.
 
 ## 1. Capability and negotiation
 
-- **Extension capability.** `unified:shulker_access`, schema 1. It is
+- **Extension capability.** `unified:shulker_access`, schema 1 on the integrated host and [schema 2](#schema-2-approved-2026-12-17-po) on dedicated Fabric. It is
   granted in `WELCOME` like `unified:admin`, and only by an endpoint that
   has an engine attached (`CompanionEndpoint.attachShulkerAccess`).
 - **Negotiation is independent** of every provider and of the other
@@ -232,13 +232,10 @@ Correction 4:
 5. Source: the same box copy; one accessible box (Shulker Access V1 §6).
 6. Plan with the shared planner. Refusals are `INVALID`.
 7. Conservation and limits over every place the plan touches.
-8. Write the box, the parent slots and the cursor.
-9. Read every written place back.
-10. On failure:
-    - restore all of them and read them back;
-    - proven: `UNAVAILABLE`;
-    - not proven: full resync, `FAULT` and the session is disabled (correction 6).
-11. `broadcastChanges()`, then `OK` with the new state id and a fresh token.
+8. Resolve physical addresses, reject aliases and unknown storage, prepare the dirty state and revalidate.
+9. Publish preallocated references and check the resulting references inside the controlled boundary. On abort restore the original references before exposing any result.
+10. Notify storage and call `broadcastChanges()`. Schema 2 also sends a full sync. After observable commit, failure means `FAULT`, best-effort resync and session disable. Never restore an observable transfer.
+11. On success return `OK` with the new state id and a fresh revision.
 
 ## 7. Not in this extension
 
@@ -255,8 +252,7 @@ Inventory Sort redesign and is not part of schema 1.
 ## SA3 dedicated observation [Approved direction, PO 2026-12-16]
 
 Dedicated writes require an additional negotiated observation schema under
-V1. Older peers and unknown schemas retain read-only behavior. This is a
-requirement, not a claim of wire or runtime support.
+V1. Older peers and unknown schemas retain read-only behavior. See the schema 2 implementation below.
 
 Order a fresh server revision after a complete vanilla synchronization.
 Bind it to the connection, session, open menu generation, source slot and

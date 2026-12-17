@@ -53,7 +53,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   parent keeps its usual behavior. Alt + Shift + left-click moves a stack into the open box.
   Hold Alt and scroll to select an item in Shulker Preview or a compact indicator if Preview is off.
   Alt-click takes the selection. Alt + right-click inserts a held stack. Escape closes the panel first.
-  The integrated server checks each move and expires access tokens after 600 server ticks. A box never goes into another box. Multiplayer servers are not supported yet. Settings: QoL → Inventory
+  The integrated server checks each move and expires access tokens after 600 server ticks. A box never goes into another box. Dedicated Fabric requires the server's opt-in policy, permission and a fresh
+  schema 2 observation. After a refresh, check the contents before clicking again. Settings: QoL → Inventory
   → Shulker Access.
 
 - **Inventory Sort** on Fabric 26.3 and 26.4. Sort your inventory or open storage separately with

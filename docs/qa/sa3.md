@@ -1,10 +1,9 @@
 # SA3 safety review · 2026-12-16
 
-**Release blocker.** No dedicated Shulker Access mutations on either
-Fabric target. Neither a standalone Fabric install nor the universal
-JAR attaches the transaction backend. The approved administration key
-and permission remain requirements. Do not use a dedicated fixture to
-qualify writes until the issues below are resolved.
+**Status 2026-12-17.** The release-blocker findings below are historical.
+The [controlled publication](#controlled-publication) section records the
+qualified storage subset and dedicated Fabric evidence that supersede them.
+Original full SA3 criteria that remain open are listed there.
 
 ## Transaction boundary
 
@@ -288,3 +287,132 @@ runs, put a checked target-specific Gradle invocation in the runner before
 freezing, require both outputs, hash them on success and abort before
 preparation on any failure or difference. The temporary guard did not
 change the runner.
+
+
+## Controlled publication
+
+Scope [Approved 2026-12-17, PO]: [Shulker Access V1 §18](../qol/specifications/shulker-access-v1.md#controlled-publication-approved-2026-12-17-po)
+and [protocol schema 2](../specifications/shulker-access-protocol-v1-draft.md#schema-2-approved-2026-12-17-po).
+
+### Qualified storage
+
+`VanillaStorage` (server/common) resolves every affected menu slot to a
+physical cell: owner container, backing list and index. It accepts only
+exact vanilla classes whose backing `NonNullList` wraps the JDK fixed-size
+array list of the expected size. Exact classes are a precondition, not the
+proof. Each cell must also match the slot's current stack reference. A
+stack reference used twice, a cell reached twice, or a missing inventory
+cell rejects the whole menu before any write.
+
+| Storage | Fabric 26.3 | Fabric 26.4 | Checks |
+| --- | --- | --- | --- |
+| Player main inventory and hotbar (`Inventory`, `InventoryMenu`) | Qualified | Qualified | 36 cells exactly once |
+| Carried cursor | Qualified | Qualified | The menu's `carried` field |
+| Player Ender Chest | Qualified | Qualified | The player's own container, live block entity in reach |
+| Single chest, trapped chest | Qualified | Qualified | Live block entity, no pending loot table, `canOpen`, `stillValid`, `SINGLE` type |
+| Barrel | Qualified | Qualified | Same block-entity checks |
+| Double chest (both halves) | Qualified | Qualified | Two distinct same-class halves, mutually connected, same facing, opposite types |
+| Lithium `LithiumStackList` (hopper-fed chests in the optimized fixture) | Refused | Refused | Read-only |
+| Any other menu, class or backing list | Refused | Refused | Read-only |
+
+### Transaction boundary
+
+On the server thread the engine validates eligibility, live permission,
+the token, menu generation, source identity, vanilla slot restrictions,
+complete semantic snapshots and totals. It then prepares every new stack
+before publication. Publication writes only the prepared references into
+the resolved fixed-size arrays and the carried field. These are plain stores
+without setters or callbacks. It then verifies them by reference. An abort
+before the result is observable restores the original references.
+
+Before publication, `blockEntityChanged` marks each block-entity owner for
+saving, and the storage and state are revalidated afterwards. After
+publication, `setChanged`, `broadcastChanges()` and schema 2 full
+synchronization follow.
+Normal vanilla saving therefore applies. A notification failure after
+commit answers `FAULT`, resynchronizes on a best-effort basis and disables
+the session. It never compensates or replays an observable transfer.
+
+The guarantee covers in-memory conservation within this boundary. It
+excludes crash durability, JVM tampering, process termination, hardware
+failure and persistent storage corruption. A commit becomes durable only
+when Minecraft saves normally. There is no escrow or journal.
+
+Lithium installs `LithiumStackList` in container block entities that
+hoppers interact with. Its inventory-change tracking relies on mutations
+going through that list. Unified does not write around it or replace the
+delegate. Such storage gets `INVALID` and the client shows
+`qol_unified.shulker_access.read_only` (en_us and pt_br). Shulker Preview
+keeps working. Lithium itself stays enabled and unchanged. This is a
+safe refusal, not qualification of Lithium storage.
+
+### Observation semantics (schema 2)
+
+A revision is issued only after a complete vanilla synchronization. It is
+bound to the connection, the session, the menu generation (the Fabric
+Mixins advance it on menu open, close, reuse and predicted clicks), the
+source slot, the source stack reference and the full semantic snapshots.
+Revisions are single use, expire after 600 ticks and are discarded on
+permission or policy loss. Each tick the server checks live authorization
+on participating connections. The wrapping state id and the cursor digest
+remain mismatch checks only.
+
+A relevant observable change invalidates the revision through the
+generation, source identity or snapshot comparison. A hopper attempt that
+leaves the exact relevant state and identities unchanged does not.
+Conservation does not depend on this: every action revalidates current
+state before publication. Older peers and schema 1 remain read-only on
+dedicated servers.
+
+### Evidence
+
+Deterministic adapter tests (`SA3-STORAGE`, integrated server, baseline and
+optimized) run all five operations on every qualified parent. Each run
+injects faults before writes, between writes, at the cursor, at read-back,
+in notification, and at the second and third quick-move destinations.
+They also cover a slot alias, a persistently rejecting setter and a real
+menu listener. The listener checks conservation, attempts a recursive move
+(refused) and then throws. The tests check full component totals after
+every case.
+
+`SA3-TCP` runs a disposable dedicated Fabric server and two independent
+clients over loopback TCP. It covers the policy off by default, a
+two-client race on one box (one `OK`, one `STALE`), full authoritative
+component equality, the `/unified player` grant, equal source replacement,
+revocation surviving regrant, menu generation, hopper and death
+invalidation, and reconnect isolation. It then runs extract, swap,
+reverse swap, insert, quick-move out and quick-move in, with full
+component conservation against server data. Parents are chest, trapped
+chest, barrel, Ender Chest, double chest, main inventory and hotbar.
+
+| Fabric | Case | Folder | Verdict |
+| --- | --- | --- | --- |
+| 26.3 | SA3-TCP (all parents) | run-g49fz3ad | PASS |
+| 26.3 | Fast `shulker_access` + `server` (11 cases) | run-penqt7az | 11 PASS |
+| 26.4 | SA3-TCP (all parents) | run-mh5bmlpk | PASS |
+| 26.4 | Fast `shulker_access` + `server` (11 cases) | run-rxacpgms | 11 PASS |
+
+The runs used the dirty worktree on top of 366b805. The uncommitted changes touched only
+tests and docs, and were committed afterwards. Compare the hashes below. Each run passed the target build
+and `verifyDist` artifact gate before launch.
+
+| Fabric | Client SHA-256 | Universal server SHA-256 |
+| --- | --- | --- |
+| 26.3 | `5104d0e1a0a16727faf304c39e4c25d19a070053f9246619eec2cc8abd0d7c91` | `022c45442c4ac6edab18c0748fbe3517e8a059934f52adef1c1bc92fa5de1857` |
+| 26.4 | `41e7e13b049be4f6538b2f17166015dce37e3883837774ce8e6be2d7d8440ce9` | `068dd707f425c8a9413a828bc907090d6c5f424528c14e69040a8ed5493bffc5` |
+
+In both targets, the baseline hopper-fed chest was a vanilla `NonNullList` (`OK`). The
+optimized one was `LithiumStackList` (`INVALID`, read-only).
+
+### Not covered
+
+- The two-client race is a shared-chest scenario only. Other parents run
+  with a single client.
+- Lithium-backed storage stays read-only. Hopper-fed chests are therefore
+  refused in optimized environments until a separate qualification.
+- Other vanilla containers (hopper, dispenser, crafter, minecart chests,
+  shulker-in-shulker) and modded storage remain read-only.
+- No Paper backend (SA4). No crash-durability claim. The PO's manual
+  regression and AT4-01 remain open.
+- This is reduced-scope qualification. It does not complete the original
+  full SA3 criteria.
