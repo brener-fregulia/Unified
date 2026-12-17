@@ -1,4 +1,4 @@
-package unified.qol.feature.targetinfo;
+package unified.qol.core.text;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +45,7 @@ final class TranslationLayers {
         Entry entry = entries.computeIfAbsent(key, k -> new Entry());
         entry.winner = value;
         entry.winnerPack = pack;
-        if (EntityDetails.hasVisibleText(value)) {
+        if (TranslationRecovery.visible(value)) {
             entry.text = value;
             entry.textPack = pack;
         }
@@ -55,7 +55,7 @@ final class TranslationLayers {
     Map<String, Recovery> build() {
         Map<String, Recovery> out = new HashMap<>();
         entries.forEach((key, e) -> out.put(key, new Recovery(e.text, e.textPack,
-                EntityDetails.hasVisibleText(e.winner) ? null : e.winnerPack)));
+                TranslationRecovery.visible(e.winner) ? null : e.winnerPack)));
         return Map.copyOf(out);
     }
 }

@@ -913,7 +913,7 @@ final class TargetInfoGameTest {
     }
 
     private int recoveryBuilds() {
-        return ctx.computeOnClient(mc -> unified.qol.feature.targetinfo.TranslationRecovery.builds());
+        return ctx.computeOnClient(mc -> unified.qol.core.text.TranslationRecovery.builds());
     }
 
     private String effective(String key) {

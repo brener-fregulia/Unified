@@ -1,4 +1,4 @@
-package unified.qol.feature.targetinfo;
+package unified.qol.core.text;
 
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
@@ -24,18 +24,19 @@ import org.jspecify.annotations.Nullable;
  * read. The data is tied to the {@link Language} instance the game installs on each language reload (language
  * change, resource pack change, F3+T), so a reload makes it stale and the next blank key reads the files again.
  *
- * <p>Render thread only, like the Target Info resolver that calls it.
+ * <p>Render thread only. Shared through the Core (SA3.3): Target Info's entity titles and Inventory Tabs' container
+ * and Shulker Box titles use it, never changing the game's translations.
  */
 public final class TranslationRecovery {
     /** Where a title came from, for diagnostics and tests. */
-    enum Step {
+    public enum Step {
         ACTIVE_LANGUAGE,
         ENGLISH,
         NONE
     }
 
     /** The text to show ({@code null} for {@link Step#NONE}) and the evidence for the log line. */
-    record Result(@Nullable String text, Step step, String language, @Nullable String textPack,
+    public record Result(@Nullable String text, Step step, String language, @Nullable String textPack,
             @Nullable String blankPack) {
     }
 
@@ -56,7 +57,16 @@ public final class TranslationRecovery {
         return builds;
     }
 
-    static Result resolve(String key) {
+    /**
+     * Whether a text shows anything: some code point that is not whitespace, a space character or a control
+     * character (a resource pack may blank a title with spaces or invisible characters).
+     */
+    public static boolean visible(@Nullable String text) {
+        return text != null && text.codePoints().anyMatch(c -> !Character.isWhitespace(c)
+                && !Character.isSpaceChar(c) && !Character.isISOControl(c));
+    }
+
+    public static Result resolve(String key) {
         Tables t = current();
         TranslationLayers.Recovery active = t.active.get(key);
         TranslationLayers.Recovery english = t.english.get(key);
@@ -90,7 +100,7 @@ public final class TranslationRecovery {
         String code = languages.getSelected();
         // The game shows English when English is selected or the selected language does not exist.
         boolean englishShown = ENGLISH.equals(code) || languages.getLanguage(code) == null;
-        Predicate<String> blank = key -> !EntityDetails.hasVisibleText(language.getOrDefault(key));
+        Predicate<String> blank = key -> !visible(language.getOrDefault(key));
         Map<String, TranslationLayers.Recovery> english = read(resources, ENGLISH, blank);
         Map<String, TranslationLayers.Recovery> active = englishShown ? Map.of() : read(resources, code, blank);
         return new Tables(englishShown ? ENGLISH : code, active, english);

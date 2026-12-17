@@ -1539,7 +1539,8 @@ or a control character. Layers are read exactly as `ClientLanguage.loadFrom` loa
 file. Nothing is hardcoded. The game's `Language`, vanilla nameplates, the horse inventory title and every other
 screen keep the pack's text. Only Target Info's title recovers. When the active language is English or does not
 exist (the game then shows English), only steps 5 and 6 apply after step 2. Code: `EntityTitles`,
-`TranslationRecovery`, `TranslationLayers`.
+`TranslationRecovery`, `TranslationLayers` (in `unified.qol.core.text` since SA3.3, shared with Inventory Tabs'
+container names).
 
 ### 29.4 Performance and diagnostics
 

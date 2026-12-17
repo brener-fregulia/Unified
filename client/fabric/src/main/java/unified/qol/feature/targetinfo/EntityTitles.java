@@ -49,7 +49,8 @@ final class EntityTitles {
 
     private static Component recovered(EntityType<?> type) {
         String path = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
-        TranslationRecovery.Result result = TranslationRecovery.resolve(type.getDescriptionId());
+        unified.qol.core.text.TranslationRecovery.Result result =
+                unified.qol.core.text.TranslationRecovery.resolve(type.getDescriptionId());
         String text = result.text() != null ? result.text() : path;
         if (REPORTED.size() < MAX_REPORTS && REPORTED.add(path + "/" + result.language())) {
             LOGGER.warn("Feature {}: entity type {} has a blank name in {} (blank entry from pack {}); showing {}",

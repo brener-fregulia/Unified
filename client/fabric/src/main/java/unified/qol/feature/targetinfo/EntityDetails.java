@@ -34,7 +34,6 @@ public final class EntityDetails {
 
     /** Whether {@code text} has at least one visible character (not empty, not only whitespace/control). */
     public static boolean hasVisibleText(String text) {
-        return text != null && text.codePoints().anyMatch(c -> !Character.isWhitespace(c)
-                && !Character.isSpaceChar(c) && !Character.isISOControl(c));
+        return unified.qol.core.text.TranslationRecovery.visible(text);
     }
 }

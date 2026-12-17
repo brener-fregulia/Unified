@@ -1,4 +1,4 @@
-package unified.qol.feature.targetinfo;
+package unified.qol.core.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
