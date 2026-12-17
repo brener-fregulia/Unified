@@ -381,8 +381,13 @@
       "kind": "game",
       "module": "client/fabric",
       "expected": "PASS",
-      "suites": ["at2", "ch2"],
-      "references": ["docs/qol/specifications/chat-heads-v1.md"],
+      "suites": [
+        "at2",
+        "ch2"
+      ],
+      "references": [
+        "docs/qol/specifications/chat-heads-v1.md"
+      ],
       "client_mod": false,
       "chat_heads_reference": true,
       "task": ":client:fabric:runGameTestChatheadsControl"
@@ -392,8 +397,13 @@
       "kind": "game",
       "module": "client/fabric",
       "expected": "PASS",
-      "suites": ["at2", "ch2"],
-      "references": ["docs/qol/specifications/chat-heads-v1.md"],
+      "suites": [
+        "at2",
+        "ch2"
+      ],
+      "references": [
+        "docs/qol/specifications/chat-heads-v1.md"
+      ],
       "chat_heads_reference": true,
       "tasks": [
         ":client:fabric:runGameTestChatheadscoexist",
@@ -497,9 +507,33 @@
         "IT-SA32-03",
         "IT-SA32-04",
         "IT-SA32-05",
-        "IT-SA32-06"
+        "IT-SA32-06",
+        "docs/qol/specifications/inventory-tabs-v1.md#sa33-feature-integration-and-availability-2026-12-17",
+        "IT-SA33-01 (availability)",
+        "IT-SA33-02 (titles)",
+        "IT-SA33-03 (blank titles)",
+        "IT-SA33-04 (Mouse Tweaks over a box)",
+        "IT-SA33-05 (partial, refused, rapid)",
+        "IT-SA33-06 (Inventory Sort absent)"
       ],
       "task": ":client:fabric:runGameTestInventorytabs"
+    },
+    {
+      "id": "SA33-IPN",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "compat_mods": [
+        "ipn"
+      ],
+      "references": [
+        "docs/qol/specifications/inventory-tabs-v1.md#sa33-feature-integration-and-availability-2026-12-17",
+        "IT-SA33-07 (the real InventoryProfilesNext 2.3.9: the PO's swipe, its sort and move actions with a box shown)"
+      ],
+      "task": ":client:fabric:runGameTestInventorytabsipn"
     },
     {
       "id": "AT3-INTEGRATED-COMPANION",
@@ -1092,9 +1126,16 @@
       "module": "tests/server-runtime",
       "expected": "PASS",
       "network": "integrated",
-      "references": ["docs/qa/sa3.md#resumed-investigation"],
-      "suites": ["at2", "sa3"],
-      "env": {"UNIFIED_ACCEPTANCE_NETWORK": "integrated"},
+      "references": [
+        "docs/qa/sa3.md#resumed-investigation"
+      ],
+      "suites": [
+        "at2",
+        "sa3"
+      ],
+      "env": {
+        "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
+      },
       "id": "SA3-STORAGE"
     },
     {
@@ -1114,9 +1155,15 @@
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
       ],
-      "references": ["docs/qa/sa3.md#resumed-investigation", "IT-SA31-09",
-        "IT-SA32-08 (dedicated TCP: Shift insertion, persistent view, Shift + drag writable and read-only)"],
-      "suites": ["at3", "sa3"]
+      "references": [
+        "docs/qa/sa3.md#resumed-investigation",
+        "IT-SA31-09",
+        "IT-SA32-08 (dedicated TCP: Shift insertion, persistent view, Shift + drag writable and read-only)"
+      ],
+      "suites": [
+        "at3",
+        "sa3"
+      ]
     }
   ],
   "fixtures": {
@@ -1255,7 +1302,12 @@
         ]
       },
       "chat_heads": {
-        "cases": ["AT2-CHAT", "CH2-CONTROL", "CH2-COEXIST", "AT2-SETTINGS"],
+        "cases": [
+          "AT2-CHAT",
+          "CH2-CONTROL",
+          "CH2-COEXIST",
+          "AT2-SETTINGS"
+        ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/chatheads/",
           "client/fabric/src/devFixtures/java/unified/qol/dev/ChatHeadsGameTest.java",
@@ -1331,6 +1383,7 @@
       "inventory_tabs": {
         "cases": [
           "AT2-TABS",
+          "SA33-IPN",
           "AT2-INVENTORY-SEARCH",
           "AT2-SHULKER",
           "SA2-FABRIC",
@@ -1349,7 +1402,12 @@
           "client/fabric/src/main/java/unified/qol/mixin/ContainerViewGeometryAccessor.java",
           "client/fabric/src/main/java/unified/qol/mixin/ChestScreenRowsAccessor.java",
           "tests/server-runtime/src/main/java/unified/server/runtimetest/PaperTabsScenario.java",
-          "client/fabric/src/devFixtures/java/unified/qol/dev/InventoryTabsGameTest.java"
+          "client/fabric/src/devFixtures/java/unified/qol/dev/InventoryTabsGameTest.java",
+          "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/ViewGestures.java",
+          "client/fabric/src/main/java/unified/qol/core/gui/InventoryGestureSettings.java",
+          "client/fabric/src/main/java/unified/qol/mixin/ScreenTitleAccessor.java",
+          "tests/acceptance/compatibility-mods.json",
+          "client/fabric/src/main/java/unified/qol/core/text/"
         ]
       },
       "shulker_access": {
@@ -1375,7 +1433,8 @@
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/targetinfo/",
-          "tests/server-runtime/src/main/java/unified/server/runtimetest/PlayerListScenario.java"
+          "tests/server-runtime/src/main/java/unified/server/runtimetest/PlayerListScenario.java",
+          "client/fabric/src/main/java/unified/qol/core/text/"
         ]
       },
       "server": {

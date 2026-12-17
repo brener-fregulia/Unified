@@ -58,6 +58,24 @@ final class PaperTabsScenario {
         check(before.toString().contains("diamond_sword") && before.toString().contains("iron_ingot"),
                 "paper: the parent chest before " + before);
         open();
+        // SA3.3: Paper has no Shulker Access before SA4, so Inventory Tabs offers nothing there: no tab, no quick
+        // button. Shulker Preview stays available.
+        ctx.waitTicks(20);
+        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()) == null
+                || !InventoryTabsHooks.session(mc.gui.screen()).shown()), "paper without SA4: no tab");
+        check(!ctx.computeOnClient(mc -> InventoryTabsHooks.quickButtonForDevelopment(
+                (AbstractContainerScreen<?>) mc.gui.screen(), 0)), "paper without SA4: no quick button");
+        check(ctx.computeOnClient(mc -> unified.qol.QolUnifiedClient.core().lifecycle().state("shulker_preview")
+                == unified.qol.core.FeatureState.ACTIVE), "paper without SA4: Shulker Preview stays available");
+        hover(slotCenter(0));
+        ctx.takeScreenshot("sa33-paper-no-tabs-preview");
+        check(before.equals(parent()), "paper without SA4: nothing written");
+        // Defense in depth (SA3.2): even if a box were ever presented there, the read-only input path must hold. The
+        // development switch presents the view without access, which no release path can do.
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> ContainerViews.presentWithoutAccessForDevelopment(true));
+        open();
         // The parent's own grid is vanilla's: a click takes the iron and puts it back.
         click(slotCenter(9), false);
         check(carried().is(Items.IRON_INGOT), "paper: a vanilla click on the parent grid takes the stack");
@@ -169,6 +187,7 @@ final class PaperTabsScenario {
         ctx.waitTicks(5);
         check(ctx.computeOnClient(mc -> mc.gui.screen() == null) && before.equals(parent()),
                 "paper: the second Escape closes; the parent is exactly what it was");
+        ctx.runOnClient(mc -> ContainerViews.presentWithoutAccessForDevelopment(false));
         LOGGER.info("[server-runtime] SA3.2 paper read-only input path verified");
     }
 

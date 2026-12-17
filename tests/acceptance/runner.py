@@ -265,7 +265,10 @@ CONFIG_VALUES = ("UNIFIED_ACCEPTANCE_NETWORK",)
 
 def at4_arguments(case):
     arguments = ["-Punified.test.visible=true"] if RUN["visible"] else []
-    if mods := RUN["extra_mods"].get(case.get("environment")):
+    mods = list(RUN["extra_mods"].get(case.get("environment"), ()))
+    for group in case.get("compat_mods", ()):  # SA3.3: only the cases that name a compatibility group load it
+        mods.extend(RUN["extra_mods"].get("compat:" + group, ()))
+    if mods:
         arguments.append("-Punified.test.extraMods=" + os.pathsep.join(str(m) for m in mods))
     return arguments
 
@@ -1392,6 +1395,14 @@ def main():
         else:
             RUN["extra_mods"]["optimized"] = mods
             print(f"Optimization mods ({args.minecraft or '26.3'}): " + ", ".join(m.name for m in mods), flush=True)
+    for group in dict.fromkeys(g for c in selected for g in c.get("compat_mods", ())):
+        mods, problem = at4.compatibility_mods(group, args.minecraft or "26.3", args.online)
+        if problem:
+            at4_blocked["compat:" + group] = f"compatibility mods unavailable: {problem}"
+        else:
+            RUN["extra_mods"]["compat:" + group] = mods
+            print(f"Compatibility mods {group} ({args.minecraft or '26.3'}): " + ", ".join(m.name for m in mods),
+                  flush=True)
     graphical = [c for c in selected if at4.instances(c).get("client")]
     if graphical and not args.visible and at4.FocusGuard.needed():
         if problem := at4.FocusGuard.problem():
@@ -1498,8 +1509,9 @@ def main():
         CURRENT.stats = {}
         CURRENT.reservation = RUN["reservations"].get(case["id"])
         try:
-            blocked = at4_blocked.get(case.get("environment")) or (
-                at4_blocked.get("graphical") if at4.instances(case).get("client") else None)
+            blocked = at4_blocked.get(case.get("environment")) or next(
+                (at4_blocked["compat:" + g] for g in case.get("compat_mods", ()) if "compat:" + g in at4_blocked),
+                None) or (at4_blocked.get("graphical") if at4.instances(case).get("client") else None)
             if not blocked and not args.visible and RUN["guard"] and (
                     case.get("loader") == "neoforge" or "NEOFORGE" in case["id"]):
                 blocked = "background focus isolation is implemented for Fabric only (AT4); --visible to debug"

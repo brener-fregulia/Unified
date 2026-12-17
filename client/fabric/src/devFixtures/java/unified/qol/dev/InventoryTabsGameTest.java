@@ -35,6 +35,7 @@ import unified.qol.feature.inventorytabs.InventoryTabsSession;
 import unified.qol.feature.inventorytabs.TabButton;
 import unified.qol.feature.inventorytabs.TabLayout;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
+import unified.qol.feature.shulkeraccess.ShulkerAccessHooks;
 import java.nio.file.Path;
 import net.minecraft.world.inventory.ContainerInput;
 import unified.qol.core.era.SlotLookup;
@@ -70,6 +71,11 @@ final class InventoryTabsGameTest {
     private static final BlockPos BARREL = new BlockPos(2, 100, 2);
     private static final BlockPos HOPPER_CHEST = new BlockPos(4, 100, 2);
     private static final BlockPos FULL_CHEST = new BlockPos(8, 100, 2);
+    /** SA3.3: Mouse Tweaks gestures (an empty box and a nearly full one), titles, availability. */
+    private static final BlockPos MT_CHEST = new BlockPos(10, 100, 2);
+    private static final BlockPos TRAPPED = new BlockPos(12, 100, 2);
+    private static final BlockPos NAMED = new BlockPos(14, 100, 2);
+    private static final BlockPos NO_BOX = new BlockPos(16, 100, 2);
     private static final String SWORD_BOX = "minecraft:red_shulker_box[custom_name=\"Tools\",container=["
             + "{slot:0,item:{id:\"minecraft:diamond_sword\",count:1}},{slot:4,item:{id:\"minecraft:dirt\",count:7}}]]";
     private static final String STONE_BOX = "minecraft:blue_shulker_box[container=[{slot:0,item:{id:\"minecraft:stone\","
@@ -77,6 +83,7 @@ final class InventoryTabsGameTest {
     /** 26 cells of dirt and 60 cobblestone: 4 more cobblestone fit, then nothing (partial, then refused). */
     private static final String NEARLY_FULL_BOX = nearlyFull();
     private static final String PACK = "unified-sa32-container-pack";
+    private static final String TITLE_PACK = "unified-sa33-blank-titles";
 
     private static String nearlyFull() {
         StringBuilder b = new StringBuilder("minecraft:lime_shulker_box[container=[");
@@ -99,8 +106,8 @@ final class InventoryTabsGameTest {
             cmd("gamemode survival @a");
             cmd("difficulty peaceful");
             cmd("gamerule randomTickSpeed 0");
-            cmd("fill -6 99 -6 8 99 12 stone");
-            cmd("fill -6 100 -6 8 104 12 air");
+            cmd("fill -6 99 -6 18 99 12 stone");
+            cmd("fill -6 100 -6 18 104 12 air");
             build();
             ctx.getInput().resizeWindow(1920, 1080);
             guiScale(2);
@@ -108,10 +115,14 @@ final class InventoryTabsGameTest {
             order();
             hiddenParentSlots();
             parentUnchanged();
+            availability();
+            titles();
             leakage(false);
             operations();
             leakage(true);
             selectionConsistency();
+            mouseTweaks();
+            transfers();
             quickAccess();
             escapeAndSwitch();
             removalAndReplacement();
@@ -122,7 +133,102 @@ final class InventoryTabsGameTest {
             lithium();
             smallScreens();
             resourcePack();
+            blankTitles();
             portuguese();
+        }
+    }
+
+    /**
+     * SA3.3 with the real InventoryProfilesNext loaded (pinned test-only copy, tests/acceptance/compatibility-mods.json):
+     * the PO's reproduction, Shift + left drag across a shown box and the inventory, then IPN's own sort and move
+     * actions while the box is shown. The hidden parent stays exactly unchanged and every item is conserved.
+     */
+    void runIpn() {
+        check(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("inventoryprofilesnext"),
+                "InventoryProfilesNext is loaded");
+        ctx.runOnClient(mc -> setGate(true));
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            cmd("gamemode survival @a");
+            cmd("difficulty peaceful");
+            cmd("fill -6 99 -6 18 99 12 stone");
+            cmd("fill -6 100 -6 18 104 12 air");
+            build();
+            ctx.getInput().resizeWindow(1920, 1080);
+            guiScale(2);
+            openByHand(0);
+            check(session().shown(), "tabs shown with InventoryProfilesNext loaded");
+            selectTab(2);
+            ctx.runOnClient(mc -> {
+                ContainerViews.resetForDevelopment();
+                ShulkerAccessHooks.resetGesturesForDevelopment();
+            });
+            var before = totals();
+            var parent = parentSlots();
+            // The PO's reproduction (IPN's swipe), pressed on a cell, then from player slots across the cells.
+            dragAcross(cell(0), cells(), true, LEFT);
+            dragAcross(slotCenter(emptyInventorySlot()), cells(), true, LEFT);
+            dragAcross(slotCenter(inventorySlotOf(net.minecraft.world.item.Items.ANDESITE)),
+                    List.of(slotCenter(inventorySlotOf(net.minecraft.world.item.Items.COBBLESTONE)), cell(13), cell(14)),
+                    true, LEFT);
+            shot("ipn-swipe");
+            // IPN's own actions while the box is shown: sort (container and player) and move matching stacks.
+            for (String action : List.of("sort", "sortPlayer", "moveMatch", "moveMatchToPlayer")) {
+                String result = ctx.computeOnClient(mc -> ipn(action, mc.player.containerMenu));
+                LOGGER.info("[inventorytabs] InventoryProfilesNext {} with a box shown: {}", action, result);
+                ctx.waitTicks(30);
+                idle();
+            }
+            long dropped = ctx.computeOnClient(mc -> ContainerViews.blockedInputsForDevelopment());
+            long refusedPackets = ctx.computeOnClient(mc -> ContainerViews.blockedPacketsForDevelopment());
+            long[] counters = ctx.computeOnClient(mc -> ShulkerAccessHooks.gestureCountersForDevelopment());
+            var clicks = ctx.computeOnClient(mc -> ContainerViews.sentClicksForDevelopment());
+            LOGGER.info("[inventorytabs] InventoryProfilesNext: {} inputs dropped, {} packets refused, gestures sent {} "
+                    + "skipped {} stopped {}; click packets while shown: {}", dropped, refusedPackets, counters[0],
+                    counters[1], counters[2], clicks);
+            for (String line : clicks) {
+                String[] parts = line.split(" ");
+                int slot = Integer.parseInt(parts[1]);
+                check(line.endsWith("BLOCKED") || slot >= 27 || slot < 0, "IPN: no click packet for a hidden slot: "
+                        + line);
+            }
+            var now = parentSlots();
+            for (int i = 0; i < parent.size(); i++) {
+                if (i == 2) {
+                    check(now.get(2).startsWith("minecraft:red_shulker_boxx1{minecraft:custom_name=>literal{Tools}"),
+                            "IPN: the shown box stays in its slot: " + now.get(2));
+                    continue;
+                }
+                check(parent.get(i).equals(now.get(i)), "IPN: hidden parent slot " + i + " exactly unchanged: "
+                        + parent.get(i) + " / " + now.get(i));
+            }
+            check(before.equals(totals()), "IPN: every item conserved: " + before + " / " + totals());
+            check(viewSlot() == 2, "IPN: the box stays shown");
+            shot("ipn-after");
+            close();
+        }
+    }
+
+    /** One of InventoryProfilesNext's own inventory actions, called on its public singleton (client thread). */
+    private static String ipn(String action, net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        try {
+            Class<?> actions = Class.forName("org.anti_ad.mc.ipnext.inventory.GeneralInventoryActions");
+            Object instance = actions.getField("INSTANCE").get(null);
+            switch (action) {
+                case "sort" -> actions.getMethod("doSort", net.minecraft.world.inventory.AbstractContainerMenu.class,
+                        boolean.class, boolean.class).invoke(instance, menu, false, false);
+                case "sortPlayer" -> actions.getMethod("doSort", net.minecraft.world.inventory.AbstractContainerMenu.class,
+                        boolean.class, boolean.class).invoke(instance, menu, true, false);
+                case "moveMatch" -> actions.getMethod("doMoveMatch", boolean.class, boolean.class)
+                        .invoke(instance, false, false);
+                case "moveMatchToPlayer" -> actions.getMethod("doMoveMatch", boolean.class, boolean.class)
+                        .invoke(instance, true, false);
+                default -> throw new IllegalArgumentException(action);
+            }
+            return "called";
+        } catch (ReflectiveOperationException e) {
+            return "not callable: " + e;
         }
     }
 
@@ -142,6 +248,15 @@ final class InventoryTabsGameTest {
         cmd("item replace entity @a hotbar.5 with minecraft:cobblestone 16");
         cmd("setblock " + at(FULL_CHEST) + " chest[facing=north]");
         cmd("item replace block " + at(FULL_CHEST) + " container.4 with " + NEARLY_FULL_BOX);
+        cmd("setblock " + at(MT_CHEST) + " chest[facing=north]");
+        cmd("item replace block " + at(MT_CHEST) + " container.1 with minecraft:shulker_box");
+        cmd("item replace block " + at(MT_CHEST) + " container.3 with " + NEARLY_FULL_BOX);
+        cmd("setblock " + at(TRAPPED) + " trapped_chest[facing=north]");
+        cmd("item replace block " + at(TRAPPED) + " container.0 with minecraft:shulker_box");
+        cmd("setblock " + at(NAMED) + " chest[facing=north]{CustomName:{text:\"My Storage\",color:\"gold\"}}");
+        cmd("item replace block " + at(NAMED) + " container.0 with minecraft:shulker_box");
+        cmd("setblock " + at(NO_BOX) + " chest[facing=north]");
+        cmd("item replace block " + at(NO_BOX) + " container.0 with minecraft:stone 3");
         home(0);
     }
 
@@ -245,7 +360,14 @@ final class InventoryTabsGameTest {
      */
     private void leakage(boolean writable) {
         String mode = writable ? "writable" : "read-only";
-        if (!writable) setFeature("shulker_access", false);
+        if (!writable) {
+            // Production hides tabs without interactive access (SA3.3); the read-only fallbacks stay and are tested.
+            ctx.runOnClient(mc -> ContainerViews.presentWithoutAccessForDevelopment(true));
+            setFeature("shulker_access", false);
+        }
+        // Mouse Tweaks' own gestures are carried out by Shulker Access since SA3.3 (tested in mouseTweaks()); here
+        // only what must never reach the parent runs.
+        if (writable) setFeature("mouse_tweaks", false);
         openByHand(0);
         selectTab(2);
         ctx.runOnClient(mc -> ContainerViews.resetForDevelopment());
@@ -354,7 +476,11 @@ final class InventoryTabsGameTest {
         }
         check(viewSlot() == 2, mode + ": the box stays shown");
         close();
-        if (!writable) setFeature("shulker_access", true);
+        if (!writable) {
+            setFeature("shulker_access", true);
+            ctx.runOnClient(mc -> ContainerViews.presentWithoutAccessForDevelopment(false));
+        }
+        if (writable) setFeature("mouse_tweaks", true);
     }
 
     /**
@@ -621,6 +747,7 @@ final class InventoryTabsGameTest {
         InventoryTabsSession s = session();
         check(ctx.computeOnClient(mc -> ((ChestMenu) mc.player.containerMenu).getRowCount()) == 6, "a double chest");
         check(s.boxes().size() == 54, "54 box tabs: " + s.boxes().size());
+        check(parentTab().equals("Large Chest"), "a double chest's name: " + parentTab());
         check(EraWidgets.visible(s.nextButton()) && s.parentButton().getX() < s.previousButton().getX(),
                 "paged, the parent pinned first");
         int[] parentGeometry = geometry();
@@ -661,10 +788,11 @@ final class InventoryTabsGameTest {
         shot("double-compact-27");
         // A real click on a moved player slot: vanilla takes and puts back the apple at its new position.
         var before = totals();
-        click(slotCenter(inventorySlotOf(net.minecraft.world.item.Items.APPLE)));
+        int appleSlot = inventorySlotOf(net.minecraft.world.item.Items.APPLE);
+        click(slotCenter(appleSlot));
         idle();
         check(serverCarried().is(net.minecraft.world.item.Items.APPLE), "the moved player slot takes a real click");
-        click(slotCenter(54 + 0));
+        click(slotCenter(appleSlot));
         idle();
         check(before.equals(totals()) && serverCarried().isEmpty(), "and puts it back; nothing lost");
         clickWidget(ctx.computeOnClient(mc -> session(mc).parentButton()));
@@ -678,6 +806,7 @@ final class InventoryTabsGameTest {
         cmd("item replace block " + at(BARREL) + " container.7 with " + SWORD_BOX);
         openByHand(2);
         check(session().boxes().size() == 1 && session().boxes().get(0).slot() == 7, "a barrel's box tab");
+        check(parentTab().equals("Barrel"), "a barrel's name: " + parentTab());
         selectTab(7);
         check(viewSlot() == 7, "a barrel box shown");
         close();
@@ -685,23 +814,22 @@ final class InventoryTabsGameTest {
         cmd("item replace entity @a enderchest.4 with " + SWORD_BOX);
         openByHand(6);
         check(session().boxes().size() == 1 && session().boxes().get(0).slot() == 4, "the Ender Chest's box tab");
+        check(parentTab().equals("Ender Chest"), "an Ender Chest's name: " + parentTab());
         selectTab(4);
         shot("ender-chest");
         close();
     }
 
-    /** With Lithium the hopper-fed chest is refused read-only: the view shows, nothing is written. */
+    /**
+     * The hopper-fed chest (SA3.3): with vanilla's backing its boxes are interactive tabs; with Lithium's unqualified
+     * backing the server refuses the parent's storage on the first observation, so no tab is ever offered.
+     */
     private void lithium() {
         cmd("setblock " + at(HOPPER_CHEST) + " chest[facing=north]");
         cmd("item replace block " + at(HOPPER_CHEST) + " container.1 with " + SWORD_BOX);
         cmd("setblock " + at(HOPPER_CHEST.above()) + " hopper[facing=down]");
         cmd("item replace block " + at(HOPPER_CHEST.above()) + " container.0 with minecraft:gravel 2");
         ctx.waitTicks(30);
-        openByHand(4);
-        selectTab(1);
-        var before = totals();
-        click(cell(0));
-        idle();
         boolean lithium = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("lithium");
         String backing = server.computeOnServer(sv -> {
             try {
@@ -712,17 +840,24 @@ final class InventoryTabsGameTest {
                 return "unknown";
             }
         });
-        LOGGER.info("[inventorytabs] hopper-fed chest backing {} (lithium {}): {}", backing, lithium, outcome());
+        openByHand(4);
+        var before = totals();
+        LOGGER.info("[inventorytabs] hopper-fed chest backing {} (lithium {}): tabs {} {}", backing, lithium,
+                session().shown(), outcome());
         if (backing.endsWith("NonNullList")) {
+            selectTab(1);
+            click(cell(0));
+            idle();
             check(ItemStack.matches(serverCarried(), new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)),
                     "vanilla backing: extract through the view");
             click(cell(0));
             idle();
         } else {
-            check(before.equals(totals()) && serverCarried().isEmpty()
-                    && ShulkerAccessClient.lastForDevelopment() == ShulkerAccessClient.Last.REFUSED,
-                    "unqualified backing: read-only, nothing written; " + outcome());
-            shot("lithium-read-only");
+            check(!session().shown() && session().boxes().isEmpty() && ctx.computeOnClient(mc ->
+                    ShulkerAccessClient.parentState()) == ShulkerAccessClient.Parent.REFUSED,
+                    "unqualified backing: no tab; " + outcome());
+            hover(slotCenter(1));
+            shot("lithium-no-tabs");
         }
         check(before.equals(totals()), "the hopper-fed chest conserved every item");
         close();
@@ -857,6 +992,10 @@ final class InventoryTabsGameTest {
     /** Clicks the box's tab, paging until it is visible. */
     private void selectTab(int slot) {
         for (int i = 0; i < 30 && viewSlot() != slot; i++) {
+            check(ctx.computeOnClient(mc -> session(mc) != null && session(mc).shown()), "tabs shown to select " + slot
+                    + " on " + ctx.computeOnClient(mc -> mc.gui.screen() == null ? "no screen"
+                    : mc.gui.screen().getClass().getSimpleName() + " '" + mc.gui.screen().getTitle().getString() + "' "
+                    + ShulkerAccessClient.parentState() + " " + outcome()));
             TabButton b = ctx.computeOnClient(mc -> session(mc).visibleButtons().stream()
                     .filter(t -> t.slot() == slot).findFirst().orElse(null));
             if (b != null) {
@@ -923,6 +1062,299 @@ final class InventoryTabsGameTest {
     private long searchUnits() {
         return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
                 .matches().totals().units());
+    }
+
+    // ---- SA3.3 ----
+
+    /**
+     * Availability (SA3.3): tabs only with interactive Shulker Access; no lone parent tab for a parent without a box;
+     * Shulker Access or Inventory Tabs off hides them while Shulker Preview stays; access lost while a box is shown
+     * returns to the parent's own slots, layout and title.
+     */
+    private void availability() {
+        openByHand(NO_BOX.getX());
+        check(!session().shown() && session().boxes().isEmpty(), "no tab at all for a parent without a box");
+        close();
+        setFeature("shulker_access", false);
+        openByHand(0);
+        check(!session().shown() && session().boxes().isEmpty() && !ctx.computeOnClient(mc ->
+                InventoryTabsHooks.quickButtonForDevelopment((AbstractContainerScreen<?>) mc.gui.screen(), 2)),
+                "Shulker Access off: no tab, no quick button");
+        on(core -> check(core.lifecycle().state("shulker_preview") == FeatureState.ACTIVE,
+                "Shulker Preview stays available when Inventory Tabs is hidden"));
+        hover(slotCenter(2));
+        shot("sa-off-no-tabs");
+        close();
+        setFeature("shulker_access", true);
+        setFeature(ID, false);
+        openByHand(0);
+        check(session() == null || !session().shown(), "Inventory Tabs off: no tab");
+        close();
+        setFeature(ID, true);
+        openByHand(0);
+        check(session().shown() && session().boxes().size() == 3, "available: the parent's three boxes");
+        selectTab(5);
+        check(screenTitle().equals("Shulker Box"), "the shown box's title: " + screenTitle());
+        setFeature("shulker_access", false);
+        ctx.waitTicks(3);
+        check(viewSlot() == -1 && !session().shown(), "access lost: back to the parent, no tabs");
+        check(screenTitle().equals("Chest"), "the parent's title restored: " + screenTitle());
+        check(ctx.computeOnClient(mc -> {
+            var menu = (ChestMenu) mc.player.containerMenu;
+            for (int i = 0; i < 27; i++) if (!menu.getSlot(i).isActive() || menu.getSlot(i).x < 0) return false;
+            return true;
+        }), "the parent's slots are back");
+        shot("access-lost");
+        close();
+        setFeature("shulker_access", true);
+    }
+
+    /**
+     * Names (SA3.3): the parent tab shows the container's actual title, localized for an unnamed container, its
+     * custom name with formatting otherwise, and vanilla's own name for a trapped chest. A shown box titles the screen
+     * with its custom name or vanilla's Shulker Box title; the parent tab puts the parent's back.
+     */
+    private void titles() {
+        openByHand(0);
+        check(parentTab().equals("Chest") && screenTitle().equals("Chest"), "an unnamed chest: " + parentTab());
+        check(!parentTab().contains("container") && !parentTab().contains("("), "no generic label: " + parentTab());
+        selectTab(2);
+        check(screenTitle().equals("Tools") && parentTab().equals("Chest"), "a named box titles the screen: "
+                + screenTitle());
+        shot("title-named-box");
+        selectTab(5);
+        check(screenTitle().equals("Shulker Box"), "an unnamed box: " + screenTitle());
+        clickWidget(session().parentButton());
+        check(viewSlot() == -1 && screenTitle().equals("Chest"), "the parent's own title back");
+        close();
+        openByHand(TRAPPED.getX());
+        check(parentTab().equals("Trapped Chest") && screenTitle().equals("Chest"),
+                "a trapped chest's tab uses vanilla's block name: " + parentTab());
+        close();
+        openByHand(NAMED.getX());
+        check(parentTab().equals("My Storage") && ctx.computeOnClient(mc -> java.util.Objects.equals(
+                session(mc).parentButton().getMessage().getStyle().getColor(),
+                net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GOLD))),
+                "a custom container name keeps its formatting: " + parentTab());
+        selectTab(0);
+        check(screenTitle().equals("Shulker Box"), "a box of a named chest: " + screenTitle());
+        hover(new int[] {session().parentButton().getX() + 4, session().parentButton().getY() + 4});
+        shot("title-named-container");
+        clickWidget(session().parentButton());
+        check(screenTitle().equals("My Storage"), "the custom title back: " + screenTitle());
+        close();
+        language("pt_br");
+        openByHand(0);
+        String chest = ctx.computeOnClient(mc -> net.minecraft.client.resources.language.I18n.get("container.chest"));
+        check(!chest.equals("Chest") && parentTab().equals(chest), "Portuguese container name: " + parentTab());
+        selectTab(5);
+        String box = ctx.computeOnClient(mc -> net.minecraft.client.resources.language.I18n.get("container.shulkerBox"));
+        check(!box.equals("Shulker Box") && screenTitle().equals(box), "Portuguese box title: " + screenTitle());
+        shot("title-pt_br");
+        close();
+        language("en_us");
+        openByHand(0);
+        check(parentTab().equals("Chest"), "English again after switching back: " + parentTab());
+        close();
+    }
+
+    /**
+     * A resource pack that blanks container titles on purpose (titles drawn into its art): the screen keeps the
+     * pack's blank title, the parent tab stays readable from the language files the game loaded, a named box keeps its
+     * name. Disabling the pack (a resource reload) brings the plain titles back.
+     */
+    private void blankTitles() {
+        Path dir = ctx.computeOnClient(mc -> mc.getResourcePackDirectory().resolve(TITLE_PACK));
+        var format = net.minecraft.SharedConstants.getCurrentVersion()
+                .packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
+        String version = "[" + format.major() + ", " + format.minor() + "]";
+        try {
+            java.nio.file.Files.createDirectories(dir.resolve("assets/minecraft/lang"));
+            java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified SA3.3 "
+                    + "blank titles\", \"min_format\": " + version + ", \"max_format\": " + version + "}}");
+            java.nio.file.Files.writeString(dir.resolve("assets/minecraft/lang/en_us.json"),
+                    "{\"container.chest\": \" \", \"container.shulkerBox\": \"\"}");
+        } catch (java.io.IOException e) {
+            throw new AssertionError("blank title pack", e);
+        }
+        enablePack(TITLE_PACK, true);
+        openByHand(0);
+        check(screenTitle().isBlank(), "the pack's blank screen title is kept: '" + screenTitle() + "'");
+        check(parentTab().equals("Chest"), "the parent tab stays readable: '" + parentTab() + "'");
+        selectTab(5);
+        check(screenTitle().isBlank(), "an unnamed box follows the pack's blank title: '" + screenTitle() + "'");
+        selectTab(2);
+        check(screenTitle().equals("Tools"), "a named box keeps its name: " + screenTitle());
+        shot("blank-titles");
+        close();
+        enablePack(TITLE_PACK, false);
+        openByHand(0);
+        check(parentTab().equals("Chest") && screenTitle().equals("Chest"), "plain titles after the reload");
+        close();
+    }
+
+    /**
+     * Inventory Mouse Tweaks over a shown box (SA3.3), every step a Shulker Access operation: right-drag places one
+     * item per cell, left-drag collects into the cursor, Shift-drag moves player stacks into the box and the box's
+     * stacks out. The wheel is refused with the notice. A right-drag that starts with a vanilla click on a player slot
+     * never replays its cell steps under the new observation. The hidden parent stays exactly unchanged; every item is
+     * conserved.
+     */
+    private void mouseTweaks() {
+        var andesiteItem = net.minecraft.world.item.Items.ANDESITE;
+        var cobble = net.minecraft.world.item.Items.COBBLESTONE;
+        var apple = net.minecraft.world.item.Items.APPLE;
+        openByHand(MT_CHEST.getX());
+        selectTab(1);
+        ctx.runOnClient(mc -> {
+            ContainerViews.resetForDevelopment();
+            ShulkerAccessHooks.resetGesturesForDevelopment();
+        });
+        var before = totals();
+        var parent = parentSlots();
+        int had = inventoryCount(andesiteItem);
+        int andesite = inventorySlotOf(andesiteItem);
+        click(slotCenter(andesite));
+        idle();
+        dragAcross(cell(0), List.of(cell(1), cell(2), cell(3), cell(4)), false, InputConstants.MOUSE_BUTTON_RIGHT);
+        for (int c = 0; c < 5; c++) {
+            check(boxItem(1, c).is(andesiteItem) && boxItem(1, c).getCount() == 1, "right-drag placed one in cell " + c
+                    + ": " + boxItem(1, c));
+        }
+        check(serverCarried().getCount() == had - 5, "right-drag: the cursor gave five: " + serverCarried());
+        shot("mt-right-drag");
+        dragAcross(cell(0), List.of(cell(1), cell(2), cell(3), cell(4)), false, LEFT);
+        check(boxEmpty(1) && serverCarried().getCount() == had, "left-drag collected the five back: "
+                + serverCarried());
+        click(slotCenter(andesite));
+        idle();
+        check(serverCarried().isEmpty() && inventoryCount(andesiteItem) == had, "the stack is back in the inventory");
+        int cobbles = inventoryCount(cobble);
+        int apples = inventoryCount(apple);
+        dragAcross(slotCenter(inventorySlotOf(andesiteItem)), List.of(slotCenter(inventorySlotOf(cobble)),
+                slotCenter(inventorySlotOf(apple))), true, LEFT);
+        check(boxContains(1, andesiteItem) && boxContains(1, cobble) && boxContains(1, apple)
+                && inventoryCount(andesiteItem) + inventoryCount(cobble) + inventoryCount(apple) == 0,
+                "Shift-drag over the inventory moved each stack into the box");
+        shot("mt-shift-drag-in");
+        dragAcross(cell(0), cells(), true, LEFT);
+        check(boxEmpty(1) && inventoryCount(andesiteItem) == had && inventoryCount(cobble) == cobbles
+                && inventoryCount(apple) == apples, "Shift-drag over the cells moved every stack out");
+        // The wheel: no single-item transfer exists between the box and the inventory; refused, explained.
+        click(slotCenter(inventorySlotOf(apple)));
+        idle();
+        click(cell(8));
+        idle();
+        var wheelBefore = totals();
+        var boxBefore = boxItem(1, 8);
+        hover(cell(8));
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> ContainerViews.noticeForDevelopment()) == ContainerViews.Notice.BLOCKED,
+                "the wheel over a cell is refused with the notice");
+        hover(slotCenter(inventorySlotOf(cobble)));
+        ctx.getInput().scroll(1);
+        ctx.waitTicks(3);
+        check(wheelBefore.equals(totals()) && ItemStack.matches(boxBefore, boxItem(1, 8)), "the wheel moved nothing");
+        // A right-drag starting with a vanilla click on a player slot: that click changes what the server observed, so
+        // a cell visited before the next observation arrives is skipped, never replayed under it; cells visited once
+        // it arrived are sent under it. Either way nothing is lost.
+        click(slotCenter(inventorySlotOf(andesiteItem)));
+        idle();
+        dragAcross(slotCenter(emptyInventorySlot()), List.of(cell(0), cell(1), cell(2)), false,
+                InputConstants.MOUSE_BUTTON_RIGHT);
+        long[] counters = ctx.computeOnClient(mc -> ShulkerAccessHooks.gestureCountersForDevelopment());
+        LOGGER.info("[inventorytabs] Mouse Tweaks over a shown box: sent {}, skipped {}, stopped {}; clicks {}",
+                counters[0], counters[1], counters[2], ctx.computeOnClient(mc -> ContainerViews.sentClicksForDevelopment()));
+        click(slotCenter(inventorySlotOf(andesiteItem)));
+        idle();
+        if (!serverCarried().isEmpty()) {
+            click(slotCenter(emptyInventorySlot()));
+            idle();
+        }
+        dragAcross(cell(0), cells(), true, LEFT);
+        check(boxEmpty(1) && serverCarried().isEmpty(), "the box emptied again: " + serverCarried() + " box "
+                + boxSummary(1) + " counters " + java.util.Arrays.toString((long[]) ctx.computeOnClient(mc ->
+                ShulkerAccessHooks.gestureCountersForDevelopment())) + " last " + outcome());
+        var now = parentSlots();
+        for (int i = 0; i < parent.size(); i++) {
+            if (i == 1) continue;
+            check(parent.get(i).equals(now.get(i)), "hidden parent slot " + i + " exactly unchanged: " + now.get(i));
+        }
+        check(before.equals(totals()), "Mouse Tweaks over the box conserved every item: " + before + " / " + totals());
+        for (String line : ctx.computeOnClient(mc -> ContainerViews.sentClicksForDevelopment())) {
+            int slot = Integer.parseInt(line.split(" ")[1]);
+            check(slot >= 27 || slot < 0, "no vanilla click addressed the hidden parent: " + line);
+        }
+        close();
+    }
+
+    /**
+     * Full, partial and refused transfers (SA3.3): a Shift-drag over the inventory into a nearly full box moves the
+     * four cobblestone that fit, the server refuses the full box for the next stack and the gesture stops there,
+     * discarding its remaining step. Rapid Shift-clicks and a tab change after them never reach another box.
+     */
+    private void transfers() {
+        var cobble = net.minecraft.world.item.Items.COBBLESTONE;
+        var andesite = net.minecraft.world.item.Items.ANDESITE;
+        var apple = net.minecraft.world.item.Items.APPLE;
+        openByHand(MT_CHEST.getX());
+        selectTab(3);
+        ctx.runOnClient(mc -> ShulkerAccessHooks.resetGesturesForDevelopment());
+        var before = totals();
+        int cobbles = inventoryCount(cobble);
+        int andesites = inventoryCount(andesite);
+        int apples = inventoryCount(apple);
+        dragAcross(slotCenter(inventorySlotOf(cobble)), List.of(slotCenter(inventorySlotOf(andesite)),
+                slotCenter(inventorySlotOf(apple))), true, LEFT);
+        long[] counters = ctx.computeOnClient(mc -> ShulkerAccessHooks.gestureCountersForDevelopment());
+        LOGGER.info("[inventorytabs] partial and refused: {} ; sent {}, skipped {}, stopped {}", outcome(),
+                counters[0], counters[1], counters[2]);
+        check(boxItem(3, 26).getCount() == 64 && inventoryCount(cobble) == cobbles - 4,
+                "partial: the four that fit moved: " + boxItem(3, 26));
+        check(inventoryCount(andesite) == andesites && inventoryCount(apple) == apples && counters[2] >= 1,
+                "refused: the full box stopped the gesture, nothing more moved");
+        check(before.equals(totals()), "partial and refused transfers conserved every item");
+        shot("mt-partial-refused");
+        // Rapid Shift-clicks, then at once a tab change: nothing reaches another box or the hidden parent.
+        var parent = parentSlots();
+        var otherBox = boxItem(1, 0);
+        ctx.getInput().holdShift();
+        for (int i = 0; i < 3; i++) {
+            hover(slotCenter(inventorySlotOf(i == 0 ? apple : andesite)));
+            ctx.runOnClient(mc -> button(mc, LEFT, true));
+            ctx.runOnClient(mc -> button(mc, LEFT, false));
+        }
+        ctx.getInput().releaseShift();
+        selectTab(1);
+        idle();
+        check(ItemStack.matches(otherBox, boxItem(1, 0)) && boxEmpty(1), "the other box got nothing");
+        var now = parentSlots();
+        for (int i = 0; i < parent.size(); i++) {
+            if (i == 3) continue;
+            check(parent.get(i).equals(now.get(i)), "rapid: parent slot " + i + " unchanged");
+        }
+        check(before.equals(totals()), "rapid input conserved every item");
+        close();
+    }
+
+    private String parentTab() {
+        return ctx.computeOnClient(mc -> session(mc).parentButton().getMessage().getString());
+    }
+
+    private String screenTitle() {
+        return ctx.computeOnClient(mc -> mc.gui.screen().getTitle().getString());
+    }
+
+    private String boxSummary(int boxSlot) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 27; i++) if (!boxItem(boxSlot, i).isEmpty()) out.append(i).append('=').append(boxItem(boxSlot, i)).append(' ');
+        return out.toString();
+    }
+
+    private boolean boxEmpty(int boxSlot) {
+        for (int i = 0; i < 27; i++) if (!boxItem(boxSlot, i).isEmpty()) return false;
+        return true;
     }
 
     // ---- SA3.2 helpers ----
@@ -1145,7 +1577,11 @@ final class InventoryTabsGameTest {
     }
 
     private void enablePack(boolean enabled) {
-        String id = "file/" + PACK;
+        enablePack(PACK, enabled);
+    }
+
+    private void enablePack(String pack, boolean enabled) {
+        String id = "file/" + pack;
         ctx.runOnClient(mc -> {
             var packs = mc.getResourcePackRepository();
             packs.reload();
@@ -1220,8 +1656,8 @@ final class InventoryTabsGameTest {
             frames++;
             var v = ContainerViews.active(screen);
             var session = InventoryTabsHooks.session(screen);
-            boolean tabs = session == null || !session.shown()
-                    || session.parentButton().isSelected() == (v == null) && session.visibleButtons().stream()
+            boolean tabs = session != null && session.shown()
+                    && session.parentButton().isSelected() == (v == null) && session.visibleButtons().stream()
                             .allMatch(b -> b.isSelected() == (v != null && b.slot() == v.boxSlot()));
             if (v == null || v.boxSlot() != expected || !tabs) {
                 if (wrong++ < 3) LOGGER.warn("[inventorytabs] frame {} showed {} (expected {}), tabs consistent {}",
@@ -1280,7 +1716,7 @@ final class InventoryTabsGameTest {
 
     /** Waits until Shulker Access has nothing in flight, then for vanilla's synchronization. */
     private void idle() {
-        ctx.waitFor(mc -> !ShulkerAccessClient.busy(), 200);
+        ctx.waitFor(mc -> !ShulkerAccessClient.busy() && !ShulkerAccessHooks.gestureRunningForDevelopment(), 400);
         ctx.waitTicks(4);
     }
 
@@ -1292,7 +1728,7 @@ final class InventoryTabsGameTest {
         home(x);
         ctx.getInput().pressKey(o -> o.keyUse);
         ctx.waitFor(mc -> mc.gui.screen() instanceof ContainerScreen, 60);
-        ctx.waitTicks(4);
+        ctx.waitTicks(10); // SA3.3: tabs appear once the server confirmed interactive access on this parent
     }
 
     private void close() {

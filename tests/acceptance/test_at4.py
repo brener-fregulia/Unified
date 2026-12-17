@@ -62,6 +62,38 @@ class At4Test(unittest.TestCase):
             self.assertEqual(([], "no optimization mods pinned for Minecraft 1.21.11"),
                              at4.optimization_mods("1.21.11", cache=cache, manifest=manifest))
 
+    def test_compatibility_groups_load_only_their_verified_mods(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            ipn = cache / "ipn.jar"
+            ipn.write_bytes(b"ipn")
+            other = cache / "other.jar"
+            other.write_bytes(b"other")
+            manifest = {"mods": [
+                {"group": "ipn", "minecraft": "26.3", "file": "ipn.jar", "url": "https://invalid/",
+                 "sha256": at4.sha256(ipn)},
+                {"group": "other", "minecraft": "26.3", "file": "other.jar", "url": "https://invalid/",
+                 "sha256": at4.sha256(other)}]}
+            self.assertEqual(([ipn], None), at4.compatibility_mods("ipn", "26.3", cache=cache, manifest=manifest))
+            paths, problem = at4.compatibility_mods("missing", "26.3", cache=cache, manifest=manifest)
+            self.assertEqual([], paths)
+            self.assertIn("unknown compatibility group", problem)
+            ipn.write_bytes(b"tampered")
+            paths, problem = at4.compatibility_mods("ipn", "26.3", cache=cache, manifest=manifest)
+            self.assertEqual([], paths)
+            self.assertIn("SHA-256 differs", problem)
+
+    def test_compatibility_manifest_is_pinned_for_both_targets(self):
+        manifest = json.loads(at4.COMPAT_MANIFEST.read_text(encoding="utf-8"))
+        for minecraft in ("26.3", "26.4"):
+            ids = {m["id"] for m in manifest["mods"] if m["group"] == "ipn" and m["minecraft"] == minecraft}
+            self.assertEqual({"inventoryprofilesnext", "libipn", "fabric-language-kotlin"}, ids, minecraft)
+        for entry in manifest["mods"]:
+            self.assertEqual(64, len(entry["sha256"]))
+            self.assertEqual(128, len(entry["sha512"]))
+            self.assertTrue(entry["url"].startswith("https://cdn.modrinth.com/"))
+            self.assertIn(entry["minecraft"], entry["game_versions"])
+
     def test_pinned_manifest_is_complete(self):
         manifest = at4.load_mods()
         for entry in manifest["mods"]:

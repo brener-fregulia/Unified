@@ -78,6 +78,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "inventorysort" -> new MouseTweaksGameTest(ctx).run(true);
             case "inventorysearch" -> new InventorySearchGameTest(ctx).run();
             case "inventorytabs" -> new InventoryTabsGameTest(ctx).run();
+            case "inventorytabsipn" -> new InventoryTabsGameTest(ctx).runIpn();
             case "enhancedstats" -> new EnhancedStatsGameTest(ctx).run();
             case "unifiedsearch" -> new UnifiedSearchGameTest(ctx).run();
             case "benchfixture" -> new BenchmarkFixtureGameTest(ctx).run();

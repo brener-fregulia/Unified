@@ -47,11 +47,31 @@ class DescriptorTranslationsTest {
         Set<String> en = keys("en_us");
         Set<String> pt = keys("pt_br");
         var features = Features.createRegistry().features();
-        assertEquals(17, features.size());
+        // SA3.3: 16; suspended Inventory Sort is no production feature (src/suspended).
+        assertEquals(16, features.size());
+        assertTrue(features.stream().noneMatch(f -> f.descriptor().id().equals("inventory_sort")));
         for (Feature feature : features) {
             FeatureDescriptor d = feature.descriptor();
             assertTrue(DescriptorTranslations.missing(d, en).isEmpty(), d.id() + " en_us");
             assertTrue(DescriptorTranslations.missing(d, pt).isEmpty(), d.id() + " pt_br");
+        }
+    }
+
+    /** Suspended Inventory Sort keeps its texts in both languages beside its sources, outside every client. */
+    @Test
+    void suspendedInventorySortIsTranslatedInBothLanguages() throws Exception {
+        FeatureDescriptor d = new unified.qol.feature.inventorysort.InventorySort().descriptor();
+        for (String lang : List.of("en_us", "pt_br")) {
+            Set<String> keys = new java.util.HashSet<>(keys(lang));
+            try (InputStream in = getClass().getResourceAsStream("/assets/qol_unified_suspended/lang/" + lang
+                    + ".json")) {
+                keys.addAll(new Gson().fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8),
+                        JsonObject.class).keySet());
+            }
+            assertTrue(DescriptorTranslations.missing(d, keys).isEmpty(), "inventory_sort " + lang + ": "
+                    + DescriptorTranslations.missing(d, keys));
+            assertTrue(keys(lang).stream().noneMatch(k -> k.startsWith("qol_unified.feature.inventory_sort.")),
+                    "no Inventory Sort text in the distributed " + lang);
         }
     }
 }

@@ -375,6 +375,21 @@ exclusions) are in `optimization-mods.json`; the files are cached in
 `~/.cache/unified/test-mods/` (override with `UNIFIED_TEST_MOD_CACHE`),
 never in the repository.
 
+**Compatibility mods (SA3.3).** A case may name groups in `compat_mods`.
+The runner then loads that group's pinned mods from
+`compatibility-mods.json` for that case only, in baseline and optimized
+runs alike.
+
+- **Group `ipn`:** InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and
+  Fabric Language Kotlin 1.14.4, used by `SA33-IPN`.
+- **Approval:** test-only use of InventoryProfilesNext (Q-SA32-2, PO
+  2026-12-17).
+- **Verification:** the files are fetched only with `--online`, from the
+  official Modrinth CDN into the same cache. They are verified by SHA-256
+  and SHA-512 before every run, never redistributed, and never placed in a
+  personal installation.
+- **Missing or mismatched files** make the case BLOCKED.
+
 **The runner does the orchestration; do not start Minecraft processes by
 hand.** It handles:
 

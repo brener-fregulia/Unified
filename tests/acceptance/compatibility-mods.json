@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "purpose": "SA3.3 test-only compatibility mods: InventoryProfilesNext and its required libraries, loaded only by the cases that name the group (never by other cases, never in a distributed artifact or a personal installation). Approved as a pinned local test dependency for SA3.3 (PO, 2026-12-17, Q-SA32-2). Files are fetched only with --online from the official Modrinth CDN into ~/.cache/unified/test-mods/ (outside the repository; nothing is redistributed) and verified by SHA-256 and SHA-512 before every run.",
+  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3",
+  "groups": {
+    "ipn": "InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and Fabric Language Kotlin 1.14.4 (Fabric API is already loaded)"
+  },
+  "mods": [
+    {
+      "group": "ipn",
+      "id": "inventoryprofilesnext",
+      "minecraft": "26.3",
+      "title": "Inventory Profiles Next",
+      "version": "fabric-26.3-2.3.9",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://codeberg.org/Inventory-Profiles-Next-Mod/IPN",
+      "file": "InventoryProfilesNext-fabric-26.3-2.3.9.jar",
+      "url": "https://cdn.modrinth.com/data/O7RBXm3n/versions/9plSs6Uw/InventoryProfilesNext-fabric-26.3-2.3.9.jar",
+      "sha256": "a325fab63de906d0a87224ecd7bcd0a14fe8abe8a4db71d99dd00d1726d3dfdd",
+      "sha512": "622637be7062c4c95f9a73c0533909dc33d7ed06ce43df10d8a2df35bc61170ff10f407fd3443d375eb8b0ea50c7ca02599dcb34d4bf44ca43e804fa7693e8fb",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin",
+        "libipn"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "inventoryprofilesnext",
+      "minecraft": "26.4",
+      "title": "Inventory Profiles Next",
+      "version": "fabric-26.4-2.3.9",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://codeberg.org/Inventory-Profiles-Next-Mod/IPN",
+      "file": "InventoryProfilesNext-fabric-26.4-2.3.9.jar",
+      "url": "https://cdn.modrinth.com/data/O7RBXm3n/versions/Nyufk2lE/InventoryProfilesNext-fabric-26.4-2.3.9.jar",
+      "sha256": "466b830e315e515a7dfa21d62d34a7499e81ffc66e696605e844ef23080e746d",
+      "sha512": "e69e056a255e50522fcb1d991f96363a0eb7fb29270dd35c58ae8beaa33f2773ed788b89b0cb04705e62a1affb7e034fc25a0b61d07778a27ee35354d928beb6",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": [
+        "fabric-language-kotlin",
+        "fabric-api",
+        "libipn"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "libipn",
+      "minecraft": "26.3",
+      "title": "libIPN",
+      "version": "fabric-26.3-6.10.0",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://github.com/blackd/libIPN",
+      "file": "libIPN-fabric-26.3-6.10.0.jar",
+      "url": "https://cdn.modrinth.com/data/onSQdWhM/versions/7tzuEWkG/libIPN-fabric-26.3-6.10.0.jar",
+      "sha256": "36ad71bd1919b97026808a8a99118008b8edcc97362a255952c69425935d1690",
+      "sha512": "a1e5613e49356f800c213b33c8182c86039690c49a289964dacd36353c0247c073cccb4513041a625673e1f353d2bab54525d2d38a13f759eacec77b313f6482",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "libipn",
+      "minecraft": "26.4",
+      "title": "libIPN",
+      "version": "fabric-26.4-6.10.0",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://github.com/blackd/libIPN",
+      "file": "libIPN-fabric-26.4-6.10.0.jar",
+      "url": "https://cdn.modrinth.com/data/onSQdWhM/versions/wOBBq4h9/libIPN-fabric-26.4-6.10.0.jar",
+      "sha256": "bfa6a8d201c4f4454f27a4d18d87fede548841e13fd76a2fe226f7bea4fdebec",
+      "sha512": "5d1c6877fcbaa95189576a2f3e21a3170a393ae550b7a038198b34b40703fee8d27860d4b39e1a41906e36e99861e84408bf4bb514c6279de15afae83b0b6d7d",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "fabric-language-kotlin",
+      "minecraft": "26.3",
+      "title": "Fabric Language Kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "version_type": "release",
+      "license": "Apache-2.0",
+      "source": "https://github.com/FabricMC/fabric-language-kotlin/",
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "sha256": "d26682a52384a51f63d5e052e62d18629c4465edaa39a6d2d094046a3add277b",
+      "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "ipn",
+      "id": "fabric-language-kotlin",
+      "minecraft": "26.4",
+      "title": "Fabric Language Kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "version_type": "release",
+      "license": "Apache-2.0",
+      "source": "https://github.com/FabricMC/fabric-language-kotlin/",
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "sha256": "d26682a52384a51f63d5e052e62d18629c4465edaa39a6d2d094046a3add277b",
+      "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": []
+    }
+  ]
+}

@@ -60,7 +60,7 @@ val gametest: SourceSet by sourceSets.creating {
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
-sourceSets.test { java.srcDir(eraDir.resolve("test-java")); java.srcDir(suspendedJava) }
+sourceSets.test { java.srcDir(eraDir.resolve("test-java")); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
 
 // MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
 // acceptance games always load the runner's frozen copy of the verified JAR.
@@ -170,6 +170,9 @@ loom {
                 "inventorysort" to "build/run-gametest-inventorysort",
                 "inventorysearch" to "build/run-gametest-inventorysearch",
                 "inventorytabs" to "build/run-gametest-inventorytabs",
+                // SA3.3: the same tabs with the real InventoryProfilesNext, loaded only through the runner's verified
+                // compatibility mods (tests/acceptance/compatibility-mods.json).
+                "inventorytabsipn" to "build/run-gametest-inventorytabs-ipn",
                 "enhancedstats" to "build/run-gametest-enhancedstats",
                 "unifiedsearch" to "build/run-gametest-unifiedsearch",
                 // Creates the benchmark world fixture (docs/benchmarks/methodology.md); not a test of Unified.

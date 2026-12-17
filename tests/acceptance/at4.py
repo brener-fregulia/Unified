@@ -17,6 +17,8 @@ import urllib.request
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MODS_MANIFEST = HERE / "optimization-mods.json"
+# SA3.3: test-only compatibility mods (InventoryProfilesNext), loaded only by the cases that name their group.
+COMPAT_MANIFEST = HERE / "compatibility-mods.json"
 MOD_CACHE = Path(os.environ.get("UNIFIED_TEST_MOD_CACHE") or Path.home() / ".cache/unified/test-mods")
 CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 
@@ -151,14 +153,24 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def optimization_mods(minecraft, online=False, cache=None, manifest=None):
+def compatibility_mods(group, minecraft, online=False, cache=None, manifest=None):
+    """(paths, problem): the verified JARs of one compatibility group (SA3.3) for one target, fetched and checked
+    exactly like the optimization mods."""
+    manifest = manifest or json.loads(COMPAT_MANIFEST.read_text(encoding="utf-8"))
+    entries = [m for m in manifest["mods"] if m["group"] == group]
+    if not entries:
+        return [], f"unknown compatibility group {group}"
+    return optimization_mods(minecraft, online, cache, {"mods": entries}, f"{group} compatibility")
+
+
+def optimization_mods(minecraft, online=False, cache=None, manifest=None, kind="optimization"):
     """(paths, problem): the verified optimization-mod JARs for one target. Missing files are fetched only when
     online; a mismatch is never used, and nothing is substituted."""
     cache = cache or MOD_CACHE
     manifest = manifest or load_mods()
     entries = [m for m in manifest["mods"] if m["minecraft"] == minecraft]
     if not entries:
-        return [], f"no optimization mods pinned for Minecraft {minecraft}"
+        return [], f"no {kind} mods pinned for Minecraft {minecraft}"
     paths = []
     for entry in entries:
         path = cache / entry["file"]
@@ -172,7 +184,7 @@ def optimization_mods(minecraft, online=False, cache=None, manifest=None):
                     shutil.copyfileobj(source, part)
             Path(part.name).replace(path)
         if sha256(path) != entry["sha256"]:
-            return [], f"{entry['file']}: SHA-256 differs from optimization-mods.json; not used"
+            return [], f"{entry['file']}: SHA-256 differs from the {kind} mod manifest; not used"
         paths.append(path)
     return paths, None
 
