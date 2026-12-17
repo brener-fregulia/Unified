@@ -7,7 +7,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -17,7 +16,8 @@ import unified.qol.core.*;
 import unified.qol.core.SettingDescriptor.BooleanSetting;
 import unified.qol.core.SettingDescriptor.EnumSetting;
 import unified.qol.core.era.EraWidgets;
-import unified.qol.core.gui.*;
+import unified.qol.core.gui.ContainerViews;
+import unified.qol.core.gui.InventoryLayouts;
 
 import static unified.qol.core.ApplyMode.LIVE;
 
@@ -64,19 +64,7 @@ public final class InventorySort implements Feature {
         return mc.hasSingleplayerServer() || enabled("remote") && consent != null && consent == mc.getConnection();
     }
 
-    private static final InventoryLayouts.Provider ROW = new InventoryLayouts.Provider() {
-        public GuiContribution contribution(AbstractContainerScreen<?> screen) {
-            if (controls == null || controls.screen != screen || active == null) return null;
-            return controls.visible() ? new GuiContribution(ID, 100, 5, 18, 18, 176, 160, GuiAlign.END, true) : null;
-        }
-
-        public void layoutChanged(AbstractContainerScreen<?> screen) {
-            if (controls != null && controls.screen == screen) controls.place();
-        }
-    };
-
     public static void register() {
-        InventoryLayouts.register(ROW);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (consent != mc.getConnection() || !enabled("remote")) consent = null;
             if (operation != null && (!permitted(mc) || active == null || !operation.tick(mc, active.settings()))) {
@@ -111,9 +99,9 @@ public final class InventorySort implements Feature {
                     return false;
                 }
                 // A reflow between the frame and the press must never turn a button into an outside drop.
-                Button drawn = row.at(event.x(), event.y());
+                SortIcon drawn = row.at(event.x(), event.y());
                 row.place();
-                Button current = row.at(event.x(), event.y());
+                SortIcon current = row.at(event.x(), event.y());
                 if (drawn == null && current == null) return true;
                 // Vanilla can drop a carried stack on release outside the menu even without a press.
                 row.consumed.add(event.button());
@@ -137,13 +125,19 @@ public final class InventorySort implements Feature {
         });
     }
 
+    /**
+     * The sort controls (SA3.2): small icon buttons at the right end of the container's title row (storage) and of
+     * its inventory label row (player), inside the GUI image, so they reserve no row above it. While Inventory Tabs
+     * shows a Shulker Box in place of the container's grid the storage control is not shown and storage sorting is
+     * unavailable: the hidden storage is never sorted.
+     */
     private static final class Controls {
         final Minecraft mc;
         final AbstractContainerScreen<?> screen;
-        final List<Button> buttons = new ArrayList<>();
-        final Button player;
-        final Button storage;
-        final Button allow;
+        final List<SortIcon> buttons = new ArrayList<>();
+        final SortIcon player;
+        final SortIcon storage;
+        final SortIcon allow;
         int held = -1;
         final java.util.Set<Integer> down = new java.util.HashSet<>();
         final java.util.Set<Integer> consumed = new java.util.HashSet<>();
@@ -151,14 +145,17 @@ public final class InventorySort implements Feature {
         Controls(Minecraft mc, AbstractContainerScreen<?> screen) {
             this.mc = mc;
             this.screen = screen;
-            player = button("sort_player");
-            storage = button("sort_storage");
-            allow = button("allow");
-            allow.setTooltip(Tooltip.create(Component.translatable(PREFIX + "warning")));
+            player = button("sort_player", SortIcon.Glyph.SORT);
+            storage = button("sort_storage", SortIcon.Glyph.SORT);
+            allow = button("allow", SortIcon.Glyph.ALLOW);
+            allow.setTooltip(Tooltip.create(Component.translatable(PREFIX + "allow").append("\n")
+                    .append(Component.translatable(PREFIX + "warning")
+                            .withStyle(net.minecraft.ChatFormatting.GRAY))));
         }
 
-        Button button(String label) {
-            Button b = Button.builder(Component.translatable(PREFIX + label), this::press).bounds(0, 0, 78, 18).build();
+        SortIcon button(String label, SortIcon.Glyph glyph) {
+            SortIcon b = new SortIcon(Component.translatable(PREFIX + label), glyph, this::press);
+            b.setTooltip(Tooltip.create(Component.translatable(PREFIX + label)));
             InventoryLayouts.own(b);
             EraWidgets.setVisible(b, false);
             Screens.getWidgets(screen).add(b);
@@ -171,37 +168,42 @@ public final class InventorySort implements Feature {
                     && (permitted(mc) ? enabled("buttons") : enabled("remote"));
         }
 
-        void place() {
-            if (controls != this) return;
-            var allocation = InventoryLayouts.snapshot(screen, ROW).of(ID);
-            for (Button b : buttons) EraWidgets.setVisible(b, false);
-            if (allocation == null || !allocation.placed()) return;
-            var rect = allocation.rect();
-            if (!permitted(mc)) {
-                show(allow, rect.x(), rect.y(), rect.width());
-            } else {
-                int width = rect.width() / 2 - 1;
-                if (enabled("player")) show(player, rect.x(), rect.y(), width);
-                if (enabled("storage") && SortOperation.storage(screen) > 0) {
-                    show(storage, rect.right() - width, rect.y(), width);
-                }
-            }
+        /** Whether Inventory Tabs shows a Shulker Box in place of the storage grid. */
+        boolean storageHidden() {
+            return ContainerViews.active(screen) != null;
         }
 
-        void show(Button b, int x, int y, int width) {
+        void place() {
+            if (controls != this) return;
+            for (SortIcon b : buttons) EraWidgets.setVisible(b, false);
+            if (active == null || !visible()) return;
+            var layout = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
+            var labels = (unified.qol.mixin.ContainerViewGeometryAccessor) screen;
+            int right = layout.qolUnified$layoutLeft() + layout.qolUnified$layoutImageWidth() - 7 - SortIcon.SIZE;
+            int titleY = layout.qolUnified$layoutTop() + 4;
+            int inventoryY = layout.qolUnified$layoutTop() + labels.qolUnified$viewInventoryLabelY() - 2;
+            boolean storageRow = SortOperation.storage(screen) > 0;
+            if (!permitted(mc)) {
+                show(allow, right, storageRow ? titleY : inventoryY);
+                return;
+            }
+            if (enabled("player")) show(player, right, inventoryY);
+            if (enabled("storage") && storageRow && !storageHidden()) show(storage, right, titleY);
+        }
+
+        void show(SortIcon b, int x, int y) {
             b.setPosition(x, y);
-            b.setWidth(width);
             EraWidgets.setVisible(b, true);
         }
 
-        Button at(double x, double y) {
-            for (Button b : buttons) {
+        SortIcon at(double x, double y) {
+            for (SortIcon b : buttons) {
                 if (EraWidgets.visible(b) && b.isMouseOver(x, y)) return b;
             }
             return null;
         }
 
-        void press(Button b) {
+        void press(SortIcon b) {
             if (controls != this || !EraWidgets.visible(b)) return;
             if (b == allow && enabled("remote")) consent = mc.getConnection();
             else if (b != allow) start(b == storage);
@@ -232,6 +234,10 @@ public final class InventorySort implements Feature {
         boolean start(boolean container) {
             if (controls != this || operation != null || !permitted(mc)
                     || !enabled(container ? "storage" : "player")) return false;
+            if (container && storageHidden()) {
+                org.slf4j.LoggerFactory.getLogger(ID).debug("inventory_sort declined: the storage grid is hidden");
+                return false;
+            }
             try {
                 operation = new SortOperation(mc, screen, container, active.settings());
                 return true;

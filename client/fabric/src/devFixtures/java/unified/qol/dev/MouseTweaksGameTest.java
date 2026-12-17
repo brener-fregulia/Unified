@@ -560,10 +560,10 @@ final class MouseTweaksGameTest {
             var choice = core.choices().get(feature);
             core.saveAndApply(Map.of(feature, choice.withSettings(choice.settings().with("player_1", false))));
         });
-        // Real press over the row, outside the container. Mouse Tweaks must never turn it into a drop.
+        // Real press on the compact sort control (SA3.2: inside the container's label row). Never a click or a drop.
         var center = ctx.computeOnClient(mc -> {
             for (var child : mc.gui.screen().children()) {
-                if (child instanceof net.minecraft.client.gui.components.Button b
+                if (child instanceof net.minecraft.client.gui.components.AbstractButton b
                         && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                         && t.getKey().endsWith("inventory_sort.sort_player")
                         && unified.qol.core.era.EraWidgets.visible(b)) {

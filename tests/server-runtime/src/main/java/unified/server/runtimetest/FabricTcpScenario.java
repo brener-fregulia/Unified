@@ -453,7 +453,7 @@ final class FabricTcpScenario {
     private boolean sortButton(String action, boolean press) {
         return ctx.computeOnClient(mc -> {
             for (var child : mc.gui.screen().children()) {
-                if (child instanceof net.minecraft.client.gui.components.Button b
+                if (child instanceof net.minecraft.client.gui.components.AbstractButton b
                         && unified.qol.core.era.EraWidgets.visible(b)
                         && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                         && t.getKey().equals("qol_unified.feature.inventory_sort." + action)) {
