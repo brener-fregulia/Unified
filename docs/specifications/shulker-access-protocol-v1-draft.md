@@ -274,3 +274,14 @@ equality of any individual field. A snapshot at issuance alone cannot
 detect a change before issuance or a delayed gesture against a reused
 counter. Neither revision nor digest proves rendering by an untrusted peer.
 The server must always derive the operation from its own state.
+
+### Observable changes [Approved 2026-12-17, PO]
+
+Invalidate revisions on relevant observable changes. An internal operation
+that reverts before observation and leaves the exact relevant semantics
+and identities unchanged need not invalidate (including the failed hopper
+transfer in the SA3 audit). Source replacement, menu generation changes,
+permission revocation and disconnect still invalidate. Recheck the live
+authoritative snapshot at issue and action. The planner uses those exact
+values, so a transient non-observable change cannot redirect the operation
+or alter conservation. Neither counter nor digest proves equality.

@@ -674,8 +674,23 @@ visible widget"); the rest of §21 stands.
 
 Planned between SA3 and SA4. Implementation requires a separate brief.
 This supersedes nearby world-container navigation as a release goal.
-Existing V1 may remain experimental in Development. REL1 packaging
-exclusions remain in force.
+**Definitive replacement [Approved 2026-12-17, PO].** At SA3.1 remove
+nearby-container navigation entirely, including experimental mode, obsolete
+settings, compatibility rules, documentation and tests. Migrate existing
+configuration through the established migration architecture. Update the
+feature description and retain the identity where appropriate. Until then
+REL1 packaging exclusions remain in force.
+
+Order direct boxes by parent storage position. Exclude player inventory
+boxes from tabs. Selecting a box replaces the parent grid with its 9×3
+grid, keeping the complete tab strip, inventory and hotbar visible and
+usable. No side panel or second grid. The first tab restores the parent
+grid. Show actual item appearance, custom name and search quantities.
+Keep the original menu authoritative and invalidate pending access as
+well as the tab on source change. No client prediction. For player boxes
+use preview scroll, extraction and insertion with existing modifiers and
+Inventory Mouse Tweaks compatibility. Both presentations use the same
+engine and preserve read-only Preview without qualified storage or access.
 
 - Use the modular GUI coordinator. The first tab is the open parent.
   Add one tab per supported box directly in its storage slots. Keep

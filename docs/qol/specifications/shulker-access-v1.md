@@ -574,3 +574,20 @@ may see an intermediate state. A notification failure after a verified
 commit must never cause compensation or replay. Preserve vanilla saving.
 A model test alone cannot qualify a Fabric adapter. See the
 [transaction investigation](../../qa/sa3.md#resumed-investigation).
+
+### Controlled publication [Approved 2026-12-17, PO]
+
+Temporarily narrow storage to verified vanilla main inventory, hotbar
+and carried cursor first. Independently qualify the player's Ender Chest,
+single and trapped chests, barrels and both halves of double chests.
+Chest and barrel support remains required. Inspect live storage in baseline
+and optimized fixtures. Reject unknown implementations with a localized
+read-only explanation and retain Preview. Never bypass Lithium bookkeeping.
+
+On the server thread validate eligibility, live permission, every physical
+location, identity, restrictions, complete snapshots, limits and totals.
+Prepare all objects before callback-free publication. Separate dirty marking
+and notification from item writes. No compensation after observation.
+Ordinary persistent setters must not compromise conservation. This is an
+in-memory contract, excluding JVM tampering, termination, hardware failure
+and persistent corruption. No escrow, journal or cross-mod transaction API.
