@@ -103,7 +103,7 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | MV2 | Port approved behavior to the 26.x targets after the anchor proof and keep them under continuous acceptance, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **[Proposed]**, after anchor proof and API approvals |
 | R4-S1 | [Universal Unified Server JAR](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14) `unified-server-<version>.jar`: identical bytes on Fabric and Paper 26.3, Fabric-verified 26.4, Q-U6 Paper library loader; loader-specific fallback JARs kept | **Accepted 2026-12-14** (PO); Q-R4S1-1–3 decided; Paper 26.4 **Blocked** (no stable build); NeoForge and Forge adapters not ported |
-| IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | Implemented 2026-12-14 ([integrated and TCP validation](docs/qa/is1.md)); **did not pass PO manual acceptance**: redesign **suspended** pending a new specification (PO, 2026-12-14) |
+| IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | Implemented 2026-12-14 ([integrated and TCP validation](docs/qa/is1.md)); **did not pass PO manual acceptance**: redesign **suspended** pending a new specification (PO, 2026-12-14); **excluded from every distributed client** since SA3.3 (PO direction 2026-12-17, Q-SA32-1) |
 | Light1–3, CA1–3 | Implement and validate Light Overlay and Container Access | **[Proposed]**, after AT1 and individual feature approvals |
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
 | Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 server packaging implemented by R4-S1 (2026-12-14); universal client packaging **[Proposed]** |
@@ -152,12 +152,19 @@ new specification. Revised order, each step still needing its own brief:
    read-only lock). Inventory Tabs is intended as a REL1 candidate after
    full SA validation; its experimental classification and packaging are
    unchanged until the PO decides.
+   **SA3.3 implemented 2026-12-17** after the PO's partial SA3.2 review:
+   [feature integration and availability](docs/qol/specifications/inventory-tabs-v1.md#sa33-feature-integration-and-availability-2026-12-17)
+   (tabs only with interactive Shulker Access, actual container and box
+   names, Mouse Tweaks over a shown box, real InventoryProfilesNext test,
+   Inventory Sort suspended and excluded from distribution). Inventory Tabs
+   stays a REL1 candidate after qualification; Inventory Sort stays
+   suspended.
    SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
    ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
    configurable debug overlay colors, ED2 Unified real-time statistics
    (first metric: entity count by type in the observed block). Order:
-   SA3 → SA3.1 → SA3.2 → SA4 → SA5 → ED0 → ED1 → ED2, then the existing
+   SA3 → SA3.1 → SA3.2 → SA3.3 → SA4 → SA5 → ED0 → ED1 → ED2, then the existing
    release milestones. Each needs its own brief. See the
    [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
 3. Inventory Sort redesign.

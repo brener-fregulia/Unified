@@ -8,6 +8,16 @@ Use original code, assets and translations, with en-US and pt-BR coverage.
 
 ## Inventory Sort
 
+> **Suspended and excluded from distribution [PO direction, SA3.3 brief
+> 2026-12-17, Q-SA32-1].** Inventory Sort is absent from every distributed
+> client: not registered, rendered, configurable, bound to a key or listed in
+> the Keyboard Map, with no hooks, Mixins or reserved space. Its sources
+> (`client/fabric/src/suspended/`), this specification, its tests and stored
+> preferences are preserved. `verifyDist` rejects its classes, references and
+> texts in the client ([packaging guard](../../development/packaging-guard.md),
+> scenarios 24a–24d). Resuming it needs a new PO brief; its REL1 status is
+> the PO's to restate.
+
 Support player inventory and the eligible storage region of the open
 container, configurable hotkeys, safe stack merging, and optional slot
 protection. Respect normal vanilla slot constraints and send ordinary

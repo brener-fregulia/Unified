@@ -638,3 +638,33 @@ storage stays refused.
 - **Token after a resync.** When the shown stack object changes without
   this player's own write, the client drops its observation token, so the
   next gesture observes again; the view itself stays on the same box.
+
+## SA3.3 feature integration (2026-12-17)
+
+PO brief "Shulker Access Feature Integration & Availability". The protocol,
+schema 2, authorization, storage qualification and transactional whitelist
+are unchanged. No new operation or semantic is introduced.
+
+- **Availability from the server's answer.** The client keeps a per-menu
+  parent state: UNKNOWN, CONFIRMED or REFUSED. It is never inferred from
+  the mere presence of Unified Server.
+  - The first observation of an eligible box decides it. OK confirms;
+    DENIED, UNAVAILABLE or INVALID `PARENT` refuses.
+  - INVALID `SOURCE` or `SLOT` refuses only that box.
+  - Confirmation is sticky for the menu, so ordinary results, STALE answers
+    and resynchronizations do not change it.
+  - Inventory Tabs shows tabs only for a confirmed parent
+    ([availability matrix](inventory-tabs-v1.md#availability)). The 9×3
+    panel, quick access and Shulker Preview are unchanged.
+- **Observation generation.** It counts the observations the client holds.
+  - It advances on an observation reply, a dropped token, a foreign source
+    change, a fault, an expiry, and a menu or session change.
+  - It does not advance on this player's own OK result, the token chain of
+    that observation.
+  - Gestures over a shown box send a step only in the generation in which
+    the player made it ([Mouse Tweaks over a shown box](inventory-tabs-v1.md#mouse-tweaks-over-a-shown-box)).
+- **Not expressible in V1:** a one-item transfer between a box and the
+  player's inventory with an automatic destination (Mouse Tweaks' wheel).
+  QUICK_MOVE_OUT and QUICK_MOVE_IN accept amount ALL only. Q-SA33-1 asks
+  the PO whether to extend V1; until then the wheel is refused over a
+  shown box.

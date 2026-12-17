@@ -74,6 +74,7 @@ Always checked, for every JAR:
 | Mixin metadata | Every configuration a descriptor declares exists; every declared Mixin class and config plugin exists; every packaged `*.mixins.json` is declared by some descriptor; no loader declares one twice; loader-only configurations (`--loader-only`) are declared only by that loader; server artifacts may forbid `client` Mixins (`--no-client-mixins`) |
 | Nested libraries | `META-INF/jars/` and `META-INF/jarjar/` hold exactly the expected JARs; no library nested twice (name without version); no class both nested and flattened; every `fabric.mod.json` `jars` file and JarJar `path` exists |
 | Distribution layout | `--expect` globs: exactly one file each, nothing else in the directory |
+| Forbidden text (SA3.3) | `--forbid-text` rejects a string in any non-class entry (resources, descriptors, Mixin configurations; nested `.jar` and `.png` skipped). The client forbids `qol_unified.feature.inventory_sort.` and `inventorysort`, beside the forbidden class prefix and references `unified/qol/feature/inventorysort/`: suspended Inventory Sort stays out of every distributed client |
 
 Archive validity does not prove that Mixins apply at run time; the
 run-time verifier (MDA1b, ported to Java in R0.1) stays the evidence for
@@ -187,11 +188,16 @@ Numbers follow the R1a brief.
 | 20b | Mod Menu bundled in the client (FR1.1) | Client | `contains forbidden com/terraformersmc/modmenu/api/ModMenuApi.class` |
 | 20c | Mod Menu declared as a dependency (FR1.1) | Client | `fabric.mod.json depends forbidden mod modmenu` |
 | 20d | Missing Mod Menu entry point class (FR1.1) | Client | `missing required unified/client/fabric/UnifiedModMenu.class` |
+| 24a | Suspended Inventory Sort class in the client (SA3.3) | Client | `contains forbidden unified/qol/feature/inventorysort/InventorySort.class` (or the development-content rule) |
+| 24b | A production class registering Inventory Sort (SA3.3) | Client | `references unified/qol/feature/inventorysort/` |
+| 24c | Inventory Sort translations in the client (SA3.3) | Client | `contains forbidden text qol_unified.feature.inventory_sort.` |
+| 24d | An Inventory Sort Mixin declared in the client (SA3.3) | Client | `contains forbidden text inventorysort` |
 
 Totals (R1): `dist` 29 scenarios (R1a: 20; every R1a rule kept, moved from
 the QoL and Optimizations JARs to the client JAR), universal client 13,
 universal server 9; all rejected as expected. R2.3: `dist` 31 (17c, 17d). R2.4: `dist` 33 (17e, 17f).
-FR1.1: `dist` 36 (20b, 20c, 20d).
+FR1.1: `dist` 36 (20b, 20c, 20d). SA3.3: 24a–24d; `verifyDistNegative`
+then runs 53 scenarios on 26.3 and 51 on 26.4 in total.
 
 ## 6. Deterministic packaging
 

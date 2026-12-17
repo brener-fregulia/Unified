@@ -545,7 +545,7 @@ Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earli
   - Expected: each round puts 7 in every slot (14 after the second) and leaves 1 on the cursor; stacks never exceed 64 and the different item is untouched; collection, right-drag, Shift + drag and wheel work as before; with the feature off the result is the same; no item is lost or duplicated after closing and reopening the container.
   - Observations / evidence:
 
-### Inventory Tabs (`inventory_tabs`, SA3.1 and SA3.2) — Medium priority
+### Inventory Tabs (`inventory_tabs`, SA3.1 to SA3.3) — Medium priority
 
 **Development-only from R3 [Approved 2026-12-10]:** not release-blocking
 ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
@@ -562,12 +562,19 @@ reported: items left the hidden parent on a real Paper server with Shift +
 drag, and the parent was shown while a box tab looked selected after an
 insertion. SA3.2 fixes both and changes the layout
 ([spec](../qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17)).
-IT-15 and IT-16 now expect the SA3.2 layout; IT-22–IT-27 cover SA3.2.
+IT-15 and IT-16 now expect the SA3.2 layout; IT-22–IT-25 cover SA3.2.
+
+**PO manual review of SA3.2 (2026-12-17): partial.** SA3.3 follows it
+([spec](../qol/specifications/inventory-tabs-v1.md#sa33-feature-integration-and-availability-2026-12-17)):
+tabs exist only with interactive Shulker Access, and they show real names.
+Mouse Tweaks works over a shown box, and Inventory Sort is suspended and
+absent. IT-18 and IT-19 now expect the SA3.3 behavior. IT-26 and IT-27 are
+dropped. IT-28–IT-32 cover SA3.3.
 
 - [ ] **IT-15 — Look and feel of the tab row and box view** · Medium · Status: Pending
   - Preconditions: a chest, a double chest with more boxes than fit in one row, a barrel and an Ender Chest, each holding dyed and renamed Shulker Boxes; a box in the player's inventory.
   - Steps: open each container at GUI scales 2, 3, 4 and auto, 1920×1080 and 1280×720; select boxes, page with Previous and Next, return with the first tab and with Escape.
-  - Expected: the container's tab is always first; box tabs follow storage order with their real color, name, Shulker Preview icon and both capacity bars; the shown box replaces the grid (a double chest's box tab uses the compact single-chest layout with your inventory moved up, and the container's tab restores the full layout); the player's box gets no tab; nothing overlaps Inventory Search, Inventory Sort or vanilla controls; where no row fits above, the tabs form a column on the left.
+  - Expected: the container's tab is always first; box tabs follow storage order with their real color, name, Shulker Preview icon and both capacity bars; the shown box replaces the grid (a double chest's box tab uses the compact single-chest layout with your inventory moved up, and the container's tab restores the full layout); the player's box gets no tab; nothing overlaps Inventory Search or vanilla controls; where no row fits above, the tabs form a column on the left.
   - Observations / evidence:
 
 - [ ] **IT-16 — Clicking through the shown box feels like a container** · Medium · Status: Pending
@@ -582,16 +589,16 @@ IT-15 and IT-16 now expect the SA3.2 layout; IT-22–IT-27 cover SA3.2.
   - Expected: the button appears only with an empty cursor, selects the box's tab without moving it, and never blocks ordinary clicks or drags elsewhere in the slot.
   - Observations / evidence:
 
-- [ ] **IT-18 — Read-only places** · Medium · Status: Pending
-  - Preconditions: a vanilla server, a Paper server, a Fabric server with the policy off, then on without permission; a hopper feeding a chest with Lithium installed.
-  - Steps: open a box tab in each and try to move items.
-  - Expected: the box is shown read-only with the localized notice; nothing moves; Shulker Preview still works; Lithium keeps working normally.
+- [ ] **IT-18 — Places without Shulker Access** · Medium · Status: Pending
+  - Preconditions: a vanilla server, a Paper server, a Fabric server with the policy off, then on without permission; a hopper feeding a chest with Lithium installed; a chest without boxes.
+  - Steps: open a container holding Shulker Boxes in each; hover a box.
+  - Expected (SA3.3): no tabs and no quick button anywhere, not even a lone container tab; Shulker Preview still shows the box contents; Lithium keeps working normally.
   - Observations / evidence:
 
 - [ ] **IT-19 — Changes while a box is shown** · Medium · Status: Pending
   - Preconditions: a dedicated Fabric test server, two players at one chest.
-  - Steps: while one player shows a box, the other takes it out, replaces it, or edits its contents; an operator revokes the permission.
-  - Expected: removal or replacement returns the first player to the container; a stale click is refused and never acts on another box; revocation turns the view read-only at once.
+  - Steps: while one player shows a box, the other takes it out, replaces it, or edits its contents; an operator revokes the permission, then turns `providers.shulker_access` off.
+  - Expected: removal or replacement returns the first player to the container; a stale click is refused and never acts on another box; on revocation the container comes back at once (its slots, layout and title), the tabs disappear and a short message explains it (SA3.3).
   - Observations / evidence:
 
 - [ ] **IT-20 — Inventory Search with box tabs** · Medium · Status: Pending
@@ -623,15 +630,33 @@ IT-15 and IT-16 now expect the SA3.2 layout; IT-22–IT-27 cover SA3.2.
   - Expected: the box tab draws a normal three-row chest with the pack's texture and no empty gray area; tooltips, hover and clicks match the drawn slots after every switch; the container tab restores the full chest; tabs are reachable at every scale.
   - Observations / evidence:
 
-- [ ] **IT-26 — SA3.2: compact Inventory Sort controls** · Medium · Status: Pending
-  - Steps: open a chest, a double chest, a barrel and the player inventory; use the small sort icons and their tooltips; use the shortcuts; show a box tab and try storage sorting.
-  - Expected: no large "Sort bag" / "Sort storage" buttons and no reserved row; sorting behaves as before; with a box shown the storage control is not offered and the storage shortcut does nothing.
+- [ ] **IT-28 — SA3.3: container and box names** · High · Status: Pending
+  - Preconditions: an unnamed chest, double chest, trapped chest, barrel and Ender Chest, and a chest renamed in an anvil with a colour, each holding a named and an unnamed Shulker Box; a server that sends its own container titles if available.
+  - Steps: hover the container's tab; select each box tab and back; switch the game between English and Portuguese; reload resource packs (F3 + T).
+  - Expected: the tab shows the real name ("Chest", "Large Chest", "Trapped Chest", "Barrel", "Ender Chest", or the custom name in its colour), never "(container)"; while a box is shown the window title is the box's name ("Tools" or "Shulker Box"); back on the container its own title returns; names follow the language and reload.
   - Observations / evidence:
 
-- [ ] **IT-27 — SA3.2: read-only lock** · Medium · Status: Pending
-  - Preconditions: a vanilla or Paper test server; a Fabric test server with Shulker Access off; Lithium with a hopper-fed chest.
-  - Steps: show a box; hover the lock; try to move items.
-  - Expected: a small lock with a localized reason (server, storage or Shulker Access off), a short notice on each attempt, no long HUD message; nothing moves.
+- [ ] **IT-29 — SA3.3: resource packs with hidden titles** · Medium · Status: Pending
+  - Preconditions: a resource pack that draws container titles into its art and blanks the text (or a pack whose `container.chest` is blank).
+  - Steps: open a chest with boxes; hover the container's tab; show a box; disable the pack.
+  - Expected: the pack's look is kept (no title text drawn over its art); the container's tab tooltip stays readable; disabling the pack brings the normal titles back.
+  - Observations / evidence:
+
+- [ ] **IT-30 — SA3.3: Mouse Tweaks over a shown box** · High · Status: Pending
+  - Preconditions: singleplayer, then a dedicated Fabric test server with Shulker Access granted; Inventory Mouse Tweaks on.
+  - Steps: with a box shown, right-drag a stack across cells; left-drag with a matching stack to collect; Shift + drag across cells and across your inventory; Shift + drag into a nearly full box; scroll the wheel over cells and your items; switch tabs quickly during a drag.
+  - Expected: right-drag places one per cell, collection gathers into the cursor, Shift + drag moves stacks in and out, a full box stops the drag without losing items; the wheel moves nothing and shows the notice; the container behind never changes; Mouse Tweaks elsewhere works as before.
+  - Observations / evidence:
+
+- [ ] **IT-31 — SA3.3: InventoryProfilesNext with a box shown** · High · Status: Pending
+  - Preconditions: a test instance with InventoryProfilesNext (never the PO's personal instance); singleplayer and a dedicated Fabric test server with Shulker Access.
+  - Steps: show a box; use IPN's Shift swipe, its sort buttons and keys, and its move-matching actions.
+  - Expected: the hidden container never changes; nothing is lost or duplicated; the box stays shown.
+  - Observations / evidence:
+
+- [ ] **IT-32 — SA3.3: Inventory Sort absent** · Medium · Status: Pending
+  - Steps: install the packaged client; open Unified Settings, QoL → Inventory, the Keyboard Map and Minecraft's controls; open containers.
+  - Expected: no Inventory Sort entry, setting, shortcut, key binding or button anywhere; no gap where its controls used to be.
   - Observations / evidence:
 
 - [ ] **IT-21 — Player inventory boxes and the optional panel** · Medium · Status: Pending
@@ -1447,6 +1472,10 @@ server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
   - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
 - [ ] **IT-04 — Screen transition** · Medium · Status: Dropped 2026-12-17 (SA3.1)
   - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
+- [ ] **IT-26 — SA3.2: compact Inventory Sort controls** · Medium · Status: Dropped 2026-12-17 (SA3.3)
+  - Reason: Inventory Sort is suspended and absent from the client (Q-SA32-1). Replaced by IT-32.
+- [ ] **IT-27 — SA3.2: read-only lock** · Medium · Status: Dropped 2026-12-17 (SA3.3)
+  - Reason: tabs no longer appear without interactive Shulker Access, so a release client never shows the read-only lock. Replaced by IT-18 and IT-19.
 - [ ] **IT-05 — Cursor stack, drag and sneaking** · Medium · Status: Dropped 2026-12-17 (SA3.1)
   - Reason: tested nearby world-container navigation, which SA3.1 removed. Replaced by IT-15 to IT-21.
 - [ ] **IT-06 — Inventory Search together** · Medium · Status: Dropped 2026-12-17 (SA3.1)

@@ -1010,3 +1010,202 @@ row.
   consumed (not supported as Shulker Access operations in V1).
 
 Evidence: [SA3 audit](../../qa/sa3.md#sa32-interaction-safety-and-ui-refinement).
+
+## SA3.3 feature integration and availability 2026-12-17
+
+PO brief SA3.3, 2026-12-17. Inventory Tabs becomes a Shulker Access
+feature: the tabs exist only where the server offers interactive Shulker
+Access, and they name what they show. Inventory Sort leaves every
+distributed client, and Unified Mouse Tweaks works over a shown box.
+
+### PO directions recorded 2026-12-17
+
+These answer the SA3.2 questions. They are PO directions from the SA3.3
+brief:
+
+- **Q-SA32-1:** Inventory Sort stays suspended and is excluded from every
+  distributed client (see [Inventory Sort exclusion](#inventory-sort-exclusion)).
+- **Q-SA32-2:** InventoryProfilesNext may be a pinned, test-only
+  dependency: official artifacts, verified hashes, never redistributed.
+- **Q-SA32-3:** prefer adaptive tab placement that avoids recipe-viewer
+  panels. No new recipe-viewer milestone.
+- **Q-SA32-4:** titles represent the inventory that is displayed.
+- **Q-SA32-5:** the selected box stays open across content updates and
+  resynchronization while its identity and authorization hold.
+
+### Names
+
+- **Parent tab.** The tooltip and accessible name are the container's
+  actual title, not a generic label. The "(container)" / "(contêiner)" text
+  is gone.
+  - A custom name (anvil) or a server-provided title is kept with its
+    formatting.
+  - An unnamed container shows vanilla's localized name: "Chest", "Large
+    Chest", "Barrel", "Ender Chest", and their pt_br equivalents from the
+    game's own language files.
+  - Vanilla titles a trapped chest "Chest". The tab names it after the block
+    the player opened, vanilla's "Trapped Chest" item name.
+  - No catalog of vanilla names is duplicated. Names come from the game's
+    loaded language and resource packs.
+  - Raw registry ids appear only when nothing readable exists.
+- **Screen title.** While a box tab is selected, the inventory title is the
+  box's name: its custom name, otherwise vanilla's own Shulker Box screen
+  title (`container.shulkerBox`, so packs apply). Returning to the parent
+  restores the parent's title, slots and layout.
+- **Invisible titles (BUG-TI-02.2).**
+  - A resource pack may blank a title on purpose when its art draws the
+    name. The screen then keeps the pack's blank title.
+  - The parent tab stays readable. It uses the Target Info fallback
+    (`TranslationRecovery`, moved to `unified.qol.core.text` so both
+    features share it), then the opened block's name.
+  - Vanilla translations are not changed globally.
+  - Turning the pack off (a resource reload) brings the plain titles back.
+
+### Availability
+
+Tabs and the quick button exist only while interactive Shulker Access is
+confirmed for the open parent.
+
+- **No lone parent tab.** A parent with no eligible box shows no tabs at
+  all.
+- **Ineligible boxes get no tab.** A box the server refused as a source has
+  none either.
+- **Shulker Preview is unaffected** wherever tabs are hidden.
+
+The authority is the server's answer, not the presence of Unified Server:
+
+- **Pending.** On the first eligible box the client asks for an observation
+  (one per menu). Until it is answered, availability is pending and nothing
+  is shown.
+- **Confirmed.** An OK answer confirms the parent. Confirmation is sticky
+  for that menu, so an ordinary transaction, a STALE answer or a resync
+  never makes the tabs flicker.
+- **Refused.** DENIED or UNAVAILABLE, or INVALID for the parent (for
+  example unqualified storage), refuses the parent for that menu.
+
+| Condition | Tabs and quick button | Shulker Preview |
+| --- | --- | --- |
+| Interactive Shulker Access confirmed, eligible boxes | shown | available |
+| Pending first observation | hidden until confirmed | available |
+| No capability (vanilla server) | hidden | available |
+| Insufficient schema (schema 1 multiplayer) | hidden | available |
+| Server policy off (`providers.shulker_access false`) | hidden | available |
+| Player not authorized | hidden | available |
+| Unsupported or unqualified storage (Lithium's stack list) | hidden (INVALID parent) | available |
+| Shulker Access off on the client | hidden | available |
+| Inventory Tabs off | hidden | available |
+| No eligible box in the parent | hidden (no lone parent tab) | available |
+| Paper without SA4 | hidden | available |
+
+**Revocation while a box is shown** (policy off, permission removed, a
+fault or the feature turned off):
+
+- Operations stop: the gesture engine and every queued step are dropped.
+- A pending transaction completes or expires through the ordinary
+  request path. Nothing is replayed.
+- The view returns to the parent's own slots, layout and title, and the
+  tabs are removed.
+- The overlay shows `qol_unified.inventory_tabs.unavailable` once.
+
+The read-only presentation from SA3.2 is kept internally, as a defence in
+depth that no release path reaches. A development switch
+(`presentWithoutAccessForDevelopment`) lets the leakage tests keep
+exercising it.
+
+### Mouse Tweaks over a shown box
+
+Every gesture over a shown box is carried out by the existing Shulker
+Access transaction engine (`ViewGestures`). There is no second engine, and
+no vanilla click addresses a hidden parent slot or reaches the box
+through a parent click.
+
+| Gesture | Vanilla parent | Over a shown box cell | Over a player slot while a box is shown | Status |
+| --- | --- | --- | --- | --- |
+| Shift + click | QUICK_MOVE | QUICK_MOVE_OUT | QUICK_MOVE_IN (AUTO) | implemented (SA3.2) |
+| Shift + left drag (swipe) | QUICK_MOVE per slot | QUICK_MOVE_OUT per cell | QUICK_MOVE_IN per slot | implemented |
+| Right-drag distribution | one item per slot | INSERT ONE per cell | vanilla right click | implemented |
+| Left-drag collection (same item on cursor) | collect per slot | EXTRACT ALL per matching cell | two vanilla clicks | implemented |
+| Shift + left collection | QUICK_MOVE of matching stacks | QUICK_MOVE_OUT of matching cells | QUICK_MOVE_IN of matching slots | implemented |
+| Plain click without drag | vanilla | INSERT ALL or SWAP, EXTRACT | vanilla | implemented (SA3.1) |
+| Wheel transfer | one item per notch | refused with the notice | refused with the notice | **not expressible in V1** |
+| Left-drag distribution (vanilla even split) | vanilla quick craft | refused, inert | vanilla | not supported (no even-split operation) |
+| Double-click collect (PICKUP_ALL) | vanilla | refused, inert | refused, inert | not supported (vanilla, not Mouse Tweaks; no operation) |
+| Number keys, drop, offhand swap | vanilla | refused, inert | vanilla | not supported (no operation) |
+
+Sequential guarantees (protocol schema 2):
+
+- **One request at a time.** Each step is planned from what the client
+  shows when it runs, never optimistically. A rejected, STALE or invalid
+  completion stops the gesture and discards its remaining steps. Partial
+  completions are accepted as the server reports them.
+- **No replay under a newer observation.** A box step is sent only under
+  the observation that was current when the player visited the cell or
+  slot, or under that observation's own chain of OK results.
+  - An observation reply, a foreign source change, a fault, an expiry, or a
+    menu or session change starts a new observation generation.
+  - A vanilla player-slot click within a gesture drops the held revision,
+    so steps visited before the next observation are skipped. Steps
+    visited after it are sent under it.
+  - Schema 2 forbids dispatching a mutation on an observation reply, so a
+    skipped step is never retried automatically.
+- **Limits.** The queue is bounded (64 steps). Each step keeps targeting
+  the original box slot and stops if that box, the menu or access changes.
+- Mouse Tweaks outside a shown box is unchanged.
+
+**Missing guarantee: wheel transfer.** It needs a single-item transfer
+between the box and the player's inventory with an automatic destination.
+Protocol V1 has QUICK_MOVE_OUT and QUICK_MOVE_IN only with amount ALL;
+INSERT and EXTRACT need a cursor. Emulating it with cursor round trips
+would be a new multi-step, non-atomic semantic. The wheel is therefore
+refused with the view's notice. Q-SA33-1 asks the PO.
+
+### Inventory Sort exclusion
+
+Inventory Sort is suspended (Q-SA32-1) and absent from every distributed
+client.
+
+- **In distributed clients it has no:** registration, settings, keybinding,
+  Keyboard Map entry, rendered control, hooks or reserved space.
+- **Preserved:** its sources live under `client/fabric/src/suspended/`, with
+  its translations beside them. Its specification and tests remain, and
+  stored preferences survive saves. Development builds register it only for
+  the `inventorysort` game-test scenario.
+- **`verifyDist` enforces the absence:**
+  - forbidden class prefix and references for
+    `unified/qol/feature/inventorysort/`;
+  - forbidden text `qol_unified.feature.inventory_sort.` and `inventorysort`
+    in every non-class entry;
+  - negative scenarios 24a–24d
+    ([packaging guard](../../development/packaging-guard.md)).
+
+### Acceptance
+
+| Id | Check | Case |
+| --- | --- | --- |
+| IT-SA33-01 | Availability: Shulker Access off (no tab, no quick button, Preview active), Inventory Tabs off, a parent without a box (no lone parent tab), access lost while shown (parent slots, layout and title back) | AT2-TABS |
+| IT-SA33-02 | Names: Chest, Large Chest, Barrel, Ender Chest, Trapped Chest, a gold custom name; box titles while shown and the parent's back; pt_br and back to en_us | AT2-TABS |
+| IT-SA33-03 | Blank-title pack: the screen keeps the blank, the tab stays readable, a named box keeps its name, the reload restores | AT2-TABS |
+| IT-SA33-04 | Mouse Tweaks over a box: right-drag, left collection, Shift-drag in and out, the wheel refused, a mixed vanilla-then-box drag; the parent exactly unchanged; conservation | AT2-TABS |
+| IT-SA33-05 | Partial, refused and rapid: Shift-drag into a nearly full box moves what fits, the full box stops the gesture; rapid Shift-clicks and a tab change reach no other box | AT2-TABS |
+| IT-SA33-06 | Inventory Sort absent from the packaged client: no choice, registry entry, text, key mapping, class or control | AT3-FABRIC-TCP, AT2-TABS |
+| IT-SA33-07 | The real InventoryProfilesNext 2.3.9: the PO's Shift-swipe, its sort and move actions with a box shown; no click packet for a hidden slot; the parent unchanged; conservation | SA33-IPN |
+| IT-SA33-08 | Dedicated TCP: Mouse Tweaks gestures over schema 2 with no frame without the box or its tab; provider disabled while shown (back to the parent, no tab); unauthorized (no tab); availability changes write nothing | SA3-TCP |
+| IT-SA33-09 | Real Paper 26.3 without SA4: no tab, no quick button, Preview available; the read-only input path still holds under the development switch | SA32-PAPER |
+| IT-SA33-10 | Lithium storage: the parent is refused, no tab | AT2-TABS (optimized) |
+
+### Limitations and open questions
+
+- **Q-SA33-1 [Open]:** the wheel transfer over a shown box needs a V1
+  semantic extension. It could be QUICK_MOVE_OUT and QUICK_MOVE_IN with
+  amount ONE. Approve the extension, or keep the wheel refused?
+- **Q-SA33-2 [Open]:** within one gesture, box steps visited before the
+  observation that follows a vanilla player-slot click are skipped, not
+  retried. Confirm this sequencing rule.
+- **Q-SA33-3 [Open]:** a large trapped chest is titled "Large Chest" by
+  vanilla, and the tab keeps that title (only a single trapped chest is
+  renamed). Accept?
+- **Q-SA32-3 direction, not yet implemented:** recipe-viewer panel
+  avoidance. Tabs still use the SA3.2 placement (a row above the container,
+  otherwise a column on its left).
+
+Evidence: [SA3 audit](../../qa/sa3.md#sa33-feature-integration-and-availability).

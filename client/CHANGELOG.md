@@ -57,11 +57,6 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   schema 2 observation. After a refresh, check the contents before clicking again. Settings: QoL → Inventory
   → Shulker Access.
 
-- **Inventory Sort** on Fabric 26.3 and 26.4. Sort your inventory or open storage separately with
-  contextual buttons or configurable shortcuts. Protect individual slots, opt into hotbar sorting,
-  merge compatible stacks and choose category or ID order in QoL → Inventory. Remote servers require
-  permission for each connection. Check the server rules first.
-
 - **Unified Settings: Unified Server module** (SC9.3). A new module next to QoL and Optimizations. Overview shows
   whether the world has a Unified companion, the negotiated protocol, limits and capabilities, the server's product,
   platform and Minecraft versions, and, for administrators, its checks and counters. Configuration lists the server's
@@ -112,10 +107,18 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   above a container (for example a double chest at GUI scale 3 in a 720p window), the tabs form a
   column on its left. The first Escape from a box returns to the container and selects its tab; the
   second closes. A read-only box shows a small lock with the reason instead of a long message.
-- **Inventory Sort**: the large "Sort bag" and "Sort storage" buttons and the row they reserved
-  above containers are replaced by small icon controls in the container's title and inventory label
-  rows. Sorting, settings and shortcuts are unchanged. Storage sorting is unavailable while Inventory
-  Tabs shows a Shulker Box, so the hidden container is never sorted.
+- **Inventory Tabs** (experimental) appears only where the server lets you change Shulker Boxes
+  (Shulker Access). Elsewhere, including vanilla and Paper servers, unsupported storage and containers
+  without boxes, there are no tabs; Shulker Preview still shows box contents. If access ends while a
+  box is shown, the container comes back with a short message.
+- **Inventory Tabs** (experimental): the container's tab shows its real name ("Chest", "Large Chest",
+  "Barrel", "Ender Chest", "Trapped Chest" or the custom name you gave it) instead of "(container)".
+  While a box is shown, the window title is the box's name.
+- **Inventory Tabs** (experimental): Mouse Tweaks gestures work over a shown box: right-drag places one
+  item per slot, left-drag collects, Shift + drag moves stacks in and out. The scroll wheel does not
+  move items into or out of a shown box.
+- **Inventory Sort** is suspended and not included in this client. Your saved Inventory Sort
+  preferences are kept.
 
 - **Brazilian Portuguese: Unified Server wording.** The Unified Server tab of Unified Settings no longer calls the
   server component "companheiro". It now says "Unified Server" (for example "Unified Server ativado", "Conexão

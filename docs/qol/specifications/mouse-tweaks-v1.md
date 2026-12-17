@@ -549,3 +549,34 @@ unchanged. Manual QA: MT-01.
 **Remaining behavior to note.** With a cursor that can take the first
 stack (for example 20 items over stacks of 5), a left drag starting on a
 matching stack still collects (Q-MT3); starting on an empty slot spreads.
+
+## 16. SA3.3: gestures over a shown Shulker Box (2026-12-17)
+
+PO brief SA3.3. While Inventory Tabs shows a Shulker Box in place of a
+container grid, the Mouse Tweaks gestures over that view are carried out by
+the Shulker Access transaction engine. They never use vanilla clicks on the
+hidden container. The settings (right-drag, left collection, Shift-drag,
+wheel) still decide which gestures exist. The feature publishes them
+through `InventoryGestureSettings` in the Core, so Shulker Access reads
+them without reaching into this feature.
+
+| Gesture | Over box cells | Over player slots |
+| --- | --- | --- |
+| Right-drag distribution | INSERT one item per cell | vanilla right click |
+| Left collection | EXTRACT ALL of matching cells | vanilla, two clicks |
+| Shift + left drag | QUICK_MOVE_OUT per cell | QUICK_MOVE_IN per slot |
+| Shift + left collection | QUICK_MOVE_OUT of matching cells | QUICK_MOVE_IN of matching slots |
+| Wheel | refused with the view's notice | refused with the view's notice |
+
+- **Shift-drag start.** Like the vanilla gesture (§14), a Shift-drag may
+  start over an empty slot.
+- **Wheel.** It needs a one-item transfer with an automatic destination,
+  which Shulker Access V1 does not have (Q-SA33-1).
+- **Sequencing.** Steps run one at a time, stop at the first refusal, and
+  are never replayed under a newer observation. Details:
+  [Inventory Tabs SA3.3](inventory-tabs-v1.md#mouse-tweaks-over-a-shown-box).
+- **Elsewhere** (any container without a shown box, the player inventory,
+  a Shulker Box opened as a block) the gestures are unchanged.
+
+Validation: AT2-TABS (IT-SA33-04, IT-SA33-05), SA3-TCP (IT-SA33-08) and
+SA33-IPN.
