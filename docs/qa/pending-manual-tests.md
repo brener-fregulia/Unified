@@ -128,7 +128,7 @@ still open. **Not resolved** until the PO passes TI-NM-M1. The cause found
 on the PO's instance, the fix and the automated regression are in
 [Target Info §29](../qol/specifications/target-info-v1.md#29-bug-ti-02-bug-ti-021-and-bug-ti-022-entity-titles-implemented-2026-12-16).
 
-- [ ] **TI-NM-M1 — Entity titles on your server and in singleplayer** · High · Status: Pending (retest with the BUG-TI-02.2 build)
+- [ ] **TI-NM-M1 — Entity titles on your server and in singleplayer** · High · Status: Partial (BUG-TI-02.2)
   - Preconditions: the Unified Client build from the BUG-TI-02.2 change, in
     your usual instance with your usual resource packs (Recolourful
     Containers enabled), game language Português (Brasil).
@@ -143,6 +143,9 @@ on the PO's instance, the fix and the automated regression are in
     English names. The horse inventory screen title stays as your
     resource pack draws it (hidden).
   - Observations / evidence:
+    - PO, 2026-12-17, BUG-TI-02.2 appears to work in the usual
+      Minecraft instance with the usual resource packs. Individual
+      scenarios and environments were not confirmed separately.
     - PO, 2026-12-16, BUG-TI-02 build, `pt_br`: **Partial**. The empty
       title was fixed, but the skeleton horse showed `skeleton_horse`.
     - PO, 2026-12-16, BUG-TI-02.1 build, `pt_br`, Paper 26.3 and
