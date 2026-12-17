@@ -931,8 +931,10 @@ parent closes at once.
 - A double chest's parent tab keeps the 54-slot layout. A box tab draws the
   27-cell layout: the screen draws 3 rows with its own background code, and
   the image, inventory label and player slots move up by the 3 rows.
-- The container keeps its top edge, so the tabs, search field and other
-  controls do not move.
+- The compact image is centred where vanilla centres (and draws) a single
+  chest. The screen is then laid out again exactly as on a window resize,
+  so the tabs, search field and sort controls follow the image. This is
+  queued to the start of the next frame, before it is drawn.
 - The parent tab restores every position exactly. Hit testing, hover,
   tooltips and input follow the moved slots (26.4 rebuilds its slot widgets
   after each change).
