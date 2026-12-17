@@ -427,7 +427,38 @@ Lithium storage stays refused.
 
 ### Evidence
 
-Recorded after the implementation commit (see below).
+Source: commit `d902ed9`, clean tree, Fabric, desktop-brener, background
+windows with the focus guard, 30 FPS cap. Every verdict PASS, none
+BLOCKED, NOT_APPLICABLE or resource-interrupted.
+
+| Minecraft | Fast run | Direct run | Client JAR | SHA-256 |
+| --- | --- | --- | --- | --- |
+| 26.3 | `run-yuiyv6hq` (Fast: 13 cases, baseline and optimized) | `run-ol60jwnn` (AT2-TABS baseline, SA3-TCP) | `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `9e464ff23f3b948ad2976e59b74454a0613a1859452302d84f2488f99e4a272a` |
+| 26.4 | `run-mciirya9` (Fast: 13 cases, baseline and optimized) | `run-5l1dr_i5` (AT2-TABS baseline, SA3-TCP) | `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` | `b238d1c6e9cca10a338a834a1c2214f289c6fc5c7bd6f39fe9690ec7640be398` |
+
+- **Fast** (`--feature inventory_tabs --feature shulker_access --feature
+  server`): AT2-TABS, AT2-INVENTORY-SEARCH, AT2-MOUSE,
+  AT3-INTEGRATED-COMPANION (optimized); AT2-SHULKER, SA2-FABRIC,
+  SA3-STORAGE, AT1-SETTINGS (both); AT3-FABRIC-TCP (baseline). The prepare
+  step ran `verifyDist` for the target.
+- **AT2-TABS** (integrated host; IT-SA31-01 to 08): tab order, hidden slots,
+  extract, insert, swap and both quick moves with exact item conservation,
+  quick-access button, Escape, removal, identical replacement refused
+  `STALE`, search totals, 54 boxes with paging, barrel and Ender Chest, GUI
+  scales, Portuguese; framebuffer screenshots of each view. Optimized:
+  hopper-fed chest backed by `LithiumStackList`, refused `INVALID`, view
+  read-only. Baseline: vanilla backing, the operation succeeds.
+- **SA3-TCP** (dedicated Fabric over TCP; IT-SA31-09): all five operations on
+  every qualified parent, then the tab view with real clicks (extract and
+  insert with data equality), an external change returning to the parent,
+  and policy disabled while shown (nothing sent, nothing written, view kept
+  read-only).
+- **Found by SA3-TCP and fixed before the commit:** a schema 2
+  observation resynchronizes the whole menu, which at first closed every
+  dedicated-server view. The view now stays bound across this player's own
+  request (spec §SA3.1).
+- Unit tests: `:client:fabric:test` and `:client:common:test` pass on 26.3
+  and 26.4. Runner unit tests: 54 OK.
 
 ### Not covered
 
