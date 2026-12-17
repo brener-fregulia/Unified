@@ -145,6 +145,12 @@ new specification. Revised order, each step still needing its own brief:
    with parent and direct-box tabs. Remove nearby navigation entirely,
    including its experimental mode. Player inventory boxes use quick access.
    SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
+   **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
+   ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
+   configurable debug overlay colors, ED2 Unified real-time statistics
+   (first metric: entity count by type in the observed block). Order:
+   SA3.1 → SA4 → SA5 → ED0 → ED1 → ED2. Each needs its own brief. See the
+   [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.
