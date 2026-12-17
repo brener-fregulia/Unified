@@ -19,7 +19,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
  * that runs the real Unified Server Paper JAR (or not). Scenarios: {@code Paper} (QoL: negotiation, exact cooldown for
  * normal and ominous spawners, target change, block replacement, frozen ticks, malformed frames, flood and recovery,
  * reconnect, invalid configuration, server stop while connected, provider disabled, plugin absent) and
- * {@code PaperNoQol} (a client without Unified is never contacted).
+ * {@code PaperNoQol} (a client without Unified is never contacted); {@code PaperTabs} (SA3.2, {@link PaperTabsScenario}).
  * Blocked, not passed, unless the person running it accepted the EULA in the isolated Paper directory.
  */
 final class PaperScenario {
@@ -57,6 +57,16 @@ final class PaperScenario {
             Path luckPerms = Path.of(System.getProperty("unified_server.test.paper.luckperms"));
             AcceptanceInputs.record("luckperms", luckPerms);
             new PaperAdminScenario(this).luckPerms(luckPerms);
+        } else if (scenario.equals("PaperTabs")) {
+            // SA3.2: the read-only Inventory Tabs input path on real Paper (PaperTabsScenario).
+            paper = ServerProcess.startPaper(paperJar, dir, plugin, null);
+            try {
+                join();
+                new PaperTabsScenario(this).run();
+                leave();
+            } finally {
+                paper.stop(null);
+            }
         } else if (qol) {
             withPlugin();
             shulkerSummary();

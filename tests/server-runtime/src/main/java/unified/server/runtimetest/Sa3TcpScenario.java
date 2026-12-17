@@ -178,7 +178,13 @@ final class Sa3TcpScenario {
 
     // ---- SA3.1: Inventory Tabs over dedicated TCP ----
 
-    private int[] cellCenter(int menuSlot) {
+    /** A shown cell's centre (SA3.2: hidden parent slots are out of the screen, cells are drawn at their place). */
+    private int[] cellCenter(int cell) {
+        return ctx.computeOnClient(mc -> unified.qol.core.gui.ContainerViews.cellCenter(
+                (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen(), cell));
+    }
+
+    private int[] slotCenter(int menuSlot) {
         return ctx.computeOnClient(mc -> {
             var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
             var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
@@ -187,11 +193,61 @@ final class Sa3TcpScenario {
         });
     }
 
+    private int playerSlotWith(net.minecraft.world.item.Item item) {
+        return ctx.computeOnClient(mc -> {
+            for (var s : mc.player.containerMenu.slots) {
+                if (s.container == mc.player.getInventory() && s.getItem().is(item)) return s.index;
+            }
+            return -1;
+        });
+    }
+
+    /** SA3.2: real Shift + left drag across every shown cell; with Shift held the whole time. */
+    private void shiftDragAcrossCells() {
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        int[] first = cellCenter(0);
+        ctx.getInput().setCursorPos(first[0] * scale, first[1] * scale);
+        ctx.waitTicks(2);
+        ctx.getInput().holdShift();
+        ctx.runOnClient(mc -> PaperTabsScenario.button(mc, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,
+                true));
+        for (int i = 0; i < 27; i++) {
+            int[] c = cellCenter((i / 9) % 2 == 0 ? i : (i / 9) * 9 + 8 - i % 9);
+            ctx.getInput().setCursorPos(c[0] * scale, c[1] * scale);
+            ctx.waitTicks(1);
+        }
+        ctx.runOnClient(mc -> PaperTabsScenario.button(mc, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,
+                false));
+        ctx.getInput().releaseShift();
+        ctx.waitFor(mc -> !unified.qol.feature.shulkeraccess.ShulkerAccessClient.busy(), 200);
+        ctx.waitTicks(10);
+    }
+
+    /** The chest holds exactly the shown box at slot 0 and nothing else (the scenario's parent). */
+    private static boolean onlyTheBox(List<String> data) {
+        String all = String.join("\n", data);
+        return all.contains("Slot: 0b") && all.contains("shulker_box") && !all.matches("(?s).*Slot: ([1-9]|1[0-9]|2[0-6])b.*");
+    }
+
+    /** No click packet left the client for a hidden parent slot or as a quick move while the box was shown. */
+    private void noHiddenClicks(String what) {
+        var clicks = ctx.computeOnClient(mc -> unified.qol.core.gui.ContainerViews.sentClicksForDevelopment());
+        LOGGER.info("SA3.2 {} click packets while shown: {}", what, clicks);
+        for (String line : clicks) {
+            String[] parts = line.split(" ");
+            check(line.endsWith("BLOCKED") || Integer.parseInt(parts[1]) >= 27 && !parts[0].equals("QUICK_MOVE")
+                    && !parts[0].equals("PICKUP_ALL"), what + ": no click packet for the hidden parent: " + line);
+        }
+    }
+
     private void press(int[] at) {
         double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
         ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
         ctx.waitTicks(2);
-        ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        ctx.runOnClient(mc -> PaperTabsScenario.button(mc, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,
+                true));
+        ctx.runOnClient(mc -> PaperTabsScenario.button(mc, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,
+                false));
         ctx.waitTicks(2);
         ctx.waitFor(mc -> !unified.qol.feature.shulkeraccess.ShulkerAccessClient.busy(), 200);
         ctx.waitTicks(6);
@@ -240,6 +296,35 @@ final class Sa3TcpScenario {
         press(cellCenter(0));
         check(carried().isEmpty() && before.equals(test.side.console("data get block 0 100 2 Items")),
                 "tab view insertion restored every component");
+        // SA3.2: Shift + click extraction, then Shift + click insertion from the player's inventory; the box stays
+        // shown after every synchronization over TCP and the parent is exactly what it was.
+        ctx.runOnClient(mc -> unified.qol.core.gui.ContainerViews.resetForDevelopment());
+        ctx.getInput().holdShift();
+        press(cellCenter(0));
+        check(viewShown() && playerSlotWith(Items.DIAMOND_SWORD) >= 0, "Shift + click extraction keeps the box shown: "
+                + unified.qol.feature.shulkeraccess.ShulkerAccessClient.lastStatusForDevelopment());
+        press(slotCenter(playerSlotWith(Items.DIAMOND_SWORD)));
+        ctx.getInput().releaseShift();
+        check(viewShown() && playerSlotWith(Items.DIAMOND_SWORD) < 0, "Shift + click insertion keeps the box shown: "
+                + unified.qol.feature.shulkeraccess.ShulkerAccessClient.lastStatusForDevelopment());
+        ctx.waitTicks(20);
+        check(viewShown(), "the box stays shown after the dedicated server's synchronization");
+        // The PO's leak: Shift + drag across the cells never reaches the hidden parent.
+        List<String> parentBefore = test.side.console("data get block 0 100 2 Items");
+        shiftDragAcrossCells();
+        noHiddenClicks("writable Shift + drag");
+        check(viewShown(), "the box stays shown after a Shift + drag");
+        // Writable: Shift + drag may move stacks between the box and the player; restore what moved.
+        ctx.getInput().holdShift();
+        for (int guard = 0; guard < 4 && playerSlotWith(Items.DIAMOND_SWORD) >= 0; guard++) {
+            press(slotCenter(playerSlotWith(Items.DIAMOND_SWORD)));
+        }
+        ctx.getInput().releaseShift();
+        List<String> parentAfter = test.side.console("data get block 0 100 2 Items");
+        check(viewShown() && playerSlotWith(Items.DIAMOND_SWORD) < 0, "nothing left outside the box after the drag");
+        LOGGER.info("SA3.2 parent before drag: {} after: {}", parentBefore, parentAfter);
+        check(onlyTheBox(parentBefore) && onlyTheBox(parentAfter),
+                "writable Shift + drag never put anything into or took anything from the hidden parent");
         // A visible external change (an identical replacement sends nothing; "equal replacement" above covers it).
         test.side.command("item replace block 0 100 2 container.0 with minecraft:shulker_box");
         ctx.waitTicks(6);
@@ -255,6 +340,12 @@ final class Sa3TcpScenario {
                 && sent == unified.qol.feature.shulkeraccess.ShulkerAccessClient.sentActionsForDevelopment()
                 && before.equals(test.side.console("data get block 0 100 2 Items")),
                 "after revocation the shown box is read-only: nothing sent, nothing written");
+        ctx.runOnClient(mc -> unified.qol.core.gui.ContainerViews.resetForDevelopment());
+        shiftDragAcrossCells();
+        noHiddenClicks("read-only Shift + drag");
+        check(viewShown() && sent == unified.qol.feature.shulkeraccess.ShulkerAccessClient.sentActionsForDevelopment()
+                && before.equals(test.side.console("data get block 0 100 2 Items")),
+                "read-only Shift + drag over TCP: nothing sent, the parent exactly unchanged");
         ctx.takeScreenshot("sa31-read-only-" + me);
         LOGGER.info("SA3.1 TCP tab view operations, replacement and revocation verified");
     }

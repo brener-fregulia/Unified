@@ -490,7 +490,14 @@
         "IT-SA31-05",
         "IT-SA31-06",
         "IT-SA31-07",
-        "IT-SA31-08"
+        "IT-SA31-08",
+        "docs/qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17",
+        "IT-SA32-01",
+        "IT-SA32-02",
+        "IT-SA32-03",
+        "IT-SA32-04",
+        "IT-SA32-05",
+        "IT-SA32-06"
       ],
       "task": ":client:fabric:runGameTestInventorytabs"
     },
@@ -1038,6 +1045,29 @@
       ]
     },
     {
+      "id": "SA32-PAPER",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaperTabs",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "docs/qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17",
+        "IT-SA32-07 (the PO's Paper leak report: read-only input path)"
+      ],
+      "suites": [
+        "at3",
+        "sa3"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "tests/server-runtime/build/paper-cache/26.3-273/versions"
+      ]
+    },
+    {
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestSa2Fabric",
       "module": "tests/server-runtime",
@@ -1084,7 +1114,8 @@
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
       ],
-      "references": ["docs/qa/sa3.md#resumed-investigation", "IT-SA31-09"],
+      "references": ["docs/qa/sa3.md#resumed-investigation", "IT-SA31-09",
+        "IT-SA32-08 (dedicated TCP: Shift insertion, persistent view, Shift + drag writable and read-only)"],
       "suites": ["at3", "sa3"]
     }
   ],
@@ -1303,12 +1334,21 @@
           "AT2-INVENTORY-SEARCH",
           "AT2-SHULKER",
           "SA2-FABRIC",
-          "SA3-STORAGE"
+          "SA3-STORAGE",
+          "AT2-MOUSE",
+          "SA32-PAPER"
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/inventorytabs/",
+          "client/fabric/src/main/java/unified/qol/feature/inventorysort/",
           "client/fabric/src/main/java/unified/qol/core/gui/ContainerViews.java",
           "client/fabric/src/main/java/unified/qol/mixin/SlotHiddenMixin.java",
+          "client/fabric/src/main/java/unified/qol/mixin/SlotPositionAccessor.java",
+          "client/fabric/src/main/java/unified/qol/mixin/ContainerInputGuardMixin.java",
+          "client/fabric/src/main/java/unified/qol/mixin/ContainerClickPacketGuardMixin.java",
+          "client/fabric/src/main/java/unified/qol/mixin/ContainerViewGeometryAccessor.java",
+          "client/fabric/src/main/java/unified/qol/mixin/ChestScreenRowsAccessor.java",
+          "tests/server-runtime/src/main/java/unified/server/runtimetest/PaperTabsScenario.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/InventoryTabsGameTest.java"
         ]
       },

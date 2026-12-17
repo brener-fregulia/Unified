@@ -1349,8 +1349,11 @@ def main():
             parser.error("26.4 runs the at1, at2 and at3 suites or listed cases")
         if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
-        selected = [c for c in selected if args.cases or not c["id"].startswith("AT3-PAPER")]
-        if any(c["kind"] not in ("game", "lan") or c["id"].startswith("AT3-PAPER") for c in selected):
+        # Any case served by a Paper process (AT3-PAPER*, SA32-PAPER, ...) is outside the 26.4 port.
+        def paper(c):
+            return c["id"].startswith("AT3-PAPER") or str(c.get("server", "")).startswith("paper-")
+        selected = [c for c in selected if args.cases or not paper(c)]
+        if any(c["kind"] not in ("game", "lan") or paper(c) for c in selected):
             parser.error("case outside the 26.4 port (Paper 26.4 has no stable build; multi-version cases select "
                          "their own targets)")
         source["minecraft"] = "26.4"

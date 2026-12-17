@@ -64,6 +64,8 @@ val scenarios = mapOf(
     // SC4: a real Paper server process (PaperScenario); the client has QoL or nothing, never a Fabric companion.
     "Paper" to listOf(qolJar),
     "PaperNoQol" to listOf(),
+    // SA3.2: Inventory Tabs' read-only input path on real Paper (PaperTabsScenario), the PO's leak report.
+    "PaperTabs" to listOf(qolJar),
     // AT3: an isolated LuckPerms fixture next to Unified Server Paper (permissions only; never distributed).
     "PaperLuckperms" to listOf(qolJar),
     // AT3.1: a Fabric dedicated server in its own JVM (serverMods below); the client carries Unified Client or nothing.
