@@ -83,7 +83,7 @@ Every feature computes its own position from `leftPos`, `topPos` and
   2026-12-01). No theme or token layer exists.
 - Configuration: QoL stores `features.<id>.settings.<key>`; the Settings
   library stores workspace-level preferences
-  ([portability §2](../architecture/unified-config-portability.md#2-audit-verified-2026-12-01)).
+  ([portability §2](../architecture/unified-config-portability.md#2-audit-verified-2026-12-12)).
 
 ## 2. Minecraft 26.3 rendering and layout findings
 

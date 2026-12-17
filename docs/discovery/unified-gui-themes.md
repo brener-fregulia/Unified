@@ -414,7 +414,7 @@ with and without Unified assets.
   Opacity, blur strength and tint strength are **not** V1: blur strength
   already exists in vanilla, and sliders multiply the accessibility checks.
 - Portability: stable ids only, explicit choices only, additive keys, no
-  pixels or machine data ([portability contract](../architecture/unified-config-portability.md#3-shared-contract-for-module-configuration-proposed)).
+  pixels or machine data ([portability contract](../architecture/unified-config-portability.md#3-compatibility-contract)).
   No separate theme file.
 
 ## 13. Risks

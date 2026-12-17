@@ -265,7 +265,7 @@ recipe book is themed only when its host family is (TH5).
 - Stable ids only; explicit choices only; unknown fields kept; atomic save;
   additive keys, no `schemaVersion` change; portable between Windows 11 and
   Linux; no pixels or machine data
-  ([portability contract](../../architecture/unified-config-portability.md#3-shared-contract-for-module-configuration-proposed)).
+  ([portability contract](../../architecture/unified-config-portability.md#3-compatibility-contract)).
 - No separate theme file.
 
 ## 10. Accessibility [Proposed]

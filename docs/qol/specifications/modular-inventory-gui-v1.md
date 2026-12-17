@@ -182,7 +182,7 @@ Examples (GUI pixels; from discovery §2.5 and E3):
 
 ## 7. Configuration ownership [Proposed]
 
-Follows the [portability contract](../../architecture/unified-config-portability.md#3-shared-contract-for-module-configuration-proposed).
+Follows the [portability contract](../../architecture/unified-config-portability.md#3-compatibility-contract).
 
 | Preference | File | Key | Values | Default |
 | --- | --- | --- | --- | --- |
