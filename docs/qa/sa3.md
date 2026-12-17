@@ -466,3 +466,94 @@ BLOCKED, NOT_APPLICABLE or resource-interrupted.
 - Paper and vanilla servers with the tab view (covered by the unchanged
   read-only client path, not by a live run of this view).
 - The original full SA3 acceptance matrix is not claimed by SA3.1.
+
+## SA3.2 interaction safety and UI refinement
+
+Brief: "Shulker Access Interaction Safety & UI Refinement" (PO, 2026-12-17).
+Design, root causes and guarantees:
+[Inventory Tabs SA3.2](../qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17).
+The PO's manual review of SA3.1 is recorded as **partial**; its two defects
+are fixed here and need the PO's re-test (IT-22 to IT-27). The transaction
+whitelist, schema 2, authorization and storage qualification are unchanged;
+Paper stays read-only and Lithium storage stays refused.
+
+### Evidence
+
+Source: commit `b0e5148`, clean tree, Fabric, desktop-brener, background
+windows with the focus guard, 30 FPS cap. The runner rebuilt and froze the
+artifacts (SHA-256 below) and its prepare step ran `verifyDist` for each
+target. Every verdict PASS; none BLOCKED, NOT_APPLICABLE or
+resource-interrupted.
+
+| Minecraft | Fast run | Direct run | Client JAR SHA-256 | Server JAR SHA-256 |
+| --- | --- | --- | --- | --- |
+| 26.3 | `run-o2j9ebuu` (14 cases) | `run-s0hbj86o` (AT2-TABS, SA3-TCP, SA32-PAPER) | `a6592871d2c881dcf924157a5634c219f54b10d61010114229109b1011b2aa1c` | `022c45442c4ac6edab18c0748fbe3517e8a059934f52adef1c1bc92fa5de1857` |
+| 26.4 | `run-0ltifp_t` (13 cases) | `run-40nagf_f` (AT2-TABS, SA3-TCP) | `4442b4bcf7bd8b8e5e5b2396192426f5292abba1ba0d98035c2589b2f8bc84ca` | `ec3db94944a7be22f1b6c3a3501f6ddcb1979fd735ba00ab44c12f0f6b6dfc37` |
+
+- **Fast** (`--feature inventory_tabs --feature shulker_access --feature
+  mouse_tweaks --feature server`): AT2-TABS, AT2-INVENTORY-SEARCH,
+  AT2-MOUSE, AT3-INTEGRATED-COMPANION and SA32-PAPER (26.3) optimized;
+  AT2-SHULKER, SA2-FABRIC, SA3-STORAGE and AT1-SETTINGS in both
+  environments; AT3-FABRIC-TCP baseline. SA32-PAPER is outside the 26.4
+  port (no stable Paper 26.4 build).
+- **Leakage (AT2-TABS, both targets, baseline and optimized):** read-only
+  (Shulker Access off) and writable. Real Shift + left drag across all 27
+  cells and from a player slot, right drag with a stack, double-click and
+  Shift + double-click, a geometric swipe over `menu.slots`, 42 container
+  inputs aimed at hidden slots and a raw click packet. Result on every run:
+  43 (read-only) and 44 (writable) inputs dropped before prediction; the
+  only click packets sent were pickups on player slot 27, plus the raw
+  packet marked BLOCKED; every hidden parent slot exactly unchanged on the
+  server (item, count and components); every item conserved.
+- **Real Paper 26.3 (SA32-PAPER, Unified Server Paper, read-only):** the
+  same gestures plus number keys, drop, offhand and the wheel. 30 inputs
+  dropped; only player-slot pickups sent (slots 27 and 28); `data get block`
+  on the Paper console identical before and after every step; no Shulker
+  Access request; the lock shows "Read-only: this server does not allow
+  changing Shulker Boxes here."; two-stage Escape.
+- **Selection consistency (framebuffer frames, both targets):** Shift +
+  click insertion from the hotbar and the main inventory, extraction,
+  consecutive clicks, a full menu resynchronization and tab switches: 113
+  to 114 frames, 0 showing anything but the selected box or a wrongly
+  selected tab. Partial (4 of 16 fit) and refused (full) insertion: 24
+  frames, 0 wrong; items conserved.
+- **Dedicated Fabric over TCP (SA3-TCP, both targets):** Shift + click
+  extraction and insertion keep the box shown after the server's
+  synchronization; writable and read-only Shift + drag send no click packet
+  for the hidden parent; the parent's data is unchanged.
+- **Layout:** double chest 222 → 168 px with 3 drawn rows, centred where
+  vanilla draws it, the player's slots moved up 54 px, hit testing correct
+  for every visible slot after each switch, a real click on a moved player
+  slot, exact restore on the parent tab. GUI scale 2 in 1280 × 720: row
+  above (7 slots); scale 3: column on the left (9 slots). A magenta
+  `generic_54` resource pack: the pack's texture fills the compact image
+  and nothing is drawn below it.
+- Screenshots, in the direct runs' `AT2-TABS/screenshots`:
+  `double-parent-54` (before) and `double-compact-27` (after),
+  `selection-frame-1` to `3`, `read-only-lock`, `escape-parent`,
+  `scale-3`, `resource-pack-compact`, `sort-controls-view`; and
+  `SA32-PAPER/screenshots/sa32-paper-read-only-*`.
+- Unit tests: `:client:fabric:test` 742 and `:client:common:test` 76 pass on
+  26.3 and 26.4. Runner unit tests: 54 OK.
+- **Found while validating and fixed:**
+  - Fabric's test mouse input reports no modifiers, so vanilla never saw
+    Shift + click from it. The scenarios now send button events with the
+    held modifiers, as real input does.
+  - Keeping the image's top fixed drew vanilla's background 27 px below
+    the moved slots (vanilla centres by `imageHeight`). The compact view is
+    now relaid out like a window resize.
+  - A runner that ended early left its KWin focus guard loaded, which
+    silenced every later guard. The runner now always unloads it.
+
+### Not covered
+
+- InventoryProfilesNext itself is not loaded in automated tests (a
+  test-only third-party mod needs approval, Q-SA32-2). Its mechanism is
+  reproduced instead; the PO's own reproduction is IT-22.
+- Recolourful Containers is not loaded (third-party resource pack); a
+  synthetic container texture pack is (IT-25 covers the real pack).
+- Paper 26.4, and Paper mutations (SA4).
+- Unsupported gestures over shown cells, consumed and explained, not
+  performed: drags and the wheel (Mouse Tweaks' wheel transfer and Shift +
+  drag), double-click collection, number-key swaps, drop and offhand on a
+  cell, Inventory Sort's storage sort.
