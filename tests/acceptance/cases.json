@@ -1056,6 +1056,17 @@
         "UNIFIED_ACCEPTANCE_NETWORK": "integrated"
       },
       "id": "SA2-FABRIC"
+    },
+    {
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestSa3Storage",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "integrated",
+      "references": ["docs/qa/sa3.md#resumed-investigation"],
+      "suites": ["at2", "sa3"],
+      "env": {"UNIFIED_ACCEPTANCE_NETWORK": "integrated"},
+      "id": "SA3-STORAGE"
     }
   ],
   "fixtures": {
@@ -1270,6 +1281,7 @@
       "shulker_access": {
         "cases": [
           "SA2-FABRIC",
+          "SA3-STORAGE",
           "AT2-SHULKER",
           "AT2-MOUSE"
         ],
@@ -1312,6 +1324,7 @@
     ],
     "baseline": [
       "SA2-FABRIC",
+      "SA3-STORAGE",
       "AT2-KEYBOARD",
       "AT2-CHAT",
       "CH2-COEXIST",

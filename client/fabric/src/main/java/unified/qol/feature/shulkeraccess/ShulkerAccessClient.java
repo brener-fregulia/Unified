@@ -171,6 +171,7 @@ public final class ShulkerAccessClient {
                 }
                 pending = null;
                 if (state.status() != ShulkerStatus.OK) {
+                    if (state.detail() == ShulkerDetail.PARENT) tell(ShulkerAccessTexts.READ_ONLY);
                     REFUSED_AT.put(p.slot(), state.stateId());
                     finish(Last.REFUSED, state.status(), state.detail());
                     return;
@@ -209,6 +210,7 @@ public final class ShulkerAccessClient {
                 if (result.status() == ShulkerStatus.INVALID && result.detail() == ShulkerDetail.NOT_ALLOWED) {
                     tell(ShulkerAccessTexts.NOT_ALLOWED);
                 }
+                if (result.detail() == ShulkerDetail.PARENT) tell(ShulkerAccessTexts.READ_ONLY);
                 finish(Last.REFUSED, result.status(), result.detail());
             }
             default -> {

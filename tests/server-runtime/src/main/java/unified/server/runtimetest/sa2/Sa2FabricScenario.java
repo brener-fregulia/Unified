@@ -65,6 +65,173 @@ public final class Sa2FabricScenario {
         this.ctx = ctx;
     }
 
+    public void storage() {
+        try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            cmd("gamemode survival @a");
+            cmd("item replace entity @p hotbar.0 with " + Sa1FabricScenario.RICH_BOX);
+            ctx.waitTicks(3);
+            inspectStorage();
+            rejectUnsafeSlots();
+            exerciseStorage(36, 37);
+            cmd("tp @a 0.5 100 0.5 0 0");
+            cmd("setblock 0 99 0 stone");
+            cmd("item replace entity @p enderchest.0 with " + Sa1FabricScenario.RICH_BOX);
+            openEnder();
+            inspectStorage();
+            exerciseStorage(0, 1);
+            int x = 0;
+            for (String type : List.of("chest", "trapped_chest", "barrel")) {
+                BlockPos pos = place(type, x++);
+                fill(pos);
+                open(pos);
+                inspectStorage();
+                exerciseStorage(0, 1);
+            }
+            cmd("setblock -3 100 3 chest[facing=north,type=left]");
+            cmd("setblock -2 100 3 chest[facing=north,type=right]");
+            fill(new BlockPos(-3, 100, 3));
+            fill(new BlockPos(-2, 100, 3));
+            open(new BlockPos(-2, 100, 3));
+            inspectStorage();
+            exerciseStorage(0, 28);
+            exerciseStorage(27, 1);
+            hopperStorage();
+            ctx.waitTicks(4);
+            shot("storage");
+        } finally {
+            ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
+            server = null;
+        }
+        if (failures != 0) throw new AssertionError("SA3 storage failures " + failures);
+    }
+
+    private void openEnder() {
+        place("ender_chest", 6);
+        server.runOnServer(s -> {
+            var p = player(s);
+            p.getEnderChestInventory().setActiveChest((net.minecraft.world.level.block.entity.EnderChestBlockEntity)
+                    p.level().getBlockEntity(new BlockPos(6, 100, 3)));
+            p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, owner) ->
+                    ChestMenu.threeRows(id, inventory, p.getEnderChestInventory()),
+                    net.minecraft.network.chat.Component.translatable("container.enderchest")));
+        });
+        ctx.waitTicks(5);
+        record("PA ender identity", onServer(p -> p.containerMenu instanceof ChestMenu chest
+                && chest.getContainer() == p.getEnderChestInventory()), "owner's actual Ender Chest");
+    }
+
+    private void rejectUnsafeSlots() {
+        var before = totals();
+        boolean rejected = onServer(p -> {
+            var menu = p.containerMenu;
+            var original = menu.getSlot(37);
+            var engine = new ShulkerEngine(owner -> true, Log.LOG);
+
+            try {
+                var alias = UnsafeSlots.alias(original);
+                alias.index = 37;
+                menu.slots.set(37, alias);
+                menu.broadcastChanges();
+                if (engine.issue(p, new Message.SaStateRequest(1, menu.containerId, menu.getStateId(), 36))
+                        .status() != ShulkerStatus.INVALID) return false;
+                var rejecting = UnsafeSlots.rejecting(original);
+                rejecting.index = 37;
+                menu.slots.set(37, rejecting);
+                for (int pass = 0; pass < 2; pass++) {
+                    try {
+                        rejecting.set(ItemStack.EMPTY);
+                        return false;
+                    } catch (IllegalStateException expected) {
+                        menu.broadcastChanges();
+                        if (engine.issue(p, new Message.SaStateRequest(1, menu.containerId, menu.getStateId(), 36))
+                                .status() != ShulkerStatus.INVALID) return false;
+                    }
+                }
+                return true;
+            } finally {
+                menu.slots.set(37, original);
+                menu.broadcastChanges();
+            }
+        });
+        record("storage alias and persistent setter", rejected && sameTotals(before, totals()),
+                "incompatible physical mappings refused before mutation");
+    }
+
+    private void hopperStorage() {
+        // The hopper pushes into the chest, which can install an optimized inventory implementation.
+        cmd("setblock 0 101 3 hopper");
+        cmd("item replace block 0 101 3 container.0 with minecraft:gravel 2");
+        ctx.waitTicks(24);
+        open(new BlockPos(0, 100, 3));
+        inspectStorage();
+        var before = totals();
+        boolean safe = onServer(p -> {
+            var menu = (ChestMenu) p.containerMenu;
+            Object items = field(menu.getContainer(), "items");
+            var engine = new ShulkerEngine(owner -> true, Log.LOG);
+            var issue = engine.issue(p, new Message.SaStateRequest(1, menu.containerId, menu.getStateId(), 0));
+            Log.info("SA3 hopper backing " + items.getClass() + " " + issue.status());
+            return menu.slots.stream().anyMatch(slot -> slot.getItem().is(Items.GRAVEL))
+                    && (items.getClass() == NonNullList.class ? issue.status() == ShulkerStatus.OK
+                    : issue.status() == ShulkerStatus.INVALID);
+        });
+        record("storage hopper", safe && sameTotals(before, totals()), "actual hopper transfer and storage eligibility");
+    }
+
+    void exerciseStorage(int source, int other) {
+        ItemStack original = serverSlot(source);
+        Log.info("SA3 exercise " + onServer(p -> p.containerMenu.getSlot(source).container.getClass()) + " " + source);
+        for (ShulkerOp op : ShulkerOp.values()) {
+            var faults = new ArrayList<>(List.of(ShulkerEngine.Fault.BEFORE, ShulkerEngine.Fault.BETWEEN_WRITES,
+                    ShulkerEngine.Fault.CURSOR, ShulkerEngine.Fault.READ_BACK, ShulkerEngine.Fault.NOTIFICATION,
+                    ShulkerEngine.Fault.NONE));
+            if (op == ShulkerOp.QUICK_MOVE_OUT) {
+                faults.add(ShulkerEngine.Fault.SECOND);
+                faults.add(ShulkerEngine.Fault.THIRD);
+            }
+            for (var fault : faults) {
+                onServer(p -> {
+                    var menu = p.containerMenu;
+                    for (var slot : menu.slots) {
+                        if (slot.container == p.getInventory() && slot.getContainerSlot() < 36) slot.set(ItemStack.EMPTY);
+                    }
+                    menu.getSlot(source).set(original.copy());
+                    menu.getSlot(other).set(op == ShulkerOp.QUICK_MOVE_OUT ? new ItemStack(Items.COBBLESTONE, 62)
+                            : new ItemStack(Items.DIRT, 3));
+                    menu.setCarried(op == ShulkerOp.INSERT || op == ShulkerOp.SWAP
+                            ? new ItemStack(Items.FLINT, 3) : ItemStack.EMPTY);
+                    menu.broadcastChanges();
+                    return true;
+                });
+                var before = totals();
+                var status = onServer(p -> {
+                    var menu = p.containerMenu;
+                    var engine = new ShulkerEngine(owner -> owner == p, Log.LOG);
+                    var token = engine.issue(p, new Message.SaStateRequest(1, menu.containerId, menu.getStateId(), source));
+                    if (token.status() != ShulkerStatus.OK) throw new AssertionError("storage token " + token);
+                    var action = new Message.SaAction(2, 1, menu.containerId, menu.getStateId(),
+                            CursorDigest.of(menu.getCarried(), CursorDigest.server(p)), op, source,
+                            op == ShulkerOp.QUICK_MOVE_IN ? 255 : op == ShulkerOp.INSERT ? 10 : 4,
+                            op == ShulkerOp.QUICK_MOVE_IN ? other : 0, ShulkerAmount.ALL);
+                    ShulkerEngine.faultForDevelopment(fault);
+                    try {
+                        return engine.apply(p, token.binding(), action).status();
+                    } finally {
+                        ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
+                    }
+                });
+                boolean committed = fault == ShulkerEngine.Fault.NONE || fault == ShulkerEngine.Fault.NOTIFICATION;
+                var expected = fault == ShulkerEngine.Fault.NOTIFICATION ? ShulkerStatus.FAULT
+                        : committed ? ShulkerStatus.OK : ShulkerStatus.UNAVAILABLE;
+                record("storage " + op + " " + fault, sameTotals(before, totals()) && status == expected
+                        && ItemStack.matches(original, serverSlot(source)) != committed
+                        && boxComponentsKept(original, serverSlot(source)), "physical totals and source, " + status);
+            }
+        }
+    }
+
     public void run() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
@@ -77,6 +244,7 @@ public final class Sa2FabricScenario {
             fill(chest);
             open(chest);
             resize(1920, 1080, 3);
+            inspectStorage();
             panelOperations();
             nesting();
             quickAccess();
@@ -816,9 +984,8 @@ public final class Sa2FabricScenario {
         fill(trapped);
         open(trapped);
         parent("trapped-chest", 0);
-        place("ender_chest", 6);
         cmd("item replace entity @p enderchest.0 with " + Sa1FabricScenario.RICH_BOX);
-        open(new BlockPos(6, 100, 3));
+        openEnder();
         parent("ender-chest", 0);
         cmd("setblock -3 100 3 chest[facing=north,type=left]");
         cmd("setblock -2 100 3 chest[facing=north,type=right]");
@@ -841,7 +1008,42 @@ public final class Sa2FabricScenario {
     }
 
     /** Extract and insert one stack in this parent through the panel, with physical clicks. */
+    private static Object field(Object owner, String name) {
+        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                var field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(owner);
+            } catch (NoSuchFieldException absent) {
+                // Continue with the vanilla superclass.
+            } catch (IllegalAccessException error) {
+                throw new AssertionError(error);
+            }
+        }
+        throw new AssertionError(name);
+    }
+
+    private static void inspect(Object owner) {
+        if (owner instanceof net.minecraft.world.CompoundContainer) {
+            inspect(field(owner, "container1"));
+            inspect(field(owner, "container2"));
+            return;
+        }
+        Object items = field(owner, "items");
+        Log.info("SA3 backing " + owner.getClass() + " " + items.getClass() + " " + field(items, "list").getClass());
+    }
+
+    void inspectStorage() {
+        onServer(p -> {
+            inspect(p.getInventory());
+            if (p.containerMenu instanceof ChestMenu chest) inspect(chest.getContainer());
+            Log.info("SA3 slots " + p.containerMenu.slots.stream().map(s -> s.getClass().getName()).distinct().toList());
+            return true;
+        });
+    }
+
     void parent(String name, int boxSlot) {
+        inspectStorage();
         List<ItemStack> before = totals();
         ItemStack box = serverSlot(boxSlot);
         click(slotPixel(boxSlot), MIDDLE);

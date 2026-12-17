@@ -83,6 +83,7 @@ val scenarios = mapOf(
     "Sa1Paper" to listOf(),
     // SA2 (shulker-access-v1.md §17): Shulker Access on the integrated host with the production Unified Client JAR.
     "Sa2Fabric" to listOf(qolJar),
+    "Sa3Storage" to listOf(qolJar),
 ).filterKeys { minecraft != "26.4" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {

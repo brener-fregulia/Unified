@@ -11,6 +11,8 @@ public final class ShulkerAccessTexts {
     /** Action bar: the item may not go into a Shulker Box. */
     public static final String NOT_ALLOWED = P + "not_allowed";
 
+    public static final String READ_ONLY = P + "read_only";
+
     private ShulkerAccessTexts() {
     }
 }

@@ -2,7 +2,7 @@ package unified.protocol.shulker;
 
 import unified.protocol.ProtocolException;
 
-/** Statuses of {@code SA_STATE} and {@code SA_RESULT}. Every non-{@code OK} status means nothing was written. */
+/** Statuses of {@code SA_STATE} and {@code SA_RESULT}. {@code FAULT} can follow a committed write. */
 public enum ShulkerStatus {
     OK(0),
     /** Not authorized now (permission, policy, owner only, or a fault disabled the session). */
