@@ -48,7 +48,7 @@ final class FabricTcpScenario {
         List<String> status = console("unified status");
         has(status, "Companion: enabled and running", "integrated status");
         has(status, "Providers: trial_spawner_cooldown on, shulker_summary off for remote players; on for this"
-                + " integrated server's host, entity_owner on (names on), block_progress on, entity_timers on",
+                + " integrated server's host, entity_owner on (names on), block_progress on, entity_timers on, shulker_access off",
                 "integrated status: provider states");
         validate("integrated");
         String name = playerName();
@@ -200,7 +200,7 @@ final class FabricTcpScenario {
         has(status, "Companion: enabled and running", "status");
         has(status, "Active sessions: 1", "status");
         has(status, "Providers: trial_spawner_cooldown on, shulker_summary off (default; opt-in), entity_owner on"
-                + " (names on), block_progress on, entity_timers on", "status");
+                + " (names on), block_progress on, entity_timers on, shulker_access off", "status");
         validate("dedicated");
         check(QUERIES.matcher(String.join("\n", console("unified stats"))).find(), "stats counters");
         String name = playerName();

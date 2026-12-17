@@ -7,6 +7,8 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.Items;
 import unified.protocol.message.Message;
 import unified.protocol.shulker.ShulkerAmount;
@@ -39,11 +41,13 @@ final class Sa3TcpScenario {
         return sync.read(sync.await(peer + step));
     }
 
+    private int source;
+
     private Message.SaState observe() {
         int id = ctx.computeOnClient(mc -> {
             var menu = mc.player.containerMenu;
             int next = ShulkerAccessClient.nextRequestIdForDevelopment();
-            check(CompanionClient.shulker(new Message.SaStateRequest(next, menu.containerId, menu.getStateId(), 0)),
+            check(CompanionClient.shulker(new Message.SaStateRequest(next, menu.containerId, menu.getStateId(), source)),
                     "sent observation request");
             return next;
         });
@@ -57,11 +61,15 @@ final class Sa3TcpScenario {
     }
 
     private Message.SaResult move(long revision, ShulkerOp operation) {
+        return move(revision, operation, 0, 0);
+    }
+
+    private Message.SaResult move(long revision, ShulkerOp operation, int inner, int other) {
         int id = ctx.computeOnClient(mc -> {
-            var intent = ShulkerAccessClient.observe(0, operation, 0, 0, ShulkerAmount.ALL);
+            var intent = ShulkerAccessClient.observe(source, operation, inner, other, ShulkerAmount.ALL);
             int next = ShulkerAccessClient.nextRequestIdForDevelopment();
             check(CompanionClient.shulker(new Message.SaAction(next, revision, mc.player.containerMenu.containerId,
-                    intent.stateId(), intent.cursor(), operation, 0, 0, 0, ShulkerAmount.ALL)), "sent action");
+                    intent.stateId(), intent.cursor(), operation, source, inner, other, ShulkerAmount.ALL)), "sent action");
             return next;
         });
         ctx.waitFor(mc -> ShulkerAccessClient.lastMessageForDevelopment() instanceof Message.SaResult result
@@ -74,6 +82,98 @@ final class Sa3TcpScenario {
         ctx.waitFor(mc -> mc.player.containerMenu instanceof ChestMenu chest
                 && chest.getSlot(0).getItem().is(Items.SHULKER_BOX), 200);
         ctx.waitTicks(5);
+    }
+
+    private ItemStack slot(int index) {
+        return ctx.computeOnClient(mc -> mc.player.containerMenu.getSlot(index).getItem().copy());
+    }
+
+    private ItemStack carried() {
+        return ctx.computeOnClient(mc -> mc.player.containerMenu.getCarried().copy());
+    }
+
+    private long step(long token, ShulkerOp op, int inner, int other) {
+        ctx.waitTicks(3);
+        var result = move(token, op, inner, other);
+        check(result.status() == ShulkerStatus.OK, "source " + source + " " + op + " " + result.status());
+        return result.token();
+    }
+
+    private void roundTrip(String parent, int index, String query) {
+        source = index;
+        ctx.waitTicks(5);
+        var original = slot(index);
+        var contents = original.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        var inner = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+        contents.copyInto(inner);
+        check(inner.getFirst().is(Items.DIAMOND_SWORD) && carried().isEmpty(), parent + " fixture");
+        var before = test.side.console(query);
+        check(before.toString().contains("diamond_sword"), parent + " authoritative fixture");
+        long revision = step(observe().token(), ShulkerOp.EXTRACT, 0, 0);
+        check(ItemStack.matches(carried(), inner.getFirst()), parent + " extracted components");
+        revision = step(revision, ShulkerOp.SWAP, 4, 0);
+        check(ItemStack.matches(carried(), inner.get(4)), parent + " swap destination");
+        revision = step(revision, ShulkerOp.SWAP, 4, 0);
+        check(ItemStack.matches(carried(), inner.getFirst()), parent + " reverse swap");
+        revision = step(revision, ShulkerOp.INSERT, 0, 0);
+        check(carried().isEmpty() && ItemStack.matches(original, slot(index)), parent + " restored cursor");
+        revision = step(revision, ShulkerOp.QUICK_MOVE_OUT, 4, 0);
+        int destination = ctx.computeOnClient(mc -> {
+            for (var target : mc.player.containerMenu.slots) {
+                if (target.container == mc.player.getInventory() && ItemStack.matches(target.getItem(), inner.get(4))) {
+                    return target.index;
+                }
+            }
+            return -1;
+        });
+        check(destination >= 0 && carried().isEmpty(), parent + " quick extraction");
+        step(revision, ShulkerOp.QUICK_MOVE_IN, 255, destination);
+        check(slot(destination).isEmpty() && carried().isEmpty() && ItemStack.matches(original, slot(index))
+                && before.equals(test.side.console(query)), parent + " round-trip full component conservation");
+        LOGGER.info("SA3 TCP {} all operations conserved", parent);
+        source = 0;
+    }
+
+    private void closeParent() {
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(6);
+    }
+
+    private void parents(String replace) {
+        roundTrip("chest", 0, "data get block 0 100 2 Items");
+        closeParent();
+        for (String type : List.of("trapped_chest", "barrel", "ender_chest", "double")) {
+            if (!type.equals("double")) test.side.command("item replace block 0 100 2 container.0 with minecraft:air");
+            if (type.equals("double")) {
+                test.side.command("setblock 0 100 2 chest[facing=north,type=left]");
+                test.side.command("setblock 1 100 2 chest[facing=north,type=right]");
+            } else {
+                test.side.command("setblock 0 100 2 " + type);
+            }
+            boolean ender = type.equals("ender_chest");
+            test.side.command(ender ? "item replace entity Sa3Host enderchest.0 with " + Sa1FabricScenario.RICH_BOX : replace);
+            ctx.waitTicks(6);
+            ctx.getInput().pressKey(options -> options.keyUse);
+            ctx.waitFor(mc -> mc.player.containerMenu instanceof ChestMenu chest
+                    && chest.slots.stream().anyMatch(s -> s.getItem().is(Items.SHULKER_BOX)), 200);
+            int box = ctx.computeOnClient(mc -> mc.player.containerMenu.slots.stream()
+                    .filter(s -> s.getItem().is(Items.SHULKER_BOX)).findFirst().orElseThrow().index);
+            if (type.equals("double")) check(ctx.computeOnClient(mc ->
+                    ((ChestMenu) mc.player.containerMenu).getRowCount()) == 6, "actual double chest");
+            roundTrip(type, box, ender ? "data get entity Sa3Host EnderItems" : "data get block 0 100 2 Items");
+            closeParent();
+            if (ender) test.side.command("setblock 0 100 2 chest");
+        }
+        for (int index : new int[] {9, 36}) {
+            String name = index == 9 ? "inventory.0" : "hotbar.0";
+            test.side.command("item replace entity Sa3Host " + name + " with " + Sa1FabricScenario.RICH_BOX);
+            ctx.waitTicks(6);
+            ctx.getInput().pressKey(options -> options.keyInventory);
+            ctx.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, 100);
+            roundTrip(name, index, "data get entity Sa3Host Inventory");
+            closeParent();
+            test.side.command("item replace entity Sa3Host " + name + " with minecraft:air");
+        }
     }
 
     void run(int port) {
@@ -162,6 +262,7 @@ final class Sa3TcpScenario {
             open();
             check(move(disconnected.token(), ShulkerOp.EXTRACT).status() == ShulkerStatus.STALE, "reconnect isolation");
             check(before.equals(test.side.console("data get block 0 100 2 Items")), "authoritative final state");
+            parents(replace);
             test.side.console("unified config set providers.shulker_access false");
             ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
             sync.signal("done");
