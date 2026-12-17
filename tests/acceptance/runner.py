@@ -1080,6 +1080,8 @@ def verified_inputs(directory, minecraft, online, source, client_only=False):
         args = freeze_artifacts(directory, minecraft)
         if not any(arg.startswith("-Punified.acceptance.serverJar=") for arg in args):
             raise RuntimeError(f"missing verified server for {minecraft}")
+        if minecraft == "26.3" and not any(arg.startswith("-Punified.acceptance.paperJar=") for arg in args):
+            raise RuntimeError("missing verified Paper artifact for 26.3")
     for key, entry in FROZEN.items():
         if key != minecraft and not key.startswith(minecraft + ":"):
             continue
