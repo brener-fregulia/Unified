@@ -562,3 +562,15 @@ restoration, including setters that threw after changing their target.
 The implementation makes a bounded second restoration attempt within
 the same server-thread operation when verification fails. Never replay the operation.
 An unproven restore is FAULT and blocks dedicated deployment.
+
+### SA3 resumed safety criteria [Approved 2026-12-17, PO]
+
+Exercise every physical location for all five operations, including split
+destinations. Check full semantic totals after failures before and after
+writes, persistent setter and restoration failures, unexpected read-back
+and notification exceptions. Reject aliases and unknown storage before
+writing. Validation and protection checks precede mutation. No observer
+may see an intermediate state. A notification failure after a verified
+commit must never cause compensation or replay. Preserve vanilla saving.
+A model test alone cannot qualify a Fabric adapter. See the
+[transaction investigation](../../qa/sa3.md#resumed-investigation).

@@ -139,6 +139,8 @@ new specification. Revised order, each step still needing its own brief:
    (spec §17); functionally delivered (PO, AT4 brief). Q-SA18–Q-SA22 resolved
    by the PO on 2026-12-16. **SA3 (dedicated Fabric) resumed** with
    remote mutations blocked pending observation and conservation proof.
+   The [SA3 investigation](docs/qa/sa3.md#resumed-investigation) reproduces
+   persistent restore and backing alias failures in a storage model.
    **SA3.1** [Approved direction, PO 2026-12-16] will redesign
    [Inventory Tabs](docs/qol/specifications/inventory-tabs-v1.md#sa31--shulker-access-tabs-approved-direction-po-2026-12-16)
    as a Shulker Access presentation layer for the current parent.

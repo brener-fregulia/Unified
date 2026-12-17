@@ -11,6 +11,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Known limitations
+
+- Integrated Shulker Access cannot guarantee item conservation if a storage
+  setter permanently rejects restoration. A full menu sync only shows the
+  remaining state. See the [SA3 safety review](../docs/qa/sa3.md#resumed-investigation).
+
 ### Added
 
 - **Keyboard Map** filters actions by mod and highlights free inputs across all registered controls.

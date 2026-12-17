@@ -11,6 +11,12 @@ released yet.
 
 ## [Unreleased]
 
+### Known limitations
+
+- Dedicated Shulker Access remains unavailable. Protocol V1 schema 1 cannot
+  establish a fresh observation for remote writes. See the
+  [SA3 safety review](../../docs/qa/sa3.md#resumed-investigation).
+
 ### Fixed
 
 - Release per-session Shulker Access state when repeated malformed frames

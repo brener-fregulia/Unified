@@ -148,3 +148,111 @@ Peak instance counts were five on 26.3 and four on 26.4.
 | --- | --- | --- |
 | 26.3 | [Merged](../qol/specifications/shulker-access-v1/sa3-26.3-quick-selection.png) | [Standalone](../qol/specifications/shulker-access-v1/sa3-26.3-standalone-selection.png) |
 | 26.4 | [Merged](../qol/specifications/shulker-access-v1/sa3-26.4-quick-selection.png) | [Standalone](../qol/specifications/shulker-access-v1/sa3-26.4-standalone-selection.png) |
+
+## Resumed investigation
+
+2026-12-17 · **BLOCKED** on both Fabric targets. No production change.
+The previous review and runs above are historical evidence. The integrated
+host still uses the sequential engine and shares its failure exposure.
+The dedicated backend remains detached. No remote write, authorization,
+administration, observation schema or multiplayer acceptance is claimed.
+
+### Failure model and executable counterexamples
+
+Run `./gradlew --offline --no-configuration-cache :libs:protocol:test --tests '*ShulkerBoundaryTest'`.
+The [test](../../libs/protocol/src/test/java/unified/protocol/ShulkerBoundaryTest.java)
+uses the real shared planner and simulated authoritative reference cells.
+The box cell groups its contents. Component strings distinguish otherwise
+identical stones. This does not exercise Fabric setters or the outer box's
+components. A passing counterexample test means the unsafe outcome was
+reproduced.
+
+- Reject invalid permissions, slots, limits, snapshots and storage before
+  mutation. A recoverable abort requires the entire before-state back.
+  The model checks before-write throws, after-write throws, permanent
+  setter rejection and actual unexpected cell values across extract,
+  insert, swap, quick insertion and two-destination quick extraction.
+- Permanent refusal from the outset leaves that cell intact. Permanent
+  refusal **after** accepting a write can strand its new value. The model
+  throws on every restore at the selected cell and permits all other
+  restores. Extracting eight named stones then restoring only the cursor
+  loses eight. Inserting four then restoring only the cursor duplicates
+  four. Every changed cell in all five plans has a counterexample.
+  Retrying the same setter, changing write order, disabling the session
+  or synchronizing a partial state cannot supply the missing inverse.
+- Two destinations each reporting 62 named stones may share a single
+  physical stack. The plan moves four from eight and both logical
+  read-backs report 64. The physical total falls from 70 to 68.
+- A notification that transfers the committed cursor elsewhere and throws
+  preserves the total until compensation duplicates the transfer.
+  A verified commit must survive notification failure. Suppress replay,
+  invalidate observations and attempt fresh sync. Never run observers
+  during publication or restore after exposing the committed state.
+- Incompatible or changed backing must fail closed. Arbitrary injected code
+  changing storage inside a supposedly callback-free boundary, JVM or
+  process failure and corrupt persistent storage are outside a possible
+  in-memory guarantee. Ordinary persistent setter rejection remains in
+  scope. No crash durability is claimed.
+
+### Fabric adapter options [Proposed]
+
+Inspected local Loom `minecraft-merged-deobf` inputs with `javap -p -c`
+on both targets. SHA-256 for 26.3 was
+`7ec528032ed48b73c7d92a751189753843cc550687bb37c42c13c546392ae230`
+and for 26.4
+`e93bd2f259ef9155d8fdf8b195d5818318912f26d225765e06a618ca3034fd46`.
+These describe vanilla before runtime transformation.
+
+1. Retaining public setters preserves callbacks but exposes intermediate
+   states. `BaseContainerBlockEntity.setItem` updates the list before
+   limiting the stack and calling `setChanged`. Block entity notification
+   marks the block entity changed and can notify neighbours. A thrown
+   callback does not imply the slot stayed unchanged.
+2. A narrow adapter could preallocate and validate references, then
+   publish by plain reference stores on the server thread. The vanilla
+   cursor is `AbstractContainerMenu.carried`. Inspect the owner's exact
+   `Inventory.items` (main and hotbar only), the owner's exact
+   `PlayerEnderChestContainer` via `SimpleContainer.items`, or the
+   `items` lists on exact chest, trapped chest and barrel entities.
+   Resolve both private `CompoundContainer.container1` and `container2`
+   to distinct live partner chests of the matching kind, 27 slots each.
+   Check world identity, pairing, slot mapping, list delegate identity
+   and index, including duplicate views and shared mutable stacks.
+   Unrecognized storage must stay read-only.
+3. A plain reference store avoids setter failures only if the actual
+   backing and mutation path are controlled. Exact container classes
+   alone cannot certify this. For example the Fast Lithium JARs include
+   `LithiumStackList` and hopper inventory mixins on both targets.
+   This is evidence of an alternate implementation path, not evidence
+   that a particular live chest used it. Calling an unknown list setter
+   reintroduces the fault model. Writing through its delegate can skip
+   accounting or protection. Vanilla slot checks and live authorization
+   must still precede publication. Normal dirty marking must be assured
+   independently of fallible neighbour and menu notifications. Otherwise
+   a clean chunk could retain the old box while player saving records
+   the new cursor. No adapter meeting all these conditions was verified.
+4. Replacing whole lists can strand existing references and still needs
+   separate cursor and inventory publication. Escrow or a journal would
+   need recovery ownership, persistence and save compatibility decisions.
+   Neither that redesign nor a reduced parent whitelist was adopted.
+
+### Observation counterexample
+
+In both inspected versions `HopperBlockEntity.tryTakeInItemFromSlot`
+can take one from a stack of two in a chest and fail to insert it into
+a hopper with only incompatible partial stacks. It restores the old
+count on the same object via `ItemStack.setCount`. For a count above one
+the failed path does not even call the source setter to restore it.
+A separate box, its identity, the cursor and the chest snapshot can
+all compare equal at the next broadcast. A revision assigned after
+full synchronization and checked only by polling cannot witness this
+intervening mutation. This is a bytecode trace, not a live TCP result.
+
+[Proposed] Track mutations at the backing and in-place stack operations,
+invalidate every affected viewer, and track menu lifecycle independently
+of object identity. Scope revisions to connection and session, expire on
+permission loss or disconnect, and require a new gesture after invalidation.
+A wrapping counter cannot serve as that generation. Full coverage of
+in-place changes and protection-preserving publication remains unproven.
+No change to Q-SA18–Q-SA22. A narrower whitelist or persistent recovery
+would require a separate PO decision.

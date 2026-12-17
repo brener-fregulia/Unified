@@ -94,7 +94,7 @@ rules are in §6 and §7.
 
 ### 2.2 Statuses
 
-**Every status but `OK` means nothing was written.**
+**`FAULT` gives no guarantee about what was written.** A failure may leave partial changes. An ordinary pre-write refusal changes nothing. A verified rollback restores the previous values even though writes occurred. Never retry an uncertain outcome.
 
 | Status | Code | Meaning |
 | --- | --- | --- |
