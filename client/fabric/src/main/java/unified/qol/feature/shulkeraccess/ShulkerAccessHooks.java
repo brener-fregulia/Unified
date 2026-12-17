@@ -78,7 +78,8 @@ public final class ShulkerAccessHooks {
         // Inventory Tabs (SA3.1) shows a parent's box in place of its grid; its input reaches this engine only.
         ContainerViews.install();
         ContainerViews.pendingProbe(ShulkerAccessClient::pendingFor);
-        ContainerViews.ownWriteProbe(ShulkerAccessClient::ownWrite);
+        ContainerViews.sourceChangedProbe(ShulkerAccessClient::sourceChanged);
+        ContainerViews.accessProbe(ShulkerAccessHooks::access);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             ShulkerAccessClient.follow();
             if (mc.gui.screen() instanceof AbstractContainerScreen<?> shown && writable()) {
@@ -230,6 +231,14 @@ public final class ShulkerAccessHooks {
         return settings() != null && ShulkerAccessClient.available();
     }
 
+    /** Whether a parent's box shown by Inventory Tabs can be changed now, and why not (its lock, SA3.2). */
+    public static ContainerViews.Access access(int slot) {
+        if (settings() == null) return ContainerViews.Access.READ_ONLY_OFF;
+        if (!ShulkerAccessClient.available()) return ContainerViews.Access.READ_ONLY_SERVER;
+        if (ShulkerAccessClient.storageRefused(slot)) return ContainerViews.Access.READ_ONLY_STORAGE;
+        return ContainerViews.Access.WRITABLE;
+    }
+
     private static boolean altDown() {
         return Minecraft.getInstance().hasAltDown();
     }
@@ -336,8 +345,8 @@ public final class ShulkerAccessHooks {
      */
     private static boolean viewPress(AbstractContainerScreen<?> screen, int boxSlot, double x, double y, int button,
             boolean shift, boolean otherButtons) {
-        if (!writable()) {
-            return false;
+        if (access(boxSlot) != ContainerViews.Access.WRITABLE) {
+            return false; // read-only: ContainerViews consumes the press and shows why
         }
         ItemStack box = screen.getMenu().getSlot(boxSlot).getItem();
         if (ContainerViews.covers(screen, x, y)) {

@@ -25,4 +25,9 @@ public final class SlotLookup {
     public static boolean vanillaWheel(ContainerScreenSlotsAccessor screen, Slot slot) {
         return new BundleMouseActions(Minecraft.getInstance()).matches(slot);
     }
+
+    /** 26.4 builds slot widgets from slot positions at init: rebuild them after the positions change (SA3.2). */
+    public static void relayout(ContainerScreenSlotsAccessor screen) {
+        ((ContainerScreenEraAccessor) screen).qolUnified$updateSlotWidgets();
+    }
 }

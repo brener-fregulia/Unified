@@ -51,8 +51,12 @@ public final class InventoryTabsSession {
     /** After every init (open and resize): the screen dropped its widgets, so they are added again. */
     void attach() {
         buttons.clear();
-        parentButton = new TabButton(Component.empty(), b -> ContainerViews.clear(screen));
+        parentButton = new TabButton(Component.empty(), b -> {
+            ContainerViews.clear(screen);
+            layout();
+        });
         parentButton.slot = TabButton.PARENT;
+        parentButton.selection = () -> ContainerViews.active(screen) == null;
         previousButton = new TabButton(Component.translatable(InventoryTabsTexts.PREVIOUS_PAGE), b -> turnPage(-1));
         previousButton.label = "‹";
         nextButton = new TabButton(Component.translatable(InventoryTabsTexts.NEXT_PAGE), b -> turnPage(1));
@@ -105,6 +109,11 @@ public final class InventoryTabsSession {
         var snapshot = InventoryLayouts.snapshot(screen, InventoryTabsHooks.PROVIDER);
         boolean wanted = InventoryTabsFeature.isActive() && !boxes.isEmpty();
         placement = wanted ? TabLayout.inRow(snapshot.of(TabLayout.ID), boxes.size()) : TabLayout.HIDDEN_PLACEMENT;
+        if (wanted && placement.side() == TabLayout.Side.HIDDEN) {
+            // No room above (a double chest at a high GUI scale): a column beside the container (SA3.2).
+            placement = TabLayout.beside(acc.qolUnified$tabsLeft(), acc.qolUnified$tabsTop(), parentHeight(),
+                    boxes.size());
+        }
         shown = placement.side() != TabLayout.Side.HIDDEN;
         if (!shown) {
             ContainerViews.clear(screen); // no tab row, no way back: the parent's own grid
@@ -124,12 +133,17 @@ public final class InventoryTabsSession {
                     capacity) : Math.max(0, Math.min(page, pages - 1));
             lastSelected = selected;
         }
-        boolean joined = shown && placement.y() + placement.height() + TabLayout.GAP == acc.qolUnified$tabsTop();
+        boolean joined = shown && placement.side() == TabLayout.Side.ABOVE
+                && placement.y() + placement.height() + TabLayout.GAP == acc.qolUnified$tabsTop();
         int from = shown ? page * perPage : 0;
         int visible = shown ? Math.min(perPage, boxes.size() - from) : 0;
         int first = 1 + (paged ? 1 : 0); // slot 0 is the parent, then Previous on a paged row
         while (buttons.size() < visible) {
             TabButton b = new TabButton(Component.empty(), this::press);
+            b.selection = () -> {
+                var shownView = ContainerViews.active(screen);
+                return shownView != null && shownView.boxSlot() == b.slot;
+            };
             buttons.add(b);
             add(b);
         }
@@ -137,12 +151,11 @@ public final class InventoryTabsSession {
         EraWidgets.setVisible(parentButton, shown);
         if (shown) {
             parentButton.icon = parentIcon;
-            parentButton.selected = view == null;
             parentButton.joined = joined;
             parentButton.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(0), placement.slotY(0));
             Component title = screen.getTitle();
             parentButton.setMessage(title);
-            parentButton.narration = narration(1, total, title, parentButton.selected);
+            parentButton.narration = narration(1, total, title, parentButton.isSelected());
             parentButton.setTooltip(Tooltip.create(Component.translatable(InventoryTabsTexts.PARENT, title)));
         }
         for (int i = 0; i < buttons.size(); i++) {
@@ -155,13 +168,12 @@ public final class InventoryTabsSession {
             b.slot = t.slot();
             b.icon = t.stack();
             b.joined = joined;
-            b.selected = view != null && view.boxSlot() == t.slot();
-            b.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(first + i), placement.slotY(0));
+            b.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(first + i), placement.slotY(first + i));
             ContainerSearch.View search = ContainerSearch.of(t.stack());
             b.matched = search != null && search.hasMatches();
             Component name = t.stack().getHoverName();
             b.setMessage(name);
-            b.narration = narration(from + i + 2, total, name, b.selected);
+            b.narration = narration(from + i + 2, total, name, b.isSelected());
             b.setTooltip(null); // the box's own item tooltip is drawn instead
         }
         EraWidgets.setVisible(previousButton, paged);
@@ -181,11 +193,17 @@ public final class InventoryTabsSession {
 
     private void pageButton(TabButton b, String key, Component pageText, int slot, boolean active) {
         b.joined = false;
-        b.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(slot), placement.slotY(0));
+        b.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(slot), placement.slotY(slot));
         b.active = active;
         b.narration = Component.translatable(key).append(", ").append(pageText);
         b.setTooltip(Tooltip.create(Component.translatable(key).append("\n")
                 .append(pageText.copy().withStyle(net.minecraft.ChatFormatting.GRAY))));
+    }
+
+    /** The parent's own image height (a shown box's compact layout keeps the parent's top and placement). */
+    private int parentHeight() {
+        var rows = ((ChestMenu) screen.getMenu()).getRowCount();
+        return 114 + rows * 18;
     }
 
     /** Adds a tab widget to the screen, marked as a layout row so it is never an obstacle to any row. */

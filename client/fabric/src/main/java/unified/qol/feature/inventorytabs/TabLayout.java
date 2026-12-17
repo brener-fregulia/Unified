@@ -31,7 +31,8 @@ public final class TabLayout {
     public static final int ORDER = 100;
     public static final int PRIORITY = 20;
 
-    public enum Side { ABOVE, HIDDEN }
+    /** Above the container (the shared row), in a column on its left (no room above, SA3.2), or hidden. */
+    public enum Side { ABOVE, LEFT, HIDDEN }
 
     /**
      * @param capacity how many slots fit in the row; with more tabs, two of them are Previous and Next
@@ -39,11 +40,11 @@ public final class TabLayout {
      */
     public record Placement(Side side, int x, int y, int capacity, int height) {
         public int slotX(int i) {
-            return x + i * STEP;
+            return side == Side.LEFT ? x : x + i * STEP;
         }
 
         public int slotY(int i) {
-            return y;
+            return side == Side.LEFT ? y + i * STEP : y;
         }
     }
 
@@ -82,6 +83,20 @@ public final class TabLayout {
         boolean usable = count <= capacity ? capacity >= MIN_CAPACITY : capacity >= 1 + MIN_PAGED;
         int height = allocation.state() == GuiSlotState.COMPACT ? COMPACT : TAB;
         return usable ? new Placement(Side.ABOVE, r.x(), r.y(), capacity, height) : HIDDEN_PLACEMENT;
+    }
+
+    /**
+     * The column beside a container whose band above has no room for the row (SA3.2: a double chest at GUI scale 3 in
+     * a 1280 × 720 window): left of the container from its top, as many tabs as its height holds, with the same
+     * parent-first and paging rules. Hidden when the screen has no room on the left either.
+     */
+    public static Placement beside(int containerLeft, int containerTop, int containerHeight, int boxes) {
+        int x = containerLeft - GAP - TAB;
+        int capacity = Math.max(0, (containerHeight + GAP) / STEP);
+        int count = boxes + 1;
+        boolean usable = x >= 0 && containerTop >= 0
+                && (count <= capacity ? capacity >= MIN_CAPACITY : capacity >= 1 + MIN_PAGED);
+        return usable ? new Placement(Side.LEFT, x, containerTop, capacity, TAB) : HIDDEN_PLACEMENT;
     }
 
     /** Whether {@code count} tabs need Previous and Next in a row of {@code capacity} slots. */

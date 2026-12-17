@@ -132,4 +132,23 @@ class InventoryTabsLogicTest {
         assertTrue(d.settings().isEmpty());
         assertTrue(d.conflicts().isEmpty(), "SA3.1 removed the nearby-container competitor rules");
     }
+
+    @Test
+    void besideTheContainerWhenNoRowFitsAbove() {
+        // SA3.2: a double chest (222 px tall) at GUI scale 3 in 1280 x 720 (426 x 240) has no band above it.
+        var p = TabLayout.beside(125, 9, 222, 54);
+        assertEquals(TabLayout.Side.LEFT, p.side());
+        assertEquals(125 - TabLayout.GAP - TabLayout.TAB, p.x());
+        assertEquals((222 + TabLayout.GAP) / TabLayout.STEP, p.capacity(), "as many tabs as the container is tall");
+        assertEquals(p.x(), p.slotX(3), "a column: x is fixed");
+        assertEquals(9 + 3 * TabLayout.STEP, p.slotY(3), "a column: y steps down");
+        assertTrue(TabLayout.paged(55, p.capacity()), "54 boxes page in the column");
+    }
+
+    @Test
+    void besideNeedsRoomOnTheLeftAndEnoughHeight() {
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.beside(10, 9, 222, 3).side(), "no room on the left");
+        assertEquals(TabLayout.Side.HIDDEN, TabLayout.beside(125, 9, 30, 9).side(), "too short to page");
+        assertEquals(TabLayout.Side.LEFT, TabLayout.beside(125, 9, 46, 1).side(), "the parent and one box fit");
+    }
 }

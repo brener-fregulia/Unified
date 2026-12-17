@@ -30,10 +30,11 @@ public final class TabButton extends AbstractButton {
     private final Consumer<TabButton> action;
     ItemStack icon = ItemStack.EMPTY;
     String label = "";
-    boolean selected;
+    /** Read on every frame from the one presentation state (SA3.2): never a cached copy that can go stale. */
+    java.util.function.BooleanSupplier selection = () -> false;
 
     public boolean isSelected() {
-        return selected;
+        return selection.getAsBoolean();
     }
 
     /** Whether the selected look joins the container (no row in between). */
@@ -83,6 +84,10 @@ public final class TabButton extends AbstractButton {
         int y = getY();
         int w = getWidth();
         int h = getHeight();
+        boolean selected = isSelected();
+        // A mouse click leaves the widget focused; only keyboard navigation shows that focus (SA3.2).
+        boolean keyboardFocus = isFocused() && net.minecraft.client.Minecraft.getInstance().getLastInputType()
+                .isKeyboard();
         g.fill(x, y, x + w, y + h, EDGE);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, selected ? FACE : FACE_IDLE);
         g.fill(x + 1, y + 1, x + w - 1, y + 2, LIGHT);
@@ -107,13 +112,13 @@ public final class TabButton extends AbstractButton {
         if (busy) {
             g.fill(x + 1, y + 1, x + w - 1, y + h - 1, BUSY);
         }
-        if ((isHovered() || isFocused()) && !selected && active) {
+        if ((isHovered() || keyboardFocus) && !selected && active) {
             g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x30FFFFFF);
         }
         if (matched) {
             g.outline(x + 1, y + 1, w - 2, h - 2, MATCH);
         }
-        if (isFocused()) {
+        if (keyboardFocus) {
             g.outline(x - 1, y - 1, w + 2, h + 2, FOCUS);
         }
         if (slot >= 0 && isHovered()) {

@@ -11,4 +11,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ContainerScreenEraAccessor {
     @Accessor("slotGroups")
     List<SlotGroup> qolUnified$groups();
+
+    /** Inventory Tabs SA3.2: rebuilds the slot widgets after a compact layout moved slots. */
+    @org.spongepowered.asm.mixin.gen.Invoker("updateSlotWidgets")
+    void qolUnified$updateSlotWidgets();
 }

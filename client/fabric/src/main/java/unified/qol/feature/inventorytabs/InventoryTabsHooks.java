@@ -76,12 +76,12 @@ public final class InventoryTabsHooks {
             InventoryTabsSession s = SESSIONS.get(screen);
             return InventoryTabsFeature.isActive() && s != null && s.shown();
         });
-        ContainerViews.readOnlyNotice(() -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player != null) {
-                mc.player.sendOverlayMessage(Component.translatable(InventoryTabsTexts.READ_ONLY));
-            }
-        });
+        ContainerViews.texts(notice -> Component.translatable(switch (notice) {
+            case READ_ONLY_SERVER -> InventoryTabsTexts.READ_ONLY_SERVER;
+            case READ_ONLY_STORAGE -> InventoryTabsTexts.READ_ONLY_STORAGE;
+            case READ_ONLY_OFF -> InventoryTabsTexts.READ_ONLY_OFF;
+            case BLOCKED -> InventoryTabsTexts.BLOCKED;
+        }));
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
             if (!supported(screen)) {
                 return;

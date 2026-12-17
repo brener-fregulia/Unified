@@ -17,4 +17,8 @@ public final class SlotLookup {
         return ((ContainerScreenEraAccessor) screen).qolUnified$itemSlotMouseActions().stream()
                 .anyMatch(a -> a.matches(slot));
     }
+
+    /** 26.3 reads slot positions while drawing and hit testing: nothing to rebuild after they change (SA3.2). */
+    public static void relayout(ContainerScreenSlotsAccessor screen) {
+    }
 }

@@ -67,6 +67,8 @@ public final class ShulkerAccessClient {
     private static final Map<Integer, Long> TOKENS = new HashMap<>();
     /** Box slot → the state id a refused token request saw; no new request until the state moves. */
     private static final Map<Integer, Integer> REFUSED_AT = new HashMap<>();
+    /** Box slots whose parent storage the server refused (unqualified storage), on {@link #menu} only. */
+    private static final java.util.Set<Integer> STORAGE_REFUSED = new java.util.HashSet<>();
     private static Pending pending;
     private static int nextRequestId;
     private static Object faultedSession;
@@ -112,6 +114,23 @@ public final class ShulkerAccessClient {
         follow();
         AbstractContainerMenu current = currentMenu();
         return current != null && (pending != null || ownState >= 0 && current.getStateId() == ownState);
+    }
+
+    /**
+     * Inventory Tabs (SA3.2): the shown box's contents changed. A change this player's own request does not explain
+     * (another player, a command, an identical-looking replacement) drops the token held for that box, so the next
+     * gesture asks the server again instead of reusing an authorization across it.
+     */
+    public static void sourceChanged(int slot) {
+        if (!ownWrite()) {
+            TOKENS.remove(slot);
+        }
+    }
+
+    /** Whether the server refused the parent storage of the box at {@code slot} on this menu. */
+    public static boolean storageRefused(int slot) {
+        follow();
+        return STORAGE_REFUSED.contains(slot);
     }
 
     /** Prefetches once for a shown box: never again after a refusal on this menu (no repeated notices). */
@@ -195,7 +214,10 @@ public final class ShulkerAccessClient {
                 }
                 pending = null;
                 if (state.status() != ShulkerStatus.OK) {
-                    if (state.detail() == ShulkerDetail.PARENT) tell(ShulkerAccessTexts.READ_ONLY);
+                    if (state.detail() == ShulkerDetail.PARENT) {
+                        STORAGE_REFUSED.add(p.slot());
+                        if (!shownInTab(p)) tell(ShulkerAccessTexts.READ_ONLY); // a shown tab has its lock
+                    }
                     REFUSED_AT.put(p.slot(), state.stateId());
                     finish(Last.REFUSED, state.status(), state.detail());
                     return;
@@ -235,7 +257,10 @@ public final class ShulkerAccessClient {
                 if (result.status() == ShulkerStatus.INVALID && result.detail() == ShulkerDetail.NOT_ALLOWED) {
                     tell(ShulkerAccessTexts.NOT_ALLOWED);
                 }
-                if (result.detail() == ShulkerDetail.PARENT) tell(ShulkerAccessTexts.READ_ONLY);
+                if (result.detail() == ShulkerDetail.PARENT) {
+                    STORAGE_REFUSED.add(p.slot());
+                    if (!shownInTab(p)) tell(ShulkerAccessTexts.READ_ONLY);
+                }
                 finish(Last.REFUSED, result.status(), result.detail());
             }
             default -> {
@@ -254,6 +279,7 @@ public final class ShulkerAccessClient {
             ownState = -1;
             TOKENS.clear();
             REFUSED_AT.clear();
+            STORAGE_REFUSED.clear();
             pending = null;
         }
         Pending p = pending;
@@ -277,6 +303,14 @@ public final class ShulkerAccessClient {
                 finish(Last.REFUSED, null, 0);
             }
         }
+    }
+
+    /** Whether Inventory Tabs shows this request's box now: its lock explains a refusal, no HUD message. */
+    private static boolean shownInTab(Pending p) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s
+                && s.getMenu() == p.menu() && unified.qol.core.gui.ContainerViews.active(s) != null
+                && unified.qol.core.gui.ContainerViews.active(s).boxSlot() == p.slot();
     }
 
     private static AbstractContainerMenu currentMenu() {

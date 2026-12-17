@@ -1,12 +1,17 @@
 package unified.qol.core.gui;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
@@ -18,74 +23,137 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import unified.qol.core.era.SlotLookup;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.core.item.ContainerSearch;
+import unified.qol.mixin.ChestScreenRowsAccessor;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
+import unified.qol.mixin.ContainerViewGeometryAccessor;
+import unified.qol.mixin.SlotPositionAccessor;
 
 /**
- * A Shulker Box shown in place of its parent's storage grid (inventory-tabs-v1.md §SA3.1). Client presentation only:
- * the parent menu stays the open, authoritative menu, nothing is predicted and no slot is written here.
+ * A Shulker Box shown in place of its parent's storage grid (inventory-tabs-v1.md §SA3.1, §SA3.2). Client presentation
+ * only: the parent menu stays the open, authoritative menu, nothing is predicted and no slot content is written here.
  *
- * <p>While a view is shown, the parent's storage slots are <b>hidden</b>: {@code SlotHiddenMixin} makes
- * {@link Slot#isActive()} false for exactly those client slot objects, so vanilla neither draws, hovers, tooltips,
- * drags over nor clicks them, in both slot eras (26.3 screen lookup, 26.4 slot widgets). Inventory Search keeps
- * counting them through {@link #counted}. The box's 27 cells are drawn at the first 27 parent slot positions; in a
- * double chest the other three rows are blanked. Every press, wheel and drag inside the parent region that no feature
- * handled earlier (Shulker Access runs before {@link #PHASE}) is consumed here, as is a Shift + click that vanilla would
- * move into the hidden storage, and vanilla's double-click collection is cancelled so it cannot gather from hidden
- * slots. A source box that is moved, removed or replaced ends the view, unless the change is a Shulker Access write
- * the owner explains; the server binds its transactions to the exact source anyway.
+ * <p><b>One presentation state.</b> {@link #view} is the only selection: the selected tab, the cells drawn, the hidden
+ * slots, the layout and every input decision derive from it, so they cannot disagree.
+ *
+ * <p><b>Hidden parent slots (SA3.2, defense in depth).</b> While a view is shown, the parent's storage slots
+ * <ol>
+ *   <li>report {@link Slot#isActive()} false ({@code SlotHiddenMixin}), so vanilla neither draws, hovers nor clicks
+ *       them in either slot era;</li>
+ *   <li>move out of every screen ({@code SlotPositionAccessor}), so no geometric hit test, vanilla's or another mod's
+ *       (inventory mods that walk {@code menu.slots} and test positions), finds them under the box's cells;</li>
+ *   <li>are refused at {@code MultiPlayerGameMode.handleContainerInput} ({@link #allowInput}): a click that addresses a
+ *       hidden slot, or a quick move or collect-all that would move items into or out of the hidden storage, is dropped
+ *       before vanilla predicts or sends it, whoever asked;</li>
+ *   <li>and a raw container click packet addressing them is not sent ({@link #allowPacket}).</li>
+ * </ol>
+ * Inventory Search keeps counting them through {@link #counted}.
+ *
+ * <p><b>Compact layout (SA3.2).</b> The 27 cells use the parent's first three rows. A double chest is drawn with
+ * vanilla's own background at three rows and its player inventory moves up three rows; the container's top stays where
+ * the parent's was, so the tabs never move. Restored exactly when the view ends or the screen closes.
+ *
+ * <p>A source box that is removed, moved away or replaced by a different box ends the view. A change of the box's
+ * contents keeps it (this player's write, its resynchronization, or someone else's edit of the same box); the owner is
+ * told when the change was not its own, so it never reuses an authorization across it. Vanilla sends nothing for an
+ * identical replacement, so the view cannot see one; the server binds every transaction to its exact source.
  */
 public final class ContainerViews {
+    private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified/inventory_tabs");
     /** After Shulker Access's early phase, before Mouse Tweaks, Inventory Sort and vanilla. */
     public static final Identifier PHASE = Identifier.fromNamespaceAndPath("qol_unified", "container_view");
     static final int SLOT = 18;
-    private static final int BLANK = 0xFFC6C6C6;
-    private static final int PENDING = 0x80FFD24A;
+    /** Hidden slots move here: outside any screen at any GUI scale. */
+    private static final int AWAY = -100_000;
+    private static final int ROWS = 3;
+    private static final int LOCK = 9;
+    private static final long PENDING_SHOWN_AFTER_NANOS = 300_000_000L;
+    private static final long NOTICE_NANOS = 1_500_000_000L;
+
+    /** Whether the owner may change the shown box, and why not. */
+    public enum Access {
+        WRITABLE,
+        /** The server does not grant Shulker Access here (vanilla, Paper before SA4, policy off, no permission). */
+        READ_ONLY_SERVER,
+        /** The server refused this parent's storage (unqualified, for example Lithium's hopper storage). */
+        READ_ONLY_STORAGE,
+        /** Shulker Access is off in this client. */
+        READ_ONLY_OFF,
+    }
+
+    /** What the lock and the short notices say. */
+    public enum Notice {
+        READ_ONLY_SERVER, READ_ONLY_STORAGE, READ_ONLY_OFF, BLOCKED
+    }
 
     /** One shown box: the parent screen, the box's menu slot and the exact stack object vanilla synchronized. */
     public record View(AbstractContainerScreen<?> screen, int boxSlot, ItemStack source) {
     }
 
+    /** A screen's own geometry before a view changed it, restored exactly. */
+    private record Geometry(AbstractContainerScreen<?> screen, int imageHeight, int labelY, int rows,
+            Map<Slot, int[]> positions, int[][] cells) {
+    }
+
     private static View view;
+    private static Geometry geometry;
     /** Client slot objects hidden by {@link #view}; read by the Mixin on any thread, replaced as a whole. */
     private static volatile Set<Slot> hidden = Set.of();
     private static IntPredicate pending = slot -> false;
-    private static BooleanSupplier ownWrite = () -> false;
-    private static Runnable readOnly = () -> { };
-    private static java.util.function.Predicate<AbstractContainerScreen<?>> presenter = screen -> false;
+    private static IntConsumer sourceChanged = slot -> { };
+    private static IntFunction<Access> access = slot -> Access.READ_ONLY_OFF;
+    private static Function<Notice, Component> texts = notice -> Component.empty();
+    private static Predicate<AbstractContainerScreen<?>> presenter = screen -> false;
     private static final Set<Integer> CONSUMED = new HashSet<>();
     private static boolean installed;
+    private static long pendingSince = -1;
+    private static Notice notice;
+    private static long noticeAt;
+    private static long blockedInputs;
+    private static long blockedPackets;
+    private static final List<String> SENT = new ArrayList<>();
 
     private ContainerViews() {
     }
 
     // ---- Owners ----
 
-    /** Shulker Access: whether a request concerns a box slot (drawn as pending). */
+    /** Shulker Access: whether a request concerns a box slot (shown as pending when it takes long). */
     public static void pendingProbe(IntPredicate probe) {
         pending = probe;
     }
 
-    /** Shulker Access: whether the last slot changes are its own confirmed or in-flight write on this menu. */
-    public static void ownWriteProbe(BooleanSupplier probe) {
-        ownWrite = probe;
+    /** Shulker Access: the shown box's contents changed; the owner decides whether the change was its own. */
+    public static void sourceChangedProbe(IntConsumer probe) {
+        sourceChanged = probe;
     }
 
-    /** The owner's localized read-only notice, for an input the view refused. */
-    public static void readOnlyNotice(Runnable notice) {
-        readOnly = notice;
+    /** Shulker Access: whether the box at a parent slot can be changed now. */
+    public static void accessProbe(IntFunction<Access> probe) {
+        access = probe;
+    }
+
+    /** Inventory Tabs: the localized lock and notice texts. */
+    public static void texts(Function<Notice, Component> localized) {
+        texts = localized;
     }
 
     /** Inventory Tabs: whether it presents views on this screen now (feature on, its row shown). */
-    public static void presenter(java.util.function.Predicate<AbstractContainerScreen<?>> shows) {
+    public static void presenter(Predicate<AbstractContainerScreen<?>> shows) {
         presenter = shows;
     }
 
@@ -105,6 +173,9 @@ public final class ContainerViews {
             if (!(screen instanceof ContainerScreen container)) {
                 return;
             }
+            if (active(container) != null) {
+                apply(container); // init centred the compact image and rebuilt 26.4's slot widgets
+            }
             var click = ScreenMouseEvents.allowMouseClick(screen);
             click.addPhaseOrdering(PHASE, Event.DEFAULT_PHASE);
             click.register(PHASE, (s, event) -> {
@@ -114,13 +185,13 @@ public final class ContainerViews {
                 boolean shift = event.hasShiftDown() || mc.hasShiftDown();
                 if (covers(container, event.x(), event.y())) {
                     CONSUMED.add(event.button());
-                    if (innerAt(container, event.x(), event.y()) >= 0) readOnly.run();
+                    if (innerAt(container, event.x(), event.y()) >= 0) refused(container);
                     return false;
                 }
                 Slot slot = slotAt(container, event.x(), event.y());
                 if (shift && slot != null && slot.container instanceof Inventory && slot.hasItem()) {
                     CONSUMED.add(event.button()); // vanilla would move it into the hidden storage
-                    readOnly.run();
+                    refused(container);
                     return false;
                 }
                 return true;
@@ -145,7 +216,7 @@ public final class ContainerViews {
             key.addPhaseOrdering(PHASE, Event.DEFAULT_PHASE);
             key.register(PHASE, (s, event) -> {
                 if (event.isEscape() && active(container) != null) {
-                    clear(container); // Escape returns to the parent first, like Shulker Access's panel
+                    clear(container); // Escape returns to the parent first [Approved 2026-12-17, PO, SA3.2]
                     return false;
                 }
                 return true;
@@ -165,21 +236,53 @@ public final class ContainerViews {
             return false;
         }
         ChestMenu menu = (ChestMenu) screen.getMenu();
+        if (geometry != null && geometry.screen() != screen) {
+            restore();
+        }
+        if (geometry == null) {
+            geometry = capture((ContainerScreen) screen);
+        }
         Set<Slot> next = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Slot slot : menu.slots) {
             if (slot.container == menu.getContainer()) next.add(slot);
         }
         view = new View(screen, boxSlot, menu.getSlot(boxSlot).getItem());
         hidden = Collections.unmodifiableSet(next);
+        pendingSince = -1;
+        notice = null;
+        boolean resized = ((ChestScreenRowsAccessor) screen).qolUnified$rows() != ROWS;
+        apply((ContainerScreen) screen);
+        if (resized) relayout(screen);
         return true;
     }
 
-    /** Returns to the parent's own storage grid. */
+    /** Returns to the parent's own storage grid and layout. */
     public static void clear(AbstractContainerScreen<?> screen) {
         if (view != null && view.screen() == screen) {
             view = null;
             hidden = Set.of();
+            notice = null;
         }
+        if (geometry != null && geometry.screen() == screen) {
+            boolean resized = geometry.rows() != ROWS;
+            restore();
+            if (resized) relayout(screen);
+        }
+    }
+
+    /**
+     * After the image changed height (a double chest's 54 and 27 cells), lays the screen out again exactly as a window
+     * resize does: vanilla centres the image and draws its background there, and every widget (tabs, search, sort
+     * controls) is placed around the new image. Queued to the start of the next frame, before it is drawn, so it never
+     * clears the widget list while a tab's own click is being dispatched.
+     */
+    private static void relayout(AbstractContainerScreen<?> screen) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.schedule(() -> {
+            if (mc.gui.screen() == screen) {
+                screen.init(screen.width, screen.height);
+            }
+        });
     }
 
     /** The view shown on {@code screen}, or null for the parent's own grid. */
@@ -218,7 +321,14 @@ public final class ContainerViews {
                 && !stack.has(DataComponents.CONTAINER_LOOT);
     }
 
-    /** Ends a view whose source changed in a way no own write explains, and rebinds after an own write. */
+    /** The same box seen again: the same item and every component but its contents. */
+    static boolean sameBox(ItemStack before, ItemStack now) {
+        return box(now) && ItemStack.isSameItem(before, now)
+                && before.getComponentsPatch().forget(t -> t == DataComponents.CONTAINER)
+                        .equals(now.getComponentsPatch().forget(t -> t == DataComponents.CONTAINER));
+    }
+
+    /** Ends a view whose source is gone or another box; follows a change of the same box's contents. */
     static void validate() {
         View v = view;
         if (v == null) {
@@ -227,69 +337,206 @@ public final class ContainerViews {
         Minecraft mc = Minecraft.getInstance();
         var menu = v.screen().getMenu();
         if (mc.gui.screen() != v.screen() || mc.player == null || mc.player.containerMenu != menu) {
-            view = null;
-            hidden = Set.of();
+            clear(v.screen());
             return;
         }
         ItemStack now = menu.getSlot(v.boxSlot()).getItem();
         if (now == v.source()) {
             return;
         }
-        if (box(now) && ownWrite.getAsBoolean()) {
-            view = new View(v.screen(), v.boxSlot(), now); // synchronized after this player's own write
+        if (sameBox(v.source(), now)) {
+            view = new View(v.screen(), v.boxSlot(), now);
+            sourceChanged.accept(v.boxSlot());
         } else {
-            clear(v.screen()); // moved, removed or replaced: never retarget, return to the parent
+            clear(v.screen()); // removed, moved away or another box: never retarget, return to the parent
         }
     }
 
-    // ---- Geometry (screen coordinates) ----
+    // ---- Input safety ----
 
-    private static List<Slot> parentSlots(AbstractContainerScreen<?> screen) {
-        ChestMenu menu = (ChestMenu) screen.getMenu();
-        return menu.slots.subList(0, menu.getRowCount() * 9);
+    /**
+     * From {@code MultiPlayerGameMode.handleContainerInput}, before vanilla predicts or sends a click: false drops a
+     * click that would reach the hidden parent storage while a view is shown.
+     */
+    public static boolean allowInput(int containerId, int slot, ContainerInput input) {
+        View v = view;
+        if (v == null || v.screen().getMenu().containerId != containerId) {
+            return true;
+        }
+        var menu = v.screen().getMenu();
+        boolean hiddenSlot = slot >= 0 && slot < menu.slots.size() && hidden(menu.getSlot(slot));
+        if (!hiddenSlot && input != ContainerInput.QUICK_MOVE && input != ContainerInput.PICKUP_ALL) {
+            return true;
+        }
+        blockedInputs++;
+        LOGGER.debug("[inventory_tabs] dropped {} on slot {} while a Shulker Box view is shown", input, slot);
+        refused(v.screen());
+        return false;
     }
 
-    /** Whether the point is inside the parent's storage region (every hidden slot, gaps included). */
+    /** The last line, for a raw container click packet: never send one that addresses a hidden slot. */
+    public static boolean allowPacket(ServerboundContainerClickPacket click) {
+        View v = view;
+        if (v == null || v.screen().getMenu().containerId != click.containerId()) {
+            return true;
+        }
+        var menu = v.screen().getMenu();
+        boolean reaches = click.containerInput() == ContainerInput.QUICK_MOVE
+                || click.containerInput() == ContainerInput.PICKUP_ALL || hiddenIndex(menu, click.slotNum());
+        for (int changed : click.changedSlots().keySet()) {
+            reaches |= hiddenIndex(menu, changed);
+        }
+        if (SENT.size() >= 512) SENT.removeFirst();
+        SENT.add(click.containerInput() + " " + click.slotNum() + " " + click.changedSlots().keySet()
+                + (reaches ? " BLOCKED" : ""));
+        if (!reaches) {
+            return true;
+        }
+        blockedPackets++;
+        LOGGER.warn("[inventory_tabs] a container click packet for hidden slot {} ({}) was not sent: it bypassed the "
+                + "client's click handling", click.slotNum(), click.containerInput());
+        return false;
+    }
+
+    private static boolean hiddenIndex(net.minecraft.world.inventory.AbstractContainerMenu menu, int index) {
+        return index >= 0 && index < menu.slots.size() && hidden(menu.getSlot(index));
+    }
+
+    /** An input the view refused: the reason, briefly, next to the lock. */
+    private static void refused(AbstractContainerScreen<?> screen) {
+        View v = active(screen);
+        if (v == null) {
+            return;
+        }
+        notice = switch (access.apply(v.boxSlot())) {
+            case WRITABLE -> Notice.BLOCKED;
+            case READ_ONLY_SERVER -> Notice.READ_ONLY_SERVER;
+            case READ_ONLY_STORAGE -> Notice.READ_ONLY_STORAGE;
+            case READ_ONLY_OFF -> Notice.READ_ONLY_OFF;
+        };
+        noticeAt = System.nanoTime();
+    }
+
+    // ---- Geometry ----
+
+    private static Geometry capture(ContainerScreen screen) {
+        var acc = (ContainerViewGeometryAccessor) screen;
+        ChestMenu menu = screen.getMenu();
+        Map<Slot, int[]> positions = new IdentityHashMap<>();
+        for (Slot slot : menu.slots) {
+            positions.put(slot, new int[] {slot.x, slot.y});
+        }
+        int[][] cells = new int[27][];
+        for (int i = 0; i < 27; i++) {
+            Slot s = menu.getSlot(i);
+            cells[i] = new int[] {s.x, s.y};
+        }
+        return new Geometry(screen, acc.qolUnified$viewImageHeight(), acc.qolUnified$viewInventoryLabelY(),
+                ((ChestScreenRowsAccessor) screen).qolUnified$rows(), positions, cells);
+    }
+
+    /** The compact view layout: hidden slots away, the player's slots up, 3 rows drawn, the top kept. */
+    private static void apply(ContainerScreen screen) {
+        Geometry g = geometry;
+        if (g == null || g.screen() != screen) {
+            return;
+        }
+        ChestMenu menu = screen.getMenu();
+        int delta = (g.rows() - ROWS) * SLOT;
+        for (Slot slot : menu.slots) {
+            int[] at = g.positions().get(slot);
+            if (at == null) continue;
+            boolean parent = slot.container == menu.getContainer();
+            move(slot, parent ? AWAY : at[0], parent ? AWAY : at[1] - delta);
+        }
+        var acc = (ContainerViewGeometryAccessor) screen;
+        ((ChestScreenRowsAccessor) screen).qolUnified$setRows(ROWS);
+        acc.qolUnified$setViewImageHeight(g.imageHeight() - delta);
+        acc.qolUnified$setViewInventoryLabelY(g.labelY() - delta);
+        // Where vanilla centres (and draws) an image of this height; init() computes the same after relayout().
+        acc.qolUnified$setViewTop((screen.height - (g.imageHeight() - delta)) / 2);
+        SlotLookup.relayout((ContainerScreenSlotsAccessor) screen);
+    }
+
+    /** Puts every value back exactly as vanilla computed it. */
+    private static void restore() {
+        Geometry g = geometry;
+        geometry = null;
+        if (g == null) {
+            return;
+        }
+        ContainerScreen screen = (ContainerScreen) g.screen();
+        for (var e : g.positions().entrySet()) {
+            move(e.getKey(), e.getValue()[0], e.getValue()[1]);
+        }
+        var acc = (ContainerViewGeometryAccessor) screen;
+        ((ChestScreenRowsAccessor) screen).qolUnified$setRows(g.rows());
+        acc.qolUnified$setViewImageHeight(g.imageHeight());
+        acc.qolUnified$setViewInventoryLabelY(g.labelY());
+        acc.qolUnified$setViewTop((screen.height - g.imageHeight()) / 2);
+        SlotLookup.relayout((ContainerScreenSlotsAccessor) screen);
+    }
+
+    private static void move(Slot slot, int x, int y) {
+        var position = (SlotPositionAccessor) slot;
+        position.qolUnified$setX(x);
+        position.qolUnified$setY(y);
+    }
+
+    /** A cell's top-left inside the container (the parent's first 27 slot positions). */
+    private static int[] cell(int i) {
+        return geometry.cells()[i];
+    }
+
+    /** Whether the point is inside the box's 27 cells (gaps included). */
     public static boolean covers(AbstractContainerScreen<?> screen, double x, double y) {
-        if (active(screen) == null) {
+        if (active(screen) == null || geometry == null || geometry.screen() != screen) {
             return false;
         }
         var acc = (ContainerScreenLayoutAccessor) screen;
-        int minX = Integer.MAX_VALUE;
-        int minY = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxY = Integer.MIN_VALUE;
-        for (Slot s : parentSlots(screen)) {
-            minX = Math.min(minX, s.x - 1);
-            minY = Math.min(minY, s.y - 1);
-            maxX = Math.max(maxX, s.x + SLOT - 1);
-            maxY = Math.max(maxY, s.y + SLOT - 1);
-        }
+        int[] first = cell(0);
+        int[] last = cell(26);
         double rx = x - acc.qolUnified$layoutLeft();
         double ry = y - acc.qolUnified$layoutTop();
-        return rx >= minX && rx < maxX && ry >= minY && ry < maxY;
+        return rx >= first[0] - 1 && rx < last[0] + SLOT - 1 && ry >= first[1] - 1 && ry < last[1] + SLOT - 1;
     }
 
     /** The box cell (0–26) under the point, or -1. */
     public static int innerAt(AbstractContainerScreen<?> screen, double x, double y) {
-        if (active(screen) == null) {
+        if (active(screen) == null || geometry == null || geometry.screen() != screen) {
             return -1;
         }
         var acc = (ContainerScreenLayoutAccessor) screen;
         int rx = (int) Math.floor(x) - acc.qolUnified$layoutLeft();
         int ry = (int) Math.floor(y) - acc.qolUnified$layoutTop();
-        List<Slot> slots = parentSlots(screen);
         for (int i = 0; i < 27; i++) {
-            Slot s = slots.get(i);
-            if (rx >= s.x - 1 && rx < s.x + SLOT - 1 && ry >= s.y - 1 && ry < s.y + SLOT - 1) {
+            int[] c = cell(i);
+            if (rx >= c[0] - 1 && rx < c[0] + SLOT - 1 && ry >= c[1] - 1 && ry < c[1] + SLOT - 1) {
                 return i;
             }
         }
         return -1;
     }
 
+    /** The screen position of a cell's centre, or null without a view; development tests aim with it. */
+    public static int[] cellCenter(AbstractContainerScreen<?> screen, int cell) {
+        if (active(screen) == null || geometry == null) {
+            return null;
+        }
+        var acc = (ContainerScreenLayoutAccessor) screen;
+        int[] c = cell(cell);
+        return new int[] {acc.qolUnified$layoutLeft() + c[0] + 8, acc.qolUnified$layoutTop() + c[1] + 8};
+    }
+
+    /** The lock's rectangle in screen coordinates: the title row's right end. */
+    private static int[] lockAt(AbstractContainerScreen<?> screen) {
+        var acc = (ContainerScreenLayoutAccessor) screen;
+        return new int[] {acc.qolUnified$layoutLeft() + acc.qolUnified$layoutImageWidth() - 8 - LOCK,
+                acc.qolUnified$layoutTop() + 4};
+    }
+
     private static Slot slotAt(AbstractContainerScreen<?> screen, double x, double y) {
-        return unified.qol.core.era.SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
+        return SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
     }
 
     /** The 27 cells of a box's container component. */
@@ -303,43 +550,104 @@ public final class ContainerViews {
 
     /**
      * From ContainerScreenEraMixin at the end of vanilla's slots, in the container's translated pose: the box's cells,
-     * Inventory Search's marks for them, the hover highlight and the hovered item's tooltip.
+     * Inventory Search's marks for them, the hover highlight, the hovered item's tooltip, and the lock of a read-only
+     * box with its reason on hover or right after a refused input.
      */
     public static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
         View v = active(screen);
-        if (v == null) {
+        if (v == null || geometry == null || geometry.screen() != screen) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        List<Slot> slots = parentSlots(screen);
-        for (int i = 27; i < slots.size(); i++) {
-            Slot s = slots.get(i);
-            g.fill(s.x - 1, s.y - 1, s.x + SLOT - 1, s.y + SLOT - 1, BLANK);
-        }
         ItemStack box = screen.getMenu().getSlot(v.boxSlot()).getItem();
         NonNullList<ItemStack> items = contents(box);
         ContainerSearch.View search = ContainerSearch.of(box);
         int hovered = innerAt(screen, mouseX, mouseY);
         int ordinal = 0;
         for (int i = 0; i < 27; i++) {
-            Slot s = slots.get(i);
+            int[] c = cell(i);
             ItemStack item = items.get(i);
             if (!item.isEmpty()) {
-                g.item(item, s.x, s.y);
-                if (search != null) search.draw(g, mc.font, ordinal++, s.x, s.y);
-                g.itemDecorations(mc.font, item, s.x, s.y);
+                g.item(item, c[0], c[1]);
+                if (search != null) search.draw(g, mc.font, ordinal++, c[0], c[1]);
+                g.itemDecorations(mc.font, item, c[0], c[1]);
             }
             if (i == hovered) {
-                g.fill(s.x, s.y, s.x + 16, s.y + 16, 0x80FFFFFF);
+                g.fill(c[0], c[1], c[0] + 16, c[1] + 16, 0x80FFFFFF);
             }
         }
+        long now = System.nanoTime();
         if (pending.test(v.boxSlot())) {
-            Slot first = slots.get(0);
-            Slot last = slots.get(26);
-            g.fill(first.x, first.y, last.x + 16, last.y + 16, PENDING);
+            if (pendingSince < 0) pendingSince = now;
+            if (now - pendingSince > PENDING_SHOWN_AFTER_NANOS) {
+                // Only a slow answer is shown, never the parent: the cells stay and dim slightly.
+                int[] first = cell(0);
+                int[] last = cell(26);
+                g.fill(first[0], first[1], last[0] + 16, last[1] + 16, 0x30000000);
+            }
+        } else {
+            pendingSince = -1;
         }
-        if (hovered >= 0 && !items.get(hovered).isEmpty() && screen.getMenu().getCarried().isEmpty()) {
+        Access state = access.apply(v.boxSlot());
+        var acc = (ContainerScreenLayoutAccessor) screen;
+        int[] lock = lockAt(screen);
+        int lx = lock[0] - acc.qolUnified$layoutLeft();
+        int ly = lock[1] - acc.qolUnified$layoutTop();
+        boolean flashing = notice != null && now - noticeAt < NOTICE_NANOS;
+        if (state != Access.WRITABLE) {
+            drawLock(g, lx, ly, flashing);
+        }
+        boolean overLock = mouseX >= lock[0] && mouseX < lock[0] + LOCK && mouseY >= lock[1] && mouseY < lock[1] + LOCK;
+        if (flashing) {
+            g.setTooltipForNextFrame(mc.font, texts.apply(notice), lock[0], lock[1] + LOCK + 12);
+        } else if (overLock && state != Access.WRITABLE) {
+            g.setTooltipForNextFrame(mc.font, texts.apply(switch (state) {
+                case READ_ONLY_STORAGE -> Notice.READ_ONLY_STORAGE;
+                case READ_ONLY_OFF -> Notice.READ_ONLY_OFF;
+                default -> Notice.READ_ONLY_SERVER;
+            }), mouseX, mouseY);
+        } else if (hovered >= 0 && !items.get(hovered).isEmpty() && screen.getMenu().getCarried().isEmpty()) {
             g.setTooltipForNextFrame(mc.font, items.get(hovered), mouseX, mouseY);
         }
+    }
+
+    /** A small padlock drawn with fills (no texture): grey, red while a refusal is being explained. */
+    private static void drawLock(GuiGraphicsExtractor g, int x, int y, boolean flashing) {
+        int body = flashing ? 0xFFB02E26 : 0xFF6B6B6B;
+        int edge = 0xFF3F3F3F;
+        g.fill(x + 2, y, x + 7, y + 1, edge); // shackle
+        g.fill(x + 2, y, x + 3, y + 4, edge);
+        g.fill(x + 6, y, x + 7, y + 4, edge);
+        g.fill(x, y + 4, x + LOCK, y + LOCK, edge); // body
+        g.fill(x + 1, y + 5, x + LOCK - 1, y + LOCK - 1, body);
+        g.fill(x + 4, y + 6, x + 5, y + 7, 0xFFFFFFFF); // keyhole
+    }
+
+    // ---- Development and diagnostics ----
+
+    /** Clicks dropped before prediction while a view was shown. */
+    public static long blockedInputsForDevelopment() {
+        return blockedInputs;
+    }
+
+    /** Raw container click packets refused while a view was shown (each also logged as a warning). */
+    public static long blockedPacketsForDevelopment() {
+        return blockedPackets;
+    }
+
+    /** Container click packets sent (or refused) while a view was shown: "input slot [changed slots]". */
+    public static List<String> sentClicksForDevelopment() {
+        return List.copyOf(SENT);
+    }
+
+    public static void resetForDevelopment() {
+        SENT.clear();
+        blockedInputs = 0;
+        blockedPackets = 0;
+    }
+
+    /** The notice shown now, or null. */
+    public static Notice noticeForDevelopment() {
+        return notice != null && System.nanoTime() - noticeAt < NOTICE_NANOS ? notice : null;
     }
 }

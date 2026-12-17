@@ -711,9 +711,13 @@ val distContract: List<String> = buildList {
         // slots would stay clickable, so its absence must fail packaging.
         "--require", "unified/qol/mixin/SlotHiddenMixin.class",
         "--require", "unified/qol/core/gui/ContainerViews.class",
-        // SA3.2: the compact Inventory Sort controls and the container label geometry they are placed by.
-        "--require", "unified/qol/feature/inventorysort/SortIcon.class",
+        // SA3.2: hidden-parent input and packet guards, compact layout accessors, compact sort controls.
+        "--require", "unified/qol/mixin/ContainerInputGuardMixin.class",
+        "--require", "unified/qol/mixin/ContainerClickPacketGuardMixin.class",
+        "--require", "unified/qol/mixin/SlotPositionAccessor.class",
         "--require", "unified/qol/mixin/ContainerViewGeometryAccessor.class",
+        "--require", "unified/qol/mixin/ChestScreenRowsAccessor.class",
+        "--require", "unified/qol/feature/inventorysort/SortIcon.class",
         // SC8: the integrated-server host (IntegratedHost) runs the nested companion core.
         "--require", "unified/qol/core/companion/IntegratedHost.class",
         // SC9.3: the Unified Server settings module and its own translations.
