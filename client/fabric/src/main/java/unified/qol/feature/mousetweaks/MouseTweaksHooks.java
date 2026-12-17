@@ -23,6 +23,12 @@ public final class MouseTweaksHooks {
             return;
         }
         registered = true;
+        // SA3.3: the same gestures over a Shulker Box shown by Inventory Tabs, carried out by Shulker Access.
+        unified.qol.core.gui.InventoryGestureSettings.source(() -> {
+            MouseTweaksConfig c = MouseTweaksFeature.config();
+            return c == null ? null : new unified.qol.core.gui.InventoryGestureSettings(c.rmbDrag(), c.lmbCollect(),
+                    c.shiftDrag(), c.wheelTransfer());
+        });
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> tick++);
         ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> container)

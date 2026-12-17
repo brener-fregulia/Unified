@@ -80,8 +80,10 @@ public final class ShulkerAccessHooks {
         ContainerViews.pendingProbe(ShulkerAccessClient::pendingFor);
         ContainerViews.sourceChangedProbe(ShulkerAccessClient::sourceChanged);
         ContainerViews.accessProbe(ShulkerAccessHooks::access);
+        ContainerViews.availabilityProbe(ShulkerAccessHooks::availability, slot -> !ShulkerAccessClient.boxRefused(slot));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             ShulkerAccessClient.follow();
+            ViewGestures.pump();
             if (mc.gui.screen() instanceof AbstractContainerScreen<?> shown && writable()) {
                 var view = ContainerViews.active(shown);
                 if (view != null) ShulkerAccessClient.prefetchOnce(view.boxSlot());
@@ -112,6 +114,7 @@ public final class ShulkerAccessHooks {
             if (panel != null && panel.screen == container) {
                 panel = panel.replace(); // a resize places it again; it closes if it no longer fits
             }
+            ViewGestures.cancel(); // a re-initialized screen never replays a gesture's remaining steps
             var click = ScreenMouseEvents.allowMouseClick(screen);
             click.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
             click.addPhaseOrdering(EARLY, ContainerViews.PHASE);
@@ -132,13 +135,15 @@ public final class ShulkerAccessHooks {
             var drag = ScreenMouseEvents.allowMouseDrag(screen);
             drag.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
             drag.addPhaseOrdering(EARLY, ContainerViews.PHASE);
-            drag.register(EARLY, (s, event, dx, dy) -> !CONSUMED.contains(event.button()) && !holding(container));
+            drag.register(EARLY, (s, event, dx, dy) -> !ViewGestures.drag(container, event.x(), event.y(), event.button())
+                    && !CONSUMED.contains(event.button()) && !holding(container));
             var release = ScreenMouseEvents.allowMouseRelease(screen);
             release.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
             release.addPhaseOrdering(EARLY, ContainerViews.PHASE);
             release.register(EARLY, (s, event) -> {
                 DOWN.remove(event.button());
-                return !CONSUMED.remove(event.button());
+                boolean gesture = ViewGestures.release(container, event.button());
+                return !CONSUMED.remove(event.button()) && !gesture;
             });
             var scroll = ScreenMouseEvents.allowMouseScroll(screen);
             scroll.addPhaseOrdering(EARLY, Event.DEFAULT_PHASE);
@@ -172,6 +177,7 @@ public final class ShulkerAccessHooks {
                 CONSUMED.clear();
                 DOWN.clear();
                 ShulkerSelection.clear();
+                ViewGestures.cancel();
             });
         });
     }
@@ -239,6 +245,26 @@ public final class ShulkerAccessHooks {
         return ContainerViews.Access.WRITABLE;
     }
 
+    /**
+     * Interactive access on a parent (SA3.3): the feature on, the server's grant on this connection (capability,
+     * a schema safe for this connection, policy and permission), no fault, and the parent's storage confirmed by
+     * the server's first answer, which a probe for {@code probe} asks for while unknown.
+     */
+    static ContainerViews.Availability availability(AbstractContainerScreen<?> screen, int probe) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!writable() || mc.player == null || mc.player.containerMenu != screen.getMenu()) {
+            return ContainerViews.Availability.UNAVAILABLE;
+        }
+        return switch (ShulkerAccessClient.parentState()) {
+            case CONFIRMED -> ContainerViews.Availability.AVAILABLE;
+            case REFUSED -> ContainerViews.Availability.UNAVAILABLE;
+            case UNKNOWN -> {
+                if (probe >= 0) ShulkerAccessClient.prefetchOnce(probe);
+                yield ContainerViews.Availability.PENDING;
+            }
+        };
+    }
+
     private static boolean altDown() {
         return Minecraft.getInstance().hasAltDown();
     }
@@ -259,7 +285,8 @@ public final class ShulkerAccessHooks {
      */
     static boolean holding(AbstractContainerScreen<?> screen) {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.player.containerMenu == screen.getMenu() && ShulkerAccessClient.busy();
+        return mc.player != null && mc.player.containerMenu == screen.getMenu()
+                && (ShulkerAccessClient.busy() || ViewGestures.running());
     }
 
     /** No other button held and no vanilla drag in progress: nothing else is changing the menu right now. */
@@ -349,6 +376,11 @@ public final class ShulkerAccessHooks {
             return false; // read-only: ContainerViews consumes the press and shows why
         }
         ItemStack box = screen.getMenu().getSlot(boxSlot).getItem();
+        // Mouse Tweaks' gestures (SA3.3): right-drag, collection and Shift-drag over the box and the inventory.
+        if (quiet(screen, otherButtons) && ViewGestures.press(screen, boxSlot, x, y, button, shift)) {
+            consume(button);
+            return true;
+        }
         if (ContainerViews.covers(screen, x, y)) {
             consume(button);
             int inner = ContainerViews.innerAt(screen, x, y);
@@ -433,8 +465,19 @@ public final class ShulkerAccessHooks {
 
     /** Returns true when Shulker Access consumed the wheel. */
     static boolean scroll(AbstractContainerScreen<?> screen, double x, double y, double vertical) {
-        if (panel != null && panel.screen == screen && panel.covers(x, y) || ContainerViews.covers(screen, x, y)) {
-            return true; // nothing under the panel or a shown box scrolls (Mouse Tweaks' wheel transfer included)
+        if (panel != null && panel.screen == screen && panel.covers(x, y)) {
+            return true; // nothing under the panel scrolls (Mouse Tweaks' wheel transfer included)
+        }
+        if (ContainerViews.active(screen) != null) {
+            // Mouse Tweaks' wheel transfers move single items between the box and the inventory, which Protocol V1
+            // cannot express safely (inventory-tabs-v1.md SA3.3): consumed with the view's notice, never vanilla's.
+            var gestures = unified.qol.core.gui.InventoryGestureSettings.current();
+            Slot slot = SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
+            boolean wheel = gestures != null && gestures.wheelTransfer();
+            boolean over = ContainerViews.covers(screen, x, y)
+                    || slot != null && slot.container instanceof Inventory && slot.hasItem();
+            if (over && wheel) ContainerViews.refused(screen);
+            if (ContainerViews.covers(screen, x, y) || over && wheel) return true;
         }
         if (!altDown() || !enabled(ShulkerAccessSettings.QUICK_ACCESS)) {
             return false;
@@ -467,6 +510,20 @@ public final class ShulkerAccessHooks {
     }
 
     // ---- Development ----
+
+    /** Development only: whether a Mouse Tweaks gesture over a shown box still has steps to carry out. */
+    public static boolean gestureRunningForDevelopment() {
+        return ViewGestures.running();
+    }
+
+    /** Development only: {steps sent, steps skipped, gestures stopped} of Mouse Tweaks gestures over shown boxes. */
+    public static long[] gestureCountersForDevelopment() {
+        return ViewGestures.countersForDevelopment();
+    }
+
+    public static void resetGesturesForDevelopment() {
+        ViewGestures.resetForDevelopment();
+    }
 
     /** Development only: the open panel's placement, or null. */
     public static String panelPlacementForDevelopment() {

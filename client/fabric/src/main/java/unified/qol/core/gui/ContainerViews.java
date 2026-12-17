@@ -41,6 +41,7 @@ import unified.qol.mixin.ChestScreenRowsAccessor;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 import unified.qol.mixin.ContainerViewGeometryAccessor;
+import unified.qol.mixin.ScreenTitleAccessor;
 import unified.qol.mixin.SlotPositionAccessor;
 
 /**
@@ -95,6 +96,21 @@ public final class ContainerViews {
         READ_ONLY_OFF,
     }
 
+    /**
+     * Whether interactive Shulker Access is available on a parent now (SA3.3): Inventory Tabs is its presentation, so
+     * it shows tabs only when this is {@link #AVAILABLE}. {@link #PENDING} is the short wait for the server's first
+     * answer on a newly opened parent; once available, only an explicit, lasting refusal or revocation ends it.
+     */
+    public enum Availability {
+        AVAILABLE, PENDING, UNAVAILABLE
+    }
+
+    /** The owner's availability answer for a parent; {@code probe} is a box it may ask the server about. */
+    @FunctionalInterface
+    public interface AvailabilityProbe {
+        Availability of(AbstractContainerScreen<?> screen, int probe);
+    }
+
     /** What the lock and the short notices say. */
     public enum Notice {
         READ_ONLY_SERVER, READ_ONLY_STORAGE, READ_ONLY_OFF, BLOCKED
@@ -106,7 +122,7 @@ public final class ContainerViews {
 
     /** A screen's own geometry before a view changed it, restored exactly. */
     private record Geometry(AbstractContainerScreen<?> screen, int imageHeight, int labelY, int rows,
-            Map<Slot, int[]> positions, int[][] cells) {
+            Map<Slot, int[]> positions, int[][] cells, Component title) {
     }
 
     private static View view;
@@ -116,6 +132,9 @@ public final class ContainerViews {
     private static IntPredicate pending = slot -> false;
     private static IntConsumer sourceChanged = slot -> { };
     private static IntFunction<Access> access = slot -> Access.READ_ONLY_OFF;
+    private static AvailabilityProbe availability = (screen, probe) -> Availability.UNAVAILABLE;
+    private static IntPredicate interactive = slot -> false;
+    private static boolean withoutAccessForDevelopment;
     private static Function<Notice, Component> texts = notice -> Component.empty();
     private static Predicate<AbstractContainerScreen<?>> presenter = screen -> false;
     private static final Set<Integer> CONSUMED = new HashSet<>();
@@ -145,6 +164,25 @@ public final class ContainerViews {
     /** Shulker Access: whether the box at a parent slot can be changed now. */
     public static void accessProbe(IntFunction<Access> probe) {
         access = probe;
+    }
+
+    /**
+     * Shulker Access: whether interactive access is available on a parent, and whether the server accepts a box as a
+     * source (a box it refused is never offered as a tab).
+     */
+    public static void availabilityProbe(AvailabilityProbe probe, IntPredicate acceptedBox) {
+        availability = probe;
+        interactive = acceptedBox;
+    }
+
+    /** Interactive access on this parent now, asking the server about {@code probe} while unknown. */
+    public static Availability availability(AbstractContainerScreen<?> screen, int probe) {
+        return withoutAccessForDevelopment ? Availability.AVAILABLE : availability.of(screen, probe);
+    }
+
+    /** An eligible box that interactive access may address: offered as a tab. */
+    public static boolean interactive(AbstractContainerScreen<?> screen, int slot) {
+        return eligible(screen, slot) && (withoutAccessForDevelopment || interactive.test(slot));
     }
 
     /** Inventory Tabs: the localized lock and notice texts. */
@@ -403,7 +441,7 @@ public final class ContainerViews {
     }
 
     /** An input the view refused: the reason, briefly, next to the lock. */
-    private static void refused(AbstractContainerScreen<?> screen) {
+    public static void refused(AbstractContainerScreen<?> screen) {
         View v = active(screen);
         if (v == null) {
             return;
@@ -432,7 +470,7 @@ public final class ContainerViews {
             cells[i] = new int[] {s.x, s.y};
         }
         return new Geometry(screen, acc.qolUnified$viewImageHeight(), acc.qolUnified$viewInventoryLabelY(),
-                ((ChestScreenRowsAccessor) screen).qolUnified$rows(), positions, cells);
+                ((ChestScreenRowsAccessor) screen).qolUnified$rows(), positions, cells, screen.getTitle());
     }
 
     /** The compact view layout: hidden slots away, the player's slots up, 3 rows drawn, the top kept. */
@@ -455,7 +493,25 @@ public final class ContainerViews {
         acc.qolUnified$setViewInventoryLabelY(g.labelY() - delta);
         // Where vanilla centres (and draws) an image of this height; init() computes the same after relayout().
         acc.qolUnified$setViewTop((screen.height - (g.imageHeight() - delta)) / 2);
+        View v = active(screen);
+        if (v != null) ((ScreenTitleAccessor) screen).qolUnified$setTitle(title(v.source()));
         SlotLookup.relayout((ContainerScreenSlotsAccessor) screen);
+    }
+
+    /**
+     * The title of a shown box (SA3.3): its custom name, formatting included, else vanilla's own Shulker Box screen
+     * title, exactly as vanilla titles that box when it is placed and opened. A resource pack that styles or hides
+     * that title (container art with the title drawn in) therefore keeps its presentation.
+     */
+    public static Component title(ItemStack box) {
+        Component custom = box.get(DataComponents.CUSTOM_NAME);
+        return custom != null ? custom : Component.translatable("container.shulkerBox");
+    }
+
+    /** The parent's own title, also while a box is shown; null without a view. */
+    public static Component parentTitle(AbstractContainerScreen<?> screen) {
+        Geometry g = geometry;
+        return g != null && g.screen() == screen ? g.title() : null;
     }
 
     /** Puts every value back exactly as vanilla computed it. */
@@ -474,6 +530,7 @@ public final class ContainerViews {
         acc.qolUnified$setViewImageHeight(g.imageHeight());
         acc.qolUnified$setViewInventoryLabelY(g.labelY());
         acc.qolUnified$setViewTop((screen.height - g.imageHeight()) / 2);
+        ((ScreenTitleAccessor) screen).qolUnified$setTitle(g.title());
         SlotLookup.relayout((ContainerScreenSlotsAccessor) screen);
     }
 
@@ -644,6 +701,15 @@ public final class ContainerViews {
         SENT.clear();
         blockedInputs = 0;
         blockedPackets = 0;
+    }
+
+    /**
+     * Development game tests only (never called by production code): present views without interactive access, so
+     * the read-only fallbacks that production keeps behind the availability policy (the lock, the input and packet
+     * guards) stay tested.
+     */
+    public static void presentWithoutAccessForDevelopment(boolean value) {
+        withoutAccessForDevelopment = value;
     }
 
     /** The notice shown now, or null. */

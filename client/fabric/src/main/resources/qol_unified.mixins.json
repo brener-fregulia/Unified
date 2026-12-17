@@ -10,6 +10,7 @@
     "ClientLevelBlockChangeMixin",
     "ChatListenerMixin",
     "ChestScreenRowsAccessor",
+    "ScreenTitleAccessor",
     "ContainerClickPacketGuardMixin",
     "ContainerInputGuardMixin",
     "ContainerViewGeometryAccessor",

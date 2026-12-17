@@ -40,6 +40,8 @@ public final class InventoryTabsSession {
     private int page;
     private int lastSelected = -1;
     private boolean shown;
+    /** Whether interactive access was available at the last refresh (a loss is explained once). */
+    private boolean available;
 
     InventoryTabsSession(AbstractContainerScreen<?> screen, ItemStack parentIcon) {
         this.screen = screen;
@@ -76,17 +78,32 @@ public final class InventoryTabsSession {
         refresh();
     }
 
-    /** The parent's direct boxes, in storage order; then layout. At most 54 slots read, once per tick. */
+    /**
+     * The parent's direct boxes, in storage order, when interactive Shulker Access is available here (SA3.3); then
+     * layout. At most 54 slots read, once per tick. Without access, without an eligible box or with the feature off
+     * there is no tab at all (no lone parent tab); Shulker Preview stays as it is. Access lost while a box is shown
+     * returns to the parent and says why.
+     */
     void refresh() {
         List<BoxTab> next = new ArrayList<>();
-        if (InventoryTabsFeature.isActive() && screen.getMenu() instanceof ChestMenu menu) {
+        boolean active = InventoryTabsFeature.isActive();
+        if (active && screen.getMenu() instanceof ChestMenu menu) {
             for (int i = 0; i < menu.getRowCount() * 9; i++) {
-                if (ContainerViews.eligible(screen, i)) next.add(new BoxTab(i, menu.getSlot(i).getItem()));
+                if (ContainerViews.interactive(screen, i)) next.add(new BoxTab(i, menu.getSlot(i).getItem()));
             }
         }
-        boxes = List.copyOf(next);
-        if (boxes.isEmpty() || !InventoryTabsFeature.isActive()) {
-            ContainerViews.clear(screen);
+        ContainerViews.Availability availability = next.isEmpty() ? ContainerViews.Availability.UNAVAILABLE
+                : ContainerViews.availability(screen, next.getFirst().slot());
+        boolean lost = available && availability == ContainerViews.Availability.UNAVAILABLE && !next.isEmpty();
+        available = availability == ContainerViews.Availability.AVAILABLE;
+        boxes = available ? List.copyOf(next) : List.of();
+        var view = ContainerViews.active(screen);
+        if (view != null && boxes.stream().noneMatch(b -> b.slot() == view.boxSlot())) {
+            ContainerViews.clear(screen); // the shown box is no longer offered: the parent's own slots, layout, title
+            Minecraft mc = Screens.getMinecraft(screen);
+            if (lost && mc.player != null) {
+                mc.player.sendOverlayMessage(Component.translatable(InventoryTabsTexts.UNAVAILABLE));
+            }
         }
         layout();
     }
@@ -153,10 +170,10 @@ public final class InventoryTabsSession {
             parentButton.icon = parentIcon;
             parentButton.joined = joined;
             parentButton.setRectangle(TabLayout.TAB, placement.height(), placement.slotX(0), placement.slotY(0));
-            Component title = screen.getTitle();
+            Component title = parentTitle();
             parentButton.setMessage(title);
             parentButton.narration = narration(1, total, title, parentButton.isSelected());
-            parentButton.setTooltip(Tooltip.create(Component.translatable(InventoryTabsTexts.PARENT, title)));
+            parentButton.setTooltip(Tooltip.create(title));
         }
         for (int i = 0; i < buttons.size(); i++) {
             TabButton b = buttons.get(i);
@@ -198,6 +215,12 @@ public final class InventoryTabsSession {
         b.narration = Component.translatable(key).append(", ").append(pageText);
         b.setTooltip(Tooltip.create(Component.translatable(key).append("\n")
                 .append(pageText.copy().withStyle(net.minecraft.ChatFormatting.GRAY))));
+    }
+
+    /** The parent's actual title (also while a box's title replaces it on screen), readable (SA3.3). */
+    public Component parentTitle() {
+        Component own = ContainerViews.parentTitle(screen);
+        return TabTitles.parent(own != null ? own : screen.getTitle(), parentIcon);
     }
 
     /** The parent's own image height (a shown box's compact layout keeps the parent's top and placement). */

@@ -153,12 +153,20 @@ public final class InventoryTabsHooks {
             return null;
         }
         Slot slot = SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
-        if (slot == null || !ContainerViews.eligible(screen, slot.index)) {
+        if (slot == null || !ContainerViews.interactive(screen, slot.index)) {
             return null;
         }
         var acc = (ContainerScreenLayoutAccessor) screen;
         return new GuiRect(acc.qolUnified$layoutLeft() + slot.x + 16 - QUICK, acc.qolUnified$layoutTop() + slot.y,
                 QUICK, QUICK);
+    }
+
+    /** Development: whether the quick button would show for the menu slot's centre (game tests only). */
+    public static boolean quickButtonForDevelopment(AbstractContainerScreen<?> screen, int menuSlot) {
+        var acc = (ContainerScreenLayoutAccessor) screen;
+        Slot slot = screen.getMenu().getSlot(menuSlot);
+        return quickRect(screen, acc.qolUnified$layoutLeft() + slot.x + 8, acc.qolUnified$layoutTop() + slot.y + 8)
+                != null;
     }
 
     /** The box slot whose quick button is under the point, or -1. */

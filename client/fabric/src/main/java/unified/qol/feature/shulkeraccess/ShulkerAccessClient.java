@@ -55,6 +55,16 @@ public final class ShulkerAccessClient {
         }
     }
 
+    /**
+     * What the server said about interactive access to the current parent (SA3.3): unknown until its first answer;
+     * confirmed by any granted observation or completed write; refused for this menu by an explicit, lasting answer
+     * (not authorized, not offered, or unqualified storage). Transient answers (STALE, BUSY) change nothing, so
+     * ordinary transactions and resynchronization never make Inventory Tabs appear and disappear.
+     */
+    public enum Parent {
+        UNKNOWN, CONFIRMED, REFUSED
+    }
+
     /** What the last finished request ended as, for diagnostics and development tests. */
     public enum Last {
         NONE, OK, REFUSED, UNKNOWN, FAULT
@@ -69,6 +79,16 @@ public final class ShulkerAccessClient {
     private static final Map<Integer, Integer> REFUSED_AT = new HashMap<>();
     /** Box slots whose parent storage the server refused (unqualified storage), on {@link #menu} only. */
     private static final java.util.Set<Integer> STORAGE_REFUSED = new java.util.HashSet<>();
+    /** Box slots the server refused as sources on {@link #menu} (not a box it accepts): never offered as tabs. */
+    private static final java.util.Set<Integer> BOX_REFUSED = new java.util.HashSet<>();
+    private static Parent parent = Parent.UNKNOWN;
+    /** Completed requests (any outcome), for callers that wait for one: Mouse Tweaks' sequences in a box view. */
+    private static long completions;
+    /**
+     * Bumped whenever a token comes from an observation request or tokens are dropped: a step a player intended
+     * under one generation may be sent only within it (its own write chain), never after a new observation.
+     */
+    private static long generation;
     private static Pending pending;
     private static int nextRequestId;
     private static Object faultedSession;
@@ -83,6 +103,7 @@ public final class ShulkerAccessClient {
     /** Vanilla can predict a parent click without advancing its state id. */
     static void forgetTokens() {
         TOKENS.clear();
+        generation++;
     }
 
     private ShulkerAccessClient() {
@@ -124,6 +145,7 @@ public final class ShulkerAccessClient {
     public static void sourceChanged(int slot) {
         if (!ownWrite()) {
             TOKENS.remove(slot);
+            generation++;
         }
     }
 
@@ -213,6 +235,7 @@ public final class ShulkerAccessClient {
                     return; // late (after unknown or a menu change): its token is simply never used
                 }
                 pending = null;
+                observe(p.slot(), state.status(), state.detail());
                 if (state.status() != ShulkerStatus.OK) {
                     if (state.detail() == ShulkerDetail.PARENT) {
                         STORAGE_REFUSED.add(p.slot());
@@ -224,6 +247,7 @@ public final class ShulkerAccessClient {
                 }
                 REFUSED_AT.remove(p.slot());
                 ownState = p.menu().getStateId(); // the observation's resync preceded this answer
+                generation++; // a new observation: steps intended before it are never sent under it
                 if (p.intent() == null) {
                     TOKENS.put(p.slot(), state.token());
                 } else if (p.intent().stateId() == state.stateId()) {
@@ -238,6 +262,7 @@ public final class ShulkerAccessClient {
                 if (p == null || !p.action() || p.requestId() != result.requestId()) {
                     return;
                 }
+                observe(p.slot(), result.status(), result.detail());
                 if (result.status() == ShulkerStatus.OK) {
                     TOKENS.put(p.slot(), result.token());
                     pending = p.awaiting(result.stateId());
@@ -248,6 +273,7 @@ public final class ShulkerAccessClient {
                 if (result.status() == ShulkerStatus.FAULT) {
                     faultedSession = CompanionClient.session().orElse(null);
                     TOKENS.clear();
+                    generation++;
                     tell(ShulkerAccessTexts.FAULT);
                     LOGGER.warn("[shulker_access] the server could not prove a write and stopped Shulker Access "
                             + "for this session");
@@ -268,6 +294,50 @@ public final class ShulkerAccessClient {
         }
     }
 
+    /** Records what an answer says about the parent and the box (SA3.3). */
+    private static void observe(int slot, ShulkerStatus status, int detail) {
+        switch (status) {
+            case OK -> parent = Parent.CONFIRMED;
+            case DENIED, UNAVAILABLE -> parent = Parent.REFUSED;
+            case INVALID -> {
+                if (detail == ShulkerDetail.PARENT) {
+                    parent = Parent.REFUSED;
+                } else if (detail == ShulkerDetail.SOURCE || detail == ShulkerDetail.SLOT) {
+                    BOX_REFUSED.add(slot);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Interactive access to the current parent, as the server last answered it (SA3.3). */
+    public static Parent parentState() {
+        follow();
+        return parent;
+    }
+
+    /** Whether the server refused the box at {@code slot} as a source on this menu. */
+    public static boolean boxRefused(int slot) {
+        follow();
+        return BOX_REFUSED.contains(slot);
+    }
+
+    /** Whether a token is held for {@code slot} on the current menu. */
+    static boolean hasToken(int slot) {
+        follow();
+        return TOKENS.containsKey(slot);
+    }
+
+    /** Requests completed so far (any outcome) and the generation of the tokens held now. */
+    static long completions() {
+        return completions;
+    }
+
+    static long generation() {
+        return generation;
+    }
+
     /** Follows the menu, completion and the unknown deadline; called on every use and every client tick. */
     static void follow() {
         AbstractContainerMenu current = currentMenu();
@@ -280,6 +350,9 @@ public final class ShulkerAccessClient {
             TOKENS.clear();
             REFUSED_AT.clear();
             STORAGE_REFUSED.clear();
+            BOX_REFUSED.clear();
+            parent = Parent.UNKNOWN;
+            generation++;
             pending = null;
         }
         Pending p = pending;
@@ -295,6 +368,7 @@ public final class ShulkerAccessClient {
         if (System.nanoTime() - p.sentAt() > ShulkerAccessLimits.UNKNOWN_AFTER_NANOS) {
             pending = null;
             TOKENS.clear();
+            generation++;
             if (p.action()) {
                 tell(ShulkerAccessTexts.UNKNOWN);
                 LOGGER.info("[shulker_access] no confirmed outcome within 5 s; nothing is retried");
@@ -319,6 +393,7 @@ public final class ShulkerAccessClient {
     }
 
     private static void finish(Last outcome, ShulkerStatus status, int detail) {
+        completions++;
         last = outcome;
         lastStatus = status;
         lastDetail = detail;
