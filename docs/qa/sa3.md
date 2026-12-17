@@ -256,3 +256,35 @@ A wrapping counter cannot serve as that generation. Full coverage of
 in-place changes and protection-preserving publication remains unproven.
 No change to Q-SA18–Q-SA22. A narrower whitelist or persistent recovery
 would require a separate PO decision.
+
+### Resumed regression evidence · 2026-12-17
+
+Java 25, offline, configuration cache disabled. Both target builds completed
+`collectJars`, `verifyDist`, client tests (743 per target) and runtime test
+compilation at 315d3ea. The subsequent changes were documentation and
+protocol tests only. The final shared protocol suite passed 348 tests
+including the three model tests. No change to production bytes was needed.
+
+Fast with `--feature shulker_access --feature server` used the AT4.1
+governor, background focus guard and authorized fixtures. Each folder
+under `build/acceptance/` contains matching `results.json` and `junit.xml`.
+SA2-FABRIC logged 63 passing checks in each baseline and optimized run.
+AT3-FABRIC-TCP covers existing administration only. Dedicated SA3
+SA-AC-01–11 and 15–16 remain BLOCKED on both targets. No two-client
+Shulker transaction was launched.
+
+| Fabric | Runner HEAD | Folder | Verdicts | Client SHA-256 | Universal server SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| 26.3 | 315d3ea | run-f57hb2yi | 9 PASS | `4ff3cf752d9b428b69ba735ec295a466fb217c54e4232f2a5ba087a0cb6e3a45` | `f8b38f398ede849d8bfaa6d99afe119d01f0e37016d6b71044874595abf69b01` |
+| 26.4 | b1474ca | run-ntalhqbc | 9 PASS | `b76239a2b10b7852b6a69833869df2bab043229173cd637775641b74dcf941f3` | `d0bb510fd4bca7d9f06dd29d104c383798ae5b7c9df32fb1e37ba06d7c2da0ac` |
+
+**Artifact gate [Proposed].** The runner freezes existing files before
+preparation. A failed preceding build can leave old distributions that
+still pass a copy hash check. For these runs an external guard required
+successful target build logs and compared both frozen hashes against
+the distributions before releasing the runner to launch. After completion
+both frozen pairs were checked byte for byte again. For repeatable SA3
+runs, put a checked target-specific Gradle invocation in the runner before
+freezing, require both outputs, hash them on success and abort before
+preparation on any failure or difference. The temporary guard did not
+change the runner.
