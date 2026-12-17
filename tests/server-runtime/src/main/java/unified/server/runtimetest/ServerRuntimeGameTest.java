@@ -133,6 +133,12 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             }
             return;
         }
+        if (scenario.equals("Sa3Guest")) {
+            check(qol && !companion, "SA3 guest client only");
+            ctx.waitForScreen(TitleScreen.class);
+            new Sa3TcpScenario(this, false).run(0);
+            return;
+        }
         if (scenario.startsWith("FabricDedicated")) {
             check(!companion, "dedicated: no server companion inside the client");
             check(qol == !scenario.equals("FabricDedicatedVanilla"), "Unified Client installed: " + qol);
@@ -210,6 +216,13 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             AcceptanceInputs.record("minecraft-server", install.resolve("server.jar"));
         }
         int port = freePort();
+        if ("FabricDedicatedSa3".equals(System.getProperty("unified_server.test.scenario"))) {
+            try (ServerProcess dedicated = ServerProcess.startFabric(install, dir, mods, port)) {
+                use(dedicated);
+                new Sa3TcpScenario(this, true).run(port);
+            }
+            return;
+        }
         if (playerList) {
             // BUG-TI-01: a real multiplayer connection, where vanilla shows the Player List for a single player.
             try (ServerProcess server = ServerProcess.startFabric(install, dir, mods, port)) {

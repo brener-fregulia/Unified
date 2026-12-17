@@ -84,6 +84,8 @@ val scenarios = mapOf(
     // SA2 (shulker-access-v1.md §17): Shulker Access on the integrated host with the production Unified Client JAR.
     "Sa2Fabric" to listOf(qolJar),
     "Sa3Storage" to listOf(qolJar),
+    "FabricDedicatedSa3" to listOf(qolJar),
+    "Sa3Guest" to listOf(qolJar),
 ).filterKeys { minecraft != "26.4" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {
@@ -98,6 +100,7 @@ val fabricApiRuntime = configurations.detachedConfiguration(
 ).apply { isTransitive = false }
 val serverMods = mapOf(
     "FabricDedicated" to true,
+    "FabricDedicatedSa3" to true,
     "FabricDedicatedNoCompanion" to false,
     "FabricDedicatedVanilla" to true,
     "FabricDedicatedPlayerList" to false,
@@ -247,6 +250,9 @@ loom {
                 }
                 if (acceptanceNetwork != null) {
                     property("unified_server.test.network", acceptanceNetwork)
+                }
+                if (name == "FabricDedicatedSa3" || name == "Sa3Guest") {
+                    programArgs("--username", if (name == "FabricDedicatedSa3") "Sa3Host" else "Sa3Guest")
                 }
                 if (name.startsWith("Lan")) {
                     programArgs("--username", if (name == "LanHost") "AT3Host" else "AT3Guest")

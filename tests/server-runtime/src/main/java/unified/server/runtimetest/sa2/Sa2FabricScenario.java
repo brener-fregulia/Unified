@@ -18,7 +18,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -215,10 +217,34 @@ public final class Sa2FabricScenario {
                             CursorDigest.of(menu.getCarried(), CursorDigest.server(p)), op, source,
                             op == ShulkerOp.QUICK_MOVE_IN ? 255 : op == ShulkerOp.INSERT ? 10 : 4,
                             op == ShulkerOp.QUICK_MOVE_IN ? other : 0, ShulkerAmount.ALL);
-                    ShulkerEngine.faultForDevelopment(fault);
+                    boolean notification = fault == ShulkerEngine.Fault.NOTIFICATION;
+                    var listener = new ContainerListener() {
+                        boolean observed;
+
+                        @Override
+                        public void slotChanged(AbstractContainerMenu changed, int slot, ItemStack stack) {
+                            if (slot != source) return;
+                            if (!sameTotals(before, totals(p)) || ItemStack.matches(original, changed.getSlot(source).getItem())) {
+                                throw new AssertionError("partial publication");
+                            }
+                            if (engine.apply(p, token.binding(), action).status() != ShulkerStatus.DENIED) {
+                                throw new AssertionError("recursive mutation");
+                            }
+                            observed = true;
+                            throw new IllegalStateException("test listener failed after observing the commit");
+                        }
+
+                        @Override
+                        public void dataChanged(AbstractContainerMenu changed, int id, int value) {}
+                    };
+                    if (notification) menu.addSlotListener(listener);
+                    else ShulkerEngine.faultForDevelopment(fault);
                     try {
-                        return engine.apply(p, token.binding(), action).status();
+                        var outcome = engine.apply(p, token.binding(), action);
+                        if (notification && !listener.observed) throw new AssertionError("missing notification");
+                        return outcome.status();
                     } finally {
+                        if (notification) menu.removeSlotListener(listener);
                         ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
                     }
                 });
@@ -407,38 +433,40 @@ public final class Sa2FabricScenario {
 
     /** Everything in the open menu, inside its boxes and on the cursor, grouped by item and full components. */
     List<ItemStack> totals() {
-        return onServer(p -> {
-            List<ItemStack> kinds = new ArrayList<>();
-            List<ItemStack> all = new ArrayList<>();
-            for (var slot : p.containerMenu.slots) {
-                all.add(slot.getItem());
-                if (isBox(slot.getItem())) {
-                    all.addAll(contents(slot.getItem()));
+        return onServer(Sa2FabricScenario::totals);
+    }
+
+    static List<ItemStack> totals(ServerPlayer p) {
+        List<ItemStack> kinds = new ArrayList<>();
+        List<ItemStack> all = new ArrayList<>();
+        for (var slot : p.containerMenu.slots) {
+            all.add(slot.getItem());
+            if (isBox(slot.getItem())) {
+                all.addAll(contents(slot.getItem()));
+            }
+        }
+        all.add(p.containerMenu.getCarried());
+        for (ItemStack s : all) {
+            if (s.isEmpty()) {
+                continue;
+            }
+            ItemStack box = isBox(s) ? s.copy() : s;
+            if (isBox(box)) {
+                box.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY); // contents counted separately
+            }
+            ItemStack kind = null;
+            for (ItemStack k : kinds) {
+                if (ItemStack.isSameItemSameComponents(k, box)) {
+                    kind = k;
                 }
             }
-            all.add(p.containerMenu.getCarried());
-            for (ItemStack s : all) {
-                if (s.isEmpty()) {
-                    continue;
-                }
-                ItemStack box = isBox(s) ? s.copy() : s;
-                if (isBox(box)) {
-                    box.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY); // contents counted separately
-                }
-                ItemStack kind = null;
-                for (ItemStack k : kinds) {
-                    if (ItemStack.isSameItemSameComponents(k, box)) {
-                        kind = k;
-                    }
-                }
-                if (kind == null) {
-                    kinds.add(box.copyWithCount(s.getCount()));
-                } else {
-                    kind.grow(s.getCount());
-                }
+            if (kind == null) {
+                kinds.add(box.copyWithCount(s.getCount()));
+            } else {
+                kind.grow(s.getCount());
             }
-            return kinds;
-        });
+        }
+        return kinds;
     }
 
     static boolean sameTotals(List<ItemStack> a, List<ItemStack> b) {
@@ -838,6 +866,8 @@ public final class Sa2FabricScenario {
             var issued = engine.issue(player, request);
             if (issued.status() != ShulkerStatus.OK) throw new AssertionError("fixture token");
             source.set(original.copy());
+            for (int i = 0; i < 32768; i++) menu.incrementStateId();
+            if (menu.getStateId() != request.stateId()) throw new AssertionError("counter did not wrap");
             var extract = new Message.SaAction(2, 1, menu.containerId, menu.getStateId(), 0,
                     ShulkerOp.EXTRACT, 0, 4, 0, ShulkerAmount.ALL);
             boolean identity = engine.apply(player, issued.binding(), extract).status() == ShulkerStatus.STALE

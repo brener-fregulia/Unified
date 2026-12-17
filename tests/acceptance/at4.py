@@ -31,7 +31,10 @@ def instances(case):
     if kind == "server-spike":
         return {"server": 1}
     if kind == "lan":
-        return {"client": len(case.get("roles") or ("host", "guest"))}
+        counts = {"client": len(case.get("roles") or ("host", "guest"))}
+        if case.get("network") == "dedicated-tcp":
+            counts["server"] = 1
+        return counts
     if kind in ("portability", "client-probe"):
         return {"client": 1}
     tasks = " ".join(case.get("tasks") or [case.get("task") or ""])

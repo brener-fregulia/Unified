@@ -130,11 +130,11 @@ final class LanScenario {
         LOGGER.info("[server-runtime] LAN guest finished");
     }
 
-    private void signal(String name) {
+    void signal(String name) {
         signal(name, "");
     }
 
-    private void signal(String name, String value) {
+    void signal(String name, String value) {
         try {
             Path temporary = shared.resolve(name + (host ? ".host" : ".guest") + ".tmp");
             Files.writeString(temporary, value);
@@ -145,7 +145,7 @@ final class LanScenario {
     }
 
     /** Waits on the game-test thread (the game keeps ticking) for the other process's step. */
-    private String await(String name) {
+    String await(String name) {
         for (int i = 0; i < WAIT_TICKS; i += 10) {
             if (Files.exists(shared.resolve("failed"))) {
                 throw new AssertionError("the other LAN process failed before " + name);
@@ -158,7 +158,7 @@ final class LanScenario {
         throw new AssertionError("timed out waiting for LAN step " + name);
     }
 
-    private String read(String name) {
+    String read(String name) {
         try {
             return Files.readString(shared.resolve(name)).strip();
         } catch (IOException e) {

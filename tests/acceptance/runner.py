@@ -225,8 +225,8 @@ def prepare_commands(cases, online):
     Gradle's -x also excludes the dependencies only that task needs, so concurrent launches compiled, SC9.3.1.)"""
     groups = {}
     for case in cases:
-        tasks = case.get("tasks") or ([case["task"]] if case.get("task") else [])
-        if case["kind"] == "game" and tasks:
+        tasks = case.get("tasks") or list(case.get("roles", {}).values()) or ([case["task"]] if case.get("task") else [])
+        if case["kind"] in ("game", "lan") and tasks:
             groups.setdefault(tuple(case.get("gradle_args", ())), []).extend(tasks)
     network = () if online else ("--offline",)
     return [gradle_command("--no-daemon", "--no-configuration-cache", *network, "--console=plain", "-q", *args,
@@ -293,10 +293,10 @@ def predicted_config(case):
 def capture_groups(cases):
     groups = {}
     for case in cases:
-        if case["kind"] != "game":
+        if case["kind"] != "game" and not (case["kind"] == "lan" and case.get("fixture")):
             continue
         present = predicted_config(case)
-        for task in case.get("tasks") or ([case["task"]] if case.get("task") else []):
+        for task in case.get("tasks") or list(case.get("roles", {}).values()) or ([case["task"]] if case.get("task") else []):
             key = capture_key(case, task, present)
             group = groups.setdefault(key, {"case": case, "present": present, "tasks": []})
             if task not in group["tasks"]:
@@ -901,8 +901,14 @@ def with_fixture(case, evidence, body):
         return status, detail
 
 
-def run_lan(case, evidence, timeout, output, online=False, adapters=None):
-    """Two Unified Client processes (host, guest) launched together; PASS only when both pass."""
+def run_lan(case, evidence, timeout, output, online=False, adapters=None, server_dir=None):
+    """Two Unified Client processes. The dedicated variant also owns the server fixture for both roles."""
+    if case.get("fixture") and server_dir is None:
+        fixture = case["fixture"]
+        if problem := fixture_preflight(fixture_path(fixture), fixture):
+            return "BLOCKED", problem
+        return with_fixture(case, evidence, lambda directory: run_lan(
+            case, evidence, timeout, output, online, adapters, directory))
     if problem := graphical_blocker() or input_blocker(case, online, adapters or {}):
         return "BLOCKED", problem
     if sys.platform == "win32":
@@ -917,8 +923,10 @@ def run_lan(case, evidence, timeout, output, online=False, adapters=None):
             phase.mkdir()
             with tempfile.TemporaryDirectory(prefix=f"run-gametest-acceptance-{name}-", dir=profile_parent) as tmp:
                 try:
-                    outcomes[name] = run_in_profile(case, phase, Path(tmp), timeout, output, online,
-                                                    {"UNIFIED_ACCEPTANCE_SHARED": shared}, [task])
+                    env = {"UNIFIED_ACCEPTANCE_SHARED": shared}
+                    if server_dir is not None:
+                        env["UNIFIED_ACCEPTANCE_SERVER_DIR"] = str(server_dir)
+                    outcomes[name] = run_in_profile(case, phase, Path(tmp), timeout, output, online, env, [task])
                 except (OSError, subprocess.SubprocessError) as error:
                     outcomes[name] = ("FAIL", str(error))
                 if outcomes[name][0] != "PASS":

@@ -19,6 +19,8 @@ class At4Test(unittest.TestCase):
         self.assertEqual({"client": 1}, at4.instances({"kind": "game", "task": ":t:x", "network": "integrated"}),
                          "the integrated server runs inside the client JVM")
         self.assertEqual({"client": 2}, at4.instances({"kind": "lan"}), "LAN host and guest")
+        self.assertEqual({"client": 2, "server": 1}, at4.instances(
+            {"kind": "lan", "network": "dedicated-tcp", "roles": {"host": "a", "guest": "b"}}))
         self.assertEqual({"server": 1}, at4.instances({"kind": "server-spike"}))
         self.assertEqual({}, at4.instances({"kind": "eula-preflight"}))
 

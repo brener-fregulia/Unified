@@ -1067,6 +1067,26 @@
       "suites": ["at2", "sa3"],
       "env": {"UNIFIED_ACCEPTANCE_NETWORK": "integrated"},
       "id": "SA3-STORAGE"
+    },
+    {
+      "id": "SA3-TCP",
+      "kind": "lan",
+      "network": "dedicated-tcp",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "roles": {
+        "host": ":tests:server-runtime:runGameTestFabricDedicatedSa3",
+        "guest": ":tests:server-runtime:runGameTestSa3Guest"
+      },
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ],
+      "references": ["docs/qa/sa3.md#resumed-investigation"],
+      "suites": ["at3", "sa3"]
     }
   ],
   "fixtures": {
