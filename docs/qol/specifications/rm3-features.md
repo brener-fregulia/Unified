@@ -58,6 +58,18 @@ Implementation contract for IS1
   and remote prompts start off. The shared layout can hide buttons when
   space runs out. The lower-priority sort row yields to Search. Buttons
   consume presses outside the container, including with a full cursor.
+- **SA3.2 compact controls [PO brief 2026-12-17]:** the two large buttons
+  ("Sort bag" / "Sort storage") and their layout row are removed. Small
+  icon controls inside the container image replace them: the storage
+  control at the right end of the title row, the player control at the
+  right end of the inventory label row, and the server-consent control in
+  the same place when sorting is not yet allowed. Each has a tooltip naming
+  its action. The "buttons" setting and both shortcuts are unchanged.
+- While Inventory Tabs shows a Shulker Box in place of the container's
+  grid, the storage control is not offered and the storage shortcut does
+  nothing, so the hidden storage is never sorted
+  ([Inventory Tabs SA3.2](inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17)).
+  Placement and glyphs: Q-SA32-1 [Open].
 - Both shortcuts start unbound. Minecraft 26.4 assigns R to
   `key.repeatRecipeOrTrade` (local Mojang client, `Options` constructor).
   Its mapping matches Shift+R too. Choose R, G, V, J, K or Y with or without

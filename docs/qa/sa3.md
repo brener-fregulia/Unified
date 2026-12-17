@@ -462,7 +462,7 @@ BLOCKED, NOT_APPLICABLE or resource-interrupted.
 
 ### Not covered
 
-- Manual cases IT-15 to IT-21 ([backlog](pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31--medium-priority)).
+- Manual cases IT-15 to IT-21 ([backlog](pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31-and-sa32--medium-priority)).
 - Paper and vanilla servers with the tab view (covered by the unchanged
   read-only client path, not by a live run of this view).
 - The original full SA3 acceptance matrix is not claimed by SA3.1.

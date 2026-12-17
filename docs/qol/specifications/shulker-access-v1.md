@@ -617,3 +617,24 @@ There is no second engine, client prediction or extra menu.
   servers, policy off, revoked permission, older schema, unqualified
   storage such as Lithium's `LithiumStackList`), nothing is sent. The view
   stays a read-only preview with a localized notice.
+
+## SA3.2 interaction safety (2026-12-17)
+
+PO brief "Shulker Access Interaction Safety & UI Refinement". The engine,
+protocol, schema 2, authorization, storage qualification and transactional
+whitelist are unchanged. Paper stays read-only until SA4, and Lithium-backed
+storage stays refused.
+
+- **Hidden-parent input.** While Inventory Tabs shows a box, no container
+  input or click packet may reach the hidden parent's slots: client-side
+  guards drop it before prediction. Supported gestures still reach this
+  engine; anything else is consumed and explained. Root cause, layers and
+  evidence: [Inventory Tabs SA3.2](inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17).
+- **Read-only presentation.** A refused parent (SaState or SaResult
+  `PARENT`) no longer shows a HUD message while the box is shown in a tab.
+  The tab's lock explains it instead (server, storage, or Shulker Access
+  off), with feedback on each attempt. Elsewhere the HUD message is
+  unchanged.
+- **Token after a resync.** When the shown stack object changes without
+  this player's own write, the client drops its observation token, so the
+  next gesture observes again; the view itself stays on the same box.

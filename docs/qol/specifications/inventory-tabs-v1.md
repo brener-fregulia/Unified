@@ -391,7 +391,7 @@ changes no world, block, inventory, registry or server state
 ## 16. Manual QA plan
 
 Cases IT-01 to IT-11 in the
-[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31--medium-priority),
+[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31-and-sa32--medium-priority),
 Pending until the PO reports results.
 
 ## 17. Risks
@@ -800,7 +800,7 @@ competitor conflict rules (§12) were removed with the nearby behavior.
 | Id | Check |
 | --- | --- |
 | IT-SA31-01 | Parent first, storage order, no tab for player boxes, custom name |
-| IT-SA31-02 | Hidden parent slots: inactive, no key, wheel or click effect, blanked double-chest rows |
+| IT-SA31-02 | Hidden parent slots: inactive, no key, wheel or click effect, blanked double-chest rows (SA3.2: compact layout instead of blanked rows) |
 | IT-SA31-03 | Extract, insert, swap, quick move out and in through the view with exact authoritative conservation |
 | IT-SA31-04 | Quick-access button selects without moving the box |
 | IT-SA31-05 | Escape and the parent tab return; a second Escape closes |
@@ -812,7 +812,8 @@ competitor conflict rules (§12) were removed with the nearby behavior.
 ### Limitations
 
 - At 1280 × 720 with GUI scale 3 or 4 there is no room above a double
-  chest, so the row is hidden and no box can be shown there.
+  chest, so the row is hidden and no box can be shown there. (Superseded
+  by SA3.2: a column on the container's left.)
 - The double chest's title stays "Large Chest" while a box is shown; the
   selected tab names the box.
 - The quick-access button covers the top-right 8 × 8 pixels of a parent
@@ -821,9 +822,8 @@ competitor conflict rules (§12) were removed with the nearby behavior.
 
 ### Open questions
 
-- **Q-SA31-1 [Open]:** Escape returns to the parent first, and a second
-  Escape closes the menu, following the panel's precedent (§10.3). Keep,
-  or close at once?
+- **Q-SA31-1 [Approved 2026-12-17, PO, SA3.2 brief]:** keep the two-stage
+  Escape: the first returns to the parent, the second closes (SA3.2 below).
 - **Q-SA31-2 [Open]:** the Shulker Access panel now defaults to off
   (`shulker_access.panel`), so it no longer competes with the tabs. Stored
   choices are kept. Confirm the new default.
@@ -836,3 +836,175 @@ competitor conflict rules (§12) were removed with the nearby behavior.
   has not landed yet). Does SA3.1 change it?
 
 Evidence and remaining limits: [SA3 audit](../../qa/sa3.md#sa31-inventory-tabs).
+
+## SA3.2 interaction safety and UI refinement 2026-12-17
+
+PO brief "Shulker Access Interaction Safety & UI Refinement" (2026-12-17),
+after the PO's partial manual review of SA3.1. The review found two defects
+and requested UI refinements. The SA3.1 manual review stays **partial**:
+the cases below need the PO's new check (see the
+[manual QA backlog](../../qa/pending-manual-tests.md)).
+
+### Defects and root causes
+
+1. **Hidden-parent input leakage (critical).** On a real Paper server, with
+   Shift held and a left drag across the shown cells, items moved from the
+   hidden parent into the player's inventory.
+   - Root cause (verified from the PO's instance, read only): the instance
+     also loads InventoryProfilesNext 2.3.9 (libIPN 6.10.0). Its swipe
+     handler runs from its own global mouse hook, not from screen events. It
+     walks `menu.slots`, hit-tests each slot's stored position against the
+     cursor path and sends Shift + clicks through the game's
+     `handleContainerInput`. It never asks `Slot.isActive()`.
+   - SA3.1 hid parent slots only through `isActive()` and screen events.
+     The hidden slots kept their positions under the shown cells, so the
+     swipe found them and quick-moved their stacks.
+   - On Shift alone the same mod also quick-moves the focused player stack.
+     Vanilla routes that into the hidden parent, which also changed the
+     parent behind the view.
+2. **Selected tab and displayed inventory out of step (integrated Fabric).**
+   After an extraction, a Shift + click insertion could show the parent
+   while the box tab still looked selected, with flicker. Three causes:
+   - the view closed whenever the shown box's stack object changed without
+     a matching state id. Any extra synchronization (a full resync, another
+     mod's click) did that, although it was still the same box;
+   - a tab's "selected" look was cached per tick, and a tab clicked with the
+     mouse kept the keyboard-focus outline, so it still looked selected;
+   - the pending overlay covered the whole grid on every round trip.
+
+### Routing and guarantees
+
+Hidden parent slots can never become interaction targets. Four independent
+layers, each sufficient for its path:
+
+| Layer | Path covered |
+| --- | --- |
+| `isActive()` false (SA3.1) | Vanilla hover, hit testing, rendering, Mouse Tweaks (checks it) |
+| Hidden slots moved out of the screen while shown | Any code that hit-tests `menu.slots` by position (the swipe above) |
+| `handleContainerInput` guard (`ContainerInputGuardMixin`) | Every container input on the open menu: a hidden slot index, any `QUICK_MOVE` (it could route into the hidden storage) and any `PICKUP_ALL` (it gathers from every slot). Dropped before client prediction, so the client never desyncs |
+| Click packet guard (`ContainerClickPacketGuardMixin`) | A click packet built without the game's click handling: the same rules, plus a changed-slot entry for a hidden slot |
+
+- Screen-event input over the shown cells is consumed in
+  `ContainerViews`. A supported gesture goes to the Shulker Access engine.
+  Anything else (Shift + click on a player stack, drags, double-click,
+  wheel, number keys, drop, offhand) is consumed and explained. It never
+  falls through to vanilla parent handling.
+- Shift + click on a player stack while a box is shown is Shulker Access'
+  quick move into the box (writable), or a refusal (read-only).
+- The player's inventory stays usable: plain clicks and drags among the
+  player's own slots go through vanilla.
+- Every container click packet sent while a box is shown is recorded for
+  tests, and blocked inputs and packets are counted and logged with the
+  feature id.
+- Nothing changes on the server side: no transaction engine, no new
+  operation, no change to schema 2, validation or the transactional
+  storage whitelist.
+
+### Presentation state
+
+The selected tab, the shown inventory, the input target and the layout
+derive from one state, the active view in `ContainerViews`. Tab buttons ask
+it on every frame instead of caching a flag.
+
+- A successful operation or an ordinary synchronization never resets the
+  view. When the shown stack object changes, the view stays on it if it is
+  still the same Shulker Box: same item, and the same components apart from
+  its contents.
+- An unexplained change still drops the observation token, so the next
+  gesture observes again. The stale and identical-replacement protection is
+  unchanged.
+- The view returns to the parent, and selects the parent tab, only when the
+  box is removed, replaced by another item, or the menu changes.
+- Keyboard focus is drawn only after keyboard navigation.
+- No optimistic change. While a request is pending the cells stay as they
+  are, dimmed slightly only after 300 ms. The parent is never drawn in
+  between.
+
+### Escape [Approved 2026-12-17, PO]
+
+The first Escape from a box returns to the parent and selects its tab. The
+second closes through vanilla, which returns a carried stack. Escape on the
+parent closes at once.
+
+### Compact layout
+
+- A double chest's parent tab keeps the 54-slot layout. A box tab draws the
+  27-cell layout: the screen draws 3 rows with its own background code, and
+  the image, inventory label and player slots move up by the 3 rows.
+- The container keeps its top edge, so the tabs, search field and other
+  controls do not move.
+- The parent tab restores every position exactly. Hit testing, hover,
+  tooltips and input follow the moved slots (26.4 rebuilds its slot widgets
+  after each change).
+- Presentation only: the server menu, slot ids and validation are
+  untouched, and no gray rectangle hides unused space. Container textures
+  from resource packs keep working (the background is still the screen's
+  own).
+- When no row fits above the container (a double chest at GUI scale 3 in a
+  1280 × 720 window), the tabs form a column on its left, parent first,
+  with the same paging. They are hidden only when neither fits.
+
+### Inventory Sort controls
+
+The two large buttons ("Sort bag" / "Sort storage"; pt_br "Mochila" /
+"Recipiente") and the layout row they reserved are removed.
+
+- They are replaced by small icon controls inside the container image, at
+  the right end of the title row (storage) and of the inventory label row
+  (player).
+- Their tooltips name the action. The consent control for server sorting
+  is the same kind of icon.
+- Settings, shortcuts and sorting behavior are unchanged.
+- While a box is shown, the storage control is not offered and the storage
+  shortcut does nothing: the hidden parent is never sorted. Transactional
+  box sorting stays out of scope.
+
+### Read-only presentation
+
+The long HUD message is replaced by a lock at the right end of the title
+row.
+
+- Hovering the lock shows a localized tooltip with the reason: the server
+  does not allow it, the container's storage is not supported, or Shulker
+  Access is off.
+- An attempted change flashes the lock and shows the reason next to the
+  cursor for 1.5 s.
+- A gesture that is unavailable while a box is shown (for example Shift +
+  click on a player stack while read-only) says so.
+- Paper stays read-only until SA4, and Lithium-backed storage stays
+  read-only.
+
+### Acceptance
+
+| Id | Check | Case |
+| --- | --- | --- |
+| IT-SA32-01 | Hidden slots inactive and out of the screen; no slot under any shown cell; keys and wheel inert | AT2-TABS |
+| IT-SA32-02 | Read-only and writable leakage: real Shift + left drag across the cells and from a player slot, right drag, double-click, a geometric swipe over `menu.slots`, every input aimed at hidden slots, a raw click packet; the parent exactly unchanged, no click packet for a hidden slot, every item conserved | AT2-TABS |
+| IT-SA32-03 | Shift + click insertion from the hotbar and the main inventory, extraction, consecutive clicks, a full resync, tab switches, partial, refused and full insertion; the selected box shown on every frame | AT2-TABS |
+| IT-SA32-04 | First Escape selects and shows the parent tab, second closes; the cursor is returned | AT2-TABS |
+| IT-SA32-05 | 54 ↔ 27 layout switch, real hitboxes after each change, a real click on a moved player slot, exact restore; GUI scales 2 and 3 (side column), container texture resource pack | AT2-TABS |
+| IT-SA32-06 | Sort controls compact and inside the image; storage sorting unavailable while a box is shown, parent unchanged | AT2-TABS |
+| IT-SA32-07 | Real Paper 26.3, read-only: the PO's gestures and the swipe leave the parent chest exactly unchanged on the server; no Shulker Access request; lock shown; two-stage Escape | SA32-PAPER |
+| IT-SA32-08 | Dedicated Fabric TCP: Shift + click extraction and insertion keep the view after synchronization; Shift + drag writable and after revocation; no click packet for a hidden slot | SA3-TCP |
+
+### Limitations and open questions
+
+- **Q-SA32-1 [Open]:** compact sort control placement (title row and
+  inventory label row, right end) and the icon glyphs are an implementation
+  choice. Confirm or adjust.
+- **Q-SA32-2 [Open]:** InventoryProfilesNext is not loaded in automated
+  tests (a test-only third-party mod needs approval). The tests reproduce
+  its mechanism instead, with a geometric swipe and direct inputs. Approve
+  test-only use, or add explicit compatibility detection?
+- **Q-SA32-3 [Open]:** the side column can meet a recipe viewer's panel on
+  the left. Accept, or prefer hiding the tabs there?
+- **Q-SA32-4 [Open]:** the double chest's title stays "Large Chest" in the
+  compact view.
+- **Q-SA32-5 [Open]:** the view now survives a change of the shown stack
+  object when it is still the same box (same item and components apart
+  from contents). Confirm these semantics; any unexplained change still
+  drops the token.
+- Mouse Tweaks' wheel transfer and Shift + drag onto shown cells are
+  consumed (not supported as Shulker Access operations in V1).
+
+Evidence: [SA3 audit](../../qa/sa3.md#sa32-interaction-safety-and-ui-refinement).

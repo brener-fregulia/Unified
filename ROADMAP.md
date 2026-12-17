@@ -145,12 +145,20 @@ new specification. Revised order, each step still needing its own brief:
    now shows the open parent and its direct boxes. Nearby navigation was
    removed. Player inventory boxes use quick access. The feature stays
    experimental and Development-only for REL1.
+   **SA3.2 implemented 2026-12-17** after the PO's partial SA3.1 review:
+   [interaction safety and UI refinement](docs/qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17)
+   (no input reaches a hidden parent, one presentation state, two-stage
+   Escape, compact double-chest layout, compact Inventory Sort controls,
+   read-only lock). Inventory Tabs is intended as a REL1 candidate after
+   full SA validation; its experimental classification and packaging are
+   unchanged until the PO decides.
    SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
    ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
    configurable debug overlay colors, ED2 Unified real-time statistics
    (first metric: entity count by type in the observed block). Order:
-   SA3.1 → SA4 → SA5 → ED0 → ED1 → ED2. Each needs its own brief. See the
+   SA3 → SA3.1 → SA3.2 → SA4 → SA5 → ED0 → ED1 → ED2, then the existing
+   release milestones. Each needs its own brief. See the
    [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
 3. Inventory Sort redesign.
 4. Light Overlay.

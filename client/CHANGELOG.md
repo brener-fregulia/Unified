@@ -73,6 +73,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Inventory Tabs** (experimental): items could move out of the hidden container when another
+  inventory mod (for example a Shift + drag "swipe" feature) acted on slots behind a shown Shulker
+  Box. No input or click can reach the hidden container any more. A box tab also no longer
+  switches back to the container's grid, or looks selected while the grid is shown, after an
+  insertion or a server synchronization.
 - **Chat Heads** no longer adds a second head when the external Chat Heads mod is installed, even if you
   explicitly enabled Unified's feature. Unified keeps your switch and position for when you remove that mod.
   While it is installed, chat heads depend on its settings.
@@ -102,6 +107,15 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   items uses Shulker Access; without it the box is read-only. Inventory Search keeps one total and marks
   matching boxes. The navigation between nearby containers was removed, with its competing-mod rules.
   Your on/off choice is kept.
+- **Inventory Tabs** (experimental): a double chest's box tab now uses a compact single-chest layout
+  with your inventory moved up; the container's tab restores the full layout. When there is no room
+  above a container (for example a double chest at GUI scale 3 in a 720p window), the tabs form a
+  column on its left. The first Escape from a box returns to the container and selects its tab; the
+  second closes. A read-only box shows a small lock with the reason instead of a long message.
+- **Inventory Sort**: the large "Sort bag" and "Sort storage" buttons and the row they reserved
+  above containers are replaced by small icon controls in the container's title and inventory label
+  rows. Sorting, settings and shortcuts are unchanged. Storage sorting is unavailable while Inventory
+  Tabs shows a Shulker Box, so the hidden container is never sorted.
 
 - **Brazilian Portuguese: Unified Server wording.** The Unified Server tab of Unified Settings no longer calls the
   server component "companheiro". It now says "Unified Server" (for example "Unified Server ativado", "Conexão

@@ -55,7 +55,7 @@ Case template:
 | QoL | Armor HUD (`armor_hud`, implemented FR1 2026-12-10, refined FR1.1 2026-12-11; final pre-freeze refinement) | High | 7 | 0 | 0 | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) §7 |
 | QoL | Enhanced Item Tooltip (`enhanced_item_tooltip`, implemented FR1 2026-12-10, attack damage FR1.1 2026-12-11; final pre-freeze refinement) | High | 8 | 0 | 0 | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) §7 |
 | Settings | Feature comparisons (FR1 audit, 2026-12-10) | Medium | 3 | 0 | 0 | [settings-ux-v1](../qol/design/settings-ux-v1.md) §21 |
-| QoL | Inventory Tabs (`inventory_tabs`, SA3.1 2026-12-17; Development-only from R3, not release-blocking) | Medium | 7 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17) |
+| QoL | Inventory Tabs (`inventory_tabs`, SA3.1 and SA3.2 2026-12-17; SA3.1 PO review partial; Development-only from R3, not release-blocking) | Medium | 13 | 0 | 0 | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17) |
 | Server Fabric + QoL | Server-backed trial spawner cooldown (SC2, implemented 2026-12-03) | Medium | 8 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §22, [architecture](../architecture/unified-server-companion.md) §8 |
 | Server Fabric + QoL | Real network and load (SC3; SC3-01 and SC3-03 need a dedicated server whose EULA the PO accepted) | High | 3 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §9 |
 | Settings | Multi-loader foundation (MDA1c, 2026-12-08): Fabric unchanged, NeoForge adapter | High | 3 | 0 | 0 | [integration](../architecture/unified-settings-integration.md) §24 |
@@ -545,7 +545,7 @@ Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earli
   - Expected: each round puts 7 in every slot (14 after the second) and leaves 1 on the cursor; stacks never exceed 64 and the different item is untouched; collection, right-drag, Shift + drag and wheel work as before; with the feature off the result is the same; no item is lost or duplicated after closing and reopening the container.
   - Observations / evidence:
 
-### Inventory Tabs (`inventory_tabs`, SA3.1) — Medium priority
+### Inventory Tabs (`inventory_tabs`, SA3.1 and SA3.2) — Medium priority
 
 **Development-only from R3 [Approved 2026-12-10]:** not release-blocking
 ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
@@ -557,15 +557,22 @@ IT-01–IT-14 tested the removed behavior and are dropped (see
 experimental features** first. Use disposable worlds and test servers only;
 never the PO's own server.
 
+**PO manual review of SA3.1 (2026-12-17): partial.** Two defects were
+reported: items left the hidden parent on a real Paper server with Shift +
+drag, and the parent was shown while a box tab looked selected after an
+insertion. SA3.2 fixes both and changes the layout
+([spec](../qol/specifications/inventory-tabs-v1.md#sa32-interaction-safety-and-ui-refinement-2026-12-17)).
+IT-15 and IT-16 now expect the SA3.2 layout; IT-22–IT-27 cover SA3.2.
+
 - [ ] **IT-15 — Look and feel of the tab row and box view** · Medium · Status: Pending
   - Preconditions: a chest, a double chest with more boxes than fit in one row, a barrel and an Ender Chest, each holding dyed and renamed Shulker Boxes; a box in the player's inventory.
   - Steps: open each container at GUI scales 2, 3, 4 and auto, 1920×1080 and 1280×720; select boxes, page with Previous and Next, return with the first tab and with Escape.
-  - Expected: the container's tab is always first; box tabs follow storage order with their real color, name, Shulker Preview icon and both capacity bars; the shown box replaces the grid (double chests show three rows and blank the rest); the player's box gets no tab; nothing overlaps Inventory Search, Inventory Sort or vanilla controls; the row is hidden only where it cannot fit.
+  - Expected: the container's tab is always first; box tabs follow storage order with their real color, name, Shulker Preview icon and both capacity bars; the shown box replaces the grid (a double chest's box tab uses the compact single-chest layout with your inventory moved up, and the container's tab restores the full layout); the player's box gets no tab; nothing overlaps Inventory Search, Inventory Sort or vanilla controls; where no row fits above, the tabs form a column on the left.
   - Observations / evidence:
 
 - [ ] **IT-16 — Clicking through the shown box feels like a container** · Medium · Status: Pending
   - Preconditions: singleplayer; then a dedicated Fabric test server with `providers.shulker_access` on and permission granted.
-  - Steps: take, place, swap, half and one-by-one clicks in the shown box; Shift + click in the box and on your stacks; try to click, drag, scroll, double-click and use number keys over the blanked rows of a double chest.
+  - Steps: take, place, swap, half and one-by-one clicks in the shown box; Shift + click in the box and on your stacks; drag, scroll, double-click and use number keys over the shown cells.
   - Expected: every action moves exactly what it shows; nothing ever enters or leaves the hidden container grid; the parent's own items are unchanged until you return to it; no item is lost or duplicated.
   - Observations / evidence:
 
@@ -591,6 +598,40 @@ never the PO's own server.
   - Preconditions: Inventory Search on with "Search inside containers"; boxes holding matching items.
   - Steps: search, switch between the container and box tabs, move matching items, change language between English and Portuguese.
   - Expected: one stable total for the container; matching box tabs are marked and their tooltip shows the box's own count; the shown box marks its matching cells; counts follow real changes.
+  - Observations / evidence:
+
+- [ ] **IT-22 — SA3.2: the PO's Paper reproduction with the inventory mod** · High · Status: Pending
+  - Preconditions: the PO's own setup that reproduced the leak (InventoryProfilesNext with its swipe feature, Inventory Mouse Tweaks on), connected to a **disposable** Paper test server (Shulker Access read-only there); a chest holding a Shulker Box and other items.
+  - Steps: select the box's tab; hold Shift and left-drag across the shown cells, slowly and fast, starting on a cell and starting on your inventory; also right-drag with a stack, double-click your stacks, press number keys, Q and F over the cells, and scroll.
+  - Expected: nothing ever leaves or enters the hidden chest (compare its contents after returning to the chest tab, and with a second player or `/data get block`); the lock explains read-only; your own inventory stays usable.
+  - Observations / evidence:
+
+- [ ] **IT-23 — SA3.2: the selected tab and the shown inventory stay together** · High · Status: Pending
+  - Preconditions: singleplayer, then a dedicated Fabric test server with Shulker Access granted; a box with room.
+  - Steps: select a box; extract an item, then Shift + click stacks into it from the hotbar and from the main inventory, several times quickly; fill it until an insertion is partial and then refused; switch tabs between operations.
+  - Expected: the selected box stays shown and only its tab looks selected; the chest grid never flashes in between; refused insertions keep the box shown.
+  - Observations / evidence:
+
+- [ ] **IT-24 — SA3.2: two-stage Escape** · Medium · Status: Pending
+  - Steps: from a box tab press Escape, then Escape again; repeat with an item on the cursor; press Escape on the container tab.
+  - Expected: the first Escape shows the container and selects its tab; the second closes and returns the cursor stack; Escape on the container tab closes at once.
+  - Observations / evidence:
+
+- [ ] **IT-25 — SA3.2: compact layout, GUI scales and resource packs** · Medium · Status: Pending
+  - Preconditions: a double chest with boxes; Recolourful Containers (or another container texture pack); GUI scales 2, 3, 4 and auto at 1920×1080 and 1280×720.
+  - Steps: switch between the container tab and box tabs; hover and click every visible slot; read the tooltips; check the search field and sort controls.
+  - Expected: the box tab draws a normal three-row chest with the pack's texture and no empty gray area; tooltips, hover and clicks match the drawn slots after every switch; the container tab restores the full chest; tabs are reachable at every scale.
+  - Observations / evidence:
+
+- [ ] **IT-26 — SA3.2: compact Inventory Sort controls** · Medium · Status: Pending
+  - Steps: open a chest, a double chest, a barrel and the player inventory; use the small sort icons and their tooltips; use the shortcuts; show a box tab and try storage sorting.
+  - Expected: no large "Sort bag" / "Sort storage" buttons and no reserved row; sorting behaves as before; with a box shown the storage control is not offered and the storage shortcut does nothing.
+  - Observations / evidence:
+
+- [ ] **IT-27 — SA3.2: read-only lock** · Medium · Status: Pending
+  - Preconditions: a vanilla or Paper test server; a Fabric test server with Shulker Access off; Lithium with a hopper-fed chest.
+  - Steps: show a box; hover the lock; try to move items.
+  - Expected: a small lock with a localized reason (server, storage or Shulker Access off), a short notice on each attempt, no long HUD message; nothing moves.
   - Observations / evidence:
 
 - [ ] **IT-21 — Player inventory boxes and the optional panel** · Medium · Status: Pending
