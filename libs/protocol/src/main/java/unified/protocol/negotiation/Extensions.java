@@ -23,6 +23,8 @@ public final class Extensions {
     public static final Grant ADMIN = new Grant(Capabilities.ADMIN, SCHEMA, TargetKind.BLOCK);
     /** SA2: Shulker Access, offered only where an engine is attached (the integrated host's owner in SA2). */
     public static final Grant SHULKER_ACCESS = new Grant(Capabilities.SHULKER_ACCESS, SCHEMA, TargetKind.BLOCK);
+    public static final int OBSERVATION_SCHEMA = 2;
+    public static final Grant OBSERVATION = new Grant(Capabilities.SHULKER_ACCESS, OBSERVATION_SCHEMA, TargetKind.BLOCK);
     public static final List<NamespacedId> IDS = List.of(Capabilities.OFFER_CHANGED, Capabilities.SCHEMAS,
             Capabilities.ADMIN, Capabilities.SHULKER_ACCESS);
 

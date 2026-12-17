@@ -9,6 +9,7 @@
     "sources": "https://github.com/brener-fregulia/Unified"
   },
   "environment": "*",
+  "mixins": ["unified_server.mixins.json"],
   "entrypoints": {
     "main": ["unified.server.UnifiedServerFabric"]
   },

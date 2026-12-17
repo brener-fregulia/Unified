@@ -37,6 +37,14 @@ public final class ShulkerDesk<P> {
         /** Whether {@code player} may use Shulker Access now (owner only in SA2). */
         boolean allowed(P player);
 
+        default boolean observations() {
+            return false;
+        }
+
+        default boolean current(P player, Object binding) {
+            return true;
+        }
+
         /**
          * Validates a token request against the live menu. On {@code OK} the issue carries the platform's binding
          * (menu object, generation, slot, a copy of the box) that the token will stand for.
@@ -85,6 +93,11 @@ public final class ShulkerDesk<P> {
         };
         int highestId;
         boolean disabled;
+        boolean processing;
+        long actions;
+        long refused;
+        long faults;
+        long replays;
 
         State(MonotonicClock clock) {
             bucket = new TokenBucket(ShulkerAccessLimits.RATE, ShulkerAccessLimits.BURST, clock);
@@ -105,13 +118,47 @@ public final class ShulkerDesk<P> {
         return backend;
     }
 
+    /** Retain rate limits, fault state and the request high-water mark across invalidations. */
+    void invalidate(long session) {
+        State state = sessions.get(session);
+        if (state != null) {
+            state.tokens.clear();
+            state.remembered.clear();
+        }
+    }
+
+    String counters(long session) {
+        State s = sessions.get(session);
+        return s == null ? "no requests" : "OK " + s.actions + ", refused " + s.refused
+                + ", faults " + s.faults + ", replays " + s.replays;
+    }
+
+    void refresh(long session, P player) {
+        State state = sessions.get(session);
+        if (state == null || state.disabled) return;
+        state.tokens.values().removeIf(binding -> !backend.current(player, binding));
+    }
+
     /** The answer to one Shulker Access frame of {@code session}. */
     public Message answer(ServerSession session, P player, Message frame) {
         State state = sessions.computeIfAbsent(session.id(), id -> new State(clock));
+        if (state.processing) return busy(frame);
+        state.processing = true;
+        try {
+            return answer(session, player, frame, state);
+        } finally {
+            state.processing = false;
+        }
+    }
+
+    private Message answer(ServerSession session, P player, Message frame, State state) {
         int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
-        if (state.disabled || !backend.allowed(player)) {
+        if (state.disabled || !backend.allowed(player)
+                || backend.observations() && (!session.declared(unified.protocol.Capabilities.SHULKER_ACCESS)
+                        || !session.grants().contains(unified.protocol.negotiation.Extensions.OBSERVATION))) {
             state.tokens.clear();
             state.remembered.clear();
+            state.refused++;
             return refuse(frame, requestId, ShulkerStatus.DENIED, 0, 0);
         }
         if (!state.bucket.tryAcquire()) {
@@ -119,6 +166,14 @@ public final class ShulkerDesk<P> {
         }
         Exchange remembered = state.remembered.get(requestId);
         if (remembered != null && remembered.request().equals(frame)) {
+            if (backend.observations() && remembered.answer() instanceof SaState issued
+                    && issued.status() == ShulkerStatus.OK) {
+                Object binding = state.tokens.get(issued.token());
+                if (binding == null || !backend.current(player, binding)) {
+                    return refuse(frame, requestId, ShulkerStatus.STALE, 0, 0);
+                }
+            }
+            state.replays++;
             return remembered.answer();
         }
         if (requestId <= state.highestId) {
@@ -134,9 +189,13 @@ public final class ShulkerDesk<P> {
             case SaAction action -> {
                 Object binding = state.tokens.remove(action.token()); // single use, whatever the outcome
                 if (binding == null) {
+                    state.refused++;
                     yield new SaResult(requestId, ShulkerStatus.STALE, 0, 0, 0);
                 }
                 Outcome outcome = backend.apply(player, binding, action);
+                if (outcome.status() == ShulkerStatus.OK) state.actions++;
+                else if (outcome.status() == ShulkerStatus.FAULT) state.faults++;
+                else state.refused++;
                 if (outcome.status() == ShulkerStatus.FAULT) {
                     state.disabled = true;
                     state.tokens.clear();

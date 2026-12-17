@@ -65,17 +65,27 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         fault = value == null ? Fault.NONE : value;
     }
 
+    /** Dedicated Fabric lifecycle hooks. Integrated SA2 continues to use its local binding. */
+    public interface ObservedMenu {
+        long unified$observationGeneration();
+    }
+
+    private static long generation(AbstractContainerMenu menu) {
+        return menu instanceof ObservedMenu observed ? observed.unified$observationGeneration() : 0;
+    }
+
     /** What a token stands for. */
     private record Binding(AbstractContainerMenu menu, Slot slot, int slotIndex, ItemStack source,
-            List<ItemStack> slots, ItemStack cursor, int issued, VanillaStorage storage) {
+            List<ItemStack> slots, ItemStack cursor, int issued, VanillaStorage storage, Object connection, long epoch) {
         static Binding capture(ServerPlayer player, AbstractContainerMenu menu, Slot slot, int index) {
             return new Binding(menu, slot, index, slot.getItem(),
                     menu.slots.stream().map(s -> s.getItem().copy()).toList(),
-                    menu.getCarried().copy(), player.level().getServer().getTickCount(), VanillaStorage.resolve(player));
+                    menu.getCarried().copy(), player.level().getServer().getTickCount(), VanillaStorage.resolve(player),
+                    player.connection, generation(menu));
         }
 
         boolean unchanged() {
-            if (menu.slots.size() != slots.size() || slot.getItem() != source
+            if (epoch != generation(menu) || menu.slots.size() != slots.size() || slot.getItem() != source
                     || !ItemStack.matches(menu.getCarried(), cursor)) return false;
             for (int i = 0; i < slots.size(); i++) {
                 if (!ItemStack.matches(menu.getSlot(i).getItem(), slots.get(i))) return false;
@@ -86,12 +96,18 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
 
     private final Predicate<ServerPlayer> allowed;
     private final Logger log;
+    private final boolean remote;
     private final ShulkerPlanner<ItemStack> planner = new ShulkerPlanner<>(Stacks.INSTANCE);
 
     /**
      * @param allowed who may use Shulker Access now; the integrated host passes "the owner, not spectating"
      */
     public ShulkerEngine(Predicate<ServerPlayer> allowed, Logger log) {
+        this(allowed, log, false);
+    }
+
+    public ShulkerEngine(Predicate<ServerPlayer> allowed, Logger log, boolean remote) {
+        this.remote = remote;
         this.allowed = allowed;
         this.log = log;
     }
@@ -101,18 +117,53 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         return player.isAlive() && !player.isSpectator() && !player.isRemoved() && allowed.test(player);
     }
 
+    @Override
+    public boolean observations() {
+        return remote;
+    }
+
+    @Override
+    public boolean current(ServerPlayer player, Object token) {
+        try {
+            return valid(player, (Binding) token);
+        } catch (RuntimeException incompatible) {
+            log.warn("[{}] storage changed while observing", FEATURE, incompatible);
+            return false;
+        }
+    }
+
+    private boolean valid(ServerPlayer player, Binding binding) {
+        return player.connection == binding.connection() && player.containerMenu == binding.menu()
+                && !ShulkerAccessLimits.expired(binding.issued(), player.level().getServer().getTickCount())
+                && binding.menu().getSlot(binding.slotIndex()) == binding.slot()
+                && binding.unchanged() && binding.storage().sameStorage(VanillaStorage.resolve(player));
+    }
+
     // ---- Token requests ----
 
     @Override
     public ShulkerDesk.Issue issue(ServerPlayer player, SaStateRequest request) {
-        if (active || !allowed(player)) return ShulkerDesk.Issue.refuse(ShulkerStatus.DENIED, 0, 0);
+        if (active) return ShulkerDesk.Issue.refuse(ShulkerStatus.DENIED, 0, 0);
+        active = true;
+        try {
+            if (!allowed(player)) return ShulkerDesk.Issue.refuse(ShulkerStatus.DENIED, 0, 0);
+            return issueChecked(player, request);
+        } catch (RuntimeException failure) {
+            log.warn("[{}] observation failed", FEATURE, failure);
+            return ShulkerDesk.Issue.refuse(ShulkerStatus.UNAVAILABLE, 0, 0);
+        } finally {
+            active = false;
+        }
+    }
+
+    private ShulkerDesk.Issue issueChecked(ServerPlayer player, SaStateRequest request) {
         AbstractContainerMenu menu = player.containerMenu;
         menu.broadcastChanges(); // flush pending changes before comparing the counter
         int stateId = menu.getStateId();
         if (menu.containerId != request.containerId() || !menu.stillValid(player)) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.STALE, 0, stateId);
         }
-        if (!supportedParent(menu, player)) {
+        if (!supportedParent(menu, player) || remote && !(menu instanceof ObservedMenu)) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.PARENT, stateId);
         }
         if (request.stateId() != stateId) {
@@ -122,10 +173,18 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         if (slot == null) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.SOURCE, stateId);
         }
+        if (remote) {
+            if (VanillaStorage.resolve(player) == null) {
+                return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.PARENT, stateId);
+            }
+            menu.sendAllDataToRemote();
+            stateId = menu.getStateId();
+        }
         Binding binding = Binding.capture(player, menu, slot, request.slot());
         if (binding.storage() == null || !binding.storage().supports(request.slot())) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.PARENT, stateId);
         }
+        if (!allowed(player) || !current(player, binding)) return ShulkerDesk.Issue.refuse(ShulkerStatus.STALE, 0, stateId);
         return new ShulkerDesk.Issue(ShulkerStatus.OK, 0, stateId, binding);
     }
 
@@ -168,7 +227,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     private static boolean storageSlot(AbstractContainerMenu menu, Slot slot) {
         if (slot.container instanceof Inventory) {
             int i = slot.getContainerSlot();
-            return i >= 0 && i < Inventory.INVENTORY_SIZE || i == Inventory.SLOT_OFFHAND;
+            return i >= 0 && i < Inventory.INVENTORY_SIZE;
         }
         return menu instanceof ChestMenu chest && slot.container == chest.getContainer();
     }
@@ -195,7 +254,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         menu.broadcastChanges();
         int stateId = menu.getStateId();
         if (ShulkerAccessLimits.expired(binding.issued(), player.level().getServer().getTickCount())
-                || menu != binding.menu() || !supportedParent(menu, player) || menu.containerId != action.containerId()
+                || player.connection != binding.connection() || menu != binding.menu() || !supportedParent(menu, player) || menu.containerId != action.containerId()
                 || action.slot() != binding.slotIndex() || action.slot() >= menu.slots.size()
                 || menu.getSlot(action.slot()) != binding.slot()
                 || !menu.stillValid(player)) {
@@ -282,6 +341,9 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             values[n++] = proposed.copy();
         }
         ItemStack carried = plan.cursor().copy();
+        ItemStack[] expected = new ItemStack[n];
+        for (int i = 0; i < n; i++) expected[i] = values[i].copy();
+        ItemStack expectedCursor = carried.copy();
         binding.storage().prepareSave(player, indices);
         if (!menu.stillValid(player) || !allowed(player)) return refuse(ShulkerStatus.DENIED, 0, menu.getStateId());
         VanillaStorage current = VanillaStorage.resolve(player);
@@ -305,13 +367,14 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         // Commit point. Never restore after a dirty hook, listener or packet can have observed the state.
         try {
             current.changed(indices);
-            if (injected == Fault.NOTIFICATION) throw new IllegalStateException("injected notification failure");
             menu.broadcastChanges();
+            if (remote) menu.sendAllDataToRemote();
             Binding next = Binding.capture(player, menu, slot, binding.slotIndex());
             if (!current.sameStorage(next.storage()) || player.containerMenu != menu || !allowed(player)
-                    || !ItemStack.matches(menu.getCarried(), carried)) return fault(menu);
+                    || !ItemStack.matches(menu.getCarried(), expectedCursor)) return fault(menu);
             for (int i = 0; i < indices.length; i++) {
-                if (menu.getSlot(indices[i]).getItem() != values[i]) return fault(menu);
+                ItemStack actual = menu.getSlot(indices[i]).getItem();
+                if (actual != values[i] || !ItemStack.matches(actual, expected[i])) return fault(menu);
             }
             return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, menu.getStateId(), next);
         } catch (RuntimeException failure) {

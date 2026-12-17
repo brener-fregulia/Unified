@@ -39,11 +39,19 @@ import unified.protocol.ProtocolLimits;
 public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary,
         int requestsPerSecond, int burst,
         int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
-        boolean entityOwnerNames, boolean blockProgress, boolean entityTimers) {
+        boolean entityOwnerNames, boolean blockProgress, boolean entityTimers, boolean shulkerAccess) {
     public static final int MIN_RPS = 1, MAX_RPS = 20;
     public static final int MIN_BURST = 1, MAX_BURST = 64;
     public static final int MIN_PER_TICK = 1, MAX_PER_TICK = 256;
     public static final int MIN_MICROS = 50, MAX_MICROS = 5_000;
+
+    /** SA3 mutations default off, including for all older constructors and files. */
+    public CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary, int requestsPerSecond,
+            int burst, int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
+            boolean entityOwnerNames, boolean blockProgress, boolean entityTimers) {
+        this(enabled, trialSpawnerCooldown, shulkerSummary, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
+                logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers, false);
+    }
 
     /** A configuration with entity timers at their default (on), as before TI-E1. */
     public CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary, int requestsPerSecond,
@@ -174,7 +182,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
         Map<?, ?> limits = section(o, "limits", warnings);
         Map<?, ?> diagnostics = section(o, "diagnostics", warnings);
         unknown(providers, Set.of("trial_spawner_cooldown", "shulker_summary", "entity_owner", "entity_owner_names",
-                "block_progress", "entity_timers"),
+                "block_progress", "entity_timers", "shulker_access"),
                 "providers.", warnings);
         unknown(limits, Set.of("requests_per_second", "burst", "requests_per_tick", "max_tick_micros"), "limits.",
                 warnings);
@@ -191,7 +199,8 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                 bool(providers, "entity_owner", d.entityOwner(), warnings),
                 bool(providers, "entity_owner_names", d.entityOwnerNames(), warnings),
                 bool(providers, "block_progress", d.blockProgress(), warnings),
-                bool(providers, "entity_timers", d.entityTimers(), warnings));
+                bool(providers, "entity_timers", d.entityTimers(), warnings),
+                bool(providers, "shulker_access", d.shulkerAccess(), warnings));
     }
 
     private static Map<?, ?> section(Map<?, ?> o, String key, List<String> warnings) {
@@ -251,7 +260,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
     /** This configuration with the Shulker summary provider on or off (an integrated server's host, SC8). */
     public CompanionConfig withShulkerSummary(boolean on) {
         return new CompanionConfig(enabled, trialSpawnerCooldown, on, requestsPerSecond, burst, requestsPerTick,
-                maxTickMicros, logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers);
+                maxTickMicros, logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers, shulkerAccess);
     }
 
     public String toJson() {
@@ -264,7 +273,8 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                     "entity_owner": %s,
                     "entity_owner_names": %s,
                     "block_progress": %s,
-                    "entity_timers": %s
+                    "entity_timers": %s,
+                    "shulker_access": %s
                   },
                   "limits": {
                     "requests_per_second": %d,
@@ -276,7 +286,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                     "log_rejections": %s
                   }
                 }
-                """.formatted(enabled, trialSpawnerCooldown, shulkerSummary, entityOwner, entityOwnerNames, blockProgress, entityTimers, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
+                """.formatted(enabled, trialSpawnerCooldown, shulkerSummary, entityOwner, entityOwnerNames, blockProgress, entityTimers, shulkerAccess, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
                 logRejections);
     }
 }

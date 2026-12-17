@@ -98,7 +98,8 @@ final class CompanionLink {
         this.logger = logger;
         Map<NamespacedId, Integer> withExtensions = new java.util.HashMap<>(understood);
         for (NamespacedId extension : Extensions.IDS) {
-            withExtensions.put(extension, Extensions.SCHEMA);
+            withExtensions.put(extension, extension.equals(Capabilities.SHULKER_ACCESS)
+                    ? Extensions.OBSERVATION_SCHEMA : Extensions.SCHEMA);
         }
         this.handshake = new ClientHandshake(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION,
                 withExtensions, clock);
@@ -302,7 +303,9 @@ final class CompanionLink {
         List<Message.SchemaSet> sets = new ArrayList<>();
         for (NamespacedId extension : List.of(Capabilities.OFFER_CHANGED, Capabilities.ADMIN,
                 Capabilities.SHULKER_ACCESS)) {
-            session.grantIndex(extension).ifPresent(i -> sets.add(new Message.SchemaSet(i, List.of(Extensions.SCHEMA))));
+            session.grantIndex(extension).ifPresent(i -> sets.add(new Message.SchemaSet(i,
+                    List.of(extension.equals(Capabilities.SHULKER_ACCESS) && session.observations()
+                            ? Extensions.OBSERVATION_SCHEMA : Extensions.SCHEMA))));
         }
         if (!sets.isEmpty()) {
             send(new Message.Schemas(sets));

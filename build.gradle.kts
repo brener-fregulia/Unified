@@ -716,12 +716,12 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":client:fabric") + clientOnly)
-    // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and has no Mixin since SC8
+    // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
     // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
     addAll(listOf("--jar", "server/unified-server-*-fabric.jar", "--mod-id", "unified_server",
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
-        "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
+        "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         fromArgs(":mods:server") + serverOnly)
     // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
@@ -736,7 +736,7 @@ val distContract: List<String> = buildList {
         "--library-manifest", "META-INF/unified/server-libraries.txt",
         "--nested", "unified-protocol-*.jar",
         "--forbid", "plugin.yml", "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "META-INF/mods.toml",
-        "--forbid", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/",
+        "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/",
         "--from", universalMetadata.path) +
         listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/", "org/spongepowered/", "net/minecraft/",
             "unified/server/common/").flatMap { listOf("--isolate", "unified/server/paper/**=$it") } +

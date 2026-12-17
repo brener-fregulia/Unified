@@ -127,7 +127,9 @@ public final class CompanionDiagnostics {
                 + ", entity_owner " + (config.entityOwner() ? "on" : "off")
                 + " (names " + (config.entityOwnerNames() ? "on" : "off") + ")"
                 + ", block_progress " + (config.blockProgress() ? "on" : "off")
-                + ", entity_timers " + (config.entityTimers() ? "on" : "off");
+                + ", entity_timers " + (config.entityTimers() ? "on" : "off")
+                + ", shulker_access " + (endpoint != null && endpoint.shulkerAccess() != null
+                        ? "on (authorized players, qualified storage)" : "off");
     }
 
     static String shulkerState(CompanionConfig config, CompanionEndpoint<?> endpoint) {
@@ -310,6 +312,8 @@ public final class CompanionDiagnostics {
             out.add(player.name() + ": negotiated Unified session");
             out.add("Protocol: " + session.protocol());
             out.add("Granted capabilities: " + capabilities(session.grants()));
+            String access = endpoint.accessStatus(player.id());
+            if (access != null) out.add(access);
         } else if (endpoint.helloSeen(player.id())) {
             out.add(player.name() + ": no active session, but a HELLO was handled during this connection"
                     + " (negotiation refused, or the session ended by BYE or malformed frames)");

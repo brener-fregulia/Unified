@@ -124,10 +124,11 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
         endpoint.attachAdmin(backend);
     }
 
-    /**
-     * SA2: attaches the Shulker Access engine ({@code unified:shulker_access}); {@code null} detaches it. Only the
-     * integrated host calls this in SA2, for its owner; Unified Server Fabric and Paper never do (SA3, SA4).
-     */
+    /** The dedicated menu lifecycle invalidates every outstanding observation, including inventory-menu reuse. */
+    public void invalidateObservations(UUID player) {
+        endpoint.invalidateObservations(player);
+    }
+
     public void attachShulkerAccess(unified.server.common.shulker.ShulkerEngine engine) {
         endpoint.attachShulkerAccess(engine);
     }

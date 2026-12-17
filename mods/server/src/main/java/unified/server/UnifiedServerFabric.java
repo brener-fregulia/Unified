@@ -147,6 +147,7 @@ public final class UnifiedServerFabric implements ModInitializer {
         CompanionServer companion = new CompanionServer(server, config, LOGGER);
         companion.outbound(UnifiedServerFabric::sendFrame);
         companion.attachAdmin(adminBackend(server));
+        if (server.isDedicatedServer() && config.shulkerAccess()) attachAccess(companion);
         current = companion;
     }
 
@@ -164,6 +165,15 @@ public final class UnifiedServerFabric implements ModInitializer {
         return new SourceAdmin<>(() -> new FabricDiagnostics(server), NamespacedId.of("unified", "fabric"),
                 player -> FabricAdminCommand.permission().test(source.apply(player)),
                 player -> FabricAdminCommand.configPermission().test(source.apply(player)));
+    }
+
+    private static void attachAccess(CompanionServer companion) {
+        var permission = net.fabricmc.fabric.api.permission.v1.PermissionPredicates.require(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("unified", "shulker_access"),
+                net.minecraft.server.permissions.PermissionLevel.GAMEMASTERS);
+        companion.attachShulkerAccess(new unified.server.common.shulker.ShulkerEngine(player ->
+                current == companion && live.config().enabled() && live.config().shulkerAccess()
+                        && permission.test(player.createCommandSourceStack()), LOGGER, true));
     }
 
     private static void sendFrame(ServerPlayer player, byte[] frame) {
@@ -201,6 +211,10 @@ public final class UnifiedServerFabric implements ModInitializer {
             CompanionServer companion = current;
             if (companion != null) {
                 companion.reconfigure(next);
+                if (running != null && running.isDedicatedServer() && previous.shulkerAccess() != next.shulkerAccess()) {
+                    if (next.shulkerAccess()) attachAccess(companion);
+                    else companion.attachShulkerAccess(null);
+                }
             }
         }
         if (!previous.shulkerSummary() || !previous.enabled()) {

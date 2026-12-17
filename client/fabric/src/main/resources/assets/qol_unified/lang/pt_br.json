@@ -635,6 +635,7 @@
   "qol_unified.feature.shulker_access.setting.panel": "Clique do meio abre a caixa",
   "qol_unified.shulker_access.unknown": "Acesso à Caixa de Shulker: nenhuma confirmação chegou; mostrando a caixa como o servidor a tem",
   "qol_unified.shulker_access.fault": "Acesso à Caixa de Shulker parou nesta sessão: uma mudança não pôde ser confirmada",
+  "qol_unified.shulker_access.observe": "Atualizando a caixa. Confira o conteúdo antes de clicar novamente.",
   "qol_unified.shulker_access.read_only": "Este armazenamento é somente leitura. Você ainda pode visualizar as Caixas de Shulker.",
   "qol_unified.shulker_access.not_allowed": "Esse item não pode ir para uma Caixa de Shulker"
 }

@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -32,6 +33,7 @@ final class VanillaStorage {
     private static final VarHandle CURSOR = field(AbstractContainerMenu.class, "carried", ItemStack.class);
 
     private static final VarHandle ENDER = field(SimpleContainer.class, "items", NonNullList.class);
+    private static final VarHandle ACTIVE = field(PlayerEnderChestContainer.class, "activeChest", EnderChestBlockEntity.class);
     private static final VarHandle CHEST = field(ChestBlockEntity.class, "items", NonNullList.class);
     private static final VarHandle BARREL = field(BarrelBlockEntity.class, "items", NonNullList.class);
     private static final VarHandle FIRST = field(CompoundContainer.class, "container1", Container.class);
@@ -78,6 +80,7 @@ final class VanillaStorage {
         if (!(container instanceof RandomizableContainerBlockEntity block)
                 || block.getLevel() != player.level() || block.isRemoved()
                 || player.level().getBlockEntity(block.getBlockPos()) != block || block.getLootTable() != null
+                || !player.level().mayInteract(player, block.getBlockPos())
                 || !block.stillValid(player) || !block.canOpen(player)) return null;
         if (chest(container) && CHEST != null
                 && (block.getBlockState().getValue(ChestBlock.TYPE) != ChestType.SINGLE) == paired) {
@@ -110,8 +113,13 @@ final class VanillaStorage {
                     || a.getBlockState().getValue(ChestBlock.TYPE) == b.getBlockState().getValue(ChestBlock.TYPE)) return false;
         } else if (chest.getRowCount() == 3) {
             if (outer == player.getEnderChestInventory() && outer.getClass() == PlayerEnderChestContainer.class
-                    && ENDER != null) left = fixed(ENDER.get(outer), 27);
-            else left = block(player, outer, false);
+                    && ENDER != null && ACTIVE != null) {
+                var active = (EnderChestBlockEntity) ACTIVE.get(outer);
+                if (active == null || active.isRemoved() || active.getLevel() != player.level()
+                        || player.level().getBlockEntity(active.getBlockPos()) != active
+                        || !player.level().mayInteract(player, active.getBlockPos())) return false;
+                left = fixed(ENDER.get(outer), 27);
+            } else left = block(player, outer, false);
         } else return false;
         int size = chest.getRowCount() * 9;
         if (left == null || left == main || outer.getContainerSize() != size || cells.length != size + 36) return false;

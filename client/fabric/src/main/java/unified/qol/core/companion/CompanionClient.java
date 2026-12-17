@@ -170,7 +170,8 @@ public final class CompanionClient {
 
     /** SA2: whether this connection negotiated {@code unified:shulker_access}. */
     public static boolean shulkerAccess() {
-        return link != null && link.session().map(s -> s.supports(unified.protocol.Capabilities.SHULKER_ACCESS))
+        return link != null && link.session().map(s -> s.supports(unified.protocol.Capabilities.SHULKER_ACCESS)
+                && (s.observations() || Minecraft.getInstance().hasSingleplayerServer()))
                 .orElse(false);
     }
 

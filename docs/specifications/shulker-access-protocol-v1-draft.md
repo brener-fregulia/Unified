@@ -285,3 +285,20 @@ permission revocation and disconnect still invalidate. Recheck the live
 authoritative snapshot at issue and action. The planner uses those exact
 values, so a transient non-observable change cannot redirect the operation
 or alter conservation. Neither counter nor digest proves equality.
+
+### Schema 2 [Approved 2026-12-17, PO]
+
+Dedicated Fabric offers schema 2 of `unified:shulker_access` only to
+authorized clients when enabled. Explicit SCHEMAS declaration is required
+before use. No new frame layout. The nonzero opaque token in SA_STATE
+and SA_RESULT doubles as the single-use server observation revision.
+Send a complete vanilla menu sync before issuing either revision. Bind the
+revision to that connection, session, menu generation, source reference,
+physical storage and complete semantic snapshot. A request for observation
+never dispatches a pending mutation on its reply. The next action requires
+a deliberate gesture. Replay of an expired observation cannot refresh it.
+Invalidate on menu close/init, relevant visible changes, revocation or
+disconnect. Preserve existing expiry, rate limits and replay high-water mark.
+Schema 1 remains for the integrated host. A remote peer with no common
+schema keeps Preview. An observation establishes packet order and an
+authoritative target, never what the remote player rendered.

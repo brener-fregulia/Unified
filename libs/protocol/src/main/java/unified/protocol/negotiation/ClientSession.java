@@ -15,12 +15,14 @@ import unified.protocol.message.ServerLimits;
  * uses a usable capability is the client's choice (its feature settings); the session does not decide that.
  */
 public final class ClientSession {
+    private final boolean observations;
     private final long sessionId;
     private final int protocol;
     private final ServerLimits limits;
     private final Map<NamespacedId, Integer> usable;
 
-    private ClientSession(long sessionId, int protocol, ServerLimits limits, Map<NamespacedId, Integer> usable) {
+    private ClientSession(long sessionId, int protocol, ServerLimits limits, Map<NamespacedId, Integer> usable, boolean observations) {
+        this.observations = observations;
         this.sessionId = sessionId;
         this.protocol = protocol;
         this.limits = limits;
@@ -32,15 +34,24 @@ public final class ClientSession {
      */
     static ClientSession from(Welcome welcome, Map<NamespacedId, Integer> understood) {
         Map<NamespacedId, Integer> usable = new HashMap<>();
+        boolean observations = false;
         for (int i = 0; i < welcome.grants().size(); i++) {
             Grant grant = welcome.grants().get(i);
             Integer schema = understood.get(grant.id());
-            if (schema != null && schema == grant.schema()) {
+            if (grant.equals(Extensions.OBSERVATION) && Integer.valueOf(Extensions.OBSERVATION_SCHEMA).equals(schema)) {
+                observations = true;
+                usable.put(grant.id(), i);
+            } else if (grant.equals(Extensions.SHULKER_ACCESS) && Integer.valueOf(Extensions.OBSERVATION_SCHEMA).equals(schema)
+                    || schema != null && schema == grant.schema()) {
                 usable.put(grant.id(), i);
             }
         }
         return new ClientSession(welcome.sessionId(), welcome.protocol(), welcome.limits(),
-                Collections.unmodifiableMap(usable));
+                Collections.unmodifiableMap(usable), observations);
+    }
+
+    public boolean observations() {
+        return observations;
     }
 
     public long sessionId() {

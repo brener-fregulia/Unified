@@ -144,7 +144,10 @@ public final class ShulkerAccessClient {
         if (!CompanionClient.shulker(new SaStateRequest(id, current.containerId, intent.stateId(), intent.slot()))) {
             return false;
         }
-        pending = new Pending(id, current, intent.slot(), intent, false, System.nanoTime(), -1);
+        // A schema-2 observation follows a complete resync. It cannot authorize the gesture that requested it.
+        boolean observing = CompanionClient.session().map(s -> s.observations()).orElse(false);
+        pending = new Pending(id, current, intent.slot(), observing ? null : intent, false, System.nanoTime(), -1);
+        if (observing) tell(ShulkerAccessTexts.OBSERVE);
         return true;
     }
 

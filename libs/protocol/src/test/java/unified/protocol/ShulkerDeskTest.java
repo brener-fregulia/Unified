@@ -85,6 +85,8 @@ class ShulkerDeskTest {
 
     /** A fake game: a menu with a state id; every applied action bumps it and counts an application. */
     final class Game implements ShulkerDesk.Backend<Player> {
+        boolean remote;
+        @Override public boolean observations() { return remote; }
         int stateId = 100;
         int cursor = 0;
         int applied;
@@ -179,6 +181,33 @@ class ShulkerDeskTest {
     private SaAction extract(int requestId, long token) {
         return new SaAction(requestId, token, 3, game.stateId, game.cursor, ShulkerOp.EXTRACT, 12, 0, 0,
                 ShulkerAmount.ALL);
+    }
+
+    @Test
+    void dedicatedRequiresExplicitSchemaTwoAndRevokesObservations() {
+        game.remote = true;
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        var welcome = hello(p);
+        int index = welcome.grants().indexOf(unified.protocol.negotiation.Extensions.OBSERVATION);
+        assertTrue(index >= 0);
+        send(p, new SaStateRequest(1, 3, 100, 12));
+        assertEquals(ShulkerStatus.DENIED, ((SaState) p.last()).status());
+        send(p, new Message.Schemas(List.of(new Message.SchemaSet(index, List.of(1)))));
+        assertFalse(grants((Message.Welcome) p.last()));
+        hello(p);
+        send(p, new Message.Schemas(List.of(new Message.SchemaSet(index, List.of(2)))));
+        long revision = token(p, 1);
+        endpoint.invalidateObservations(p.id);
+        send(p, extract(2, revision));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) p.last()).status());
+        long fresh = token(p, 3);
+        send(p, extract(4, fresh));
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status());
+        p.allowed = false;
+        send(p, extract(4, fresh));
+        assertEquals(ShulkerStatus.DENIED, ((SaResult) p.last()).status());
+        assertEquals(1, game.applied);
     }
 
     @Test

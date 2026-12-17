@@ -342,7 +342,7 @@ class ServerSettingsModelTest {
         loaded();
         runUntil(() -> model.counters() != null, 100);
         assertEquals(Access.READ, model.access());
-        assertEquals(12, model.entries().size());
+        assertEquals(13, model.entries().size());
         assertFalse(model.editable("limits.burst"), "read-only without the config permission");
         assertTrue(model.revision() > 0);
         assertEquals(2, model.checks().size());

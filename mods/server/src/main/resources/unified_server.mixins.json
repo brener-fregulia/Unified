@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "unified.server.mixin",
+  "mixins": ["ServerMenuMixin", "ObservedMenuMixin"],
+  "injectors": {"defaultRequire": 1}
+}

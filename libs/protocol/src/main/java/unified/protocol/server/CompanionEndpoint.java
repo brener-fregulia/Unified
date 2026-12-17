@@ -99,6 +99,12 @@ public final class CompanionEndpoint<P> {
     }
 
     private ServerOffer offer(CompanionConfig config, boolean admin) {
+        if (shulker != null && shulker.backend().observations()) {
+            List<Grant> grants = new ArrayList<>(offered(config, admin));
+            grants.add(unified.protocol.negotiation.Extensions.OBSERVATION);
+            return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants,
+                    new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
+        }
         return offer(config, admin, shulker != null);
     }
 
@@ -157,6 +163,19 @@ public final class CompanionEndpoint<P> {
         changeOffer(offer(config, admin != null));
     }
 
+    public void invalidateObservations(UUID player) {
+        ServerSession session = participants.get(player);
+        if (session != null && shulker != null) shulker.invalidate(session.id());
+    }
+
+    String accessStatus(UUID player) {
+        ServerSession session = participants.get(player);
+        if (session == null || shulker == null) return null;
+        boolean granted = session.granted(unified.protocol.Capabilities.SHULKER_ACCESS)
+                && (!shulker.backend().observations() || session.declared(unified.protocol.Capabilities.SHULKER_ACCESS));
+        return "Shulker Access: " + (granted ? "granted" : "not granted") + ", " + shulker.counters(session.id());
+    }
+
     public ShulkerDesk<P> shulkerAccess() {
         return shulker;
     }
@@ -175,6 +194,9 @@ public final class CompanionEndpoint<P> {
      * enabled capabilities and new limits only at their next negotiation (reconnect).
      */
     public void reconfigure(CompanionConfig config) {
+        if (shulker != null && shulker.backend().observations()) {
+            participants.values().forEach(session -> shulker.invalidate(session.id()));
+        }
         ServerLimits before = offer.limits();
         this.config = config;
         changeOffer(offer(config, admin != null));
@@ -217,6 +239,22 @@ public final class CompanionEndpoint<P> {
      * one-per-second pacing.
      */
     public void tick() {
+        if (shulker != null && shulker.backend().observations()) {
+            participants.forEach((id, session) -> {
+                P player = platform.online(id);
+                boolean allowed = player != null && shulker.backend().allowed(player);
+                if (session.accessChanged(allowed)) {
+                    shulker.invalidate(session.id());
+                    if (session.declared(unified.protocol.Capabilities.OFFER_CHANGED)) {
+                        if (session.offerChangedNow(clock.nanos())) offerChanged(id);
+                        else offerChangedPending = true;
+                    }
+                }
+                if (allowed && session.declared(unified.protocol.Capabilities.SHULKER_ACCESS)) {
+                    shulker.refresh(session.id(), player);
+                }
+            });
+        }
         if (!offerChangedPending) {
             return;
         }

@@ -18,6 +18,13 @@ public final class ServerSession {
     /** SC9.2: extensions this client declared in SCHEMAS (it receives their clientbound frames). */
     private final java.util.Set<unified.protocol.NamespacedId> declared = new java.util.HashSet<>();
     private boolean schemasReceived;
+    private boolean accessOffered;
+
+    boolean accessChanged(boolean allowed) {
+        if (accessOffered == allowed) return false;
+        accessOffered = allowed;
+        return true;
+    }
     /** SC9.2 OFFER_CHANGED pacing: at most one per second per session. */
     private long offerChangedAt = Long.MIN_VALUE;
     private boolean offerChangedPending;
@@ -49,6 +56,7 @@ public final class ServerSession {
         this.id = welcome.sessionId();
         this.protocol = welcome.protocol();
         this.grants = welcome.grants();
+        accessOffered = granted(unified.protocol.Capabilities.SHULKER_ACCESS);
         this.bucket = new TokenBucket(welcome.limits().requestsPerSecond(), welcome.limits().burst(), clock);
         this.clock = clock;
     }
