@@ -2,6 +2,7 @@
 """Run autonomous acceptance cases through the existing Gradle and Fabric launchers."""
 
 import argparse
+import atexit
 from contextlib import nullcontext
 import hashlib
 import json
@@ -1399,6 +1400,9 @@ def main():
             RUN["guard"] = at4.FocusGuard(directory)
             try:
                 RUN["guard"].start()
+                # Every exit path unloads it (a failed prepare build exits early): a KWin script left loaded by a
+                # finished runner kept printing and silenced the guards loaded after it (SA3.2, 2026-12-17).
+                atexit.register(RUN["guard"].stop)
                 print("Background execution: test windows are not focusable; focus guard active", flush=True)
             except (OSError, subprocess.CalledProcessError) as error:
                 RUN["guard"] = None
