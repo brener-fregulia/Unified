@@ -449,3 +449,10 @@ python3 tests/packaged/governor.py ceiling   # this host's instance ceiling (6 o
 Known limitations: direct launch covers Loom (Fabric) game tasks on
 Linux; NeoForge probes and Windows launch through Gradle. Design and
 evidence: [AT4.1](../../docs/architecture/autonomous-acceptance.md#at41-direct-launch-six-instance-ceiling-and-bug-ti-01-2026-12-14).
+
+### Distribution freshness [Approved 2026-12-17, PO, SA3]
+
+Before freezing game, LAN or portability inputs, the runner must successfully
+run target-specific collectJars and verifyDist. Require the selected artifacts,
+compare frozen SHA-256 with the verified distribution and stop the run before
+launch on failure. Keep build commands, logs and hashes with the report.

@@ -17,6 +17,28 @@ class RunnerTest(unittest.TestCase):
         self.case = {"id": "AT1-SETTINGS"}
         (self.evidence / "launch.log").write_text("OpenAL initialized on device No Output\n")
 
+    def test_failed_build_never_freezes_old_distribution(self):
+        with patch.object(runner.subprocess, "run") as build, patch.object(runner, "freeze_artifacts") as freeze:
+            build.return_value.returncode = 1
+            source = {}
+            with self.assertRaisesRegex(RuntimeError, "build failed"):
+                runner.verified_inputs(self.evidence, "26.4", False, source)
+            self.assertIn("-Punified.mc=26.4", source["builds"]["26.4"]["command"])
+            self.assertFalse(source["builds"]["26.4"]["verified"])
+            freeze.assert_not_called()
+
+    def test_bad_frozen_copy_stops_before_launch(self):
+        dist = self.evidence / "dist"
+        (dist / "server").mkdir(parents=True)
+        (dist / "unified-client-26.3.0.jar").write_bytes(b"client")
+        (dist / "server/unified-server-26.3.0.jar").write_bytes(b"server")
+        with patch.object(runner, "ROOT", self.evidence), patch.object(runner, "FROZEN", {}), \
+                patch.object(runner.subprocess, "run") as build, patch.object(runner.shutil, "copyfile") as copy:
+            build.return_value.returncode = 0
+            copy.side_effect = lambda src, dst: dst.write_bytes(b"wrong")
+            with self.assertRaisesRegex(RuntimeError, "mismatch"):
+                runner.verified_inputs(self.evidence, "26.3", False, {})
+
     def result(self, *, code=0, timed_out=False, cleaned=True):
         return runner.resolve_game_result(self.case, code, timed_out, cleaned, self.evidence)[0]
 

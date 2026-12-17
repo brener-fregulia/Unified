@@ -1057,6 +1057,39 @@ def distribution(minecraft):
     return ROOT / ("build/26.4/dist" if minecraft == "26.4" else "dist")
 
 
+def verified_inputs(directory, minecraft, online, source, client_only=False):
+    """Build and pin the selected distribution before any launch preparation."""
+    command = gradle_command("--no-configuration-cache", *([] if online else ["--offline"]),
+                             f"-Punified.mc={minecraft}", "collectJars", "verifyDist")
+    log = directory / f"distribution-{minecraft}.log"
+    build = {"command": command, "log": log.name, "verified": False}
+    source.setdefault("builds", {})[minecraft] = build
+    with log.open("wb") as output:
+        result = subprocess.run(lowered(command), cwd=ROOT, stdout=output, stderr=subprocess.STDOUT, timeout=1800)
+    build["exit"] = result.returncode
+    if result.returncode:
+        raise RuntimeError(f"distribution build failed, see {log}")
+    root = distribution(minecraft)
+    hashes = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in root.rglob("*.jar")}
+    build["sha256"] = hashes
+    if client_only:
+        freeze_client(directory, minecraft)
+        args = []
+    else:
+        args = freeze_artifacts(directory, minecraft)
+        if not any(arg.startswith("-Punified.acceptance.serverJar=") for arg in args):
+            raise RuntimeError(f"missing verified server for {minecraft}")
+    for key, entry in FROZEN.items():
+        if key != minecraft and not key.startswith(minecraft + ":"):
+            continue
+        path = ("" if key == minecraft else "server/") + entry["file"]
+        if hashes.get(path) != entry["sha256"] or hashlib.sha256(Path(entry["path"]).read_bytes()).hexdigest() != hashes[path]:
+            raise RuntimeError(f"frozen distribution mismatch: {path}")
+    build["verified"] = True
+    return args
+
+
 def freeze_client(directory, minecraft):
     """Copies the target's verified client JAR into this run, read-only, once; games load only that copy."""
     if minecraft in FROZEN:
@@ -1317,14 +1350,23 @@ def main():
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Evidence directory: {directory}", flush=True)
     source["artifacts"] = FROZEN  # filled as targets are frozen; written with every report
-    if any(c["kind"] in ("game", "lan") for c in selected):
-        minecraft = args.minecraft or "26.3"
-        try:
-            frozen_args = freeze_artifacts(directory, minecraft)
-        except FileNotFoundError as error:
-            parser.error(str(error))
+    games = any(c["kind"] in ("game", "lan") for c in selected)
+    portability = any(c["kind"] == "portability" for c in selected)
+    minecraft = args.minecraft or "26.3"
+    try:
+        if games:
+            frozen_args = verified_inputs(directory, minecraft, args.online, source)
+        if portability:
+            for version in ("26.3", "26.4"):
+                if version not in FROZEN:
+                    verified_inputs(directory, version, args.online, source, client_only=True)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        write_reports(directory, [{"id": "distribution", "status": "FAIL", "detail": str(error)}],
+                      source=source, profile=args.profile)
+        parser.error(str(error))
+    if games:
         for entry in FROZEN.values():
-            print(f"Frozen {minecraft}: {entry['file']} {entry['sha256']}", flush=True)
+            print(f"Frozen {entry['file']} {entry['sha256']}", flush=True)
         selected = [dict(c, gradle_args=[*c.get("gradle_args", []), *frozen_args])
                     if c["kind"] in ("game", "lan") else c for c in selected]
     RUN["visible"] = args.visible
