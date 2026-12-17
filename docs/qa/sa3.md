@@ -557,3 +557,119 @@ resource-interrupted.
   performed: drags and the wheel (Mouse Tweaks' wheel transfer and Shift +
   drag), double-click collection, number-key swaps, drop and offhand on a
   cell, Inventory Sort's storage sort.
+
+## SA3.3 feature integration and availability
+
+Brief: "Shulker Access Feature Integration & Availability" (PO, 2026-12-17).
+Design and decisions:
+[Inventory Tabs SA3.3](../qol/specifications/inventory-tabs-v1.md#sa33-feature-integration-and-availability-2026-12-17).
+The PO's manual review of SA3.2 is recorded as **partial**. The
+transaction whitelist, schema 2, authorization and storage qualification
+are unchanged, and no protocol semantic was added.
+
+### Evidence
+
+- **Source:** commit `342ab96`, clean tree, Fabric, desktop-brener.
+- **Environment:** background windows with the focus guard, 30 FPS cap.
+- **Artifacts:** the runner rebuilt and froze them (SHA-256 below), and its
+  prepare step ran `verifyDist` for each target.
+- **26.4 Fast run:** reported "dirty" only because this evidence section
+  was not yet committed. The code was `342ab96`, and its client JAR has the
+  same SHA-256 as the clean 26.4 direct runs.
+- **Verdicts:** every one PASS; none BLOCKED, NOT_APPLICABLE or
+  resource-interrupted.
+
+| Minecraft | Fast run | Direct runs | Client JAR SHA-256 | Server JAR SHA-256 |
+| --- | --- | --- | --- | --- |
+| 26.3 | `run-q42qcte3` (16 cases) | `run-a9uptb05` (AT2-TABS, SA33-IPN, SA32-PAPER), `run-2crvo93b` (SA3-TCP), `run-rovm98pq` (AT3-FABRIC-TCP) | `ab31ab4df76adfc8e6e36fcae6c36217a30029941f48f7f5d09eb444782f6b83` | `022c45442c4ac6edab18c0748fbe3517e8a059934f52adef1c1bc92fa5de1857` |
+| 26.4 | `run-t8j8cz__` (15 cases) | `run-ub83fuzw` (AT2-TABS, SA33-IPN), `run-6dj83puf` (SA3-TCP) | `23b73f4e59e2aa420831c8dfebeb11dd0181ba64889404870d3d0811925dea70` | `ec3db94944a7be22f1b6c3a3501f6ddcb1979fd735ba00ab44c12f0f6b6dfc37` |
+
+- **Fast** (`--feature inventory_tabs --feature shulker_access --feature
+  mouse_tweaks --feature shulker_preview --feature target_info`):
+  - optimized (Lithium) runs: AT2-TABS, SA33-IPN, AT2-INVENTORY-SEARCH,
+    AT2-MOUSE, AT2-TARGET, plus SA32-PAPER on 26.3;
+  - both environments: AT2-SHULKER, SA2-FABRIC, SA3-STORAGE, AT1-SETTINGS
+    and TI-PLAYERLIST-TCP.
+
+  SA32-PAPER is outside the 26.4 port (no stable Paper 26.4 build).
+- **Names (AT2-TABS, both targets).** The parent tab reads:
+  - "Chest", "Large Chest", "Barrel", "Ender Chest" and "Trapped Chest";
+  - "My Storage" in gold for an anvil-style custom name;
+  - never "(container)".
+
+  While a box is shown the screen title is its name ("Tools") or vanilla's
+  "Shulker Box", and the parent tab brings back the parent's own title.
+  pt_br names come from the game's language, and English returns after
+  switching back. A blank-title pack keeps its blank screen title and a
+  readable tab; its reload restores the plain titles. Screenshots:
+  `title-named-box`, `title-named-container`, `title-pt_br`,
+  `blank-titles`.
+- **Availability (AT2-TABS).**
+  - Shulker Access off: no tab, no quick button, Shulker Preview active
+    (`sa-off-no-tabs`).
+  - Inventory Tabs off: no tab.
+  - Chest without boxes: no tab at all.
+  - Access lost while a box is shown: back to the parent's slots and title
+    (`access-lost`).
+  - Lithium's `LithiumStackList` behind the hopper-fed chest (optimized
+    runs): parent REFUSED (INVALID), no tab. With vanilla's `NonNullList`
+    the tab works.
+- **Dedicated Fabric over TCP (SA3-TCP, both targets).**
+  - Gestures over schema 2: 26 operations sent, 19 skipped (empty cells),
+    0 stops, 0 sampled ticks without the box and its tab.
+  - Shift-drag out and back in, right-drag (one dirt per cell) and left
+    collection all worked. The hidden parent was never changed
+    (`data get block` before and after).
+  - Provider disabled while shown: back to the parent with no tab, nothing
+    sent or written (`sa33-revoked-host`).
+  - New parent with the provider off: no tab. Deopped player: no tab.
+- **Real Paper 26.3 without SA4 (SA32-PAPER).** No tab and no quick button;
+  Shulker Preview's tooltip works (`sa33-paper-no-tabs-preview`). Under
+  the development switch the SA3.2 read-only path still holds: 30 inputs
+  dropped, only player-slot pickups sent, the parent identical on the
+  console.
+- **Mouse Tweaks over a box (AT2-TABS, both targets).**
+  - Right-drag placed one andesite in each of five cells; left collection
+    gathered them back.
+  - Shift-drag moved three player stacks in and every stack back out.
+  - The wheel was refused with the notice and moved nothing.
+  - A mixed drag starting with a vanilla player-slot click sent only cells
+    visited after the next observation.
+  - Totals: 19 operations sent, 25 skipped (empty or already handled
+    targets), 0 stops. No click packet addressed the hidden parent; every
+    other parent slot was exactly unchanged; items conserved.
+- **Partial, refused, rapid (AT2-TABS).** A Shift-drag into the nearly full
+  box moved the four cobblestone that fit. The server refused the next
+  stack (box full) and the gesture stopped, discarding its last step
+  (sent 2, skipped 1, stopped 1). Rapid Shift-clicks followed by a tab
+  change reached no other box. Items conserved.
+- **InventoryProfilesNext 2.3.9 (SA33-IPN, real mod, both targets, baseline
+  and optimized).**
+  - The PO's Shift-swipe: from a cell, from an empty player slot across the
+    cells, and a mixed path.
+  - IPN's own actions with a box shown: `doSort` (container and player),
+    `doMoveMatch` (both ways).
+  - Result: 4 swipe steps sent as Shulker Access operations; IPN's 4 slot
+    inputs dropped before prediction; no click packet while the box was
+    shown. Every hidden parent slot exactly unchanged, the box still
+    shown, items conserved.
+- **Inventory Sort absent.**
+  - Packaged client: 0 entries under `unified/qol/feature/inventorysort/`
+    and 0 `inventory_sort` keys in the language files.
+  - `verifyDist` forbids them, and `verifyDistNegative` 24a–24d reject
+    each kind of reintroduction (53 scenarios on 26.3, 51 on 26.4, all
+    rejected as expected).
+  - AT3-FABRIC-TCP against the frozen packaged JAR: no settings choice, no
+    registry entry, unresolved key, no key mapping, class not loadable, no
+    control on a barrel.
+  - AT2-TABS (development build): no sort control or shortcut effect.
+- **Unit tests:** client tests on both targets (including
+  `DescriptorTranslationsTest` with 16 production features and the
+  suspended texts), runner tests (56).
+
+### Not covered automatically
+
+- The PO's manual cases IT-28 to IT-32 and the updated IT-18 and IT-19
+  ([backlog](pending-manual-tests.md)).
+- Server-provided custom container titles beyond a renamed block entity.
+- Recipe-viewer panel avoidance (Q-SA32-3 direction, not implemented).
