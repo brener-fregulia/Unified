@@ -315,4 +315,112 @@ class ShulkerPlannerTest {
         }
         assertTrue(accepted > 1000, "too few accepted plans to mean anything: " + accepted);
     }
+
+    // ---- SA3.4 single-item transfers (Q-SA33-1) ----
+
+    /** A player slot that refuses everything (an armor-like restriction). */
+    record Refusing(int index, S stack) implements ShulkerPlanner.Destination<S> {
+        public int limit(S s) {
+            return 64;
+        }
+
+        public boolean accepts(S s) {
+            return false;
+        }
+    }
+
+    @Test
+    void transferOneOutMovesExactlyOneAndKeepsComponents() {
+        List<S> b = boxWith(4, named(5));
+        Plan<S> p = planner.transferOne(b, S.EMPTY, 4, true, new Dest(40, S.EMPTY, 64));
+        assertTrue(p.ok());
+        assertEquals(named(4), p.inner().get(4));
+        assertEquals(named(1), p.parent().getFirst().after());
+        assertEquals(S.EMPTY, p.cursor());
+        p = planner.transferOne(b, S.EMPTY, 4, true, new Dest(40, named(63), 64));
+        assertEquals(named(64), p.parent().getFirst().after(), "merges into an equal stack with room");
+        List<S> before = new ArrayList<>(b);
+        before.add(named(63));
+        List<S> after = new ArrayList<>(p.inner());
+        after.add(p.parent().getFirst().after());
+        assertTrue(planner.conserves(before, after));
+        p = planner.transferOne(boxWith(4, sword()), S.EMPTY, 4, true, new Dest(40, S.EMPTY, 64));
+        assertTrue(p.ok() && p.inner().get(4).equals(S.EMPTY) && p.parent().getFirst().after().equals(sword()),
+                "a non-stackable item moves whole, components kept");
+    }
+
+    @Test
+    void transferOneOutRefusesFullDifferentRefusingAndEmpty() {
+        List<S> b = boxWith(4, stone(5));
+        assertEquals(ShulkerDetail.FULL, planner.transferOne(b, S.EMPTY, 4, true, new Dest(40, stone(64), 64)).detail());
+        assertEquals(ShulkerDetail.FULL, planner.transferOne(b, S.EMPTY, 4, true, new Dest(40, stone(16), 16)).detail(),
+                "the slot's own limit");
+        assertEquals(ShulkerDetail.SLOT, planner.transferOne(b, S.EMPTY, 4, true, new Dest(40, named(1), 64)).detail(),
+                "different components are a different item");
+        assertEquals(ShulkerDetail.SLOT, planner.transferOne(b, S.EMPTY, 4, true, new Refusing(40, S.EMPTY)).detail());
+        assertEquals(ShulkerDetail.NOTHING, planner.transferOne(b, S.EMPTY, 5, true, new Dest(40, S.EMPTY, 64)).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.transferOne(b, S.EMPTY, ShulkerAccessLimits.AUTO_SLOT, true,
+                new Dest(40, S.EMPTY, 64)).detail(), "out names its source cell");
+        assertEquals(ShulkerDetail.SLOT, planner.transferOne(b, S.EMPTY, 4, true, null).detail());
+    }
+
+    @Test
+    void transferOneInFillsTheNamedOrFirstFittingCell() {
+        List<S> b = boxWith(2, stone(10), 7, named(1));
+        Plan<S> p = planner.transferOne(b, S.EMPTY, 9, false, new Dest(40, stone(3), 64));
+        assertTrue(p.ok());
+        assertEquals(stone(1), p.inner().get(9));
+        assertEquals(stone(2), p.parent().getFirst().after());
+        p = planner.transferOne(b, S.EMPTY, ShulkerAccessLimits.AUTO_SLOT, false, new Dest(40, stone(3), 64));
+        assertEquals(stone(11), p.inner().get(2), "auto: the equal stack first");
+        p = planner.transferOne(boxWith(), S.EMPTY, ShulkerAccessLimits.AUTO_SLOT, false, new Dest(40, stone(1), 64));
+        assertEquals(stone(1), p.inner().getFirst());
+        assertEquals(S.EMPTY, p.parent().getFirst().after(), "the last item leaves the player slot empty");
+        assertEquals(ShulkerDetail.SLOT, planner.transferOne(b, S.EMPTY, 7, false, new Dest(40, stone(3), 64)).detail());
+        assertEquals(ShulkerDetail.FULL, planner.transferOne(boxWith(0, stone(64)), S.EMPTY, 0, false,
+                new Dest(40, stone(3), 64)).detail());
+        assertEquals(ShulkerDetail.NOT_ALLOWED, planner.transferOne(b, S.EMPTY, 9, false,
+                new Dest(40, box(), 64)).detail());
+        assertEquals(ShulkerDetail.NOTHING, planner.transferOne(b, S.EMPTY, 9, false, new Dest(40, S.EMPTY, 64)).detail());
+        List<S> full = new ArrayList<>(Collections.nCopies(27, stone(64)));
+        assertEquals(ShulkerDetail.FULL, planner.transferOne(full, S.EMPTY, ShulkerAccessLimits.AUTO_SLOT, false,
+                new Dest(40, stone(3), 64)).detail());
+    }
+
+    @Test
+    void transferOneConservesUnderRandomStates() {
+        Random random = new Random(34);
+        S[] kinds = {stone(1), named(1), new S("dirt", "", 1, 64), new S("pearl", "", 1, 16), sword()};
+        int accepted = 0;
+        for (int round = 0; round < 5000; round++) {
+            List<S> b = new ArrayList<>(Collections.nCopies(27, S.EMPTY));
+            for (int i = 0; i < 27; i++) {
+                if (random.nextInt(3) == 0) {
+                    S k = kinds[random.nextInt(kinds.length)];
+                    b.set(i, ITEMS.withCount(k, 1 + random.nextInt(k.max())));
+                }
+            }
+            S k = kinds[random.nextInt(kinds.length)];
+            S player = random.nextInt(4) == 0 ? S.EMPTY : ITEMS.withCount(k, 1 + random.nextInt(k.max()));
+            boolean out = random.nextBoolean();
+            int inner = random.nextInt(5) == 0 ? ShulkerAccessLimits.AUTO_SLOT : random.nextInt(27);
+            Plan<S> p = planner.transferOne(b, S.EMPTY, inner, out, new Dest(40, player, 64));
+            if (!p.ok()) {
+                continue;
+            }
+            accepted++;
+            List<S> before = new ArrayList<>(b);
+            before.add(player);
+            List<S> after = new ArrayList<>(p.inner());
+            after.add(p.parent().getFirst().after());
+            assertTrue(planner.conserves(before, after));
+            assertTrue(planner.withinLimits(p));
+            int moved = 0;
+            for (int i = 0; i < 27; i++) {
+                moved += Math.abs(ITEMS.count(p.inner().get(i)) - ITEMS.count(b.get(i)));
+            }
+            assertEquals(1, moved, "exactly one item crosses");
+        }
+        assertTrue(accepted > 500, "too few accepted plans: " + accepted);
+    }
 }

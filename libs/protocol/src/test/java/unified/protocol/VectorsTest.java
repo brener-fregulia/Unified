@@ -95,6 +95,13 @@ class VectorsTest {
                     ShulkerAmount.HALF)),
             Map.entry("sa_action_quick_in", new Message.SaAction(11, 7L, 0, 32767, 0, ShulkerOp.QUICK_MOVE_IN, 40,
                     ShulkerAccessLimits.AUTO_SLOT, 9, ShulkerAmount.ALL)),
+            // SA3.4 single-item transfers (extension unified:shulker_single_transfer, Q-SA33-1).
+            Map.entry("sa_action_single_in", new Message.SaAction(11, 7L, 0, 32767, 0, ShulkerOp.QUICK_MOVE_IN, 40,
+                    255, 9, ShulkerAmount.ONE)),
+            Map.entry("sa_action_single_in_cell", new Message.SaAction(11, 7L, 0, 32767, 0, ShulkerOp.QUICK_MOVE_IN, 40,
+                    4, 9, ShulkerAmount.ONE)),
+            Map.entry("sa_action_single_out", new Message.SaAction(11, 7L, 0, 32767, 0, ShulkerOp.QUICK_MOVE_OUT, 40,
+                    4, 9, ShulkerAmount.ONE)),
             Map.entry("sa_result_ok", new Message.SaResult(10, ShulkerStatus.OK, 0, Long.MAX_VALUE, 302)),
             Map.entry("sa_result_invalid", new Message.SaResult(10, ShulkerStatus.INVALID, ShulkerDetail.NOT_ALLOWED, 0,
                     301)),

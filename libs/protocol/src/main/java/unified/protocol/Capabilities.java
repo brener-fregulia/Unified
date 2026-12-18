@@ -36,4 +36,10 @@ public final class Capabilities {
     public static final NamespacedId ADMIN = NamespacedId.of("unified", "admin");
     /** SA2 extension capability: Shulker Access ({@code SA_*} frames; shulker-access-protocol-v1-draft.md). */
     public static final NamespacedId SHULKER_ACCESS = NamespacedId.of("unified", "shulker_access");
+    /**
+     * SA3.4 extension capability (Q-SA33-1): single-item transfers between a box's contents and the player's
+     * inventory ({@code QUICK_MOVE_OUT} and {@code QUICK_MOVE_IN} with amount one and explicit endpoints). Negotiated
+     * on its own, beside {@link #SHULKER_ACCESS} of any schema; without it those frames are refused.
+     */
+    public static final NamespacedId SHULKER_SINGLE_TRANSFER = NamespacedId.of("unified", "shulker_single_transfer");
 }

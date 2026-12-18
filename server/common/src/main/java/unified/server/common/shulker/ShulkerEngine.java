@@ -122,6 +122,12 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         return remote;
     }
 
+    /** SA3.4: both the integrated host (schema 1) and dedicated Fabric (schema 2) apply single-item transfers. */
+    @Override
+    public boolean singleTransfers() {
+        return true;
+    }
+
     @Override
     public boolean current(ServerPlayer player, Object token) {
         try {
@@ -223,6 +229,12 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof ShulkerBoxBlock;
     }
 
+    /** One of the player's 36 storage slots (main inventory and hotbar), whatever the menu. */
+    private static boolean playerStorage(Slot slot) {
+        int i = slot.getContainerSlot();
+        return slot.container instanceof Inventory && i >= 0 && i < Inventory.INVENTORY_SIZE;
+    }
+
     /** Storage slots only: the player's inventory and a chest menu's container; never crafting, armor or results. */
     private static boolean storageSlot(AbstractContainerMenu menu, Slot slot) {
         if (slot.container instanceof Inventory) {
@@ -273,7 +285,18 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         ItemStack cursor = menu.getCarried();
         Plan<ItemStack> plan;
         List<ItemStack> parentBefore = new ArrayList<>();
-        switch (action.op()) {
+        if (ShulkerDesk.single(action)) {
+            // SA3.4 single-item transfer (Q-SA33-1): the client names both endpoints; the player end must be one of
+            // the player's own 36 storage slots in this menu (never the parent container, never the box).
+            Slot end = action.other() < menu.slots.size() ? menu.getSlot(action.other()) : null;
+            boolean out = action.op() == ShulkerOp.QUICK_MOVE_OUT;
+            if (end == null || end == slot || !playerStorage(end) || !end.allowModification(player)
+                    || !out && !end.mayPickup(player)) {
+                return refuse(ShulkerStatus.INVALID, ShulkerDetail.SLOT, stateId);
+            }
+            if (!out) parentBefore.add(end.getItem());
+            plan = planner.transferOne(inner, cursor, action.inner(), out, new Destination(action.other(), end));
+        } else switch (action.op()) {
             case EXTRACT, INSERT, SWAP -> plan = planner.cursorOp(action.op(), inner, cursor, action.inner(),
                     action.amount());
             case QUICK_MOVE_OUT -> {
@@ -303,6 +326,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         List<ItemStack> after = new ArrayList<>(plan.inner());
         after.add(plan.cursor());
         if (action.op() == ShulkerOp.QUICK_MOVE_OUT) {
+            // Also a single-item transfer out: its one change names the destination's stack before.
             before.addAll(plan.parent().stream().map(ShulkerPlanner.ParentChange::before).toList());
         } else if (action.op() == ShulkerOp.QUICK_MOVE_IN) {
             before.addAll(parentBefore);

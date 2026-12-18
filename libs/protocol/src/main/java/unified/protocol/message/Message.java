@@ -241,7 +241,7 @@ public sealed interface Message {
      * Client → server: one operation. {@code stateId} and {@code cursor} are what the client observed when the player
      * acted; the server refuses ({@code STALE}) unless both equal its own state. {@code inner} is an inner slot 0–26
      * or {@link unified.protocol.shulker.ShulkerAccessLimits#AUTO_SLOT}; {@code other} is the parent slot of
-     * {@code QUICK_MOVE_IN} (0 otherwise).
+     * {@code QUICK_MOVE_IN}, or the player destination of a single-item {@code QUICK_MOVE_OUT} (SA3.4), 0 otherwise.
      */
     record SaAction(int requestId, long token, int containerId, int stateId, int cursor,
             ShulkerOp op, int slot, int inner, int other,
@@ -259,8 +259,13 @@ public sealed interface Message {
             boolean valid = switch (op) {
                 case EXTRACT -> !auto && other == 0 && amount != ShulkerAmount.ONE;
                 case INSERT -> other == 0 && amount != ShulkerAmount.HALF;
-                case SWAP, QUICK_MOVE_OUT -> !auto && other == 0 && amount == ShulkerAmount.ALL;
-                case QUICK_MOVE_IN -> auto && other != slot && amount == ShulkerAmount.ALL;
+                case SWAP -> !auto && other == 0 && amount == ShulkerAmount.ALL;
+                // SA3.4 single-item transfer (extension unified:shulker_single_transfer): amount one, an explicit
+                // player slot in other, never the box's own slot.
+                case QUICK_MOVE_OUT -> !auto && (amount == ShulkerAmount.ALL && other == 0
+                        || amount == ShulkerAmount.ONE && other != 0 && other != slot);
+                case QUICK_MOVE_IN -> other != slot && (auto && amount == ShulkerAmount.ALL
+                        || amount == ShulkerAmount.ONE);
             };
             if (!valid) {
                 throw new ProtocolException(Reason.BAD_VALUE, "shulker operation fields");

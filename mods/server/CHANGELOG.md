@@ -19,6 +19,11 @@ released yet.
 
 ### Added
 
+- Shulker Access single-item transfers (`unified:shulker_single_transfer`, Protocol V1 extension): a
+  Unified client that declares it can move exactly one item between a Shulker Box's contents and the
+  player's inventory (Mouse Tweaks' wheel). Same policy, permission, revisions, rate limits and
+  conservation checks as every Shulker Access operation. Older clients never see it, and nothing
+  changes for them.
 - Dedicated Fabric Shulker Access is opt-in through `providers.shulker_access`
   and requires the independent `unified:shulker_access` permission. Undefined
   decisions fall back to operator level 2. Older peers and incompatible

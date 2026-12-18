@@ -246,6 +246,65 @@ public final class ShulkerPlanner<S> {
                 List.of(new ParentChange<>(parentIndex, parent, items.withCount(parent, left))));
     }
 
+    /**
+     * SA3.4 single-item transfer (Q-SA33-1): exactly one item between inner slot {@code inner} and the player slot
+     * {@code player}, both named by the client and both validated here against the live stacks. Out: from the inner
+     * slot into the player slot, which must be empty and accept the item, or hold the same item with room. In: from
+     * the player slot into the inner slot, which must be empty or hold the same item with room; for
+     * {@link ShulkerAccessLimits#AUTO_SLOT} the first equal stack with room, else the first empty slot. The cursor
+     * never changes. Refusals: {@link ShulkerDetail#NOTHING} (an empty source), {@link ShulkerDetail#NOT_ALLOWED}
+     * (an item a box refuses), {@link ShulkerDetail#SLOT} (a different item, or a slot that refuses it) and
+     * {@link ShulkerDetail#FULL} (no room).
+     */
+    public Plan<S> transferOne(List<S> box, S cursor, int inner, boolean out, Destination<S> player) {
+        requireBox(box);
+        boolean auto = inner == ShulkerAccessLimits.AUTO_SLOT;
+        if (player == null || (out || !auto) && (inner < 0 || inner >= ShulkerAccessLimits.SLOTS)) {
+            return refuse(ShulkerDetail.SLOT);
+        }
+        List<S> after = new ArrayList<>(box);
+        S there = player.stack();
+        if (out) {
+            S slot = box.get(inner);
+            if (items.isEmpty(slot)) {
+                return refuse(ShulkerDetail.NOTHING);
+            }
+            if (!player.accepts(slot) || !items.isEmpty(there) && !items.same(there, slot)) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            int have = items.isEmpty(there) ? 0 : items.count(there);
+            if (have + 1 > Math.min(player.limit(slot), items.maxStackSize(slot))) {
+                return refuse(ShulkerDetail.FULL);
+            }
+            after.set(inner, items.withCount(slot, items.count(slot) - 1));
+            return new Plan<>(ShulkerDetail.NONE, List.copyOf(after), cursor,
+                    List.of(new ParentChange<>(player.index(), there, items.withCount(slot, have + 1))));
+        }
+        if (items.isEmpty(there)) {
+            return refuse(ShulkerDetail.NOTHING);
+        }
+        if (!items.mayEnterBox(there)) {
+            return refuse(ShulkerDetail.NOT_ALLOWED);
+        }
+        if (auto) {
+            if (fill(after, there, 1, true) != 0) {
+                return refuse(ShulkerDetail.FULL);
+            }
+        } else {
+            S slot = box.get(inner);
+            if (!items.isEmpty(slot) && !items.same(slot, there)) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            int have = items.isEmpty(slot) ? 0 : items.count(slot);
+            if (have + 1 > innerLimit(there)) {
+                return refuse(ShulkerDetail.FULL);
+            }
+            after.set(inner, items.withCount(there, have + 1));
+        }
+        return new Plan<>(ShulkerDetail.NONE, List.copyOf(after), cursor,
+                List.of(new ParentChange<>(player.index(), there, items.withCount(there, items.count(there) - 1))));
+    }
+
     /** Merges {@code want} of {@code stack} into equal inner stacks, then empty ones; returns what is left. */
     private int fill(List<S> box, S stack, int want, boolean single) {
         int left = want;

@@ -25,8 +25,14 @@ public final class Extensions {
     public static final Grant SHULKER_ACCESS = new Grant(Capabilities.SHULKER_ACCESS, SCHEMA, TargetKind.BLOCK);
     public static final int OBSERVATION_SCHEMA = 2;
     public static final Grant OBSERVATION = new Grant(Capabilities.SHULKER_ACCESS, OBSERVATION_SCHEMA, TargetKind.BLOCK);
+    /**
+     * SA3.4: single-item transfers (Q-SA33-1), offered only beside Shulker Access by an engine that implements them,
+     * and usable only by a client that declared it in SCHEMAS.
+     */
+    public static final Grant SHULKER_SINGLE_TRANSFER = new Grant(Capabilities.SHULKER_SINGLE_TRANSFER, SCHEMA,
+            TargetKind.BLOCK);
     public static final List<NamespacedId> IDS = List.of(Capabilities.OFFER_CHANGED, Capabilities.SCHEMAS,
-            Capabilities.ADMIN, Capabilities.SHULKER_ACCESS);
+            Capabilities.ADMIN, Capabilities.SHULKER_ACCESS, Capabilities.SHULKER_SINGLE_TRANSFER);
 
     public static boolean isExtension(NamespacedId id) {
         return IDS.contains(id);

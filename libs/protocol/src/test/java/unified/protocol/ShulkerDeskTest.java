@@ -86,7 +86,9 @@ class ShulkerDeskTest {
     /** A fake game: a menu with a state id; every applied action bumps it and counts an application. */
     final class Game implements ShulkerDesk.Backend<Player> {
         boolean remote;
+        boolean single;
         @Override public boolean observations() { return remote; }
+        @Override public boolean singleTransfers() { return single; }
         int stateId = 100;
         int cursor = 0;
         int applied;
@@ -389,5 +391,90 @@ class ShulkerDeskTest {
         endpoint.attachShulkerAccess(null);
         send(p, new SaStateRequest(3, 3, game.stateId, 12));
         assertEquals(ShulkerStatus.UNAVAILABLE, ((SaState) p.last()).status());
+    }
+
+    // ---- SA3.4 single-item transfers (Q-SA33-1) ----
+
+    private SaAction one(int requestId, long token) {
+        return new SaAction(requestId, token, 3, game.stateId, game.cursor, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 40,
+                ShulkerAmount.ONE);
+    }
+
+    private int index(Message.Welcome w, unified.protocol.NamespacedId id) {
+        for (int i = 0; i < w.grants().size(); i++) {
+            if (w.grants().get(i).id().equals(id)) return i;
+        }
+        return -1;
+    }
+
+    @Test
+    void singleTransfersNeedTheEnginesSupportAndAnExplicitDeclaration() {
+        game.single = true;
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        var welcome = hello(p);
+        int single = index(welcome, Capabilities.SHULKER_SINGLE_TRANSFER);
+        assertTrue(single >= 0 && grants(welcome), "offered beside Shulker Access");
+        // An older client ignores the unknown id and never declares it: a single transfer is refused, the token
+        // consumed, nothing applied; its ordinary operations keep working.
+        long first = token(p, 10);
+        send(p, one(11, first));
+        assertEquals(ShulkerStatus.INVALID, ((SaResult) p.last()).status());
+        assertEquals(ShulkerDetail.OP, ((SaResult) p.last()).detail());
+        send(p, extract(12, first));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) p.last()).status(), "the refused frame consumed its token");
+        long t = token(p, 13);
+        send(p, extract(14, t));
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status());
+        assertEquals(1, game.applied);
+        // A client that declares it (with Shulker Access) may use it.
+        Player q = new Player();
+        welcome = hello(q);
+        int access = index(welcome, Capabilities.SHULKER_ACCESS);
+        single = index(welcome, Capabilities.SHULKER_SINGLE_TRANSFER);
+        send(q, new Message.Schemas(List.of(new Message.SchemaSet(access, List.of(1)),
+                new Message.SchemaSet(single, List.of(1)))));
+        assertTrue(index((Message.Welcome) q.last(), Capabilities.SHULKER_SINGLE_TRANSFER) >= 0);
+        send(q, one(2, token(q, 1)));
+        assertEquals(ShulkerStatus.OK, ((SaResult) q.last()).status());
+        assertEquals(2, game.applied);
+    }
+
+    @Test
+    void singleTransfersAreNeverOfferedOrAppliedWithoutEngineSupport() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        var welcome = hello(p);
+        assertEquals(-1, index(welcome, Capabilities.SHULKER_SINGLE_TRANSFER));
+        send(p, new Message.Schemas(List.of(new Message.SchemaSet(index(welcome, Capabilities.SHULKER_ACCESS),
+                List.of(1)))));
+        send(p, one(2, token(p, 1)));
+        assertEquals(ShulkerStatus.INVALID, ((SaResult) p.last()).status());
+        assertEquals(0, game.applied);
+        assertTrue(CompanionEndpoint.offered(CompanionConfig.defaults(), true, true).stream()
+                .noneMatch(g -> g.id().equals(Capabilities.SHULKER_SINGLE_TRANSFER)), "only with an engine that has it");
+    }
+
+    @Test
+    void singleTransferFramesKeepStrictFields() {
+        long t = 7;
+        // Valid: out names a destination; in names a source and an inner slot or the first fitting one.
+        new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 40, ShulkerAmount.ONE);
+        new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_IN, 12, 4, 40, ShulkerAmount.ONE);
+        new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_IN, 12, ShulkerAccessLimits.AUTO_SLOT, 40, ShulkerAmount.ONE);
+        for (Runnable bad : List.<Runnable>of(
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 0, ShulkerAmount.ONE),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 12, ShulkerAmount.ONE),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_OUT, 12, ShulkerAccessLimits.AUTO_SLOT, 40,
+                        ShulkerAmount.ONE),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_IN, 12, 4, 12, ShulkerAmount.ONE),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_IN, 12, 4, 40, ShulkerAmount.ALL),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 40, ShulkerAmount.HALF),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.EXTRACT, 12, 4, 0, ShulkerAmount.ONE),
+                () -> new SaAction(1, t, 3, 1, 0, ShulkerOp.SWAP, 12, 4, 40, ShulkerAmount.ONE))) {
+            org.junit.jupiter.api.Assertions.assertThrows(ProtocolException.class, bad::run);
+        }
+        SaAction a = new SaAction(9, t, 3, 1, 5, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 40, ShulkerAmount.ONE);
+        assertEquals(a, Codec.decode(Codec.encode(a, Direction.SERVERBOUND), Direction.SERVERBOUND));
     }
 }

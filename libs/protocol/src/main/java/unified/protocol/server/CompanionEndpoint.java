@@ -99,13 +99,20 @@ public final class CompanionEndpoint<P> {
     }
 
     private ServerOffer offer(CompanionConfig config, boolean admin) {
-        if (shulker != null && shulker.backend().observations()) {
-            List<Grant> grants = new ArrayList<>(offered(config, admin));
-            grants.add(unified.protocol.negotiation.Extensions.OBSERVATION);
+        if (shulker != null) {
+            boolean observations = shulker.backend().observations();
+            List<Grant> grants = new ArrayList<>(offered(config, admin, !observations));
+            if (observations) {
+                grants.add(unified.protocol.negotiation.Extensions.OBSERVATION);
+            }
+            if (shulker.backend().singleTransfers()) {
+                // SA3.4: beside Shulker Access only; older clients ignore the unknown id (V1 E3).
+                grants.add(unified.protocol.negotiation.Extensions.SHULKER_SINGLE_TRANSFER);
+            }
             return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants,
                     new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
         }
-        return offer(config, admin, shulker != null);
+        return offer(config, admin, false);
     }
 
     private static ServerOffer offer(CompanionConfig config, boolean admin, boolean shulkerAccess) {

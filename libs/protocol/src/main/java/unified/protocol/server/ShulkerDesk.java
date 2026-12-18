@@ -41,6 +41,14 @@ public final class ShulkerDesk<P> {
             return false;
         }
 
+        /**
+         * SA3.4: whether this engine applies single-item transfers ({@code QUICK_MOVE_OUT} and {@code QUICK_MOVE_IN}
+         * with amount one, Q-SA33-1). Only then is {@code unified:shulker_single_transfer} offered.
+         */
+        default boolean singleTransfers() {
+            return false;
+        }
+
         default boolean current(P player, Object binding) {
             return true;
         }
@@ -188,6 +196,11 @@ public final class ShulkerDesk<P> {
             }
             case SaAction action -> {
                 Object binding = state.tokens.remove(action.token()); // single use, whatever the outcome
+                if (single(action) && (!backend.singleTransfers()
+                        || !session.declared(unified.protocol.Capabilities.SHULKER_SINGLE_TRANSFER))) {
+                    state.refused++; // SA3.4: never applied without the negotiated extension
+                    yield new SaResult(requestId, ShulkerStatus.INVALID, ShulkerDetail.OP, 0, 0);
+                }
                 if (binding == null) {
                     state.refused++;
                     yield new SaResult(requestId, ShulkerStatus.STALE, 0, 0, 0);
@@ -210,6 +223,13 @@ public final class ShulkerDesk<P> {
         state.highestId = requestId;
         state.remembered.put(requestId, new Exchange(frame, answer));
         return answer;
+    }
+
+    /** A single-item transfer (SA3.4): a quick move of amount one, legal only under the negotiated extension. */
+    public static boolean single(SaAction action) {
+        return action.amount() == unified.protocol.shulker.ShulkerAmount.ONE
+                && (action.op() == unified.protocol.shulker.ShulkerOp.QUICK_MOVE_OUT
+                        || action.op() == unified.protocol.shulker.ShulkerOp.QUICK_MOVE_IN);
     }
 
     /** {@code BUSY} for a frame over the server's global budgets; never remembered. */
