@@ -545,7 +545,7 @@ Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earli
   - Expected: each round puts 7 in every slot (14 after the second) and leaves 1 on the cursor; stacks never exceed 64 and the different item is untouched; collection, right-drag, Shift + drag and wheel work as before; with the feature off the result is the same; no item is lost or duplicated after closing and reopening the container.
   - Observations / evidence:
 
-### Inventory Tabs (`inventory_tabs`, SA3.1 to SA3.3) — Medium priority
+### Inventory Tabs (`inventory_tabs`, SA3.1 to SA3.4) — Medium priority
 
 **Development-only from R3 [Approved 2026-12-10]:** not release-blocking
 ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
@@ -570,6 +570,11 @@ tabs exist only with interactive Shulker Access, and they show real names.
 Mouse Tweaks works over a shown box, and Inventory Sort is suspended and
 absent. IT-18 and IT-19 now expect the SA3.3 behavior. IT-26 and IT-27 are
 dropped. IT-28–IT-32 cover SA3.3.
+
+**SA3.4 (2026-12-18)** adds the wheel, double-click collection and the new
+gesture scheduling over a shown box
+([spec](../qol/specifications/inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18)).
+IT-30 now expects the SA3.4 wheel; IT-33–IT-35 cover SA3.4.
 
 - [ ] **IT-15 — Look and feel of the tab row and box view** · Medium · Status: Pending
   - Preconditions: a chest, a double chest with more boxes than fit in one row, a barrel and an Ender Chest, each holding dyed and renamed Shulker Boxes; a box in the player's inventory.
@@ -645,7 +650,7 @@ dropped. IT-28–IT-32 cover SA3.3.
 - [ ] **IT-30 — SA3.3: Mouse Tweaks over a shown box** · High · Status: Pending
   - Preconditions: singleplayer, then a dedicated Fabric test server with Shulker Access granted; Inventory Mouse Tweaks on.
   - Steps: with a box shown, right-drag a stack across cells; left-drag with a matching stack to collect; Shift + drag across cells and across your inventory; Shift + drag into a nearly full box; scroll the wheel over cells and your items; switch tabs quickly during a drag.
-  - Expected: right-drag places one per cell, collection gathers into the cursor, Shift + drag moves stacks in and out, a full box stops the drag without losing items; the wheel moves nothing and shows the notice; the container behind never changes; Mouse Tweaks elsewhere works as before.
+  - Expected: right-drag places one per cell, collection gathers into the cursor, Shift + drag moves stacks in and out, a full box stops the drag without losing items; the wheel moves one item per notch (SA3.4, IT-33); the container behind never changes; Mouse Tweaks elsewhere works as before.
   - Observations / evidence:
 
 - [ ] **IT-31 — SA3.3: InventoryProfilesNext with a box shown** · High · Status: Pending
@@ -657,6 +662,24 @@ dropped. IT-28–IT-32 cover SA3.3.
 - [ ] **IT-32 — SA3.3: Inventory Sort absent** · Medium · Status: Pending
   - Steps: install the packaged client; open Unified Settings, QoL → Inventory, the Keyboard Map and Minecraft's controls; open containers.
   - Expected: no Inventory Sort entry, setting, shortcut, key binding or button anywhere; no gap where its controls used to be.
+  - Observations / evidence:
+
+- [ ] **IT-33 — SA3.4: wheel over a shown box** · High · Status: Pending
+  - Preconditions: singleplayer, then a dedicated Fabric test server with this Unified Server and Shulker Access granted; Inventory Mouse Tweaks on with wheel transfer; a box with some stacks; your inventory with matching, named and non-stackable items.
+  - Steps: scroll down and up over a cell and over your own stacks, slowly and very fast; reverse direction mid-scroll; switch Mouse Tweaks' wheel direction and search order; try a full box and a full inventory; repeat on a server running an SA3.3 Unified Server.
+  - Expected: one item per notch, in the direction and order Mouse Tweaks would use for a placed box; named items stay separate; nothing appears or disappears; a full side moves nothing; the container behind never changes. On the older server the wheel moves nothing and the lock explains why.
+  - Observations / evidence:
+
+- [ ] **IT-34 — SA3.4: double-click and refused keys** · High · Status: Pending
+  - Preconditions: as IT-33; several stacks of one item in the box and in your inventory.
+  - Steps: double-click a stack in the box, then one in your inventory; Shift + double-click a stack in the box and one in your inventory; left-drag a stack across several cells; over a cell press a number key, the offhand key and the drop key.
+  - Expected: double-click gathers the item from the box and your inventory into the cursor (up to a full stack); Shift + double-click moves every stack of that item across; the left-drag split, the number keys, offhand and drop move nothing and the lock explains it.
+  - Observations / evidence:
+
+- [ ] **IT-35 — SA3.4: interrupted gestures and recipe viewers** · Medium · Status: Pending
+  - Preconditions: a dedicated Fabric test server with a second player or a hopper able to change the box; a client with JEI, REI or EMI in a small window.
+  - Steps: start a long wheel or right-drag gesture while the other player or a command changes your inventory or the box; close the container mid-gesture; open containers with boxes in a small window with the recipe viewer on.
+  - Expected: the gesture continues after a short check or stops with "Stopped: …"; nothing is lost or duplicated; the tabs never sit on the left column under the recipe viewer (hidden when there is no room above).
   - Observations / evidence:
 
 - [ ] **IT-21 — Player inventory boxes and the optional panel** · Medium · Status: Pending

@@ -1157,7 +1157,8 @@ between the box and the player's inventory with an automatic destination.
 Protocol V1 has QUICK_MOVE_OUT and QUICK_MOVE_IN only with amount ALL;
 INSERT and EXTRACT need a cursor. Emulating it with cursor round trips
 would be a new multi-step, non-atomic semantic. The wheel is therefore
-refused with the view's notice. Q-SA33-1 asks the PO.
+refused with the view's notice. Q-SA33-1 asks the PO. *(Superseded 2026-12-18:
+the PO approved the extension; see [SA3.4](#sa34-interaction-parity-2026-12-18).)*
 
 ### Inventory Sort exclusion
 
@@ -1195,17 +1196,155 @@ client.
 
 ### Limitations and open questions
 
-- **Q-SA33-1 [Open]:** the wheel transfer over a shown box needs a V1
-  semantic extension. It could be QUICK_MOVE_OUT and QUICK_MOVE_IN with
-  amount ONE. Approve the extension, or keep the wheel refused?
-- **Q-SA33-2 [Open]:** within one gesture, box steps visited before the
-  observation that follows a vanilla player-slot click are skipped, not
-  retried. Confirm this sequencing rule.
-- **Q-SA33-3 [Open]:** a large trapped chest is titled "Large Chest" by
-  vanilla, and the tab keeps that title (only a single trapped chest is
-  renamed). Accept?
-- **Q-SA32-3 direction, not yet implemented:** recipe-viewer panel
-  avoidance. Tabs still use the SA3.2 placement (a row above the container,
-  otherwise a column on its left).
+- **Q-SA33-1 [Approved 2026-12-18, PO]:** extend Protocol V1 with
+  negotiated single-item transfers. See
+  [SA3.4](#sa34-interaction-parity-2026-12-18).
+- **Q-SA33-2 [Answered 2026-12-18, PO]:** silently skipping steps is not
+  the final behavior. See [SA3.4 scheduling](#scheduling-and-cancellation).
+- **Q-SA33-3 [Approved 2026-12-18, PO]:** a double trapped chest keeps
+  vanilla's localized "Large Chest".
+- **Q-SA32-3:** recipe-viewer panel avoidance. Implemented in
+  [SA3.4](#tab-placement-and-recipe-viewers-q-sa32-3).
 
 Evidence: [SA3 audit](../../qa/sa3.md#sa33-feature-integration-and-availability).
+
+## SA3.4 interaction parity 2026-12-18
+
+PO brief SA3.4, 2026-12-18 (Interaction Parity, immediately before SA4).
+A shown box should behave like a placed Shulker Box as far as the
+authoritative engine can do it safely. Every mutation still goes through
+the existing Shulker Access engine: there is no second mutation engine,
+no persistent escrow, no compensation and no write to arbitrary storage.
+
+### PO decisions recorded 2026-12-18
+
+- **Q-SA33-1 [Approved]:** extend Protocol V1 with negotiated
+  single-item transfers between a box's contents and the player's
+  inventory, for Mouse Tweaks' wheel. The transaction safety contract is
+  not weakened.
+  - Protocol: [single-item transfers](../../specifications/shulker-access-protocol-v1-draft.md#sa34-single-item-transfers-approved-2026-12-18-po-q-sa33-1).
+- **Q-SA33-2 [Answered]:** silently skipping a gesture's steps is not the
+  desired final behavior.
+  - Preserve the user's intent when the operation can later be validated and executed safely.
+  - Never replay stale slot references, observations or requests.
+  - When continuing is unsafe, stop with contextual feedback. Safety comes before completing a gesture.
+- **Q-SA33-3 [Approved]:** a double trapped chest uses vanilla's
+  localized "Large Chest". Custom names and vanilla naming are kept. No
+  code change was needed.
+
+### Interaction support
+
+Vanilla behaviours and Mouse Tweaks enhancements are kept apart. "Cell" is
+a cell of the shown box; "player slot" is a slot of the player's main
+inventory or hotbar while the box is shown. Player-slot inputs that touch
+only the player's inventory stay vanilla.
+
+| Input | Origin | Over a cell | Over a player slot | Operation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Click, Shift + click | vanilla | INSERT, SWAP, EXTRACT; QUICK_MOVE_OUT | vanilla; QUICK_MOVE_IN | approved ops | implemented (SA3.1–SA3.2) |
+| Wheel push and pull | Mouse Tweaks | one item to or from the player's inventory | one item to or from the box | single transfer (QUICK_MOVE_OUT/IN, ONE) | **implemented (SA3.4)** where negotiated; refused with the lock notice otherwise |
+| Right-drag, left collection, Shift-drag, Shift + left collection | Mouse Tweaks | per cell | vanilla clicks or QUICK_MOVE_IN | approved ops | implemented (SA3.3); steps after a vanilla click no longer skipped |
+| Double-click collection | vanilla | the pickup, then every stack of that item (non-full first, then full; cells then player slots) | the same, from a player slot | EXTRACT ALL per cell; two vanilla clicks per player slot | **implemented (SA3.4)** |
+| Shift + double-click | vanilla | QUICK_MOVE_OUT of every stack of that item in the box | QUICK_MOVE_IN of every stack of that item in the player's inventory | approved ops | **implemented (SA3.4)** |
+| Left drag over several slots (even split) | vanilla | refused with the lock notice; nothing placed, the cursor kept | vanilla over player slots only | needs SPREAD | **not supported**: proposal 3 |
+| Left click with a cursor stack | vanilla | placed on release (vanilla's single-slot drag), INSERT ALL or SWAP | vanilla | approved ops | implemented |
+| Number keys (hotbar swap) | vanilla | refused with the lock notice | vanilla | needs SWAP_PLAYER | **not supported**: proposal 1 |
+| Offhand swap key | vanilla | refused with the lock notice | vanilla | needs SWAP_PLAYER | **not supported**: proposal 1 |
+| Drop key (one, or a stack with the modifier) | vanilla | refused with the lock notice | vanilla | needs DROP | **not supported**: proposal 2 |
+
+Blocked operations are not counted as implemented. The three proposals are
+in the [protocol specification](../../specifications/shulker-access-protocol-v1-draft.md#proposals-for-the-remaining-vanilla-interactions-proposed-not-implemented)
+and await the PO.
+
+### Wheel transfers
+
+They follow Mouse Tweaks' wheel rules
+([Mouse Tweaks §4.4](mouse-tweaks-v1.md), [§17](mouse-tweaks-v1.md#17-wheel-over-a-shown-shulker-box-sa34-2026-12-18)).
+The cursor must be empty and the hovered slot must hold a stack.
+
+- **Direction.** Mouse Tweaks' scroll direction setting decides push or pull (normal: down pushes; inverted: up pushes).
+  - **Push** moves one item of the hovered stack to the other side: the first stack of the same item and components with room, otherwise the first empty slot that accepts it.
+  - **Pull** moves one item of the hovered stack's kind from the first such stack on the other side into the hovered stack, if it has room.
+- **Search order.** The other side's order is the menu order (cells 0–26, or the player's slots in menu order). "Last to first" (the default) reverses it.
+- **Steps per event.** At most 8 whole steps per wheel event (`WheelAccumulator`, shared with Mouse Tweaks through the core). Each step is one request, exactly one item.
+- **Authority.** The client proposes both endpoints; the server checks them on its own state. Main inventory and hotbar only; never the parent, the box's own slot, armor or offhand. Every component is preserved.
+- **Destination limits.**
+  - A non-stackable item moves only into an empty slot.
+  - A full, different or refusing destination makes the client skip the step without a request.
+  - The server refuses it if the state changed.
+- **Rapid and reversed scrolling** append steps to the running gesture, in order, up to its bound (64). A reversed step is a new intent and is checked like any other.
+- **Without the extension** (an SA3.3 server, a peer that did not declare it), the wheel over a shown box shows the lock notice and sends nothing.
+
+### Scheduling and cancellation
+
+`ViewGestures` keeps a bounded queue of **intents** (a kind and a target:
+a cell or a player slot, optionally an item), never constructed requests.
+
+1. **Built when it runs.** A step is turned into a request only when it runs, from the state the client shows then. It is skipped without a request when it no longer applies, for example the stack it would move is gone.
+2. **Fresh observation.** A step needs one when the client holds no revision for the box, or when the menu moved past the client's last own answer. That happens after the gesture's own vanilla click, a server update of a player slot, or another source.
+   - Before that step, the gesture asks for a fresh observation.
+   - The step stays first and is rebuilt from scratch once the observation answers.
+   - This is the SA3.4 reading of the schema 2 rule, **[Proposed]** for the PO's confirmation (protocol specification, gesture scheduling).
+   - The client records the answer's own state id, so a change the server made after it is never taken for the client's own.
+   - A held revision from before such a change is not sent; a fresh one is asked for. Plain clicks do the same since SA3.4.
+3. **The intended box.** The gesture keeps the box it started on, by slot and identity.
+   - A tab press waits like every click while a step is in flight.
+   - A selection made another way (a feature, a resize) never redirects the queued steps.
+4. **Stops.** The gesture stops, drops its remaining intents and says why (`gesture_refused` or `gesture_interrupted`, unless a more specific notice was already shown) on:
+   - any refusal (STALE included);
+   - an unknown outcome;
+   - a FAULT;
+   - access lost;
+   - a menu or session change;
+   - another source's change to the box seen between steps;
+   - the box replaced;
+   - the screen closed or re-initialized.
+   - A refused or ambiguous mutation is never retried.
+5. **Partial completion.** Steps already answered OK stay applied, as the server reported them. Nothing is compensated or undone. A late answer for a closed menu is applied by the server and ignored by the client.
+6. **Bounds.**
+   - 64 queued intents.
+   - 32 observations per gesture.
+   - One request in flight per menu.
+   - The server's request budget (20/s, burst 64) applies to every step and observation. An exhausted budget answers BUSY, which stops the gesture like any refusal.
+7. **Atomic operations.** No atomic multi-slot operation is approximated by a sequence. Even split, hotbar and offhand swaps and dropping stay refused until the PO approves their operations.
+
+### Tab placement and recipe viewers (Q-SA32-3)
+
+- The tabs use a row above the container when it fits.
+- The left-column fallback is used only when no recipe viewer (JEI, REI or EMI, detected by mod id through `RecipeViewers`) is loaded, because those viewers draw their panels at the screen's sides.
+- With a viewer loaded and no room above, the tabs are hidden for that screen size. Shulker Preview and the parent stay usable.
+- No recipe-viewer integration was added, and the viewers' exclusion areas are not read.
+- **Limitation:** a viewer configured to draw above the container could still overlap the row. That case was not tested.
+
+### Acceptance
+
+| Id | Check | Case |
+| --- | --- | --- |
+| IT-SA34-01 | Wheel over a cell and a player slot: push and pull, exactly one item per step, rapid (12 events) and reversed (5) scrolling, the inverted direction, both search orders, named stone kept apart from plain stone, a damaged sword (non-stackable) moved whole and refused into a full cell, a full box (nothing sent); conservation | AT2-TABS |
+| IT-SA34-02 | Double-click collection from a cell and from a player slot (cells and player slots collected); Shift + double-click; conservation | AT2-TABS |
+| IT-SA34-03 | Even split refused with the notice, nothing placed; a plain left click places on release; hotbar, offhand and drop keys over a cell refused with the notice, nothing moved | AT2-TABS |
+| IT-SA34-04 | A late answer holding a gesture: a tab press waits, a selection made anyway does not redirect the steps; an ordinary player-slot update re-observes and continues; another source's change re-observes or stops, the feather kept; closing the menu with a step pending; conservation and the hidden parent exactly unchanged | AT2-TABS |
+| IT-SA34-05 | The SA3.3 right-drag after a vanilla click now serves every cell | AT2-TABS |
+| IT-SA34-06 | Dedicated TCP: wheel over schema 2 and the extension (fresh observation, no stop); a raw single transfer naming a hidden parent slot refused; the parent exactly unchanged | SA3-TCP |
+| IT-SA34-07 | Older peers over TCP: an SA3.3 peer keeps tabs, extraction and insertion, the wheel refused with nothing sent, an undeclared raw single transfer answered INVALID OP with its token consumed; a schema-1 peer gets no access, no tab, Preview available, no frame sendable, vanilla clicks unchanged | SA3-TCP |
+| IT-SA34-08 | Mojang's own dedicated server: no session, no tab, no quick button, Preview available, no frame sendable; vanilla click, Shift + click both ways, hotbar swap and Mouse Tweaks' wheel unchanged | SA34-VANILLA |
+| IT-SA34-09 | Coexistence and regressions: InventoryProfilesNext, Paper 26.3 without SA4, Mouse Tweaks, Shulker Preview, Inventory Search, Shulker Access cases, optimized and baseline | SA33-IPN, SA32-PAPER, Fast |
+
+Evidence: [SA3 audit](../../qa/sa3.md#sa34-interaction-parity).
+
+### Limitations and open questions
+
+- **Q-SA34-1 [Proposed]:** confirm the reading of the schema 2 rule (an
+  intent of the same gesture is rebuilt after a fresh observation).
+- **Q-SA34-2 [Proposed]:** approve SWAP_PLAYER, DROP and SPREAD (or a
+  subset) as negotiated capabilities, or keep those inputs refused.
+- **Double-click from player slots** uses two vanilla clicks per slot. A
+  player stack that would overflow the cursor is skipped, where vanilla
+  takes part of it. Cells take what fits, as vanilla does.
+- **Another source's change during a pending step** is indistinguishable
+  from the client's own write until the answer arrives. The gesture then
+  re-observes and continues under the new revision instead of stopping.
+  The server checks every step either way.
+- **Lithium storage** stays unavailable (SA3.3).
+- **Paper** has no mutations before SA4.
+- **Inventory Sort** stays excluded.

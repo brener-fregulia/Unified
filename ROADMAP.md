@@ -159,12 +159,20 @@ new specification. Revised order, each step still needing its own brief:
    Inventory Sort suspended and excluded from distribution). Inventory Tabs
    stays a REL1 candidate after qualification; Inventory Sort stays
    suspended.
+   **SA3.4 Interaction Parity implemented 2026-12-18**, immediately before
+   SA4:
+   [interaction parity](docs/qol/specifications/inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18)
+   (negotiated single-item transfers for the wheel, Q-SA33-1; double-click
+   collection; gesture intents rebuilt after a fresh observation,
+   Q-SA33-2; vanilla dedicated and older-peer coverage; recipe-viewer tab
+   placement). Hotbar and offhand swaps, dropping and the even split await
+   the PO's decision on their operations (Q-SA34-2). Awaiting PO review.
    SA4 (Paper parity) and SA5 (hardening) follow. Each needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
    ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
    configurable debug overlay colors, ED2 Unified real-time statistics
    (first metric: entity count by type in the observed block). Order:
-   SA3 → SA3.1 → SA3.2 → SA3.3 → SA4 → SA5 → ED0 → ED1 → ED2, then the existing
+   SA3 → SA3.1 → SA3.2 → SA3.3 → SA3.4 → SA4 → SA5 → ED0 → ED1 → ED2, then the existing
    release milestones. Each needs its own brief. See the
    [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
 3. Inventory Sort redesign.

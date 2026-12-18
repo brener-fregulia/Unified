@@ -484,6 +484,7 @@ source invalidation and search counts. No SA3.1 implementation in SA3.
 | **SA2** | Shared planner and conservation; the integrated-host engine (Fabric `server/common`); protocol extension frames and client session handling; the 9×3 panel and quick access on the client; settings and localization | Dedicated servers, Paper, Inventory Sort | SA-AC-01–05, 10–16 on the integrated host, 26.3 and 26.4; packaging guard unchanged or updated in the same commit |
 | **SA3** | Unified Server Fabric: policy, permission, administration status, frames, rate limits | Paper | SA-AC-01–11, 15–16 on Fabric dedicated TCP (26.3, 26.4), including two real clients |
 | **SA3.1** | Current parent and direct box tabs in the modular GUI coordinator | Nearby world containers, separate engine | Separate implementation brief required |
+| **SA3.4** | Interaction Parity: negotiated single-item transfers (Q-SA33-1), double-click collection, gesture scheduling (Q-SA33-2), vanilla dedicated and older-peer coverage, recipe-viewer tab placement | New mutation engine, unapproved operations (hotbar or offhand swap, drop, even split), Paper | Implemented 2026-12-18; PO review |
 | **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms |
 | **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
@@ -667,4 +668,25 @@ are unchanged. No new operation or semantic is introduced.
   player's inventory with an automatic destination (Mouse Tweaks' wheel).
   QUICK_MOVE_OUT and QUICK_MOVE_IN accept amount ALL only. Q-SA33-1 asks
   the PO whether to extend V1; until then the wheel is refused over a
-  shown box.
+  shown box. *(Superseded by [SA3.4](#sa34-interaction-parity-2026-12-18):
+  Q-SA33-1 approved, single-item transfers added.)*
+
+## SA3.4 interaction parity (2026-12-18)
+
+PO brief "Shulker Access Interaction Parity" (2026-12-18). Q-SA33-1
+[Approved 2026-12-18, PO] adds one negotiated capability; schema 1, schema 2,
+authorization, storage qualification and the transactional whitelist are
+otherwise unchanged.
+
+- **Single-item transfers.**
+  - `unified:shulker_single_transfer`, offered only with Shulker Access and only by an engine that supports it (`ShulkerEngine`: integrated host and Unified Server Fabric). Used only after the client declares it.
+  - QUICK_MOVE_OUT and QUICK_MOVE_IN with amount ONE move exactly one item between a cell and a player storage slot (main inventory or hotbar) named by the client and checked by the server.
+  - Every component is preserved; the cursor is untouched.
+  - Without the declaration or the engine's support the frame is INVALID OP and its token is consumed.
+  - Protocol: [single-item transfers](../../specifications/shulker-access-protocol-v1-draft.md#sa34-single-item-transfers-approved-2026-12-18-po-q-sa33-1).
+- **Revisions on the client.**
+  - The client now records the state id an answer was issued for, not the menu's state when it arrived.
+  - A held revision older than the menu (a server update of a player slot, another source) is never sent. The client asks for a fresh one, which on schema 1 also carries the action and on schema 2 is an observation.
+- **Gestures.** Intents are rebuilt after a fresh observation rather than skipped (Q-SA33-2). Interaction matrix, scheduling and cancellation: [Inventory Tabs SA3.4](inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18).
+- **Not added.** Hotbar and offhand swaps, dropping and vanilla's even split need operations the PO has not approved (Q-SA34-2). Over a shown box they are refused with the lock notice.
+- **Paper** still has no mutations (SA4); Lithium storage stays unqualified.

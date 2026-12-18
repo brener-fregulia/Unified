@@ -571,7 +571,7 @@ them without reaching into this feature.
 - **Shift-drag start.** Like the vanilla gesture (§14), a Shift-drag may
   start over an empty slot.
 - **Wheel.** It needs a one-item transfer with an automatic destination,
-  which Shulker Access V1 does not have (Q-SA33-1).
+  which Shulker Access V1 does not have (Q-SA33-1). *(Superseded: see §17.)*
 - **Sequencing.** Steps run one at a time, stop at the first refusal, and
   are never replayed under a newer observation. Details:
   [Inventory Tabs SA3.3](inventory-tabs-v1.md#mouse-tweaks-over-a-shown-box).
@@ -580,3 +580,22 @@ them without reaching into this feature.
 
 Validation: AT2-TABS (IT-SA33-04, IT-SA33-05), SA3-TCP (IT-SA33-08) and
 SA33-IPN.
+
+## 17. Wheel over a shown Shulker Box (SA3.4, 2026-12-18)
+
+Q-SA33-1 [Approved 2026-12-18, PO] added negotiated single-item
+transfers to Protocol V1. Over a box shown by Inventory Tabs, the wheel
+follows §4.4.
+
+- **Push and pull**, including the scroll direction setting (normal or inverted) and the wheel search order ("last to first" by default).
+- **At most 8 whole steps per event**, through `WheelAccumulator`, which moved to the core (`unified.qol.core.gui`) so Mouse Tweaks and Shulker Access share it.
+- **Exactly one item per step.** Each step is one Shulker Access request, never a vanilla click.
+- **The other side** is the box's 27 cells when the hovered slot is in the player's inventory, and the player's main inventory and hotbar when the hovered slot is a cell. The hidden parent is never a destination.
+- **Without the capability** (an older server, a peer that did not declare it), the wheel over a shown box shows the view's lock notice and sends nothing.
+- **Outside a shown box** the wheel is unchanged.
+
+Sequencing, cancellation and the other gestures are in
+[Inventory Tabs SA3.4](inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18).
+Vanilla's double-click collection and Shift + double-click over a shown
+box are vanilla behaviors carried out by Shulker Access. They are not
+Mouse Tweaks settings.

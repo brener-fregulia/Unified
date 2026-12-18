@@ -80,14 +80,17 @@ rules are in §6 and §7.
   are rejected as a malformed frame.
 - **`inner`:** an inner slot 0–26, or 255 meaning "the first fitting
   slots". 255 is used by `INSERT` (quick access) and `QUICK_MOVE_IN`,
-  which accepts only 255.
-- **`other`:** the raw parent slot of `QUICK_MOVE_IN`; 0 otherwise.
+  which accepts only 255 for all; a single transfer (SA3.4) also names a
+  cell.
+- **`other`:** the raw parent slot of `QUICK_MOVE_IN`, or the player slot
+  of a [single transfer](#sa34-single-item-transfers-approved-2026-12-18-po-q-sa33-1);
+  0 otherwise.
 - **`amount`:**
 
   | Code | Amount |
   | --- | --- |
   | 0 | all |
-  | 1 | one (`INSERT` only) |
+  | 1 | one (`INSERT`; `QUICK_MOVE_OUT` and `QUICK_MOVE_IN` only as a negotiated [single transfer](#sa34-single-item-transfers-approved-2026-12-18-po-q-sa33-1)) |
   | 2 | half, rounded up (`EXTRACT` only) |
 
   The server computes exact counts.
@@ -298,3 +301,128 @@ disconnect. Preserve existing expiry, rate limits and replay high-water mark.
 Schema 1 remains for the integrated host. A remote peer with no common
 schema keeps Preview. An observation establishes packet order and an
 authoritative target, never what the remote player rendered.
+
+## SA3.4 single-item transfers [Approved 2026-12-18, PO, Q-SA33-1]
+
+The PO approved extending Protocol V1 with negotiated single-item
+transfers between a box's contents and the player's inventory, for
+Mouse Tweaks' wheel (Q-SA33-1). The approval does not weaken any safety
+rule above. Implemented 2026-12-18.
+
+### Capability
+
+- **`unified:shulker_single_transfer`**, schema 1, an extension capability
+  of its own next to `unified:shulker_access`. It is not a new protocol
+  version and not a new `unified:shulker_access` schema: schemas 1 and 2
+  and their grants are unchanged.
+- **Offered** in `WELCOME` only when Shulker Access is offered and the
+  attached engine supports it (`ShulkerDesk.Backend.singleTransfers()`).
+  `ShulkerEngine` (integrated host and Unified Server Fabric) does.
+  Unified Server Paper has no Shulker Access before SA4 and never offers it.
+- **Used** only after the client declares it in `SCHEMAS` (V1 E3).
+  Unified Client declares it from SA3.4 on.
+- **No new frame or field.** A single transfer is an `SA_ACTION` with
+  `amount` 1 (one) on op 4 or 5, which earlier codecs rejected as
+  malformed. Nothing is ever sent with that meaning before both sides
+  agreed on it.
+
+### Encoding
+
+| Op | `inner` | `other` | `amount` | Meaning |
+| --- | --- | --- | --- | --- |
+| 4 `QUICK_MOVE_OUT` | the cell 0–26 | a player storage slot of the menu | 1 | one item from the cell into that slot |
+| 5 `QUICK_MOVE_IN` | a cell 0–26, or 255 | a player storage slot of the menu | 1 | one item from that slot into the cell, or into the first fitting cell |
+
+- **Codec.**
+  - `other` must be nonzero and differ from `slot`.
+  - op 4 with 255 is malformed.
+  - Existing rules are unchanged: op 4 with `amount` 0 needs `other` 0; op 5 with `amount` 0 needs 255.
+- **The server validates every endpoint on its own state:**
+  - `other` must be a slot of the open menu holding the player's own main inventory or hotbar (container slots 0–35); never the parent, the box's own slot, armor, offhand or crafting slots;
+  - it must allow modification by the player;
+  - for op 5 it must allow pickup.
+  - Otherwise: `INVALID` 2 (slot).
+- **Planner** (`ShulkerPlanner.transferOne`). Exactly one item moves, keeping every component.
+  - The destination must be empty and accept it, or hold the same item and components with room under the smaller of the slot's limit and the stack's maximum.
+  - Into the box: `mayEnterBox` applies.
+  - Refusals: 5 nothing, 4 not allowed, 2 slot, 6 full.
+  - The cursor is never touched.
+  - Conservation, limits and the parent-change check are those of every other op.
+- **Refusal without negotiation.**
+  - A single transfer from a session that did not declare the capability, or to an engine that does not support it, is answered `INVALID` 3 (op).
+  - It still consumes the token (§3) and counts as a refused frame.
+  - Older servers reject the frame as malformed before any state is read.
+- **Rate limits, budgets, replay and expiry** are those of every `SA_ACTION` (§4, §5). Each step is one request; there is no batch.
+
+### Vectors
+
+`vectors-v1.txt` adds the following.
+
+- **Valid:**
+  - `sa_action_single_in` (op 5, 255, ONE);
+  - `sa_action_single_in_cell` (op 5, cell 4);
+  - `sa_action_single_out` (op 4, cell 4).
+- **Invalid:**
+  - `sa_single_out_no_destination` (other 0);
+  - `sa_single_out_auto` (op 4 with 255);
+  - `sa_single_out_to_box` and `sa_single_in_self` (other equals slot).
+
+The former invalid `sa_quick_in_partial` is now the valid
+`sa_action_single_in`. Its validity depends on the negotiation above,
+checked by `ShulkerDeskTest`.
+
+### Compatibility matrix
+
+| Client \ Server | No companion (vanilla, Fabric without Unified Server) | Paper (Unified Server Paper, before SA4) | Unified Server Fabric before SA3.4 | Unified Server Fabric / integrated host SA3.4 |
+| --- | --- | --- | --- | --- |
+| Unified Client before SA3 (schema 1 only) | No session or no Shulker Access; Preview | No Shulker Access; Preview | Dedicated: no common schema, no access; Preview | Dedicated: no common schema, no access; Preview. Integrated: schema 1, no single transfers |
+| Unified Client SA3–SA3.3 | Preview only | Preview only, no tab | Schema 2; tabs; the wheel refused | Schema 2 (dedicated) or 1 (integrated); tabs; the extension is offered but not declared, so never used; the wheel refused |
+| Unified Client SA3.4 | Preview only, no tab; every interaction vanilla | Preview only, no tab | Schema 2; tabs; the extension not offered, so the wheel refused with the lock notice | Schema 2 or 1 plus single transfers; the wheel moves one item per step |
+
+Inventory Tabs availability depends only on interactive Shulker Access
+(SA3.3), never on this optional extension.
+
+### Gesture scheduling (Q-SA33-2) [Approved direction 2026-12-18, PO; reading below Proposed]
+
+The PO decided that silently skipping a gesture's steps is not the final
+behavior. The gesture should preserve the user's intent when the operation
+can later be validated and executed safely, and never replay stale slot
+references, observations or requests. When continuing is unsafe it should
+stop with contextual feedback.
+
+Unified Client therefore keeps a gesture's **intents** (which cell, which
+player slot, which item), not constructed requests.
+
+- **Each request is built when its step runs:**
+  - from the state the client shows then;
+  - under a revision issued for exactly that state.
+- **A fresh observation is asked for when needed:**
+  - when the client holds no revision for the box;
+  - when the menu moved past the client's last own answer (a vanilla click of the gesture, a server update of a player slot, another source);
+  - the step's request is built only after the observation answered.
+- **The schema 2 sentence.** "A request for observation never dispatches a pending mutation on its reply. The next action requires a deliberate gesture."
+  - The reading is that an intent the player expressed in the same gesture still counts as deliberate.
+  - It is rebuilt from scratch after the observation, never re-aimed or replayed.
+  - **[Proposed] This reading needs the PO's confirmation.** Without it, the earlier SA3.3 behavior (such steps skipped) is the fallback.
+
+### Proposals for the remaining vanilla interactions [Proposed, not implemented]
+
+Interaction parity needs three operations that V1 cannot express safely
+today. Until the PO approves them, those inputs over a shown box are
+refused with the lock notice and change nothing.
+
+1. **`SWAP_PLAYER`** (op 7). Swaps a cell with a hotbar slot 0–8 or the offhand: `inner` the cell, `other` the menu slot or an offhand marker.
+   - One token, an atomic exchange, both stacks' components kept.
+   - `mayEnterBox` applies to the incoming stack.
+   - Covers the number keys and the offhand key.
+2. **`DROP`** (op 8). Drops one (amount 1) or all (amount 0) of a cell into the world, as vanilla's drop key does from a slot.
+   - The server spawns the item entity.
+   - Its conservation check would include that entity.
+   - The client checks it in acceptance through the world's item entities.
+3. **`SPREAD`.** Vanilla's left drag splits the cursor evenly over several slots.
+   - It must be one atomic operation over a set of cells, otherwise an interrupted sequence would leave a different split than the player drew.
+   - A 27-cell set does not fit the 27-byte `SA_ACTION` layout (a 4-byte cell mask would make 31 bytes).
+   - So it needs either a new frame (`SA_SPREAD`, `0x44`) or a larger action layout. Both are protocol decisions for the PO.
+
+Each would be offered as its own negotiated capability, like the single
+transfer, so older peers never misinterpret it.
