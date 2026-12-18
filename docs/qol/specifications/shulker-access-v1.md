@@ -485,8 +485,9 @@ source invalidation and search counts. No SA3.1 implementation in SA3.
 | **SA3** | Unified Server Fabric: policy, permission, administration status, frames, rate limits | Paper | SA-AC-01–11, 15–16 on Fabric dedicated TCP (26.3, 26.4), including two real clients |
 | **SA3.1** | Current parent and direct box tabs in the modular GUI coordinator | Nearby world containers, separate engine | Separate implementation brief required |
 | **SA3.4** | Interaction Parity: negotiated single-item transfers (Q-SA33-1), double-click collection, gesture scheduling (Q-SA33-2), vanilla dedicated and older-peer coverage, recipe-viewer tab placement | New mutation engine, unapproved operations (hotbar or offhand swap, drop, even split), Paper | Implemented 2026-12-18; PO review |
+| **SA3.5** | Transactional Interaction Completion: negotiated hotbar and offhand swaps and the atomic even split (Q-SA34-2), item semantics for rebuilt steps (Q-SA34-1), the drop qualification, two-client dedicated TCP regression | Dropping (blocked, SA5), Paper, Inventory Sort | Implemented 2026-12-18; PO review |
 | **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms |
-| **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
+| **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), remaining storage qualification (Lithium storage, the drop transaction boundary), consolidation, docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
 
 ## 17. SA2 implementation and acceptance
@@ -690,3 +691,31 @@ otherwise unchanged.
 - **Gestures.** Intents are rebuilt after a fresh observation rather than skipped (Q-SA33-2). Interaction matrix, scheduling and cancellation: [Inventory Tabs SA3.4](inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18).
 - **Not added.** Hotbar and offhand swaps, dropping and vanilla's even split need operations the PO has not approved (Q-SA34-2). Over a shown box they are refused with the lock notice.
 - **Paper** still has no mutations (SA4); Lithium storage stays unqualified.
+
+## SA3.5 transactional interaction completion (2026-12-18)
+
+PO brief SA3.5 (2026-12-18). Q-SA34-1 [Approved with constraints
+2026-12-18, PO] and Q-SA34-2 [Approved 2026-12-18, PO]. Two more
+negotiated capabilities; schema 1, schema 2, authorization, storage
+qualification and the transactional whitelist are otherwise unchanged.
+Protocol V1 is not bumped.
+
+- **Hotbar and offhand swaps.** `unified:shulker_player_swap`, op 7
+  `SWAP_PLAYER`: a cell ↔ a hotbar slot (0–8) or the offhand (40), whole
+  stacks, every component kept, the cursor untouched. Refused instead of
+  split or dropped. The storage adapter qualifies one more publication
+  cell [Approved 2026-12-18, PO], only OFFHAND in vanilla PlayerEquipment’s exact JDK EnumMap, subject to conservation and rollback tests.
+- **Atomic even split.** `unified:shulker_spread`, frame `SA_SPREAD`
+  (`0x44`): vanilla's left-drag distribution over cells and player
+  storage slots, one plan and one publication, all of it or nothing.
+- **Dropping stays blocked.** No safe transaction boundary exists between
+  the cell's removal and the item entity: vanilla ignores
+  `addFreshEntity`'s result and entity-load listeners run inside it.
+  Deferred to SA5 with the counterexample.
+- **Gestures.** Rebuilt steps keep their intended item (Q-SA34-1).
+  Interaction matrix and scheduling: [Inventory Tabs SA3.5](inventory-tabs-v1.md#sa35-transactional-interaction-completion-2026-12-18).
+  Protocol, engine, drop investigation and compatibility:
+  [SA3.5](../../specifications/shulker-access-protocol-v1-draft.md#sa35-transactional-interaction-completion-approved-2026-12-18-po-q-sa34-1-q-sa34-2).
+- **Paper** still has no mutations (SA4); Lithium storage stays
+  unqualified; Inventory Sort stays suspended. The full SA3
+  qualification matrix is not complete.

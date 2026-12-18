@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
 import org.slf4j.Logger;
 import unified.protocol.message.Message.SaAction;
+import unified.protocol.message.Message.SaSpread;
 import unified.protocol.message.Message.SaStateRequest;
 import unified.protocol.server.ShulkerDesk;
 import unified.protocol.shulker.ShulkerAccessLimits;
@@ -76,17 +77,21 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
 
     /** What a token stands for. */
     private record Binding(AbstractContainerMenu menu, Slot slot, int slotIndex, ItemStack source,
-            List<ItemStack> slots, ItemStack cursor, int issued, VanillaStorage storage, Object connection, long epoch) {
+            List<ItemStack> slots, ItemStack cursor, int issued, VanillaStorage storage, Object connection, long epoch,
+            Inventory inventory, ItemStack offhand) {
         static Binding capture(ServerPlayer player, AbstractContainerMenu menu, Slot slot, int index) {
             return new Binding(menu, slot, index, slot.getItem(),
                     menu.slots.stream().map(s -> s.getItem().copy()).toList(),
                     menu.getCarried().copy(), player.level().getServer().getTickCount(), VanillaStorage.resolve(player),
-                    player.connection, generation(menu));
+                    player.connection, generation(menu), player.getInventory(),
+                    player.getInventory().getItem(Inventory.SLOT_OFFHAND).copy());
         }
 
+        /** The menu's slots, the cursor and (SA3.5) the offhand, which a chest menu does not show, as observed. */
         boolean unchanged() {
             if (epoch != generation(menu) || menu.slots.size() != slots.size() || slot.getItem() != source
-                    || !ItemStack.matches(menu.getCarried(), cursor)) return false;
+                    || !ItemStack.matches(menu.getCarried(), cursor)
+                    || !ItemStack.matches(inventory.getItem(Inventory.SLOT_OFFHAND), offhand)) return false;
             for (int i = 0; i < slots.size(); i++) {
                 if (!ItemStack.matches(menu.getSlot(i).getItem(), slots.get(i))) return false;
             }
@@ -125,6 +130,18 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     /** SA3.4: both the integrated host (schema 1) and dedicated Fabric (schema 2) apply single-item transfers. */
     @Override
     public boolean singleTransfers() {
+        return true;
+    }
+
+    /** SA3.5: hotbar and offhand swaps (Q-SA34-2), on both hosts. */
+    @Override
+    public boolean playerSwaps() {
+        return true;
+    }
+
+    /** SA3.5: the atomic even split (Q-SA34-2), on both hosts. */
+    @Override
+    public boolean spreads() {
         return true;
     }
 
@@ -261,25 +278,41 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         }
     }
 
-    private ShulkerDesk.Outcome applyChecked(ServerPlayer player, Binding binding, SaAction action) {
+    /**
+     * The checks every write shares: the token's menu, slot, connection and lifetime; the observed state id and cursor;
+     * an accessible box; nothing changed since the observation. Null when they pass, else the refusal.
+     */
+    private ShulkerDesk.Outcome preflight(ServerPlayer player, Binding binding, int containerId, int slotIndex,
+            int observedState, int observedCursor) {
         AbstractContainerMenu menu = player.containerMenu;
         menu.broadcastChanges();
         int stateId = menu.getStateId();
         if (ShulkerAccessLimits.expired(binding.issued(), player.level().getServer().getTickCount())
-                || player.connection != binding.connection() || menu != binding.menu() || !supportedParent(menu, player) || menu.containerId != action.containerId()
-                || action.slot() != binding.slotIndex() || action.slot() >= menu.slots.size()
-                || menu.getSlot(action.slot()) != binding.slot()
+                || player.connection != binding.connection() || menu != binding.menu() || !supportedParent(menu, player)
+                || menu.containerId != containerId
+                || slotIndex != binding.slotIndex() || slotIndex >= menu.slots.size()
+                || menu.getSlot(slotIndex) != binding.slot()
                 || !menu.stillValid(player)) {
             return refuse(ShulkerStatus.STALE, 0, stateId);
         }
-        if (action.stateId() != stateId
-                || action.cursor() != CursorDigest.of(menu.getCarried(), CursorDigest.server(player))) {
+        if (observedState != stateId
+                || observedCursor != CursorDigest.of(menu.getCarried(), CursorDigest.server(player))) {
             return refuse(ShulkerStatus.STALE, 0, stateId);
         }
-        Slot slot = boxSlot(menu, action.slot(), player);
+        Slot slot = boxSlot(menu, slotIndex, player);
         if (slot == null || !binding.unchanged()) {
             return refuse(ShulkerStatus.STALE, 0, stateId);
         }
+        return null;
+    }
+
+    private ShulkerDesk.Outcome applyChecked(ServerPlayer player, Binding binding, SaAction action) {
+        ShulkerDesk.Outcome refused = preflight(player, binding, action.containerId(), action.slot(), action.stateId(),
+                action.cursor());
+        if (refused != null) return refused;
+        AbstractContainerMenu menu = player.containerMenu;
+        int stateId = menu.getStateId();
+        Slot slot = menu.getSlot(action.slot());
         ItemStack box = slot.getItem();
         List<ItemStack> inner = contents(box);
         ItemStack cursor = menu.getCarried();
@@ -296,6 +329,14 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             }
             if (!out) parentBefore.add(end.getItem());
             plan = planner.transferOne(inner, cursor, action.inner(), out, new Destination(action.other(), end));
+        } else if (action.op() == ShulkerOp.SWAP_PLAYER) {
+            // SA3.5 (Q-SA34-2): vanilla's number-key or offhand-key swap. The player end is the hotbar slot the button
+            // names, found in this menu, or the offhand (no menu slot in a chest menu): never the box's own slot.
+            Destination end = swapEnd(menu, slot, binding, action.other(), player);
+            if (end == null) {
+                return refuse(ShulkerStatus.INVALID, ShulkerDetail.SLOT, stateId);
+            }
+            plan = planner.swapPlayer(inner, cursor, action.inner(), end);
         } else switch (action.op()) {
             case EXTRACT, INSERT, SWAP -> plan = planner.cursorOp(action.op(), inner, cursor, action.inner(),
                     action.amount());
@@ -325,8 +366,9 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         before.add(cursor);
         List<ItemStack> after = new ArrayList<>(plan.inner());
         after.add(plan.cursor());
-        if (action.op() == ShulkerOp.QUICK_MOVE_OUT) {
-            // Also a single-item transfer out: its one change names the destination's stack before.
+        if (action.op() == ShulkerOp.QUICK_MOVE_OUT || action.op() == ShulkerOp.SWAP_PLAYER) {
+            // Also a single-item transfer out and a swap: each change names its slot's stack before, which write()
+            // checks against the live slot.
             before.addAll(plan.parent().stream().map(ShulkerPlanner.ParentChange::before).toList());
         } else if (action.op() == ShulkerOp.QUICK_MOVE_IN) {
             before.addAll(parentBefore);
@@ -335,6 +377,95 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         if (!planner.conserves(before, after) || !planner.withinLimits(plan)) {
             log.error("[{}] refused a plan that does not conserve items or respects no limit ({})", FEATURE,
                     action.op());
+            return refuse(ShulkerStatus.INVALID, ShulkerDetail.OP, stateId);
+        }
+        ItemStack newBox = box.copy();
+        newBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(plan.inner()));
+        return write(player, menu, slot, binding, newBox, plan);
+    }
+
+    /**
+     * SA3.5 hotbar or offhand end of a swap: button 0-8 names the hotbar slot (the player's container slot of that
+     * index, which must be one of the menu's storage slots and supported by the storage), 40 the offhand (the storage's
+     * virtual offhand cell, with the inventory menu's slot rules). Null when it cannot be used.
+     */
+    private static Destination swapEnd(AbstractContainerMenu menu, Slot box, Binding binding, int button,
+            ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        if (button == ShulkerAccessLimits.OFFHAND_BUTTON) {
+            int index = binding.storage().offhandIndex();
+            Slot offhand = player.inventoryMenu.getSlot(InventoryMenu.SHIELD_SLOT);
+            return binding.storage().supports(index) && offhand.container == inventory
+                    && offhand.getContainerSlot() == Inventory.SLOT_OFFHAND && offhand.allowModification(player)
+                    && offhand.mayPickup(player) ? new Destination(index, offhand) : null;
+        }
+        if (button < 0 || button >= ShulkerAccessLimits.HOTBAR) return null;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot s = menu.getSlot(i);
+            if (s.container == inventory && s.getContainerSlot() == button) {
+                return s == box || !playerStorage(s) || !binding.storage().supports(i) || !s.allowModification(player)
+                        || !s.mayPickup(player) ? null : new Destination(i, s);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public ShulkerDesk.Outcome spread(ServerPlayer player, Object token, SaSpread spread) {
+        if (active) return refuse(ShulkerStatus.DENIED, 0, 0);
+        active = true;
+        try {
+            if (!allowed(player)) return refuse(ShulkerStatus.DENIED, 0, 0);
+            return spreadChecked(player, (Binding) token, spread);
+        } catch (RuntimeException failure) {
+            log.warn("[{}] preflight failed", FEATURE, failure);
+            return refuse(ShulkerStatus.UNAVAILABLE, 0, 0);
+        } finally {
+            active = false;
+        }
+    }
+
+    /**
+     * SA3.5 even split (Q-SA34-2): one plan over the named cells and player slots, checked for conservation and
+     * limits, then the same single publication as every other write: all of it or nothing, never a sequence of
+     * vanilla clicks and never a partial placement.
+     */
+    private ShulkerDesk.Outcome spreadChecked(ServerPlayer player, Binding binding, SaSpread spread) {
+        ShulkerDesk.Outcome refused = preflight(player, binding, spread.containerId(), spread.slot(), spread.stateId(),
+                spread.cursor());
+        if (refused != null) return refused;
+        AbstractContainerMenu menu = player.containerMenu;
+        int stateId = menu.getStateId();
+        Slot slot = menu.getSlot(spread.slot());
+        List<Integer> cells = new ArrayList<>();
+        for (int i = 0; i < ShulkerAccessLimits.SLOTS; i++) {
+            if ((spread.cellMask() & 1 << i) != 0) cells.add(i);
+        }
+        List<Destination> players = new ArrayList<>();
+        for (int index : spread.players()) {
+            Slot end = index < menu.slots.size() ? menu.getSlot(index) : null;
+            // Only the player's own 36 storage slots of this menu: never the parent container, the box or a hidden slot.
+            if (end == null || end == slot || !playerStorage(end) || !binding.storage().supports(index)
+                    || !end.allowModification(player) || !end.isActive()) {
+                return refuse(ShulkerStatus.INVALID, ShulkerDetail.SLOT, stateId);
+            }
+            players.add(new Destination(index, end));
+        }
+        ItemStack box = slot.getItem();
+        List<ItemStack> inner = contents(box);
+        ItemStack cursor = menu.getCarried();
+        Plan<ItemStack> plan = planner.spread(inner, cursor, cells, players);
+        if (!plan.ok()) {
+            return refuse(ShulkerStatus.INVALID, plan.detail(), stateId);
+        }
+        List<ItemStack> before = new ArrayList<>(inner);
+        before.add(cursor);
+        before.addAll(plan.parent().stream().map(ShulkerPlanner.ParentChange::before).toList());
+        List<ItemStack> after = new ArrayList<>(plan.inner());
+        after.add(plan.cursor());
+        after.addAll(plan.parent().stream().map(ShulkerPlanner.ParentChange::after).toList());
+        if (!planner.conserves(before, after) || !planner.withinLimits(plan)) {
+            log.error("[{}] refused a spread that does not conserve items or respects no limit", FEATURE);
             return refuse(ShulkerStatus.INVALID, ShulkerDetail.OP, stateId);
         }
         ItemStack newBox = box.copy();
@@ -352,11 +483,18 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             return refuse(ShulkerStatus.INVALID, ShulkerDetail.SOURCE, menu.getStateId());
         }
         int n = 1;
+        int offhand = binding.storage().offhandIndex();
+        boolean offhandChanged = false;
         for (var change : plan.parent()) {
-            Slot target = menu.getSlot(change.index());
+            boolean virtual = change.index() == offhand;
+            offhandChanged |= virtual;
+            // The offhand has no slot in a chest menu: the inventory menu's slot rules over the player's inventory apply.
+            Slot target = virtual ? player.inventoryMenu.getSlot(InventoryMenu.SHIELD_SLOT)
+                    : menu.getSlot(change.index());
             ItemStack proposed = change.after();
-            if (!binding.storage().supports(change.index()) || !target.allowModification(player)
-                    || !target.mayPickup(player) || !ItemStack.matches(target.getItem(), change.before())
+            ItemStack live = virtual ? binding.storage().stack(offhand) : target.getItem();
+            if (!binding.storage().supports(change.index()) || live == null || !target.allowModification(player)
+                    || !target.mayPickup(player) || !ItemStack.matches(live, change.before())
                     || !proposed.isEmpty() && (!target.mayPlace(proposed)
                             || proposed.getCount() > Math.min(proposed.getMaxStackSize(), target.getMaxStackSize(proposed)))) {
                 return refuse(ShulkerStatus.INVALID, ShulkerDetail.SLOT, menu.getStateId());
@@ -397,8 +535,15 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             if (!current.sameStorage(next.storage()) || player.containerMenu != menu || !allowed(player)
                     || !ItemStack.matches(menu.getCarried(), expectedCursor)) return fault(menu);
             for (int i = 0; i < indices.length; i++) {
-                ItemStack actual = menu.getSlot(indices[i]).getItem();
+                ItemStack actual = indices[i] == offhand ? player.getInventory().getItem(Inventory.SLOT_OFFHAND)
+                        : menu.getSlot(indices[i]).getItem();
                 if (actual != values[i] || !ItemStack.matches(actual, expected[i])) return fault(menu);
+            }
+            if (offhandChanged && menu != player.inventoryMenu) {
+                // A chest menu never synchronizes the offhand (vanilla broadcasts only the open menu): tell the owner,
+                // as vanilla's own inventory slot packet does. The inventory menu's offhand slot syncs by itself.
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket(
+                        Inventory.SLOT_OFFHAND, player.getInventory().getItem(Inventory.SLOT_OFFHAND).copy()));
             }
             return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, menu.getStateId(), next);
         } catch (RuntimeException failure) {

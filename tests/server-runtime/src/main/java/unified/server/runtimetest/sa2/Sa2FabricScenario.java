@@ -41,6 +41,7 @@ import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.qol.feature.shulkeraccess.ShulkerAccessHooks;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
+import unified.protocol.server.ShulkerDesk;
 import unified.server.common.shulker.CursorDigest;
 import unified.server.common.shulker.ShulkerEngine;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
@@ -216,7 +217,8 @@ public final class Sa2FabricScenario {
                     var action = new Message.SaAction(2, 1, menu.containerId, menu.getStateId(),
                             CursorDigest.of(menu.getCarried(), CursorDigest.server(p)), op, source,
                             op == ShulkerOp.QUICK_MOVE_IN ? 255 : op == ShulkerOp.INSERT ? 10 : 4,
-                            op == ShulkerOp.QUICK_MOVE_IN ? other : 0, ShulkerAmount.ALL);
+                            op == ShulkerOp.QUICK_MOVE_IN ? other : op == ShulkerOp.SWAP_PLAYER ? 8 : 0,
+                            ShulkerAmount.ALL);
                     boolean notification = fault == ShulkerEngine.Fault.NOTIFICATION;
                     var listener = new ContainerListener() {
                         boolean observed;
@@ -256,6 +258,100 @@ public final class Sa2FabricScenario {
                         && boxComponentsKept(original, serverSlot(source)), "physical totals and source, " + status);
             }
         }
+        exerciseSa35(source, original);
+    }
+
+    /**
+     * SA3.5 (Q-SA34-2) under every injected fault: an offhand swap (the offhand's own publication cell) and an even
+     * split over two cells and two player slots (the box and two parent changes, so SECOND and THIRD abort inside the
+     * publication). A committed write changes the source; an aborted one leaves every place, offhand included, as it
+     * was; the totals (the player's whole inventory, offhand included) never change.
+     */
+    void exerciseSa35(int source, ItemStack original) {
+        for (String kind : List.of("offhand", "spread")) {
+            for (var fault : List.of(ShulkerEngine.Fault.BEFORE, ShulkerEngine.Fault.BETWEEN_WRITES,
+                    ShulkerEngine.Fault.SECOND, ShulkerEngine.Fault.THIRD, ShulkerEngine.Fault.CURSOR,
+                    ShulkerEngine.Fault.READ_BACK, ShulkerEngine.Fault.NOTIFICATION, ShulkerEngine.Fault.NONE)) {
+                boolean spread = kind.equals("spread");
+                if (!spread && (fault == ShulkerEngine.Fault.SECOND || fault == ShulkerEngine.Fault.THIRD)) continue;
+                int[] players = onServer(p -> {
+                    var menu = p.containerMenu;
+                    for (var slot : menu.slots) {
+                        if (slot.container == p.getInventory() && slot.getContainerSlot() < 36 && slot.index != source) {
+                            slot.set(ItemStack.EMPTY);
+                        }
+                    }
+                    p.getInventory().setItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND,
+                            spread ? ItemStack.EMPTY : new ItemStack(Items.DIRT, 3));
+                    menu.getSlot(source).set(original.copy());
+                    menu.setCarried(spread ? new ItemStack(Items.FLINT, 9) : ItemStack.EMPTY);
+                    menu.broadcastChanges();
+                    int[] out = new int[2];
+                    int n = 0;
+                    for (var slot : menu.slots) {
+                        if (n < 2 && slot.container == p.getInventory() && slot.getContainerSlot() >= 9
+                                && slot.getContainerSlot() < 36 && slot.index != source) out[n++] = slot.index;
+                    }
+                    return out;
+                });
+                var before = totals();
+                ItemStack offhandBefore = onServer(p -> p.getOffhandItem().copy());
+                var status = onServer(p -> {
+                    var menu = p.containerMenu;
+                    var engine = new ShulkerEngine(owner -> owner == p, Log.LOG);
+                    var token = engine.issue(p, new Message.SaStateRequest(1, menu.containerId, menu.getStateId(), source));
+                    if (token.status() != ShulkerStatus.OK) throw new AssertionError("storage token " + token);
+                    int digest = CursorDigest.of(menu.getCarried(), CursorDigest.server(p));
+                    boolean notification = fault == ShulkerEngine.Fault.NOTIFICATION;
+                    var listener = new ContainerListener() {
+                        boolean observed;
+
+                        @Override
+                        public void slotChanged(AbstractContainerMenu changed, int slot, ItemStack stack) {
+                            if (slot != source || observed) return;
+                            observed = true;
+                            throw new IllegalStateException("test listener failed after observing the commit");
+                        }
+
+                        @Override
+                        public void dataChanged(AbstractContainerMenu changed, int id, int value) {}
+                    };
+                    if (notification) menu.addSlotListener(listener);
+                    else ShulkerEngine.faultForDevelopment(fault);
+                    try {
+                        ShulkerDesk.Outcome outcome = spread
+                                ? engine.spread(p, token.binding(), new Message.SaSpread(2, 1, menu.containerId,
+                                        menu.getStateId(), digest, source, 0b11 << 20,
+                                        List.of(Math.min(players[0], players[1]), Math.max(players[0], players[1]))))
+                                : engine.apply(p, token.binding(), new Message.SaAction(2, 1, menu.containerId,
+                                        menu.getStateId(), digest, ShulkerOp.SWAP_PLAYER, source, 4,
+                                        net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, ShulkerAmount.ALL));
+                        if (notification && !listener.observed) throw new AssertionError("missing notification");
+                        return outcome.status();
+                    } finally {
+                        if (notification) menu.removeSlotListener(listener);
+                        ShulkerEngine.faultForDevelopment(ShulkerEngine.Fault.NONE);
+                    }
+                });
+                boolean committed = fault == ShulkerEngine.Fault.NONE || fault == ShulkerEngine.Fault.NOTIFICATION;
+                var expected = fault == ShulkerEngine.Fault.NOTIFICATION ? ShulkerStatus.FAULT
+                        : committed ? ShulkerStatus.OK : ShulkerStatus.UNAVAILABLE;
+                ItemStack offhandAfter = onServer(p -> p.getOffhandItem().copy());
+                boolean offhandRight = spread ? offhandAfter.isEmpty()
+                        : ItemStack.matches(offhandBefore, offhandAfter) != committed;
+                record("storage SA3.5 " + kind + " " + fault, sameTotals(before, totals()) && status == expected
+                        && ItemStack.matches(original, serverSlot(source)) != committed && offhandRight
+                        && boxComponentsKept(original, serverSlot(source)), "physical totals, source and offhand, "
+                                + status);
+            }
+        }
+        onServer(p -> {
+            p.getInventory().setItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, ItemStack.EMPTY);
+            p.containerMenu.setCarried(ItemStack.EMPTY);
+            p.containerMenu.getSlot(source).set(original.copy());
+            p.containerMenu.broadcastChanges();
+            return true;
+        });
     }
 
     public void run() {
@@ -453,6 +549,8 @@ public final class Sa2FabricScenario {
             }
         }
         all.add(p.containerMenu.getCarried());
+        // SA3.5: a chest menu has no offhand slot; the offhand swap must still conserve.
+        if (p.containerMenu != p.inventoryMenu) all.add(p.getOffhandItem());
         for (ItemStack s : all) {
             if (s.isEmpty()) {
                 continue;

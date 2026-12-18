@@ -24,6 +24,12 @@ released yet.
   player's inventory (Mouse Tweaks' wheel). Same policy, permission, revisions, rate limits and
   conservation checks as every Shulker Access operation. Older clients never see it, and nothing
   changes for them.
+- Shulker Access hotbar and offhand swaps (`unified:shulker_player_swap`) and the even left-drag split
+  (`unified:shulker_spread`, Protocol V1 extensions): a Unified client that declares them can swap a
+  box's cell with a hotbar slot or the offhand, and split its cursor over several cells and inventory
+  slots in one atomic operation. Same policy, permission, revisions, rate limits and conservation
+  checks as every Shulker Access operation; dropping from a box stays unavailable. Older clients never
+  see them, and nothing changes for them.
 - Dedicated Fabric Shulker Access is opt-in through `providers.shulker_access`
   and requires the independent `unified:shulker_access` permission. Undefined
   decisions fall back to operator level 2. Older peers and incompatible
