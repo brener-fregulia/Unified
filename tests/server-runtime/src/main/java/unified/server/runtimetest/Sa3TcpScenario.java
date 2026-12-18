@@ -51,9 +51,9 @@ final class Sa3TcpScenario {
                     "sent observation request");
             return next;
         });
-        ctx.waitFor(mc -> ShulkerAccessClient.lastMessageForDevelopment() instanceof Message.SaState state
-                && state.requestId() == id, 200);
-        var result = ctx.computeOnClient(mc -> (Message.SaState) ShulkerAccessClient.lastMessageForDevelopment());
+        // By request id: the view's own prefetch may answer in between and replace the last message.
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) instanceof Message.SaState, 200);
+        var result = ctx.computeOnClient(mc -> (Message.SaState) ShulkerAccessClient.answerForDevelopment(id));
         check(result.status() == ShulkerStatus.OK && result.token() != 0
                 && ctx.computeOnClient(mc -> mc.player.containerMenu.getStateId()) == result.stateId(),
                 "complete synchronization before revision " + result.status());
@@ -72,9 +72,8 @@ final class Sa3TcpScenario {
                     intent.stateId(), intent.cursor(), operation, source, inner, other, ShulkerAmount.ALL)), "sent action");
             return next;
         });
-        ctx.waitFor(mc -> ShulkerAccessClient.lastMessageForDevelopment() instanceof Message.SaResult result
-                && result.requestId() == id, 200);
-        return ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.lastMessageForDevelopment());
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) instanceof Message.SaResult, 200);
+        return ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.answerForDevelopment(id));
     }
 
     private void open() {
@@ -240,7 +239,7 @@ final class Sa3TcpScenario {
         }
     }
 
-    private void press(int[] at) {
+    private void clickWithoutWaiting(int[] at) {
         double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
         ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
         ctx.waitTicks(2);
@@ -248,6 +247,10 @@ final class Sa3TcpScenario {
                 true));
         ctx.runOnClient(mc -> PaperTabsScenario.button(mc, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,
                 false));
+    }
+
+    private void press(int[] at) {
+        clickWithoutWaiting(at);
         ctx.waitTicks(2);
         ctx.waitFor(mc -> !unified.qol.feature.shulkeraccess.ShulkerAccessClient.busy(), 200);
         ctx.waitTicks(6);
@@ -279,13 +282,6 @@ final class Sa3TcpScenario {
         test.side.command("setblock 1 100 2 air");
         test.side.command("setblock 0 100 2 chest");
         test.side.command(replace);
-        ctx.runOnClient(mc -> {
-            try {
-                unified.settings.api.ExperimentalFeatures.setEnabled(true);
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-        });
         open();
         List<String> before = test.side.console("data get block 0 100 2 Items");
         selectBoxTab();
@@ -466,6 +462,31 @@ final class Sa3TcpScenario {
         check(parent.equals(test.side.console("data get block 0 100 2 Items")), "and nothing was written");
         test.side.command("clear Sa3Host minecraft:gravel");
 
+        // An SA3.4 peer (SA3.5): single transfers, but no swaps and no even split. The keys and the split over a cell
+        // are refused with the notice and nothing is sent; a raw swap it never declared is INVALID OP.
+        reconnect("sa3.4", port);
+        check(ctx.computeOnClient(mc -> CompanionClient.shulkerSingleTransfers() && !CompanionClient.shulkerPlayerSwaps()
+                && !CompanionClient.shulkerSpreads()), "SA3.4 peer: single transfers without swaps or the even split");
+        selectBoxTab();
+        check(tabsShown(), "SA3.4 peer: tabs available");
+        long before34 = ShulkerAccessClient.sentActionsForDevelopment();
+        ctx.runOnClient(mc -> unified.qol.core.gui.ContainerViews.resetForDevelopment());
+        double scale34 = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        int[] cell0 = cellCenter(0);
+        ctx.getInput().setCursorPos(cell0[0] * scale34, cell0[1] * scale34);
+        ctx.waitTicks(2);
+        ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_9);
+        ctx.waitTicks(6);
+        check(before34 == ShulkerAccessClient.sentActionsForDevelopment() && ctx.computeOnClient(mc ->
+                unified.qol.core.gui.ContainerViews.noticeForDevelopment()) == unified.qol.core.gui.ContainerViews.Notice.BLOCKED
+                && parent.equals(test.side.console("data get block 0 100 2 Items")),
+                "SA3.4 peer: a number key over a cell is refused with the notice, nothing sent");
+        var revision34 = observe();
+        ctx.waitTicks(3); // Separate the raw frame from the full synchronization tick.
+        check(move(revision34.token(), ShulkerOp.SWAP_PLAYER, 0, 8).detail() == unified.protocol.shulker.ShulkerDetail.OP
+                && parent.equals(test.side.console("data get block 0 100 2 Items")),
+                "SA3.4 peer: an undeclared swap is INVALID OP, nothing written");
+
         // An SA3.3 peer: no single-transfer extension.
         reconnect("sa3.3", port);
         check(ctx.computeOnClient(mc -> CompanionClient.shulkerAccess() && !CompanionClient.shulkerSingleTransfers()),
@@ -613,9 +634,400 @@ final class Sa3TcpScenario {
         });
     }
 
+    // ---- SA3.5: transactional interaction completion over dedicated TCP, two real clients ----
+
+    private String name() {
+        return host ? "Sa3Host" : "Sa3Guest";
+    }
+
+    private static final int CHEST = 0;
+
+    /** A raw SA_SPREAD under {@code token} over {@code mask} and {@code players}; returns the answer. */
+    private Message.SaResult spreadRaw(long token, int mask, List<Integer> players) {
+        int id = ctx.computeOnClient(mc -> {
+            var intent = ShulkerAccessClient.observe(source, ShulkerOp.EXTRACT, 0, 0, ShulkerAmount.ALL);
+            int next = ShulkerAccessClient.nextRequestIdForDevelopment();
+            check(CompanionClient.shulker(new Message.SaSpread(next, token, mc.player.containerMenu.containerId,
+                    intent.stateId(), intent.cursor(), source, mask, players)), "sent spread");
+            return next;
+        });
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) != null, 200);
+        return ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.answerForDevelopment(id));
+    }
+
+    /** A raw action, answered (looked up by id, whatever else arrives meanwhile). */
+    private Message.SaResult act(long token, ShulkerOp op, int inner, int other) {
+        int id = ctx.computeOnClient(mc -> {
+            var intent = ShulkerAccessClient.observe(source, op, inner, other, ShulkerAmount.ALL);
+            int next = ShulkerAccessClient.nextRequestIdForDevelopment();
+            check(CompanionClient.shulker(new Message.SaAction(next, token, mc.player.containerMenu.containerId,
+                    intent.stateId(), intent.cursor(), op, source, inner, other, ShulkerAmount.ALL)), "sent action");
+            return next;
+        });
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) != null, 200);
+        return ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.answerForDevelopment(id));
+    }
+
+    private void key(int glfw) {
+        ctx.getInput().pressKey(glfw);
+        ctx.waitTicks(2);
+        ctx.waitFor(mc -> !ShulkerAccessClient.busy(), 200);
+        ctx.waitTicks(8);
+    }
+
+    private void offhandKey() {
+        ctx.getInput().pressKey(o -> o.keySwapOffhand);
+        ctx.waitTicks(2);
+        ctx.waitFor(mc -> !ShulkerAccessClient.busy(), 200);
+        ctx.waitTicks(8);
+    }
+
+    private void hover(int[] at) {
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        ctx.waitTicks(2);
+    }
+
+    private int emptyHotbar() {
+        return ctx.computeOnClient(mc -> {
+            for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).isEmpty()) return i;
+            return -1;
+        });
+    }
+
+    private List<Integer> emptyPlayerSlots(int n) {
+        return ctx.computeOnClient(mc -> mc.player.containerMenu.slots.stream()
+                .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() >= 9
+                        && s.getContainerSlot() < 36 && !s.hasItem()).limit(n).map(s -> s.index).toList());
+    }
+
+    /** Every item this player holds (inventory, offhand, cursor) and the shown box holds, by item and components. */
+    private java.util.Map<String, Integer> mine() {
+        return ctx.computeOnClient(mc -> {
+            java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+            var inv = mc.player.getInventory();
+            List<ItemStack> all = new java.util.ArrayList<>();
+            for (int i = 0; i < inv.getContainerSize(); i++) all.add(inv.getItem(i));
+            all.add(mc.player.containerMenu.getCarried());
+            var box = mc.player.containerMenu.getSlot(CHEST).getItem();
+            var inner = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+            box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(inner);
+            all.addAll(inner);
+            for (ItemStack i : all) {
+                if (i.isEmpty() || i.is(Items.SHULKER_BOX)) continue;
+                out.merge(i.getItem() + " " + i.getComponentsPatch(), i.getCount(), Integer::sum);
+            }
+            return out;
+        });
+    }
+
+    /**
+     * SA3.5 (inventory-tabs-v1.md SA3.5): swaps, the atomic even split and the refused drop through real input on a
+     * dedicated server; then two players at once: concurrent swaps and spreads on one box (exactly one wins, the other
+     * is STALE, nothing moves twice), another player changing the box during a multi-step gesture, a delayed answer
+     * that becomes an unknown outcome, authorization lost mid-gesture, the request budget in a real session and the
+     * menu closing in flight. After every part: the box, the hidden parent and both players' items are conserved.
+     */
+    private void transactional(String replace) {
+        source = CHEST;
+        barrier("sa35-start", "");
+        if (host) {
+            test.side.command(replace);
+            test.side.command("clear Sa3Host");
+            test.side.command("clear Sa3Guest");
+            test.side.command("give Sa3Host minecraft:brick 10");
+            test.side.command("give Sa3Host minecraft:gravel 8");
+            test.side.command("give Sa3Guest minecraft:flint 9");
+        }
+        barrier("sa35-given", "");
+        if (ctx.computeOnClient(mc -> mc.player.containerMenu != mc.player.inventoryMenu)) closeParent();
+        open();
+        selectBoxTab();
+        check(ctx.computeOnClient(mc -> CompanionClient.shulkerPlayerSwaps() && CompanionClient.shulkerSpreads()),
+                me + ": dedicated Fabric negotiated swaps and the even split");
+        var original = boxContents();
+        barrier("sa35-open", "");
+
+        if (host) {
+            List<String> parent = test.side.console("data get block 0 100 2 Items");
+            var items = mine();
+            ctx.runOnClient(mc -> unified.qol.core.gui.ContainerViews.resetForDevelopment());
+            // Number key: cell 4 (64 cobblestone) with an empty hotbar slot, and back.
+            int hotbar = emptyHotbar();
+            check(hotbar >= 0, "an empty hotbar slot");
+            hover(cellCenter(4));
+            key(com.mojang.blaze3d.platform.InputConstants.KEY_1 + hotbar);
+            check(boxContents().get(4).isEmpty() && ctx.computeOnClient(mc -> mc.player.getInventory().getItem(hotbar)
+                    .is(Items.COBBLESTONE) && mc.player.getInventory().getItem(hotbar).getCount() == 64),
+                    "TCP number key: the cell's stack in the hotbar " + ShulkerAccessClient.lastStatusForDevelopment());
+            key(com.mojang.blaze3d.platform.InputConstants.KEY_1 + hotbar);
+            check(same(original, boxContents()), "TCP number key: and back");
+            // Offhand key: cell 3 (60 sticks with a component) and back; the client sees its offhand change.
+            ItemStack sticks = original.get(3);
+            hover(cellCenter(3));
+            offhandKey();
+            check(ItemStack.matches(sticks, ctx.computeOnClient(mc -> mc.player.getOffhandItem().copy()))
+                    && boxContents().get(3).isEmpty(), "TCP offhand key: the component-bearing stack in the offhand, "
+                            + "seen by the client");
+            String offhand = String.join(" ", test.side.console("data get entity Sa3Host equipment.offhand"));
+            check(offhand.contains("stick") && offhand.contains("99"), "TCP offhand key: authoritative: " + offhand);
+            offhandKey();
+            check(same(original, boxContents()) && ctx.computeOnClient(mc -> mc.player.getOffhandItem().isEmpty()),
+                    "TCP offhand key: and back");
+            check(parent.equals(test.side.console("data get block 0 100 2 Items")) && items.equals(mine()),
+                    "TCP swaps: the parent exactly as before, every item conserved");
+            // The atomic even split, cells and player slots in one real drag: 10 bricks over four, 2 each, 2 left.
+            List<Integer> spare = emptyPlayerSlots(2);
+            press(slotCenter(playerSlotWith(Items.BRICK)));
+            long sent = ShulkerAccessClient.sentActionsForDevelopment();
+            int missing = drag(List.of(cellCenter(20), slotCenter(spare.get(0)), cellCenter(21), slotCenter(spare.get(1))),
+                    false, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            var after = boxContents();
+            check(after.get(20).is(Items.BRICK) && after.get(20).getCount() == 2 && after.get(21).getCount() == 2
+                    && slot(spare.get(0)).getCount() == 2 && slot(spare.get(1)).getCount() == 2
+                    && carried().getCount() == 2 && ShulkerAccessClient.sentActionsForDevelopment() == sent + 1
+                    && missing == 0, "TCP even split: two in each destination, two on the cursor, one request: "
+                            + after.get(20) + " " + after.get(21) + " " + carried());
+            check(items.equals(mine()), "TCP even split: every item conserved");
+            ctx.takeScreenshot("sa35-spread-" + me);
+            press(slotCenter(spare.get(0)));
+            ctx.getInput().holdShift();
+            press(cellCenter(20));
+            press(cellCenter(21));
+            ctx.getInput().releaseShift();
+            // Consolidate the two player destinations for the next ten-brick cursor.
+            press(slotCenter(spare.get(1)));
+            press(slotCenter(spare.get(0)));
+            check(slot(spare.get(0)).getCount() == 10 && same(original, boxContents()) && carried().isEmpty() && items.equals(mine()),
+                    "TCP even split: the bricks back out of the box");
+            // The drop key over a cell stays refused: nothing moves, no item entity.
+            ctx.runOnClient(mc -> unified.qol.core.gui.ContainerViews.resetForDevelopment());
+            hover(cellCenter(4));
+            ctx.getInput().pressKey(o -> o.keyDrop);
+            ctx.waitTicks(10);
+            check(same(original, boxContents()) && items.equals(mine()) && ctx.computeOnClient(mc ->
+                    unified.qol.core.gui.ContainerViews.noticeForDevelopment())
+                    == unified.qol.core.gui.ContainerViews.Notice.BLOCKED, "TCP drop key: refused with the notice");
+            check(test.side.console("execute if entity @e[type=item,distance=..20,x=0,y=100,z=0]").toString()
+                    .contains("failed") || !test.side.console("execute if entity @e[type=item,distance=..20,x=0,y=100,"
+                    + "z=0]").toString().contains("passed"), "TCP drop key: no item entity in the world");
+            check(parent.equals(test.side.console("data get block 0 100 2 Items")), "TCP SA3.5 input: the parent and the "
+                    + "box exactly as before");
+            noHiddenClicks("SA3.5 input");
+        }
+        barrier("sa35-input", "");
+        // Isolate raw revision races from automatic tab observations and their full resynchronizations.
+        closeParent();
+        open();
+
+        // Concurrent swaps on one cell: both players hold a revision, then both swap cell 0 (the sword) with their
+        // empty hotbar slot 8. Order the submissions after both observations: exactly one OK, the other STALE.
+        ctx.waitTicks(host ? 2 : 5);
+        var together = mine();
+        long revision = observe().token();
+        barrier("sa35-swap-ready", "");
+        if (!host) sync.await("sa35-swap-committed");
+        ctx.waitTicks(4);
+        var swap = act(revision, ShulkerOp.SWAP_PLAYER, 0, 8);
+        if (host) sync.signal("sa35-swap-committed");
+        String other = barrier("sa35-swap", swap.status().name());
+        boolean won = swap.status() == ShulkerStatus.OK;
+        check(won ? other.equals("STALE") : swap.status() == ShulkerStatus.STALE && other.equals("OK"),
+                "concurrent swaps: exactly one " + swap.status() + "/" + other);
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.player.getInventory().getItem(8).is(Items.DIAMOND_SWORD)) == won,
+                "concurrent swaps: the sword in the winner's hotbar only");
+        if (won) {
+            check(act(swap.token(), ShulkerOp.SWAP_PLAYER, 0, 8).status() == ShulkerStatus.OK, "the winner swaps back");
+        }
+        barrier("sa35-swap-back", "");
+        ctx.waitTicks(10);
+        check(same(original, boxContents()) && together.equals(mine()), "concurrent swaps conserved every item");
+
+        // Concurrent even splits over the same two cells: host 10 bricks, guest 9 flint; exactly one applies.
+        press(slotCenter(playerSlotWith(host ? Items.BRICK : Items.FLINT)));
+        ctx.waitTicks(host ? 2 : 5);
+        long spreadToken = observe().token();
+        barrier("sa35-spread-ready", "");
+        if (!host) sync.await("sa35-spread-committed");
+        ctx.waitTicks(4);
+        var spread = spreadRaw(spreadToken, 0b11 << 20, List.of());
+        if (host) sync.signal("sa35-spread-committed");
+        String otherSpread = barrier("sa35-spread", spread.status().name());
+        boolean spreadWon = spread.status() == ShulkerStatus.OK;
+        check(spreadWon ? otherSpread.equals("STALE") : spread.status() == ShulkerStatus.STALE
+                && otherSpread.equals("OK"), "concurrent spreads: exactly one " + spread.status() + "/" + otherSpread);
+        ctx.waitTicks(10);
+        if (spreadWon) {
+            int each = host ? 5 : 4;
+            check(boxContents().get(20).getCount() == each && boxContents().get(21).getCount() == each
+                    && carried().getCount() == (host ? 0 : 1), "the winner's split: " + each + " in each cell");
+            long t = spread.token();
+            t = act(t, ShulkerOp.QUICK_MOVE_OUT, 20, 0).token();
+            act(t, ShulkerOp.QUICK_MOVE_OUT, 21, 0);
+        }
+        barrier("sa35-spread-back", "");
+        ctx.waitTicks(10);
+        if (!carried().isEmpty()) press(slotCenter(emptyPlayerSlots(1).getFirst()));
+        check(same(original, boxContents()) && together.equals(mine()), "concurrent spreads conserved every item: "
+                + mine());
+
+        // Another player changes the box during a multi-step gesture: the host's answers are delayed while the guest
+        // takes the sword out. The host's remaining steps are rebuilt only from a fresh observation and still move
+        // gravel only (Q-SA34-1), or the gesture stops and says why; nothing is replayed, lost or duplicated.
+        if (host) {
+            selectBoxTab();
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.resetGesturesForDevelopment());
+            ctx.runOnClient(mc -> ShulkerAccessClient.holdAnswersForDevelopment(true));
+            hover(slotCenter(playerSlotWith(Items.GRAVEL)));
+            ctx.getInput().scroll(-4);
+            ctx.waitTicks(10);
+        }
+        barrier("sa35-held", "");
+        if (!host) {
+            long t = observe().token();
+            check(act(t, ShulkerOp.EXTRACT, 0, 0).status() == ShulkerStatus.OK, "the guest took the sword mid-gesture");
+        }
+        barrier("sa35-changed", "");
+        if (host) {
+            ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
+            ctx.waitFor(mc -> !ShulkerAccessClient.busy() && !unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .gestureRunningForDevelopment(), 400);
+            ctx.waitTicks(10);
+            long[] counters = ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .gestureCountersForDevelopment());
+            int gravel = playerCount(Items.GRAVEL);
+            int inBox = boxCount(Items.GRAVEL);
+            LOGGER.info("SA3.5 TCP gesture during another player's change: sent {} skipped {} stopped {} observations {};"
+                    + " gravel {} + {}", counters[0], counters[1], counters[2], counters[3], gravel, inBox);
+            check(gravel + inBox == 8 && inBox >= 1 && inBox <= 4 && !boxContents().get(0).is(Items.DIAMOND_SWORD),
+                    "another player's change mid-gesture: gravel conserved, at most the four steps, the sword gone");
+            for (int left = 8; boxCount(Items.GRAVEL) > 0; left--) {
+                check(left > 0, "gravel cleanup did not converge");
+                int cell = -1;
+                for (int i = 0; i < 27; i++) if (boxContents().get(i).is(Items.GRAVEL)) cell = i;
+                wheel(cellCenter(cell), -8);
+            }
+        }
+        barrier("sa35-gravel-back", "");
+        if (!host) {
+            long t = observe().token();
+            check(act(t, ShulkerOp.INSERT, 0, 0).status() == ShulkerStatus.OK, "the guest put the sword back");
+        }
+        barrier("sa35-sword-back", "");
+        ctx.waitTicks(10);
+        check(same(original, boxContents()) && together.equals(mine()), "mid-gesture change: every item conserved");
+
+        if (host) {
+            List<String> parent = test.side.console("data get block 0 100 2 Items");
+            var items = mine();
+            // A delayed answer past 5 s: an unknown outcome, said once, never retried; the late answer is ignored and
+            // the server's own synchronization shows what happened.
+            // The client's own token first (a raw observation's answer is not one), so the click is an action at once.
+            ctx.runOnClient(mc -> ShulkerAccessClient.prefetch(source));
+            ctx.waitFor(mc -> ShulkerAccessClient.hasTokenForDevelopment(source), 200);
+            ctx.runOnClient(mc -> ShulkerAccessClient.holdAnswersForDevelopment(true));
+            long beforeTimeout = ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment());
+            clickWithoutWaiting(cellCenter(4));
+            // A subsequent prefetch can itself time out and replace the last outcome.
+            ctx.waitFor(mc -> ShulkerAccessClient.lastForDevelopment() == ShulkerAccessClient.Last.UNKNOWN, 200);
+            ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
+            ctx.waitTicks(10);
+            check(ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment()) == beforeTimeout + 1
+                    && carried().is(Items.COBBLESTONE) && boxContents().get(4).isEmpty() && items.equals(mine()),
+                    "unknown outcome: the server applied it once; the client shows it from vanilla's sync");
+            press(cellCenter(4));
+            check(carried().isEmpty() && same(original, boxContents()), "put back");
+            check(parent.equals(test.side.console("data get block 0 100 2 Items")), "unknown outcome: conserved");
+            // Authorization lost mid-gesture: the first step is in flight, the rest is never sent.
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.resetGesturesForDevelopment());
+            ctx.runOnClient(mc -> ShulkerAccessClient.holdAnswersForDevelopment(true));
+            hover(slotCenter(playerSlotWith(Items.GRAVEL)));
+            ctx.getInput().scroll(-4);
+            ctx.waitTicks(6);
+            test.side.command("deop Sa3Host");
+            ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+            ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
+            ctx.waitTicks(20);
+            check(boxCount(Items.GRAVEL) <= 1 && playerCount(Items.GRAVEL) + boxCount(Items.GRAVEL) == 8
+                    && !ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                            .gestureRunningForDevelopment()), "authorization lost: at most the step in flight applied");
+            test.side.command("op Sa3Host");
+            ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
+            closeParent();
+            open();
+            selectBoxTab();
+            for (int left = 8; boxCount(Items.GRAVEL) > 0; left--) {
+                check(left > 0, "gravel cleanup did not converge");
+                int cell = -1;
+                for (int i = 0; i < 27; i++) if (boxContents().get(i).is(Items.GRAVEL)) cell = i;
+                wheel(cellCenter(cell), -8);
+            }
+            check(parent.equals(test.side.console("data get block 0 100 2 Items")) && items.equals(mine()),
+                    "authorization lost: conserved");
+            // The request budget in a real session: a burst over the bucket gets BUSY, nothing is applied, and the
+            // session recovers once the bucket refills.
+            int first = ctx.computeOnClient(mc -> {
+                var menu = mc.player.containerMenu;
+                int start = ShulkerAccessClient.nextRequestIdForDevelopment();
+                for (int i = 0; i < 80; i++) {
+                    CompanionClient.shulker(new Message.SaStateRequest(ShulkerAccessClient.nextRequestIdForDevelopment(),
+                            menu.containerId, menu.getStateId(), source));
+                }
+                return start;
+            });
+            ctx.waitTicks(40);
+            int busy = ctx.computeOnClient(mc -> {
+                int n = 0;
+                for (int id = first; id <= first + 81; id++) {
+                    if (ShulkerAccessClient.answerForDevelopment(id) instanceof Message.SaState st
+                            && st.status() == ShulkerStatus.BUSY) n++;
+                }
+                return n;
+            });
+            check(busy > 0, "budget exhaustion in a real session: BUSY answers " + busy);
+            ctx.waitTicks(80);
+            check(observe().status() == ShulkerStatus.OK, "the session recovers when the bucket refills");
+            check(parent.equals(test.side.console("data get block 0 100 2 Items")), "budget: nothing written");
+            // The menu closes while a step is in flight: nothing more is sent, nothing is lost.
+            ctx.runOnClient(mc -> ShulkerAccessClient.holdAnswersForDevelopment(true));
+            hover(slotCenter(playerSlotWith(Items.GRAVEL)));
+            ctx.getInput().scroll(-3);
+            ctx.waitTicks(6);
+            closeParent();
+            ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
+            ctx.waitTicks(20);
+            open();
+            selectBoxTab();
+            check(boxCount(Items.GRAVEL) <= 1 && playerCount(Items.GRAVEL) + boxCount(Items.GRAVEL) == 8,
+                    "closed in flight: at most the step in flight applied");
+            for (int left = 8; boxCount(Items.GRAVEL) > 0; left--) {
+                check(left > 0, "gravel cleanup did not converge");
+                int cell = -1;
+                for (int i = 0; i < 27; i++) if (boxContents().get(i).is(Items.GRAVEL)) cell = i;
+                wheel(cellCenter(cell), -8);
+            }
+            check(parent.equals(test.side.console("data get block 0 100 2 Items")) && items.equals(mine()),
+                    "closed in flight: conserved");
+            noHiddenClicks("SA3.5 two-client");
+            ctx.takeScreenshot("sa35-tcp-" + me);
+        }
+        barrier("sa35-end", "");
+        check(same(original, boxContents()), me + ": the box as at the start of SA3.5");
+        LOGGER.info("SA3.5 TCP {}: swaps, even split, drop refusal, concurrency, delay, unknown, authorization, budget "
+                + "and closure verified", me);
+    }
+
     void run(int port) {
         if (host) sync.signal("port", Integer.toString(port));
         else port = Integer.parseInt(sync.read(sync.await("port")));
+        ctx.runOnClient(mc -> {
+            try {
+                unified.settings.api.ExperimentalFeatures.setEnabled(true);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
         test.connect(port);
         check(!ctx.computeOnClient(mc -> CompanionClient.shulkerAccess()), "off by default");
         String other = barrier("joined", ctx.computeOnClient(mc -> mc.getUser().getName()));
@@ -702,8 +1114,11 @@ final class Sa3TcpScenario {
             parents(replace);
             tabs(replace);
             parity(replace, port);
-            sync.signal("done");
-        } else sync.await("done");
+            sync.signal("sa35");
+        } else sync.await("sa35");
+        transactional(replace);
+        if (host) sync.signal("done");
+        else sync.await("done");
         test.disconnect();
         barrier("left", "");
         LOGGER.info("[server-runtime] SA3 {} race {} over dedicated TCP", me, result.status());
