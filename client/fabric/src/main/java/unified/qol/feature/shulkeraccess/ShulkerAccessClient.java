@@ -42,9 +42,19 @@ import unified.server.common.shulker.CursorDigest;
 public final class ShulkerAccessClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified/shulker_access");
 
-    /** An action the player asked for, with what they saw. */
+    /**
+     * An action the player asked for, with what they saw. SA3.5: an even split has no op; its destinations are
+     * {@code cellMask} (inner slots) and {@code players} (player menu slots, ascending).
+     */
     public record Intent(int slot, ShulkerOp op, int inner, int other, ShulkerAmount amount, int stateId,
-            int cursor) {
+            int cursor, int cellMask, java.util.List<Integer> players) {
+        public Intent(int slot, ShulkerOp op, int inner, int other, ShulkerAmount amount, int stateId, int cursor) {
+            this(slot, op, inner, other, amount, stateId, cursor, 0, null);
+        }
+
+        boolean spread() {
+            return players != null;
+        }
     }
 
     /** The request in flight on the current menu. */
@@ -199,6 +209,19 @@ public final class ShulkerAccessClient {
                 CursorDigest.of(current.getCarried(), connection.decoratedHashOpsGenenerator()));
     }
 
+    /**
+     * SA3.5: what the player observes now, for vanilla's even split of the cursor over {@code cellMask} and the player
+     * menu slots {@code players} (ascending); null without the negotiated extension.
+     */
+    static Intent observeSpread(int slot, int cellMask, java.util.List<Integer> players) {
+        Intent seen = observe(slot, null, 0, 0, ShulkerAmount.ALL);
+        if (seen == null || !spreads()) {
+            return null;
+        }
+        return new Intent(slot, null, 0, 0, ShulkerAmount.ALL, seen.stateId(), seen.cursor(), cellMask,
+                java.util.List.copyOf(players));
+    }
+
     /** Starts {@code intent}; false when it was not sent (busy, unavailable, no channel). */
     public static boolean act(Intent intent) {
         follow();
@@ -226,7 +249,10 @@ public final class ShulkerAccessClient {
 
     private static boolean sendAction(AbstractContainerMenu current, Intent intent, long token) {
         int id = ++nextRequestId;
-        boolean sent = CompanionClient.shulker(new SaAction(id, token, current.containerId, intent.stateId(),
+        boolean sent = CompanionClient.shulker(intent.spread()
+                ? new Message.SaSpread(id, token, current.containerId, intent.stateId(), intent.cursor(), intent.slot(),
+                        intent.cellMask(), intent.players())
+                : new SaAction(id, token, current.containerId, intent.stateId(),
                 intent.cursor(), intent.op(), intent.slot(), intent.inner(), intent.other(), intent.amount()));
         if (sent) {
             sentActions++;
@@ -235,8 +261,20 @@ public final class ShulkerAccessClient {
         return sent;
     }
 
+    /** Development only (SA3.5 TCP tests): answers held back as if the network delayed them; never set in play. */
+    private static boolean holdAnswers;
+    private static final java.util.ArrayDeque<Message> HELD = new java.util.ArrayDeque<>();
+
     /** A Shulker Access answer from the link (client thread). */
     static void receive(Message message) {
+        if (holdAnswers && HELD.size() < 64) {
+            HELD.addLast(message);
+            return;
+        }
+        handle(message);
+    }
+
+    private static void handle(Message message) {
         lastMessage = message;
         if (RECENT.size() == 16) RECENT.removeFirst();
         RECENT.addLast(message);
@@ -318,7 +356,10 @@ public final class ShulkerAccessClient {
             case INVALID -> {
                 if (detail == ShulkerDetail.PARENT) {
                     parent = Parent.REFUSED;
-                } else if (detail == ShulkerDetail.SOURCE || detail == ShulkerDetail.SLOT) {
+                } else if (detail == ShulkerDetail.SOURCE) {
+                    // Only SOURCE refuses the box itself. SLOT is a cell or a player slot refusing one item (a single
+                    // transfer, a swap, a spread): the box stays available, so the view never disappears under the
+                    // pointer and the next input never reaches the parent behind it (SA3.5 fix).
                     BOX_REFUSED.add(slot);
                 }
             }
@@ -372,6 +413,16 @@ public final class ShulkerAccessClient {
     /** SA3.4: whether this connection negotiated single-item transfers (Q-SA33-1). */
     static boolean singleTransfers() {
         return available() && CompanionClient.shulkerSingleTransfers();
+    }
+
+    /** SA3.5: whether this connection negotiated hotbar and offhand swaps (Q-SA34-2). */
+    static boolean playerSwaps() {
+        return available() && CompanionClient.shulkerPlayerSwaps();
+    }
+
+    /** SA3.5: whether this connection negotiated the atomic even split (Q-SA34-2). */
+    static boolean spreads() {
+        return available() && CompanionClient.shulkerSpreads();
     }
 
     /** Requests completed so far (any outcome) and the generation of the tokens held now. */
@@ -491,6 +542,22 @@ public final class ShulkerAccessClient {
     /** Development only: a request id above every id used so far, for a raw frame a test sends itself. */
     public static int nextRequestIdForDevelopment() {
         return ++nextRequestId;
+    }
+
+    /**
+     * Development only: while on, received Shulker Access answers wait (a delayed network) until
+     * {@link #releaseAnswersForDevelopment}; a request held past 5 s becomes an unknown outcome, as in play.
+     */
+    public static void holdAnswersForDevelopment(boolean on) {
+        holdAnswers = on;
+    }
+
+    /** Development only: delivers every held answer in order, as if they arrived now. */
+    public static void releaseAnswersForDevelopment() {
+        holdAnswers = false;
+        while (!HELD.isEmpty()) {
+            handle(HELD.removeFirst());
+        }
     }
 
     public static void resetForDevelopment() {

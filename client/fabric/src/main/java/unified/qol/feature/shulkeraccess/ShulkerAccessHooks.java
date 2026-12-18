@@ -168,12 +168,22 @@ public final class ShulkerAccessHooks {
                     close(); // Escape closes the panel first, never the parent with it
                     return false;
                 }
-                // SA3.4: hotbar and offhand swaps and drops over a shown cell need operations Protocol V1 does not
-                // have (proposed for PO approval): consumed with the view's notice, never a parent click.
-                if (!event.isEscape() && ContainerViews.active(container) != null && cellKey(mc, event)) {
+                // Keys over a shown cell are never a parent click. SA3.5 (Q-SA34-2): the number keys and the offhand
+                // key swap the cell with that hotbar slot or the offhand, under the negotiated extension. Without it,
+                // and always for the drop key (no safe transaction boundary, deferred to SA5), they are consumed with
+                // the view's notice.
+                var view = ContainerViews.active(container);
+                if (!event.isEscape() && view != null && cellKey(mc, event)) {
                     int[] m = mouse();
-                    if (ContainerViews.innerAt(container, m[0], m[1]) >= 0) {
-                        ContainerViews.refused(container);
+                    int cell = ContainerViews.innerAt(container, m[0], m[1]);
+                    if (cell >= 0) {
+                        int button = swapButton(mc, event);
+                        if (button < 0 || !ShulkerAccessClient.playerSwaps()
+                                || access(view.boxSlot()) != ContainerViews.Access.WRITABLE) {
+                            ContainerViews.refused(container);
+                        } else if (!holding(container) && !ViewGestures.running()) {
+                            swapKey(container, view.boxSlot(), cell, button);
+                        }
                         return false;
                     }
                 }
@@ -527,6 +537,42 @@ public final class ShulkerAccessHooks {
     }
 
     /** A hotbar number key, the offhand swap key or the drop key (vanilla's slot keys). */
+    /** SA3.5: vanilla's swap button for a key: 0-8 for the hotbar keys, 40 for the offhand key, else -1. */
+    private static int swapButton(Minecraft mc, net.minecraft.client.input.KeyEvent event) {
+        if (mc.options.keySwapOffhand.matches(event)) return Inventory.SLOT_OFFHAND;
+        for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
+            if (mc.options.keyHotbarSlots[i].matches(event)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * SA3.5 (Q-SA34-2): a number key or the offhand key over a shown cell, like vanilla's swap: only with an empty
+     * cursor, never when both sides are empty, never with the shown box itself in that hotbar slot. The server plans
+     * and checks the exchange; nothing is split or dropped.
+     */
+    private static void swapKey(AbstractContainerScreen<?> screen, int boxSlot, int cell, int button) {
+        Minecraft mc = Minecraft.getInstance();
+        AbstractContainerMenu menu = screen.getMenu();
+        if (mc.player == null || !menu.getCarried().isEmpty()) {
+            return; // vanilla swaps only with an empty cursor
+        }
+        Inventory inventory = mc.player.getInventory();
+        ItemStack held = inventory.getItem(button);
+        ItemStack there = ShulkerPanel.contents(menu.getSlot(boxSlot).getItem()).get(cell);
+        if (held.isEmpty() && there.isEmpty()) {
+            return;
+        }
+        Slot boxHolder = menu.getSlot(boxSlot);
+        if (button != Inventory.SLOT_OFFHAND && boxHolder.container == inventory && boxHolder.getContainerSlot() == button
+                || !held.isEmpty() && !held.getItem().canFitInsideContainerItems()) {
+            ContainerViews.refused(screen);
+            return;
+        }
+        ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, ShulkerOp.SWAP_PLAYER, cell, button,
+                ShulkerAmount.ALL));
+    }
+
     private static boolean cellKey(Minecraft mc, net.minecraft.client.input.KeyEvent event) {
         if (mc.options.keySwapOffhand.matches(event) || mc.options.keyDrop.matches(event)) return true;
         for (var key : mc.options.keyHotbarSlots) {

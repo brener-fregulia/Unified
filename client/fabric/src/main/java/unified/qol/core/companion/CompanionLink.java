@@ -90,7 +90,7 @@ final class CompanionLink {
     private boolean endedByServer;
 
     /** Which client this link negotiates as: this build, or (development tests only) an older one (SA3.4). */
-    enum Peer { CURRENT, SA3_3, SCHEMA_1 }
+    enum Peer { CURRENT, SA3_4, SA3_3, SCHEMA_1 }
 
     /** Development only, read when a link is created: the next connections negotiate as this peer. */
     static Peer peer = Peer.CURRENT;
@@ -108,8 +108,11 @@ final class CompanionLink {
                     ? Extensions.OBSERVATION_SCHEMA : Extensions.SCHEMA);
         }
         if (peer != Peer.CURRENT) {
-            // Development only: an older client, which never knew single-item transfers (SA3.3) or schema 2 (SA2).
-            withExtensions.remove(Capabilities.SHULKER_SINGLE_TRANSFER);
+            // Development only: an older client, which never knew swaps and the even split (SA3.4), single-item
+            // transfers (SA3.3) or schema 2 (SA2).
+            withExtensions.remove(Capabilities.SHULKER_PLAYER_SWAP);
+            withExtensions.remove(Capabilities.SHULKER_SPREAD);
+            if (peer != Peer.SA3_4) withExtensions.remove(Capabilities.SHULKER_SINGLE_TRANSFER);
             if (peer == Peer.SCHEMA_1) withExtensions.put(Capabilities.SHULKER_ACCESS, Extensions.SCHEMA);
         }
         this.handshake = new ClientHandshake(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION,
@@ -313,7 +316,8 @@ final class CompanionLink {
         }
         List<Message.SchemaSet> sets = new ArrayList<>();
         for (NamespacedId extension : List.of(Capabilities.OFFER_CHANGED, Capabilities.ADMIN,
-                Capabilities.SHULKER_ACCESS, Capabilities.SHULKER_SINGLE_TRANSFER)) {
+                Capabilities.SHULKER_ACCESS, Capabilities.SHULKER_SINGLE_TRANSFER, Capabilities.SHULKER_PLAYER_SWAP,
+                Capabilities.SHULKER_SPREAD)) {
             session.grantIndex(extension).ifPresent(i -> sets.add(new Message.SchemaSet(i,
                     List.of(extension.equals(Capabilities.SHULKER_ACCESS) && session.observations()
                             ? Extensions.OBSERVATION_SCHEMA : Extensions.SCHEMA))));

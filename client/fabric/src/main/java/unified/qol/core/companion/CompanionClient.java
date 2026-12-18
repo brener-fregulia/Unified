@@ -184,14 +184,27 @@ public final class CompanionClient {
                 unified.protocol.Capabilities.SHULKER_SINGLE_TRANSFER)).orElse(false);
     }
 
+    /** SA3.5: whether this connection negotiated hotbar and offhand swaps ({@code unified:shulker_player_swap}). */
+    public static boolean shulkerPlayerSwaps() {
+        return shulkerAccess() && link.session().map(s -> s.supports(
+                unified.protocol.Capabilities.SHULKER_PLAYER_SWAP)).orElse(false);
+    }
+
+    /** SA3.5: whether this connection negotiated the atomic even split ({@code unified:shulker_spread}). */
+    public static boolean shulkerSpreads() {
+        return shulkerAccess() && link.session().map(s -> s.supports(
+                unified.protocol.Capabilities.SHULKER_SPREAD)).orElse(false);
+    }
+
     /**
-     * Development only (SA3.4 compatibility tests): the following connections negotiate as an older client:
-     * {@code "sa3.3"} without single-item transfers, {@code "schema1"} reading only Shulker Access schema 1;
-     * {@code null} for this build.
+     * Development only (SA3.4 and SA3.5 compatibility tests): the following connections negotiate as an older client:
+     * {@code "sa3.4"} without swaps and the even split, {@code "sa3.3"} also without single-item transfers,
+     * {@code "schema1"} reading only Shulker Access schema 1; {@code null} for this build.
      */
     public static void peerForDevelopment(String peer) {
         CompanionLink.peer = peer == null ? CompanionLink.Peer.CURRENT
-                : peer.equals("schema1") ? CompanionLink.Peer.SCHEMA_1 : CompanionLink.Peer.SA3_3;
+                : peer.equals("schema1") ? CompanionLink.Peer.SCHEMA_1
+                : peer.equals("sa3.4") ? CompanionLink.Peer.SA3_4 : CompanionLink.Peer.SA3_3;
     }
 
     /** SA2: sends one Shulker Access frame; false when it was not sent (no grant, no channel). */

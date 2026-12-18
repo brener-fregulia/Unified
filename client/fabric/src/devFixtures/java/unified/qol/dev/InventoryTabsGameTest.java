@@ -35,6 +35,8 @@ import unified.qol.feature.inventorytabs.InventoryTabsSession;
 import unified.qol.feature.inventorytabs.TabButton;
 import unified.qol.feature.inventorytabs.TabLayout;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
+import unified.protocol.shulker.ShulkerAmount;
+import unified.protocol.shulker.ShulkerOp;
 import unified.qol.feature.shulkeraccess.ShulkerAccessHooks;
 import java.nio.file.Path;
 import net.minecraft.world.inventory.ContainerInput;
@@ -314,12 +316,49 @@ final class InventoryTabsGameTest {
         var before = totals();
         var parent = parentSlots();
         hover(cell(0));
-        ctx.getInput().pressKey(InputConstants.KEY_1);
+        idle(); // the view's first observation is in flight right after the tab opened; a key waits like a click
+        // SA3.5: the swap keys over a cell swap with the box (each pressed twice: there and back), never a hidden slot.
+        for (int i = 0; i < 2; i++) {
+            ctx.getInput().pressKey(InputConstants.KEY_1);
+            idle();
+            LOGGER.info("hidden parent: number key {} -> {}", i, outcome());
+        }
         ctx.getInput().pressKey(o -> o.keyDrop);
-        ctx.getInput().pressKey(o -> o.keySwapOffhand);
+        for (int i = 0; i < 2; i++) {
+            ctx.getInput().pressKey(o -> o.keySwapOffhand);
+            idle();
+            LOGGER.info("hidden parent: offhand key {} -> {}", i, outcome());
+        }
+        check(viewSlot() == 5, "the swap keys keep the box shown: " + viewSlot());
+        // A refusal that names a cell or player slot (detail SLOT) never refuses the box itself: the view stays under
+        // the pointer, so the wheel below still never reaches the parent behind it.
+        int refusing = ctx.computeOnClient(mc -> {
+            var menu = mc.player.containerMenu;
+            var inner = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
+            menu.getSlot(5).getItem().getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY)
+                    .copyInto(inner);
+            ItemStack first = inner.get(0);
+            for (int i = 27; i < menu.slots.size(); i++) {
+                ItemStack it = menu.getSlot(i).getItem();
+                if (!first.isEmpty() && !it.isEmpty() && !ItemStack.isSameItemSameComponents(first, it)) return i;
+            }
+            return -1;
+        });
+        if (refusing >= 0) {
+            ctx.runOnClient(mc -> ShulkerAccessClient.act(ShulkerAccessClient.observe(5, ShulkerOp.QUICK_MOVE_OUT, 0,
+                    refusing, ShulkerAmount.ONE)));
+            idle();
+            LOGGER.info("hidden parent: single transfer onto a different item -> {}", outcome());
+            check(outcome().startsWith("REFUSED") && viewSlot() == 5,
+                    "a SLOT refusal keeps the box shown: " + outcome() + " view " + viewSlot());
+        }
         ctx.getInput().scroll(1);
         ctx.waitTicks(4);
-        check(before.equals(totals()) && parent.equals(parentSlots()), "no key or wheel reached a hidden slot");
+        check(viewSlot() == 5, "the wheel keeps the box shown: " + viewSlot());
+        var after = totals();
+        var parentAfter = parentSlots();
+        check(parent.equals(parentAfter), "no key or wheel reached a hidden slot: " + parent + " -> " + parentAfter);
+        check(before.equals(after), "items conserved: " + before + " -> " + after);
         shot("view");
         close();
     }
@@ -1507,29 +1546,147 @@ final class InventoryTabsGameTest {
         check(!boxContains(1, andesite) && inventoryCount(andesite) == all,
                 "Shift + double-click moved every andesite out: " + boxSummary(1) + " " + inventoryCount(andesite));
         check(withExtra.equals(totals()), "double-clicks conserved every item");
-        // Even split (vanilla's left drag) is refused: nothing placed, the cursor keeps its stack.
+        // SA3.5 even split (vanilla's left drag), one atomic spread (Q-SA34-2): every destination gets
+        // floor(count / destinations), the rest stays on the cursor.
+        check(ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.shulkerSpreads()
+                && unified.qol.core.companion.CompanionClient.shulkerPlayerSwaps()),
+                "the integrated host negotiated the even split and swaps");
+        var split = totals();
         click(slotCenter(inventorySlotOf(andesite)));
         idle();
         int cursor = serverCarried().getCount();
+        check(cursor >= 3, "enough andesite on the cursor for three cells: " + cursor);
+        long spreadsBefore = ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment());
         dragAcross(cell(10), List.of(cell(11), cell(12)), false, LEFT);
-        check(serverCarried().getCount() == cursor && !boxContains(1, andesite)
-                && ctx.computeOnClient(mc -> ContainerViews.noticeForDevelopment()) == ContainerViews.Notice.BLOCKED,
-                "even split: refused with the notice, nothing moved");
-        click(cell(10)); // a plain left click still places the whole stack, on release
+        int per = cursor / 3;
+        check(boxItem(1, 10).getCount() == per && boxItem(1, 11).getCount() == per && boxItem(1, 12).getCount() == per
+                && serverCarried().getCount() == cursor - 3 * per
+                && ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment()) == spreadsBefore + 1,
+                "even split over three cells: " + per + " each, the rest on the cursor, one request: " + boxSummary(1)
+                        + " cursor " + serverCarried());
+        check(split.equals(totals()), "the even split conserved every item");
+        shot("sa35-spread");
+        if (!serverCarried().isEmpty()) {
+            click(cell(10)); // the rest joins the first cell
+            idle();
+        }
+        // Mixed: cells and player slots in one gesture, onto an existing stack too (cell 10 holds andesite).
+        cmd("give @a minecraft:brick 10");
+        ctx.waitTicks(4);
+        var mixed = totals();
+        int[] spare = ctx.computeOnClient(mc -> {
+            int[] out = new int[3];
+            int n = 0;
+            for (Slot s : mc.player.containerMenu.slots) {
+                if (n < 3 && s.container == mc.player.getInventory() && !s.hasItem() && s.getContainerSlot() >= 9) {
+                    out[n++] = s.index;
+                }
+            }
+            if (n < 3) throw new AssertionError("three empty player slots");
+            return out;
+        });
+        click(slotCenter(inventorySlotOf(net.minecraft.world.item.Items.BRICK)));
         idle();
-        check(boxItem(1, 10).getCount() == cursor && serverCarried().isEmpty(), "a left click placed the stack");
-        // Slot keys over a cell: hotbar, offhand and drop need operations V1 does not have; refused, nothing moves.
+        // The press on cell 13 (empty), then cell 10 (andesite: not a destination, as in vanilla), a player slot,
+        // cell 14 and another player slot: four destinations, two each, two left on the cursor.
+        dragAcross(cell(13), List.of(cell(10), slotCenter(spare[0]), cell(14), slotCenter(spare[1])), false, LEFT);
+        int[] bricks = ctx.computeOnClient(mc -> new int[] {mc.player.containerMenu.getSlot(spare[0]).getItem().getCount(),
+                mc.player.containerMenu.getSlot(spare[1]).getItem().getCount()});
+        check(boxItem(1, 13).is(net.minecraft.world.item.Items.BRICK) && boxItem(1, 13).getCount() == 2
+                && boxItem(1, 14).getCount() == 2 && bricks[0] == 2 && bricks[1] == 2 && serverCarried().getCount() == 2
+                && boxItem(1, 10).is(andesite), "mixed even split: two in each cell and player slot, andesite untouched, "
+                        + "two on the cursor: " + boxSummary(1) + " " + java.util.Arrays.toString(bricks) + " cursor "
+                        + serverCarried());
+        check(mixed.equals(totals()), "the mixed even split conserved every item");
+        // Player slots only, from an empty one (a press on the cursor's item is Mouse Tweaks' collection): vanilla's
+        // own split over visible slots (one each), never a box request.
+        long playerOnly = ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment());
+        dragAcross(slotCenter(spare[2]), List.of(slotCenter(spare[0])), false, LEFT);
+        bricks = ctx.computeOnClient(mc -> new int[] {mc.player.containerMenu.getSlot(spare[2]).getItem().getCount(),
+                mc.player.containerMenu.getSlot(spare[0]).getItem().getCount()});
+        check(bricks[0] == 1 && bricks[1] == 3 && serverCarried().isEmpty()
+                && ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment()) == playerOnly,
+                "player slots only: vanilla's split, no Shulker Access request: " + java.util.Arrays.toString(bricks));
+        check(mixed.equals(totals()), "the vanilla split conserved every item");
+        // Back where it was: the bricks out of the box, the andesite stack whole in cell 10.
+        ctx.getInput().holdShift();
+        click(cell(13));
+        idle();
+        click(cell(14));
+        idle();
+        ctx.getInput().releaseShift();
+        for (int c : new int[] {11, 12}) {
+            click(cell(c));
+            idle();
+            click(cell(10));
+            idle();
+        }
+        check(boxItem(1, 10).getCount() == cursor && boxItem(1, 11).isEmpty() && boxItem(1, 12).isEmpty()
+                && !boxContains(1, net.minecraft.world.item.Items.BRICK), "cells restored: " + boxSummary(1));
+        // SA3.5 swaps (Q-SA34-2): a number key over a cell swaps it with that hotbar slot, the offhand key with the
+        // offhand, whole stacks, components intact, never split or dropped.
+        int hotbar = server.computeOnServer(sv -> {
+            var inv = player(sv).getInventory();
+            for (int i = 0; i < 9; i++) if (inv.getItem(i).isEmpty()) return i;
+            return -1;
+        });
+        check(hotbar >= 0 && server.computeOnServer(sv -> player(sv).getOffhandItem().isEmpty()),
+                "an empty hotbar slot and an empty offhand for the swaps");
+        cmd("item replace entity @a hotbar." + hotbar + " with minecraft:diamond_sword[damage=7]");
+        ctx.waitTicks(4);
+        var swaps = totals();
+        ItemStack swordHeld = server.computeOnServer(sv -> player(sv).getInventory().getItem(hotbar).copy());
+        ItemStack andesiteCell = boxItem(1, 10);
+        hover(cell(10));
+        ctx.getInput().pressKey(InputConstants.KEY_1 + hotbar);
+        idle();
+        check(ItemStack.matches(boxItem(1, 10), swordHeld)
+                && ItemStack.matches(server.computeOnServer(sv -> player(sv).getInventory().getItem(hotbar).copy()),
+                        andesiteCell), "number key: the cell and the hotbar slot swapped whole, the sword's damage "
+                                + "intact: " + boxItem(1, 10));
+        ctx.getInput().pressKey(InputConstants.KEY_1 + hotbar);
+        idle();
+        check(ItemStack.matches(boxItem(1, 10), andesiteCell), "and back");
+        ctx.getInput().pressKey(o -> o.keySwapOffhand);
+        idle();
+        check(ItemStack.matches(server.computeOnServer(sv -> player(sv).getOffhandItem().copy()), andesiteCell)
+                && boxItem(1, 10).isEmpty() && ItemStack.matches(ctx.computeOnClient(mc -> mc.player.getOffhandItem()
+                        .copy()), andesiteCell), "offhand key: the cell's stack in the offhand, on the server and the "
+                                + "client");
+        shot("sa35-offhand");
+        ctx.getInput().pressKey(o -> o.keySwapOffhand);
+        idle();
+        check(ItemStack.matches(boxItem(1, 10), andesiteCell) && server.computeOnServer(sv ->
+                player(sv).getOffhandItem().isEmpty()), "and back from the offhand");
+        check(swaps.equals(totals()), "the swaps conserved every item");
+        // A box may not enter a box: refused before any request, nothing moves.
+        cmd("item replace entity @a hotbar." + hotbar + " with minecraft:shulker_box");
+        ctx.waitTicks(4);
+        ctx.runOnClient(mc -> ContainerViews.resetForDevelopment());
+        var nested = totals();
+        hover(cell(20));
+        ctx.getInput().pressKey(InputConstants.KEY_1 + hotbar);
+        idle();
+        check(nested.equals(totals()) && boxItem(1, 20).isEmpty()
+                && ctx.computeOnClient(mc -> ContainerViews.noticeForDevelopment()) == ContainerViews.Notice.BLOCKED,
+                "a Shulker Box in the hotbar never swaps into the box");
+        cmd("item replace entity @a hotbar." + hotbar + " with minecraft:air");
+        ctx.waitTicks(4);
+        // The drop key over a cell stays refused (no safe transaction boundary, deferred to SA5): nothing moves and
+        // no item entity appears.
         ctx.runOnClient(mc -> ContainerViews.resetForDevelopment());
         var keys = totals();
-        var cellBefore = boxItem(1, 10);
+        int entities = server.computeOnServer(sv -> player(sv).level().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, player(sv).getBoundingBox().inflate(16)).size());
         hover(cell(10));
-        ctx.getInput().pressKey(InputConstants.KEY_1);
-        ctx.getInput().pressKey(o -> o.keySwapOffhand);
         ctx.getInput().pressKey(o -> o.keyDrop);
         ctx.waitTicks(4);
-        check(keys.equals(totals()) && ItemStack.matches(cellBefore, boxItem(1, 10))
+        check(keys.equals(totals()) && ItemStack.matches(andesiteCell, boxItem(1, 10))
+                && server.computeOnServer(sv -> player(sv).level().getEntitiesOfClass(
+                        net.minecraft.world.entity.item.ItemEntity.class, player(sv).getBoundingBox().inflate(16)).size())
+                        == entities
                 && ctx.computeOnClient(mc -> ContainerViews.noticeForDevelopment()) == ContainerViews.Notice.BLOCKED,
-                "hotbar, offhand and drop keys over a cell: refused with the notice, nothing moved");
+                "the drop key over a cell: refused with the notice, nothing moved, no item entity");
         // A tab change while a gesture runs (a late answer holds it): a tab press waits like every click while a step is
         // in flight; a selection made anyway (another feature) shows the other box, and every queued step still goes
         // to the box the gesture started on, never to the newly shown one.
@@ -1649,7 +1806,9 @@ final class InventoryTabsGameTest {
         check(boxEmpty(1), "the box is empty again: " + boxSummary(1));
         close();
         // Take back what this scenario gave, so the scenarios after it count the fixture's items only.
-        for (String extra : List.of("stone", "gravel", "feather", "diamond_sword")) cmd("clear @a minecraft:" + extra);
+        for (String extra : List.of("stone", "gravel", "feather", "diamond_sword", "brick")) {
+            cmd("clear @a minecraft:" + extra);
+        }
         cmd("clear @a minecraft:flint 1");
         ctx.waitTicks(2);
     }

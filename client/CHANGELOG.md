@@ -124,8 +124,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **Inventory Tabs** (experimental): a gesture interrupted by an update to your inventory checks the
   box again and continues, instead of silently leaving steps out. When continuing is not safe it stops
   and says so. The tabs no longer appear as a column on the left when JEI, REI or EMI is installed.
-- **Inventory Tabs** (experimental): number keys, the offhand key, dropping and an even left-drag split
-  over a box cell are not available yet. The lock explains it and nothing moves.
+- **Inventory Tabs** (experimental): over a box cell, the number keys and the offhand key swap the cell
+  with that hotbar slot or your offhand, and an even left-drag split works across the box's cells and your
+  inventory, each applied all at once or not at all. They need a server with this version of Unified
+  Server or a singleplayer world; elsewhere the box's lock explains why. Dropping from a box cell is not
+  available yet: the lock explains it and nothing is dropped.
+- **Inventory Tabs** (experimental): a gesture that has to check the box again keeps moving only the item
+  it started with, and stops when that item changed.
 - **Inventory Sort** is suspended and not included in this client. Your saved Inventory Sort
   preferences are kept.
 

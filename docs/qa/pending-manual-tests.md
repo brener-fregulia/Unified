@@ -576,6 +576,11 @@ gesture scheduling over a shown box
 ([spec](../qol/specifications/inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18)).
 IT-30 now expects the SA3.4 wheel; IT-33–IT-35 cover SA3.4.
 
+**SA3.5 (2026-12-18)** adds hotbar and offhand swaps and the atomic even
+split over a shown box; dropping stays refused
+([spec](../qol/specifications/inventory-tabs-v1.md#sa35-transactional-interaction-completion-2026-12-18)).
+IT-34 now expects the SA3.5 behavior; IT-36 and IT-37 cover SA3.5.
+
 - [ ] **IT-15 — Look and feel of the tab row and box view** · Medium · Status: Pending
   - Preconditions: a chest, a double chest with more boxes than fit in one row, a barrel and an Ender Chest, each holding dyed and renamed Shulker Boxes; a box in the player's inventory.
   - Steps: open each container at GUI scales 2, 3, 4 and auto, 1920×1080 and 1280×720; select boxes, page with Previous and Next, return with the first tab and with Escape.
@@ -670,16 +675,28 @@ IT-30 now expects the SA3.4 wheel; IT-33–IT-35 cover SA3.4.
   - Expected: one item per notch, in the direction and order Mouse Tweaks would use for a placed box; named items stay separate; nothing appears or disappears; a full side moves nothing; the container behind never changes. On the older server the wheel moves nothing and the lock explains why.
   - Observations / evidence:
 
-- [ ] **IT-34 — SA3.4: double-click and refused keys** · High · Status: Pending
+- [ ] **IT-34 — SA3.4: double-click and the drop key** · High · Status: Pending
   - Preconditions: as IT-33; several stacks of one item in the box and in your inventory.
-  - Steps: double-click a stack in the box, then one in your inventory; Shift + double-click a stack in the box and one in your inventory; left-drag a stack across several cells; over a cell press a number key, the offhand key and the drop key.
-  - Expected: double-click gathers the item from the box and your inventory into the cursor (up to a full stack); Shift + double-click moves every stack of that item across; the left-drag split, the number keys, offhand and drop move nothing and the lock explains it.
+  - Steps: double-click a stack in the box, then one in your inventory; Shift + double-click a stack in the box and one in your inventory; over a cell press the drop key, then Ctrl + drop.
+  - Expected: double-click gathers the item from the box and your inventory into the cursor (up to a full stack); Shift + double-click moves every stack of that item across; the drop key moves nothing, drops nothing on the ground and the lock explains it (SA3.5: dropping stays blocked). Number keys, offhand and the left-drag split are IT-36 and IT-37.
   - Observations / evidence:
 
 - [ ] **IT-35 — SA3.4: interrupted gestures and recipe viewers** · Medium · Status: Pending
   - Preconditions: a dedicated Fabric test server with a second player or a hopper able to change the box; a client with JEI, REI or EMI in a small window.
   - Steps: start a long wheel or right-drag gesture while the other player or a command changes your inventory or the box; close the container mid-gesture; open containers with boxes in a small window with the recipe viewer on.
   - Expected: the gesture continues after a short check or stops with "Stopped: …"; nothing is lost or duplicated; the tabs never sit on the left column under the recipe viewer (hidden when there is no room above).
+  - Observations / evidence:
+
+- [ ] **IT-36 — SA3.5: number keys and the offhand key over a shown box** · High · Status: Pending
+  - Preconditions: singleplayer, then a dedicated Fabric test server with this Unified Server and Shulker Access granted; a box with a damaged or enchanted tool, a renamed stack and a full stack; your hotbar with some empty and some filled slots; a Shulker Box in one hotbar slot.
+  - Steps: over a cell, press each number key with an empty cursor (into an empty hotbar slot, onto a filled one, from an empty cell); press the offhand key over a cell, then again; try a number key with an item on the cursor; press the number key of the hotbar slot that holds a Shulker Box; repeat on a server running an SA3.4 Unified Server.
+  - Expected: the cell and that hotbar slot or the offhand exchange whole stacks, names, damage and enchantments kept, exactly as with a placed box; your offhand shows the new item at once; with a cursor nothing happens; a Shulker Box never goes into the box and the lock explains it; the container behind never changes. On the older server the keys move nothing and the lock explains why.
+  - Observations / evidence:
+
+- [ ] **IT-37 — SA3.5: even split over a shown box** · High · Status: Pending
+  - Preconditions: as IT-36; a stack of 10 to 64 of one item; empty cells and empty inventory slots; a cell with a different item.
+  - Steps: pick up the stack and left-drag it over several empty cells; over cells and your own inventory slots in one drag; across a cell holding a different item; over your own slots only; drag back onto the first slot only; repeat on an SA3.4 server.
+  - Expected: each slot gets the same share (rounded down) and the rest stays on the cursor, as with a placed box; a slot holding a different item is skipped as in vanilla; one drag is applied all at once or not at all; nothing appears or disappears; the container behind never changes. On the older server a drag over cells moves nothing and the lock explains why. (The vanilla preview highlight is not drawn over a shown box.)
   - Observations / evidence:
 
 - [ ] **IT-21 — Player inventory boxes and the optional panel** · Medium · Status: Pending

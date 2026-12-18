@@ -599,3 +599,21 @@ Sequencing, cancellation and the other gestures are in
 Vanilla's double-click collection and Shift + double-click over a shown
 box are vanilla behaviors carried out by Shulker Access. They are not
 Mouse Tweaks settings.
+
+## 18. Left-drag precedence over a shown Shulker Box (SA3.5, 2026-12-18)
+
+SA3.5 carries out vanilla's left-drag even split over a shown box as one
+atomic Shulker Access operation, when the server negotiated it
+([Inventory Tabs SA3.5](inventory-tabs-v1.md#sa35-transactional-interaction-completion-2026-12-18)).
+The precedence between Mouse Tweaks' gestures and vanilla's split is
+unchanged:
+
+- A left press with a cursor stack on a slot that holds the same item and
+  components stays Mouse Tweaks' left collection (when that setting is on).
+- Any other left press with a cursor stack is vanilla's split: a drag over
+  one target is a plain click, over player slots only vanilla's own split,
+  and over any cell one atomic spread.
+- Without the negotiated capability, a drag from a cell to another target
+  is refused with the view's lock notice and a press on a player slot
+  stays vanilla's (SA3.4 behavior).
+- Right-drag and Shift-drag are unchanged (§16).

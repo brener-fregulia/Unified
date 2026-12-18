@@ -62,8 +62,10 @@ final class ViewGestures {
         NONE, RIGHT_DRAG, COLLECT_PENDING, COLLECT, SHIFT_COLLECT_PENDING, SHIFT_COLLECT, SHIFT_DRAG,
         /** A left press with a cursor stack on a cell: placed on release, like vanilla's single-slot drag (SA3.4). */
         PLACE_PENDING,
-        /** That press dragged onto another target: vanilla's even split, which V1 cannot express (refused, SA3.4). */
+        /** That press dragged onto another target without the negotiated even split: refused (SA3.4). */
         SPLIT_REFUSED,
+        /** SA3.5: that press dragged over several targets under the negotiated even split: one atomic spread. */
+        SPREAD,
         STOPPED
     }
 
@@ -83,7 +85,11 @@ final class ViewGestures {
         /** Vanilla double-click: expands, when it runs, into COLLECT steps in vanilla's order. */
         DOUBLE_COLLECT,
         /** Vanilla Shift + double-click: expands into QUICK_MOVE steps for every matching stack of the same side. */
-        SHIFT_DOUBLE
+        SHIFT_DOUBLE,
+        /** SA3.5 even split over box cells (and player slots): one SA_SPREAD, all of it or nothing. */
+        SPREAD,
+        /** SA3.5 even split over player slots only: vanilla's own quick-craft clicks on visible player slots. */
+        SPREAD_VANILLA
     }
 
     /** A box cell (cell ≥ 0) or a player slot of the parent menu. */
@@ -95,9 +101,14 @@ final class ViewGestures {
 
     /**
      * {@code match}: the target must hold the cursor's item (Shift + collection). {@code item}: the target must hold
-     * this item (Shift + double-click), or null.
+     * this item (Shift + double-click), or null. {@code intended} (Q-SA34-1): the item this step was meant to move when
+     * the player made it: the cursor's for steps that place or collect into the cursor, the target's for steps that
+     * move the target's stack. A step rebuilt later never moves anything else. {@code set}: a spread's destinations.
      */
-    private record Step(Kind kind, Target target, boolean match, ItemStack item) {
+    private record Step(Kind kind, Target target, boolean match, ItemStack item, ItemStack intended, List<Target> set) {
+        Step(Kind kind, Target target, boolean match, ItemStack item, ItemStack intended) {
+            this(kind, target, match, item, intended, null);
+        }
     }
 
     /** Why a gesture stopped: CLOSED says nothing (the screen is gone), the others say why on the action bar. */
@@ -112,6 +123,8 @@ final class ViewGestures {
     private static Target pressed;
     private static Target last;
     private static final Set<Target> MOVED = new HashSet<>();
+    /** SA3.5: the destinations of a left drag with a cursor stack, in vanilla's quick-craft order. */
+    private static final java.util.LinkedHashSet<Target> SPREAD_SET = new java.util.LinkedHashSet<>();
     private static final ArrayDeque<Step> QUEUE = new ArrayDeque<>();
     /** {@link ShulkerAccessClient#completions()} when this engine's request was sent; -1 when none is in flight. */
     private static long awaiting = -1;
@@ -161,8 +174,11 @@ final class ViewGestures {
         } else if (settings != null && pressedButton == LEFT && settings.shiftDrag() && shift && carried.isEmpty()) {
             // Like Mouse Tweaks' own Shift-drag, it may start over an empty slot.
             next = Mode.SHIFT_DRAG;
-        } else if (pressedButton == LEFT && !shift && !carried.isEmpty() && target.box()) {
-            // Vanilla places a left-pressed stack on release, and a drag over several slots splits it evenly.
+        } else if (pressedButton == LEFT && !shift && !carried.isEmpty()
+                && (target.box() || ShulkerAccessClient.spreads())) {
+            // Vanilla places a left-pressed stack on release, and a drag over several slots splits it evenly. With the
+            // negotiated even split (SA3.5) a drag that starts on a player slot is this engine's too, so one that
+            // crosses the box is one atomic operation; without it, a player-slot press stays vanilla's.
             next = Mode.PLACE_PENDING;
         }
         if (next == null) {
@@ -176,7 +192,9 @@ final class ViewGestures {
         button = pressedButton;
         pressed = target;
         last = target;
+        SPREAD_SET.clear();
         switch (next) {
+            case PLACE_PENDING -> spreadVisit(target);
             case RIGHT_DRAG -> enqueue(Kind.PLACE_ONE, target);
             case SHIFT_DRAG -> {
                 MOVED.add(target);
@@ -201,13 +219,20 @@ final class ViewGestures {
         if (sameTarget(target, last)) {
             return true;
         }
-        if (mode == Mode.PLACE_PENDING) {
-            if (target != null) {
-                // Even split needs one atomic multi-slot operation, which V1 does not have (proposed, SA3.4): nothing
-                // is placed, the cursor keeps its stack, and the view says why.
+        if (mode == Mode.PLACE_PENDING || mode == Mode.SPREAD) {
+            last = target;
+            if (target == null || mode == Mode.PLACE_PENDING && sameTarget(target, pressed)) {
+                return true; // leaving the pressed target and coming back is still a plain click
+            }
+            if (!ShulkerAccessClient.spreads()) {
+                // Without the negotiated even split (an older server): nothing is placed, the cursor keeps its stack,
+                // and the view says why (SA3.4).
                 mode = Mode.SPLIT_REFUSED;
                 ContainerViews.refused(on);
+                return true;
             }
+            mode = Mode.SPREAD;
+            spreadVisit(target);
             return true;
         }
         if (mode == Mode.COLLECT_PENDING) {
@@ -241,6 +266,8 @@ final class ViewGestures {
         }
         if (mode == Mode.COLLECT_PENDING || mode == Mode.PLACE_PENDING) {
             enqueue(Kind.PLAIN_LEFT, pressed);
+        } else if (mode == Mode.SPREAD) {
+            spreadRelease();
         } else if (mode == Mode.SHIFT_COLLECT_PENDING) {
             enqueue(Kind.QUICK_MOVE, pressed);
         }
@@ -281,7 +308,7 @@ final class ViewGestures {
             begin(on, box);
         }
         QUEUE.add(new Step(shift ? Kind.SHIFT_DOUBLE : Kind.DOUBLE_COLLECT, target, false,
-                shift ? firstItem : null));
+                shift ? firstItem : null, null));
         pump();
         return true;
     }
@@ -323,6 +350,115 @@ final class ViewGestures {
         return true;
     }
 
+    // ---- SA3.5 even split ----
+
+    /**
+     * A target the drag reaches, added as vanilla's quick craft adds a slot: while the cursor holds more items than
+     * the set has slots, and only a slot that can take the cursor's stack (empty, or the same item and components
+     * within its limit, a slot that accepts it; for the box, an item a box may hold).
+     */
+    private static void spreadVisit(Target t) {
+        ItemStack carried = menu.getCarried();
+        if (carried.isEmpty() || SPREAD_SET.contains(t) || carried.getCount() <= SPREAD_SET.size()
+                || !spreadable(t, carried)) {
+            return;
+        }
+        SPREAD_SET.add(t);
+    }
+
+    private static boolean spreadable(Target t, ItemStack carried) {
+        if (t.box()) {
+            ItemStack there = cells().get(t.cell());
+            return carried.getItem().canFitInsideContainerItems() && (there.isEmpty()
+                    || ItemStack.isSameItemSameComponents(there, carried) && there.getCount() <= Math.min(
+                            carried.getMaxStackSize(), unified.protocol.shulker.ShulkerPlanner.CONTAINER_LIMIT));
+        }
+        Slot slot = t.slot();
+        ItemStack in = slot.getItem();
+        return slot.isActive() && slot.mayPlace(carried) && (in.isEmpty() || ItemStack.isSameItemSameComponents(in, carried)
+                && in.getCount() <= Math.min(carried.getMaxStackSize(), slot.getMaxStackSize(carried)));
+    }
+
+    /**
+     * The release of an even split. One destination is vanilla's plain left click there; player slots only are
+     * vanilla's own quick craft on visible slots; anything with a box cell is one SA_SPREAD.
+     */
+    private static void spreadRelease() {
+        List<Target> set = new ArrayList<>(SPREAD_SET);
+        SPREAD_SET.clear();
+        if (set.isEmpty()) {
+            return;
+        }
+        if (set.size() == 1) {
+            enqueue(Kind.PLAIN_LEFT, set.getFirst());
+            return;
+        }
+        boolean cells = set.stream().anyMatch(Target::box);
+        if (QUEUE.size() >= MAX_QUEUE) {
+            skipped++;
+            return;
+        }
+        QUEUE.add(new Step(cells ? Kind.SPREAD : Kind.SPREAD_VANILLA, set.getFirst(), false, null,
+                menu.getCarried().copy(), List.copyOf(set)));
+    }
+
+    /** Sends a spread, planned again now: every destination must still qualify, or the gesture stops. */
+    private static Run spread(Step step) {
+        ItemStack carried = menu.getCarried();
+        List<Target> set = step.set();
+        if (carried.getCount() < set.size()) {
+            stop(Stop.INTERRUPTED, "the cursor no longer holds enough for every destination");
+            return Run.STOPPED;
+        }
+        int mask = 0;
+        List<Integer> players = new ArrayList<>();
+        for (Target t : set) {
+            if (!spreadable(t, carried)) {
+                stop(Stop.INTERRUPTED, "a destination of the split no longer qualifies");
+                return Run.STOPPED;
+            }
+            if (t.box()) mask |= 1 << t.cell();
+            else players.add(t.slot().index);
+        }
+        if (step.kind() == Kind.SPREAD_VANILLA) {
+            return vanillaSpread(set) ? Run.SENT : Run.STOPPED;
+        }
+        players.sort(null);
+        ShulkerAccessClient.Intent intent = ShulkerAccessClient.observeSpread(boxSlot, mask, players);
+        if (intent == null) {
+            stop(Stop.REFUSED, "the even split is not available");
+            return Run.STOPPED;
+        }
+        return send(intent);
+    }
+
+    /** Vanilla's quick craft (type 0, left button) over visible player slots only: start, each slot, end. */
+    private static boolean vanillaSpread(List<Target> set) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gameMode == null || mc.player == null) {
+            stop(Stop.INTERRUPTED, "no game mode");
+            return false;
+        }
+        for (Target t : set) {
+            if (t.box() || t.slot().container != mc.player.getInventory()) {
+                stop(Stop.INTERRUPTED, "a vanilla split may only reach the player's slots");
+                return false;
+            }
+        }
+        int id = menu.containerId;
+        mc.gameMode.handleContainerInput(id, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE,
+                AbstractContainerMenu.getQuickcraftMask(0, 0), ContainerInput.QUICK_CRAFT, mc.player);
+        for (Target t : set) {
+            mc.gameMode.handleContainerInput(id, t.slot().index, AbstractContainerMenu.getQuickcraftMask(1, 0),
+                    ContainerInput.QUICK_CRAFT, mc.player);
+        }
+        mc.gameMode.handleContainerInput(id, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE,
+                AbstractContainerMenu.getQuickcraftMask(2, 0), ContainerInput.QUICK_CRAFT, mc.player);
+        ShulkerAccessClient.forgetTokens();
+        sent++;
+        return true;
+    }
+
     /** The screen closed or re-initialized, or focus was lost: nothing more is sent. */
     static void cancel() {
         if (!QUEUE.isEmpty()) {
@@ -334,6 +470,7 @@ final class ViewGestures {
         awaiting = -1;
         observing = false;
         MOVED.clear();
+        SPREAD_SET.clear();
         WHEEL.reset();
         clickTarget = null;
     }
@@ -432,6 +569,17 @@ final class ViewGestures {
             default -> {
             }
         }
+        Run kept = intended(step, carried);
+        if (kept != null) {
+            return kept;
+        }
+        if (step.kind() == Kind.SPREAD || step.kind() == Kind.SPREAD_VANILLA) {
+            if (step.kind() == Kind.SPREAD && (!ShulkerAccessClient.hasToken(boxSlot)
+                    || !ShulkerAccessClient.atOwnState())) {
+                return Run.OBSERVE;
+            }
+            return spread(step);
+        }
         boolean wheel = step.kind() == Kind.PUSH_ONE || step.kind() == Kind.PULL_ONE;
         if (!wheel && !t.box() && step.kind() != Kind.QUICK_MOVE) {
             return vanilla(step.kind(), t.slot(), carried) ? Run.SENT : Run.SKIPPED;
@@ -444,6 +592,40 @@ final class ViewGestures {
         if (!ShulkerAccessClient.hasToken(boxSlot) || !ShulkerAccessClient.atOwnState()) {
             return Run.OBSERVE;
         }
+        return send(intent);
+    }
+
+    /**
+     * Q-SA34-1 [Approved with constraints 2026-12-18, PO]: a step rebuilt after a fresh observation keeps the item it
+     * was meant to move. A step whose intended stack is gone is skipped (nothing to do); one that would now move a
+     * different item or components stops the gesture, since its intent can no longer be established. Null to go on.
+     */
+    private static Run intended(Step step, ItemStack carried) {
+        ItemStack want = step.intended();
+        if (want == null) {
+            return null;
+        }
+        ItemStack now = switch (step.kind()) {
+            case PLACE_ONE, PLAIN_LEFT, COLLECT, SPREAD, SPREAD_VANILLA -> carried;
+            case QUICK_MOVE, PUSH_ONE, PULL_ONE -> item(screen, boxSlot, step.target());
+            default -> null;
+        };
+        if (now == null) {
+            return null;
+        }
+        if (want.isEmpty() || now.isEmpty()) {
+            // Nothing was meant to move (an empty slot a drag crossed), or it is gone: nothing to do.
+            return step.kind() == Kind.PLAIN_LEFT && want.isEmpty() ? null : Run.SKIPPED;
+        }
+        if (!ItemStack.isSameItemSameComponents(want, now)) {
+            stop(Stop.INTERRUPTED, "a later step would move a different item");
+            return Run.STOPPED;
+        }
+        return null;
+    }
+
+    /** Sends one built request and waits for its answer. */
+    private static Run send(ShulkerAccessClient.Intent intent) {
         long before = ShulkerAccessClient.completions();
         if (!ShulkerAccessClient.act(intent)) {
             stop(Stop.INTERRUPTED, "a step could not be sent");
@@ -609,10 +791,14 @@ final class ViewGestures {
         for (int pass = 0; pass < 2; pass++) {
             for (int i = 0; i < cells.size(); i++) {
                 ItemStack s = cells.get(i);
-                if (pickAll(s, carried, pass)) steps.add(new Step(Kind.COLLECT, new Target(i, null), false, null));
+                if (pickAll(s, carried, pass)) {
+                    steps.add(new Step(Kind.COLLECT, new Target(i, null), false, null, carried.copy()));
+                }
             }
             for (Slot s : players) {
-                if (pickAll(s.getItem(), carried, pass)) steps.add(new Step(Kind.COLLECT, new Target(-1, s), false, null));
+                if (pickAll(s.getItem(), carried, pass)) {
+                    steps.add(new Step(Kind.COLLECT, new Target(-1, s), false, null, carried.copy()));
+                }
             }
         }
         addFirst(steps);
@@ -633,13 +819,13 @@ final class ViewGestures {
             List<ItemStack> cells = cells();
             for (int i = 0; i < cells.size(); i++) {
                 if (ItemStack.isSameItemSameComponents(cells.get(i), item)) {
-                    steps.add(new Step(Kind.QUICK_MOVE, new Target(i, null), false, item));
+                    steps.add(new Step(Kind.QUICK_MOVE, new Target(i, null), false, item, item.copy()));
                 }
             }
         } else {
             for (Slot s : playerSlots(false)) {
                 if (ItemStack.isSameItemSameComponents(s.getItem(), item)) {
-                    steps.add(new Step(Kind.QUICK_MOVE, new Target(-1, s), false, item));
+                    steps.add(new Step(Kind.QUICK_MOVE, new Target(-1, s), false, item, item.copy()));
                 }
             }
         }
@@ -738,7 +924,16 @@ final class ViewGestures {
             return;
         }
         boolean match = mode == Mode.SHIFT_COLLECT || mode == Mode.SHIFT_COLLECT_PENDING;
-        QUEUE.add(new Step(kind, target, match, null));
+        QUEUE.add(new Step(kind, target, match, null, intendedFor(kind, target)));
+    }
+
+    /** What a step made now is meant to move (Q-SA34-1): the cursor's stack or the target's, as a copy. */
+    private static ItemStack intendedFor(Kind kind, Target target) {
+        return switch (kind) {
+            case PLACE_ONE, PLAIN_LEFT, COLLECT -> menu.getCarried().copy();
+            case QUICK_MOVE, PUSH_ONE, PULL_ONE -> item(screen, boxSlot, target).copy();
+            default -> null;
+        };
     }
 
     /** The same parent menu on the current screen, the same box in its slot, and interactive access. */

@@ -1334,10 +1334,10 @@ Evidence: [SA3 audit](../../qa/sa3.md#sa34-interaction-parity).
 
 ### Limitations and open questions
 
-- **Q-SA34-1 [Proposed]:** confirm the reading of the schema 2 rule (an
-  intent of the same gesture is rebuilt after a fresh observation).
-- **Q-SA34-2 [Proposed]:** approve SWAP_PLAYER, DROP and SPREAD (or a
-  subset) as negotiated capabilities, or keep those inputs refused.
+- **Q-SA34-1:** [Approved with constraints 2026-12-18, PO]; see
+  [SA3.5](#sa35-transactional-interaction-completion-2026-12-18).
+- **Q-SA34-2:** [Approved 2026-12-18, PO]; see
+  [SA3.5](#sa35-transactional-interaction-completion-2026-12-18).
 - **Double-click from player slots** uses two vanilla clicks per slot. A
   player stack that would overflow the cursor is skipped, where vanilla
   takes part of it. Cells take what fits, as vanilla does.
@@ -1348,3 +1348,111 @@ Evidence: [SA3 audit](../../qa/sa3.md#sa34-interaction-parity).
 - **Lithium storage** stays unavailable (SA3.3).
 - **Paper** has no mutations before SA4.
 - **Inventory Sort** stays excluded.
+
+## SA3.5 transactional interaction completion 2026-12-18
+
+PO brief SA3.5, 2026-12-18 (Transactional Interaction Completion, before
+SA4). Sequence: SA3.5 → SA4 Paper backend → SA5 (hardening, remaining
+storage qualification, consolidation) → ED0–ED2 → the existing release
+milestones. Every mutation still goes through the one Shulker Access
+engine and its qualified storage adapters; nothing addresses the hidden
+parent.
+
+### PO decisions recorded 2026-12-18
+
+- **Q-SA34-1 [Approved with constraints]:** a later step of an existing
+  deliberate gesture may be rebuilt from a fresh authoritative
+  observation. Constraints: keep the gesture's identity and intended box;
+  keep the intended source, destination and item; tell ordinary
+  synchronization from material changes; revalidate every precondition;
+  never treat an observation as authorization to move an unrelated item;
+  never retry an unknown outcome automatically; stop when the intent
+  cannot be established safely.
+- **Q-SA34-2 [Approved]:** negotiated capabilities for hotbar and offhand
+  swaps, the atomic even split and dropping, without waiving
+  conservation, authorization, storage qualification or observation. If
+  dropping cannot be made demonstrably safe it stays blocked, with its
+  counterexample, and moves to SA5 without blocking the others.
+
+Protocol and engine: [SA3.5](../../specifications/shulker-access-protocol-v1-draft.md#sa35-transactional-interaction-completion-approved-2026-12-18-po-q-sa34-1-q-sa34-2).
+
+### Interaction support (SA3.5)
+
+The table of SA3.4 with its last four rows replaced:
+
+| Input | Origin | Over a cell | Over a player slot | Operation | Status |
+| --- | --- | --- | --- | --- | --- |
+| Left drag over several slots (even split) | vanilla | vanilla's split, cells and player slots in one gesture | the same, starting on a player slot; player slots only stay vanilla's own clicks | `SA_SPREAD`, one atomic operation | **implemented (SA3.5)** where negotiated; refused with the lock notice otherwise |
+| Number keys (hotbar swap) | vanilla | the cell ↔ that hotbar slot, whole stacks | vanilla | `SWAP_PLAYER` 0–8 | **implemented (SA3.5)** where negotiated; refused with the lock notice otherwise |
+| Offhand swap key | vanilla | the cell ↔ the offhand | vanilla | `SWAP_PLAYER` 40 | **implemented (SA3.5)** where negotiated; refused with the lock notice otherwise |
+| Drop key (one, or a stack with the modifier) | vanilla | refused with the lock notice | vanilla | none | **blocked**: no safe transaction boundary; deferred to SA5 |
+
+- **Swaps** need an empty cursor, as in vanilla. A Shulker Box never
+  enters the box and the shown box's own hotbar slot is never swapped
+  (both refused locally with the notice). Where vanilla would split an
+  oversized stack or drop the excess, the server refuses.
+- **Even split.** Targets are added as vanilla adds them: while the
+  cursor holds more items than targets, and only targets that qualify
+  (empty, or the cursor's item and components within the limit; a slot
+  that accepts it; for the box, the nesting rule). Each gets
+  `count / targets`, up to the limit; the rest stays on the cursor.
+  Every destination must still qualify when the server plans it, or
+  nothing happens (vanilla would skip one). A press on the cursor's own
+  item stays Mouse Tweaks' collection, as in Mouse Tweaks.
+- **Mixed gestures** (cells and player slots) are one `SA_SPREAD`: the
+  server validates the whole destination set (distinct, the player's own
+  storage slots, never the box's slot or the parent) and publishes the
+  box, every changed player slot and the cursor together, or nothing.
+
+### Scheduling (Q-SA34-1)
+
+The SA3.4 scheduling stays, with the PO's constraints:
+
+1. **Intended item.** Each step records what it was meant to move (the
+   cursor's stack for steps that place or collect, the target's stack for
+   steps that move it). Rebuilt later, a step whose intended stack is
+   gone is skipped; one that would move a different item or components
+   stops the gesture with `gesture_interrupted`.
+2. **Ordinary synchronization** (the gesture's own vanilla clicks, server
+   updates of player slots, a change arriving while this player's own
+   request is in flight) leads to a fresh observation and full
+   revalidation by the server.
+3. **Material changes** (another player's or source's change to the box
+   seen between requests, a menu or session change, lost access), an
+   unknown outcome and a fault stop the gesture. Nothing is retried,
+   replayed or re-aimed.
+4. **Spreads** are planned again when they run: every destination must
+   still qualify and the cursor must still hold the intended item and
+   enough of it, or the gesture stops.
+
+### Acceptance
+
+| Id | Check | Case |
+| --- | --- | --- |
+| IT-SA35-01 | Even split over three cells (vanilla's rounding, the rest on the cursor, one request); mixed cells and player slots onto an existing stack, an incompatible cell left out; player slots only through vanilla's own split, no request; conservation | AT2-TABS |
+| IT-SA35-02 | Number key: a damaged sword (component-bearing, non-stackable) swapped with a cell and back; offhand key: the cell's stack in the offhand on the server and the client, and back; a Shulker Box in the hotbar refused; conservation, offhand included | AT2-TABS |
+| IT-SA35-03 | Drop key over a cell refused with the notice: nothing moved, no item entity | AT2-TABS, SA3-TCP |
+| IT-SA35-04 | The swap keys over a cell never reach a hidden parent slot (pressed there and back) | AT2-TABS |
+| IT-SA35-05 | Every injected fault (before, between writes, second and third store, cursor, read-back, a failing listener) for the hotbar swap, the offhand swap and the even split, in the inventory menu, an Ender Chest, chests, a trapped chest, a barrel and both halves of a double chest: aborted writes leave every place as it was, committed ones are proved, totals conserved | SA3-STORAGE |
+| IT-SA35-06 | Dedicated TCP, real input: number key, offhand key (the client sees its offhand; authoritative offhand), mixed even split, drop refused; the parent exactly unchanged; no hidden click | SA3-TCP |
+| IT-SA35-07 | Two real clients: concurrent swaps and concurrent even splits on one box (exactly one OK, the other STALE, nothing applied twice); another player changing the box during a multi-step gesture with delayed answers (gravel conserved, at most the four steps); conservation for both players | SA3-TCP |
+| IT-SA35-08 | Real session: a delayed answer past 5 s becomes an unknown outcome, applied once by the server, never retried; authorization lost mid-gesture (at most the step in flight); the request budget exhausted (BUSY, recovery); the menu closed in flight; conservation | SA3-TCP |
+| IT-SA35-09 | Older peers: an SA3.4 peer keeps single transfers, its keys over a cell refused with nothing sent, an undeclared raw swap INVALID OP | SA3-TCP |
+| IT-SA35-10 | Coexistence and regressions: InventoryProfilesNext, Lithium storage unavailable, Mojang's vanilla dedicated server, Paper 26.3 without SA4, the SA3.4 cases, optimized and baseline | SA33-IPN, SA34-VANILLA, SA32-PAPER, Fast |
+
+Evidence: [SA3 audit](../../qa/sa3.md#sa35-transactional-interaction-completion).
+
+### Limitations and open questions
+
+- **Dropping** stays blocked (protocol specification, SA3.5). Its
+  qualification is SA5 work.
+- **Stricter than vanilla:** a spread destination that stops qualifying
+  between the drag and the server's plan refuses the whole spread, where
+  vanilla skips that slot. Swaps refuse instead of splitting.
+- **The even split's preview** (vanilla's highlighted slots and the
+  remaining count while dragging) is not drawn over the shown box.
+- **Right-drag even distribution** (vanilla's quick craft type 1) is
+  served by Mouse Tweaks' right-drag one item per cell, as in SA3.3; the
+  creative middle-drag (type 2) is not supported over the box.
+- The SA3.4 limitations (double-click overflow, Lithium storage, Paper,
+  Inventory Sort) are unchanged.
