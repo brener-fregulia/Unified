@@ -499,5 +499,7 @@
   "qol_unified.shulker_access.fault": "Shulker Access stopped for this session: a change could not be confirmed",
   "qol_unified.shulker_access.observe": "Refreshing the box. Check its contents before clicking again.",
   "qol_unified.shulker_access.read_only": "This storage is read-only. You can still preview Shulker Boxes.",
-  "qol_unified.shulker_access.not_allowed": "That item cannot go into a Shulker Box"
+  "qol_unified.shulker_access.not_allowed": "That item cannot go into a Shulker Box",
+  "qol_unified.shulker_access.gesture_refused": "Stopped: the server refused a step. Nothing more was sent.",
+  "qol_unified.shulker_access.gesture_interrupted": "Stopped: the Shulker Box or the menu changed. Nothing more was sent."
 }

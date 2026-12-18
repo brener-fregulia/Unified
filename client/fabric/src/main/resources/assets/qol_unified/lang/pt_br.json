@@ -499,5 +499,7 @@
   "qol_unified.shulker_access.fault": "Acesso à Caixa de Shulker parou nesta sessão: uma mudança não pôde ser confirmada",
   "qol_unified.shulker_access.observe": "Atualizando a caixa. Confira o conteúdo antes de clicar novamente.",
   "qol_unified.shulker_access.read_only": "Este armazenamento é somente leitura. Você ainda pode visualizar as Caixas de Shulker.",
-  "qol_unified.shulker_access.not_allowed": "Esse item não pode ir para uma Caixa de Shulker"
+  "qol_unified.shulker_access.not_allowed": "Esse item não pode ir para uma Caixa de Shulker",
+  "qol_unified.shulker_access.gesture_refused": "Interrompido: o servidor recusou uma etapa. Nada mais foi enviado.",
+  "qol_unified.shulker_access.gesture_interrupted": "Interrompido: a Caixa de Shulker ou o menu mudou. Nada mais foi enviado."
 }

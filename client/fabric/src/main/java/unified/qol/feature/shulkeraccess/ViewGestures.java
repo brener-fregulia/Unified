@@ -2,7 +2,9 @@ package unified.qol.feature.shulkeraccess;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -19,28 +21,31 @@ import unified.protocol.shulker.ShulkerOp;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.InventoryGestureSettings;
+import unified.qol.core.gui.WheelAccumulator;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 
 /**
- * Inventory Mouse Tweaks' drag gestures over a Shulker Box shown by Inventory Tabs (inventory-tabs-v1.md SA3.3,
- * mouse-tweaks-v1.md §15), carried out by this feature's existing transaction engine. Each visit becomes one
- * Shulker Access operation for a box cell (INSERT one, EXTRACT into the cursor, QUICK_MOVE_OUT) or for a player slot
- * (QUICK_MOVE_IN into the box), or one vanilla click on a player slot (placing one item, collecting into the cursor).
+ * Inventory gestures over a Shulker Box shown by Inventory Tabs (inventory-tabs-v1.md SA3.3 and SA3.4,
+ * mouse-tweaks-v1.md §16 and §17), carried out by this feature's existing transaction engine. Mouse Tweaks' drags and
+ * wheel, and vanilla's double-click collection, each become a queue of <em>intents</em>: a kind of step and its
+ * target (a box cell, or a player storage slot of the parent menu). An intent becomes a Shulker Access request (or one
+ * vanilla click on a player slot) only when it is sent, planned from what the client has synchronized at that moment.
  * Nothing ever addresses the hidden parent storage and no box cell is a vanilla parent click.
  *
- * <p><b>Sequencing.</b> One request at a time, as everywhere in Shulker Access. A visit made while a request is in
- * flight waits in a bounded queue. Every step is re-planned against the authoritative state when it is sent (cursor,
- * the box's synchronized contents, the slot), and skipped when it no longer applies. A box step is sent only under
- * the server observation that was current when the player made it, or under that observation's own chain of
- * confirmed writes (each OK result returns the next revision after the server's full synchronization): a step
- * intended before a newer observation (another player's change, an expiry, a vanilla click of this gesture on a
- * player slot) is dropped, never replayed under it. A refusal, an unknown outcome, a fault, a closed or changed menu,
- * a different box in the source slot or lost access stops the gesture and discards what is left. Steps keep
- * addressing the box the gesture started on, whichever tab is selected later.
+ * <p><b>Scheduling (SA3.4, Q-SA33-2).</b> One request at a time, as everywhere in Shulker Access. A request is built
+ * only under a revision of the current state: the one the last confirmed write or observation returned, as long as
+ * the menu is still at the state that answer left it in. When it is not (this gesture's own vanilla click on a player
+ * slot, or an ordinary vanilla update of a player slot), the gesture asks the server for a fresh observation and
+ * builds its next step under it. A request already built and sent is never resent, re-aimed or replayed: a refusal of
+ * any kind (STALE included), an unknown outcome or a fault stops the gesture, discards what is left and says so. So does
+ * any change the gesture cannot attribute to itself: another player's change to the box, a different box in the
+ * source slot, a closed or changed menu, lost access. Steps keep addressing the box the gesture started on, whichever
+ * tab is selected later. The queue holds at most {@link #MAX_QUEUE} intents and at most {@link #MAX_OBSERVATIONS}
+ * fresh observations per gesture; the server's own budget still applies to every frame.
  *
- * <p>Mouse Tweaks' wheel transfers move one item between the box and the player's inventory. Protocol V1 has no
- * single-item transfer between them, and composing one from vanilla clicks would need a mutation dispatched on an
- * observation reply, which schema 2 forbids; they are refused with the view's notice (inventory-tabs-v1.md SA3.3).
+ * <p><b>Wheel (SA3.4, Q-SA33-1).</b> With the negotiated single-item transfer, each whole wheel step moves exactly one
+ * item between the hovered stack and the other side (box ↔ the player's 36 storage slots), in Mouse Tweaks' direction
+ * and search order. Without it the wheel is refused with the view's notice.
  */
 final class ViewGestures {
     private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified/shulker_access");
@@ -48,20 +53,37 @@ final class ViewGestures {
     private static final int RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
     /** The longest queue: a drag over every cell and player slot, then more visits are skipped. */
     static final int MAX_QUEUE = 64;
+    /** Fresh observations one gesture may ask for (one per vanilla click or player-slot update it meets). */
+    static final int MAX_OBSERVATIONS = 32;
+    /** Vanilla's double-click window (MouseHandler, 250 ms on the same screen with the same button). */
+    static final long DOUBLE_CLICK_NANOS = 250_000_000L;
 
     private enum Mode {
-        NONE, RIGHT_DRAG, COLLECT_PENDING, COLLECT, SHIFT_COLLECT_PENDING, SHIFT_COLLECT, SHIFT_DRAG, STOPPED
+        NONE, RIGHT_DRAG, COLLECT_PENDING, COLLECT, SHIFT_COLLECT_PENDING, SHIFT_COLLECT, SHIFT_DRAG,
+        /** A left press with a cursor stack on a cell: placed on release, like vanilla's single-slot drag (SA3.4). */
+        PLACE_PENDING,
+        /** That press dragged onto another target: vanilla's even split, which V1 cannot express (refused, SA3.4). */
+        SPLIT_REFUSED,
+        STOPPED
     }
 
     private enum Kind {
         /** Right-drag: one item from the cursor into the target. */
         PLACE_ONE,
-        /** Left-drag collection: the target's matching stack into the cursor. */
+        /** Left-drag collection and double-click collection: the target's matching stack into the cursor. */
         COLLECT,
         /** Shift-drag: the target's stack to the other side (box ↔ player inventory). */
         QUICK_MOVE,
         /** A collection press released without a drag: the plain left click. */
-        PLAIN_LEFT
+        PLAIN_LEFT,
+        /** Wheel push: one item from the target to the other side. */
+        PUSH_ONE,
+        /** Wheel pull: one matching item from the other side into the target. */
+        PULL_ONE,
+        /** Vanilla double-click: expands, when it runs, into COLLECT steps in vanilla's order. */
+        DOUBLE_COLLECT,
+        /** Vanilla Shift + double-click: expands into QUICK_MOVE steps for every matching stack of the same side. */
+        SHIFT_DOUBLE
     }
 
     /** A box cell (cell ≥ 0) or a player slot of the parent menu. */
@@ -71,9 +93,15 @@ final class ViewGestures {
         }
     }
 
-    /** {@code match}: the target must hold the cursor's item (Shift + collection). */
-    private record Step(Kind kind, Target target, long generation, boolean match) {
+    /**
+     * {@code match}: the target must hold the cursor's item (Shift + collection). {@code item}: the target must hold
+     * this item (Shift + double-click), or null.
+     */
+    private record Step(Kind kind, Target target, boolean match, ItemStack item) {
     }
+
+    /** Why a gesture stopped: CLOSED says nothing (the screen is gone), the others say why on the action bar. */
+    private enum Stop { CLOSED, REFUSED, INTERRUPTED }
 
     private static Mode mode = Mode.NONE;
     private static int button = -1;
@@ -87,9 +115,23 @@ final class ViewGestures {
     private static final ArrayDeque<Step> QUEUE = new ArrayDeque<>();
     /** {@link ShulkerAccessClient#completions()} when this engine's request was sent; -1 when none is in flight. */
     private static long awaiting = -1;
+    /** Whether this gesture asked for a fresh observation that has not completed yet. */
+    private static boolean observing;
+    private static int observations;
+    /** {@link ShulkerAccessClient#externalChanges()} when the gesture started. */
+    private static long external;
+    private static final WheelAccumulator WHEEL = new WheelAccumulator();
+    private static AbstractContainerScreen<?> wheelScreen;
+    /** The previous left press on a shown box's screen, for vanilla's double-click. */
+    private static AbstractContainerScreen<?> clickScreen;
+    private static Target clickTarget;
+    private static long clickAt;
+    private static int clickButton = -1;
+    private static ItemStack clickItem = ItemStack.EMPTY;
     private static long sent;
     private static long skipped;
     private static long stops;
+    private static long observed;
 
     private ViewGestures() {
     }
@@ -100,7 +142,7 @@ final class ViewGestures {
     static boolean press(AbstractContainerScreen<?> on, int box, double x, double y, int pressedButton,
             boolean shift) {
         InventoryGestureSettings settings = InventoryGestureSettings.current();
-        if (settings == null || mode != Mode.NONE && mode != Mode.STOPPED) {
+        if (mode != Mode.NONE && mode != Mode.STOPPED) {
             return false;
         }
         Target target = target(on, x, y);
@@ -110,30 +152,30 @@ final class ViewGestures {
         AbstractContainerMenu current = on.getMenu();
         ItemStack carried = current.getCarried();
         Mode next = null;
-        if (pressedButton == RIGHT && settings.rmbDrag() && !carried.isEmpty() && accepts(on, box, target, carried)) {
+        if (settings != null && pressedButton == RIGHT && settings.rmbDrag() && !carried.isEmpty()
+                && accepts(on, box, target, carried)) {
             next = Mode.RIGHT_DRAG;
-        } else if (pressedButton == LEFT && settings.lmbCollect() && !carried.isEmpty()
+        } else if (settings != null && pressedButton == LEFT && settings.lmbCollect() && !carried.isEmpty()
                 && ItemStack.isSameItemSameComponents(item(on, box, target), carried)) {
             next = shift ? Mode.SHIFT_COLLECT_PENDING : Mode.COLLECT_PENDING;
-        } else if (pressedButton == LEFT && settings.shiftDrag() && shift && carried.isEmpty()) {
+        } else if (settings != null && pressedButton == LEFT && settings.shiftDrag() && shift && carried.isEmpty()) {
             // Like Mouse Tweaks' own Shift-drag, it may start over an empty slot.
             next = Mode.SHIFT_DRAG;
+        } else if (pressedButton == LEFT && !shift && !carried.isEmpty() && target.box()) {
+            // Vanilla places a left-pressed stack on release, and a drag over several slots splits it evenly.
+            next = Mode.PLACE_PENDING;
         }
         if (next == null) {
             return false;
         }
-        if (!QUEUE.isEmpty() || ShulkerAccessClient.busy()) {
+        if (running() || ShulkerAccessClient.busy()) {
             return true; // the previous gesture is still being carried out: this press is consumed, not queued
         }
+        begin(on, box);
         mode = next;
         button = pressedButton;
-        screen = on;
-        menu = current;
-        boxSlot = box;
-        source = current.getSlot(box).getItem();
         pressed = target;
         last = target;
-        MOVED.clear();
         switch (next) {
             case RIGHT_DRAG -> enqueue(Kind.PLACE_ONE, target);
             case SHIFT_DRAG -> {
@@ -152,11 +194,20 @@ final class ViewGestures {
         if (mode == Mode.NONE || dragged != button || on != screen) {
             return false;
         }
-        if (mode == Mode.STOPPED) {
+        if (mode == Mode.STOPPED || mode == Mode.SPLIT_REFUSED) {
             return true;
         }
         Target target = target(on, x, y);
         if (sameTarget(target, last)) {
+            return true;
+        }
+        if (mode == Mode.PLACE_PENDING) {
+            if (target != null) {
+                // Even split needs one atomic multi-slot operation, which V1 does not have (proposed, SA3.4): nothing
+                // is placed, the cursor keeps its stack, and the view says why.
+                mode = Mode.SPLIT_REFUSED;
+                ContainerViews.refused(on);
+            }
             return true;
         }
         if (mode == Mode.COLLECT_PENDING) {
@@ -188,13 +239,86 @@ final class ViewGestures {
         if (mode == Mode.NONE || released != button || on != screen) {
             return false;
         }
-        if (mode == Mode.COLLECT_PENDING) {
+        if (mode == Mode.COLLECT_PENDING || mode == Mode.PLACE_PENDING) {
             enqueue(Kind.PLAIN_LEFT, pressed);
         } else if (mode == Mode.SHIFT_COLLECT_PENDING) {
             enqueue(Kind.QUICK_MOVE, pressed);
         }
         mode = Mode.NONE;
         button = -1;
+        pump();
+        return true;
+    }
+
+    /**
+     * Every press on a shown box's screen, before anything else sees it (even while a request is in flight): records
+     * it for vanilla's double-click and returns true when it is the second press of one, which this engine then owns.
+     * A double-click is the same button, on the same target of the same screen, within 250 ms. Without Shift it
+     * collects the cursor's item from the box and the player's inventory in vanilla's order once the first press's
+     * pickup has completed; with Shift after a Shift press it moves every stack of the first press's item on the same
+     * side, like vanilla's Shift + double-click.
+     */
+    static boolean doublePress(AbstractContainerScreen<?> on, int box, double x, double y, int pressedButton,
+            boolean shift) {
+        long now = System.nanoTime();
+        Target target = target(on, x, y);
+        boolean twice = pressedButton == LEFT && target != null && on == clickScreen && clickButton == pressedButton
+                && sameTarget(target, clickTarget) && now - clickAt < DOUBLE_CLICK_NANOS;
+        ItemStack firstItem = clickItem;
+        clickScreen = on;
+        clickTarget = target;
+        clickAt = now;
+        clickButton = pressedButton;
+        clickItem = target == null ? ItemStack.EMPTY : item(on, box, target).copy();
+        if (!twice || mode != Mode.NONE && mode != Mode.STOPPED) {
+            return false;
+        }
+        clickTarget = null; // a third press starts over, as vanilla's own pair does
+        if (shift && firstItem.isEmpty()) {
+            return false;
+        }
+        if (!running() || screen != on || boxSlot != box) {
+            begin(on, box);
+        }
+        QUEUE.add(new Step(shift ? Kind.SHIFT_DOUBLE : Kind.DOUBLE_COLLECT, target, false,
+                shift ? firstItem : null));
+        pump();
+        return true;
+    }
+
+    /**
+     * The wheel over a shown box's screen; true when consumed. Over a box cell or a player storage slot holding
+     * something, with an empty cursor and Mouse Tweaks' wheel transfer on: one PUSH_ONE or PULL_ONE intent per whole
+     * wheel step (at most 8 per event, like Mouse Tweaks), appended to a running gesture of the same box.
+     */
+    static boolean scroll(AbstractContainerScreen<?> on, int box, double x, double y, double vertical) {
+        InventoryGestureSettings settings = InventoryGestureSettings.current();
+        Target target = target(on, x, y);
+        if (settings == null || !settings.wheelTransfer() || target == null) {
+            return false;
+        }
+        if (!ShulkerAccessClient.singleTransfers()) {
+            ContainerViews.refused(on); // an older server: the transfer cannot be expressed safely (SA3.4)
+            return true;
+        }
+        if (wheelScreen != on) {
+            wheelScreen = on;
+            WHEEL.reset();
+        }
+        if (mode != Mode.NONE && mode != Mode.STOPPED || !on.getMenu().getCarried().isEmpty()
+                || item(on, box, target).isEmpty() || running() && (screen != on || boxSlot != box)) {
+            return true; // Mouse Tweaks' rule: an empty cursor over a stack; a drag in progress keeps the wheel
+        }
+        int steps = WHEEL.add(settings.pushAmount(vertical));
+        if (steps == 0) {
+            return true;
+        }
+        if (!running()) {
+            begin(on, box);
+        }
+        for (int i = 0; i < Math.abs(steps); i++) {
+            enqueue(steps > 0 ? Kind.PUSH_ONE : Kind.PULL_ONE, target);
+        }
         pump();
         return true;
     }
@@ -208,21 +332,28 @@ final class ViewGestures {
         mode = Mode.NONE;
         button = -1;
         awaiting = -1;
+        observing = false;
         MOVED.clear();
+        WHEEL.reset();
+        clickTarget = null;
     }
 
     /** Whether a gesture still has steps to carry out (its input waits like any Shulker Access request). */
     static boolean running() {
-        return !QUEUE.isEmpty() || awaiting >= 0;
+        return !QUEUE.isEmpty() || awaiting >= 0 || observing;
     }
 
     // ---- Carrying out ----
 
     /** Sends the next step when nothing is in flight; called on every event and every client tick. */
     static void pump() {
-        while (!QUEUE.isEmpty() || awaiting >= 0) {
+        while (running()) {
             if (!ready()) {
-                stop("the menu, the box or access changed");
+                stop(closed() ? Stop.CLOSED : Stop.INTERRUPTED, "the menu, the box or access changed");
+                return;
+            }
+            if (ShulkerAccessClient.externalChanges() != external) {
+                stop(Stop.INTERRUPTED, "a change this gesture did not make");
                 return;
             }
             if (ShulkerAccessClient.busy()) {
@@ -231,44 +362,96 @@ final class ViewGestures {
             if (awaiting >= 0) {
                 awaiting = -1;
                 if (ShulkerAccessClient.lastForDevelopment() != ShulkerAccessClient.Last.OK) {
-                    stop("the server refused a step");
+                    stop(Stop.REFUSED, "the server refused a step");
                     return;
                 }
             }
-            Step step = QUEUE.poll();
+            if (observing) {
+                observing = false;
+                if (!ShulkerAccessClient.hasToken(boxSlot)) {
+                    stop(Stop.REFUSED, "the server refused a fresh observation");
+                    return;
+                }
+            }
+            Step step = QUEUE.peek();
             if (step == null) {
                 return;
             }
-            if (!run(step)) {
-                skipped++;
+            switch (run(step)) {
+                case SENT -> QUEUE.poll();
+                case SKIPPED -> {
+                    QUEUE.poll();
+                    skipped++;
+                }
+                case OBSERVE -> {
+                    if (observations >= MAX_OBSERVATIONS || !observe()) {
+                        stop(Stop.INTERRUPTED, "no fresh observation could be asked for");
+                    }
+                    return; // the step stays first and is planned again under the new observation
+                }
+                case EXPANDED -> {
+                }
+                case STOPPED -> {
+                    return;
+                }
             }
         }
     }
 
-    /** Runs one step; false when it no longer applies or may not be sent (skipped). */
-    private static boolean run(Step step) {
+    /** A step's outcome; EXPANDED replaced it with its expansion, which the next loop of {@link #pump} runs. */
+    private enum Run { SENT, SKIPPED, EXPANDED, OBSERVE, STOPPED }
+
+    /** Asks the server for a fresh observation of the gesture's box; false when none could be sent. */
+    private static boolean observe() {
+        ShulkerAccessClient.forgetTokens();
+        ShulkerAccessClient.prefetch(boxSlot);
+        if (!ShulkerAccessClient.busy()) {
+            return false;
+        }
+        observing = true;
+        observations++;
+        observed++;
+        return true;
+    }
+
+    /** Runs the first step: sent, skipped (it no longer applies), or waiting for a fresh observation. */
+    private static Run run(Step step) {
         Target t = step.target();
         ItemStack carried = menu.getCarried();
-        if (!t.box() && step.kind() != Kind.QUICK_MOVE) {
-            return vanilla(step.kind(), t.slot(), carried);
+        switch (step.kind()) {
+            case DOUBLE_COLLECT -> {
+                QUEUE.poll();
+                expandDouble(carried, t);
+                return Run.EXPANDED;
+            }
+            case SHIFT_DOUBLE -> {
+                QUEUE.poll();
+                expandShiftDouble(step.item(), t);
+                return Run.EXPANDED;
+            }
+            default -> {
+            }
         }
-        // A box operation (QUICK_MOVE on a player slot is QUICK_MOVE_IN): only under the observation it was intended
-        // under, and with that observation's revision in hand.
-        if (step.generation() != ShulkerAccessClient.generation() || !ShulkerAccessClient.hasToken(boxSlot)) {
-            return false;
+        boolean wheel = step.kind() == Kind.PUSH_ONE || step.kind() == Kind.PULL_ONE;
+        if (!wheel && !t.box() && step.kind() != Kind.QUICK_MOVE) {
+            return vanilla(step.kind(), t.slot(), carried) ? Run.SENT : Run.SKIPPED;
         }
-        ShulkerAccessClient.Intent intent = intent(step, carried);
+        ShulkerAccessClient.Intent intent = wheel ? wheelIntent(step) : intent(step, carried);
         if (intent == null) {
-            return false;
+            return Run.SKIPPED;
+        }
+        // Built only under a revision of the state the client shows now (SA3.4, Q-SA33-2).
+        if (!ShulkerAccessClient.hasToken(boxSlot) || !ShulkerAccessClient.atOwnState()) {
+            return Run.OBSERVE;
         }
         long before = ShulkerAccessClient.completions();
         if (!ShulkerAccessClient.act(intent)) {
-            stop("a step could not be sent");
-            return false;
+            stop(Stop.INTERRUPTED, "a step could not be sent");
+            return Run.STOPPED;
         }
         awaiting = before;
         sent++;
-        return true;
+        return Run.SENT;
     }
 
     /** The Shulker Access operation for a step, planned from what the player's client shows now; null to skip. */
@@ -277,14 +460,15 @@ final class ViewGestures {
         Target t = step.target();
         if (!t.box()) {
             Slot slot = t.slot();
-            boolean matches = !step.match() || ItemStack.isSameItemSameComponents(slot.getItem(), carried);
+            boolean matches = (!step.match() || ItemStack.isSameItemSameComponents(slot.getItem(), carried))
+                    && (step.item() == null || ItemStack.isSameItemSameComponents(slot.getItem(), step.item()));
             if (!slot.hasItem() || !slot.getItem().getItem().canFitInsideContainerItems() || !matches) {
                 return null;
             }
             return ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_IN, ShulkerAccessLimits.AUTO_SLOT,
                     slot.index, ShulkerAmount.ALL);
         }
-        ItemStack there = ShulkerPanel.contents(menu.getSlot(boxSlot).getItem()).get(t.cell());
+        ItemStack there = cells().get(t.cell());
         return switch (kind) {
             case PLACE_ONE -> !carried.isEmpty() && fitsOne(there, carried)
                     ? ShulkerAccessClient.observe(boxSlot, ShulkerOp.INSERT, t.cell(), 0, ShulkerAmount.ONE) : null;
@@ -292,19 +476,192 @@ final class ViewGestures {
                     && carried.getCount() < carried.getMaxStackSize()
                     ? ShulkerAccessClient.observe(boxSlot, ShulkerOp.EXTRACT, t.cell(), 0, ShulkerAmount.ALL) : null;
             case QUICK_MOVE -> !there.isEmpty() && (!step.match() || ItemStack.isSameItemSameComponents(there, carried))
+                    && (step.item() == null || ItemStack.isSameItemSameComponents(there, step.item()))
                     ? ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_OUT, t.cell(), 0, ShulkerAmount.ALL)
                     : null;
             case PLAIN_LEFT -> carried.isEmpty() ? null
                     : there.isEmpty() || ItemStack.isSameItemSameComponents(there, carried)
                             ? ShulkerAccessClient.observe(boxSlot, ShulkerOp.INSERT, t.cell(), 0, ShulkerAmount.ALL)
                             : ShulkerAccessClient.observe(boxSlot, ShulkerOp.SWAP, t.cell(), 0, ShulkerAmount.ALL);
+            default -> null;
         };
     }
 
     /**
+     * A wheel step as a single-item transfer (Q-SA33-1), with Mouse Tweaks' rules (mouse-tweaks-v1.md §4.4): push
+     * moves one item of the hovered stack to the first stack of the same item with room on the other side, else its
+     * first empty slot that takes it; pull moves one item of the hovered stack's kind from the first such stack on the
+     * other side into the hovered stack, if it has room. The other side's order is the menu order (cells 0–26, then
+     * the player's slots in the parent menu's order), reversed for "last to first". The server checks both ends.
+     */
+    private static ShulkerAccessClient.Intent wheelIntent(Step step) {
+        InventoryGestureSettings settings = InventoryGestureSettings.current();
+        if (settings == null || !menu.getCarried().isEmpty()) {
+            return null;
+        }
+        boolean reverse = settings.lastToFirst();
+        boolean push = step.kind() == Kind.PUSH_ONE;
+        Target t = step.target();
+        List<ItemStack> cells = cells();
+        if (t.box()) {
+            ItemStack there = cells.get(t.cell());
+            if (there.isEmpty()) {
+                return null;
+            }
+            if (push) {
+                Slot to = playerTarget(there, reverse);
+                return to == null ? null : ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_OUT, t.cell(),
+                        to.index, ShulkerAmount.ONE);
+            }
+            if (!fitsOne(there, there)) {
+                return null;
+            }
+            Slot from = playerSource(there, reverse);
+            return from == null ? null : ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_IN, t.cell(),
+                    from.index, ShulkerAmount.ONE);
+        }
+        Slot slot = t.slot();
+        ItemStack held = slot.getItem();
+        if (held.isEmpty() || !slot.isActive() || !slot.allowModification(Minecraft.getInstance().player)) {
+            return null;
+        }
+        if (push) {
+            if (!held.getItem().canFitInsideContainerItems()) {
+                return null;
+            }
+            int cell = cellTarget(cells, held, reverse);
+            return cell < 0 ? null : ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_IN, cell, slot.index,
+                    ShulkerAmount.ONE);
+        }
+        if (!acceptsOne(slot, held)) {
+            return null;
+        }
+        int cell = cellSource(cells, held, reverse);
+        return cell < 0 ? null : ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_OUT, cell, slot.index,
+                ShulkerAmount.ONE);
+    }
+
+    /** The player's 36 storage slots of the parent menu, in menu order (reversed for "last to first"). */
+    private static List<Slot> playerSlots(boolean reverse) {
+        List<Slot> out = new ArrayList<>();
+        for (Slot s : menu.slots) {
+            if (s.index != boxSlot && s.container instanceof Inventory && s.getContainerSlot() >= 0
+                    && s.getContainerSlot() < Inventory.INVENTORY_SIZE && s.isActive()) {
+                out.add(s);
+            }
+        }
+        return reverse ? out.reversed() : out;
+    }
+
+    private static Slot playerTarget(ItemStack item, boolean reverse) {
+        Slot empty = null;
+        for (Slot s : playerSlots(reverse)) {
+            if (!acceptsOne(s, item)) continue;
+            if (s.hasItem()) return s; // a stack of the same item with room comes first
+            if (empty == null) empty = s;
+        }
+        return empty;
+    }
+
+    private static Slot playerSource(ItemStack item, boolean reverse) {
+        for (Slot s : playerSlots(reverse)) {
+            if (s.hasItem() && ItemStack.isSameItemSameComponents(s.getItem(), item) && s.mayPickup(Minecraft.getInstance().player)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private static int cellTarget(List<ItemStack> cells, ItemStack item, boolean reverse) {
+        int empty = -1;
+        for (int n = 0; n < cells.size(); n++) {
+            int i = reverse ? cells.size() - 1 - n : n;
+            ItemStack there = cells.get(i);
+            if (!fitsOne(there, item)) continue;
+            if (!there.isEmpty()) return i;
+            if (empty < 0) empty = i;
+        }
+        return empty;
+    }
+
+    private static int cellSource(List<ItemStack> cells, ItemStack item, boolean reverse) {
+        for (int n = 0; n < cells.size(); n++) {
+            int i = reverse ? cells.size() - 1 - n : n;
+            if (!cells.get(i).isEmpty() && ItemStack.isSameItemSameComponents(cells.get(i), item)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Vanilla's PICKUP_ALL, expanded when it runs (the first press's pickup has completed): only with a cursor stack
+     * and an empty double-clicked target; COLLECT steps for every stack of the cursor's item, the box's cells first,
+     * then the player's slots (the order of a placed box's menu), stacks below their maximum in a first pass and full
+     * ones in a second. Each step is planned again when it is sent.
+     */
+    private static void expandDouble(ItemStack carried, Target t) {
+        if (carried.isEmpty() || !item(screen, boxSlot, t).isEmpty()) {
+            skipped++;
+            return;
+        }
+        List<Step> steps = new ArrayList<>();
+        List<ItemStack> cells = cells();
+        List<Slot> players = playerSlots(false);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < cells.size(); i++) {
+                ItemStack s = cells.get(i);
+                if (pickAll(s, carried, pass)) steps.add(new Step(Kind.COLLECT, new Target(i, null), false, null));
+            }
+            for (Slot s : players) {
+                if (pickAll(s.getItem(), carried, pass)) steps.add(new Step(Kind.COLLECT, new Target(-1, s), false, null));
+            }
+        }
+        addFirst(steps);
+    }
+
+    private static boolean pickAll(ItemStack s, ItemStack carried, int pass) {
+        return !s.isEmpty() && ItemStack.isSameItemSameComponents(s, carried)
+                && (pass == 1) == (s.getCount() == s.getMaxStackSize());
+    }
+
+    /**
+     * Vanilla's Shift + double-click, expanded when it runs: a QUICK_MOVE step for every stack of {@code item} on the
+     * double-clicked side (the box's cells, or the player's slots).
+     */
+    private static void expandShiftDouble(ItemStack item, Target t) {
+        List<Step> steps = new ArrayList<>();
+        if (t.box()) {
+            List<ItemStack> cells = cells();
+            for (int i = 0; i < cells.size(); i++) {
+                if (ItemStack.isSameItemSameComponents(cells.get(i), item)) {
+                    steps.add(new Step(Kind.QUICK_MOVE, new Target(i, null), false, item));
+                }
+            }
+        } else {
+            for (Slot s : playerSlots(false)) {
+                if (ItemStack.isSameItemSameComponents(s.getItem(), item)) {
+                    steps.add(new Step(Kind.QUICK_MOVE, new Target(-1, s), false, item));
+                }
+            }
+        }
+        addFirst(steps);
+    }
+
+    /** Puts {@code steps} first, in order, within the queue's bound; the excess is skipped. */
+    private static void addFirst(List<Step> steps) {
+        int room = MAX_QUEUE - QUEUE.size();
+        if (steps.size() > room) {
+            skipped += steps.size() - room;
+            steps = steps.subList(0, Math.max(0, room));
+        }
+        for (int i = steps.size() - 1; i >= 0; i--) {
+            QUEUE.addFirst(steps.get(i));
+        }
+    }
+
+    /**
      * A vanilla click on a player slot, checked on the client's predicted state like Mouse Tweaks' own clicks. It
-     * changes what the server observed, so the box revision held now is dropped: later box steps of this gesture
-     * that were intended before it are skipped, and a new observation is asked for.
+     * changes what the server observed, so the revision held now is dropped; the next box step asks for a fresh
+     * observation first (SA3.4).
      */
     private static boolean vanilla(Kind kind, Slot slot, ItemStack carried) {
         Minecraft mc = Minecraft.getInstance();
@@ -328,7 +685,7 @@ final class ViewGestures {
         }
         ShulkerAccessClient.forgetTokens();
         if (!ok) {
-            stop("a vanilla click did not go as predicted");
+            stop(Stop.INTERRUPTED, "a vanilla click did not go as predicted");
         }
         sent++;
         return true;
@@ -342,14 +699,21 @@ final class ViewGestures {
         return true;
     }
 
-    private static void stop(String why) {
-        if (!QUEUE.isEmpty() || mode != Mode.NONE && mode != Mode.STOPPED) {
-            LOGGER.debug("[shulker_access] a Mouse Tweaks gesture over a shown box stopped: {}", why);
+    private static void stop(Stop why, String detail) {
+        boolean pendingWork = !QUEUE.isEmpty() || observing || mode != Mode.NONE && mode != Mode.STOPPED;
+        if (pendingWork || why == Stop.REFUSED) {
+            LOGGER.debug("[shulker_access] a gesture over a shown box stopped: {}", detail);
+        }
+        if (why == Stop.REFUSED && !ShulkerAccessClient.explained()
+                || why == Stop.INTERRUPTED && pendingWork) {
+            ShulkerAccessClient.tell(why == Stop.REFUSED ? ShulkerAccessTexts.GESTURE_REFUSED
+                    : ShulkerAccessTexts.GESTURE_INTERRUPTED);
         }
         stops++;
         skipped += QUEUE.size();
         QUEUE.clear();
         awaiting = -1;
+        observing = false;
         if (mode != Mode.NONE) {
             mode = Mode.STOPPED;
         }
@@ -357,13 +721,24 @@ final class ViewGestures {
 
     // ---- State ----
 
+    /** Starts a gesture on {@code on}'s box: its menu, its source and the changes already accounted for. */
+    private static void begin(AbstractContainerScreen<?> on, int box) {
+        screen = on;
+        menu = on.getMenu();
+        boxSlot = box;
+        source = menu.getSlot(box).getItem();
+        external = ShulkerAccessClient.externalChanges();
+        observations = 0;
+        MOVED.clear();
+    }
+
     private static void enqueue(Kind kind, Target target) {
         if (QUEUE.size() >= MAX_QUEUE) {
             skipped++;
             return;
         }
         boolean match = mode == Mode.SHIFT_COLLECT || mode == Mode.SHIFT_COLLECT_PENDING;
-        QUEUE.add(new Step(kind, target, ShulkerAccessClient.generation(), match));
+        QUEUE.add(new Step(kind, target, match, null));
     }
 
     /** The same parent menu on the current screen, the same box in its slot, and interactive access. */
@@ -374,11 +749,22 @@ final class ViewGestures {
                 && sameBox(menu.getSlot(boxSlot).getItem());
     }
 
+    /** The gesture's screen or menu is gone (closed by the player): stopping needs no message. */
+    private static boolean closed() {
+        Minecraft mc = Minecraft.getInstance();
+        return screen == null || mc.gui.screen() != screen || mc.player == null || mc.player.containerMenu != menu;
+    }
+
     private static boolean sameBox(ItemStack now) {
         return now == source || ShulkerAccessHooks.isBox(now) && ItemStack.isSameItem(source, now)
                 && source.getComponentsPatch().forget(t -> t == net.minecraft.core.component.DataComponents.CONTAINER)
                         .equals(now.getComponentsPatch().forget(
                                 t -> t == net.minecraft.core.component.DataComponents.CONTAINER));
+    }
+
+    /** The gesture's box's 27 cells as synchronized now. */
+    private static List<ItemStack> cells() {
+        return ShulkerPanel.contents(menu.getSlot(boxSlot).getItem());
     }
 
     /** A box cell or a player storage slot under the point; null elsewhere. */
@@ -408,12 +794,12 @@ final class ViewGestures {
                 : acceptsOne(t.slot(), carried);
     }
 
-    /** Whether a box cell takes one more of the cursor's item (the box's own limits). */
+    /** Whether a box cell takes one more of the item (the box's own limits). */
     private static boolean fitsOne(ItemStack there, ItemStack carried) {
         if (!carried.getItem().canFitInsideContainerItems()) return false;
         if (there.isEmpty()) return true;
         return ItemStack.isSameItemSameComponents(there, carried)
-                && there.getCount() < Math.min(there.getMaxStackSize(), ShulkerPlannerLimits.CONTAINER);
+                && there.getCount() < Math.min(there.getMaxStackSize(), unified.protocol.shulker.ShulkerPlanner.CONTAINER_LIMIT);
     }
 
     private static boolean acceptsOne(Slot slot, ItemStack carried) {
@@ -423,21 +809,17 @@ final class ViewGestures {
                 && in.getCount() < Math.min(slot.getMaxStackSize(carried), in.getMaxStackSize());
     }
 
-    /** The planner's container limit, read once (unified.protocol.shulker.ShulkerPlanner#CONTAINER_LIMIT). */
-    private static final class ShulkerPlannerLimits {
-        static final int CONTAINER = unified.protocol.shulker.ShulkerPlanner.CONTAINER_LIMIT;
-    }
-
     // ---- Development ----
 
-    /** Development only: {steps sent, steps skipped, gestures stopped}. */
+    /** Development only: {steps sent, steps skipped, gestures stopped, fresh observations asked for}. */
     static long[] countersForDevelopment() {
-        return new long[] {sent, skipped, stops};
+        return new long[] {sent, skipped, stops, observed};
     }
 
     static void resetForDevelopment() {
         sent = 0;
         skipped = 0;
         stops = 0;
+        observed = 0;
     }
 }

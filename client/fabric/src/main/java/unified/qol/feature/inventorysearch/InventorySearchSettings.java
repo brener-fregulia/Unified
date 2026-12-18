@@ -17,7 +17,7 @@ public final class InventorySearchSettings {
      * Fabric mod ids of recipe viewers that bind Ctrl+F to their own search (JEI, REI, EMI). While one is installed,
      * Ctrl+F is left to it; the field is still reachable with the mouse.
      */
-    public static final List<String> RECIPE_VIEWERS = List.of("jei", "roughlyenoughitems", "emi");
+    public static final List<String> RECIPE_VIEWERS = unified.qol.core.gui.RecipeViewers.IDS;
 
     /** Search the items inside shulker boxes and bundles in the slots (US2.2). */
     public static final String SEARCH_INSIDE_CONTAINERS = "search_inside_containers";

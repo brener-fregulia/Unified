@@ -12,6 +12,10 @@ public final class ShulkerAccessTexts {
     public static final String NOT_ALLOWED = P + "not_allowed";
 
     public static final String OBSERVE = P + "observe";
+    /** Action bar (SA3.4): a Mouse Tweaks gesture over a shown box stopped at a step the server refused. */
+    public static final String GESTURE_REFUSED = P + "gesture_refused";
+    /** Action bar (SA3.4): a Mouse Tweaks gesture over a shown box stopped because the box or the menu changed. */
+    public static final String GESTURE_INTERRUPTED = P + "gesture_interrupted";
     public static final String READ_ONLY = P + "read_only";
 
     private ShulkerAccessTexts() {

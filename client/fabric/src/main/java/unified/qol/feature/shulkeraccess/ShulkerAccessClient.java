@@ -90,6 +90,11 @@ public final class ShulkerAccessClient {
      */
     private static long generation;
     private static Pending pending;
+    /**
+     * SA3.4: changes this player's own requests do not explain (another player's change to the shown box, a menu
+     * change, an unknown outcome, a fault). A Mouse Tweaks gesture over a shown box stops when it moves.
+     */
+    private static long externalChanges;
     private static int nextRequestId;
     private static Object faultedSession;
     private static Last last = Last.NONE;
@@ -97,6 +102,8 @@ public final class ShulkerAccessClient {
     private static int lastDetail;
     private static long sentActions;
     private static Message lastMessage;
+    /** The last few answers, for development tests that look one up by request id (bounded, never read in play). */
+    private static final java.util.ArrayDeque<Message> RECENT = new java.util.ArrayDeque<>();
     /** The menu state id this player's last confirmed write reached, on {@link #menu}; -1 when none. */
     private static int ownState = -1;
 
@@ -146,6 +153,7 @@ public final class ShulkerAccessClient {
         if (!ownWrite()) {
             TOKENS.remove(slot);
             generation++;
+            externalChanges++;
         }
     }
 
@@ -199,7 +207,10 @@ public final class ShulkerAccessClient {
             return false;
         }
         Long token = TOKENS.remove(intent.slot());
-        if (token != null) {
+        // SA3.4 (Q-SA33-2): a token held from before a change this client did not make (a player slot updated by the
+        // server, another source) is for an older revision and would only be refused STALE; ask for the current one
+        // instead of sending a request built on what the server no longer has.
+        if (token != null && ownState >= 0 && current.getStateId() == ownState) {
             return sendAction(current, intent, token);
         }
         int id = ++nextRequestId;
@@ -227,6 +238,8 @@ public final class ShulkerAccessClient {
     /** A Shulker Access answer from the link (client thread). */
     static void receive(Message message) {
         lastMessage = message;
+        if (RECENT.size() == 16) RECENT.removeFirst();
+        RECENT.addLast(message);
         follow();
         Pending p = pending;
         switch (message) {
@@ -246,7 +259,9 @@ public final class ShulkerAccessClient {
                     return;
                 }
                 REFUSED_AT.remove(p.slot());
-                ownState = p.menu().getStateId(); // the observation's resync preceded this answer
+                // The revision the token is for (SA3.4): the observation's resync preceded this answer, and a change
+                // the client sees after it makes the token old.
+                ownState = state.stateId();
                 generation++; // a new observation: steps intended before it are never sent under it
                 if (p.intent() == null) {
                     TOKENS.put(p.slot(), state.token());
@@ -274,6 +289,7 @@ public final class ShulkerAccessClient {
                     faultedSession = CompanionClient.session().orElse(null);
                     TOKENS.clear();
                     generation++;
+                    externalChanges++;
                     tell(ShulkerAccessTexts.FAULT);
                     LOGGER.warn("[shulker_access] the server could not prove a write and stopped Shulker Access "
                             + "for this session");
@@ -329,6 +345,35 @@ public final class ShulkerAccessClient {
         return TOKENS.containsKey(slot);
     }
 
+    /** SA3.4: changes this player's requests do not explain; see {@link #externalChanges}. */
+    static long externalChanges() {
+        follow();
+        return externalChanges;
+    }
+
+    /**
+     * SA3.4: whether the menu is still at the state this player's last observation or confirmed write left it in. A
+     * later state (an ordinary vanilla update of a player slot, a click of this player's own) makes the held revision
+     * useless: a gesture asks for a fresh observation before its next step instead of sending a request the server
+     * would refuse.
+     */
+    static boolean atOwnState() {
+        follow();
+        AbstractContainerMenu current = currentMenu();
+        return current != null && ownState >= 0 && current.getStateId() == ownState;
+    }
+
+    /** SA3.4: whether the last finished request already told the player why (unknown, fault, item not allowed). */
+    static boolean explained() {
+        return last == Last.UNKNOWN || last == Last.FAULT
+                || lastStatus == ShulkerStatus.INVALID && lastDetail == ShulkerDetail.NOT_ALLOWED;
+    }
+
+    /** SA3.4: whether this connection negotiated single-item transfers (Q-SA33-1). */
+    static boolean singleTransfers() {
+        return available() && CompanionClient.shulkerSingleTransfers();
+    }
+
     /** Requests completed so far (any outcome) and the generation of the tokens held now. */
     static long completions() {
         return completions;
@@ -353,6 +398,7 @@ public final class ShulkerAccessClient {
             BOX_REFUSED.clear();
             parent = Parent.UNKNOWN;
             generation++;
+            externalChanges++;
             pending = null;
         }
         Pending p = pending;
@@ -361,7 +407,10 @@ public final class ShulkerAccessClient {
         }
         if (p.awaitState() >= 0 && ShulkerAccessLimits.reached(current.getStateId(), p.awaitState())) {
             pending = null;
-            ownState = current.getStateId();
+            // The revision the answer's token is for, not whatever the menu reached since (SA3.4): an update made by
+            // the server after the answer (a player slot, another source) leaves the client past it, so the next
+            // request asks for a fresh observation instead of being refused STALE.
+            ownState = p.awaitState();
             finish(Last.OK, ShulkerStatus.OK, 0);
             return;
         }
@@ -369,6 +418,7 @@ public final class ShulkerAccessClient {
             pending = null;
             TOKENS.clear();
             generation++;
+            externalChanges++;
             if (p.action()) {
                 tell(ShulkerAccessTexts.UNKNOWN);
                 LOGGER.info("[shulker_access] no confirmed outcome within 5 s; nothing is retried");
@@ -399,7 +449,7 @@ public final class ShulkerAccessClient {
         lastDetail = detail;
     }
 
-    private static void tell(String key) {
+    static void tell(String key) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             mc.player.sendOverlayMessage(Component.translatable(key));
@@ -425,6 +475,15 @@ public final class ShulkerAccessClient {
     }
 
     /** Development only: the last Shulker Access frame received, whoever sent its request. */
+    /** Development tests only: the answer to {@code requestId} among the last few received, or null. */
+    public static Message answerForDevelopment(int requestId) {
+        for (Message m : RECENT) {
+            if (m instanceof Message.SaResult r && r.requestId() == requestId
+                    || m instanceof Message.SaState st && st.requestId() == requestId) return m;
+        }
+        return null;
+    }
+
     public static Message lastMessageForDevelopment() {
         return lastMessage;
     }

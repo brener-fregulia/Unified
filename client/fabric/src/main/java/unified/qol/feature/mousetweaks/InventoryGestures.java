@@ -1,5 +1,6 @@
 package unified.qol.feature.mousetweaks;
 
+import unified.qol.core.gui.WheelAccumulator;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;

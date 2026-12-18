@@ -89,6 +89,12 @@ final class CompanionLink {
     /** SC9.3: the companion ended the session with BYE (turned off or stopping). */
     private boolean endedByServer;
 
+    /** Which client this link negotiates as: this build, or (development tests only) an older one (SA3.4). */
+    enum Peer { CURRENT, SA3_3, SCHEMA_1 }
+
+    /** Development only, read when a link is created: the next connections negotiate as this peer. */
+    static Peer peer = Peer.CURRENT;
+
     CompanionLink(Transport transport, MonotonicClock clock, Map<NamespacedId, Integer> understood,
             Map<NamespacedId, CompanionClient.Listener> listeners, BooleanSupplier wanted, Logger logger) {
         this.transport = transport;
@@ -100,6 +106,11 @@ final class CompanionLink {
         for (NamespacedId extension : Extensions.IDS) {
             withExtensions.put(extension, extension.equals(Capabilities.SHULKER_ACCESS)
                     ? Extensions.OBSERVATION_SCHEMA : Extensions.SCHEMA);
+        }
+        if (peer != Peer.CURRENT) {
+            // Development only: an older client, which never knew single-item transfers (SA3.3) or schema 2 (SA2).
+            withExtensions.remove(Capabilities.SHULKER_SINGLE_TRANSFER);
+            if (peer == Peer.SCHEMA_1) withExtensions.put(Capabilities.SHULKER_ACCESS, Extensions.SCHEMA);
         }
         this.handshake = new ClientHandshake(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION,
                 withExtensions, clock);
@@ -302,7 +313,7 @@ final class CompanionLink {
         }
         List<Message.SchemaSet> sets = new ArrayList<>();
         for (NamespacedId extension : List.of(Capabilities.OFFER_CHANGED, Capabilities.ADMIN,
-                Capabilities.SHULKER_ACCESS)) {
+                Capabilities.SHULKER_ACCESS, Capabilities.SHULKER_SINGLE_TRANSFER)) {
             session.grantIndex(extension).ifPresent(i -> sets.add(new Message.SchemaSet(i,
                     List.of(extension.equals(Capabilities.SHULKER_ACCESS) && session.observations()
                             ? Extensions.OBSERVATION_SCHEMA : Extensions.SCHEMA))));

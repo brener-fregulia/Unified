@@ -175,6 +175,25 @@ public final class CompanionClient {
                 .orElse(false);
     }
 
+    /**
+     * SA3.4: whether this connection negotiated single-item transfers ({@code unified:shulker_single_transfer},
+     * Q-SA33-1) beside Shulker Access. Inventory Tabs never depends on it; only the gestures that need it do.
+     */
+    public static boolean shulkerSingleTransfers() {
+        return shulkerAccess() && link.session().map(s -> s.supports(
+                unified.protocol.Capabilities.SHULKER_SINGLE_TRANSFER)).orElse(false);
+    }
+
+    /**
+     * Development only (SA3.4 compatibility tests): the following connections negotiate as an older client:
+     * {@code "sa3.3"} without single-item transfers, {@code "schema1"} reading only Shulker Access schema 1;
+     * {@code null} for this build.
+     */
+    public static void peerForDevelopment(String peer) {
+        CompanionLink.peer = peer == null ? CompanionLink.Peer.CURRENT
+                : peer.equals("schema1") ? CompanionLink.Peer.SCHEMA_1 : CompanionLink.Peer.SA3_3;
+    }
+
     /** SA2: sends one Shulker Access frame; false when it was not sent (no grant, no channel). */
     public static boolean shulker(unified.protocol.message.Message frame) {
         return link != null && link.shulker(frame);

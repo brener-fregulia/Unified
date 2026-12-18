@@ -121,6 +121,15 @@ public final class ShulkerAccessHooks {
             click.register(EARLY, (s, event) -> {
                 boolean others = DOWN.stream().anyMatch(b -> b != event.button());
                 DOWN.add(event.button());
+                // SA3.4: vanilla's double-click over a shown box, recognized even while the first press's pickup is in
+                // flight; never vanilla's PICKUP_ALL, which would reach the hidden parent.
+                var shownView = ContainerViews.active(container);
+                if (shownView != null && access(shownView.boxSlot()) == ContainerViews.Access.WRITABLE && !others
+                        && ViewGestures.doublePress(container, shownView.boxSlot(), event.x(), event.y(), event.button(),
+                                event.hasShiftDown() || mc.hasShiftDown())) {
+                    consume(event.button());
+                    return false;
+                }
                 if (holding(container)) {
                     consume(event.button());
                     return false; // one outstanding mutation per menu: vanilla and other features wait too
@@ -158,6 +167,15 @@ public final class ShulkerAccessHooks {
                 if (panel != null && panel.screen == container && event.isEscape()) {
                     close(); // Escape closes the panel first, never the parent with it
                     return false;
+                }
+                // SA3.4: hotbar and offhand swaps and drops over a shown cell need operations Protocol V1 does not
+                // have (proposed for PO approval): consumed with the view's notice, never a parent click.
+                if (!event.isEscape() && ContainerViews.active(container) != null && cellKey(mc, event)) {
+                    int[] m = mouse();
+                    if (ContainerViews.innerAt(container, m[0], m[1]) >= 0) {
+                        ContainerViews.refused(container);
+                        return false;
+                    }
                 }
                 // While a request is in flight no key may change the menu (hotbar swaps, drops, sorting); Escape may
                 // still close the parent, which discards the request's client state.
@@ -468,15 +486,18 @@ public final class ShulkerAccessHooks {
         if (panel != null && panel.screen == screen && panel.covers(x, y)) {
             return true; // nothing under the panel scrolls (Mouse Tweaks' wheel transfer included)
         }
-        if (ContainerViews.active(screen) != null) {
-            // Mouse Tweaks' wheel transfers move single items between the box and the inventory, which Protocol V1
-            // cannot express safely (inventory-tabs-v1.md SA3.3): consumed with the view's notice, never vanilla's.
+        var view = ContainerViews.active(screen);
+        if (view != null) {
+            // SA3.4: Mouse Tweaks' wheel transfers over a shown box are single-item transfers (Q-SA33-1) through this
+            // engine; without the negotiated extension, or without access, they are refused with the view's notice.
+            boolean writable = access(view.boxSlot()) == ContainerViews.Access.WRITABLE;
+            if (writable && ViewGestures.scroll(screen, view.boxSlot(), x, y, vertical)) return true;
             var gestures = unified.qol.core.gui.InventoryGestureSettings.current();
             Slot slot = SlotLookup.at((ContainerScreenSlotsAccessor) screen, x, y);
             boolean wheel = gestures != null && gestures.wheelTransfer();
             boolean over = ContainerViews.covers(screen, x, y)
                     || slot != null && slot.container instanceof Inventory && slot.hasItem();
-            if (over && wheel) ContainerViews.refused(screen);
+            if (over && wheel && !writable) ContainerViews.refused(screen);
             if (ContainerViews.covers(screen, x, y) || over && wheel) return true;
         }
         if (!altDown() || !enabled(ShulkerAccessSettings.QUICK_ACCESS)) {
@@ -505,6 +526,15 @@ public final class ShulkerAccessHooks {
         return true; // consumed, like the bundle's wheel
     }
 
+    /** A hotbar number key, the offhand swap key or the drop key (vanilla's slot keys). */
+    private static boolean cellKey(Minecraft mc, net.minecraft.client.input.KeyEvent event) {
+        if (mc.options.keySwapOffhand.matches(event) || mc.options.keyDrop.matches(event)) return true;
+        for (var key : mc.options.keyHotbarSlots) {
+            if (key.matches(event)) return true;
+        }
+        return false;
+    }
+
     static void close() {
         panel = null;
     }
@@ -516,7 +546,10 @@ public final class ShulkerAccessHooks {
         return ViewGestures.running();
     }
 
-    /** Development only: {steps sent, steps skipped, gestures stopped} of Mouse Tweaks gestures over shown boxes. */
+    /**
+     * Development only: {steps sent, steps skipped, gestures stopped, fresh observations asked for} of the gestures
+     * over shown boxes.
+     */
     public static long[] gestureCountersForDevelopment() {
         return ViewGestures.countersForDevelopment();
     }

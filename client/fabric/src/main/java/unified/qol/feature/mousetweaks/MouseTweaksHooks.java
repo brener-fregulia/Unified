@@ -27,7 +27,7 @@ public final class MouseTweaksHooks {
         unified.qol.core.gui.InventoryGestureSettings.source(() -> {
             MouseTweaksConfig c = MouseTweaksFeature.config();
             return c == null ? null : new unified.qol.core.gui.InventoryGestureSettings(c.rmbDrag(), c.lmbCollect(),
-                    c.shiftDrag(), c.wheelTransfer());
+                    c.shiftDrag(), c.wheelTransfer(), c.wheelInverted(), c.lastToFirst());
         });
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> tick++);
         ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {

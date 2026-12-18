@@ -7,7 +7,8 @@ import java.util.function.Supplier;
  * gestures to a Shulker Box shown by Inventory Tabs without reaching into Mouse Tweaks. Null while Mouse Tweaks is
  * off.
  */
-public record InventoryGestureSettings(boolean rmbDrag, boolean lmbCollect, boolean shiftDrag, boolean wheelTransfer) {
+public record InventoryGestureSettings(boolean rmbDrag, boolean lmbCollect, boolean shiftDrag, boolean wheelTransfer,
+        boolean wheelInverted, boolean lastToFirst) {
     private static Supplier<InventoryGestureSettings> source = () -> null;
 
     /** Mouse Tweaks: its current settings, or null while it is off. */
@@ -17,5 +18,13 @@ public record InventoryGestureSettings(boolean rmbDrag, boolean lmbCollect, bool
 
     public static InventoryGestureSettings current() {
         return source.get();
+    }
+
+    /**
+     * A vertical wheel delta as a signed push amount (SA3.4, the same rule as Mouse Tweaks): positive pushes out of
+     * the hovered stack, negative pulls into it; the normal direction pushes when scrolling down.
+     */
+    public double pushAmount(double vertical) {
+        return wheelInverted ? vertical : -vertical;
     }
 }

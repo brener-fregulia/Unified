@@ -115,8 +115,17 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   "Barrel", "Ender Chest", "Trapped Chest" or the custom name you gave it) instead of "(container)".
   While a box is shown, the window title is the box's name.
 - **Inventory Tabs** (experimental): Mouse Tweaks gestures work over a shown box: right-drag places one
-  item per slot, left-drag collects, Shift + drag moves stacks in and out. The scroll wheel does not
-  move items into or out of a shown box.
+  item per slot, left-drag collects, Shift + drag moves stacks in and out.
+- **Inventory Tabs** (experimental): over a shown box, the scroll wheel moves one item at a time between
+  the box and your inventory, following Mouse Tweaks' wheel direction and search order. It needs a server
+  with this version of Unified Server or a singleplayer world; elsewhere the box's lock explains why.
+- **Inventory Tabs** (experimental): double-click collects every stack of the item from the box and
+  your inventory, and Shift + double-click moves them all across, like a placed Shulker Box.
+- **Inventory Tabs** (experimental): a gesture interrupted by an update to your inventory checks the
+  box again and continues, instead of silently leaving steps out. When continuing is not safe it stops
+  and says so. The tabs no longer appear as a column on the left when JEI, REI or EMI is installed.
+- **Inventory Tabs** (experimental): number keys, the offhand key, dropping and an even left-drag split
+  over a box cell are not available yet. The lock explains it and nothing moves.
 - **Inventory Sort** is suspended and not included in this client. Your saved Inventory Sort
   preferences are kept.
 
