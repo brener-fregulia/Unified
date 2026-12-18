@@ -673,3 +673,90 @@ are unchanged, and no protocol semantic was added.
   ([backlog](pending-manual-tests.md)).
 - Server-provided custom container titles beyond a renamed block entity.
 - Recipe-viewer panel avoidance (Q-SA32-3 direction, not implemented).
+
+## SA3.4 interaction parity
+
+Brief: "Shulker Access Interaction Parity" (PO, 2026-12-18). Design and
+decisions:
+[Inventory Tabs SA3.4](../qol/specifications/inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18)
+and the
+[single-item transfer extension](../specifications/shulker-access-protocol-v1-draft.md#sa34-single-item-transfers-approved-2026-12-18-po-q-sa33-1).
+
+### Evidence
+
+- **Source:** commit `7368ebb`, clean tree, Fabric, desktop-brener.
+- **Environment:** background windows with the focus guard, 30 FPS cap.
+- **Artifacts:** the runner rebuilt and froze them, and its prepare step ran `verifyDist` for each target. The Fast runs, made just before the commit with the same code (documentation still uncommitted), froze JARs with identical SHA-256.
+- **Verdicts:** every one PASS; none BLOCKED, NOT_APPLICABLE or resource-interrupted.
+
+| Minecraft | Fast run | Direct runs (clean) | Client JAR SHA-256 | Server JAR SHA-256 |
+| --- | --- | --- | --- | --- |
+| 26.3 | `run-31onrbl3` (15 cases) | `run-amuqjnz1`: AT2-TABS, SA33-IPN, SA32-PAPER, SA3-TCP, SA34-VANILLA, AT3-FABRIC-NO-COMPANION | `5627b776b329c7cb9d2ba783bc78beb1503a539228aa2d264e6b48ce52617ef6` | `acabbd2dec0cf572d4d616c528516b8c6869929776082217703d2703bb435211` |
+| 26.4 | `run-z5fwtv7i` (14 cases) | `run-c6rpxu7x`: AT2-TABS, SA33-IPN, SA3-TCP, SA34-VANILLA, AT3-FABRIC-NO-COMPANION | `08f80f0eb67b5fffc4ca223042d5fa81962261f4639c3ec7214d9789b1b35238` | `d6ef0f0bd32fed29b343055d821f6663cceb2247533fc3d936b100353b3f1c6b` |
+
+- **Fast** (`--changed`: inventory_tabs, shulker_access, mouse_tweaks and the affected features).
+  - Optimized runs: AT2-TABS, SA33-IPN, AT2-INVENTORY-SEARCH, AT2-MOUSE, AT3-INTEGRATED-COMPANION, plus SA32-PAPER on 26.3.
+  - Both environments: AT2-SHULKER, SA2-FABRIC, SA3-STORAGE and AT1-SETTINGS.
+  - AT3-FABRIC-TCP, which also checks that the packaged client has no Inventory Sort.
+- **Wheel on the integrated host (AT2-TABS, both targets).**
+  - Three steps pushed exactly three andesite; one step up pulled one back.
+  - 12 rapid events moved 12, and 5 reversed moved 5 back.
+  - The inverted direction pushed on scrolling up.
+  - "Last to first" put gravel into cell 26; "first to last" pulled it into an earlier player slot.
+  - Named stone stayed apart from plain stone, and a pull took only the named kind.
+  - A damaged sword moved whole with its damage. A pull into its full cell moved nothing.
+  - A full box sent nothing.
+  - Totals were equal after every case.
+- **Double-click (AT2-TABS).**
+  - From a cell: the cursor gathered every andesite of the box and the inventory (28).
+  - From a player slot: the cells' andesite was gathered too.
+  - Shift + double-click moved every andesite out of the box.
+  - Conserved.
+- **Refused inputs (AT2-TABS).**
+  - A left drag over three cells (even split): lock notice, nothing placed, the cursor kept. A plain left click then placed the stack on release.
+  - Number key, offhand and drop over a cell: lock notice, nothing moved.
+- **Scheduling (AT2-TABS, both targets).**
+  - While answers were held, a tab press waited. A selection made anyway showed box 3, and the four queued steps still completed into box 1 (box 3 unchanged).
+  - A player-slot update during a gesture: 3 sent, 1 fresh observation, 0 stops.
+  - Another source added a feather to the box while a step was pending: the gesture re-observed twice and completed its four steps (cell 0 reached 5); the feather was kept and every item conserved.
+  - Closing the menu with a step pending ended the gesture; the player's and chest's items were conserved.
+  - The SA3.3 right-drag after a vanilla click now served every cell: 23 sent, 0 stops.
+  - No click packet addressed the hidden parent; every other parent slot was exactly unchanged.
+- **Dedicated Fabric over TCP (SA3-TCP, both targets).**
+  - Wheel over schema 2 and the extension: 3 pushed, 2 pulled, the last pushed out (6 sent, 1 fresh observation, 0 stops).
+  - The parent and box were exactly as before on the console.
+  - A raw single transfer naming a hidden parent slot: INVALID, nothing written.
+- **Older peers (SA3-TCP).**
+  - SA3.3 peer:
+    - Shulker Access without the extension;
+    - tabs, extraction and insertion work;
+    - the wheel shows the lock and sends nothing;
+    - an undeclared raw single transfer is answered INVALID OP, and its token is then STALE.
+  - Schema-1 peer:
+    - connected without Shulker Access;
+    - no tab, Shulker Preview active;
+    - no frame sendable;
+    - vanilla clicks on the parent unchanged.
+- **Mojang's own dedicated server (SA34-VANILLA, both targets).**
+  - Startup shows no loader.
+  - No session, no tab, no quick button, Preview active, no frame sendable.
+  - A vanilla click, Shift + click both ways, a hotbar swap and Mouse Tweaks' wheel behaved as vanilla, checked on the console.
+- **Fabric dedicated server without Unified Server** (AT3-FABRIC-NO-COMPANION) and **real Paper 26.3 without SA4** (SA32-PAPER): unchanged, PASS.
+- **InventoryProfilesNext (SA33-IPN, both targets):** 4 IPN slot inputs dropped, no click packet while shown, the parent unchanged, conserved.
+- **Unit tests:**
+  - protocol: planner `transferOne` conservation under random states, desk negotiation, strict fields and vectors;
+  - client and server tests on both targets;
+  - runner tests (56).
+
+### Not covered automatically
+
+- The PO's manual cases IT-33 to IT-35 and the updated IT-30
+  ([backlog](pending-manual-tests.md)).
+- Recipe-viewer placement with a real JEI, REI or EMI. The placement rule
+  is in place, but no viewer was loaded in these runs.
+- A second real player changing the box between two steps of a gesture
+  over TCP. The integrated case uses a server-side change instead.
+- Request budget exhaustion during a gesture. It is covered by
+  `ShulkerDeskTest`, and the stop path is the same as for STALE.
+- Hotbar and offhand swaps, dropping and even split are blocked, not
+  implemented (Q-SA34-2).
