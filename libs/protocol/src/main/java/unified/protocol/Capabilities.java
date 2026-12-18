@@ -42,4 +42,16 @@ public final class Capabilities {
      * on its own, beside {@link #SHULKER_ACCESS} of any schema; without it those frames are refused.
      */
     public static final NamespacedId SHULKER_SINGLE_TRANSFER = NamespacedId.of("unified", "shulker_single_transfer");
+    /**
+     * SA3.5 extension capability (Q-SA34-2): {@code SWAP_PLAYER}, a vanilla-equivalent exchange between one box cell
+     * and a hotbar slot or the offhand (number keys and the offhand key). Negotiated on its own beside
+     * {@link #SHULKER_ACCESS}; without it op 7 is refused.
+     */
+    public static final NamespacedId SHULKER_PLAYER_SWAP = NamespacedId.of("unified", "shulker_player_swap");
+    /**
+     * SA3.5 extension capability (Q-SA34-2): {@code SA_SPREAD}, vanilla's left-drag even split of the cursor over a
+     * set of box cells and player storage slots, applied as one atomic operation. Negotiated on its own beside
+     * {@link #SHULKER_ACCESS}; without it the frame is refused.
+     */
+    public static final NamespacedId SHULKER_SPREAD = NamespacedId.of("unified", "shulker_spread");
 }

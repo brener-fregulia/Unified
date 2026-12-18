@@ -266,6 +266,10 @@ public sealed interface Message {
                         || amount == ShulkerAmount.ONE && other != 0 && other != slot);
                 case QUICK_MOVE_IN -> other != slot && (auto && amount == ShulkerAmount.ALL
                         || amount == ShulkerAmount.ONE);
+                // SA3.5 (extension unified:shulker_player_swap): other is vanilla's swap button, a hotbar slot 0-8 or
+                // the offhand (40), never a menu slot.
+                case SWAP_PLAYER -> !auto && amount == ShulkerAmount.ALL
+                        && (other < ShulkerAccessLimits.HOTBAR || other == ShulkerAccessLimits.OFFHAND_BUTTON);
             };
             if (!valid) {
                 throw new ProtocolException(Reason.BAD_VALUE, "shulker operation fields");
@@ -275,6 +279,40 @@ public sealed interface Message {
         @Override
         public MessageType type() {
             return MessageType.SA_ACTION;
+        }
+    }
+
+    /**
+     * Client → server, SA3.5 extension {@code unified:shulker_spread} (Q-SA34-2): vanilla's left-drag even split of
+     * the cursor over the inner slots in {@code cellMask} (bit i = inner slot i, bits 27-31 zero) and the parent's
+     * player slots {@code players} (menu slots, strictly ascending, never the box's own slot), as one atomic
+     * operation. At least one inner slot, two or more destinations in all, at most
+     * {@link unified.protocol.shulker.ShulkerAccessLimits#MAX_SPREAD_PLAYERS} player slots. The answer is an
+     * {@link SaResult}.
+     */
+    record SaSpread(int requestId, long token, int containerId, int stateId, int cursor, int slot, int cellMask,
+            java.util.List<Integer> players) implements Message {
+        public SaSpread {
+            checkRequestId(requestId, false);
+            saRange(containerId, stateId, slot);
+            if (token == 0 || players == null || players.size() > ShulkerAccessLimits.MAX_SPREAD_PLAYERS
+                    || (cellMask & ~ShulkerAccessLimits.CELL_MASK) != 0 || cellMask == 0
+                    || Integer.bitCount(cellMask) + players.size() < 2) {
+                throw new ProtocolException(Reason.BAD_VALUE, "shulker spread");
+            }
+            int previous = -1;
+            for (Integer p : players) {
+                if (p == null || p <= previous || p > ShulkerAccessLimits.MAX_MENU_SLOT || p == slot) {
+                    throw new ProtocolException(Reason.BAD_VALUE, "shulker spread slots");
+                }
+                previous = p;
+            }
+            players = java.util.List.copyOf(players);
+        }
+
+        @Override
+        public MessageType type() {
+            return MessageType.SA_SPREAD;
         }
     }
 

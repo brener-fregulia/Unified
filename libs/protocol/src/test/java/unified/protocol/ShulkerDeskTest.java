@@ -89,6 +89,20 @@ class ShulkerDeskTest {
         boolean single;
         @Override public boolean observations() { return remote; }
         @Override public boolean singleTransfers() { return single; }
+        boolean swaps;
+        boolean spreading;
+        int spreadsApplied;
+        @Override public boolean playerSwaps() { return swaps; }
+        @Override public boolean spreads() { return spreading; }
+
+        @Override
+        public ShulkerDesk.Outcome spread(Player p, Object binding, Message.SaSpread s) {
+            if (s.stateId() != stateId || s.cursor() != cursor) {
+                return ShulkerDesk.Outcome.refuse(ShulkerStatus.STALE, 0, stateId);
+            }
+            spreadsApplied++;
+            return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, ++stateId, binding);
+        }
         int stateId = 100;
         int cursor = 0;
         int applied;
@@ -476,5 +490,107 @@ class ShulkerDeskTest {
         }
         SaAction a = new SaAction(9, t, 3, 1, 5, ShulkerOp.QUICK_MOVE_OUT, 12, 4, 40, ShulkerAmount.ONE);
         assertEquals(a, Codec.decode(Codec.encode(a, Direction.SERVERBOUND), Direction.SERVERBOUND));
+    }
+
+    // ---- SA3.5 swaps and the atomic even split (Q-SA34-2) ----
+
+    private SaAction swap(int requestId, long token) {
+        return new SaAction(requestId, token, 3, game.stateId, game.cursor, ShulkerOp.SWAP_PLAYER, 12, 4, 40,
+                ShulkerAmount.ALL);
+    }
+
+    private Message.SaSpread spread(int requestId, long token) {
+        return new Message.SaSpread(requestId, token, 3, game.stateId, game.cursor, 12, 0b11, List.of(30, 31));
+    }
+
+    /** Declares Shulker Access schema 1 and {@code extra} (each schema 1) for {@code p}. */
+    private void declare(Player p, Message.Welcome welcome, unified.protocol.NamespacedId... extra) {
+        List<Message.SchemaSet> sets = new ArrayList<>();
+        sets.add(new Message.SchemaSet(index(welcome, Capabilities.SHULKER_ACCESS), List.of(1)));
+        for (var id : extra) {
+            sets.add(new Message.SchemaSet(index(welcome, id), List.of(1)));
+        }
+        send(p, new Message.Schemas(sets));
+    }
+
+    @Test
+    void swapsAndSpreadsAreNegotiatedEachOnItsOwn() {
+        game.swaps = true;
+        game.spreading = true;
+        game.single = true;
+        endpoint.attachShulkerAccess(game);
+        // An SA3.4 client declares single transfers only: its operations work, the new ones are refused unapplied.
+        Player older = new Player();
+        var welcome = hello(older);
+        assertTrue(index(welcome, Capabilities.SHULKER_PLAYER_SWAP) >= 0);
+        assertTrue(index(welcome, Capabilities.SHULKER_SPREAD) >= 0);
+        declare(older, welcome, Capabilities.SHULKER_SINGLE_TRANSFER);
+        send(older, swap(2, token(older, 1)));
+        assertEquals(ShulkerDetail.OP, ((SaResult) older.last()).detail());
+        send(older, spread(4, token(older, 3)));
+        assertEquals(ShulkerStatus.INVALID, ((SaResult) older.last()).status());
+        assertEquals(ShulkerDetail.OP, ((SaResult) older.last()).detail());
+        send(older, one(6, token(older, 5)));
+        assertEquals(ShulkerStatus.OK, ((SaResult) older.last()).status());
+        assertEquals(1, game.applied);
+        assertEquals(0, game.spreadsApplied);
+        // Swaps alone: spreads stay refused.
+        Player swapper = new Player();
+        welcome = hello(swapper);
+        declare(swapper, welcome, Capabilities.SHULKER_PLAYER_SWAP);
+        send(swapper, swap(2, token(swapper, 1)));
+        assertEquals(ShulkerStatus.OK, ((SaResult) swapper.last()).status());
+        long t = token(swapper, 3);
+        send(swapper, spread(4, t));
+        assertEquals(ShulkerDetail.OP, ((SaResult) swapper.last()).detail());
+        send(swapper, extract(5, t));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) swapper.last()).status(), "the refused spread consumed its token");
+        assertEquals(2, game.applied);
+        // Spreads alone: swaps stay refused; an identical spread replays its answer and never applies twice.
+        Player spreader = new Player();
+        welcome = hello(spreader);
+        declare(spreader, welcome, Capabilities.SHULKER_SPREAD);
+        send(spreader, swap(2, token(spreader, 1)));
+        assertEquals(ShulkerDetail.OP, ((SaResult) spreader.last()).detail());
+        var frame = spread(4, token(spreader, 3));
+        send(spreader, frame);
+        assertEquals(ShulkerStatus.OK, ((SaResult) spreader.last()).status());
+        Message answer = spreader.last();
+        send(spreader, frame);
+        assertEquals(answer, spreader.last());
+        assertEquals(1, game.spreadsApplied);
+        // A stale spread is refused STALE; a lower request id is INVALID REQUEST_ID.
+        long stale = token(spreader, 5);
+        game.stateId++;
+        send(spreader, new Message.SaSpread(6, stale, 3, game.stateId - 1, game.cursor, 12, 0b1, List.of(30)));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) spreader.last()).status());
+        send(spreader, new Message.SaSpread(3, 99, 3, game.stateId, game.cursor, 12, 0b1, List.of(30)));
+        assertEquals(ShulkerDetail.REQUEST_ID, ((SaResult) spreader.last()).detail());
+        assertEquals(1, game.spreadsApplied);
+    }
+
+    @Test
+    void swapsAndSpreadsAreNeverOfferedOrAppliedWithoutEngineSupport() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        var welcome = hello(p);
+        assertEquals(-1, index(welcome, Capabilities.SHULKER_PLAYER_SWAP));
+        assertEquals(-1, index(welcome, Capabilities.SHULKER_SPREAD));
+        declare(p, welcome);
+        send(p, swap(2, token(p, 1)));
+        assertEquals(ShulkerDetail.OP, ((SaResult) p.last()).detail());
+        send(p, spread(4, token(p, 3)));
+        assertEquals(ShulkerDetail.OP, ((SaResult) p.last()).detail());
+        assertEquals(0, game.applied);
+        assertEquals(0, game.spreadsApplied);
+    }
+
+    @Test
+    void spreadFramesAreBusyAndUnavailableLikeActions() {
+        var frame = new Message.SaSpread(9, 5, 3, 1, 0, 12, 0b1, List.of(30));
+        assertEquals(new SaResult(9, ShulkerStatus.BUSY, 0, 0, 0), ShulkerDesk.busy(frame));
+        var bytes = Codec.encode(frame, Direction.SERVERBOUND);
+        assertTrue(bytes.length <= 1 + 5 + 8 + 1 + 5 + 4 + 1 + 4 + 1 + ShulkerAccessLimits.MAX_SPREAD_PLAYERS);
+        assertEquals(frame, Codec.decode(bytes, Direction.SERVERBOUND));
     }
 }

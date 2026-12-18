@@ -28,6 +28,8 @@ public enum MessageType {
     /** Shulker Access: one bounded operation against the observed state. */
     SA_ACTION(0x42, true, false),
     SA_RESULT(0x43, false, true),
+    /** SA3.5 extension {@code unified:shulker_spread}: the atomic even split, answered by an SA_RESULT. */
+    SA_SPREAD(0x44, true, false),
     BYE(0x7F, true, true);
 
     /** Cached: {@code values()} copies the array on every call, and this runs once per decoded frame. */

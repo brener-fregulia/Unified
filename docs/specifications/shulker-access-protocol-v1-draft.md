@@ -403,9 +403,15 @@ player slot, which item), not constructed requests.
 - **The schema 2 sentence.** "A request for observation never dispatches a pending mutation on its reply. The next action requires a deliberate gesture."
   - The reading is that an intent the player expressed in the same gesture still counts as deliberate.
   - It is rebuilt from scratch after the observation, never re-aimed or replayed.
-  - **[Proposed] This reading needs the PO's confirmation.** Without it, the earlier SA3.3 behavior (such steps skipped) is the fallback.
+  - **[Approved with constraints 2026-12-18, PO, Q-SA34-1]** The reading is
+    approved. The constraints and how Unified Client meets them are in
+    [SA3.5](#sa35-transactional-interaction-completion-approved-2026-12-18-po-q-sa34-1-q-sa34-2).
 
-### Proposals for the remaining vanilla interactions [Proposed, not implemented]
+### Proposals for the remaining vanilla interactions [Superseded 2026-12-18 by SA3.5]
+
+The PO approved these proposals on 2026-12-18 (Q-SA34-2). The text below
+is kept as the proposal record. What was implemented is in
+[SA3.5](#sa35-transactional-interaction-completion-approved-2026-12-18-po-q-sa34-1-q-sa34-2).
 
 Interaction parity needs three operations that V1 cannot express safely
 today. Until the PO approves them, those inputs over a shown box are
@@ -426,3 +432,209 @@ refused with the lock notice and change nothing.
 
 Each would be offered as its own negotiated capability, like the single
 transfer, so older peers never misinterpret it.
+
+## SA3.5 transactional interaction completion [Approved 2026-12-18, PO, Q-SA34-1, Q-SA34-2]
+
+PO decisions of 2026-12-18:
+
+- **Q-SA34-1: Approved with constraints.** A later step of an existing
+  deliberate gesture may be rebuilt from a fresh authoritative
+  observation. It must keep the gesture's identity and intended box; keep
+  the intended source, destination and item; tell ordinary
+  synchronization from material changes; revalidate every precondition;
+  never treat an observation as authorization to move an unrelated item;
+  never retry an unknown outcome automatically; and stop when the intent
+  cannot be established safely.
+- **Q-SA34-2: Approved.** Negotiated capabilities for (1) hotbar and
+  offhand swaps, (2) the atomic even split and (3) dropping. Approval does
+  not waive conservation, authorization, storage qualification or
+  observation. If dropping cannot be made demonstrably safe it stays
+  blocked, its counterexample is documented and its qualification moves to
+  SA5; it never blocks swaps or the split.
+
+Implemented 2026-12-18: swaps and the even split. **Dropping stays
+blocked** (below).
+
+### Capabilities
+
+Each is an extension capability of its own, schema 1, beside
+`unified:shulker_access` of any schema, exactly like
+`unified:shulker_single_transfer`: offered in `WELCOME` only when Shulker
+Access is offered and the engine supports it, used only after the client
+declares it in `SCHEMAS`. No protocol version bump and no new
+`unified:shulker_access` schema.
+
+| Capability | Engine flag | What it allows |
+| --- | --- | --- |
+| `unified:shulker_player_swap` | `Backend.playerSwaps()` | `SA_ACTION` op 7 `SWAP_PLAYER` |
+| `unified:shulker_spread` | `Backend.spreads()` | the `SA_SPREAD` frame (`0x44`) |
+
+`ShulkerEngine` (integrated host and Unified Server Fabric) supports both.
+Unified Server Paper has no Shulker Access before SA4 and offers neither.
+A frame for an operation the session did not declare, or the engine does
+not support, is answered `INVALID` 3 (op), consumes its token and is never
+applied. Older servers reject op 7 (`BAD_ENUM`) and type `0x44` (unknown
+type) before reading any state. Op 6 stays reserved for SORT.
+
+### `SWAP_PLAYER` (op 7)
+
+| Field | Value |
+| --- | --- |
+| `inner` | the cell 0–26 (never 255) |
+| `other` | vanilla's swap button: 0–8 a hotbar slot, 40 the offhand |
+| `amount` | 0 (all) |
+
+- **Codec.** Any other `other`, `amount` or `inner` 255 is `BAD_VALUE`.
+- **Server endpoint.**
+  - Button 0–8: the menu slot that shows the player's inventory slot of
+    that index. It must be one of the player's 36 storage slots, a cell of
+    the qualified storage, allow modification and pickup, and not be the
+    box's own slot.
+  - Button 40: the offhand. Validate against the player inventory menu’s
+    actual offhand slot, including its owner and container index. A chest menu has no offhand slot, so the
+    storage adapter gains one publication cell for it: the `OFFHAND` entry
+    of the player's equipment map, accepted only when `Inventory.equipment`
+    is exactly vanilla's `PlayerEquipment` and its
+    `items` exactly `java.util.EnumMap`, the entry absent or a non-null stack unaliased
+    by any other slot but the inventory menu's own offhand slot.
+    `PlayerEquipment` redirects only the main hand; for the offhand,
+    vanilla's own `EntityEquipment.set` is exactly `items.put(slot, stack)`
+    (26.3 and 26.4 bytecode). `EnumMap.put` of a non-null value runs no
+    callback, like the array stores already used.
+  - Otherwise `INVALID` 2 (slot).
+- **Planner** (`ShulkerPlanner.swapPlayer`): one exchange of whole stacks,
+  every component kept, the cursor untouched.
+  - Refusals: 5 nothing (both empty, or the same stack on both sides),
+    4 not allowed (the player's stack may not enter a box), 2 slot (the
+    player slot refuses the cell's stack), 6 full (a stack over the other
+    side's limit).
+  - Where vanilla would split a stack that does not fit, or give back or
+    drop the excess, the planner refuses instead.
+- **Synchronization.** The offhand is part of the binding's observed state.
+  After a committed offhand write in a chest menu, the server sends
+  vanilla's `ClientboundSetPlayerInventoryPacket` for slot 40, because
+  vanilla synchronizes only the open menu; the inventory menu's offhand slot
+  synchronizes by itself.
+
+### `SA_SPREAD` (`0x44`, serverbound)
+
+| Field | Encoding |
+| --- | --- |
+| type | u8 `0x44` |
+| `requestId` | varint |
+| `token` | i64, nonzero |
+| `containerId` | u8 |
+| `stateId` | varint, 15 bits |
+| `cursor` | i32 digest (§4.2) |
+| `slot` | u8, the box's menu slot |
+| `cellMask` | i32: bit i = cell i; bits 27–31 zero |
+| `n` | u8, 0–36 |
+| `players` | `n` × u8: player menu slots, strictly ascending, never `slot` |
+
+At most 65 bytes. The answer is an `SA_RESULT`. Codec rules, checked before
+any state is read: `cellMask` nonzero (at least one cell), at least two
+destinations in all, `n` ≤ 36 checked before the list is allocated,
+strictly ascending (so no duplicate) and never the box's slot; anything
+else is `BAD_VALUE`.
+
+- **Server endpoints.** Every player slot must be one of the player's own
+  36 storage slots of the open menu, a cell of the qualified storage,
+  active, allow modification, and not the box's slot; otherwise `INVALID`
+  2. The parent container, hidden or not, is never a destination.
+- **Planner** (`ShulkerPlanner.spread`), vanilla's quick craft type 0:
+  with `k` destinations each gets `count / k` more items, up to the smaller
+  of the item's maximum and the slot's limit (the box: at most 99); the
+  remainder stays on the cursor.
+  - Stricter than vanilla, which skips a destination that no longer
+    qualifies at release: every destination must qualify or nothing
+    happens. A destination qualifies when it is empty or holds the
+    cursor's item and components within its limit, and accepts the item
+    (`mayPlace`; for the box, the nesting rule).
+  - Refusals: 5 nothing (empty cursor), 3 op (fewer than two or more
+    destinations than items), 4 not allowed, 2 slot, 6 full (nothing would
+    move).
+- **Atomicity.** One plan, one conservation and limits check, one
+  publication of the box and every changed player slot with the cursor
+  (`VanillaStorage.publish`), the same abort and rollback before any
+  callback as every other write. Never a sequence of vanilla clicks, never
+  a partial placement, never an optimistic client change.
+
+### Unified Client
+
+- **Keys.** Over a shown cell, a number key or the offhand key sends
+  `SWAP_PLAYER` with an empty cursor (vanilla does nothing with a cursor).
+  Refused locally with the lock notice: a Shulker Box as the incoming
+  stack, the shown box's own hotbar slot, and any key without the
+  negotiated capability. The drop key is always refused.
+- **Even split.** With the capability, a left press with a cursor stack on
+  a cell or a player slot starts the drag; targets are added as vanilla
+  adds them (while the cursor holds more items than targets, only slots
+  that qualify). On release: one target is a plain left click there;
+  player slots only are vanilla's own quick craft on visible slots; any
+  cell makes one `SA_SPREAD`. Without the capability a drag that leaves
+  the pressed cell is refused (SA3.4 behavior) and a press on a player
+  slot stays vanilla's.
+- **Q-SA34-1.** Every step records the item it was meant to move: the
+  cursor's for steps that place or collect, the target's for steps that
+  move a stack. A step rebuilt after a fresh observation whose intended
+  stack is gone is skipped; one that would move a different item or
+  components stops the gesture with its notice. Ordinary synchronization
+  (this gesture's own vanilla clicks, server updates of player slots,
+  changes arriving while this player's own request is in flight) leads to
+  a fresh observation and revalidation; a material change this player's
+  requests cannot explain (another player's change to the box observed
+  between requests, another source, a menu or session change), an unknown
+  outcome and a fault stop the gesture. Nothing is retried, replayed or
+  re-aimed.
+
+### Dropping: blocked, deferred to SA5
+
+Investigated in the 26.3 bytecode (26.4 has the same path):
+
+- `ServerPlayer.drop(ItemStack, boolean, Prediction)` calls
+  `LivingEntity.drop`, which builds the entity
+  (`createItemStackToDrop`) and calls `Level.addFreshEntity`, **ignoring
+  its boolean result**, then returns the entity. A refused spawn (an
+  existing UUID, an unloaded section, a mod's cancellation) is
+  indistinguishable from a successful one.
+- Entity-load listeners (Fabric's `ServerEntityEvents.ENTITY_LOAD`,
+  protection and logging mods) run **inside** `addFreshEntity`. They can
+  discard, move or copy the entity before the caller sees any result.
+- So no order has a safe boundary. Removal first loses the items when the
+  spawn is refused or the entity is discarded, unless the removal is
+  undone after listeners observed the world. Spawn first duplicates them
+  when the removal then fails, unless the entity is discarded after
+  listeners observed it. Both repairs are compensation after observation,
+  which SA3.5 may not use; escrow or journaling needs the PO's approval.
+  `ShulkerBoundaryTest.dropHasNoTransactionBoundaryWithoutCompensation`
+  records the counterexample.
+
+The drop key over a shown cell stays refused with the lock notice. No
+capability is defined or offered for it. Its qualification (for example a
+transaction boundary through a vanilla-compatible escrow, or proof that a
+specific spawn path is callback-free) belongs to SA5.
+
+### Vectors
+
+`vectors-v1.txt` adds, from an independent encoder:
+
+- **Valid:** `sa_swap_hotbar`, `sa_swap_offhand`, `sa_spread_mixed`,
+  `sa_spread_cells`, `sa_spread_last_cell`.
+- **Invalid:** `sa_spread_sent_by_server` (wrong direction),
+  `sa_swap_button_9`, `sa_swap_button_36`, `sa_swap_one`, `sa_swap_auto`,
+  `sa_spread_no_cell`, `sa_spread_bit_27`, `sa_spread_one_destination`,
+  `sa_spread_unsorted`, `sa_spread_duplicate`, `sa_spread_box_slot`,
+  `sa_spread_37_players` (all `BAD_VALUE`), `sa_spread_short`
+  (`TRUNCATED`), `sa_spread_long` (`TRAILING_BYTES`).
+
+### Compatibility matrix (SA3.5)
+
+| Client \ Server | No companion | Paper before SA4 | Fabric or integrated host SA3.4 | Fabric or integrated host SA3.5 |
+| --- | --- | --- | --- | --- |
+| Before SA3 (schema 1 only) | Preview | Preview | Dedicated: no access; integrated: schema 1 | Dedicated: no access; integrated: schema 1, no new operations |
+| SA3–SA3.3 | Preview | Preview, no tab | Tabs; wheel refused | Tabs; new capabilities offered, never declared, never used |
+| SA3.4 | Preview | Preview, no tab | Tabs; wheel | Tabs; wheel; keys and split refused with the notice; a raw undeclared swap is `INVALID` 3 |
+| SA3.5 | Preview, no tab | Preview, no tab | Tabs; wheel; capabilities not offered: keys and split refused with the notice | Tabs; wheel; swaps; even split; drop refused |
+
+Inventory Tabs availability still depends only on interactive Shulker
+Access, never on these optional capabilities.

@@ -30,6 +30,7 @@ class ShulkerBoundaryTest {
         };
         var plan = switch (op) {
             case QUICK_MOVE_IN -> planner.quickMoveIn(box, cursor, 1, named(4));
+            case SWAP_PLAYER -> planner.swapPlayer(box, cursor, 0, new Dest(1, stone(4), 64));
             case QUICK_MOVE_OUT -> planner.quickMoveOut(box, cursor, 0,
                     List.of(new Dest(1, named(62), 64), new Dest(2, S.EMPTY, 64)));
             default -> planner.cursorOp(op, box, cursor, 0, ShulkerAmount.ALL);
@@ -138,5 +139,50 @@ class ShulkerBoundaryTest {
                 List.of(plan.inner().getFirst(), plan.parent().getFirst().after(), plan.parent().getLast().after())));
         assertFalse(planner.conserves(List.of(named(8), named(62)),
                 List.of(plan.inner().getFirst(), plan.parent().getLast().after())));
+    }
+
+    /**
+     * SA3.5 drop qualification (Q-SA34-2), the blocker deferred to SA5. A drop has two effects that no single store
+     * can publish together: the cell's removal (an array store, reversible until a callback runs) and an item entity
+     * in the world. Vanilla's {@code LivingEntity.drop} (26.3, 26.4) calls {@code Level.addFreshEntity} and ignores its
+     * boolean, and entity-load listeners run inside that call, where they may discard, move or copy the entity. So:
+     * removal first loses the items when the spawn is refused or the entity is discarded, unless the removal is undone
+     * after listeners observed the world (compensation, not approved); spawn first duplicates them when the removal
+     * then fails, unless the entity is discarded after listeners observed it (compensation again). Every outcome below
+     * either conserves only through compensation after observation, or does not conserve.
+     */
+    @Test
+    void dropHasNoTransactionBoundaryWithoutCompensation() {
+        enum Spawn { ADDED, REFUSED_SILENTLY, DISCARDED_BY_LISTENER, COPIED_BY_LISTENER }
+        for (boolean removeFirst : new boolean[] {true, false}) {
+            boolean broken = false;
+            for (Spawn spawn : Spawn.values()) {
+                for (boolean removalFails : new boolean[] {false, true}) {
+                    int inBox = 8;
+                    int inWorld = 0;
+                    boolean listenersRan = false;
+                    for (int step = 0; step < 2; step++) {
+                        if ((step == 0) == removeFirst) {
+                            if (!removalFails) inBox = 0; // a failed removal leaves the cell as it was
+                        } else {
+                            listenersRan = true; // inside addFreshEntity, before the server sees any result
+                            inWorld = switch (spawn) {
+                                case ADDED -> 8;
+                                case REFUSED_SILENTLY, DISCARDED_BY_LISTENER -> 0;
+                                case COPIED_BY_LISTENER -> 16;
+                            };
+                        }
+                    }
+                    if (inBox + inWorld != 8) {
+                        broken = true;
+                        // The only repair (undo the removal, or discard the entity) would come after the listeners
+                        // observed the world: compensation, which SA3.5 may not use.
+                        assertTrue(listenersRan, removeFirst + " " + spawn + " " + removalFails);
+                    }
+                }
+            }
+            assertTrue(broken, "each order has a single failure that breaks conservation");
+        }
+        // The server cannot tell ADDED from the other outcomes before listeners ran: drop stays refused (SA5).
     }
 }

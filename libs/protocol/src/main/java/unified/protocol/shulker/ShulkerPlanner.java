@@ -305,6 +305,122 @@ public final class ShulkerPlanner<S> {
                 List.of(new ParentChange<>(player.index(), there, items.withCount(there, items.count(there) - 1))));
     }
 
+    /**
+     * SA3.5 {@link ShulkerOp#SWAP_PLAYER} (Q-SA34-2): vanilla's number-key and offhand-key swap between inner slot
+     * {@code inner} and the player's hotbar or offhand slot {@code player}, as one exchange. Where vanilla would split
+     * a stack that does not fit, or give back or drop the excess, this refuses instead: nothing is ever split,
+     * dropped or placed elsewhere. The cursor never changes. Refusals: {@link ShulkerDetail#NOTHING} (both empty, or
+     * the same stack on both sides), {@link ShulkerDetail#NOT_ALLOWED} (the player's stack may not enter a box),
+     * {@link ShulkerDetail#SLOT} (the player slot refuses the inner stack) and {@link ShulkerDetail#FULL} (a stack
+     * over the other side's limit).
+     */
+    public Plan<S> swapPlayer(List<S> box, S cursor, int inner, Destination<S> player) {
+        requireBox(box);
+        if (player == null || inner < 0 || inner >= ShulkerAccessLimits.SLOTS) {
+            return refuse(ShulkerDetail.SLOT);
+        }
+        S slot = box.get(inner);
+        S there = player.stack();
+        boolean slotEmpty = items.isEmpty(slot);
+        boolean thereEmpty = items.isEmpty(there);
+        if (slotEmpty && thereEmpty
+                || !slotEmpty && !thereEmpty && items.same(slot, there) && items.count(slot) == items.count(there)) {
+            return refuse(ShulkerDetail.NOTHING);
+        }
+        if (!thereEmpty) {
+            if (!items.mayEnterBox(there)) {
+                return refuse(ShulkerDetail.NOT_ALLOWED);
+            }
+            if (items.count(there) > innerLimit(there)) {
+                return refuse(ShulkerDetail.FULL);
+            }
+        }
+        if (!slotEmpty) {
+            if (!player.accepts(slot)) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            if (items.count(slot) > Math.min(player.limit(slot), items.maxStackSize(slot))) {
+                return refuse(ShulkerDetail.FULL);
+            }
+        }
+        List<S> after = new ArrayList<>(box);
+        after.set(inner, thereEmpty ? items.empty() : there);
+        return new Plan<>(ShulkerDetail.NONE, List.copyOf(after), cursor,
+                List.of(new ParentChange<>(player.index(), there, slotEmpty ? items.empty() : slot)));
+    }
+
+    /**
+     * SA3.5 even split (Q-SA34-2): vanilla's left-drag distribution (quick craft type 0) of the cursor stack over the
+     * inner slots {@code cells} and the player slots {@code players}, planned and applied as one operation. With
+     * {@code k} destinations, each receives {@code count / k} more items, up to the smaller of the item's max stack
+     * size and the slot's limit; what is left stays on the cursor. Stricter than vanilla, which skips a destination
+     * that no longer qualifies: every destination must qualify, or nothing happens.
+     *
+     * <p>Requirements: {@code cells} distinct inner slots, {@code players} distinct slots, at least one inner slot and two or
+     * more destinations in all, and at most as many destinations as the cursor holds items (vanilla adds a slot only while
+     * the cursor has more items than slots). A destination qualifies when it is empty or holds the cursor's item and
+     * components within its limit, accepts the item (a player slot's {@code mayPlace}; for the box, the nesting rule).
+     * Refusals: {@link ShulkerDetail#NOTHING} (an empty cursor), {@link ShulkerDetail#OP} (too few or too many
+     * destinations), {@link ShulkerDetail#NOT_ALLOWED} (an item a box refuses), {@link ShulkerDetail#SLOT} (a
+     * destination that does not qualify) and {@link ShulkerDetail#FULL} (nothing would move).
+     */
+    public Plan<S> spread(List<S> box, S cursor, List<Integer> cells, List<? extends Destination<S>> players) {
+        requireBox(box);
+        if (items.isEmpty(cursor)) {
+            return refuse(ShulkerDetail.NOTHING);
+        }
+        int k = cells.size() + players.size();
+        if (cells.isEmpty() || k < 2 || k > items.count(cursor)) {
+            return refuse(ShulkerDetail.OP);
+        }
+        if (!items.mayEnterBox(cursor)) {
+            return refuse(ShulkerDetail.NOT_ALLOWED);
+        }
+        int per = items.count(cursor) / k;
+        int max = items.maxStackSize(cursor);
+        int moved = 0;
+        List<S> after = new ArrayList<>(box);
+        boolean[] seen = new boolean[ShulkerAccessLimits.SLOTS];
+        for (int cell : cells) {
+            if (cell < 0 || cell >= ShulkerAccessLimits.SLOTS || seen[cell]) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            seen[cell] = true;
+            S there = box.get(cell);
+            int limit = innerLimit(cursor);
+            int have = items.isEmpty(there) ? 0 : items.count(there);
+            if (!items.isEmpty(there) && !items.same(there, cursor) || have > limit) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            int place = Math.min(per + have, limit);
+            after.set(cell, place == 0 ? items.empty() : items.withCount(cursor, place));
+            moved += place - have;
+        }
+        List<ParentChange<S>> changes = new ArrayList<>();
+        java.util.Set<Integer> indices = new java.util.HashSet<>();
+        for (Destination<S> d : players) {
+            if (d == null || !indices.add(d.index())) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            S there = d.stack();
+            int limit = Math.min(max, d.limit(cursor));
+            int have = items.isEmpty(there) ? 0 : items.count(there);
+            if (!d.accepts(cursor) || !items.isEmpty(there) && !items.same(there, cursor) || have > limit) {
+                return refuse(ShulkerDetail.SLOT);
+            }
+            int place = Math.min(per + have, limit);
+            if (place != have) {
+                changes.add(new ParentChange<>(d.index(), there, items.withCount(cursor, place)));
+                moved += place - have;
+            }
+        }
+        if (moved <= 0) {
+            return refuse(ShulkerDetail.FULL);
+        }
+        return new Plan<>(ShulkerDetail.NONE, List.copyOf(after),
+                items.withCount(cursor, items.count(cursor) - moved), List.copyOf(changes));
+    }
+
     /** Merges {@code want} of {@code stack} into equal inner stacks, then empty ones; returns what is left. */
     private int fill(List<S> box, S stack, int want, boolean single) {
         int left = want;

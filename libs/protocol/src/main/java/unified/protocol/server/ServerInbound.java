@@ -86,6 +86,7 @@ public final class ServerInbound {
                     : malformed(session);
             case unified.protocol.message.Message.SaStateRequest r -> shulker(session, r);
             case unified.protocol.message.Message.SaAction a -> shulker(session, a);
+            case unified.protocol.message.Message.SaSpread a -> shulker(session, a);
             default -> throw new IllegalStateException("clientbound frame decoded as serverbound: " + message.type());
         };
     }

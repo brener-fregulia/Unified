@@ -28,6 +28,7 @@ public final class Admission {
     private static final int ADMIN_REQUEST = MessageType.ADMIN_REQUEST.code();
     private static final int SA_STATE_REQUEST = MessageType.SA_STATE_REQUEST.code();
     private static final int SA_ACTION = MessageType.SA_ACTION.code();
+    private static final int SA_SPREAD = MessageType.SA_SPREAD.code();
 
     /** What to do with a frame. No allocation: the adapter builds a reply only for the {@code BUSY_*} verdicts. */
     public enum Verdict {
@@ -71,7 +72,8 @@ public final class Admission {
         if (session.quietAt(now)) {
             return Verdict.DROP_QUIET;
         }
-        if ((type == ADMIN_REQUEST || type == SA_STATE_REQUEST || type == SA_ACTION) && !session.closed()) {
+        if ((type == ADMIN_REQUEST || type == SA_STATE_REQUEST || type == SA_ACTION || type == SA_SPREAD)
+                && !session.closed()) {
             // SC9.2 (and SA2): these frames pass the global budgets before decoding; their own per-session bucket
             // comes after. Over budget they are decoded only to echo their id in a BUSY of their own type.
             if (!time.hasRemaining(tick) || !requests.tryAcquire(tick)) {

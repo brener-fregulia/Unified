@@ -7,6 +7,7 @@ import unified.protocol.message.Message.AdminRequest;
 import unified.protocol.message.Message.AdminResult;
 import unified.protocol.message.Message.OfferChanged;
 import unified.protocol.message.Message.SaAction;
+import unified.protocol.message.Message.SaSpread;
 import unified.protocol.message.Message.SaResult;
 import unified.protocol.message.Message.SaState;
 import unified.protocol.message.Message.SaStateRequest;
@@ -114,6 +115,13 @@ public final class Codec {
                     .i32(a.cursor()).u8(a.op().code()).u8(a.slot()).u8(a.inner()).u8(a.other())
                     .u8(a.amount().code());
             case SaResult r -> saAnswer(out, r.requestId(), r.status(), r.detail(), r.token(), r.stateId());
+            case SaSpread r -> {
+                out.varint(r.requestId()).i64(r.token()).u8(r.containerId()).varint(r.stateId()).i32(r.cursor())
+                        .u8(r.slot()).i32(r.cellMask()).u8(r.players().size());
+                for (int p : r.players()) {
+                    out.u8(p);
+                }
+            }
         }
         return out.toByteArray();
     }
@@ -213,6 +221,24 @@ public final class Codec {
             case SA_ACTION -> new SaAction(in.varint(), in.i64(), in.u8(), in.varint(), in.i32(),
                     unified.protocol.shulker.ShulkerOp.byCode(in.u8()), in.u8(), in.u8(), in.u8(),
                     unified.protocol.shulker.ShulkerAmount.byCode(in.u8()));
+            case SA_SPREAD -> {
+                int id = in.varint();
+                long token = in.i64();
+                int container = in.u8();
+                int state = in.varint();
+                int cursor = in.i32();
+                int slot = in.u8();
+                int mask = in.i32();
+                int n = in.u8();
+                if (n > unified.protocol.shulker.ShulkerAccessLimits.MAX_SPREAD_PLAYERS) {
+                    throw new ProtocolException(Reason.BAD_VALUE, "shulker spread slots"); // before any allocation
+                }
+                java.util.List<Integer> players = new java.util.ArrayList<>(n);
+                for (int i = 0; i < n; i++) {
+                    players.add(in.u8());
+                }
+                yield new SaSpread(id, token, container, state, cursor, slot, mask, players);
+            }
             case SA_RESULT -> {
                 int id = in.varint();
                 var status = unified.protocol.shulker.ShulkerStatus.byCode(in.u8());

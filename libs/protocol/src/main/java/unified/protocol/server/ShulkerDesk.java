@@ -8,6 +8,7 @@ import unified.protocol.MonotonicClock;
 import unified.protocol.message.Message;
 import unified.protocol.message.Message.SaAction;
 import unified.protocol.message.Message.SaResult;
+import unified.protocol.message.Message.SaSpread;
 import unified.protocol.message.Message.SaState;
 import unified.protocol.message.Message.SaStateRequest;
 import unified.protocol.shulker.ShulkerAccessLimits;
@@ -49,6 +50,22 @@ public final class ShulkerDesk<P> {
             return false;
         }
 
+        /**
+         * SA3.5: whether this engine applies {@code SWAP_PLAYER}, the hotbar and offhand swaps (Q-SA34-2). Only then is
+         * {@code unified:shulker_player_swap} offered.
+         */
+        default boolean playerSwaps() {
+            return false;
+        }
+
+        /**
+         * SA3.5: whether this engine applies {@code SA_SPREAD}, the atomic even split (Q-SA34-2). Only then is
+         * {@code unified:shulker_spread} offered.
+         */
+        default boolean spreads() {
+            return false;
+        }
+
         default boolean current(P player, Object binding) {
             return true;
         }
@@ -64,6 +81,14 @@ public final class ShulkerDesk<P> {
          * and cursor equal the server's state, and must return {@code FAULT} only after it resynchronized the player.
          */
         Outcome apply(P player, Object binding, SaAction action);
+
+        /**
+         * SA3.5: applies one even split under {@code binding}, all of it or nothing, with the same state, cursor and
+         * fault rules as {@link #apply}. Called only when {@link #spreads()} is true.
+         */
+        default Outcome spread(P player, Object binding, SaSpread spread) {
+            return Outcome.refuse(ShulkerStatus.INVALID, ShulkerDetail.OP, 0);
+        }
     }
 
     /** The answer to a token request; {@code binding} only with {@code OK}. */
@@ -160,7 +185,7 @@ public final class ShulkerDesk<P> {
     }
 
     private Message answer(ServerSession session, P player, Message frame, State state) {
-        int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
+        int requestId = requestId(frame);
         if (state.disabled || !backend.allowed(player)
                 || backend.observations() && (!session.declared(unified.protocol.Capabilities.SHULKER_ACCESS)
                         || !session.grants().contains(unified.protocol.negotiation.Extensions.OBSERVATION))) {
@@ -197,32 +222,60 @@ public final class ShulkerDesk<P> {
             case SaAction action -> {
                 Object binding = state.tokens.remove(action.token()); // single use, whatever the outcome
                 if (single(action) && (!backend.singleTransfers()
-                        || !session.declared(unified.protocol.Capabilities.SHULKER_SINGLE_TRANSFER))) {
-                    state.refused++; // SA3.4: never applied without the negotiated extension
+                        || !session.declared(unified.protocol.Capabilities.SHULKER_SINGLE_TRANSFER))
+                        || action.op() == unified.protocol.shulker.ShulkerOp.SWAP_PLAYER && (!backend.playerSwaps()
+                                || !session.declared(unified.protocol.Capabilities.SHULKER_PLAYER_SWAP))) {
+                    state.refused++; // SA3.4, SA3.5: never applied without the negotiated extension
                     yield new SaResult(requestId, ShulkerStatus.INVALID, ShulkerDetail.OP, 0, 0);
                 }
                 if (binding == null) {
                     state.refused++;
                     yield new SaResult(requestId, ShulkerStatus.STALE, 0, 0, 0);
                 }
-                Outcome outcome = backend.apply(player, binding, action);
-                if (outcome.status() == ShulkerStatus.OK) state.actions++;
-                else if (outcome.status() == ShulkerStatus.FAULT) state.faults++;
-                else state.refused++;
-                if (outcome.status() == ShulkerStatus.FAULT) {
-                    state.disabled = true;
-                    state.tokens.clear();
+                yield settle(state, requestId, backend.apply(player, binding, action));
+            }
+            case SaSpread spread -> {
+                Object binding = state.tokens.remove(spread.token()); // single use, whatever the outcome
+                if (!backend.spreads() || !session.declared(unified.protocol.Capabilities.SHULKER_SPREAD)) {
+                    state.refused++; // SA3.5: never applied without the negotiated extension
+                    yield new SaResult(requestId, ShulkerStatus.INVALID, ShulkerDetail.OP, 0, 0);
                 }
-                yield outcome.status() == ShulkerStatus.OK
-                        ? new SaResult(requestId, ShulkerStatus.OK, 0, token(state, outcome.binding()),
-                                outcome.stateId())
-                        : new SaResult(requestId, outcome.status(), outcome.detail(), 0, outcome.stateId());
+                if (binding == null) {
+                    state.refused++;
+                    yield new SaResult(requestId, ShulkerStatus.STALE, 0, 0, 0);
+                }
+                yield settle(state, requestId, backend.spread(player, binding, spread));
             }
             default -> throw new IllegalArgumentException("not a Shulker Access frame: " + frame.type());
         };
         state.highestId = requestId;
         state.remembered.put(requestId, new Exchange(frame, answer));
         return answer;
+    }
+
+    /** Counts a write's outcome, disables the session on a FAULT and builds the answer (a fresh token on OK). */
+    private Message settle(State state, int requestId, Outcome outcome) {
+        if (outcome.status() == ShulkerStatus.OK) state.actions++;
+        else if (outcome.status() == ShulkerStatus.FAULT) state.faults++;
+        else state.refused++;
+        if (outcome.status() == ShulkerStatus.FAULT) {
+            state.disabled = true;
+            state.tokens.clear();
+        }
+        return outcome.status() == ShulkerStatus.OK
+                ? new SaResult(requestId, ShulkerStatus.OK, 0, token(state, outcome.binding()),
+                        outcome.stateId())
+                : new SaResult(requestId, outcome.status(), outcome.detail(), 0, outcome.stateId());
+    }
+
+    /** The request id of a Shulker Access frame. */
+    private static int requestId(Message frame) {
+        return switch (frame) {
+            case SaAction a -> a.requestId();
+            case SaSpread s -> s.requestId();
+            case SaStateRequest r -> r.requestId();
+            default -> throw new IllegalArgumentException("not a Shulker Access request: " + frame.type());
+        };
     }
 
     /** A single-item transfer (SA3.4): a quick move of amount one, legal only under the negotiated extension. */
@@ -234,18 +287,16 @@ public final class ShulkerDesk<P> {
 
     /** {@code BUSY} for a frame over the server's global budgets; never remembered. */
     public static Message busy(Message frame) {
-        int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
-        return refuse(frame, requestId, ShulkerStatus.BUSY, 0, 0);
+        return refuse(frame, requestId(frame), ShulkerStatus.BUSY, 0, 0);
     }
 
     /** {@code UNAVAILABLE} when no engine is attached (it was detached after the session negotiated). */
     static Message refuseUnavailable(Message frame) {
-        int requestId = frame instanceof SaAction a ? a.requestId() : ((SaStateRequest) frame).requestId();
-        return refuse(frame, requestId, ShulkerStatus.UNAVAILABLE, 0, 0);
+        return refuse(frame, requestId(frame), ShulkerStatus.UNAVAILABLE, 0, 0);
     }
 
     private static Message refuse(Message frame, int requestId, ShulkerStatus status, int detail, int stateId) {
-        return frame instanceof SaAction
+        return frame instanceof SaAction || frame instanceof SaSpread
                 ? new SaResult(requestId, status, detail, 0, stateId)
                 : new SaState(requestId, status, detail, 0, stateId);
     }

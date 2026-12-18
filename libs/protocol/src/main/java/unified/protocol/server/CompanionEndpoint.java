@@ -109,6 +109,12 @@ public final class CompanionEndpoint<P> {
                 // SA3.4: beside Shulker Access only; older clients ignore the unknown id (V1 E3).
                 grants.add(unified.protocol.negotiation.Extensions.SHULKER_SINGLE_TRANSFER);
             }
+            if (shulker.backend().playerSwaps()) {
+                grants.add(unified.protocol.negotiation.Extensions.SHULKER_PLAYER_SWAP); // SA3.5, on its own
+            }
+            if (shulker.backend().spreads()) {
+                grants.add(unified.protocol.negotiation.Extensions.SHULKER_SPREAD); // SA3.5, on its own
+            }
             return new ServerOffer(ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION, grants,
                     new ServerLimits(config.requestsPerSecond(), config.burst(), ProtocolLimits.MAX_QUERY_ITEMS));
         }
@@ -365,7 +371,8 @@ public final class CompanionEndpoint<P> {
                     if (decoded instanceof Message.AdminRequest request
                             && session.granted(unified.protocol.Capabilities.ADMIN)) {
                         send(player, AdminDesk.busy(request));
-                    } else if ((decoded instanceof Message.SaAction || decoded instanceof Message.SaStateRequest)
+                    } else if ((decoded instanceof Message.SaAction || decoded instanceof Message.SaStateRequest
+                            || decoded instanceof Message.SaSpread)
                             && session.granted(unified.protocol.Capabilities.SHULKER_ACCESS)) {
                         send(player, ShulkerDesk.busy(decoded));
                     }

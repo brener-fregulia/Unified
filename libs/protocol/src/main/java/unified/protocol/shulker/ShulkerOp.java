@@ -13,7 +13,12 @@ public enum ShulkerOp {
     /** Inner slot → the player's inventory section, vanilla quick-move order. */
     QUICK_MOVE_OUT(4),
     /** A parent slot → the first fitting inner slots. */
-    QUICK_MOVE_IN(5);
+    QUICK_MOVE_IN(5),
+    /**
+     * SA3.5 (extension {@code unified:shulker_player_swap}): inner slot ↔ the player's hotbar slot 0–8 or offhand
+     * (40), named in {@code other} like vanilla's swap button. Code 6 stays reserved for SORT.
+     */
+    SWAP_PLAYER(7);
 
     private final int code;
 

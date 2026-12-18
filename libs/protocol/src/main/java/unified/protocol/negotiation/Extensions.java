@@ -31,8 +31,14 @@ public final class Extensions {
      */
     public static final Grant SHULKER_SINGLE_TRANSFER = new Grant(Capabilities.SHULKER_SINGLE_TRANSFER, SCHEMA,
             TargetKind.BLOCK);
+    /** SA3.5: hotbar and offhand swaps (Q-SA34-2), like {@link #SHULKER_SINGLE_TRANSFER}. */
+    public static final Grant SHULKER_PLAYER_SWAP = new Grant(Capabilities.SHULKER_PLAYER_SWAP, SCHEMA,
+            TargetKind.BLOCK);
+    /** SA3.5: the atomic even split (Q-SA34-2), like {@link #SHULKER_SINGLE_TRANSFER}. */
+    public static final Grant SHULKER_SPREAD = new Grant(Capabilities.SHULKER_SPREAD, SCHEMA, TargetKind.BLOCK);
     public static final List<NamespacedId> IDS = List.of(Capabilities.OFFER_CHANGED, Capabilities.SCHEMAS,
-            Capabilities.ADMIN, Capabilities.SHULKER_ACCESS, Capabilities.SHULKER_SINGLE_TRANSFER);
+            Capabilities.ADMIN, Capabilities.SHULKER_ACCESS, Capabilities.SHULKER_SINGLE_TRANSFER,
+            Capabilities.SHULKER_PLAYER_SWAP, Capabilities.SHULKER_SPREAD);
 
     public static boolean isExtension(NamespacedId id) {
         return IDS.contains(id);

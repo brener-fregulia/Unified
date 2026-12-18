@@ -423,4 +423,168 @@ class ShulkerPlannerTest {
         }
         assertTrue(accepted > 500, "too few accepted plans: " + accepted);
     }
+
+    // ---- SA3.5: hotbar and offhand swaps, atomic even split (Q-SA34-2) ----
+
+    /** A player slot that refuses some items (an offhand never does; a real slot's mayPlace may). */
+    record Picky(int index, S stack, int max, String refuses) implements ShulkerPlanner.Destination<S> {
+        public int limit(S s) {
+            return max;
+        }
+
+        public boolean accepts(S s) {
+            return !s.item().equals(refuses);
+        }
+    }
+
+    @Test
+    void swapPlayerExchangesWholeStacksWithComponents() {
+        List<S> b = boxWith(3, named(10));
+        Plan<S> p = planner.swapPlayer(b, S.EMPTY, 3, new Dest(36, sword(), 64));
+        assertTrue(p.ok());
+        assertEquals(sword(), p.inner().get(3));
+        assertEquals(named(10), p.parent().getFirst().after());
+        assertEquals(sword(), p.parent().getFirst().before());
+        assertEquals(S.EMPTY, p.cursor());
+        conserved(b, S.EMPTY, p, List.of(sword()), List.of(named(10)));
+        // Empty on either side moves one stack; the cursor is never touched.
+        Plan<S> out = planner.swapPlayer(b, stone(2), 3, new Dest(36, S.EMPTY, 64));
+        assertTrue(out.ok());
+        assertEquals(S.EMPTY, out.inner().get(3));
+        assertEquals(stone(2), out.cursor());
+        Plan<S> in = planner.swapPlayer(boxWith(), S.EMPTY, 0, new Dest(36, stone(7), 64));
+        assertTrue(in.ok());
+        assertEquals(stone(7), in.inner().get(0));
+        assertEquals(S.EMPTY, in.parent().getFirst().after());
+    }
+
+    @Test
+    void swapPlayerRefusesInsteadOfSplittingOrDropping() {
+        assertEquals(ShulkerDetail.NOTHING, planner.swapPlayer(boxWith(), S.EMPTY, 0, new Dest(36, S.EMPTY, 64)).detail());
+        assertEquals(ShulkerDetail.NOTHING,
+                planner.swapPlayer(boxWith(0, stone(5)), S.EMPTY, 0, new Dest(36, stone(5), 64)).detail());
+        assertEquals(ShulkerDetail.NOT_ALLOWED,
+                planner.swapPlayer(boxWith(0, stone(5)), S.EMPTY, 0, new Dest(36, box(), 64)).detail());
+        // A box stack over the player slot's limit: vanilla would leave the rest behind; refused.
+        assertEquals(ShulkerDetail.FULL,
+                planner.swapPlayer(boxWith(0, stone(64)), S.EMPTY, 0, new Dest(36, S.EMPTY, 16)).detail());
+        // A player stack over the inner limit (an oversized stack): never split into the box.
+        assertEquals(ShulkerDetail.FULL, planner.swapPlayer(boxWith(), S.EMPTY, 0,
+                new Dest(36, new S("stone", "", 120, 99), 99)).detail());
+        assertEquals(ShulkerDetail.SLOT,
+                planner.swapPlayer(boxWith(0, sword()), S.EMPTY, 0, new Picky(36, S.EMPTY, 64, "diamond_sword"))
+                        .detail());
+        assertEquals(ShulkerDetail.SLOT, planner.swapPlayer(boxWith(), S.EMPTY, 27, new Dest(36, stone(1), 64)).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.swapPlayer(boxWith(), S.EMPTY, 0, null).detail());
+        // Same item, different counts: a real exchange, as vanilla does.
+        Plan<S> p = planner.swapPlayer(boxWith(0, stone(5)), S.EMPTY, 0, new Dest(36, stone(9), 64));
+        assertTrue(p.ok());
+        assertEquals(stone(9), p.inner().get(0));
+        assertEquals(stone(5), p.parent().getFirst().after());
+    }
+
+    @Test
+    void spreadMatchesVanillaEvenSplit() {
+        // 64 over a cell, an equal stack and two player slots: 16 each, nothing left.
+        List<S> b = boxWith(0, stone(10));
+        Plan<S> p = planner.spread(b, stone(64), List.of(0, 5),
+                List.of(new Dest(40, S.EMPTY, 99), new Dest(41, stone(60), 99)));
+        assertTrue(p.ok());
+        assertEquals(stone(26), p.inner().get(0));
+        assertEquals(stone(16), p.inner().get(5));
+        assertEquals(stone(16), p.parent().get(0).after());
+        // 60 + 16 = 76 is over the item's 64: vanilla caps at 64 and keeps the rest on the cursor.
+        assertEquals(stone(64), p.parent().get(1).after());
+        assertEquals(stone(64 - 16 - 16 - 16 - 4), p.cursor());
+        conserved(b, stone(64), p, List.of(S.EMPTY, stone(60)), List.of(stone(16), stone(64)));
+        // Rounding down: 7 over 3 slots puts 2 in each and leaves 1.
+        Plan<S> r = planner.spread(boxWith(), named(7), List.of(1, 2, 3), List.of());
+        assertTrue(r.ok());
+        assertEquals(named(2), r.inner().get(3));
+        assertEquals(named(1), r.cursor());
+        // A full destination still counts as a slot of the split (vanilla's set size), and receives nothing.
+        Plan<S> f = planner.spread(boxWith(0, stone(64)), stone(4), List.of(0, 1), List.of());
+        assertTrue(f.ok());
+        assertEquals(stone(64), f.inner().get(0));
+        assertEquals(stone(2), f.inner().get(1));
+        assertEquals(stone(2), f.cursor());
+    }
+
+    @Test
+    void spreadRefusesAnythingVanillaWouldNotSplitAllOrNothing() {
+        assertEquals(ShulkerDetail.NOTHING, planner.spread(boxWith(), S.EMPTY, List.of(0, 1), List.of()).detail());
+        assertEquals(ShulkerDetail.OP, planner.spread(boxWith(), stone(9), List.of(0), List.of()).detail());
+        assertEquals(ShulkerDetail.OP, planner.spread(boxWith(), stone(9), List.of(),
+                List.of(new Dest(40, S.EMPTY, 64), new Dest(41, S.EMPTY, 64))).detail());
+        assertEquals(ShulkerDetail.OP, planner.spread(boxWith(), stone(2), List.of(0, 1, 2), List.of()).detail());
+        assertEquals(ShulkerDetail.NOT_ALLOWED, planner.spread(boxWith(), new S("red_shulker_box", "", 4, 64),
+                List.of(0, 1), List.of()).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.spread(boxWith(1, named(3)), stone(8), List.of(0, 1), List.of()).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.spread(boxWith(), stone(8), List.of(0, 0), List.of()).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.spread(boxWith(), stone(8), List.of(0),
+                List.of(new Dest(40, S.EMPTY, 64), new Dest(40, S.EMPTY, 64))).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.spread(boxWith(), stone(8), List.of(0),
+                List.of(new Picky(40, S.EMPTY, 64, "stone"))).detail());
+        assertEquals(ShulkerDetail.SLOT, planner.spread(boxWith(), stone(8), List.of(0),
+                List.of(new Dest(40, sword(), 64))).detail());
+        assertEquals(ShulkerDetail.FULL, planner.spread(boxWith(0, stone(64), 1, stone(64)), stone(5),
+                List.of(0, 1), List.of()).detail());
+    }
+
+    @Test
+    void randomizedSwapsAndSpreadsConserveItems() {
+        java.util.Random random = new java.util.Random(35);
+        S[] kinds = {stone(1), named(1), sword(), new S("ender_pearl", "", 1, 16), box()};
+        int swaps = 0;
+        int spreads = 0;
+        for (int round = 0; round < 4000; round++) {
+            List<S> b = new ArrayList<>(Collections.nCopies(27, S.EMPTY));
+            for (int i = 0; i < 27; i++) {
+                if (random.nextInt(3) == 0) {
+                    S k = kinds[random.nextInt(kinds.length - 1)];
+                    b.set(i, ITEMS.withCount(k, 1 + random.nextInt(k.max())));
+                }
+            }
+            S k = kinds[random.nextInt(kinds.length)];
+            S held = random.nextInt(4) == 0 ? S.EMPTY : ITEMS.withCount(k, 1 + random.nextInt(k.max()));
+            int inner = random.nextInt(27);
+            Plan<S> p = planner.swapPlayer(b, S.EMPTY, inner, new Dest(36, held, random.nextBoolean() ? 64 : 16));
+            if (p.ok()) {
+                swaps++;
+                conserved(b, S.EMPTY, p, List.of(held), List.of(p.parent().getFirst().after()));
+            }
+            S cursor = ITEMS.withCount(k, 1 + random.nextInt(k.max()));
+            List<Integer> cells = new ArrayList<>();
+            for (int i = 0; i < 27; i++) {
+                if (random.nextInt(6) == 0) cells.add(i);
+            }
+            List<Dest> players = new ArrayList<>();
+            List<S> playerBefore = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                if (random.nextBoolean()) {
+                    S there = random.nextBoolean() ? S.EMPTY : ITEMS.withCount(cursor, 1 + random.nextInt(cursor.max()));
+                    players.add(new Dest(50 + i, there, 64));
+                    playerBefore.add(there);
+                }
+            }
+            Plan<S> s = planner.spread(b, cursor, cells, players);
+            if (!s.ok()) {
+                continue;
+            }
+            spreads++;
+            List<S> playerAfter = new ArrayList<>(playerBefore);
+            for (var change : s.parent()) {
+                playerAfter.set(players.indexOf(players.stream().filter(d -> d.index() == change.index())
+                        .findFirst().orElseThrow()), change.after());
+            }
+            conserved(b, cursor, s, playerBefore, playerAfter);
+            int per = ITEMS.count(cursor) / (cells.size() + players.size());
+            for (int c : cells) {
+                int gained = ITEMS.count(s.inner().get(c)) - ITEMS.count(b.get(c));
+                assertTrue(gained >= 0 && gained <= per, "a cell gains at most its even share");
+            }
+        }
+        assertTrue(swaps > 500, "too few accepted swaps: " + swaps);
+        assertTrue(spreads > 200, "too few accepted spreads: " + spreads);
+    }
 }
