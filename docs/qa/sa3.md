@@ -760,3 +760,87 @@ and the
   `ShulkerDeskTest`, and the stop path is the same as for STALE.
 - Hotbar and offhand swaps, dropping and even split are blocked, not
   implemented (Q-SA34-2).
+
+## SA3.5 transactional interaction completion
+
+**2026-12-18 · Awaiting PO review.** Started at `0af0aa3` with 35 modified
+files inherited from Claude, including the implementation, tests and draft
+specifications. The last inherited TCP run failed before the two-client
+gesture. The PO approved only the OFFHAND entry in vanilla PlayerEquipment’s
+exact EnumMap as an additional publication location. The engine checks the
+actual inventory menu offhand slot on both targets, including while a chest
+is open. No other storage was qualified.
+
+### Evidence
+
+Both targets passed fresh `collectJars verifyDist`, protocol tests (390
+shared), Fabric client tests (750 on 26.3, 744 on 26.4), Fabric server
+tests (4 each) and server runtime fixture compilation. The initial 26.4
+compile failed on a synthetic Slot constructor and passed after switching
+to the real slot. Local evidence lives under
+`build/acceptance/<run>/` in `results.json`, `junit.xml` and case folders.
+Fast ran at `03e6413` with the implementation uncommitted. Direct runs
+used clean `8c1e85e`. Recomputed frozen JAR hashes matched across runs
+for each target.
+
+| Target | Fast | Direct | Client SHA-256 | Server SHA-256 |
+| --- | --- | --- | --- | --- |
+| 26.3 | `run-5e1myk0d` 13 PASS | `run-6bj685t1` 6 PASS, 1 FAIL. `run-_i379svh` 1 PASS | `9c6ea9d39df8bf31cb422a203af9f3cd065ed39b6ce96ad98e4d6c2e8cadd2ed` | `63547b3862e646e55ea6bbd5bc38631b4f6f0f67096a226fd16bae73d94e64d8` |
+| 26.4 | `run-qu9lczep` 12 PASS | `run-97up7lzk` 6 PASS | `a3879ed8d8d3765381e719c975ea817d1bbd6bb0012ca9fa9a812026246f688d` | `9de94b887bd2b8e085bdc3f8b0baccc13f878e94d02b6f6b72c9c7620875b2ae` |
+
+The 26.3 SA34-VANILLA gameplay assertions passed but KWin recorded
+activation of PID 101034, so the grouped verdict remains FAIL. The
+isolated run with `--jobs 1` recorded one mapped window and zero
+activations. The cause of the activation remains unknown. The guard
+stayed enabled throughout.
+
+### Acceptance by criterion
+
+See the [interaction matrix](../qol/specifications/inventory-tabs-v1.md#sa35-transactional-interaction-completion-2026-12-18).
+All ten criteria have passing evidence on both applicable targets.
+
+- **IT-SA35-01–04** · AT2-TABS passed integrated input, rounding, mixed
+  and player-only drags, component-bearing swaps, nested box refusal,
+  hidden-slot isolation and drop refusal.
+- **IT-SA35-05** · SA3-STORAGE exercised seven source positions,
+  applying the relevant abort points for two-location swaps and
+  three-location spreads, cursor, read-back and notification faults.
+  Totals included the offhand. Lithium-backed storage stayed unavailable.
+- **IT-SA35-06–07** · SA3-TCP checked both ends of offhand synchronization,
+  hotbar input, a mixed split in one request, drop refusal and conservation.
+  Earlier attempts exposed missing guest experimental settings, BUSY
+  replies and stale observations. Both clients now observe before either
+  writes. The raw requests are ordered outside the tab to avoid prefetch
+  and same-tick admission interference. Each race produced OK and STALE.
+  In a separate live gesture the guest removed a sword while the host’s
+  replies were held. On both targets the host sent four steps, refreshed
+  once and retained four gravel with four in the box. Returning the items
+  restored the original box and player totals.
+- **IT-SA35-08–09** · SA3-TCP checked one action across a five-second
+  timeout, a late reply, revocation, BUSY and recovery, closure, and
+  simulated older declarations including undeclared swap rejection.
+  The timeout assertion observes UNKNOWN before another prefetch can
+  replace it. No rejected action was retried.
+- **IT-SA35-10** · Fast and direct runs covered actual InventoryProfilesNext,
+  optimized and baseline environments, Inventory Search, Mouse Tweaks,
+  Preview, Item Tooltip, vanilla, Fabric without a companion and Paper
+  26.3. Paper mutations remain disabled.
+
+### Handoff
+
+PO review and [manual QA](pending-manual-tests.md) remain, including
+IT-36 and IT-37. The full SA3 qualification matrix and release profile
+remain outside this evidence. Single and full-stack drops stay blocked.
+Both game versions discard the entity insertion result, and callbacks
+can observe or change the entity before the caller regains control.
+See the [drop investigation](../specifications/shulker-access-protocol-v1-draft.md#dropping-blocked-deferred-to-sa5).
+No SA4 or SA5 implementation started.
+
+To reproduce on each target, replace VERSION with 26.3 or 26.4. Add
+SA32-PAPER before the flags on 26.3 only.
+
+```sh
+python3 tests/acceptance/runner.py --profile fast --feature inventory_tabs --feature shulker_access --minecraft VERSION
+python3 tests/acceptance/runner.py SA3-TCP SA34-VANILLA AT3-FABRIC-NO-COMPANION AT2-TOOLTIP AT2-TABS SA33-IPN --launch direct --minecraft VERSION
+python3 tests/acceptance/runner.py SA34-VANILLA --jobs 1 --launch direct --minecraft 26.3
+```
