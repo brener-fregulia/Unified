@@ -88,6 +88,8 @@ val scenarios = mapOf(
     "Sa3Storage" to listOf(qolJar),
     "FabricDedicatedSa3" to listOf(qolJar),
     "Sa3Guest" to listOf(qolJar),
+    // SA3.4: Unified Client on Mojang's own dedicated server (the Fabric install's server.jar, no loader, no mod).
+    "VanillaDedicatedTabs" to listOf(qolJar),
 ).filterKeys { minecraft != "26.4" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {
@@ -106,6 +108,7 @@ val serverMods = mapOf(
     "FabricDedicatedNoCompanion" to false,
     "FabricDedicatedVanilla" to true,
     "FabricDedicatedPlayerList" to false,
+    "VanillaDedicatedTabs" to false, // only the install and fixture properties: the vanilla server loads no mod
 )
 
 // AT3.1: a production Fabric server install for 26.3 and Loader 0.20.1, made by the official Fabric installer 1.1.2

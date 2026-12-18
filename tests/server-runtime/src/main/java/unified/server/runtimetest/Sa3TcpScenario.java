@@ -383,6 +383,153 @@ final class Sa3TcpScenario {
         LOGGER.info("SA3.3 TCP availability: provider off, revocation while shown and unauthorized verified");
     }
 
+    // ---- SA3.4: interaction parity and peers over dedicated TCP ----
+
+    /** The wheel over a point: {@code amount} whole steps (negative: down), then until the gesture ends. */
+    private void wheel(int[] at, int amount) {
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        ctx.waitTicks(2);
+        ctx.getInput().scroll(amount);
+        ctx.waitTicks(2);
+        ctx.waitFor(mc -> !ShulkerAccessClient.busy()
+                && !unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRunningForDevelopment(), 400);
+        ctx.waitTicks(8);
+    }
+
+    private int playerCount(net.minecraft.world.item.Item item) {
+        return ctx.computeOnClient(mc -> mc.player.getInventory().countItem(item));
+    }
+
+    private int boxCount(net.minecraft.world.item.Item item) {
+        return boxContents().stream().filter(i -> i.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** Reconnects as {@code peer} (null: this build), with the parent open again. */
+    private void reconnect(String peer, int port) {
+        test.disconnect();
+        ctx.runOnClient(mc -> CompanionClient.peerForDevelopment(peer));
+        test.connect(port);
+        ctx.waitTicks(40);
+        open();
+        ctx.waitTicks(10);
+    }
+
+    /**
+     * SA3.4 (inventory-tabs-v1.md SA3.4): single-item wheel transfers over schema 2 and the negotiated extension, every
+     * step a fresh observation's revision; then an SA3.3 peer (no extension: tabs and every older operation still work,
+     * the wheel is refused and a raw single transfer is INVALID OP) and a schema-1 peer (no access on a dedicated
+     * server: no tab, Shulker Preview stays). The parent and the player's items are checked after every part.
+     */
+    private void parity(String replace, int port) {
+        source = 0;
+        check(ctx.computeOnClient(mc -> CompanionClient.shulkerSingleTransfers()), "dedicated: single transfers granted");
+        List<String> parent = test.side.console("data get block 0 100 2 Items");
+        if (!viewShown()) selectBoxTab();
+        var box = boxContents();
+        test.side.command("give Sa3Host minecraft:gravel 8");
+        ctx.waitTicks(8);
+        ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.resetGesturesForDevelopment());
+        wheel(slotCenter(playerSlotWith(Items.GRAVEL)), -3);
+        check(playerCount(Items.GRAVEL) == 5 && boxCount(Items.GRAVEL) == 3, "wheel over TCP: three steps pushed three "
+                + "gravel into the box: " + playerCount(Items.GRAVEL) + "/" + boxCount(Items.GRAVEL) + " "
+                + ShulkerAccessClient.lastStatusForDevelopment());
+        wheel(slotCenter(playerSlotWith(Items.GRAVEL)), 2);
+        check(playerCount(Items.GRAVEL) == 7 && boxCount(Items.GRAVEL) == 1, "wheel over TCP: two steps up pulled two");
+        int gravelCell = -1;
+        for (int i = 0; i < 27; i++) if (boxContents().get(i).is(Items.GRAVEL)) gravelCell = i;
+        wheel(cellCenter(gravelCell), -4);
+        check(playerCount(Items.GRAVEL) == 8 && boxCount(Items.GRAVEL) == 0 && same(box, boxContents()),
+                "wheel over TCP: the last one pushed out, the rest of the wheel moved nothing more");
+        long[] counters = ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                .gestureCountersForDevelopment());
+        LOGGER.info("SA3.4 TCP wheel: sent {} skipped {} stopped {} observations {}", counters[0], counters[1],
+                counters[2], counters[3]);
+        check(parent.equals(test.side.console("data get block 0 100 2 Items")), "wheel over TCP: the parent and the box "
+                + "exactly as before");
+        noHiddenClicks("wheel");
+        ctx.takeScreenshot("sa34-wheel-" + me);
+        // A raw single transfer naming a non-player slot is malformed; one naming the box's own slot is refused.
+        var hiddenRevision = observe();
+        int bad = ctx.computeOnClient(mc -> {
+            var menu = mc.player.containerMenu;
+            var intent = ShulkerAccessClient.observe(source, ShulkerOp.QUICK_MOVE_IN, 255, 0, ShulkerAmount.ONE);
+            int next = ShulkerAccessClient.nextRequestIdForDevelopment();
+            check(CompanionClient.shulker(new Message.SaAction(next, hiddenRevision.token(), menu.containerId, intent.stateId(),
+                    intent.cursor(), ShulkerOp.QUICK_MOVE_IN, source, 255, 5, ShulkerAmount.ONE)), "sent");
+            return next;
+        });
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(bad) != null, 200);
+        var refused = ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.answerForDevelopment(bad));
+        check(refused.status() == ShulkerStatus.INVALID, "a single transfer from a hidden parent slot is refused: "
+                + refused.status());
+        check(parent.equals(test.side.console("data get block 0 100 2 Items")), "and nothing was written");
+        test.side.command("clear Sa3Host minecraft:gravel");
+
+        // An SA3.3 peer: no single-transfer extension.
+        reconnect("sa3.3", port);
+        check(ctx.computeOnClient(mc -> CompanionClient.shulkerAccess() && !CompanionClient.shulkerSingleTransfers()),
+                "SA3.3 peer: Shulker Access without single transfers");
+        selectBoxTab();
+        check(tabsShown(), "SA3.3 peer: tabs available without the optional gesture");
+        press(cellCenter(0));
+        check(carried().is(Items.DIAMOND_SWORD), "SA3.3 peer: an older operation (extraction) still works");
+        press(cellCenter(0));
+        check(carried().isEmpty() && parent.equals(test.side.console("data get block 0 100 2 Items")),
+                "SA3.3 peer: and insertion");
+        long sent = ShulkerAccessClient.sentActionsForDevelopment();
+        ctx.runOnClient(mc -> unified.qol.core.gui.ContainerViews.resetForDevelopment());
+        wheel(cellCenter(0), -1);
+        check(sent == ShulkerAccessClient.sentActionsForDevelopment() && ctx.computeOnClient(mc ->
+                unified.qol.core.gui.ContainerViews.noticeForDevelopment()) == unified.qol.core.gui.ContainerViews.Notice.BLOCKED,
+                "SA3.3 peer: the wheel is refused with the notice, nothing sent");
+        // A peer that sends the frame anyway, without having declared the extension: INVALID OP, token consumed.
+        var revision = observe();
+        int raw = ctx.computeOnClient(mc -> {
+            var menu = mc.player.containerMenu;
+            int playerSlot = -1;
+            for (var sl : menu.slots) {
+                if (sl.container == mc.player.getInventory() && sl.getContainerSlot() >= 9 && !sl.hasItem()) {
+                    playerSlot = sl.index;
+                    break;
+                }
+            }
+            var intent = ShulkerAccessClient.observe(source, ShulkerOp.QUICK_MOVE_OUT, 1, playerSlot, ShulkerAmount.ONE);
+            int next = ShulkerAccessClient.nextRequestIdForDevelopment();
+            check(CompanionClient.shulker(new Message.SaAction(next, revision.token(), menu.containerId, intent.stateId(),
+                    intent.cursor(), ShulkerOp.QUICK_MOVE_OUT, source, 1, playerSlot, ShulkerAmount.ONE)), "sent");
+            return next;
+        });
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(raw) != null, 200);
+        var undeclared = ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.answerForDevelopment(raw));
+        check(undeclared.status() == ShulkerStatus.INVALID && undeclared.detail() == unified.protocol.shulker.ShulkerDetail.OP,
+                "undeclared single transfer: INVALID OP, " + undeclared.status() + " " + undeclared.detail());
+        check(move(revision.token(), ShulkerOp.EXTRACT).status() == ShulkerStatus.STALE, "and its token was consumed");
+        check(parent.equals(test.side.console("data get block 0 100 2 Items")), "SA3.3 peer: nothing written");
+        ctx.takeScreenshot("sa34-older-peer-" + me);
+
+        // A schema-1 peer on a dedicated server: Shulker Access needs schema 2 there, so no access and no tab.
+        reconnect("schema1", port);
+        check(ctx.computeOnClient(mc -> CompanionClient.session().isPresent() && !CompanionClient.shulkerAccess()),
+                "schema-1 peer: connected, no Shulker Access");
+        check(!tabsShown(), "schema-1 peer: no tab");
+        check(ctx.computeOnClient(mc -> unified.qol.QolUnifiedClient.core().lifecycle().state("shulker_preview")
+                == unified.qol.core.FeatureState.ACTIVE), "schema-1 peer: Shulker Preview stays available");
+        check(!ctx.computeOnClient(mc -> CompanionClient.shulker(new Message.SaStateRequest(
+                ShulkerAccessClient.nextRequestIdForDevelopment(), mc.player.containerMenu.containerId,
+                mc.player.containerMenu.getStateId(), source))), "schema-1 peer: no Shulker Access frame can be sent");
+        // Vanilla's own clicks on the parent are unchanged.
+        press(slotCenter(0));
+        check(carried().is(Items.SHULKER_BOX), "schema-1 peer: a vanilla click takes the box");
+        press(slotCenter(0));
+        check(carried().isEmpty() && parent.equals(test.side.console("data get block 0 100 2 Items")),
+                "schema-1 peer: and puts it back");
+        ctx.takeScreenshot("sa34-schema1-peer-" + me);
+        reconnect(null, port);
+        check(ctx.computeOnClient(mc -> CompanionClient.shulkerSingleTransfers()), "this build again: single transfers");
+        LOGGER.info("SA3.4 TCP: wheel, raw refusals, SA3.3 peer and schema-1 peer verified");
+    }
+
     /** A real drag through {@code path} (first point pressed); returns the ticks without the box and its tab. */
     private int drag(List<int[]> path, boolean shift, int button) {
         double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
@@ -554,6 +701,7 @@ final class Sa3TcpScenario {
             check(before.equals(test.side.console("data get block 0 100 2 Items")), "authoritative final state");
             parents(replace);
             tabs(replace);
+            parity(replace, port);
             sync.signal("done");
         } else sync.await("done");
         test.disconnect();

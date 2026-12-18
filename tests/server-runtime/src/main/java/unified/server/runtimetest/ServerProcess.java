@@ -133,6 +133,25 @@ final class ServerProcess implements AutoCloseable {
         return launch(command, dir, port, "fabric");
     }
 
+    /**
+     * SA3.4: Mojang's own dedicated server, as an unmodded install runs it: the {@code server.jar} of the pinned Fabric
+     * install (the official Mojang bundler, unchanged), no loader and no mod. {@code dir} is the PO-authorized fixture
+     * the Fabric cases use; its {@code eula.txt} is checked by the caller. {@code server.properties} as for Fabric.
+     */
+    static ServerProcess startVanilla(Path install, Path dir, int port) throws IOException {
+        Files.writeString(dir.resolve("server.properties"), String.join("\n",
+                "online-mode=false", "server-ip=127.0.0.1", "server-port=" + port, "level-type=minecraft\\:flat",
+                "generate-structures=false", "spawn-protection=0", "spawn-monsters=false", "view-distance=4",
+                "simulation-distance=4", "max-players=4", "motd=Unified SA3.4 vanilla", "enable-rcon=false",
+                "enable-query=false", "op-permission-level=4", "white-list=false", ""));
+        String java = ProcessHandle.current().info().command().orElse("java");
+        List<String> command = new ArrayList<>(List.of(java, "-Xms1G", "-Xmx1G",
+                "-Dunified.test.instance=vanilla-server", "-Duser.language=en", "-Duser.country=US",
+                "-DbundlerRepoDir=" + install.resolve("bundler").toAbsolutePath(),
+                "-jar", install.resolve("server.jar").toAbsolutePath().toString(), "nogui"));
+        return launch(command, dir, port, "vanilla");
+    }
+
     private static ServerProcess launch(List<String> command, Path dir, int port, String label) throws IOException {
         Process process = new ProcessBuilder(command).directory(dir.toFile()).redirectErrorStream(true).start();
         ServerProcess server = new ServerProcess(process, port, label);

@@ -1164,6 +1164,28 @@
         "at3",
         "sa3"
       ]
+    },
+    {
+      "id": "SA34-VANILLA",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestVanillaDedicatedTabs",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "docs/qol/specifications/inventory-tabs-v1.md#sa34-interaction-parity-2026-12-18",
+        "IT-SA34-08 (Mojang's own dedicated server: no tab, Shulker Preview, vanilla interactions unchanged)"
+      ],
+      "suites": [
+        "at3",
+        "sa3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
     }
   ],
   "fixtures": {
@@ -1369,7 +1391,8 @@
           "AT2-MOUSE"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/mousetweaks/"
+          "client/fabric/src/main/java/unified/qol/feature/mousetweaks/",
+          "client/fabric/src/main/java/unified/qol/core/gui/WheelAccumulator.java"
         ]
       },
       "shulker_preview": {
@@ -1407,7 +1430,10 @@
           "client/fabric/src/main/java/unified/qol/core/gui/InventoryGestureSettings.java",
           "client/fabric/src/main/java/unified/qol/mixin/ScreenTitleAccessor.java",
           "tests/acceptance/compatibility-mods.json",
-          "client/fabric/src/main/java/unified/qol/core/text/"
+          "client/fabric/src/main/java/unified/qol/core/text/",
+          "client/fabric/src/main/java/unified/qol/core/gui/WheelAccumulator.java",
+          "client/fabric/src/main/java/unified/qol/core/gui/RecipeViewers.java",
+          "client/fabric/src/main/java/unified/qol/core/companion/"
         ]
       },
       "shulker_access": {
@@ -1415,7 +1441,8 @@
           "SA2-FABRIC",
           "SA3-STORAGE",
           "AT2-SHULKER",
-          "AT2-MOUSE"
+          "AT2-MOUSE",
+          "AT2-TABS"
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/",

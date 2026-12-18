@@ -139,6 +139,36 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             new Sa3TcpScenario(this, false).run(0);
             return;
         }
+        if (scenario.equals("VanillaDedicatedTabs")) {
+            // SA3.4: Unified Client on Mojang's own dedicated server (no loader, no mod).
+            check(qol && !companion, "vanilla dedicated: Unified Client only");
+            ctx.waitForScreen(TitleScreen.class);
+            Path dir = Path.of(System.getProperty("unified_server.test.fabric.dir"));
+            if (!ServerProcess.eulaAccepted(dir)) {
+                if (AcceptanceInputs.acceptance()) {
+                    AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Fabric 26.3 fixture");
+                }
+                LOGGER.warn("[server-runtime] vanilla dedicated part SKIPPED: {} has no eula=true written by a person", dir);
+                return;
+            }
+            Path install = Path.of(System.getProperty("unified_server.test.fabric.install"));
+            if (AcceptanceInputs.acceptance()) {
+                AcceptanceInputs.record("minecraft-server", install.resolve("server.jar"));
+            }
+            int port = freePort();
+            try (ServerProcess vanilla = ServerProcess.startVanilla(install, dir, port)) {
+                use(vanilla);
+                connect(port);
+                setUp();
+                new VanillaTabsScenario(this, vanilla).run();
+                disconnect();
+            } catch (IOException e) {
+                throw new AssertionError("the vanilla dedicated server failed to start", e);
+            }
+            process = null;
+            LOGGER.info("[server-runtime] {} passed", scenario);
+            return;
+        }
         if (scenario.startsWith("FabricDedicated")) {
             check(!companion, "dedicated: no server companion inside the client");
             check(qol == !scenario.equals("FabricDedicatedVanilla"), "Unified Client installed: " + qol);
