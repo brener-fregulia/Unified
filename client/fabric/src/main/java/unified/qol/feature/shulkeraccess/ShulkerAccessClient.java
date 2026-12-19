@@ -59,9 +59,14 @@ public final class ShulkerAccessClient {
 
     /** The request in flight on the current menu. */
     private record Pending(int requestId, AbstractContainerMenu menu, int slot, Intent intent, boolean action,
-            long sentAt, int awaitState) {
+            long sentAt, int awaitState, long token, long sentGeneration) {
+        Pending(int requestId, AbstractContainerMenu menu, int slot, Intent intent, boolean action, long sentAt,
+                int awaitState) {
+            this(requestId, menu, slot, intent, action, sentAt, awaitState, 0, -1);
+        }
+
         Pending awaiting(int stateId) {
-            return new Pending(requestId, menu, slot, intent, action, sentAt, stateId);
+            return new Pending(requestId, menu, slot, intent, action, sentAt, stateId, token, sentGeneration);
         }
     }
 
@@ -248,6 +253,7 @@ public final class ShulkerAccessClient {
     }
 
     private static boolean sendAction(AbstractContainerMenu current, Intent intent, long token) {
+        if (beforeAction != null) beforeAction.run();
         int id = ++nextRequestId;
         boolean sent = CompanionClient.shulker(intent.spread()
                 ? new Message.SaSpread(id, token, current.containerId, intent.stateId(), intent.cursor(), intent.slot(),
@@ -256,9 +262,19 @@ public final class ShulkerAccessClient {
                 intent.cursor(), intent.op(), intent.slot(), intent.inner(), intent.other(), intent.amount()));
         if (sent) {
             sentActions++;
-            pending = new Pending(id, current, intent.slot(), intent, true, System.nanoTime(), -1);
+            pending = new Pending(id, current, intent.slot(), intent, true, System.nanoTime(), -1, token, generation);
         }
         return sent;
+    }
+
+    /**
+     * Development only (SA4.1 tests): runs just before every action frame is sent, so a test can send frames of its own
+     * first (to spend the server's per-tick budget and provoke a real BUSY); never set in play.
+     */
+    private static Runnable beforeAction;
+
+    public static void beforeActionForDevelopment(Runnable hook) {
+        beforeAction = hook;
     }
 
     /** Development only (SA3.5 TCP tests): answers held back as if the network delayed them; never set in play. */
@@ -323,6 +339,18 @@ public final class ShulkerAccessClient {
                     return;
                 }
                 pending = null;
+                if (result.status() == ShulkerStatus.BUSY) {
+                    // SA4.1: BUSY is the server's refusal before it read the frame (admission, the session's rate or
+                    // a request still being answered): nothing was applied and the token was not used. It stays held
+                    // for the revision it was issued for; any later change still drops it as usual.
+                    AbstractContainerMenu now = currentMenu();
+                    if (p.sentGeneration() == generation && now == p.menu() && ownState >= 0
+                            && now.getStateId() == ownState) {
+                        TOKENS.put(p.slot(), p.token());
+                    }
+                    finish(Last.REFUSED, result.status(), result.detail());
+                    return;
+                }
                 if (result.status() == ShulkerStatus.FAULT) {
                     faultedSession = CompanionClient.session().orElse(null);
                     TOKENS.clear();

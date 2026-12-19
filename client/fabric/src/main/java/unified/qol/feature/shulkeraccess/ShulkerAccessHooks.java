@@ -600,6 +600,16 @@ public final class ShulkerAccessHooks {
         return ViewGestures.countersForDevelopment();
     }
 
+    /** Development only (SA4.1): holds a gesture step waiting after a BUSY until released. */
+    public static void holdGestureRecoveryForDevelopment(boolean on) {
+        ViewGestures.holdRecoveryForDevelopment(on);
+    }
+
+    /** Development only (SA4.1): whether a gesture step is waiting for its retry after a BUSY. */
+    public static boolean gestureRecoveringForDevelopment() {
+        return ViewGestures.recovering();
+    }
+
     public static void resetGesturesForDevelopment() {
         ViewGestures.resetForDevelopment();
     }

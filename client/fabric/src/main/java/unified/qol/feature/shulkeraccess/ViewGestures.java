@@ -55,6 +55,17 @@ final class ViewGestures {
     static final int MAX_QUEUE = 64;
     /** Fresh observations one gesture may ask for (one per vanilla click or player-slot update it meets). */
     static final int MAX_OBSERVATIONS = 32;
+    /**
+     * SA4.1 backpressure [Approved 2026-12-19, PO]: an explicit {@code BUSY} answer (the server refused the frame before
+     * reading it: nothing was applied and the token was not used) does not end the gesture. The same step is planned
+     * again after a bounded backoff, from what the client shows then, under the same intent checks as any step; it is
+     * never the old frame resent. At most {@link #MAX_STEP_BUSY} {@code BUSY} answers per step and
+     * {@link #MAX_RECOVERIES} per gesture; then the gesture stops. Every other answer still stops it as before.
+     */
+    static final int MAX_STEP_BUSY = 4;
+    static final int MAX_RECOVERIES = 16;
+    /** Backoff before the n-th retry of one step: one, two, four, then eight server ticks. */
+    private static final long[] BACKOFF_NANOS = {50_000_000L, 100_000_000L, 200_000_000L, 400_000_000L};
     /** Vanilla's double-click window (MouseHandler, 250 ms on the same screen with the same button). */
     static final long DOUBLE_CLICK_NANOS = 250_000_000L;
 
@@ -145,6 +156,20 @@ final class ViewGestures {
     private static long skipped;
     private static long stops;
     private static long observed;
+    /** SA4.1: the step whose request is in flight, kept to plan it again after a {@code BUSY}. */
+    private static Step inFlight;
+    /** SA4.1: when the step waiting after a {@code BUSY} may be planned again (System.nanoTime), or -1. */
+    private static long retryAt = -1;
+    /** SA4.1: the selected tab's box slot when the backoff began; a change stops the recovery. */
+    private static int retryTab = -1;
+    private static int stepBusy;
+    private static int recoveries;
+    /** Development only: counts of recoveries, exhausted recoveries and recoveries stopped by a change. */
+    private static long recovered;
+    private static long exhausted;
+    private static long recoveryStops;
+    /** Development only: while on, a step waiting after a {@code BUSY} waits (tests change things meanwhile). */
+    private static boolean holdRecovery;
 
     private ViewGestures() {
     }
@@ -469,6 +494,7 @@ final class ViewGestures {
         button = -1;
         awaiting = -1;
         observing = false;
+        clearRecovery();
         MOVED.clear();
         SPREAD_SET.clear();
         WHEEL.reset();
@@ -478,6 +504,47 @@ final class ViewGestures {
     /** Whether a gesture still has steps to carry out (its input waits like any Shulker Access request). */
     static boolean running() {
         return !QUEUE.isEmpty() || awaiting >= 0 || observing;
+    }
+
+    /** Whether a step is waiting for its retry after a {@code BUSY} (SA4.1). */
+    static boolean recovering() {
+        return retryAt >= 0;
+    }
+
+    private static void clearRecovery() {
+        inFlight = null;
+        retryAt = -1;
+        retryTab = -1;
+        stepBusy = 0;
+        recoveries = 0;
+    }
+
+    /**
+     * SA4.1: after a {@code BUSY} answer, waits and plans {@code step} again (null: the step is still first in the queue,
+     * as after a fresh observation's {@code BUSY}). False when the recovery budget is spent: the caller stops.
+     */
+    private static boolean recover(Step step) {
+        if (stepBusy >= MAX_STEP_BUSY || recoveries >= MAX_RECOVERIES) {
+            exhausted++;
+            return false;
+        }
+        if (step != null) QUEUE.addFirst(step);
+        retryAt = System.nanoTime() + BACKOFF_NANOS[stepBusy];
+        retryTab = selectedTab();
+        stepBusy++;
+        recoveries++;
+        recovered++;
+        return true;
+    }
+
+    /** The box slot of the tab Inventory Tabs shows on the gesture's screen, or -1. */
+    private static int selectedTab() {
+        var view = screen == null ? null : ContainerViews.active(screen);
+        return view == null ? -1 : view.boxSlot();
+    }
+
+    private static boolean answeredBusy() {
+        return ShulkerAccessClient.lastStatusForDevelopment() == unified.protocol.shulker.ShulkerStatus.BUSY;
     }
 
     // ---- Carrying out ----
@@ -498,24 +565,53 @@ final class ViewGestures {
             }
             if (awaiting >= 0) {
                 awaiting = -1;
+                Step answered = inFlight;
+                inFlight = null;
                 if (ShulkerAccessClient.lastForDevelopment() != ShulkerAccessClient.Last.OK) {
-                    stop(Stop.REFUSED, "the server refused a step");
+                    if (answered != null && answeredBusy()) {
+                        if (!recover(answered)) {
+                            stop(Stop.REFUSED, "the server stayed busy; the recovery budget is spent");
+                        }
+                        return;
+                    }
+                    stop(Stop.REFUSED, "the server refused a step: " + ShulkerAccessClient.lastStatusForDevelopment()
+                            + "/" + ShulkerAccessClient.lastDetailForDevelopment());
                     return;
                 }
+                stepBusy = 0;
             }
             if (observing) {
                 observing = false;
                 if (!ShulkerAccessClient.hasToken(boxSlot)) {
+                    if (answeredBusy()) {
+                        if (!recover(null)) {
+                            stop(Stop.REFUSED, "the server stayed busy; the recovery budget is spent");
+                        }
+                        return;
+                    }
                     stop(Stop.REFUSED, "the server refused a fresh observation");
                     return;
                 }
+            }
+            if (retryAt >= 0) {
+                if (holdRecovery || System.nanoTime() < retryAt) {
+                    return;
+                }
+                if (selectedTab() != retryTab) {
+                    stop(Stop.INTERRUPTED, "the selected tab changed while the server was busy");
+                    return;
+                }
+                retryAt = -1;
             }
             Step step = QUEUE.peek();
             if (step == null) {
                 return;
             }
             switch (run(step)) {
-                case SENT -> QUEUE.poll();
+                case SENT -> {
+                    Step done = QUEUE.poll();
+                    if (awaiting >= 0) inFlight = done; // a Shulker Access request, not a vanilla click
+                }
                 case SKIPPED -> {
                     QUEUE.poll();
                     skipped++;
@@ -895,11 +991,13 @@ final class ViewGestures {
             ShulkerAccessClient.tell(why == Stop.REFUSED ? ShulkerAccessTexts.GESTURE_REFUSED
                     : ShulkerAccessTexts.GESTURE_INTERRUPTED);
         }
+        if (retryAt >= 0) recoveryStops++;
         stops++;
         skipped += QUEUE.size();
         QUEUE.clear();
         awaiting = -1;
         observing = false;
+        clearRecovery();
         if (mode != Mode.NONE) {
             mode = Mode.STOPPED;
         }
@@ -915,6 +1013,7 @@ final class ViewGestures {
         source = menu.getSlot(box).getItem();
         external = ShulkerAccessClient.externalChanges();
         observations = 0;
+        clearRecovery();
         MOVED.clear();
     }
 
@@ -1008,7 +1107,7 @@ final class ViewGestures {
 
     /** Development only: {steps sent, steps skipped, gestures stopped, fresh observations asked for}. */
     static long[] countersForDevelopment() {
-        return new long[] {sent, skipped, stops, observed};
+        return new long[] {sent, skipped, stops, observed, recovered, exhausted, recoveryStops};
     }
 
     static void resetForDevelopment() {
@@ -1016,5 +1115,13 @@ final class ViewGestures {
         skipped = 0;
         stops = 0;
         observed = 0;
+        recovered = 0;
+        exhausted = 0;
+        recoveryStops = 0;
+    }
+
+    /** Development only: holds a step waiting after a {@code BUSY} until released (SA4.1 tests). */
+    static void holdRecoveryForDevelopment(boolean on) {
+        holdRecovery = on;
     }
 }
