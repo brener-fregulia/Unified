@@ -106,6 +106,8 @@ class ShulkerDeskTest {
         int stateId = 100;
         int cursor = 0;
         int applied;
+        /** SA4.1: server time each observation or write costs (advances the fake clock), 0 by default. */
+        long costMillis;
         ShulkerStatus next = ShulkerStatus.OK;
 
         @Override
@@ -115,6 +117,7 @@ class ShulkerDeskTest {
 
         @Override
         public ShulkerDesk.Issue issue(Player p, SaStateRequest r) {
+            clock.advanceMillis(costMillis);
             if (r.stateId() != stateId) {
                 return ShulkerDesk.Issue.refuse(ShulkerStatus.STALE, 0, stateId);
             }
@@ -123,6 +126,7 @@ class ShulkerDeskTest {
 
         @Override
         public ShulkerDesk.Outcome apply(Player p, Object binding, SaAction a) {
+            clock.advanceMillis(costMillis);
             assertTrue(binding instanceof String);
             if (a.stateId() != stateId || a.cursor() != cursor) {
                 return ShulkerDesk.Outcome.refuse(ShulkerStatus.STALE, 0, stateId);
@@ -373,6 +377,49 @@ class ShulkerDeskTest {
         clock.advanceMillis(1);
         send(p, frame);
         assertEquals(ShulkerStatus.OK, ((SaState) p.last()).status());
+    }
+
+    /**
+     * SA4.1 BUSY contract, global budget: a frame over the tick's time budget is answered BUSY before it is read. The
+     * write is not applied, the token is not used, and the same token still authorizes a new request later.
+     */
+    @Test
+    void busyOverTheTickBudgetAppliesNothingAndKeepsTheToken() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        hello(p);
+        long token = token(p, 1);
+        game.costMillis = 1; // 1 ms per engine call: over the default 500 µs per tick
+        long sameTick = tick + 10;
+        endpoint.receive(p, Codec.encode(new SaStateRequest(2, 3, game.stateId, 13), Direction.SERVERBOUND), sameTick);
+        assertEquals(ShulkerStatus.OK, ((SaState) p.last()).status(), "the first frame of the tick is admitted");
+        endpoint.receive(p, Codec.encode(extract(3, token), Direction.SERVERBOUND), sameTick);
+        assertEquals(new SaResult(3, ShulkerStatus.BUSY, 0, 0, 0), p.last(), "over the tick budget: BUSY");
+        assertEquals(0, game.applied, "nothing applied on BUSY");
+        int before = game.stateId;
+        endpoint.receive(p, Codec.encode(extract(4, token), Direction.SERVERBOUND), sameTick + 1);
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status(), "the token BUSY did not use still works");
+        assertEquals(1, game.applied);
+        assertEquals(before + 1, game.stateId);
+    }
+
+    /** SA4.1 BUSY contract, the session's own rate: BUSY before the token is taken; the token stays usable. */
+    @Test
+    void busyFromTheSessionRateAppliesNothingAndKeepsTheToken() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        hello(p);
+        long token = token(p, 1);
+        int id = 2;
+        // Observations of a state that is not the current one: refused STALE, no token issued (none evicted).
+        for (; id <= ShulkerAccessLimits.BURST; id++) send(p, new SaStateRequest(id, 3, game.stateId - 1, 13));
+        send(p, extract(id, token));
+        assertEquals(new SaResult(id, ShulkerStatus.BUSY, 0, 0, 0), p.last());
+        assertEquals(0, game.applied);
+        clock.advanceMillis(50);
+        send(p, extract(id + 1, token));
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status());
+        assertEquals(1, game.applied, "applied once, by the request after BUSY");
     }
 
     @Test

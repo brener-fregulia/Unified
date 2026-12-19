@@ -28,6 +28,8 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
     private final Supplier<LiveConfig> live;
     /** SA4: the Shulker Access check while the provider is on, else null. */
     private final Supplier<Check> shulkerAccess;
+    /** SA4.1: why Shulker Access is requested but not attached, else null. */
+    private final Supplier<String> shulkerProblem;
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion) {
         this(owner, config, companion, () -> null);
@@ -40,11 +42,30 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
             Supplier<LiveConfig> live, Supplier<Check> shulkerAccess) {
+        this(owner, config, companion, live, shulkerAccess, () -> null);
+    }
+
+    PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
+            Supplier<LiveConfig> live, Supplier<Check> shulkerAccess, Supplier<String> shulkerProblem) {
+        this.shulkerProblem = shulkerProblem;
         this.owner = owner;
         this.config = config;
         this.companion = companion;
         this.live = live;
         this.shulkerAccess = shulkerAccess;
+    }
+
+    /** SA4.1: the live permission check (Bukkit), for {@code /unified player}; null when the player is offline. */
+    @Override
+    public Boolean shulkerAccessPermission(java.util.UUID id) {
+        Player player = owner.getServer().getPlayer(id);
+        return player == null ? null : player.hasPermission(unified.server.paper.shulker.PaperShulkerAccess.PERMISSION);
+    }
+
+    /** SA4.1: why Shulker Access is requested but not attached (an unqualified build), from the runtime. */
+    @Override
+    public String shulkerAccessProblem() {
+        return shulkerProblem.get();
     }
 
     @Override

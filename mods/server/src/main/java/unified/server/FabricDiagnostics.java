@@ -29,6 +29,14 @@ final class FabricDiagnostics implements CompanionDiagnostics.Source {
         this.server = server;
     }
 
+    /** SA4.1: the live permission check, for {@code /unified player}; null on the integrated host or offline. */
+    @Override
+    public Boolean shulkerAccessPermission(java.util.UUID id) {
+        if (!server.isDedicatedServer()) return null;
+        net.minecraft.server.level.ServerPlayer player = server.getPlayerList().getPlayer(id);
+        return player == null ? null : UnifiedServerFabric.shulkerPermission().test(player.createCommandSourceStack());
+    }
+
     @Override
     public String companionName() {
         return UnifiedServerFabric.NAME;

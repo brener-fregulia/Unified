@@ -160,6 +160,12 @@ public final class ShulkerDesk<P> {
         }
     }
 
+    /** Whether a FAULT stopped Shulker Access for {@code session} (until it ends). */
+    boolean stopped(long session) {
+        State s = sessions.get(session);
+        return s != null && s.disabled;
+    }
+
     String counters(long session) {
         State s = sessions.get(session);
         return s == null ? "no requests" : "OK " + s.actions + ", refused " + s.refused
@@ -175,7 +181,10 @@ public final class ShulkerDesk<P> {
     /** The answer to one Shulker Access frame of {@code session}. */
     public Message answer(ServerSession session, P player, Message frame) {
         State state = sessions.computeIfAbsent(session.id(), id -> new State(clock));
-        if (state.processing) return busy(frame);
+        if (state.processing) {
+            SaProfile.record(SaProfile.Section.BUSY_REENTRANT, 0);
+            return busy(frame);
+        }
         state.processing = true;
         try {
             return answer(session, player, frame, state);
@@ -195,6 +204,7 @@ public final class ShulkerDesk<P> {
             return refuse(frame, requestId, ShulkerStatus.DENIED, 0, 0);
         }
         if (!state.bucket.tryAcquire()) {
+            SaProfile.record(SaProfile.Section.BUSY_SESSION, 0);
             return refuse(frame, requestId, ShulkerStatus.BUSY, 0, 0);
         }
         Exchange remembered = state.remembered.get(requestId);

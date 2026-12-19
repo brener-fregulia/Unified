@@ -167,10 +167,15 @@ public final class UnifiedServerFabric implements ModInitializer {
                 player -> FabricAdminCommand.configPermission().test(source.apply(player)));
     }
 
-    private static void attachAccess(CompanionServer companion) {
-        var permission = net.fabricmc.fabric.api.permission.v1.PermissionPredicates.require(
+    /** The Shulker Access permission on a dedicated server: {@code unified:shulker_access}, or operator level 2. */
+    static java.util.function.Predicate<net.minecraft.commands.CommandSourceStack> shulkerPermission() {
+        return net.fabricmc.fabric.api.permission.v1.PermissionPredicates.require(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("unified", "shulker_access"),
                 net.minecraft.server.permissions.PermissionLevel.GAMEMASTERS);
+    }
+
+    private static void attachAccess(CompanionServer companion) {
+        var permission = shulkerPermission();
         companion.attachShulkerAccess(new unified.server.common.shulker.ShulkerEngine(player ->
                 current == companion && live.config().enabled() && live.config().shulkerAccess()
                         && permission.test(player.createCommandSourceStack()), LOGGER, true));

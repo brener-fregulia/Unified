@@ -23,6 +23,7 @@ import org.slf4j.Logger;
 import unified.protocol.message.Message.SaAction;
 import unified.protocol.message.Message.SaSpread;
 import unified.protocol.message.Message.SaStateRequest;
+import unified.protocol.server.SaProfile;
 import unified.protocol.server.ShulkerDesk;
 import unified.protocol.shulker.ShulkerAccessLimits;
 import unified.protocol.shulker.ShulkerDetail;
@@ -151,6 +152,8 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     private final Logger log;
     private final boolean remote;
     private final ShulkerPlanner<ItemStack> planner = new ShulkerPlanner<>(Stacks.INSTANCE);
+    /** SA4.1 development profile: when the current write's planning began (0 when the profile is off). */
+    private long planStarted;
     private final Host host;
 
     /**
@@ -225,7 +228,10 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         active = true;
         try {
             if (!allowed(player)) return ShulkerDesk.Issue.refuse(ShulkerStatus.DENIED, 0, 0);
-            return issueChecked(player, request);
+            long observing = SaProfile.start();
+            ShulkerDesk.Issue issue = issueChecked(player, request);
+            SaProfile.end(SaProfile.Section.OBSERVE, observing);
+            return issue;
         } catch (RuntimeException failure) {
             log.warn("[{}] observation failed", FEATURE, failure);
             return ShulkerDesk.Issue.refuse(ShulkerStatus.UNAVAILABLE, 0, 0);
@@ -338,6 +344,16 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
      * an accessible box; nothing changed since the observation. Null when they pass, else the refusal.
      */
     private ShulkerDesk.Outcome preflight(ServerPlayer player, Binding binding, int containerId, int slotIndex,
+            int observedState, int observedCursor) {
+        long started = SaProfile.start();
+        ShulkerDesk.Outcome refused = preflightChecked(player, binding, containerId, slotIndex, observedState,
+                observedCursor);
+        SaProfile.end(SaProfile.Section.PREFLIGHT, started);
+        planStarted = SaProfile.start();
+        return refused;
+    }
+
+    private ShulkerDesk.Outcome preflightChecked(ServerPlayer player, Binding binding, int containerId, int slotIndex,
             int observedState, int observedCursor) {
         AbstractContainerMenu menu = player.containerMenu;
         menu.broadcastChanges();
@@ -575,7 +591,12 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
                     java.util.Arrays.stream(expected).map(ItemStack::copy).toList(), menu.getCarried().copy(),
                     expectedCursor.copy(), offhand);
         };
-        if (!host.permit(player, proposal)) return refuse(ShulkerStatus.DENIED, 0, menu.getStateId());
+        SaProfile.end(SaProfile.Section.PLAN, planStarted);
+        long phase = SaProfile.start();
+        boolean permitted = host.permit(player, proposal);
+        SaProfile.end(SaProfile.Section.PERMIT, phase);
+        if (!permitted) return refuse(ShulkerStatus.DENIED, 0, menu.getStateId());
+        phase = SaProfile.start();
         if (player.containerMenu != menu) return refuse(ShulkerStatus.STALE, 0, menu.getStateId());
         binding.storage().prepareSave(player, indices);
         if (!menu.stillValid(player) || !allowed(player)) return refuse(ShulkerStatus.DENIED, 0, menu.getStateId());
@@ -593,15 +614,24 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             case CURSOR -> n;
             case READ_BACK, RESTORE_BEFORE, RESTORE_AFTER -> n + 1;
         };
-        if (!current.publish(indices, values, carried, abortAt)) {
+        SaProfile.end(SaProfile.Section.REVALIDATE, phase);
+        phase = SaProfile.start();
+        boolean published = current.publish(indices, values, carried, abortAt);
+        SaProfile.end(SaProfile.Section.PUBLISH, phase);
+        if (!published) {
             if (injected == Fault.ROLLBACK) return fault(menu);
             return refuse(ShulkerStatus.UNAVAILABLE, 0, menu.getStateId());
         }
         // Commit point. Never restore after a dirty hook, listener or packet can have observed the state.
         try {
+            phase = SaProfile.start();
             current.changed(indices);
             menu.broadcastChanges();
+            SaProfile.end(SaProfile.Section.NOTIFY, phase);
+            phase = SaProfile.start();
             if (remote) menu.sendAllDataToRemote();
+            SaProfile.end(SaProfile.Section.RESYNC, phase);
+            phase = SaProfile.start();
             Binding next = Binding.capture(host, player, menu, slot, binding.slotIndex());
             if (!current.sameStorage(next.storage()) || player.containerMenu != menu || !allowed(player)
                     || !ItemStack.matches(menu.getCarried(), expectedCursor)) return fault(menu);
@@ -616,6 +646,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket(
                         Inventory.SLOT_OFFHAND, player.getInventory().getItem(Inventory.SLOT_OFFHAND).copy()));
             }
+            SaProfile.end(SaProfile.Section.READBACK, phase);
             return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, menu.getStateId(), next);
         } catch (RuntimeException failure) {
             log.error("[{}] notification after commit failed", FEATURE, failure);

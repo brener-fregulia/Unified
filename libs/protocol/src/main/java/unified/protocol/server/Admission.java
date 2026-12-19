@@ -76,9 +76,15 @@ public final class Admission {
                 && !session.closed()) {
             // SC9.2 (and SA2): these frames pass the global budgets before decoding; their own per-session bucket
             // comes after. Over budget they are decoded only to echo their id in a BUSY of their own type.
-            if (!time.hasRemaining(tick) || !requests.tryAcquire(tick)) {
+            if (!time.hasRemaining(tick)) {
+                SaProfile.busy(tick, true, time.spent(tick));
                 return Verdict.ADMIN_BUSY;
             }
+            if (!requests.tryAcquire(tick)) {
+                SaProfile.busy(tick, false, 0);
+                return Verdict.ADMIN_BUSY;
+            }
+            if (type != ADMIN_REQUEST) SaProfile.admitted(tick);
             return Verdict.DECODE;
         }
         if (type != QUERY || session.closed()) {
@@ -96,6 +102,11 @@ public final class Admission {
             return Verdict.BUSY_SERVER;
         }
         return Verdict.QUERY_ADMITTED;
+    }
+
+    /** Whether {@code type} is a Shulker Access request frame (SA4.1 development profile only). */
+    static boolean shulkerFrame(int type) {
+        return type == SA_STATE_REQUEST || type == SA_ACTION || type == SA_SPREAD;
     }
 
     /** The retry hint of the last {@code BUSY_*} verdict. */

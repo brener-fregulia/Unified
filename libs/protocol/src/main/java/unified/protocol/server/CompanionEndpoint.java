@@ -181,12 +181,49 @@ public final class CompanionEndpoint<P> {
         if (session != null && shulker != null) shulker.invalidate(session.id());
     }
 
-    String accessStatus(UUID player) {
+    /**
+     * SA4.1 [Approved 2026-12-19, PO]: the player's Shulker Access as it is <em>now</em>, read from live state when the
+     * command runs: what this connection negotiated, the provider setting, the platform runtime, the current
+     * permission and the session's own state, then the effective result. The negotiated grant is a connection-time
+     * fact and never stands for the current permission. Null when the player has no session.
+     *
+     * @param permission the platform's live permission check, or null where it does not apply (integrated host)
+     * @param runtimeProblem why the platform could not attach Shulker Access although it is requested, or null
+     */
+    List<String> accessReport(UUID player, Boolean permission, String runtimeProblem) {
         ServerSession session = participants.get(player);
-        if (session == null || shulker == null) return null;
-        boolean granted = session.granted(unified.protocol.Capabilities.SHULKER_ACCESS)
-                && (!shulker.backend().observations() || session.declared(unified.protocol.Capabilities.SHULKER_ACCESS));
-        return "Shulker Access: " + (granted ? "granted" : "not granted") + ", " + shulker.counters(session.id());
+        if (session == null) return null;
+        ShulkerDesk<P> desk = shulker;
+        boolean granted = session.granted(unified.protocol.Capabilities.SHULKER_ACCESS);
+        boolean declared = session.declared(unified.protocol.Capabilities.SHULKER_ACCESS);
+        boolean observations = desk != null && desk.backend().observations();
+        boolean negotiated = granted && (!observations || declared);
+        boolean provider = config.enabled() && config.shulkerAccess();
+        P online = platform.online(player);
+        Boolean allowed = desk == null || online == null ? null : desk.backend().allowed(online);
+        boolean stopped = desk != null && desk.stopped(session.id());
+        String reason;
+        if (!provider) reason = "the provider is off (providers.shulker_access)";
+        else if (runtimeProblem != null) reason = "not attached on this server: " + runtimeProblem;
+        else if (desk == null) reason = "not attached on this server";
+        else if (Boolean.FALSE.equals(permission) || Boolean.FALSE.equals(allowed)) reason = "not permitted now";
+        else if (!negotiated) reason = "not negotiated on this connection (a new grant takes effect when the client "
+                + "negotiates again, normally at its next connection)";
+        else if (stopped) reason = "stopped for this session after a FAULT, until the player reconnects";
+        else reason = null;
+        List<String> out = new ArrayList<>();
+        out.add("Shulker Access now: " + (reason == null ? "available" : "unavailable, " + reason));
+        if (!provider && !granted && desk == null) return out; // off and never negotiated: nothing more to say
+        out.add("  Negotiated at connection: " + (!granted ? "not granted"
+                : observations && !declared ? "granted, but the client did not declare it (older client)" : "granted"));
+        out.add("  Provider: " + (provider ? "on" : "off"));
+        out.add("  Runtime: " + (desk != null ? "attached" : runtimeProblem != null ? "not attached, " + runtimeProblem
+                : "not attached"));
+        out.add("  Permission now: " + (permission == null ? (allowed == null ? "not checked" : allowed ? "yes" : "no")
+                : permission ? "yes" : "no"));
+        out.add("  Session: " + (desk == null ? "no Shulker Access state"
+                : (stopped ? "stopped after a FAULT; " : "") + desk.counters(session.id())));
+        return out;
     }
 
     public ShulkerDesk<P> shulkerAccess() {
@@ -389,12 +426,16 @@ public final class CompanionEndpoint<P> {
             return;
         }
         long started = clock.nanos();
+        long profiled = SaProfile.start();
         try {
             process(player, id, session, frame);
         } finally {
             long spent = clock.nanos() - started;
             processedNanos += spent;
             admission.charge(tick, spent);
+            if (SaProfile.ENABLED && frame.length > 0 && Admission.shulkerFrame(frame[0] & 0xFF)) {
+                SaProfile.end(SaProfile.Section.FRAME, profiled);
+            }
         }
     }
 
@@ -408,7 +449,10 @@ public final class CompanionEndpoint<P> {
     }
 
     private void process(P player, UUID id, ServerSession session, byte[] frame) {
-        switch (ServerInbound.classify(session, frame)) {
+        long decoding = SaProfile.start();
+        Inbound inbound = ServerInbound.classify(session, frame);
+        if (inbound instanceof Inbound.ShulkerReceived) SaProfile.end(SaProfile.Section.DECODE, decoding);
+        switch (inbound) {
             case Inbound.Ignored ignoredFrame -> ignored++;
             case Inbound.Malformed bad -> {
                 malformed++;
@@ -454,7 +498,12 @@ public final class CompanionEndpoint<P> {
                 if (desk == null) {
                     send(player, ShulkerDesk.refuseUnavailable(frameIn.message()));
                 } else {
-                    send(player, desk.answer(session, player, frameIn.message()));
+                    long answering = SaProfile.start();
+                    Message answer = desk.answer(session, player, frameIn.message());
+                    SaProfile.end(SaProfile.Section.ANSWER, answering);
+                    long sending = SaProfile.start();
+                    send(player, answer);
+                    SaProfile.end(SaProfile.Section.SEND, sending);
                 }
             }
             case Inbound.QueryReceived query -> {

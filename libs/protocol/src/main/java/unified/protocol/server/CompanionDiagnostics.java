@@ -85,6 +85,19 @@ public final class CompanionDiagnostics {
         /** The online player with exactly this name (case-insensitive), or {@code null}. */
         OnlinePlayer player(String name);
 
+        /**
+         * SA4.1: whether the online player holds the Shulker Access permission now (a live check), or null where no
+         * permission applies (the integrated host's owner) or the player is not online.
+         */
+        default Boolean shulkerAccessPermission(UUID player) {
+            return null;
+        }
+
+        /** SA4.1: why Shulker Access is requested but not attached on this server (an unqualified build), or null. */
+        default String shulkerAccessProblem() {
+            return null;
+        }
+
         /** The live configuration (SC9.1), or {@code null} where changes are not supported (tests, the client host). */
         default LiveConfig liveConfig() {
             return null;
@@ -284,6 +297,7 @@ public final class CompanionDiagnostics {
                         : ""));
         ValidationStep last = endpoint.lastStep();
         out.add("Last query outcome: " + (last == null ? "none yet" : last.name().toLowerCase(java.util.Locale.ROOT)));
+        if (SaProfile.ENABLED) out.addAll(List.of(SaProfile.summary().split("\n")));
         return out;
     }
 
@@ -312,8 +326,9 @@ public final class CompanionDiagnostics {
             out.add(player.name() + ": negotiated Unified session");
             out.add("Protocol: " + session.protocol());
             out.add("Granted capabilities: " + capabilities(session.grants()));
-            String access = endpoint.accessStatus(player.id());
-            if (access != null) out.add(access);
+            List<String> access = endpoint.accessReport(player.id(), source.shulkerAccessPermission(player.id()),
+                    source.shulkerAccessProblem());
+            if (access != null) out.addAll(access);
         } else if (endpoint.helloSeen(player.id())) {
             out.add(player.name() + ": no active session, but a HELLO was handled during this connection"
                     + " (negotiation refused, or the session ended by BYE or malformed frames)");
