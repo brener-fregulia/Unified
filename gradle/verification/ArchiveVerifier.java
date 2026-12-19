@@ -59,6 +59,8 @@ import java.util.zip.ZipInputStream;
  * are rejected.</li>
  * <li>{@code --isolate GLOB=PREFIX} (R4-S1): no class whose entry matches GLOB ({@code *} within a directory,
  * {@code **} across directories) references a class name starting with PREFIX, e.g. the Paper adapter and Fabric.</li>
+ * <li>{@code --confine PREFIX=ALLOWED} (SA4): every entry under PREFIX lies under ALLOWED, e.g. only the Shulker Access
+ * engine of the companion core in the Paper plugin.</li>
  * </ul>
  * Always checked: no duplicate entry; no Minecraft, loader, platform API, Mixin or Kotlin runtime class; descriptors
  * parse; every referenced entry point, Mixin configuration, Mixin class, config plugin and nested JAR exists; every
@@ -102,6 +104,7 @@ public final class ArchiveVerifier {
         String paperLoader;
         String libraryManifest;
         final List<Map.Entry<String, String>> isolate = new ArrayList<>();
+        final List<Map.Entry<String, String>> confine = new ArrayList<>();
         boolean noClientMixins;
 
         JarContract(String glob) {
@@ -156,6 +159,11 @@ public final class ArchiveVerifier {
                 case "--isolate" -> {
                     int eq = value.indexOf('=');
                     current(jar, option).isolate.add(Map.entry(value.substring(0, eq), value.substring(eq + 1)));
+                }
+                case "--confine" -> {
+                    int eq = value.indexOf('=');
+                    if (eq <= 0) throw new IllegalArgumentException("--confine needs PREFIX=ALLOWED: " + value);
+                    current(jar, option).confine.add(Map.entry(value.substring(0, eq), value.substring(eq + 1)));
                 }
                 case "--loader-only" -> {
                     int eq = value.indexOf('=');
@@ -368,6 +376,13 @@ public final class ArchiveVerifier {
                 if (new String(content.get(entry), StandardCharsets.ISO_8859_1).contains(rule.getValue())) {
                     problems.add(name + ": " + entry + " references " + rule.getValue() + "* (isolated from "
                             + rule.getKey() + ")");
+                }
+            }
+        }
+        for (Map.Entry<String, String> rule : c.confine) {
+            for (String entry : files) {
+                if (entry.startsWith(rule.getKey()) && !entry.equals(rule.getKey()) && !entry.startsWith(rule.getValue())) {
+                    problems.add(name + ": " + entry + " is outside " + rule.getValue() + " (confined " + rule.getKey() + ")");
                 }
             }
         }

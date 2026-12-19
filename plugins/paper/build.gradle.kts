@@ -23,10 +23,24 @@ val bundled: Configuration by configurations.creating {
     isTransitive = false
 }
 
+/**
+ * SA4 (A2, PO 2026-12-19): the Shulker Access adapter (Paper internals, plugins/paper-shulker) and the one engine it
+ * attaches (server/common, vanilla classes only), packed into the Paper JAR next to the protocol. Only the adapter's
+ * package may use Paper's internals; verifyDist enforces it.
+ */
+val shulkerBundled: Configuration by configurations.creating {
+    isTransitive = false
+}
+
 dependencies {
     compileOnly("io.papermc.paper:paper-api:${property("paper_api_version")}")
     implementation(project(":libs:protocol"))
     bundled(project(":libs:protocol"))
+    // Referenced only after the running build is qualified (PaperRuntime); its own classes use Paper's internals.
+    compileOnly(project(":plugins:paper-shulker", "apiElements"))
+    // Explicit: paperweight also publishes a "reobf" variant, which 26.x never uses.
+    shulkerBundled(project(":plugins:paper-shulker", "runtimeElements"))
+    shulkerBundled(project(":server:common"))
 
     testImplementation("io.papermc.paper:paper-api:${property("paper_api_version")}")
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
@@ -62,6 +76,10 @@ tasks.jar {
     val archives = objects.newInstance<Archives>().operations
     from(bundled.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {
         exclude("META-INF/MANIFEST.MF")
+    }
+    // SA4: classes only; the engine's fabric.mod.json and any other descriptor never enter a Paper JAR.
+    from(shulkerBundled.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {
+        include("unified/server/paper/shulker/**", "unified/server/common/shulker/**")
     }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }

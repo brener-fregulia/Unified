@@ -11,3 +11,6 @@ permissions:
   unified.admin.config:
     description: Change the Unified Server configuration live (/unified config set, /unified reload). Grant explicitly; operators do not get it by default.
     default: false
+  unified.shulker_access:
+    description: Interactive Shulker Access (SA4) when providers.shulker_access is on and this Paper build is qualified. Grant explicitly; operators do not get it by default.
+    default: false

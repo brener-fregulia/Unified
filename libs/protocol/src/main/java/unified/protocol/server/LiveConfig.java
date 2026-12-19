@@ -281,7 +281,7 @@ public final class LiveConfig {
             return lines;
         }
         if (previous.shulkerAccess() != next.shulkerAccess()) {
-            lines.add(next.shulkerAccess() ? "Shulker Access enabled for authorized Fabric players on qualified storage."
+            lines.add(next.shulkerAccess() ? "Shulker Access enabled for authorized players on qualified storage."
                     : "Shulker Access disabled. Outstanding access is revoked.");
         }
         if (enabledProvider(previous.trialSpawnerCooldown(), next.trialSpawnerCooldown())

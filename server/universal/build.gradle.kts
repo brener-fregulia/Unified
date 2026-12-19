@@ -32,9 +32,16 @@ val validatedPaper = if (minecraft == "26.3") "26.3" else ""
 
 val fabricJar = fabricProject.tasks.named<Jar>("jar")
 val paperMain = paperProject.the<SourceSetContainer>()["main"]
+/** SA4: the Paper Shulker Access adapter (Paper internals); the engine it attaches is the nested companion core. */
+val paperShulkerProject = project(":plugins:paper-shulker")
+evaluationDependsOn(paperShulkerProject.path)
+val paperShulkerMain = paperShulkerProject.the<SourceSetContainer>()["main"]
 
-/** Platforms that load each nested library: the protocol everywhere, the Minecraft-based core on Fabric only. */
-val libraryPlatforms = mapOf("unified-protocol-" to "fabric,paper", "unified-server-common-" to "fabric")
+/**
+ * Platforms that load each nested library: the protocol everywhere; the Minecraft-based core on Fabric and (SA4) on
+ * Paper, whose Shulker Access adapter attaches its engine. Paper loads it only into the plugin's own class loader.
+ */
+val libraryPlatforms = mapOf("unified-protocol-" to "fabric,paper", "unified-server-common-" to "fabric,paper")
 
 val universalMetadata by tasks.registering {
     description = "Writes the nested-library integrity manifest, the validated platforms and paper-plugin.yml."
@@ -89,6 +96,7 @@ val universalJar by tasks.registering(Jar::class) {
     dependsOn(fabricManifest)
     from(fabricJar.map { zipTree(it.archiveFile) }) { exclude("META-INF/MANIFEST.MF") }
     from(paperMain.output.classesDirs)
+    from(paperShulkerMain.output.classesDirs)
     from(universalMetadata)
     duplicatesStrategy = DuplicatesStrategy.FAIL
     isPreserveFileTimestamps = false

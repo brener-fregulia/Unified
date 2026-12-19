@@ -26,6 +26,8 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
     private final Supplier<CompanionConfig.Loaded> config;
     private final Supplier<PaperCompanion> companion;
     private final Supplier<LiveConfig> live;
+    /** SA4: the Shulker Access check while the provider is on, else null. */
+    private final Supplier<Check> shulkerAccess;
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion) {
         this(owner, config, companion, () -> null);
@@ -33,10 +35,16 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
             Supplier<LiveConfig> live) {
+        this(owner, config, companion, live, () -> null);
+    }
+
+    PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
+            Supplier<LiveConfig> live, Supplier<Check> shulkerAccess) {
         this.owner = owner;
         this.config = config;
         this.companion = companion;
         this.live = live;
+        this.shulkerAccess = shulkerAccess;
     }
 
     @Override
@@ -93,6 +101,10 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
             checks.add(trialSpawnerApi());
         }
         checks.add(gson());
+        Check access = shulkerAccess.get();
+        if (access != null) {
+            checks.add(access);
+        }
         return checks;
     }
 

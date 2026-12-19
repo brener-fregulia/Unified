@@ -9,6 +9,10 @@ pluginManagement {
             (if (providers.gradleProperty("unified.mc").orNull == "26.4") "1.20.2"
              else providers.gradleProperty("loom_version").get())
         id("net.neoforged.moddev") version providers.gradleProperty("moddev_version").get()
+        // SA4 (A2, PO 2026-12-19): Paper's official userdev tooling for the Shulker Access NMS adapter only
+        // (plugins/paper-shulker). 2.0.0-beta.24 is the latest on the Gradle Plugin Portal and the version
+        // docs.papermc.io/paper/dev/userdev names (checked 2026-12-19).
+        id("io.papermc.paperweight.userdev") version providers.gradleProperty("paperweight_version").get()
     }
 }
 
@@ -33,6 +37,7 @@ include(":server:universal")
 
 // Optional server companion for Paper (SC4): an ordinary Paper plugin, plain Java, no Loom.
 include(":plugins:paper")
+include(":plugins:paper-shulker")
 
 // Unified Protocol (Library): plain Java, shared by the client and both server companions.
 include(":libs:protocol")

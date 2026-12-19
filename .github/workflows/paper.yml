@@ -2,7 +2,7 @@ name: paper
 
 # Builds and unit-tests Unified Server Paper (plugins/paper): compilation against paper-api, the adapter's unit tests
 # and the plugin JAR. The real-network test (tests/server-runtime, Paper scenarios) starts a real Paper server and needs
-# the Minecraft EULA accepted by a person, so it never runs here. Runs for changes in plugins/paper, the bundled Unified
+# the Minecraft EULA accepted by a person, so it never runs here. Runs for changes in plugins/paper, the SA4 adapter (plugins/paper-shulker) and engine (server/common), the bundled Unified
 # Protocol library, tests/server-runtime, the shared build files or this file; Markdown files never trigger it on their
 # own. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
@@ -10,6 +10,8 @@ on:
     branches: [main]
     paths:
       - 'plugins/paper/**'
+      - 'plugins/paper-shulker/**'
+      - 'server/common/**'
       - 'libs/protocol/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
@@ -23,6 +25,8 @@ on:
   pull_request:
     paths:
       - 'plugins/paper/**'
+      - 'plugins/paper-shulker/**'
+      - 'server/common/**'
       - 'libs/protocol/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
@@ -50,7 +54,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit-test :plugins:paper
         # Also compiles the development-only SC4.1 benchmarks so they cannot rot (they are not run in CI).
-        run: ./gradlew :plugins:paper:build :plugins:paper:benchmarkJar :plugins:paper:compileAdapterBenchmarkJava
+        # SA4: also the Shulker Access adapter (paperweight-userdev) and its qualification and linkage tests.
+        run: ./gradlew :plugins:paper-shulker:build :plugins:paper:build :plugins:paper:benchmarkJar :plugins:paper:compileAdapterBenchmarkJava
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v7
         with:
@@ -65,4 +70,6 @@ jobs:
           path: |
             plugins/paper/build/reports/tests/
             plugins/paper/build/test-results/
+            plugins/paper-shulker/build/reports/tests/
+            plugins/paper-shulker/build/test-results/
           if-no-files-found: ignore

@@ -12,7 +12,7 @@
   "unified_client.server.config.providers.trial_spawner_cooldown.description": "Recargas exatas dos geradores de desafios no Target Info.",
   "unified_client.server.config.providers.shulker_access": "Acesso às caixas de shulker",
   "unified_client.server.config.providers.shulker_summary": "Resumo da caixa de shulker",
-  "unified_client.server.config.providers.shulker_access.description": "Permite que jogadores autorizados no Fabric movam itens em caixas de shulker compatíveis.",
+  "unified_client.server.config.providers.shulker_access.description": "Permite que jogadores autorizados movam itens em caixas de shulker compatíveis (Fabric ou uma versão qualificada do Paper).",
   "unified_client.server.config.providers.shulker_summary.description": "Conteúdo das caixas de shulker colocadas no Target Info.",
   "unified_client.server.config.providers.entity_owner": "Dono do animal",
   "unified_client.server.config.providers.entity_owner.description": "Se um animal domesticado tem dono.",

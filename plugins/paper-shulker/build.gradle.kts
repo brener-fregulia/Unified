@@ -1,0 +1,52 @@
+import java.util.Properties
+
+// SA4 (A2, approved by the PO 2026-12-19): the Paper adapter of Shulker Access, the only Unified code allowed to use
+// Paper's server internals (NMS). It connects the one authoritative transaction engine of server/common (ShulkerEngine,
+// VanillaStorage) to Paper; it never re-implements it. Compiled with Paper's official paperweight-userdev against the
+// development bundle of the exact qualified Paper build. Its classes are packed into the Unified Server Paper JARs
+// (never into a Fabric or client JAR); Minecraft, CraftBukkit and Paper classes are never bundled (verifyDist).
+// Since Minecraft 26.1 the game is not obfuscated, so the compiled classes use the names Paper runs with: no
+// reobfuscation step exists or is needed.
+plugins {
+    java
+    id("io.papermc.paperweight.userdev")
+}
+
+/** The Paper product's version (one version per product, Q-R4): this module ships inside Unified Server Paper. */
+val paperProduct = Properties().apply {
+    rootProject.file("plugins/paper/gradle.properties").reader().use { load(it) }
+}
+version = paperProduct.getProperty("mod_version")
+group = providers.gradleProperty("maven_group").get()
+
+// Minecraft 26.x ships unobfuscated and Paper runs those names: the JAR is used as compiled, never reobfuscated
+// (docs.papermc.io/paper/dev/userdev, MOJANG_PRODUCTION).
+paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
+
+dependencies {
+    // Pinned: the development bundle of the one qualified build (gradle.properties here). Never a range or "+".
+    paperweight.paperDevBundle(property("paper_dev_bundle") as String)
+    // The engine (vanilla classes only) and the protocol travel in the Paper JARs; they are provided at run time.
+    compileOnly(project(":server:common"))
+    compileOnly(project(":libs:protocol"))
+
+    testImplementation(project(":server:common"))
+    testImplementation(project(":libs:protocol"))
+    testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 25
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile", "-Werror"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

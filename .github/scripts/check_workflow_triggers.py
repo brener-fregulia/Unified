@@ -139,9 +139,13 @@ MATRIX = [
     ("Protocol test vectors (.txt resource)", ["libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt"],
      {"protocol", "client", "server", "paper", "dist"}),
     ("Fabric Server source", ["mods/server/src/main/java/unified/server/CompanionPayload.java"], {"server", "dist"}),
+    # SA4: the Paper plugin bundles server/common's Shulker engine, so paper.yml builds on its changes too.
     ("Server common source (SC8)", ["server/common/src/main/java/unified/server/common/CompanionServer.java"],
-     {"server", "client", "dist"}),
+     {"server", "client", "dist", "paper"}),
     ("Paper source", ["plugins/paper/src/main/java/unified/server/paper/PaperCompanion.java"], {"paper", "dist"}),
+    # SA4: the Paper Shulker Access adapter is built and tested by paper.yml and bundled into dist/.
+    ("Paper Shulker Access adapter (SA4)", ["plugins/paper-shulker/src/main/java/unified/server/paper/shulker/PaperMenus.java"],
+     {"paper", "dist"}),
     ("Universal server assembly (R4-S1)", ["server/universal/build.gradle.kts",
                                            "server/universal/src/main/resources/paper-plugin.yml"], {"dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),

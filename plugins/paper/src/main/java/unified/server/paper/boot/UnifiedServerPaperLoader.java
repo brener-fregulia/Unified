@@ -19,9 +19,10 @@ import java.util.zip.ZipFile;
  *
  * <p>Runs before the plugin's classes are loaded. It refuses (fail closed) a Paper server whose Minecraft release
  * this artifact was not validated on ({@value #PLATFORMS}, key {@code paper.minecraft}), then puts the verified
- * cached copy of each Paper library ({@link NestedLibraries}) on this plugin's own isolated class path. Only the
- * protocol library is listed for Paper: the Minecraft-based companion core and the Fabric adapter are never added,
- * and no Fabric, NeoForge or Mixin class is ever on this class path.
+ * cached copy of each Paper library ({@link NestedLibraries}) on this plugin's own isolated class path. The protocol
+ * and (SA4) the Minecraft-based companion core are listed for Paper; the core holds the one Shulker Access engine that
+ * the Paper adapter attaches on a qualified build, and nothing else of it is used on Paper. The Fabric adapter is never
+ * added, and no Fabric, NeoForge or Mixin class is ever on this class path.
  *
  * <p>Any refusal throws, so Paper does not load the plugin and nothing was registered.
  */

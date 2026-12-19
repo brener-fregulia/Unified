@@ -163,6 +163,22 @@ public final class ArchiveVerifierTest {
                         e -> e.add("unified/qol/QolUnifiedClient.class", "client"), "contains forbidden unified/qol/QolUnifiedClient.class"),
                 Scenario.jar("14b platform API class in the Paper plugin", PAPER,
                         e -> e.add("org/bukkit/Bukkit.class", "api"), "bundles platform or runtime class org/bukkit/Bukkit.class"),
+                // SA4: CraftBukkit and Minecraft are never bundled; only the core's engine package; isolation kept.
+                Scenario.jar("14d CraftBukkit class in the Paper plugin", PAPER,
+                        e -> e.add("org/bukkit/craftbukkit/entity/CraftPlayer.class", "impl"),
+                        "bundles platform or runtime class org/bukkit/craftbukkit/entity/CraftPlayer.class"),
+                Scenario.jar("14e Minecraft class in the Paper plugin", PAPER,
+                        e -> e.add("net/minecraft/world/inventory/ChestMenu.class", "impl"),
+                        "bundles platform or runtime class net/minecraft/world/inventory/ChestMenu.class"),
+                Scenario.jar("14f companion core beyond the Shulker engine in the Paper plugin", PAPER,
+                        e -> e.add("unified/server/common/CompanionServer.class", "core"),
+                        "unified/server/common/CompanionServer.class is outside unified/server/common/shulker/"),
+                Scenario.jar("14g API-only Paper class references CraftBukkit", PAPER,
+                        e -> e.add("unified/server/paper/Leak.class", "Lorg/bukkit/craftbukkit/entity/CraftPlayer;"),
+                        "unified/server/paper/Leak.class references org/bukkit/craftbukkit/\\* \\(isolated"),
+                Scenario.jar("14h Shulker engine references Paper", PAPER,
+                        e -> e.add("unified/server/common/shulker/Leak.class", "Lorg/bukkit/Bukkit;"),
+                        "unified/server/common/shulker/Leak.class references org/bukkit/\\* \\(isolated"),
                 Scenario.jar("14c server class in the client", CLIENT,
                         e -> e.add("unified/server/CompanionServer.class", "s"), "contains forbidden unified/server/CompanionServer.class"),
                 Scenario.jar("15 nested-library reference to a missing entry", CLIENT,
@@ -295,7 +311,20 @@ public final class ArchiveVerifierTest {
                 Scenario.jar("U12 missing integrity manifest", UNIVERSAL, e -> e.remove(LIBRARIES),
                         "missing library manifest META-INF/unified/server-libraries.txt"),
                 Scenario.dir("U13 missing universal JAR", d -> delete(single(d, UNIVERSAL)),
-                        "exactly one server/unified-server-"));
+                        "exactly one server/unified-server-"),
+                // SA4: Paper internals only in the Shulker Access adapter; never bundled; the adapter never on Fabric.
+                Scenario.jar("U14 API-only Paper class references Minecraft internals", UNIVERSAL,
+                        e -> e.add("unified/server/paper/Leak.class", "Lnet/minecraft/server/level/ServerPlayer;"),
+                        "unified/server/paper/Leak.class references net/minecraft/\\* \\(isolated"),
+                Scenario.jar("U15 Paper library loader references CraftBukkit", UNIVERSAL,
+                        e -> e.add("unified/server/paper/boot/Leak.class", "Lorg/bukkit/craftbukkit/entity/CraftPlayer;"),
+                        "unified/server/paper/boot/Leak.class references org/bukkit/craftbukkit/\\* \\(isolated"),
+                Scenario.jar("U16 Shulker Access adapter references Fabric", UNIVERSAL,
+                        e -> e.add("unified/server/paper/shulker/Leak.class", "Lnet/fabricmc/api/ModInitializer;"),
+                        "unified/server/paper/shulker/Leak.class references net/fabricmc/\\* \\(isolated"),
+                Scenario.jar("U17 Shulker Access adapter missing", UNIVERSAL,
+                        e -> e.remove("unified/server/paper/shulker/PaperShulkerAccess.class"),
+                        "missing required unified/server/paper/shulker/PaperShulkerAccess.class"));
     }
 
     static List<Scenario> universalClient() {

@@ -12,7 +12,7 @@
   "unified_client.server.config.providers.trial_spawner_cooldown.description": "Exact cooldowns of trial spawners in Target Info.",
   "unified_client.server.config.providers.shulker_access": "Shulker Access",
   "unified_client.server.config.providers.shulker_summary": "Shulker box summary",
-  "unified_client.server.config.providers.shulker_access.description": "Allow authorized Fabric players to move items in qualified Shulker Boxes.",
+  "unified_client.server.config.providers.shulker_access.description": "Allow authorized players to move items in qualified Shulker Boxes (Fabric, or a qualified Paper build).",
   "unified_client.server.config.providers.shulker_summary.description": "Contents of placed shulker boxes in Target Info.",
   "unified_client.server.config.providers.entity_owner": "Pet owner",
   "unified_client.server.config.providers.entity_owner.description": "Whether a tamed animal has an owner.",

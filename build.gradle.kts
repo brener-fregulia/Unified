@@ -746,6 +746,15 @@ val distContract: List<String> = buildList {
     // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
     // covering every nested library; no NeoForge or Forge part yet; each adapter isolated from the other platform.
     val universalMetadata = project(":server:universal").layout.buildDirectory.dir("universal-metadata").get().asFile
+    // SA4 (A2, PO 2026-12-19): Paper's internals (Minecraft, CraftBukkit) and the companion core may be referenced only
+    // by the Shulker Access adapter, unified/server/paper/shulker/; the API-only Paper classes and the library loader
+    // never; the adapter never references a loader or Mixin; the engine in the core never references Paper.
+    val paperApiOnly = listOf("unified/server/paper/*", "unified/server/paper/boot/**").flatMap { scope ->
+        listOf("net/minecraft/", "com/mojang/", "org/bukkit/craftbukkit/", "unified/server/common/")
+            .flatMap { listOf("--isolate", "$scope=$it") }
+    }
+    val paperAdapter = listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/", "org/spongepowered/")
+        .flatMap { listOf("--isolate", "unified/server/paper/**=$it") }
     addAll(listOf("--jar", universal, "--mod-id", "unified_server",
         "--require", "unified/server/UnifiedServerFabric.class", "--require", "fabric.mod.json",
         "--paper-main", "unified.server.paper.UnifiedServerPaper",
@@ -755,17 +764,21 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar",
         "--forbid", "plugin.yml", "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "META-INF/mods.toml",
         "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/",
-        "--from", universalMetadata.path) +
-        listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/", "org/spongepowered/", "net/minecraft/",
-            "unified/server/common/").flatMap { listOf("--isolate", "unified/server/paper/**=$it") } +
+        "--from", universalMetadata.path,
+        "--require", "unified/server/paper/shulker/PaperShulkerAccess.class") + paperAdapter + paperApiOnly +
         listOf("org/bukkit/", "io/papermc/", "unified/server/paper/").flatMap { listOf("--isolate", "unified/server/*=$it") } +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
-        fromArgs(":mods:server", ":plugins:paper") + serverOnly)
+        fromArgs(":mods:server", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
     if (port) return@buildList
+    // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
     addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
-        "--forbid-prefix", "unified/server/common/",
-        "--forbid", "META-INF/neoforge.mods.toml") + fromArgs(":plugins:paper", ":libs:protocol") + serverOnly)
+        "--require", "unified/server/paper/shulker/PaperShulkerAccess.class",
+        "--require", "unified/server/common/shulker/ShulkerEngine.class",
+        "--confine", "unified/server/common/=unified/server/common/shulker/",
+        "--forbid", "META-INF/neoforge.mods.toml") + paperAdapter + paperApiOnly +
+        listOf("org/bukkit/", "io/papermc/", "net/fabricmc/").flatMap { listOf("--isolate", "unified/server/common/**=$it") } +
+        fromArgs(":plugins:paper", ":plugins:paper-shulker", ":server:common", ":libs:protocol") + serverOnly)
 }
 
 val verifierDir = layout.projectDirectory.dir("gradle/verification")
@@ -781,7 +794,8 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":libs:protocol", ":server:common"))
+    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
+        ":libs:protocol", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)
     outputs.upToDateWhen { false }

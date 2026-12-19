@@ -60,7 +60,7 @@ public final class UnifiedServerPaper extends JavaPlugin {
     private void registerCommands(Logger logger) {
         PaperRuntime r = runtime;
         PaperAdminCommand command = new PaperAdminCommand(new PaperDiagnostics(this, () -> r.live().loaded(),
-                r::companion, r::live));
+                r::companion, r::live, r::shulkerAccessCheck));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             Set<String> labels = event.registrar().register(AdminCommand.LABEL,
                     "Unified Server diagnostics and configuration", List.of(), command);
