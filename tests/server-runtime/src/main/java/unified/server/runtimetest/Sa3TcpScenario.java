@@ -719,6 +719,22 @@ final class Sa3TcpScenario {
     }
 
     /** A raw action, answered (looked up by id, whatever else arrives meanwhile). */
+    /**
+     * A raw cleanup action; a BUSY answer (refused before it was read: nothing applied, the token unused) is an
+     * infrastructure retry with the same token after a short wait, at most four times, logged and counted. Any other
+     * answer is returned as is.
+     */
+    private Message.SaResult actRetrying(long token, ShulkerOp op, int inner, int other) {
+        var answer = act(token, op, inner, other);
+        for (int retry = 0; retry < 4 && answer.status() == ShulkerStatus.BUSY; retry++) {
+            harnessRetries++;
+            LOGGER.info("SA4.1 harness retry: raw {} answered BUSY (nothing applied)", op);
+            ctx.waitTicks(4);
+            answer = act(token, op, inner, other);
+        }
+        return answer;
+    }
+
     private Message.SaResult act(long token, ShulkerOp op, int inner, int other) {
         int id = ctx.computeOnClient(mc -> {
             var intent = ShulkerAccessClient.observe(source, op, inner, other, ShulkerAmount.ALL);
@@ -901,7 +917,7 @@ final class Sa3TcpScenario {
         check(ctx.computeOnClient(mc -> mc.player.getInventory().getItem(8).is(Items.DIAMOND_SWORD)) == won,
                 "concurrent swaps: the sword in the winner's hotbar only");
         if (won) {
-            check(act(swap.token(), ShulkerOp.SWAP_PLAYER, 0, 8).status() == ShulkerStatus.OK, "the winner swaps back");
+            check(actRetrying(swap.token(), ShulkerOp.SWAP_PLAYER, 0, 8).status() == ShulkerStatus.OK, "the winner swaps back");
         }
         barrier("sa35-swap-back", "");
         ctx.waitTicks(10);
@@ -925,14 +941,18 @@ final class Sa3TcpScenario {
             int each = host ? 5 : 4;
             check(boxContents().get(20).getCount() == each && boxContents().get(21).getCount() == each
                     && carried().getCount() == (host ? 0 : 1), "the winner's split: " + each + " in each cell");
-            long t = spread.token();
-            t = act(t, ShulkerOp.QUICK_MOVE_OUT, 20, 0).token();
-            act(t, ShulkerOp.QUICK_MOVE_OUT, 21, 0);
+            var first = actRetrying(spread.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
+            var second = first.status() == ShulkerStatus.OK
+                    ? actRetrying(first.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0) : first;
+            LOGGER.info("SA3.5 spread cleanup answers: {} {}", first, second);
+            check(first.status() == ShulkerStatus.OK && second.status() == ShulkerStatus.OK,
+                    "the winner moved its split back out: " + first.status() + " " + second.status());
         }
         barrier("sa35-spread-back", "");
         ctx.waitTicks(10);
         if (!carried().isEmpty()) press(slotCenter(emptyPlayerSlots(1).getFirst()));
-        check(same(original, boxContents()) && together.equals(mine()), "concurrent spreads conserved every item: "
+        check(same(original, boxContents()), "concurrent spreads: the box is as before: " + boxContents());
+        check(together.equals(mine()), "concurrent spreads conserved every item: before " + together + " after "
                 + mine());
 
         // Another player changes the box during a multi-step gesture: the host's answers are delayed while the guest
