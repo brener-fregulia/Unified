@@ -183,8 +183,11 @@ digest of the observed cursor, and the server compares it with its own
 - **Collision:** distinct cursors can have the same fold and state id.
 - **Paper (SA4)** must provide an equivalent from the Bukkit API or an approved alternative.
   The SA4 gate (2026-12-19) found none in Paper API 26.3: neither the
-  state id nor vanilla's component hashes are exposed. See the
-  [SA4 safety gate](../qa/sa4.md) for alternatives (PO decision pending).
+  state id nor vanilla's component hashes are exposed. The PO approved the
+  alternative A2 (2026-12-19): a Paper NMS adapter, limited to Shulker
+  Access, runs the same `ShulkerEngine`, so the state id and this digest are
+  vanilla's own, as on Fabric. Schema 2 is unchanged and schema 3 was
+  rejected ([SA4](../qa/sa4.md)).
 
 ### 4.3 One outstanding mutation per parent menu
 
@@ -320,8 +323,9 @@ rule above. Implemented 2026-12-18.
   and their grants are unchanged.
 - **Offered** in `WELCOME` only when Shulker Access is offered and the
   attached engine supports it (`ShulkerDesk.Backend.singleTransfers()`).
-  `ShulkerEngine` (integrated host and Unified Server Fabric) does.
-  Unified Server Paper has no Shulker Access before SA4 and never offers it.
+  `ShulkerEngine` (integrated host, Unified Server Fabric and, from SA4,
+  Unified Server Paper on its qualified build) does. Unified Server Paper
+  before SA4 has no Shulker Access and never offers it.
 - **Used** only after the client declares it in `SCHEMAS` (V1 E3).
   Unified Client declares it from SA3.4 on.
 - **No new frame or field.** A single transfer is an `SA_ACTION` with
@@ -472,8 +476,9 @@ declares it in `SCHEMAS`. No protocol version bump and no new
 | `unified:shulker_player_swap` | `Backend.playerSwaps()` | `SA_ACTION` op 7 `SWAP_PLAYER` |
 | `unified:shulker_spread` | `Backend.spreads()` | the `SA_SPREAD` frame (`0x44`) |
 
-`ShulkerEngine` (integrated host and Unified Server Fabric) supports both.
-Unified Server Paper has no Shulker Access before SA4 and offers neither.
+`ShulkerEngine` (integrated host, Unified Server Fabric and, from SA4,
+Unified Server Paper on its qualified build) supports both. Unified Server
+Paper before SA4 has no Shulker Access and offers neither.
 A frame for an operation the session did not declare, or the engine does
 not support, is answered `INVALID` 3 (op), consumes its token and is never
 applied. Older servers reject op 7 (`BAD_ENUM`) and type `0x44` (unknown
@@ -641,3 +646,11 @@ specific spawn path is callback-free) belongs to SA5.
 
 Inventory Tabs availability still depends only on interactive Shulker
 Access, never on these optional capabilities.
+
+**SA4 (2026-12-19).** Unified Server Paper on Paper 26.3 build 273, with
+`providers.shulker_access` on and the player holding
+`unified.shulker_access`, behaves like the "Fabric or integrated host
+SA3.5" column for every client row. Without the provider or the permission,
+or on an unqualified build, it stays in the "Paper before SA4" column.
+Clients older than SA3, with schema 1 only, get no access because there is
+no common schema. The client is unchanged.

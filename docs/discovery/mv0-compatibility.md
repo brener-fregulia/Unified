@@ -12,6 +12,14 @@ companion and Paper plugin. Forge client work starts from discovery.
 | 26.4 | Development `26.4.0-alpha.1-SNAPSHOT`, Loader 0.20.1, Fabric API `0.169.3+26.4`; dedicated and integrated validation in [MV2.2](../qa/mv2-2-modern-server.md) | **Blocked**: Paper 26.4 has ALPHA builds only (build 65, 2026-12-12), no STABLE build |
 | 26.3 | Unchanged | Unchanged (Paper 26.3 build 273) |
 
+**SA4 Shulker Access on Paper (2026-12-19):** qualified for Paper 26.3
+**build 273** only, via the approved NMS adapter. Build 277 is verified
+to be refused, with the reason in `/unified validate`. Every other build
+and every fork stays off until it passes the
+[qualification process](../qa/sa4.md#qualifying-another-paper-build).
+Paper 26.4 is still blocked (no STABLE build). Unified Server Paper's
+other providers are unchanged on every supported build.
+
 The 26.4 client is now built from shared sources and version adapters
 ([MV2.2](../architecture/multi-version-client.md#mv22-adapter-consolidation-approved-2026-12-12)).
 

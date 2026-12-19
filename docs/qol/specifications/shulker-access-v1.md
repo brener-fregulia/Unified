@@ -19,7 +19,8 @@ implements §5–§7 and §10 for the integrated host only, in Unified Client;
 SA3 adds the controlled Fabric adapter and dedicated schema 2 under
 the [2026-12-17 scope](#controlled-publication-approved-2026-12-17-po).
 See [qualification evidence](../../qa/sa3.md#controlled-publication).
-Paper mutations remain deferred to SA4. The SA1
+SA4 adds Unified Server Paper on Paper 26.3 build 273 through an approved
+NMS adapter that reuses the same engine (§9, [SA4 evidence](../../qa/sa4.md)). The SA1
 prototypes remain development-only code in `tests/server-runtime` (§14).
 
 Evidence labels:
@@ -104,7 +105,7 @@ HDMI-A-1 placement (§14).
 | Parents | Player inventory and hotbar, chest, double chest (54), barrel, trapped chest, Ender Chest: **Verified** | Same, **Verified** | Chest, barrel, Ender Chest, player inventory (raw 36): **Verified**. Double and trapped chests are Inferred (same Bukkit view types) |
 | Cancellable event; listener mutation revalidated | n/a | n/a | **Verified**: cancel gives DENIED with nothing written. A listener that moved the box gives STALE after the event, and only the listener's own move stands |
 | Dedicated Fabric server over TCP | Inferred: same server code as integrated; network encoding round trip Verified | Inferred | n/a |
-| Two real clients on one chest | Not run (SA3 acceptance) | Not run | Not run (SA4) |
+| Two real clients on one chest | Not run (SA3 acceptance) | Not run | Not run; SA4 replaced the prototype (§9) |
 | Paper 26.4 | — | — | Blocked: no stable Paper build |
 
 ## 4. Architecture [Proposed]
@@ -113,7 +114,7 @@ One **server-authoritative operation engine** with two client front ends:
 quick access (§10.2) and the 9×3 panel (§10.3).
 
 - **Fabric and the integrated host:** the engine lives in `server/common`.
-- **Paper [Deferred to SA4]:** use the Bukkit API without NMS.
+- **Paper [Approved 2026-12-19, PO, A2]:** the same `server/common` engine through a Paper NMS adapter limited to Shulker Access (§9).
 - **Shared code:** a platform-neutral planner (`libs/protocol` or `libs/core`) computes plans and conservation checks.
 
 The parent menu is always the vanilla one. The engine updates the source
@@ -231,7 +232,8 @@ Default off. Require the current policy, an eligible non-spectator and
 permission independent of configuration privileges. Explicit denial wins.
 Use level 2 only on an undefined permission decision. Revoke outstanding
 access on policy or permission loss and revalidate before every replay.
-Dedicated Fabric uses schema 2 and the qualified storage subset in §18. Paper remains [Proposed].
+Dedicated Fabric uses schema 2 and the qualified storage subset in §18; Paper (SA4) uses the same schema and subset
+on its qualified build (§9).
 
 | Context | Default | Control |
 | --- | --- | --- |
@@ -246,32 +248,59 @@ Dedicated Fabric uses schema 2 and the qualified storage subset in §18. Paper r
   the capability.
 - Administration status lists the policy and the per-session counters, as for other providers.
 
-## 9. Paper specifics [Proposed]
+## 9. Paper specifics [Approved 2026-12-19, PO, A2]
 
-**SA4 gate (2026-12-19): BLOCKED, PO decision required.** The public
-Paper API cannot supply the menu state id or the cursor digest that schema 2
-needs. Bukkit container setters run `BlockPhysicsEvent` listeners between
-the writes of one operation. Paper stays read-only. Counterexamples and the
-alternatives A1 (API only plus schema 3), A2 (approved Mojang-mapped NMS
-adapter, recommended) and A3 (read-only for REL1) are in the
-[SA4 safety gate](../../qa/sa4.md).
+The [SA4 safety gate](../../qa/sa4.md#safety-gate-2026-12-19) found that the public Paper
+API cannot keep the qualified boundary. There is no menu state id and no
+cursor digest, and Bukkit setters run `BlockPhysicsEvent` listeners between
+writes. The PO approved alternative **A2**:
 
-- **Bukkit API only.** Relies on `ItemContainerContents`, `getData` and
-  `setData`, `InventoryView` and `ItemFactory`. Verified on 26.3-273.
-  New Paper NMS needs a separate PO decision.
-- **Event.** `UnifiedShulkerAccessEvent` is cancellable. It carries the
-  player, the view, the raw source slot, the operation and read-only
-  copies of the involved stacks. The engine revalidates everything after
-  the listeners run.
-- **Protection-plugin limitation.** Plugins that only watch
-  `InventoryClickEvent` or `InventoryDragEvent` do **not** see Shulker
-  Access operations: `setItem` and `setCursor` fire no click events.
-  - The server logs a startup warning while the provider is on, as Shulker Summary does.
-  - Administrators must grant the permission deliberately.
-  - Synthetic vanilla click events are never fired (Q-SA6).
-- **Identity.** Paper exposes no menu state id. The view object (stable
-  while open, Verified) plus a generation counter from open and close
-  events stands in for it.
+- **Engine.** A Paper NMS adapter (`:plugins:paper-shulker`, built with
+  paperweight-userdev on the Paper 26.3 build 273 dev bundle) runs the same
+  `ShulkerEngine` and `VanillaStorage`. There is no second engine, escrow,
+  journal or compensation. NMS is allowed only in that adapter; other
+  providers stay on the public API.
+- **Protocol.** Protocol V1, schema 2, the same capability
+  `unified:shulker_access` and the same client. Schema 3 was rejected.
+- **Qualification.** The adapter attaches only on Paper (brand
+  `papermc:paper`) 26.3 build **273**, and only when the engine's storage
+  fields resolve. Everything else, forks included, fails closed with the
+  reason in the log and in `/unified validate`. The plugin, Shulker Preview
+  and Shulker Summary keep working. Another build is qualified by the
+  process in [SA4](../../qa/sa4.md#qualifying-another-paper-build).
+- **Storage.** The same subset as dedicated Fabric (§18): the player
+  inventory, chest, trapped chest, double chest, barrel and Ender Chest,
+  with exact classes and no loot table. Paper's patched classes keep the
+  fields the engine needs, checked against the dev bundle and the runtime.
+- **Parents.** Only menus the player opened by reach. A menu a plugin opened
+  (`/invsee`, remote and virtual viewers, plugin inventories) is refused,
+  as is any plugin-owned container class.
+- **Event (Q-SA6).** `UnifiedShulkerAccessEvent` is cancellable. Before
+  anything is written it carries:
+  - the player and the view;
+  - the raw source slot and the operation;
+  - the slots involved (−1 for the offhand), with copies of the stacks before and after;
+  - the cursor before and after.
+
+  Cancelling gives `DENIED`. The engine then checks the menu and every
+  observed stack again. A listener that closed the menu or changed any
+  slot, even back to an equal copy, gives `STALE` with nothing written.
+  Changing the event's copies has no effect.
+- **No synthetic events.** Plugins that only watch `InventoryClickEvent` or
+  `InventoryDragEvent` do **not** see Shulker Access operations. The server
+  logs a warning when the provider turns on. Administrators grant the
+  permission deliberately.
+- **Notification after the commit.** `setChanged` runs after the commit
+  point, as on Fabric. A comparator's `BlockPhysicsEvent` listener sees the
+  complete result. A listener that changes a written slot there produces
+  `FAULT` with a full resynchronization. The engine never restores.
+- **Generation.** A vanilla `ContainerListener` on each observed menu,
+  plus Bukkit click, drag, open and close events, invalidate revisions.
+  This is the same point the Fabric Mixins count.
+- **Permission.** `unified.shulker_access`, default `false`. Operator
+  status does not grant it. The policy `providers.shulker_access` is off by
+  default.
+- **Paper 26.4.** Not qualified, because there is no stable build (§16).
 
 ## 10. User interface [Proposed]
 
@@ -494,7 +523,7 @@ source invalidation and search counts. No SA3.1 implementation in SA3.
 | **SA3.1** | Current parent and direct box tabs in the modular GUI coordinator | Nearby world containers, separate engine | Separate implementation brief required |
 | **SA3.4** | Interaction Parity: negotiated single-item transfers (Q-SA33-1), double-click collection, gesture scheduling (Q-SA33-2), vanilla dedicated and older-peer coverage, recipe-viewer tab placement | New mutation engine, unapproved operations (hotbar or offhand swap, drop, even split), Paper | Implemented 2026-12-18; PO review |
 | **SA3.5** | Transactional Interaction Completion: negotiated hotbar and offhand swaps and the atomic even split (Q-SA34-2), item semantics for rebuilt steps (Q-SA34-1), the drop qualification, two-client dedicated TCP regression | Dropping (blocked, SA5), Paper, Inventory Sort | Implemented 2026-12-18; PO review |
-| **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms. **Blocked at the safety gate 2026-12-19** ([SA4 gate](../../qa/sa4.md)) |
+| **SA4** | Unified Server Paper through the approved NMS adapter (A2, 2026-12-19): the same engine and schema 2, event, warning, permission, build qualification | NMS outside Shulker Access; drop (SA5); Paper 26.4 while it has no stable build | The same on Paper 26.3 build 273 TCP with two clients plus Paper counterexamples ([SA4](../../qa/sa4.md)). Implemented 2026-12-19; PO review |
 | **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), remaining storage qualification (Lithium storage, the drop transaction boundary), consolidation, docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
 

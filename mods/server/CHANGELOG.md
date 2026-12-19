@@ -13,6 +13,8 @@ released yet.
 
 ### Fixed
 
+- The message shown when Shulker Access is enabled through `/unified config` no longer names Fabric, since the
+  same key now also controls Unified Server Paper (SA4). Behaviour on Fabric is unchanged.
 - Release per-session Shulker Access state when repeated malformed frames
   close a protocol session. This shared endpoint safeguard does not enable
   dedicated Shulker Access.

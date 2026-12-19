@@ -13,6 +13,12 @@ released yet.
 
 ### Added
 
+- Shulker Access (SA4), **off by default**, on Paper 26.3 build 273 only.
+  - With `providers.shulker_access` on and the new permission `unified.shulker_access` (default `false`; operator status does not grant it), Unified Client players can move items into and out of Shulker Boxes in their own inventory and in chests, trapped chests, double chests, barrels and Ender Chests they opened themselves. This is the same engine, protocol (schema 2) and operations as Unified Server Fabric.
+  - It uses an NMS adapter limited to Shulker Access (approved by the PO) and attaches only on the exact qualified build. On any other build or fork, it stays off with the reason in the log and in `/unified validate`, while every other provider keeps working.
+  - Menus opened by plugins and plugin-owned inventories are refused.
+  - The operations fire the new cancellable `UnifiedShulkerAccessEvent`, never `InventoryClickEvent` or `InventoryDragEvent`. A warning says so when the provider is turned on.
+  - Installation and rollback: [SA4](../../docs/qa/sa4.md#installation-for-the-po).
 - Universal Unified Server JAR (R4-S1): `unified-server-<version>.jar` also runs as this plugin on Paper 26.3. Its
   library loader verifies the nested protocol library against an embedded SHA-256 and length manifest, caches it in
   `plugins/UnifiedServer/libraries/` (reused when intact, replaced atomically when corrupt) and refuses to load on any

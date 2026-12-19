@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Known limitations
 
+- Shulker Access on Paper needs Unified Server Paper on Paper 26.3 build 273, with the provider and the
+  `unified.shulker_access` permission granted by the server (SA4); the Unified Server settings text now says so.
 - Shulker Access checks the actual inventory backing before moving items.
   Unknown implementations, including Lithium hopper storage, stay read-only
   with a localized explanation. Shulker Preview remains available.

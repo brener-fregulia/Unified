@@ -99,7 +99,8 @@ Unified/
 | --- | --- | --- |
 | `:libs:protocol` | JDK only (`java.nio`, `java.util`); JUnit for tests. Verified: empty runtime classpath | Minecraft, Fabric, Paper, Netty, Kotlin, `unified_settings` |
 | `:mods:server` | `:libs:protocol` (nested), Fabric Loader, `fabric-networking-api-v1`, `fabric-lifecycle-events-v1`, Minecraft (common classes) | client classes, `unified_settings`, QoL, Paper |
-| `:plugins:paper` | `:libs:protocol` (bundled unchanged, isolated by the `paper-plugin.yml` class loader; §11.1), `paper-api` 26.3 (`compileOnly`) | Fabric, Minecraft internals (unless a provider proves NMS necessary and the PO approves it) |
+| `:plugins:paper` | `:libs:protocol` (bundled unchanged, isolated by the `paper-plugin.yml` class loader; §11.1), `paper-api` 26.3 (`compileOnly`); bundles `:plugins:paper-shulker` and `server/common`'s Shulker engine (SA4, §25) | Fabric, Minecraft internals (outside the SA4 adapter) |
+| `:plugins:paper-shulker` (SA4) | paperweight-userdev dev bundle 26.3 build 273 (`compileOnly`), `:server:common`, `:libs:protocol` | Fabric; anything but Shulker Access (§25) |
 | `:client:fabric` (Unified Client; `:mods:qol` until R1) | adds `:libs:protocol` (nested) | `:mods:server`, Paper |
 
 Notes:
@@ -115,7 +116,9 @@ Notes:
   abstraction without removing code.
 - `:plugins:paper` uses the Paper Maven repository and `paper-api` as a
   `compileOnly` dependency, never bundled in the plugin (Q-SC12, approved).
-  It is a plain Java project: no Loom, no paperweight unless NMS is approved.
+  It is a plain Java project: no Loom, no paperweight. NMS was approved for
+  Shulker Access only (SA4, 2026-12-19), in its own module
+  `:plugins:paper-shulker` with paperweight-userdev (§25).
 - The protocol library is the approved second shared library besides
   `unified_settings` (Q-SC2). It is a plain JAR, not a mod: Loom nests it
   into QoL and the Fabric companion (Fabric Loader loads nested plain
@@ -1976,3 +1979,89 @@ reports the negotiated grant, action outcomes and replay counts without
 inventory details. Changing the policy through the existing configuration
 path updates the offer. A disabled policy detaches the desk. Paper has no
 backend. See the [SA3 evidence and limits](../qa/sa3.md#controlled-publication).
+
+## 25. SA4: Paper Shulker Access adapter (2026-12-19)
+
+**[Approved 2026-12-19, PO, A2]** after the [SA4 safety gate](../qa/sa4.md)
+showed that the public Paper API cannot keep the qualified boundary:
+
+- Shulker Access on Paper uses a Paper-specific NMS adapter. NMS is
+  allowed only there, never in the shared protocol, the planner, the
+  client, other Paper providers or the configuration contracts. Existing
+  providers stay on the public API.
+- Build tooling: the official `paperweight-userdev`, with the dev bundle
+  pinned to Paper 26.3 build 273.
+- Protocol V1 and observation schema 2 are unchanged. Schema 3 (A1) was
+  rejected.
+- One transaction engine: the adapter reuses `ShulkerEngine` and
+  `VanillaStorage` from `server/common`. There is no second engine,
+  escrow, journal or compensation.
+
+### 25.1 Modules and the NMS boundary
+
+| Module | Contains | May reference |
+| --- | --- | --- |
+| `:plugins:paper-shulker` (new) | `unified.server.paper.shulker`: `PaperShulkerAccess` (qualification, attachment, desk backend), `PaperMenus` (the engine's `Host`: menu generations, parent rule, the event), `UnifiedShulkerAccessEvent` | Paper API, Minecraft and CraftBukkit (dev bundle, `compileOnly`), `:server:common`, `:libs:protocol` |
+| `:server:common` | `ShulkerEngine`, `VanillaStorage`, the planner glue; vanilla Minecraft only (compiled by Loom against 26.3) | Minecraft; never Fabric, Paper or Bukkit |
+| `:plugins:paper` | the existing API-only plugin; `PaperRuntime` attaches the adapter through its public class | Paper API, `:libs:protocol`, the adapter's public classes; never Minecraft or CraftBukkit |
+
+Paper 26.3 runs with Mojang names, so `server/common`'s classes link on
+Paper unchanged. The plugin JARs carry the adapter and only
+`unified/server/common/shulker/**`, flattened into the universal JAR and the
+`-paper` fallback. The core library's platforms in
+`META-INF/unified/server-libraries.txt` become `fabric,paper`. They never
+bundle Minecraft, CraftBukkit or Paper classes.
+
+`verifyDist` enforces the boundary in both Paper-capable JARs:
+
+- `unified/server/paper/*` and `unified/server/paper/boot/**` must not reference
+  `net/minecraft/`, `com/mojang/`, `org/bukkit/craftbukkit/` or `unified/server/common/`.
+- The adapter must not reference Fabric, NeoForge, Forge or Mixin.
+- The engine package must not reference Bukkit or Paper.
+- The fallback may hold only `unified/server/common/shulker/` from the core (`--confine`).
+- The adapter and engine classes are required.
+
+The negative scenarios `14d`–`14h` and `U14`–`U17` prove each rule
+([packaging guard](../development/packaging-guard.md)).
+
+### 25.2 Engine host
+
+`ShulkerEngine.Host` holds what differs between platforms; the Fabric
+host is the former behaviour:
+
+- **`generation`, `observed`.** Fabric uses its Mixins. Paper adds a vanilla
+  `ContainerListener` to each observed menu (`addSlotListener`). It fires at
+  the point the Fabric Mixin counts. Paper also bumps the generation on
+  every Bukkit click, drag, open and close of that player. Untracked menus
+  are refused.
+- **`parent`.** On Paper, a menu a plugin opened
+  (`AbstractContainerMenu.checkReachable == false`) is refused. That covers
+  `/invsee`, remote, virtual and read-only viewers.
+- **`permit`** (Q-SA6). Paper calls the cancellable
+  `UnifiedShulkerAccessEvent` with copies of the planned change before
+  anything is written. The engine then checks the live state again and
+  answers `DENIED` or `STALE` when a listener cancelled, closed the menu or
+  changed anything. No Bukkit click or drag event is synthesized.
+
+Publication is unchanged: plain references without callbacks, then
+`setChanged` after the commit point. A listener that changes a written
+slot from inside the notification (for example a comparator's
+`BlockPhysicsEvent`) causes a `FAULT` read-back. The engine never
+restores.
+
+### 25.3 Qualification and failure
+
+`PaperShulkerAccess.incompatibility()` attaches only on brand `papermc:paper`,
+Minecraft `26.3`, build **273**; anything else, a fork included, is refused
+with the reason. Its own fields and the engine's storage primitives must
+resolve (`ShulkerEngine.storageAvailable()`). Refusal is fail-closed:
+- a warning is logged;
+- `/unified validate` shows `[FAIL] Provider shulker_access` with the reason while the provider is on;
+- the capability is not offered;
+- every other provider, Shulker Preview and Shulker Summary keep working;
+- the plugin keeps running.
+
+The provider is off by default (`providers.shulker_access`). The
+independent permission `unified.shulker_access` has default `false`, and
+operator status does not grant it. Qualifying another build follows
+[SA4 qualification](../qa/sa4.md#qualifying-another-paper-build).

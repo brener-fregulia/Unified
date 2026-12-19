@@ -535,6 +535,24 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
   - Expected: no panel and no quick-access actions; the Shulker Preview works as before.
   - Observations / evidence:
 
+**SA4 (2026-12-19):** Paper Shulker Access on Paper 26.3 build 273 ([SA4](sa4.md)). The formal cases run in `SA4-PAPER-TCP`. These checks need a person and a **disposable** Paper test server, never the PO's personal server.
+
+- [ ] **SA-05 — SA4: installation and rollback on a disposable Paper server** · High · Status: Pending
+  - Preconditions: a disposable Paper 26.3 build 273 server; the Unified Server JAR from the SA4 build; Unified Client.
+  - Steps: follow [Installation for the PO](sa4.md#installation-for-the-po): install, enable `providers.shulker_access`, grant `unified.shulker_access` with your permissions plugin, use tabs, Shift, the wheel, double-click, the swap keys and the even split on a chest, barrel and Ender Chest; then roll back (provider off, then the JAR removed).
+  - Expected: everything works as on dedicated Fabric; the startup and enable warnings appear; after the rollback no tab appears, Shulker Preview keeps working and the world loads unchanged.
+  - Observations / evidence:
+- [ ] **SA-06 — SA4: your protection plugins** · High · Status: Pending
+  - Preconditions: the disposable server with the protection, claim or logging plugins you use (for example LuckPerms, a claims plugin, CoreProtect).
+  - Steps: inside and outside a protected area, try Shulker Access on a container you may not open and on one you may; check the logging plugin's records.
+  - Expected: you cannot reach a container you could not open; note any plugin that should react to `UnifiedShulkerAccessEvent` but does not (expected: plugins watching only click events do not see these moves, as the warning says).
+  - Observations / evidence:
+- [ ] **SA-07 — SA4: refusal on another Paper build** · Medium · Status: Pending
+  - Preconditions: a disposable server on any Paper build other than 26.3 build 273.
+  - Steps: enable `providers.shulker_access` and run `/unified validate`.
+  - Expected: `[FAIL] Provider shulker_access` with the build named; no tab in the client; Shulker Preview and Summary keep working; no error in the log.
+  - Observations / evidence:
+
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority
 
 Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earlier checks were covered by IS-05 and the game test. Disposable worlds only.

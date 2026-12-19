@@ -1,9 +1,340 @@
-# SA4 Paper safety gate · 2026-12-19
+# SA4 Paper Shulker Access · 2026-12-19
 
-**Status: BLOCKED at the SA4 §3 safety gate. PO decision required.**
-No Paper mutation was implemented and no capability is advertised. Unified
-Server Paper is unchanged and stays read-only, with Shulker Preview and
-Shulker Summary only. Starting HEAD `144a70f`.
+**Status: implemented under the PO's A2 decision (2026-12-19); awaiting PO
+review.** Unified Server Paper offers Shulker Access on Paper 26.3 build
+273 through an NMS adapter limited to Shulker Access. The adapter reuses
+the dedicated Fabric engine under Protocol V1 and observation schema 2.
+The provider is off by default and uses the independent permission
+`unified.shulker_access`. Starting HEAD `25e5173` (the gate record).
+
+Acceptance: the Paper two-client case and every Paper counterexample pass
+on real TCP, and so do the unqualified-build refusal and the Paper, Fabric
+26.3 and 26.4 regressions. One known instability remains open: with the
+default request budget, a fast gesture on Paper can be answered `BUSY`
+and stop partway, safely. This made 1 of 3 final `SA4-PAPER-TCP` runs fail
+([details](#acceptance)).
+
+- [Decision](#decision-a2-approved-2026-12-19)
+- [Boundary and design](#boundary-and-design)
+- [Acceptance](#acceptance)
+- [Qualifying another Paper build](#qualifying-another-paper-build)
+- [Installation for the PO](#installation-for-the-po)
+- [Limits and open items](#limits-and-open-items)
+- [Safety gate (2026-12-19)](#safety-gate-2026-12-19), the original blocked record
+
+Evidence labels follow the [engineering knowledge base](../engineering/README.md):
+**Verified** means observed at run time and **Static** means bytecode or
+API inspection.
+
+## Decision: A2 approved (2026-12-19)
+
+The PO brief "SA4 — Architecture Decision and Implementation Resumption"
+approves A2 from the [gate](#alternatives-for-the-po):
+
+- A Paper-specific NMS adapter. NMS is restricted to Shulker Access and
+  appears nowhere in the shared protocol, the planner, the client,
+  unrelated Paper providers or the configuration contracts. Existing
+  providers stay on the public API.
+- The official `paperweight-userdev` (`2.0.0-beta.24`, the latest on the
+  Gradle Plugin Portal and the version docs.papermc.io names). Its dev
+  bundle is pinned to `26.3.build.273-stable`.
+- Protocol V1 and observation schema 2 are preserved. Schema 3 (A1) is
+  rejected.
+- `ShulkerEngine` and `VanillaStorage` are reused: one transaction engine,
+  no duplication, no escrow, no journal, no compensation.
+- Fail-closed runtime qualification with administrator diagnostics. It
+  never crashes the plugin, and other providers, Preview and Summary keep
+  working.
+- The provider is off by default, with an independent permission and an
+  administrator opt-in. Dropping stays deferred to SA5.
+
+A3 (read-only) remained the fallback had A2 failed to establish the
+guarantees. It did not fail.
+
+## Boundary and design
+
+Architecture record: [companion §25](../architecture/unified-server-companion.md#25-sa4-paper-shulker-access-adapter-2026-12-19).
+Specification: [Shulker Access §9](../qol/specifications/shulker-access-v1.md#9-paper-specifics-approved-2026-12-19-po-a2).
+
+- **Module.** `:plugins:paper-shulker` (`unified.server.paper.shulker`)
+  holds the only code that may touch Minecraft or CraftBukkit on Paper:
+  - `PaperShulkerAccess`: qualification, attachment and the desk backend;
+  - `PaperMenus`: the engine `Host`;
+  - `UnifiedShulkerAccessEvent`.
+
+  `:plugins:paper` calls only its public class. `verifyDist` enforces the
+  split in both Paper-capable JARs
+  ([packaging guard](../development/packaging-guard.md)).
+- **Engine host.** `ShulkerEngine.Host` is a new seam whose Fabric
+  implementation is the former behavior. On Paper it supplies:
+  - the menu generation: a vanilla `ContainerListener` per observed menu, plus Bukkit click, drag, open and close;
+  - the parent rule: plugin-opened menus are refused;
+  - the Q-SA6 event before the write, followed by full revalidation.
+- **Same storage subset.** Paper's patched `Inventory`, `NonNullList`,
+  `EntityEquipment`, `SimpleContainer`, `PlayerEnderChestContainer`,
+  `ChestBlockEntity`, `BarrelBlockEntity` and `CompoundContainer` keep every
+  field `VanillaStorage` publishes through. Paper only adds fields
+  (`transaction`, `maxStack`, `bukkitOwner`). **Static**, and **Verified**
+  by `LinkageAuditTest` against the dev bundle.
+- **Dev bundle equals runtime.** All 9685 `net/minecraft/`, `com/mojang/`,
+  `org/bukkit/craftbukkit/` and `io/papermc/paper/` classes of the dev
+  bundle's `mappedServerJar.jar` are byte-identical to the patched runtime
+  JAR of build 273. **Verified**, 2026-12-19.
+- **Gate blockers resolved.**
+  - Blocker 1: the state id and cursor digest are vanilla's own again, because the engine reads the menu.
+  - Blocker 2: no Bukkit setter is used. Publication is plain references, and `setChanged` (with `BlockPhysicsEvent`) runs only after the commit point.
+  - Blocker 3: exact classes and shared-reference alias rejection are `VanillaStorage`'s.
+
+## Acceptance
+
+Runs used the AT4.1 runner and governor: background windows, focus
+guard, 30 FPS and the secondary monitor. The Paper runs used the
+PO-authorized `paper-26.3` fixture, never the PO's personal server.
+Artifacts were frozen and SHA-256 verified per run. The final runs used
+artifacts built from the SA4 tree on top of `25e5173`:
+
+- 26.3: the universal `unified-server-26.3.0-alpha.1-SNAPSHOT.jar` `50b67613…0b835` and the client `1f56f613…0675`;
+- 26.4: the server `4255c17b…076c` and the client `e5598044…0777`.
+
+| Case | Target | Result | Evidence |
+| --- | --- | --- | --- |
+| `SA4-PAPER-TCP` (new) | Paper 26.3 build 273, two clients over TCP | **PASS** in 2 of 3 consecutive final runs; the third stopped at a gesture step answered `BUSY` (see below) | `build/acceptance/run-un0xlq44`, `run-x15nd818` (PASS); `run-ug7tqavc` (FAIL); earlier PASS `run-udoewi19` |
+| `SA4-PAPER-UNQUALIFIED` (new) | Paper 26.3 build 277 (not qualified) | **PASS** | `run-5zufh1vw`; also in Fast `run-bx81sy0u` |
+| `AT3-PAPER-TCP`, `SA32-PAPER` | Paper 26.3 build 273 regressions | **PASS**, PASS | `run-5zufh1vw` |
+| `SA3-TCP` | Fabric 26.3 dedicated, two clients | **PASS** | `run-5zufh1vw` (and twice before it, after the lazy-proposal fix) |
+| Fast `--feature shulker_access` | `SA2-FABRIC`, `SA3-STORAGE`, `AT2-SHULKER`, `AT2-MOUSE`, `AT2-TABS`, `AT1-SETTINGS`, optimized and baseline | **PASS** (10 cases); `SA4-PAPER-UNQUALIFIED+optimized` PASS; `SA4-PAPER-TCP+optimized` FAIL, with the race loser answered `BUSY` instead of `STALE` (since accepted, see below) | `run-bx81sy0u` |
+| `SA3-TCP` | Fabric 26.4 dedicated, two clients | **PASS** | `run-uj3g5oza`; final artifacts `run-9fyijg5t` |
+
+**`SA4-PAPER-TCP`** runs SA3's whole two-client scenario on Paper:
+
+- the race (exactly one `OK`, one `STALE`);
+- invalidation by replacement, revocation, menu close, hopper, death and reconnect;
+- every parent: chest, trapped chest, double chest, barrel, Ender Chest, inventory and hotbar;
+- Inventory Tabs, Shift, Inventory Mouse Tweaks drags and the wheel;
+- double-click, hotbar and offhand swaps, the even split and the drop refusal;
+- older-peer and schema-1 declarations, BUSY and recovery, the unknown outcome;
+- provider and permission revocation, with full component conservation throughout.
+
+The permission comes from `unified.shulker_access` through a test fixture
+plugin; operator status alone grants nothing. Then, on Paper only:
+
+- **Comparator callbacks** (the gate's Blocker 2). A comparator behind the
+  chest fires `BlockPhysicsEvent` for each write. A fixture listener
+  recorded the world total at every event: `events=3 totals=[292, 292, 292]`.
+  No listener saw a partial commit. The round trip conserved every
+  component.
+- **Callback change to an unrelated slot.** The move stands and the
+  listener's emerald stays: `[292, 293, 293, 292]`. Nothing was duplicated
+  or lost.
+- **Callback change to a written slot.** The listener replaced the source
+  box during the post-commit notification. The result was `FAULT` with a
+  full resynchronization and no restoration. The sword stayed on the
+  cursor exactly once (the count is unchanged), and the listener's empty
+  box stayed. The session was then `DENIED` until reconnect (SA3 rule).
+- **`UnifiedShulkerAccessEvent`.** Results per listener action:
+  - cancel: `DENIED`;
+  - another slot changed: `STALE`, nothing written;
+  - an equal copy in the source slot: `STALE`;
+  - the menu closed: `STALE`;
+  - the event's copies tampered with: `OK`, unaffected.
+
+  The report saw 6 events with the player, operation, source slot and
+  involved slots.
+- **Plugin menus.** A plugin-opened view of the real chest and a
+  plugin-owned 27-slot inventory were refused, with nothing written.
+- **Revocation.** A permission revocation in flight gave `STALE`. With the
+  provider off, there is no adapter line in `/unified validate`.
+- `/unified validate` reports
+  `[PASS] Provider shulker_access: attached on a qualified Paper build`.
+
+**`SA4-PAPER-UNQUALIFIED`** runs the same plugin on Paper 26.3 build 277,
+pinned by SHA-256 `7b1ede07…c425` and used only as refusal evidence, not as
+a claim of support, with the provider on:
+
+- `/unified validate` reports `[FAIL] Provider shulker_access: off: Paper 26.3 build 277 is not qualified (qualified: [273])`.
+- The log warns once.
+- The endpoint and the other providers keep running: the client still gets `unified:trial_spawner_cooldown`.
+- Shulker Access is not offered.
+
+**Unit and packaging.**
+
+- `:plugins:paper-shulker:test`:
+  - `QualificationTest` covers builds 272 and 277, an unknown build, 26.4 and a fork;
+  - `LinkageAuditTest` resolved more than 100 Minecraft, CraftBukkit and Paper members against the qualified classes, and `storageAvailable()` is true.
+- The tests of `:server:common`, `:mods:server`, `:plugins:paper` and `:libs:protocol` pass, as do `collectJars`, `verifyDist` and `verifyDistNegative`:
+  - 26.3: 62 scenarios, including the new 14d–14h and U14–U17;
+  - 26.4: 55 scenarios, built with `--no-configuration-cache` like the runner. With the configuration cache, the 26.4 build stops on an existing serialization problem in `:client:fabric:adaptMain`, a task this change does not touch.
+
+**What the runs found and fixed.**
+
+- **Detaching on plugin disable** sent an offer change after Paper had
+  disabled the plugin, which threw `IllegalArgumentException`. Since the fix,
+  `stop()` only closes the adapter.
+- **Event proposal on every write.** Building the copies for the event's
+  proposal on every write, Fabric included, added enough cost to push the
+  two-client race over the default 500 µs per-tick request budget (`BUSY`
+  on Fabric `SA3-TCP`). The proposal is now built only when a host asks for
+  it, and on Paper only when a plugin listens. After the fix Fabric
+  `SA3-TCP` passed twice. Paper and Fabric then charged comparable
+  processing time to the same sections: 136.7 ms on Paper against 142.0 ms
+  on Fabric, cumulative before the last section.
+- **Intermittent `BUSY` on Paper.** The request budget is 500 µs per tick
+  by default. Across the Paper runs it answered `BUSY`:
+  - to the first observation on a cold server;
+  - to the losing request of the two-client race;
+  - to single test actions;
+  - to steps inside Mouse Tweaks and wheel gestures (Shift-drag, right-drag, wheel).
+
+  Nothing was applied, and conservation held every time. The scenario now
+  treats `BUSY` like a client would:
+  - an observation or a single test action is retried after the hint, at most four times;
+  - the race accepts `BUSY` as the loser's answer alongside `STALE`, and still requires exactly one extraction.
+
+  These changes are in the shared helper, so `SA3-TCP` uses them as well.
+  Gesture steps are **not** retried, because the client stops a gesture
+  after `BUSY`. That is shared client behavior and was not changed. It
+  explains the one failing final run.
+
+  On the same scenario, Fabric `SA3-TCP` met `BUSY` only in the run
+  before the lazy-proposal fix. Both server processes have the same heap
+  (1 GiB) and comparable total processing time. Finding the cause of
+  Paper's more frequent per-tick overruns would need profiling, which the
+  benchmark suspension excludes. **[Open]**
+- **Test fixture fixes.** Permission attachments are kept by player name
+  across reconnects. `/unified player` is not used as a live permission
+  check (see the limits below).
+
+## Qualifying another Paper build
+
+Shulker Access attaches only on the builds in
+`PaperShulkerAccess.QUALIFIED_BUILDS` (today `{273}`, Minecraft `26.3`, brand
+`papermc:paper`). Successful compilation never qualifies a build. To add one,
+whether a newer 26.3 build or the first stable build of a later release:
+
+1. **Pin it.** Set `paper_dev_bundle` in `plugins/paper-shulker/gradle.properties`
+   to the build's dev bundle (`<mc>.build.<n>-stable`). Pin the server JAR and
+   its SHA-256 from `fill.papermc.io` in `tests/server-runtime/build.gradle.kts`
+   (`downloadPaperServer`, `paperCache`).
+2. **Compile.** Run `./gradlew :plugins:paper-shulker:build`. The adapter
+   compiles with `-Werror` against the new dev bundle.
+3. **Linkage audit.** `LinkageAuditTest` resolves every Minecraft,
+   CraftBukkit and Paper member that `server/common`'s Shulker engine and the
+   adapter reference, with its exact descriptor, against the dev bundle's
+   classes. It also checks that `VanillaStorage`'s private-field handles
+   resolve (`ShulkerEngine.storageAvailable()`). Either failure blocks the build.
+4. **Dev bundle equals runtime.** Compare every `net/minecraft/`,
+   `com/mojang/`, `org/bukkit/craftbukkit/` and `io/papermc/paper/` class of
+   the dev bundle's `mappedServerJar.jar` (in
+   `plugins/paper-shulker/.gradle/caches/paperweight/taskCache/`) with the
+   patched runtime JAR Paperclip writes
+   (`tests/server-runtime/build/paper-cache/<mc>-<n>/versions/<mc>/paper-<mc>.jar`).
+   They must be byte-identical. For build 273: 9685 classes, 0 differences.
+5. **Patch review.** Read the bytecode (`javap -p -c`) of Paper's patched
+   classes:
+   - `Inventory`, `NonNullList`, `EntityEquipment`, `PlayerEquipment`;
+   - `SimpleContainer`, `PlayerEnderChestContainer`;
+   - `ChestBlockEntity`, `BarrelBlockEntity`, `CompoundContainer`;
+   - `AbstractContainerMenu`, `ChestMenu`, `InventoryMenu`, `Slot`;
+   - `CraftPlayer`, `CraftHumanEntity`.
+
+   Check that the writes `VanillaStorage` publishes are still plain field or
+   array stores with no callback. Check that `setChanged` still runs only
+   when the engine calls it, after the commit. Check that
+   `checkReachable` still marks plugin-opened menus. Record any new Paper
+   field or event in this document.
+6. **Acceptance.** Run `SA4-PAPER-TCP` (two clients, real TCP, every
+   counterexample) on the new build in a PO-authorized fixture, plus the
+   Paper regressions `AT3-PAPER-TCP` and `SA32-PAPER`.
+7. **Record.** Add the build number to `QUALIFIED_BUILDS` and to the
+   compatibility rows below, with the evidence, in one commit. Then update
+   the changelog and the installation instructions.
+
+A build that fails any step stays refused. That is the safe outcome: the
+plugin reports the reason and every other provider keeps working.
+
+## Installation for the PO
+
+Never on the personal server until the PO decides; first on a disposable
+server (manual cases SA-05 to SA-07 in the
+[QA backlog](pending-manual-tests.md)).
+
+- **Server.** Paper **26.3 build 273** exactly (`paper-26.3-273.jar`,
+  SHA-256 `2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364`).
+  Any other build or fork keeps Shulker Access off.
+- **Plugin.** Copy `unified-server-<version>.jar` (universal) or
+  `unified-server-<version>-paper.jar` (fallback) from `dist/server/` into
+  `plugins/`. Use one or the other, never both, and remove any older Unified
+  Server JAR.
+- **Policy.** It is off by default. Enable it in
+  `plugins/UnifiedServer/config.json`:
+  ```json
+  { "providers": { "shulker_access": true } }
+  ```
+  You can also enable it live with `/unified config set providers.shulker_access true`
+  (permission `unified.admin.config`) or `/unified reload`. A warning
+  confirms it is on.
+- **Permission.** Grant `unified.shulker_access` (default `false`) to the
+  players or groups who may use it, for example with LuckPerms:
+  `/lp user <name> permission set unified.shulker_access true`. Operator
+  status does not grant it.
+- **Check.** Run `/unified validate`. Expect
+  `[PASS] Provider shulker_access: attached on a qualified Paper build …`.
+  `/unified player <name>` shows `Shulker Access: granted` for a connected
+  player who has the permission.
+- **Players.** Unified Client from this build or later. The client is the
+  same as for dedicated Fabric; Inventory Tabs keeps its own Experimental
+  Features setting.
+- **Protection plugins.** Shulker Access moves fire `UnifiedShulkerAccessEvent`
+  (cancellable). They never fire `InventoryClickEvent` or
+  `InventoryDragEvent`. Only containers the player opened by reach qualify.
+- **Rollback.** Either step on its own disables the feature:
+  - `/unified config set providers.shulker_access false`, live, which ends access at the next request;
+  - remove the permission.
+
+  To remove the plugin, stop the server, delete the JAR and start it again.
+  Nothing Unified-specific is stored in the world. Boxes and their contents
+  stay ordinary vanilla items, and the world loads unchanged without Unified.
+
+## Limits and open items
+
+- **One qualified build.** Paper 26.3 build 273 only. Paper 26.4 has no
+  stable build, and forks are refused.
+- **Event coverage.** Protection plugins that watch only
+  `InventoryClickEvent` or `InventoryDragEvent` do not see Shulker Access
+  moves (Q-SA6). The provider's warning says so, and only menus opened by
+  reach qualify.
+- **Plugin cursor changes.** A plugin that changes and restores a cursor
+  within one tick has no hook. The revision's semantic snapshot catches
+  every change still visible when the next request arrives, the same
+  accepted limit as on Fabric.
+- **Post-commit listeners.** A listener that changes a written slot inside
+  the notification after the commit gets `FAULT` and a full
+  resynchronization, with no restoration (Verified above). Its own change
+  stands.
+- **Administrative status is not live.** `/unified player <name>` reports
+  the session's *negotiated* grant. After the permission is removed, it
+  still says `Shulker Access: granted` until the player negotiates again,
+  even though access already ended: the client lost it and requests are
+  refused (Verified in `SA4-PAPER-TCP`). This is the shared endpoint's
+  existing behavior, on Fabric as well, and is not changed here. **[Open]**
+  Should the status show the live decision? That is a PO decision for SA5
+  or a separate fix.
+- **Gestures under the request budget.** With the default
+  `limits.max_tick_micros` (500 µs per tick across all players), a fast
+  gesture can meet `BUSY`. The client then stops the gesture, and nothing
+  is moved twice or lost. This happens on Fabric too, but in the runs above
+  it happened more often on Paper: 1 of the 3 final `SA4-PAPER-TCP` runs
+  stopped this way. Three options would each need a PO decision
+  **[Open]**: a client retry or scheduling change for gesture steps after
+  `BUSY`, different default budgets, or profiling Paper's per-tick
+  overruns.
+- **Dropping** stays deferred to SA5. The SA3.5 manual PO regression and
+  focus incident remain as recorded in [SA3](sa3.md#sa35-transactional-interaction-completion).
+
+## Safety gate (2026-12-19)
+
+**Historical: the blocked record before the A2 decision, unchanged
+below.** Starting HEAD `144a70f`.
 
 The PO brief "SA4 — Paper Shulker Access" (2026-12-19) asks for the same
 qualified experience as dedicated Fabric on Paper 26.3. It requires the
@@ -16,7 +347,7 @@ minimum decision needed.
 Evidence labels follow the [engineering knowledge base](../engineering/README.md):
 **Static** means bytecode or API inspection, not a live run.
 
-## Inputs inspected
+### Inputs inspected
 
 | Input | Identity |
 | --- | --- |
@@ -29,7 +360,7 @@ Evidence labels follow the [engineering knowledge base](../engineering/README.md
 All bytecode was read with `javap -p -c`, from the `.class` files extracted
 from the server JAR above.
 
-## Blocker 1: the Paper API cannot answer the existing observation contract
+### Blocker 1: the Paper API cannot answer the existing observation contract
 
 **Static.** Schema 2 of `unified:shulker_access` has three parts that need
 vanilla menu internals:
@@ -65,7 +396,7 @@ count that the API does not specify. This is not a loss or duplication
 risk, because the server never trusts either value. It does break the
 client contract, which only a protocol decision can change.
 
-## Blocker 2: Bukkit container setters run third-party code between writes
+### Blocker 2: Bukkit container setters run third-party code between writes
 
 **Static**, Paper 26.3 build 273. Every public container write ends in
 Minecraft's own setter, followed by block notification:
@@ -125,7 +456,7 @@ Writes to the player's own storage fire no plugin events in this build:
 - `Inventory.setItem` is `NonNullList.set`, or `EntityEquipment.set` for the offhand.
 - `CraftHumanEntity.setItemOnCursor` calls `setCarried` and then sends the cursor packet at once (`broadcastCarriedItem`).
 
-## Blocker 3: identity is weaker than the qualified Fabric adapter
+### Blocker 3: identity is weaker than the qualified Fabric adapter
 
 **Static.**
 
@@ -147,7 +478,7 @@ Writes to the player's own storage fire no plugin events in this build:
   that rejected Lithium's `LithiumStackList`, are not expressible. Paper
   ships no such alternate list, but forks and NMS plugins can.
 
-## What does work on the public API
+### What does work on the public API
 
 **Static**, Paper 26.3 build 273:
 
@@ -165,9 +496,9 @@ Writes to the player's own storage fire no plugin events in this build:
   Unified event, no synthetic click events, a startup warning, and
   `unified.shulker_access` with default `false`.
 
-## Alternatives for the PO
+### Alternatives for the PO
 
-### A1: Bukkit API only, with a new observation schema and a narrower write boundary
+#### A1: Bukkit API only, with a new observation schema and a narrower write boundary
 
 - **Protocol.** Add schema 3 of `unified:shulker_access` under Protocol V1,
   with no new frame layout, and declare it explicitly in `SCHEMAS`.
@@ -187,7 +518,7 @@ Writes to the player's own storage fire no plugin events in this build:
   interaction is refused that Fabric allows.
 - **Cost.** Protocol and client work as well as the plugin.
 
-### A2: approved Paper NMS adapter (Mojang-mapped), reusing the Fabric engine
+#### A2: approved Paper NMS adapter (Mojang-mapped), reusing the Fabric engine
 
 - Paper 26.3 runs with Mojang mappings, the same names `server/common` is
   compiled against.
@@ -208,14 +539,14 @@ Writes to the player's own storage fire no plugin events in this build:
 - The plugin is already released per Minecraft version (`26.3.x`), so a
   per-version lock fits the existing version scheme.
 
-### A3: keep Paper read-only for REL1
+#### A3: keep Paper read-only for REL1
 
 - No change. Shulker Preview, Shulker Summary and the existing
   availability rules continue, and Inventory Tabs stays hidden on Paper.
 - The PO's personal server keeps read-only previews.
 - SA4 moves after SA5 or after REL1.
 
-## Recommendation and minimum decision
+### Recommendation and minimum decision
 
 **Recommendation: A2.** It is the only option that keeps the boundary
 already qualified on Fabric, with:
@@ -240,32 +571,3 @@ interaction. A3 is the safe default if neither is acceptable.
   - the supported-build guard;
   - the refusal of plans with two block-entity cells;
   - the shared-reference limitation.
-
-## Not done in this milestone
-
-No Paper code, protocol, client, configuration, permission or packaging
-change. No acceptance run. No Paper scenario can pass without an engine,
-and the existing Paper regressions (`SA32-PAPER`) cover unchanged bytes.
-No installation guide is given, because there is nothing new to install.
-The consolidated manual PO regression and the SA3.5 focus-monitor incident
-remain open, as recorded in [SA3](sa3.md#sa35-transactional-interaction-completion).
-
-## Handoff
-
-For whoever resumes SA4 after the PO's decision:
-
-- **Already established (Static, Paper 26.3 build 273), no need to repeat:**
-  the three blockers and the "What does work" section above.
-- **Paper fixture:** `paper-26.3` (created by the PO). The server JAR is in
-  `tests/server-runtime/build/paper-cache/26.3-273/`. Paper 26.4 still has
-  no qualified fixture.
-- **SA1 prototype** for the event and token shape: `tests/server-runtime/src/sa1paper/`.
-  Do not reuse its rollback.
-- **Next step if A2 is chosen:**
-  - Choose the Mojang-mapped compile path.
-  - Run `javap` on Paper's patched `ChestBlockEntity`, `BarrelBlockEntity`, `CompoundContainer`, `PlayerEnderChestContainer`, `Inventory` and `AbstractContainerMenu` against `VanillaStorage`'s assumptions.
-  - Add generation listeners for Bukkit events.
-  - Attach `ShulkerEngine` through `PaperCompanion`, with the policy `providers.shulker_access` and the permission `unified.shulker_access`.
-- **Next step if A1 is chosen:**
-  - Specify schema 3 in the protocol draft and get it approved.
-  - Implement the client path, then the Paper adapter with the write order above.

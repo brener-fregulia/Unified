@@ -40,7 +40,7 @@ itself, in its changelog entry and in the feature catalog.
 - Unified: QoL: [feature catalog](qol/product/feature-catalog.md),
   [vision](qol/product/vision.md),
   [Unified Search product brief](qol/product/unified-search.md) and
-  [Shulker Access V1](qol/specifications/shulker-access-v1.md) (SA1 2026-12-14: decisions Q-SA1–Q-SA10 approved; SA2 2026-12-14: Q-SA11–Q-SA17 closed, integrated host and client implemented, acceptance in §17; [SA3 controlled Fabric qualification](qa/sa3.md#controlled-publication); [SA4 Paper safety gate](qa/sa4.md), blocked 2026-12-19, PO decision pending),
+  [Shulker Access V1](qol/specifications/shulker-access-v1.md) (SA1 2026-12-14: decisions Q-SA1–Q-SA10 approved; SA2 2026-12-14: Q-SA11–Q-SA17 closed, integrated host and client implemented, acceptance in §17; [SA3 controlled Fabric qualification](qa/sa3.md#controlled-publication); [SA4 Paper Shulker Access](qa/sa4.md): safety gate 2026-12-19, A2 NMS adapter approved and implemented the same day, PO review pending),
   [Unified Search V1 specification](qol/specifications/unified-search-v1.md) (approved; US1 core and US2 vanilla integrations implemented, manual QA pending, JEI blocked on Q-USR13),
   FR1 (final pre-freeze refinement): [Armor HUD V1](qol/specifications/armor-hud-v1.md),
   [Enhanced Item Tooltip V1](qol/specifications/enhanced-item-tooltip-v1.md) and the
