@@ -1166,6 +1166,57 @@
       ]
     },
     {
+      "id": "SA4-PAPER-TCP",
+      "kind": "lan",
+      "network": "dedicated-tcp",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "roles": {
+        "host": ":tests:server-runtime:runGameTestPaperSa4",
+        "guest": ":tests:server-runtime:runGameTestSa3Guest"
+      },
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-273",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-273.jar",
+        "tests/server-runtime/build/paper-cache/26.3-273/versions"
+      ],
+      "references": [
+        "docs/qa/sa4.md#acceptance",
+        "SA3-TCP's two-client scenario on Paper (race, invalidation, all parents, tabs, parity, swaps, even split, revocation)",
+        "SA4 counterexamples: comparator BlockPhysicsEvent, post-commit callbacks, FAULT without restoration, Unified event listeners, plugin-opened and plugin-owned menus, permission and provider revocation"
+      ],
+      "suites": [
+        "at3",
+        "sa3",
+        "sa4"
+      ]
+    },
+    {
+      "id": "SA4-PAPER-UNQUALIFIED",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaperSa4Unqualified",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "docs/qa/sa4.md#acceptance",
+        "Paper 26.3 build 277 (not qualified): Shulker Access refused with the reason, the plugin and other providers keep working"
+      ],
+      "suites": [
+        "at3",
+        "sa4"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-277",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-277.jar",
+        "tests/server-runtime/build/paper-cache/26.3-277/versions"
+      ]
+    },
+    {
       "id": "SA34-VANILLA",
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestVanillaDedicatedTabs",
@@ -1233,6 +1284,13 @@
       "fixture": "paper-26.3",
       "launcher": "java -jar paper-26.3-273.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
       "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/"
+    },
+    "paper-process-26.3-277": {
+      "status": "implemented",
+      "fixture": "paper-26.3",
+      "launcher": "java -jar paper-26.3-277.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir, its own directory)",
+      "companion": "the same production Unified Server JAR",
+      "note": "SA4 refusal evidence only: Shulker Access is not qualified on build 277 and must stay off. Not a claim of companion support for this build."
     },
     "fabric-dedicated-process": {
       "status": "planned",
@@ -1442,7 +1500,9 @@
           "SA3-STORAGE",
           "AT2-SHULKER",
           "AT2-MOUSE",
-          "AT2-TABS"
+          "AT2-TABS",
+          "SA4-PAPER-TCP",
+          "SA4-PAPER-UNQUALIFIED"
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/",
@@ -1450,7 +1510,9 @@
           "libs/protocol/src/main/java/unified/protocol/server/ShulkerDesk.java",
           "server/common/src/main/java/unified/server/common/shulker/",
           "libs/protocol/src/main/java/unified/protocol/shulker/",
-          "tests/server-runtime/src/main/java/unified/server/runtimetest/sa2/"
+          "tests/server-runtime/src/main/java/unified/server/runtimetest/sa2/",
+          "plugins/paper-shulker/",
+          "tests/server-runtime/src/sa4paper/"
         ]
       },
       "target_info": {

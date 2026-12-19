@@ -1,0 +1,9 @@
+# SA4 TEST FIXTURE (docs/qa/sa4.md). Never distributed: built only by :tests:server-runtime and copied into the
+# isolated Paper test fixture for the PaperSa4 scenario. Public Bukkit API only; it reaches Unified's event by name.
+name: UnifiedSa4Fixture
+version: 0.0.0
+main: unified.sa4.paper.Sa4Fixture
+api-version: '26.3'
+commands:
+  sa4:
+    description: SA4 fixture steps (console only).

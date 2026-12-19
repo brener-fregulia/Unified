@@ -66,6 +66,11 @@ val scenarios = mapOf(
     "PaperNoQol" to listOf(),
     // SA3.2: Inventory Tabs' read-only input path on real Paper (PaperTabsScenario), the PO's leak report.
     "PaperTabs" to listOf(qolJar),
+    // SA4: Paper Shulker Access with two clients over TCP (host Sa3Host here, guest runGameTestSa3Guest), the
+    // production Unified Server Paper plugin and the test-only SA4 fixture plugin (src/sa4paper).
+    "PaperSa4" to listOf(qolJar),
+    // SA4: the same plugin on Paper 26.3 build 277, a build Shulker Access is not qualified for (refusal).
+    "PaperSa4Unqualified" to listOf(qolJar),
     // AT3: an isolated LuckPerms fixture next to Unified Server Paper (permissions only; never distributed).
     "PaperLuckperms" to listOf(qolJar),
     // AT3.1: a Fabric dedicated server in its own JVM (serverMods below); the client carries Unified Client or nothing.
@@ -178,6 +183,17 @@ val sa1PaperApi = Properties().apply {
 dependencies {
     "sa1paperCompileOnly"("io.papermc.paper:paper-api:$sa1PaperApi")
 }
+// SA4: the test-only fixture plugin (permission attachments, comparator and event probes), public Bukkit API only.
+val sa4paper: SourceSet = sourceSets.create("sa4paper")
+dependencies {
+    "sa4paperCompileOnly"("io.papermc.paper:paper-api:$sa1PaperApi")
+}
+val sa4PaperJar by tasks.registering(Jar::class) {
+    description = "Packs the SA4 test-only Paper fixture plugin (never distributed)."
+    from(sa4paper.output)
+    archiveFileName = "unified-sa4-paper-fixture-dev.jar"
+    destinationDirectory = layout.buildDirectory.dir("sa4")
+}
 val sa1PaperJar by tasks.registering(Jar::class) {
     description = "Packs the SA1 development-only Paper prototype plugin (never distributed)."
     from(sa1paper.output)
@@ -210,6 +226,31 @@ val downloadPaperServer by tasks.registering {
         if (actual != expected) {
             temporary.delete()
             throw GradleException("Paper server checksum mismatch: $actual")
+        }
+        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+// SA4: Paper 26.3 build 277 (STABLE, 2026-12-12; fill.papermc.io/v3/projects/paper/versions/26.3/builds, checked
+// 2026-12-19), a build the Shulker Access adapter is NOT qualified for: SA4-PAPER-UNQUALIFIED checks the refusal.
+val unqualifiedPaperServer = layout.buildDirectory.file("paper/paper-26.3-277.jar")
+val downloadUnqualifiedPaperServer by tasks.registering {
+    description = "Downloads Paper 26.3 build 277 for the SA4 refusal case (checksum verified)."
+    val target = unqualifiedPaperServer
+    outputs.file(target)
+    doLast {
+        val expected = "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
+        val file = target.get().asFile
+        file.parentFile.mkdirs()
+        val temporary = File(file.path + ".part")
+        URI("https://fill-data.papermc.io/v1/objects/$expected/paper-26.3-277.jar").toURL().openStream().use { input ->
+            Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        val actual = MessageDigest.getInstance("SHA-256").digest(temporary.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        if (actual != expected) {
+            temporary.delete()
+            throw GradleException("Paper 277 checksum mismatch: $actual")
         }
         Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
@@ -256,8 +297,16 @@ loom {
                 if (acceptanceNetwork != null) {
                     property("unified_server.test.network", acceptanceNetwork)
                 }
-                if (name == "FabricDedicatedSa3" || name == "Sa3Guest") {
-                    programArgs("--username", if (name == "FabricDedicatedSa3") "Sa3Host" else "Sa3Guest")
+                if (name == "FabricDedicatedSa3" || name == "PaperSa4" || name == "Sa3Guest") {
+                    programArgs("--username", if (name == "Sa3Guest") "Sa3Guest" else "Sa3Host")
+                }
+                if (name == "PaperSa4") {
+                    property("unified_server.test.sa4.fixture", sa4PaperJar.get().archiveFile.get().asFile.absolutePath)
+                }
+                if (name == "PaperSa4Unqualified") {
+                    property("unified_server.test.sa4.unqualified", unqualifiedPaperServer.get().asFile.absolutePath)
+                    property("unified_server.test.sa4.unqualifiedCache",
+                        layout.buildDirectory.dir("paper-cache/26.3-277").get().asFile.absolutePath)
                 }
                 if (name.startsWith("Lan")) {
                     programArgs("--username", if (name == "LanHost") "AT3Host" else "AT3Guest")
@@ -308,6 +357,12 @@ scenarios.forEach { (name, jars) ->
         }
         if (name == "PaperLuckperms") {
             dependsOn(downloadLuckPerms)
+        }
+        if (name == "PaperSa4") {
+            dependsOn(sa4PaperJar)
+        }
+        if (name == "PaperSa4Unqualified") {
+            dependsOn(downloadUnqualifiedPaperServer)
         }
         if (name in serverMods) {
             dependsOn(installFabricServer)

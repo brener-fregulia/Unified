@@ -483,3 +483,20 @@ log, screenshot and input evidence. Both roles must pass.
 Use `--profile fast --feature shulker_access --feature server` for
 SA3-STORAGE, integrated SA2 and the existing administration regressions.
 See the [audit](../../docs/qa/sa3.md#controlled-publication).
+
+### SA4 Paper Shulker Access
+
+Run `python3 tests/acceptance/runner.py SA4-PAPER-TCP SA4-PAPER-UNQUALIFIED`
+(26.3 only; add `--online` once to fetch the pinned Paper 26.3 build 277).
+Both use the PO-authorized `paper-26.3` fixture.
+
+- `SA4-PAPER-TCP` runs the SA3 two-client scenario on Paper 26.3 build 273.
+  The host is `runGameTestPaperSa4` and the guest is `runGameTestSa3Guest`.
+  It also loads the test-only `UnifiedSa4Fixture` plugin
+  (`tests/server-runtime/src/sa4paper/`), which grants the permission and
+  provides the comparator, event and plugin-menu probes.
+- `SA4-PAPER-UNQUALIFIED` checks the refusal on build 277. Paperclip's cache
+  for that build stays separate from build 273's.
+
+Never point either case at the PO's personal server. Evidence:
+[SA4](../../docs/qa/sa4.md#acceptance).

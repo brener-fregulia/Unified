@@ -3,6 +3,7 @@ package unified.server.runtimetest;
 import java.io.File;
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -112,6 +113,29 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             if (!ran && AcceptanceInputs.acceptance()) {
                 AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Paper 26.3 fixture");
             }
+            return;
+        }
+        if (scenario.equals("PaperSa4Unqualified")) {
+            check(qol && !companion, "SA4 refusal: Unified Client only");
+            ctx.waitForScreen(TitleScreen.class);
+            try {
+                paperSa4Unqualified();
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            LOGGER.info("[server-runtime] {} passed", scenario);
+            return;
+        }
+        if (scenario.equals("PaperSa4")) {
+            // SA4: Paper Shulker Access, host side of the two-client TCP case (guest: Sa3Guest).
+            check(qol && !companion, "SA4 host: Unified Client only");
+            ctx.waitForScreen(TitleScreen.class);
+            try {
+                paperSa4();
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            LOGGER.info("[server-runtime] {} passed", scenario);
             return;
         }
         if (scenario.startsWith("Paper")) {
@@ -281,6 +305,79 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             }
         }
         process = null;
+    }
+
+    /**
+     * SA4: the pinned Paper 26.3 build 273 with the production Unified Server Paper plugin (Shulker Access off by
+     * default, enabled by the scenario through the console) and the test-only SA4 fixture plugin.
+     */
+    private void paperSa4() throws IOException {
+        Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
+        if (!AcceptanceInputs.acceptance()) Files.createDirectories(dir);
+        if (!Files.isDirectory(dir) || !ServerProcess.eulaAccepted(dir)) {
+            if (AcceptanceInputs.acceptance()) {
+                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Paper 26.3 fixture");
+            }
+            LOGGER.warn("[server-runtime] PaperSa4 SKIPPED: {} has no eula=true written by a person", dir);
+            return;
+        }
+        Path paperJar = Path.of(System.getProperty("unified_server.test.paper.server"));
+        Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
+        Path fixture = Path.of(System.getProperty("unified_server.test.sa4.fixture"));
+        AcceptanceInputs.record("paper-server", paperJar);
+        AcceptanceInputs.record("paper-plugin", plugin);
+        AcceptanceInputs.record("sa4-fixture-plugin", fixture);
+        try (ServerProcess paper = ServerProcess.startPaper(paperJar, dir, plugin, null, List.of(fixture))) {
+            check(paper.pid() != ProcessHandle.current().pid(), "the server runs in its own JVM");
+            process = paper;
+            side = ServerSide.process(paper, false);
+            new Sa3TcpScenario(this, true, true).run(paper.port);
+        } finally {
+            process = null;
+        }
+    }
+
+    /**
+     * SA4 refusal: Paper 26.3 build 277 (not qualified) with the production plugin and providers.shulker_access on.
+     * The plugin and its other providers run; Shulker Access stays off with the reason, and nothing is offered.
+     */
+    private void paperSa4Unqualified() throws IOException {
+        Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
+        if (!AcceptanceInputs.acceptance()) Files.createDirectories(dir);
+        if (!Files.isDirectory(dir) || !ServerProcess.eulaAccepted(dir)) {
+            if (AcceptanceInputs.acceptance()) {
+                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Paper 26.3 fixture");
+            }
+            return;
+        }
+        Path paperJar = Path.of(System.getProperty("unified_server.test.sa4.unqualified"));
+        Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
+        AcceptanceInputs.record("paper-server", paperJar);
+        AcceptanceInputs.record("paper-plugin", plugin);
+        // Paperclip's files for this build go to their own cache, never mixed with build 273's.
+        String cache = System.getProperty("unified_server.test.paper.cache");
+        System.setProperty("unified_server.test.paper.cache", System.getProperty("unified_server.test.sa4.unqualifiedCache"));
+        try (ServerProcess paper = ServerProcess.startPaper(paperJar, dir, plugin,
+                "{\"providers\": {\"shulker_access\": true}}")) {
+            process = paper;
+            side = ServerSide.process(paper, false);
+            String validate = String.join(" ", side.console("unified validate"));
+            check(validate.contains("[FAIL] Provider shulker_access") && validate.contains("277"),
+                    "the unqualified build is refused with the reason: " + validate);
+            check(validate.contains("[PASS] Companion endpoint"), "the plugin keeps running: " + validate);
+            connect(paper.port);
+            ctx.waitFor(mc -> QolProbe.session() != null, 300);
+            ctx.waitTicks(20);
+            check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "other providers are still offered");
+            check(!ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.shulkerAccess()),
+                    "Shulker Access is not offered on an unqualified build");
+            ctx.takeScreenshot("sa4-unqualified");
+            disconnect();
+        } finally {
+            process = null;
+            if (cache == null) System.clearProperty("unified_server.test.paper.cache");
+            else System.setProperty("unified_server.test.paper.cache", cache);
+        }
     }
 
     private void use(ServerProcess started) {

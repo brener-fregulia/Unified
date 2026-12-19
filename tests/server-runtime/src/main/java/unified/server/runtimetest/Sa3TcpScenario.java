@@ -18,7 +18,10 @@ import unified.qol.core.companion.CompanionClient;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
 
-/** Two independent clients, one isolated Fabric process. Only the first client owns the console. */
+/**
+ * Two independent clients, one isolated server process: Fabric (SA3) or, with {@code paper}, Paper 26.3 build 273 with
+ * Unified Server Paper and the SA4 test fixture plugin (SA4). Only the first client owns the console.
+ */
 final class Sa3TcpScenario {
     private final ServerRuntimeGameTest test;
     private final ClientGameTestContext ctx;
@@ -26,14 +29,38 @@ final class Sa3TcpScenario {
     private final LanScenario sync;
     private final String me;
     private final String peer;
+    /** SA4: the server is Paper; access comes from the unified.shulker_access permission, not operator status. */
+    private final boolean paper;
 
     Sa3TcpScenario(ServerRuntimeGameTest test, boolean host) {
+        this(test, host, false);
+    }
+
+    Sa3TcpScenario(ServerRuntimeGameTest test, boolean host, boolean paper) {
+        this.paper = paper;
         this.test = test;
         this.ctx = test.ctx;
         this.host = host;
         sync = new LanScenario(test, host);
         me = host ? "host" : "guest";
         peer = host ? "guest" : "host";
+    }
+
+    /** Gives a player Shulker Access: Fabric's fallback is operator status; Paper's is the permission alone. */
+    private void grant(String player) {
+        if (paper) {
+            check(test.side.console("sa4 perm " + player + " grant").toString().contains("has=true"), "granted " + player);
+        } else {
+            test.side.command("op " + player);
+        }
+    }
+
+    private void revoke(String player) {
+        if (paper) {
+            check(test.side.console("sa4 perm " + player + " deny").toString().contains("has=false"), "revoked " + player);
+        } else {
+            test.side.command("deop " + player);
+        }
     }
 
     private String barrier(String step, String value) {
@@ -43,7 +70,25 @@ final class Sa3TcpScenario {
 
     private int source;
 
+    /**
+     * An observation; a BUSY answer (the server's per-tick budget, transient by protocol) is retried after its hint,
+     * at most four times. Observations change nothing, so a retry cannot hide a conservation failure.
+     */
     private Message.SaState observe() {
+        Message.SaState result = observeOnce();
+        for (int retry = 0; retry < 4 && result.status() == ShulkerStatus.BUSY; retry++) {
+            LOGGER.info("SA observation BUSY (server request budget); retrying");
+            ctx.waitTicks(4);
+            result = observeOnce();
+        }
+        check(result.status() == ShulkerStatus.OK && result.token() != 0
+                && ctx.computeOnClient(mc -> mc.player.containerMenu.getStateId()) == result.stateId(),
+                "complete synchronization before revision " + result.status()
+                        + (result.status() == ShulkerStatus.OK || !host ? "" : " " + test.side.console("unified stats")));
+        return result;
+    }
+
+    private Message.SaState observeOnce() {
         int id = ctx.computeOnClient(mc -> {
             var menu = mc.player.containerMenu;
             int next = ShulkerAccessClient.nextRequestIdForDevelopment();
@@ -53,11 +98,7 @@ final class Sa3TcpScenario {
         });
         // By request id: the view's own prefetch may answer in between and replace the last message.
         ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) instanceof Message.SaState, 200);
-        var result = ctx.computeOnClient(mc -> (Message.SaState) ShulkerAccessClient.answerForDevelopment(id));
-        check(result.status() == ShulkerStatus.OK && result.token() != 0
-                && ctx.computeOnClient(mc -> mc.player.containerMenu.getStateId()) == result.stateId(),
-                "complete synchronization before revision " + result.status());
-        return result;
+        return ctx.computeOnClient(mc -> (Message.SaState) ShulkerAccessClient.answerForDevelopment(id));
     }
 
     private Message.SaResult move(long revision, ShulkerOp operation) {
@@ -139,6 +180,7 @@ final class Sa3TcpScenario {
     }
 
     private void parents(String replace) {
+        LOGGER.info("SA stats before {}: {}", "parents", test.side.console("unified stats"));
         roundTrip("chest", 0, "data get block 0 100 2 Items");
         closeParent();
         for (String type : List.of("trapped_chest", "barrel", "ender_chest", "double")) {
@@ -279,6 +321,7 @@ final class Sa3TcpScenario {
      * policy revocation while it is shown: read-only, nothing sent, nothing written.
      */
     private void tabs(String replace) {
+        LOGGER.info("SA stats before {}: {}", "tabs", test.side.console("unified stats"));
         test.side.command("setblock 1 100 2 air");
         test.side.command("setblock 0 100 2 chest");
         test.side.command(replace);
@@ -314,7 +357,8 @@ final class Sa3TcpScenario {
         flicker += drag(cells(), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
         noHiddenClicks("Shift-drag out");
         check(boxContents().stream().allMatch(ItemStack::isEmpty), "Shift-drag moved every stack out over TCP: "
-                + boxContents() + " " + unified.qol.feature.shulkeraccess.ShulkerAccessClient.lastStatusForDevelopment());
+                + boxContents() + " " + unified.qol.feature.shulkeraccess.ShulkerAccessClient.lastStatusForDevelopment()
+                + " " + test.side.console("unified player " + name()));
         flicker += drag(playerSlots(), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
         noHiddenClicks("Shift-drag in");
         check(playerSlots().isEmpty() && same(boxBefore, boxContents()), "Shift-drag moved every stack back in: "
@@ -327,7 +371,9 @@ final class Sa3TcpScenario {
         flicker += drag(right, false, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         check(carried().is(Items.DIRT) && carried().getCount() == 4 && boxContents().subList(20, 24).stream()
                 .allMatch(i -> i.is(Items.DIRT) && i.getCount() == 1), "right-drag placed one dirt per cell over TCP: "
-                + carried() + " " + boxContents().subList(20, 24));
+                + carried() + " " + boxContents().subList(20, 24) + " "
+                + unified.qol.feature.shulkeraccess.ShulkerAccessClient.lastStatusForDevelopment() + " "
+                + test.side.console("unified player " + name()));
         flicker += drag(right, false, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
         check(carried().is(Items.DIRT) && carried().getCount() == 8 && same(boxBefore, boxContents()),
                 "left-drag collected the dirt back over TCP: " + carried());
@@ -368,11 +414,11 @@ final class Sa3TcpScenario {
         test.side.console("unified config set providers.shulker_access true");
         ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
         ctx.waitFor(mc -> tabsShownOn(mc), 100);
-        test.side.command("deop Sa3Host");
+        revoke("Sa3Host");
         ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
         ctx.waitTicks(4);
         check(!tabsShown(), "unauthorized player: no tab");
-        test.side.command("op Sa3Host");
+        grant("Sa3Host");
         ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
         ctx.waitFor(mc -> tabsShownOn(mc), 100);
         check(before.equals(test.side.console("data get block 0 100 2 Items")), "availability changes wrote nothing");
@@ -418,6 +464,7 @@ final class Sa3TcpScenario {
      * server: no tab, Shulker Preview stays). The parent and the player's items are checked after every part.
      */
     private void parity(String replace, int port) {
+        LOGGER.info("SA stats before {}: {}", "parity", test.side.console("unified stats"));
         source = 0;
         check(ctx.computeOnClient(mc -> CompanionClient.shulkerSingleTransfers()), "dedicated: single transfers granted");
         List<String> parent = test.side.console("data get block 0 100 2 Items");
@@ -945,14 +992,14 @@ final class Sa3TcpScenario {
             hover(slotCenter(playerSlotWith(Items.GRAVEL)));
             ctx.getInput().scroll(-4);
             ctx.waitTicks(6);
-            test.side.command("deop Sa3Host");
+            revoke("Sa3Host");
             ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
             ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
             ctx.waitTicks(20);
             check(boxCount(Items.GRAVEL) <= 1 && playerCount(Items.GRAVEL) + boxCount(Items.GRAVEL) == 8
                     && !ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
                             .gestureRunningForDevelopment()), "authorization lost: at most the step in flight applied");
-            test.side.command("op Sa3Host");
+            grant("Sa3Host");
             ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
             closeParent();
             open();
@@ -1036,8 +1083,8 @@ final class Sa3TcpScenario {
         List<String> before = List.of();
         if (host) {
             test.setUp();
-            test.side.command("op Sa3Host");
-            test.side.command("op Sa3Guest");
+            grant("Sa3Host");
+            grant("Sa3Guest");
             test.side.command("gamemode survival @a");
             test.side.command("tp Sa3Guest 0.5 100 4.5 180 29");
             test.side.command("setblock 0 100 2 chest");
@@ -1057,7 +1104,10 @@ final class Sa3TcpScenario {
         var result = move(revision.token(), ShulkerOp.EXTRACT);
         boolean won = result.status() == ShulkerStatus.OK;
         String opposite = barrier("race", result.status().name());
-        check(won ? opposite.equals("STALE") : result.status() == ShulkerStatus.STALE && opposite.equals("OK"),
+        // The loser is STALE, or BUSY when both requests met the server's per-tick budget in one tick (not applied
+        // either way): exactly one extraction succeeds.
+        check(won ? opposite.equals("STALE") || opposite.equals("BUSY")
+                : (result.status() == ShulkerStatus.STALE || result.status() == ShulkerStatus.BUSY) && opposite.equals("OK"),
                 "exactly one extraction " + result.status() + "/" + opposite);
         check(ctx.computeOnClient(mc -> won ? mc.player.containerMenu.getCarried().is(Items.DIAMOND_SWORD)
                 : mc.player.containerMenu.getCarried().isEmpty()), "one cursor holds sword");
@@ -1076,9 +1126,9 @@ final class Sa3TcpScenario {
             ctx.waitTicks(5);
             check(move(stale.token(), ShulkerOp.EXTRACT).status() == ShulkerStatus.STALE, "equal replacement");
             var revoked = observe();
-            test.side.command("deop Sa3Host");
+            revoke("Sa3Host");
             ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
-            test.side.command("op Sa3Host");
+            grant("Sa3Host");
             ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
             ctx.waitTicks(5);
             check(move(revoked.token(), ShulkerOp.EXTRACT).status() == ShulkerStatus.STALE, "revocation survives regrant");
@@ -1121,6 +1171,220 @@ final class Sa3TcpScenario {
         else sync.await("done");
         test.disconnect();
         barrier("left", "");
-        LOGGER.info("[server-runtime] SA3 {} race {} over dedicated TCP", me, result.status());
+        if (host) LOGGER.info("SA{} server stats after the two-client part: {}", paper ? 4 : 3,
+                test.side.console("unified stats"));
+        if (paper && host) paperOnly(port);
+        LOGGER.info("[server-runtime] SA{} {} race {} over dedicated TCP", paper ? 4 : 3, me, result.status());
+    }
+
+    // ---- SA4: Paper-only counterexamples (host alone, after the two-client part) ----
+
+    private String fixture(String command) {
+        String reply = String.join(" ", test.side.console("sa4 " + command));
+        check(reply.contains("SA4 ") && !reply.contains("SA4 error"), "fixture " + command + ": " + reply);
+        return reply;
+    }
+
+    private int count(String what) {
+        String reply = fixture(what.equals("total") ? "total" : "count " + what);
+        var m = java.util.regex.Pattern.compile("SA4 (?:total|count \\S+) (\\d+)").matcher(reply);
+        check(m.find(), "count reply " + reply);
+        return Integer.parseInt(m.group(1));
+    }
+
+    private ShulkerStatus observeStatus() {
+        int id = ctx.computeOnClient(mc -> {
+            var menu = mc.player.containerMenu;
+            int next = ShulkerAccessClient.nextRequestIdForDevelopment();
+            check(CompanionClient.shulker(new Message.SaStateRequest(next, menu.containerId, menu.getStateId(), source)),
+                    "sent observation request");
+            return next;
+        });
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) != null, 200);
+        return ctx.computeOnClient(mc -> ShulkerAccessClient.answerForDevelopment(id) instanceof Message.SaState s
+                ? s.status() : ((Message.SaResult) ShulkerAccessClient.answerForDevelopment(id)).status());
+    }
+
+    private String parent() {
+        return String.join("\n", test.side.console("data get block 0 100 2 Items"));
+    }
+
+    /** One extraction and its return; returns the extraction's status and leaves the cursor as the server left it. */
+    /** One action on a fresh observation; BUSY (not applied, transient) is retried like a client would, at most 4 times. */
+    private ShulkerStatus act(ShulkerOp op) {
+        ShulkerStatus status = move(observe().token(), op).status();
+        for (int retry = 0; retry < 4 && status == ShulkerStatus.BUSY; retry++) {
+            LOGGER.info("SA4 {} BUSY (server request budget, nothing applied); retrying", op);
+            ctx.waitTicks(4);
+            status = move(observe().token(), op).status();
+        }
+        return status;
+    }
+
+    private ShulkerStatus extract() {
+        return act(ShulkerOp.EXTRACT);
+    }
+
+    private void putBack() {
+        ctx.waitTicks(5);
+        check(act(ShulkerOp.INSERT) == ShulkerStatus.OK, "put the sword back");
+        ctx.waitTicks(5);
+        check(carried().isEmpty(), "cursor empty after the return");
+    }
+
+    private void paperOnly(int port) {
+        String replace = "item replace block 0 100 2 container.0 with " + Sa1FabricScenario.RICH_BOX;
+        test.connect(port);
+        test.side.command("clear Sa3Host");
+        test.side.command("gamemode survival Sa3Host");
+        test.side.command("setblock 1 100 2 air");
+        test.side.command("setblock 0 101 2 air");
+        test.side.command("setblock 0 100 2 air");
+        test.side.command("setblock 0 100 2 chest[facing=north]");
+        test.side.command(replace);
+        // A comparator behind the chest reads it: every Shulker Access write wakes it (BlockPhysicsEvent).
+        test.side.command("setblock 0 100 3 comparator[facing=north]");
+        test.side.command("tp Sa3Host 0.5 100 0.5 0 29");
+        ctx.waitTicks(10);
+
+        // The permission is independent of operator status: an operator without it has no Shulker Access.
+        test.side.command("op Sa3Host");
+        fixture("perm Sa3Host unset");
+        ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+        // (/unified player reports the negotiated grant, not the live permission: recorded in docs/qa/sa4.md.)
+        ctx.waitTicks(10);
+        check(!ctx.computeOnClient(mc -> CompanionClient.shulkerAccess()),
+                "an operator without unified.shulker_access has no Shulker Access");
+        grant("Sa3Host");
+        ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
+        String validate = String.join(" ", test.side.console("unified validate"));
+        check(validate.contains("[PASS] Provider shulker_access") && validate.contains("attached on a qualified Paper build"),
+                "validate reports the attached adapter: " + validate);
+        open();
+
+        // Callbacks between writes and externally observed partial commits: the comparator's BlockPhysicsEvent
+        // listeners run inside Unified's notification after the commit; every total they see is the full one.
+        check(fixture("physics 0 100 3 0 100 2").contains("watching COMPARATOR reading CHEST"), "comparator watched");
+        int total = count("total");
+        int swords = count("diamond_sword");
+        String before = parent();
+        check(extract() == ShulkerStatus.OK && carried().is(Items.DIAMOND_SWORD), "extraction with a comparator");
+        putBack();
+        String report = fixture("physics report");
+        var m = java.util.regex.Pattern.compile("events=(\\d+) totals=\\[([0-9, ]*)]").matcher(report);
+        check(m.find() && Integer.parseInt(m.group(1)) >= 2, "the comparator woke during both writes: " + report);
+        for (String seen : m.group(2).split(",\\s*")) {
+            check(Integer.parseInt(seen.trim()) == total, "no listener observed a partial commit: " + report);
+        }
+        check(before.equals(parent()) && count("total") == total, "comparator round trip conserved everything");
+
+        // A physics listener that changes an unrelated slot after the commit: the move stands, the change stays.
+        fixture("physics mutate 5 emerald");
+        check(extract() == ShulkerStatus.OK, "extraction with an unrelated callback change");
+        check(count("emerald") == 1 && count("total") == total + 1 && count("diamond_sword") == swords,
+                "the listener's own change is kept, nothing duplicated or lost");
+        putBack();
+        test.side.command("item replace block 0 100 2 container.5 with minecraft:air");
+        ctx.waitTicks(5);
+        fixture("physics report");
+        check(before.equals(parent()), "parent back to the start");
+
+        // A listener that replaces the source box itself after the commit: Unified never restores (no compensation
+        // after anything observed the state); the read-back reports FAULT and resynchronizes.
+        fixture("physics mutate 0 shulker_box");
+        ShulkerStatus faulted = extract();
+        check(faulted == ShulkerStatus.FAULT, "a post-commit change to a written slot is a FAULT: " + faulted);
+        ctx.waitTicks(10);
+        check(carried().is(Items.DIAMOND_SWORD) && slot(0).is(Items.SHULKER_BOX)
+                && slot(0).getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
+                        ItemContainerContents.EMPTY).equals(ItemContainerContents.EMPTY),
+                "the client shows the server's state after the FAULT (sword carried, the listener's empty box)");
+        check(count("diamond_sword") == swords, "no restoration duplicated the sword");
+        fixture("physics report");
+        // SA3 rule: a session that met a FAULT is refused everything (DENIED) until the player reconnects.
+        check(observeStatus() == ShulkerStatus.DENIED, "after a FAULT the session is disabled");
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(5);
+        test.side.command("clear Sa3Host");
+        test.side.command(replace);
+        fixture("physics 0 0 0 0 100 2"); // stop watching the comparator
+        test.disconnect();
+        test.connect(port);
+        ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 300);
+        test.side.command("tp Sa3Host 0.5 100 0.5 0 29");
+        ctx.waitTicks(10);
+        open();
+        before = parent();
+        total = count("total");
+
+        // Q-SA6: Unified's own cancellable event; whatever its listeners do, the engine checks the live state again.
+        fixture("event cancel");
+        check(extract() == ShulkerStatus.DENIED && carried().isEmpty() && before.equals(parent()), "cancelled: DENIED");
+        fixture("event replace");
+        check(extract() == ShulkerStatus.STALE && carried().isEmpty() && count("emerald") == 1,
+                "a listener's change to another slot: STALE, nothing written");
+        test.side.command("clear Sa3Host");
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(5);
+        test.side.command("setblock 0 100 2 air");
+        test.side.command("setblock 0 100 2 chest[facing=north]");
+        test.side.command(replace);
+        ctx.waitTicks(5);
+        open();
+        before = parent();
+        fixture("event restore");
+        check(extract() == ShulkerStatus.STALE && carried().isEmpty() && before.equals(parent()),
+                "an equal copy in the source slot (the state looks unchanged): STALE");
+        fixture("event close");
+        check(extract() == ShulkerStatus.STALE && before.equals(parent()), "a listener closing the menu: STALE");
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "the menu was closed");
+        open();
+        fixture("event tamper");
+        check(extract() == ShulkerStatus.OK && carried().is(Items.DIAMOND_SWORD), "tampered event copies change nothing");
+        putBack();
+        check(before.equals(parent()) && count("total") == total, "listener scenarios conserved everything");
+        String events = fixture("event report");
+        check(events.contains("seen=") && events.contains("Sa3Host:EXTRACT:0:") && events.contains(":cancel")
+                && events.contains(":tamper"), "the event carried player, operation and source slot: " + events);
+
+        // Menus a plugin opened (no reach check) and plugin-owned inventories are not qualified parents.
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(5);
+        fixture("open Sa3Host 0 100 2");
+        ctx.waitFor(mc -> mc.player.containerMenu instanceof ChestMenu chest
+                && chest.getSlot(0).getItem().is(Items.SHULKER_BOX), 200);
+        ctx.waitTicks(5);
+        check(observeStatus() != ShulkerStatus.OK, "a plugin-opened menu of a real chest is refused");
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(5);
+        fixture("virtual Sa3Host");
+        ctx.waitFor(mc -> mc.player.containerMenu instanceof ChestMenu chest
+                && chest.getSlot(0).getItem().is(Items.SHULKER_BOX), 200);
+        ctx.waitTicks(5);
+        check(observeStatus() != ShulkerStatus.OK, "a plugin's own inventory is refused");
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        ctx.waitTicks(5);
+        check(before.equals(parent()) && count("total") == total, "refusals wrote nothing");
+
+        // Revocation by permission while the menu is open, then the provider off: access ends, nothing written.
+        open();
+        var revoked = observe();
+        revoke("Sa3Host");
+        ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+        grant("Sa3Host");
+        ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
+        ctx.waitTicks(5);
+        check(move(revoked.token(), ShulkerOp.EXTRACT).status() == ShulkerStatus.STALE, "permission revocation: STALE");
+        test.side.console("unified config set providers.shulker_access false");
+        ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+        check(!String.join(" ", test.side.console("unified validate")).contains("Provider shulker_access"),
+                "provider off: no adapter line");
+        check(before.equals(parent()) && count("total") == total, "revocation wrote nothing");
+        ctx.takeScreenshot("sa4-paper-final");
+        ctx.runOnClient(mc -> mc.player.closeContainer());
+        test.disconnect();
+        LOGGER.info("SA4 Paper counterexamples: comparator, callbacks, FAULT without restore, event, plugin menus, "
+                + "permission and provider revocation verified");
     }
 }

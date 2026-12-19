@@ -75,7 +75,8 @@ final class ServerProcess implements AutoCloseable {
         Path plugins = Files.createDirectories(dir.resolve("plugins"));
         try (var old = Files.list(plugins)) {
             for (Path p : old.filter(p -> p.getFileName().toString().startsWith("unified-server-")
-                    || p.getFileName().toString().startsWith("LuckPerms-")).toList()) {
+                    || p.getFileName().toString().startsWith("LuckPerms-")
+                    || p.getFileName().toString().startsWith("unified-sa4-")).toList()) {
                 Files.delete(p);
             }
         }
