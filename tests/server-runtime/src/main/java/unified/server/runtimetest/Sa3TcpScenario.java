@@ -70,14 +70,19 @@ final class Sa3TcpScenario {
 
     private int source;
 
+    /** SA4.1: BUSY answers the test harness itself retried (raw frames only, never a production gesture). */
+    private int harnessRetries;
+
     /**
-     * An observation; a BUSY answer (the server's per-tick budget, transient by protocol) is retried after its hint,
-     * at most four times. Observations change nothing, so a retry cannot hide a conservation failure.
+     * A raw observation the test sends itself. A BUSY answer (the server's per-tick budget, transient by protocol) is
+     * an <em>infrastructure</em> retry, at most four times, logged and counted: an observation changes nothing, so a
+     * retry cannot hide a conservation failure. Production gestures never go through this helper.
      */
     private Message.SaState observe() {
         Message.SaState result = observeOnce();
         for (int retry = 0; retry < 4 && result.status() == ShulkerStatus.BUSY; retry++) {
-            LOGGER.info("SA observation BUSY (server request budget); retrying");
+            harnessRetries++;
+            LOGGER.info("SA4.1 harness retry: raw observation answered BUSY (server request budget, nothing applied)");
             ctx.waitTicks(4);
             result = observeOnce();
         }
@@ -106,11 +111,18 @@ final class Sa3TcpScenario {
     }
 
     private Message.SaResult move(long revision, ShulkerOp operation, int inner, int other) {
+        var seen = ctx.computeOnClient(mc -> ShulkerAccessClient.observe(source, operation, inner, other,
+                ShulkerAmount.ALL));
+        return moveSeen(revision, operation, inner, other, seen.stateId(), seen.cursor());
+    }
+
+    /** A raw action carrying an explicit observed state id and cursor digest (the race resends exactly these). */
+    private Message.SaResult moveSeen(long revision, ShulkerOp operation, int inner, int other, int stateId,
+            int cursor) {
         int id = ctx.computeOnClient(mc -> {
-            var intent = ShulkerAccessClient.observe(source, operation, inner, other, ShulkerAmount.ALL);
             int next = ShulkerAccessClient.nextRequestIdForDevelopment();
             check(CompanionClient.shulker(new Message.SaAction(next, revision, mc.player.containerMenu.containerId,
-                    intent.stateId(), intent.cursor(), operation, source, inner, other, ShulkerAmount.ALL)), "sent action");
+                    stateId, cursor, operation, source, inner, other, ShulkerAmount.ALL)), "sent action");
             return next;
         });
         ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) instanceof Message.SaResult, 200);
@@ -581,6 +593,10 @@ final class Sa3TcpScenario {
         check(ctx.computeOnClient(mc -> CompanionClient.session().isPresent() && !CompanionClient.shulkerAccess()),
                 "schema-1 peer: connected, no Shulker Access");
         check(!tabsShown(), "schema-1 peer: no tab");
+        String peerReport = test.side.console("unified player Sa3Host").toString();
+        check(peerReport.contains("Shulker Access now: unavailable, not negotiated")
+                && peerReport.contains("Permission now: yes"),
+                "SA4.1: a client without the capability is reported as such, not as unauthorized: " + peerReport);
         check(ctx.computeOnClient(mc -> unified.qol.QolUnifiedClient.core().lifecycle().state("shulker_preview")
                 == unified.qol.core.FeatureState.ACTIVE), "schema-1 peer: Shulker Preview stays available");
         check(!ctx.computeOnClient(mc -> CompanionClient.shulker(new Message.SaStateRequest(
@@ -1101,14 +1117,25 @@ final class Sa3TcpScenario {
         var revision = observe();
         if (host) sync.signal("host-observed");
         barrier("observed", "");
-        var result = move(revision.token(), ShulkerOp.EXTRACT);
-        boolean won = result.status() == ShulkerStatus.OK;
+        var seen = ctx.computeOnClient(mc -> ShulkerAccessClient.observe(source, ShulkerOp.EXTRACT, 0, 0,
+                ShulkerAmount.ALL));
+        var result = moveSeen(revision.token(), ShulkerOp.EXTRACT, 0, 0, seen.stateId(), seen.cursor());
         String opposite = barrier("race", result.status().name());
-        // The loser is STALE, or BUSY when both requests met the server's per-tick budget in one tick (not applied
-        // either way): exactly one extraction succeeds.
-        check(won ? opposite.equals("STALE") || opposite.equals("BUSY")
-                : (result.status() == ShulkerStatus.STALE || result.status() == ShulkerStatus.BUSY) && opposite.equals("OK"),
-                "exactly one extraction " + result.status() + "/" + opposite);
+        // SA4.1 (§6): BUSY is never accepted as the race's losing answer. A side answered BUSY (refused before it was
+        // read: nothing applied, token unused) resends the same token, observed state id and cursor once the other
+        // side's request is settled; that resend must be refused STALE, which is the stale-observation proof.
+        for (int round = 2; round <= 3 && (result.status() == ShulkerStatus.BUSY || opposite.equals("BUSY")); round++) {
+            if (result.status() == ShulkerStatus.BUSY) {
+                harnessRetries++;
+                LOGGER.info("SA4.1 harness retry: race request answered BUSY (nothing applied); resending the same "
+                        + "token and observed state, round {}", round);
+                result = moveSeen(revision.token(), ShulkerOp.EXTRACT, 0, 0, seen.stateId(), seen.cursor());
+            }
+            opposite = barrier("race" + round, result.status().name());
+        }
+        boolean won = result.status() == ShulkerStatus.OK;
+        check(won ? opposite.equals("STALE") : result.status() == ShulkerStatus.STALE && opposite.equals("OK"),
+                "exactly one extraction, the other refused STALE: " + result.status() + "/" + opposite);
         check(ctx.computeOnClient(mc -> won ? mc.player.containerMenu.getCarried().is(Items.DIAMOND_SWORD)
                 : mc.player.containerMenu.getCarried().isEmpty()), "one cursor holds sword");
         ctx.takeScreenshot("sa3-race-" + me);
@@ -1119,8 +1146,10 @@ final class Sa3TcpScenario {
         check(ctx.computeOnClient(mc -> mc.player.containerMenu.getCarried().isEmpty()), "cursor empty");
         if (host) {
             check(before.equals(test.side.console("data get block 0 100 2 Items")), "full authoritative component equality");
-            check(test.side.console("unified player Sa3Host").toString().contains("Shulker Access: granted"),
-                    "administration exposes grant and counters");
+            String player = test.side.console("unified player Sa3Host").toString();
+            check(player.contains("Shulker Access now: available") && player.contains("Negotiated at connection: granted")
+                    && player.contains("Permission now: yes") && player.contains("Session: OK "),
+                    "administration exposes the effective access, the grant and counters: " + player);
             var stale = observe();
             test.side.command(replace);
             ctx.waitTicks(5);
@@ -1173,8 +1202,324 @@ final class Sa3TcpScenario {
         barrier("left", "");
         if (host) LOGGER.info("SA{} server stats after the two-client part: {}", paper ? 4 : 3,
                 test.side.console("unified stats"));
+        if (host) backpressure(port);
         if (paper && host) paperOnly(port);
-        LOGGER.info("[server-runtime] SA{} {} race {} over dedicated TCP", paper ? 4 : 3, me, result.status());
+        LOGGER.info("[server-runtime] SA{} {} race {} over dedicated TCP; harness BUSY retries {}", paper ? 4 : 3, me,
+                result.status(), harnessRetries);
+    }
+
+    // ---- SA4.1: gesture backpressure and effective authorization, host alone (Fabric and Paper) ----
+
+    private long[] gestures() {
+        return ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                .gestureCountersForDevelopment());
+    }
+
+    private long sentActions() {
+        return ctx.computeOnClient(mc -> ShulkerAccessClient.sentActionsForDevelopment());
+    }
+
+    private boolean gestureRunning() {
+        return ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                .gestureRunningForDevelopment());
+    }
+
+    /**
+     * Provokes real BUSY answers: before an action frame that {@code more} still wants, the client first sends eight
+     * observation requests for a wrong container (each answered STALE, nothing issued). With
+     * {@code limits.max_tick_micros} at its minimum they spend the tick's time budget, so the server refuses the
+     * gesture's own frame, which follows them in the same tick, with BUSY before reading it. Null removes the hook.
+     */
+    private void induce(java.util.function.BooleanSupplier more) {
+        ctx.runOnClient(mc -> ShulkerAccessClient.beforeActionForDevelopment(more == null ? null : () -> {
+            if (!more.getAsBoolean()) return;
+            var menu = net.minecraft.client.Minecraft.getInstance().player.containerMenu;
+            for (int i = 0; i < 8; i++) {
+                CompanionClient.shulker(new Message.SaStateRequest(ShulkerAccessClient.nextRequestIdForDevelopment(),
+                        menu.containerId + 1, menu.getStateId(), source));
+            }
+        }));
+    }
+
+    /** Induces BUSY until the gestures have recovered {@code times} more times (each recovery is a real BUSY). */
+    private void induceRecoveries(int times) {
+        long base = gestures()[4];
+        induce(() -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureCountersForDevelopment()[4]
+                < base + times);
+    }
+
+    /** A real drag that returns as soon as the buttons are released (the gesture may still be running). */
+    private void dragAndRelease(List<int[]> path, boolean shift, int button) {
+        double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
+        ctx.getInput().setCursorPos(path.getFirst()[0] * scale, path.getFirst()[1] * scale);
+        ctx.waitTicks(2);
+        if (shift) ctx.getInput().holdShift();
+        ctx.runOnClient(mc -> PaperTabsScenario.button(mc, button, true));
+        for (int[] at : path) {
+            ctx.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+            ctx.waitTicks(1);
+        }
+        ctx.runOnClient(mc -> PaperTabsScenario.button(mc, button, false));
+        if (shift) ctx.getInput().releaseShift();
+    }
+
+    private void waitGestureEnd() {
+        ctx.waitFor(mc -> !ShulkerAccessClient.busy()
+                && !unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRunningForDevelopment(), 600);
+        ctx.waitTicks(8);
+    }
+
+    private String report() {
+        return String.join(" | ", test.side.console("unified player Sa3Host"));
+    }
+
+    /** The parent holds only the scenario's box (slot 0), and the player and the box hold exactly {@code items}. */
+    private void conserved(java.util.Map<String, Integer> items, String what) {
+        check(onlyTheBox(test.side.console("data get block 0 100 2 Items")), what + ": the hidden parent holds only the box");
+        var now = mine();
+        check(now.equals(items), what + ": every item conserved: before " + items + " after " + now);
+    }
+
+    /**
+     * SA4.1 [Approved 2026-12-19, PO] in a real game, the host alone over TCP: the production client recovers gestures
+     * from real BUSY answers (Shift-drag, right-drag, wheel), stops after its bounded budget, and stops a recovery when
+     * authorization, the selected tab, the menu or the material it meant to move changes; an unknown outcome is never
+     * retried. {@code /unified player} reports effective access as it changes. After every part the hidden parent holds
+     * only the box and every item is conserved.
+     */
+    private void backpressure(int port) {
+        String replace = "item replace block 0 100 2 container.0 with " + Sa1FabricScenario.RICH_BOX;
+        source = CHEST;
+        test.connect(port);
+        ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 300);
+        test.side.command("clear Sa3Host");
+        test.side.command("gamemode survival Sa3Host");
+        test.side.command("setblock 1 100 2 air");
+        test.side.command("setblock 0 101 2 air");
+        test.side.command("setblock 0 100 3 air");
+        test.side.command("setblock 0 100 2 air");
+        test.side.command("setblock 0 100 2 chest[facing=north]");
+        test.side.command(replace);
+        test.side.command("tp Sa3Host 0.5 100 0.5 0 29");
+        ctx.waitTicks(10);
+        // Effective authorization: permitted before connecting.
+        String now = report();
+        check(now.contains("Shulker Access now: available") && now.contains("Permission now: yes"),
+                "SA4.1 report: permitted before connecting: " + now);
+        // Before any revision is taken: a live configuration change drops every revision (by design).
+        test.side.console("unified config set limits.max_tick_micros 50");
+        open();
+        selectBoxTab();
+        ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.resetGesturesForDevelopment());
+        var items = mine();
+        try {
+            // 1. Shift-drag every cell out with real BUSY answers: recovered, every stack moved exactly once.
+            induceRecoveries(2);
+            drag(cells(), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            induce(null);
+            long[] c = gestures();
+            LOGGER.info("SA4.1 Shift-drag with induced BUSY: sent {} skipped {} stopped {} observations {} recovered {} "
+                    + "exhausted {} recovery stops {}", c[0], c[1], c[2], c[3], c[4], c[5], c[6]);
+            check(c[4] >= 2 && c[5] == 0, "Shift-drag: real BUSY answers recovered (" + c[4] + "), none exhausted");
+            check(boxContents().stream().allMatch(ItemStack::isEmpty), "Shift-drag after recovery moved every stack out: "
+                    + boxContents());
+            conserved(items, "Shift-drag recovery");
+            // 2. And back in, with BUSY again.
+            induceRecoveries(1);
+            drag(playerSlots(), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            induce(null);
+            check(playerSlots().isEmpty(), "Shift-drag in after recovery moved every stack back");
+            conserved(items, "Shift-drag in recovery");
+            ctx.takeScreenshot("sa41-shift-drag-recovered-" + me);
+            // 3. Right-drag distribution: exactly one dirt per cell despite BUSY.
+            test.side.command("give Sa3Host minecraft:dirt 8");
+            ctx.waitTicks(8);
+            items = mine();
+            press(slotCenter(playerSlotWith(Items.DIRT)));
+            ctx.waitTicks(10);
+            long recoveredBefore = gestures()[4];
+            induceRecoveries(1);
+            List<int[]> right = List.of(cellCenter(20), cellCenter(21), cellCenter(22), cellCenter(23));
+            drag(right, false, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            induce(null);
+            check(gestures()[4] > recoveredBefore && carried().is(Items.DIRT) && carried().getCount() == 4
+                    && boxContents().subList(20, 24).stream().allMatch(i -> i.is(Items.DIRT) && i.getCount() == 1),
+                    "right-drag after recovery placed exactly one dirt per cell: " + carried() + " "
+                            + boxContents().subList(20, 24));
+            drag(right, false, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            check(carried().is(Items.DIRT) && carried().getCount() == 8, "left-drag collected the dirt back: " + carried());
+            conserved(items, "right-drag recovery");
+            press(slotCenter(emptyPlayerSlot()));
+            // 4. Rapid wheel transfers: five steps push exactly five items despite BUSY.
+            int dirtSlot = playerSlotWith(Items.DIRT);
+            recoveredBefore = gestures()[4];
+            int boxDirt = boxCount(Items.DIRT);
+            induceRecoveries(2);
+            wheel(slotCenter(dirtSlot), -5);
+            induce(null);
+            check(gestures()[4] > recoveredBefore && boxCount(Items.DIRT) == boxDirt + 5
+                    && playerCount(Items.DIRT) == 3, "wheel after recovery pushed exactly five: box "
+                    + boxCount(Items.DIRT) + " player " + playerCount(Items.DIRT));
+            items = mine();
+            // 5. Recovery budget exhausted: BUSY on every attempt; one step tried 1 + MAX_STEP_BUSY times, then stop.
+            long sentBefore = sentActions();
+            long exhaustedBefore = gestures()[5];
+            int filled = -1;
+            for (int i = 0; i < 27 && filled < 0; i++) if (!boxContents().get(i).isEmpty()) filled = i;
+            check(filled >= 0, "a filled cell for the exhaustion case");
+            induce(() -> true);
+            drag(List.of(cellCenter(filled), cellCenter(filled == 26 ? 25 : filled + 1)), true,
+                    com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            induce(null);
+            long attempts = sentActions() - sentBefore;
+            check(gestures()[5] == exhaustedBefore + 1 && attempts == 5, "exhausted after one step was tried 1 + 4 times ("
+                    + attempts + " action frames), no retry storm");
+            conserved(items, "exhausted recovery");
+            // 6-9. Changes while a step waits for its retry: each stops the recovery; nothing more is sent.
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(true));
+            // 6. Authorization revoked during recovery.
+            long stops = gestures()[6];
+            induceRecoveries(1);
+            dragAndRelease(cells().subList(0, 6), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
+            induce(null);
+            long sentAtHold = sentActions();
+            revoke("Sa3Host");
+            ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+            now = report();
+            check(now.contains("Shulker Access now: unavailable, not permitted now") && now.contains("Permission now: no"),
+                    "SA4.1 report: revoked during the session: " + now);
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(false));
+            ctx.waitTicks(10);
+            check(!gestureRunning() && gestures()[6] == stops + 1 && sentActions() == sentAtHold,
+                    "revocation during recovery stopped it, nothing more sent");
+            grant("Sa3Host");
+            ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
+            now = report();
+            check(now.contains("Shulker Access now: available"), "SA4.1 report: granted again during the session "
+                    + "(renegotiated through the existing lifecycle): " + now);
+            closeParent();
+            open();
+            conserved(items, "revocation during recovery");
+            selectBoxTab();
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(true));
+            // 7. The selected tab changes during recovery (a second box in the chest gives a second tab).
+            test.side.command("item replace block 0 100 2 container.1 with minecraft:shulker_box");
+            ctx.waitTicks(10);
+            stops = gestures()[6];
+            induceRecoveries(1);
+            dragAndRelease(cells().subList(0, 6), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
+            induce(null);
+            sentAtHold = sentActions();
+            ctx.runOnClient(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen())
+                    .visibleButtons().stream().filter(b -> b.slot() == 1).findFirst().orElseThrow().onPress(null));
+            ctx.waitTicks(4);
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(false));
+            ctx.waitTicks(10);
+            check(!gestureRunning() && gestures()[6] == stops + 1 && sentActions() == sentAtHold,
+                    "a tab change during recovery stopped it, nothing more sent");
+            test.side.command("item replace block 0 100 2 container.1 with minecraft:air");
+            ctx.waitTicks(10);
+            closeParent();
+            open();
+            conserved(items, "tab change during recovery");
+            selectBoxTab();
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(true));
+            // 8. The menu closes during recovery.
+            stops = gestures()[6];
+            induceRecoveries(1);
+            dragAndRelease(cells().subList(0, 6), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
+            induce(null);
+            sentAtHold = sentActions();
+            ctx.runOnClient(mc -> mc.player.closeContainer());
+            ctx.waitTicks(4);
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(false));
+            ctx.waitTicks(10);
+            check(!gestureRunning() && sentActions() == sentAtHold, "menu closure during recovery: nothing more sent");
+            open();
+            conserved(items, "menu closure during recovery");
+            selectBoxTab();
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(true));
+            // 9. The material the step meant to move changes during recovery (another box in the source slot).
+            induceRecoveries(1);
+            dragAndRelease(cells().subList(0, 6), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
+            induce(null);
+            sentAtHold = sentActions();
+            var player = playerInventory();
+            test.side.command("item replace block 0 100 2 container.0 with minecraft:shulker_box");
+            ctx.waitTicks(6);
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(false));
+            ctx.waitTicks(10);
+            check(!gestureRunning() && sentActions() == sentAtHold && boxContents().stream().allMatch(ItemStack::isEmpty)
+                    && player.equals(playerInventory()), "a changed source during recovery: the step was not rebuilt "
+                    + "against the new box, nothing more sent, nothing moved");
+            test.side.command(replace);
+            ctx.waitTicks(10);
+            closeParent();
+            open();
+            items = mine(); // the test's own replacements above discarded the old box and its contents
+            selectBoxTab();
+            // 10. An unknown outcome is never retried.
+            long recovered = gestures()[4];
+            sentBefore = sentActions();
+            ctx.runOnClient(mc -> ShulkerAccessClient.holdAnswersForDevelopment(true));
+            dragAndRelease(cells().subList(0, 2), true, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(130); // past the 5 s unknown deadline
+            check(ctx.computeOnClient(mc -> ShulkerAccessClient.lastForDevelopment()) == ShulkerAccessClient.Last.UNKNOWN,
+                    "a held answer became an unknown outcome");
+            ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
+            ctx.waitTicks(10);
+            check(!gestureRunning() && sentActions() - sentBefore == 1 && gestures()[4] == recovered,
+                    "an unknown outcome stopped the gesture without any retry or recovery");
+            closeParent();
+            open();
+            ctx.waitTicks(10);
+            // Applied or not, the server's state conserves every item; the client shows that state.
+            conserved(items, "unknown outcome");
+        } finally {
+            induce(null);
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(false));
+            test.side.console("unified config set limits.max_tick_micros 500");
+        }
+        // Effective authorization while the provider changes.
+        test.side.console("unified config set providers.shulker_access false");
+        ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
+        now = report();
+        check(now.contains("Shulker Access now: unavailable, the provider is off"), "SA4.1 report: provider off: " + now);
+        test.side.console("unified config set providers.shulker_access true");
+        ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
+        now = report();
+        check(now.contains("Shulker Access now: available"), "SA4.1 report: provider on again: " + now);
+        ctx.takeScreenshot("sa41-backpressure-final-" + me);
+        LOGGER.info("SA4.1 backpressure over {}: verified; gesture counters {}", paper ? "Paper" : "Fabric",
+                java.util.Arrays.toString(gestures()));
+        closeParent();
+        test.disconnect();
+    }
+
+    /** The player's inventory slot by slot (count, item, components), for exact comparison. */
+    private List<String> playerInventory() {
+        return ctx.computeOnClient(mc -> {
+            List<String> out = new java.util.ArrayList<>();
+            var inv = mc.player.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack s = inv.getItem(i);
+                out.add(s.getCount() + " " + s.getItem() + " " + s.getComponentsPatch());
+            }
+            return out;
+        });
     }
 
     // ---- SA4: Paper-only counterexamples (host alone, after the two-client part) ----
@@ -1210,11 +1555,15 @@ final class Sa3TcpScenario {
     }
 
     /** One extraction and its return; returns the extraction's status and leaves the cursor as the server left it. */
-    /** One action on a fresh observation; BUSY (not applied, transient) is retried like a client would, at most 4 times. */
+    /**
+     * One raw action on a fresh observation, used to set up the Paper counterexamples. BUSY (not applied, token unused)
+     * is an infrastructure retry, at most four times, logged and counted; production gestures never use this helper.
+     */
     private ShulkerStatus act(ShulkerOp op) {
         ShulkerStatus status = move(observe().token(), op).status();
         for (int retry = 0; retry < 4 && status == ShulkerStatus.BUSY; retry++) {
-            LOGGER.info("SA4 {} BUSY (server request budget, nothing applied); retrying", op);
+            harnessRetries++;
+            LOGGER.info("SA4.1 harness retry: raw {} answered BUSY (nothing applied)", op);
             ctx.waitTicks(4);
             status = move(observe().token(), op).status();
         }
@@ -1303,6 +1652,9 @@ final class Sa3TcpScenario {
         fixture("physics report");
         // SA3 rule: a session that met a FAULT is refused everything (DENIED) until the player reconnects.
         check(observeStatus() == ShulkerStatus.DENIED, "after a FAULT the session is disabled");
+        String faultReport = String.join(" | ", test.side.console("unified player Sa3Host"));
+        check(faultReport.contains("unavailable, stopped for this session after a FAULT") && faultReport.contains("Permission now: yes"),
+                "SA4.1: /unified player reports the session stopped by the FAULT, not a permission problem: " + faultReport);
         ctx.runOnClient(mc -> mc.player.closeContainer());
         ctx.waitTicks(5);
         test.side.command("clear Sa3Host");

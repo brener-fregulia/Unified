@@ -371,6 +371,11 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "other providers are still offered");
             check(!ctx.computeOnClient(mc -> unified.qol.core.companion.CompanionClient.shulkerAccess()),
                     "Shulker Access is not offered on an unqualified build");
+            String name = ctx.computeOnClient(mc -> mc.player.getName().getString());
+            String report = String.join(" | ", side.console("unified player " + name));
+            check(report.contains("Shulker Access now: unavailable, not attached on this server: Paper 26.3 build 277")
+                    && report.contains("Runtime: not attached"),
+                    "SA4.1: /unified player names the unqualified runtime: " + report);
             ctx.takeScreenshot("sa4-unqualified");
             disconnect();
         } finally {

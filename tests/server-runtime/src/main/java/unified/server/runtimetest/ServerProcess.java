@@ -154,6 +154,10 @@ final class ServerProcess implements AutoCloseable {
     }
 
     private static ServerProcess launch(List<String> command, Path dir, int port, String label) throws IOException {
+        if ("1".equals(System.getenv("UNIFIED_SA_PROFILE"))) {
+            // SA4.1 development measurement (off by default): section timings appended to /unified stats.
+            command.add(1, "-Dunified.dev.saProfile=true");
+        }
         Process process = new ProcessBuilder(command).directory(dir.toFile()).redirectErrorStream(true).start();
         ServerProcess server = new ServerProcess(process, port, label);
         server.awaitLine(l -> l.contains("Done ("), 300);
