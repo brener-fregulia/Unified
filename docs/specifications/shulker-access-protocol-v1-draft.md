@@ -182,6 +182,9 @@ digest of the observed cursor, and the server compares it with its own
   - the server builds the generator vanilla builds for remote slots (`CRC32C` `HashOps` over the player's registries).
 - **Collision:** distinct cursors can have the same fold and state id.
 - **Paper (SA4)** must provide an equivalent from the Bukkit API or an approved alternative.
+  The SA4 gate (2026-12-19) found none in Paper API 26.3: neither the
+  state id nor vanilla's component hashes are exposed. See the
+  [SA4 safety gate](../qa/sa4.md) for alternatives (PO decision pending).
 
 ### 4.3 One outstanding mutation per parent menu
 

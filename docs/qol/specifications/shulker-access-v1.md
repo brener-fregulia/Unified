@@ -248,6 +248,14 @@ Dedicated Fabric uses schema 2 and the qualified storage subset in §18. Paper r
 
 ## 9. Paper specifics [Proposed]
 
+**SA4 gate (2026-12-19): BLOCKED, PO decision required.** The public
+Paper API cannot supply the menu state id or the cursor digest that schema 2
+needs. Bukkit container setters run `BlockPhysicsEvent` listeners between
+the writes of one operation. Paper stays read-only. Counterexamples and the
+alternatives A1 (API only plus schema 3), A2 (approved Mojang-mapped NMS
+adapter, recommended) and A3 (read-only for REL1) are in the
+[SA4 safety gate](../../qa/sa4.md).
+
 - **Bukkit API only.** Relies on `ItemContainerContents`, `getData` and
   `setData`, `InventoryView` and `ItemFactory`. Verified on 26.3-273.
   New Paper NMS needs a separate PO decision.
@@ -486,7 +494,7 @@ source invalidation and search counts. No SA3.1 implementation in SA3.
 | **SA3.1** | Current parent and direct box tabs in the modular GUI coordinator | Nearby world containers, separate engine | Separate implementation brief required |
 | **SA3.4** | Interaction Parity: negotiated single-item transfers (Q-SA33-1), double-click collection, gesture scheduling (Q-SA33-2), vanilla dedicated and older-peer coverage, recipe-viewer tab placement | New mutation engine, unapproved operations (hotbar or offhand swap, drop, even split), Paper | Implemented 2026-12-18; PO review |
 | **SA3.5** | Transactional Interaction Completion: negotiated hotbar and offhand swaps and the atomic even split (Q-SA34-2), item semantics for rebuilt steps (Q-SA34-1), the drop qualification, two-client dedicated TCP regression | Dropping (blocked, SA5), Paper, Inventory Sort | Implemented 2026-12-18; PO review |
-| **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms |
+| **SA4** | Unified Server Paper (Bukkit API only): event, warning, permission | NMS; Paper 26.4 while it has no stable build | The same on Paper 26.3 TCP plus SA-AC-17, LuckPerms. **Blocked at the safety gate 2026-12-19** ([SA4 gate](../../qa/sa4.md)) |
 | **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), remaining storage qualification (Lithium storage, the drop transaction boundary), consolidation, docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
 

@@ -174,8 +174,12 @@ new specification. Revised order, each step still needing its own brief:
    blocked, with its counterexample, and deferred to SA5; two-client
    dedicated TCP regression). Awaiting PO review. The full SA3
    qualification matrix is not complete.
-   SA4 (Paper backend) and SA5 (hardening, remaining storage
-   qualification including the drop boundary, consolidation) follow. Each
+   **SA4 (Paper backend) blocked at its safety gate 2026-12-19**: the
+   public Paper API cannot supply schema 2's state id and cursor digest, and
+   Bukkit setters run plugin listeners between writes. Paper stays
+   read-only until the PO chooses an alternative
+   ([SA4 safety gate](docs/qa/sa4.md)). SA5 (hardening, remaining storage
+   qualification including the drop boundary, consolidation) follows. Each
    needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
    ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
