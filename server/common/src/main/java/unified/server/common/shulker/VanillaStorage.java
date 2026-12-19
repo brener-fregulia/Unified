@@ -30,7 +30,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Fabric 26.3/26.4. Only the JDK fixed-size array view, the vanilla carried field and (SA3.5) the offhand entry of the
+ * Fabric 26.3/26.4 and (SA4) Paper 26.3 build 273, whose patched classes keep these fields. Only the JDK fixed-size array view, the vanilla carried field and (SA3.5) the offhand entry of the
  * player's exact {@code EnumMap} of equipment are publication primitives.
  */
 final class VanillaStorage {
@@ -48,6 +48,12 @@ final class VanillaStorage {
     private static final VarHandle BARREL = field(BarrelBlockEntity.class, "items", NonNullList.class);
     private static final VarHandle FIRST = field(CompoundContainer.class, "container1", Container.class);
     private static final VarHandle SECOND = field(CompoundContainer.class, "container2", Container.class);
+
+    /** SA4: every publication primitive resolved (Paper's patched classes keep them; checked before attaching). */
+    static boolean available() {
+        return ITEMS != null && LIST != null && CURSOR != null && EQUIPMENT != null && EQUIPMENT_ITEMS != null
+                && ENDER != null && ACTIVE != null && CHEST != null && BARREL != null && FIRST != null && SECOND != null;
+    }
 
     private static VarHandle field(Class<?> owner, String name, Class<?> type) {
         try {

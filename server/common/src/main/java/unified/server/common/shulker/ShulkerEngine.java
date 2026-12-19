@@ -71,25 +71,73 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         long unified$observationGeneration();
     }
 
-    private static long generation(AbstractContainerMenu menu) {
-        return menu instanceof ObservedMenu observed ? observed.unified$observationGeneration() : 0;
+    /**
+     * SA4: what differs between the server platforms that run this one engine. The engine itself (validation,
+     * planning, conservation, callback-free publication) never changes per platform.
+     */
+    public interface Host {
+        /** The menu's observation generation: it advances on every change the client could observe. */
+        long generation(AbstractContainerMenu menu);
+
+        /** Whether {@link #generation} is tracked for {@code menu}; schema 2 never issues a revision otherwise. */
+        boolean observed(AbstractContainerMenu menu);
+
+        /** Platform-specific parent conditions, checked with the vanilla whitelist (Paper: a menu the player opened). */
+        default boolean parent(ServerPlayer player, AbstractContainerMenu menu) {
+            return true;
+        }
+
+        /**
+         * Asks the platform's listeners before anything is written (Q-SA6: Paper's cancellable event). False refuses
+         * with {@code DENIED}. Whatever listeners do, the engine revalidates every relevant state afterwards.
+         */
+        default boolean permit(ServerPlayer player, java.util.function.Supplier<Proposal> proposal) {
+            return true;
+        }
+    }
+
+    /**
+     * SA4: one planned write, offered to {@link Host#permit}: the source box's raw slot, the operation ({@code null}
+     * for an even split), each affected slot (the offhand as {@code offhandIndex}) with copies of its stack before and
+     * after, and copies of the cursor before and after. Never the live stacks.
+     */
+    public record Proposal(AbstractContainerMenu menu, int source, ShulkerOp op, int[] slots, List<ItemStack> before,
+            List<ItemStack> after, ItemStack cursorBefore, ItemStack cursorAfter, int offhandIndex) {
+    }
+
+    /** Fabric: the Mixin-maintained generation ({@link ObservedMenu}), no extra parent rule, no event. */
+    public static final Host FABRIC = new Host() {
+        @Override
+        public long generation(AbstractContainerMenu menu) {
+            return menu instanceof ObservedMenu observed ? observed.unified$observationGeneration() : 0;
+        }
+
+        @Override
+        public boolean observed(AbstractContainerMenu menu) {
+            return menu instanceof ObservedMenu;
+        }
+    };
+
+    /** SA4: whether every storage primitive this engine publishes through resolved on this runtime. */
+    public static boolean storageAvailable() {
+        return VanillaStorage.available();
     }
 
     /** What a token stands for. */
     private record Binding(AbstractContainerMenu menu, Slot slot, int slotIndex, ItemStack source,
             List<ItemStack> slots, ItemStack cursor, int issued, VanillaStorage storage, Object connection, long epoch,
-            Inventory inventory, ItemStack offhand) {
-        static Binding capture(ServerPlayer player, AbstractContainerMenu menu, Slot slot, int index) {
+            Inventory inventory, ItemStack offhand, Host host) {
+        static Binding capture(Host host, ServerPlayer player, AbstractContainerMenu menu, Slot slot, int index) {
             return new Binding(menu, slot, index, slot.getItem(),
                     menu.slots.stream().map(s -> s.getItem().copy()).toList(),
                     menu.getCarried().copy(), player.level().getServer().getTickCount(), VanillaStorage.resolve(player),
-                    player.connection, generation(menu), player.getInventory(),
-                    player.getInventory().getItem(Inventory.SLOT_OFFHAND).copy());
+                    player.connection, host.generation(menu), player.getInventory(),
+                    player.getInventory().getItem(Inventory.SLOT_OFFHAND).copy(), host);
         }
 
         /** The menu's slots, the cursor and (SA3.5) the offhand, which a chest menu does not show, as observed. */
         boolean unchanged() {
-            if (epoch != generation(menu) || menu.slots.size() != slots.size() || slot.getItem() != source
+            if (epoch != host.generation(menu) || menu.slots.size() != slots.size() || slot.getItem() != source
                     || !ItemStack.matches(menu.getCarried(), cursor)
                     || !ItemStack.matches(inventory.getItem(Inventory.SLOT_OFFHAND), offhand)) return false;
             for (int i = 0; i < slots.size(); i++) {
@@ -103,6 +151,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     private final Logger log;
     private final boolean remote;
     private final ShulkerPlanner<ItemStack> planner = new ShulkerPlanner<>(Stacks.INSTANCE);
+    private final Host host;
 
     /**
      * @param allowed who may use Shulker Access now; the integrated host passes "the owner, not spectating"
@@ -112,6 +161,12 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
     }
 
     public ShulkerEngine(Predicate<ServerPlayer> allowed, Logger log, boolean remote) {
+        this(allowed, log, remote, FABRIC);
+    }
+
+    /** SA4: the same engine on another server platform ({@link Host}). */
+    public ShulkerEngine(Predicate<ServerPlayer> allowed, Logger log, boolean remote, Host host) {
+        this.host = host;
         this.remote = remote;
         this.allowed = allowed;
         this.log = log;
@@ -186,7 +241,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         if (menu.containerId != request.containerId() || !menu.stillValid(player)) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.STALE, 0, stateId);
         }
-        if (!supportedParent(menu, player) || remote && !(menu instanceof ObservedMenu)) {
+        if (!supportedParent(menu, player) || !host.parent(player, menu) || remote && !host.observed(menu)) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.PARENT, stateId);
         }
         if (request.stateId() != stateId) {
@@ -203,7 +258,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             menu.sendAllDataToRemote();
             stateId = menu.getStateId();
         }
-        Binding binding = Binding.capture(player, menu, slot, request.slot());
+        Binding binding = Binding.capture(host, player, menu, slot, request.slot());
         if (binding.storage() == null || !binding.storage().supports(request.slot())) {
             return ShulkerDesk.Issue.refuse(ShulkerStatus.INVALID, ShulkerDetail.PARENT, stateId);
         }
@@ -289,6 +344,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         int stateId = menu.getStateId();
         if (ShulkerAccessLimits.expired(binding.issued(), player.level().getServer().getTickCount())
                 || player.connection != binding.connection() || menu != binding.menu() || !supportedParent(menu, player)
+                || !host.parent(player, menu)
                 || menu.containerId != containerId
                 || slotIndex != binding.slotIndex() || slotIndex >= menu.slots.size()
                 || menu.getSlot(slotIndex) != binding.slot()
@@ -381,7 +437,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         }
         ItemStack newBox = box.copy();
         newBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(plan.inner()));
-        return write(player, menu, slot, binding, newBox, plan);
+        return write(player, menu, slot, binding, newBox, plan, action.op());
     }
 
     /**
@@ -470,11 +526,11 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         }
         ItemStack newBox = box.copy();
         newBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(plan.inner()));
-        return write(player, menu, slot, binding, newBox, plan);
+        return write(player, menu, slot, binding, newBox, plan, null);
     }
 
     private ShulkerDesk.Outcome write(ServerPlayer player, AbstractContainerMenu menu, Slot slot, Binding binding,
-            ItemStack newBox, Plan<ItemStack> plan) {
+            ItemStack newBox, Plan<ItemStack> plan, ShulkerOp op) {
         int[] indices = new int[1 + plan.parent().size()];
         ItemStack[] values = new ItemStack[indices.length];
         indices[0] = binding.slotIndex();
@@ -506,6 +562,21 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         ItemStack[] expected = new ItemStack[n];
         for (int i = 0; i < n; i++) expected[i] = values[i].copy();
         ItemStack expectedCursor = carried.copy();
+        // Q-SA6 (SA4): the platform's listeners see copies of the planned change before anything is written. Whatever
+        // they do, everything below is checked again against the live state, so their changes refuse the write.
+        // Built only when a host asks for it (Paper with listeners): no copies on Fabric's path.
+        java.util.function.Supplier<Proposal> proposal = () -> {
+            List<ItemStack> proposedBefore = new ArrayList<>();
+            for (int index : indices) {
+                ItemStack live = index == offhand ? binding.storage().stack(offhand) : menu.getSlot(index).getItem();
+                proposedBefore.add(live == null ? ItemStack.EMPTY : live.copy());
+            }
+            return new Proposal(menu, binding.slotIndex(), op, indices.clone(), proposedBefore,
+                    java.util.Arrays.stream(expected).map(ItemStack::copy).toList(), menu.getCarried().copy(),
+                    expectedCursor.copy(), offhand);
+        };
+        if (!host.permit(player, proposal)) return refuse(ShulkerStatus.DENIED, 0, menu.getStateId());
+        if (player.containerMenu != menu) return refuse(ShulkerStatus.STALE, 0, menu.getStateId());
         binding.storage().prepareSave(player, indices);
         if (!menu.stillValid(player) || !allowed(player)) return refuse(ShulkerStatus.DENIED, 0, menu.getStateId());
         VanillaStorage current = VanillaStorage.resolve(player);
@@ -531,7 +602,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             current.changed(indices);
             menu.broadcastChanges();
             if (remote) menu.sendAllDataToRemote();
-            Binding next = Binding.capture(player, menu, slot, binding.slotIndex());
+            Binding next = Binding.capture(host, player, menu, slot, binding.slotIndex());
             if (!current.sameStorage(next.storage()) || player.containerMenu != menu || !allowed(player)
                     || !ItemStack.matches(menu.getCarried(), expectedCursor)) return fault(menu);
             for (int i = 0; i < indices.length; i++) {
