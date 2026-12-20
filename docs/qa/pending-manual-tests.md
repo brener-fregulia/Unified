@@ -562,6 +562,24 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
     - No item is duplicated or lost.
     - The report reads `Shulker Access now: available`, then `unavailable, not permitted now`, then `available` (after a new observation), then `unavailable, the provider is off`.
   - Observations / evidence:
+- [ ] **SA-09 — SA4.1 final: consolidated Paper checklist before the personal server** · High · Status: Pending
+  - Preconditions: a **disposable** Paper 26.3 build 273 server (check `version`); the JARs and SHA-256 from the [final qualification](sa4.md#artifacts-final-qualification); two players with that Unified Client if possible; the [installation guide](sa4.md#installation-for-the-po). Never the personal server.
+  - Steps:
+    1. Back up as the guide says, install `unified-server-26.3.0-alpha.1-SNAPSHOT.jar` and start once. Check that `plugins/UnifiedServer/config.json` lists `limits.shulker_access_tick_micros` 1500 and `limits.max_tick_micros` 500.
+    2. Start once more with a `config.json` from before SA4.1 (no `shulker_access_tick_micros`). Check `/unified config get limits.shulker_access_tick_micros` shows 1500 and that the file was not rewritten.
+    3. Enable `providers.shulker_access` and grant `unified.shulker_access`. `/unified validate` passes for the provider; `/unified status` shows `Shulker Access 1500 µs per tick`.
+    4. Single clicks: take a stack out of the box panel, put one in, swap with the cursor, Shift+click into the box view; then the same while the second player runs gestures.
+    5. Gestures: both players at once, as in SA-08 step 1.
+    6. Set `limits.shulker_access_tick_micros` to `50` live and repeat steps 4 and 5; set it back to `1500`.
+    7. `/unified player <name>` with and without the permission.
+    8. Rollback: provider off, then the JAR removed, then (optional) the previous JAR back with the new `config.json`.
+  - Expected:
+    - Every click and gesture applies once. At 50 µs, short pauses are the recovery; a click may stop without moving anything, and never moves twice.
+    - No item is duplicated or lost; boxes keep their names, enchantments and contents.
+    - A previous JAR names `limits.shulker_access_tick_micros` as an unknown key and starts normally.
+    - After the rollback no tab appears, Shulker Preview works and the world loads unchanged.
+    - Any other Paper build is reported, not installed, until [qualified](sa4.md#qualifying-another-paper-build).
+  - Observations / evidence:
 
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority
 
@@ -835,7 +853,9 @@ below are unchanged until the PO reports them.
 - [ ] **SC3-03 — Recovery after overload on a real network** · Medium · Status: Pending (blocked until the EULA is accepted by the user)
   - Preconditions: the SC3-01 server with `config/unified-server.json`
     `limits.requests_per_tick` set to `1` and `limits.max_tick_micros` to
-    `50` (so ordinary use overloads it); one QoL client.
+    `50` (so ordinary use overloads it; since SA4.1, 2026-12-20, this key
+    no longer covers Shulker Access, whose own key is
+    `limits.shulker_access_tick_micros`); one QoL client.
   - Steps: look quickly between several cooling spawners for 30 s; then
     restore the defaults, restart, rejoin and look at one spawner.
   - Expected: under the tiny limits the time line sometimes appears late

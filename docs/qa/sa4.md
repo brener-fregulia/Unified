@@ -20,6 +20,18 @@ are unchanged, and an increase is proposed. `SA4-PAPER-TCP` passed five
 consecutive baseline and five optimized runs from identical artifacts
 ([SA4.1](#sa41-paper-stabilization-2026-12-19)).
 
+**SA4.1 Final Qualification (2026-12-20)**:
+- the PO approved a separate Shulker Access budget,
+  `limits.shulker_access_tick_micros`, default 1500 µs;
+- a deterministic regression shows that the two initial conservation
+  failures were a test-cleanup defect, not a product loss;
+- single clicks now recover from `BUSY`;
+- the focus guard is reliable.
+
+Five consecutive baseline and five consecutive optimized `SA4-PAPER-TCP`
+runs passed on the final frozen artifacts, with focus verified in each
+([final qualification](#sa41-final-qualification-2026-12-20)).
+
 - [Decision](#decision-a2-approved-2026-12-19)
 - [Boundary and design](#boundary-and-design)
 - [Acceptance](#acceptance)
@@ -28,6 +40,7 @@ consecutive baseline and five optimized runs from identical artifacts
 - [Limits and open items](#limits-and-open-items)
 - [Safety gate (2026-12-19)](#safety-gate-2026-12-19), the original blocked record
 - [SA4.1 Paper Stabilization (2026-12-19)](#sa41-paper-stabilization-2026-12-19)
+- [SA4.1 Final Qualification (2026-12-20)](#sa41-final-qualification-2026-12-20)
 
 Evidence labels follow the [engineering knowledge base](../engineering/README.md):
 **Verified** means observed at run time and **Static** means bytecode or
@@ -263,50 +276,118 @@ plugin reports the reason and every other provider keeps working.
 
 ## Installation for the PO
 
-Never on the personal server until the PO decides; first on a disposable
-server (manual cases SA-05 to SA-07 in the
-[QA backlog](pending-manual-tests.md)).
+Updated for the SA4.1 final qualification (2026-12-20). The coding agent
+never installs, restarts, updates or downgrades the personal server. Install
+on a **disposable** server first: the manual cases SA-05 to SA-09 in the
+[QA backlog](pending-manual-tests.md). Moving to the personal server is the
+PO's decision.
 
-- **Server.** Paper **26.3 build 273** exactly (`paper-26.3-273.jar`,
-  SHA-256 `2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364`).
-  Any other build or fork keeps Shulker Access off.
-- **Plugin.** Copy `unified-server-<version>.jar` (universal) or
-  `unified-server-<version>-paper.jar` (fallback) from `dist/server/` into
-  `plugins/`. Use one or the other, never both, and remove any older Unified
-  Server JAR.
-- **Policy.** It is off by default. Enable it in
-  `plugins/UnifiedServer/config.json`:
-  ```json
-  { "providers": { "shulker_access": true } }
-  ```
-  You can also enable it live with `/unified config set providers.shulker_access true`
-  (permission `unified.admin.config`) or `/unified reload`. A warning
-  confirms it is on.
-- **Permission.** Grant `unified.shulker_access` (default `false`) to the
-  players or groups who may use it, for example with LuckPerms:
-  `/lp user <name> permission set unified.shulker_access true`. Operator
-  status does not grant it.
-- **Check.** Run `/unified validate`. Expect
-  `[PASS] Provider shulker_access: attached on a qualified Paper build …`.
-  `/unified player <name>` shows `Shulker Access now: available` for a
+**1. Check the Paper build.** Run `version` in the server console. Shulker
+Access is qualified for **Paper 26.3 build 273** only
+(`paper-26.3-273.jar`, SHA-256
+`2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364`).
+On any other build or fork the plugin loads and every other provider works,
+but Shulker Access stays off with the reason in the log and in
+`/unified validate`. **If your server runs another build, do not install
+it for Shulker Access.** That build first needs the qualification in
+[Qualifying another Paper build](#qualifying-another-paper-build). Do not
+change your server's build to match.
+
+**2. Files.** Built by `./gradlew collectJars` into `dist/`. The SHA-256 of
+the qualified artifacts are in the
+[final qualification](#artifacts-final-qualification).
+
+| Where | File |
+| --- | --- |
+| Server `plugins/` | `unified-server-26.3.0-alpha.1-SNAPSHOT.jar` (universal, the JAR the acceptance ran). Exactly one Unified Server JAR; remove any older one. The `-paper.jar` fallback built alongside was not part of this qualification |
+| Each player's `mods/` (Fabric 26.3) | `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` |
+| Each player's `mods/` (Fabric 26.4, for other servers) | `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` |
+
+Players need the client from this build for single-click recovery. Older
+SA4.1 clients still work and recover gestures only.
+
+**3. Back up first** (server stopped):
+
+- the world folders (`world`, `world_nether`, `world_the_end`);
+- `plugins/UnifiedServer/config.json`, if it exists;
+- the current Unified Server JAR, if any;
+- your permissions data (for example LuckPerms' storage).
+
+**4. Configuration** (`plugins/UnifiedServer/config.json`, written with the
+defaults at first start):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `providers.shulker_access` | `false` | Turns Shulker Access on. Off by default |
+| `limits.shulker_access_tick_micros` | `1500` | **New in SA4.1 (PO decision 2026-12-20).** Shulker Access's own time budget per tick, 50–5000 µs |
+| `limits.max_tick_micros` | `500` | Time budget per tick for Target Info and administration. It no longer covers Shulker Access |
+| `limits.requests_per_tick` | `64` | Requests per tick, every kind counted together (unchanged) |
+| `limits.requests_per_second`, `limits.burst` | `4`, `8` | Target Info per player (unchanged). Shulker Access has its own fixed per-player rate, 20/s with a burst of 64 |
+
+How existing files behave:
+
+- **No new key.** A `config.json` from before SA4.1 has no
+  `shulker_access_tick_micros`, so it gets **1500**. Nothing to edit.
+- **Your values stay.** The `max_tick_micros` and other values in your file
+  are kept, and the file is never rewritten.
+- **Old behaviour.** To keep the former single-frame behaviour, set
+  `limits.shulker_access_tick_micros` to `500` explicitly.
+- **Admission, not a limit.** The budget decides whether a request starts.
+  It never cuts a running request short, so one tick can go over it by at
+  most one request's cost (about 0.6 ms).
+
+Turn it on in the file:
+
+```json
+{ "providers": { "shulker_access": true } }
+```
+
+Or live, with `/unified config set providers.shulker_access true`, then
+`/unified reload`. Both need `unified.admin.config`. A warning confirms the
+provider is on and says which events protection plugins see.
+
+**5. Permissions.**
+
+| Permission | Default | Grants |
+| --- | --- | --- |
+| `unified.shulker_access` | `false` | Using Shulker Access. Operator status does not grant it |
+| `unified.admin` | op | `/unified` status commands |
+| `unified.admin.config` | `false` | Changing the configuration (`/unified config set`, `/unified reload`), together with `unified.admin` |
+
+Example with LuckPerms: `/lp user <name> permission set unified.shulker_access true`.
+
+**6. Check.**
+
+- `/unified validate` shows `[PASS] Provider shulker_access: attached on a
+  qualified Paper build …`.
+- `/unified status` shows `Request limits: … 500 µs per tick, Shulker Access
+  1500 µs per tick, …`.
+- `/unified config get limits.shulker_access_tick_micros` shows
+  `Current: 1500`.
+- `/unified player <name>` shows `Shulker Access now: available` for a
   connected player who has the permission. Otherwise it gives the first
-  reason, for example `unavailable, not permitted now` or `unavailable,
-  the provider is off (providers.shulker_access)`
-  ([report](#effective-authorization-diagnostics)).
-- **Players.** Unified Client from this build or later (SA4.1 or later
-  for gesture recovery from `BUSY`). The client is the
-  same as for dedicated Fabric; Inventory Tabs keeps its own Experimental
-  Features setting.
-- **Protection plugins.** Shulker Access moves fire `UnifiedShulkerAccessEvent`
-  (cancellable). They never fire `InventoryClickEvent` or
-  `InventoryDragEvent`. Only containers the player opened by reach qualify.
-- **Rollback.** Either step on its own disables the feature:
-  - `/unified config set providers.shulker_access false`, live, which ends access at the next request;
-  - remove the permission.
+  reason ([report](#effective-authorization-diagnostics)).
 
-  To remove the plugin, stop the server, delete the JAR and start it again.
-  Nothing Unified-specific is stored in the world. Boxes and their contents
-  stay ordinary vanilla items, and the world loads unchanged without Unified.
+**Protection plugins.** Shulker Access moves fire `UnifiedShulkerAccessEvent`
+(cancellable). They never fire `InventoryClickEvent` or
+`InventoryDragEvent`. Only containers the player opened by reach qualify.
+
+**7. Rollback.** Either of these disables the feature at once:
+
+- `/unified config set providers.shulker_access false`, live; access ends
+  at the next request;
+- removing `unified.shulker_access`.
+
+To remove the plugin, stop the server, delete the JAR and start again. To
+go back to an earlier Unified Server JAR, stop the server and swap the JAR.
+An older JAR reports `limits.shulker_access_tick_micros` as an unknown key
+and ignores it, so the file needs no edit. Restore the backed-up
+`config.json` only if you want the old file back exactly. Nothing
+Unified-specific is stored in the world: boxes and their contents stay
+ordinary vanilla items, and the world loads unchanged without Unified.
+
+**8. Manual regression.** The consolidated checklist is
+[SA-09](pending-manual-tests.md) in the QA backlog.
 
 ## Limits and open items
 
@@ -327,18 +408,23 @@ server (manual cases SA-05 to SA-07 in the
 - **Administrative status.** Resolved by SA4.1: `/unified player` reports
   effective current access with its first reason
   ([report](#effective-authorization-diagnostics)).
-- **Gestures under the request budget.** Resolved by SA4.1 for gestures:
-  a step answered `BUSY` is recovered with a bounded backoff
+- **Gestures under the request budget.** Resolved by SA4.1. A step answered
+  `BUSY` is recovered with a bounded backoff
   ([recovery](#client-recovery-production-shared-by-fabric-and-paper)).
+  The final qualification added single clicks and the PO's
+  1500 µs Shulker Access budget, so two players' frames usually share a
+  tick ([final qualification](#sa41-final-qualification-2026-12-20)).
   Some limits remain:
-  - A single panel click outside a gesture is not retried: it reports
-    `BUSY` and needs another click.
-  - Concurrent players' gestures alternate ticks under the default
-    budget. **[Proposed]** `limits.max_tick_micros` 1500 awaits the PO
-    ([budgets](#request-budgets-unchanged)).
-- **Focus guard.** **[Open]** It was blind in the later SA4.1 Fast runs,
-  and `AT2-TABS+optimized` reported focus twice
-  ([SA4.1 acceptance](#acceptance-1)).
+  - Alt quick access and Alt+Shift+click with the panel are single
+    requests outside the gesture contract. They still report `BUSY` and
+    need another click.
+  - A click is retried only while the slot, the cursor and the revision
+    are unchanged. Otherwise it stops quietly and asks for nothing.
+- **Focus guard.** Resolved by the final qualification. The monitor is
+  proved before admission and after each case, and an unverifiable
+  graphical case is BLOCKED, never PASS. Why KWin script output stopped
+  reaching the journal in the previous session is still unknown
+  ([focus guard](#focus-guard-reliability)).
 - **Dropping** stays deferred to SA5. The SA3.5 manual PO regression and
   focus incident remain as recorded in [SA3](sa3.md#sa35-transactional-interaction-completion).
 
@@ -684,6 +770,11 @@ Findings:
 
 ### Request budgets: unchanged
 
+*Superseded on 2026-12-20: the PO approved a separate Shulker Access
+budget, `limits.shulker_access_tick_micros`, default 1500 µs
+([final qualification](#sa41-final-qualification-2026-12-20)). This
+section is kept as the SA4.1 record.*
+
 Every default is kept: `limits.max_tick_micros` 500,
 `limits.requests_per_tick` 64, and Shulker Access 20/s with burst 64. With
 client recovery, a `BUSY` costs a backoff of one tick or more, and nothing
@@ -926,3 +1017,297 @@ and 3, 1, 0, 3, 1 (optimized). Fabric `SA3-TCP` had 0, and 1 on 26.4.
 - **Deliberate `BUSY`** in the backpressure section is real server
   admission: the minimum tick budget plus frames sent ahead of the
   gesture's own frame. It is never a client-side fake.
+
+## SA4.1 Final Qualification (2026-12-20)
+
+**Status: implemented and validated under the PO's SA4.1 final brief
+(2026-12-20); awaiting PO review.** Starting HEAD `332f937`. Production
+code was frozen at `50c0f62`. Later commits change only tests, test
+infrastructure and documentation, and every counted run used the same
+frozen, SHA-256-verified artifacts
+[listed here](#artifacts-final-qualification). Commits:
+
+| Commit | Kind | Change |
+| --- | --- | --- |
+| `535de0d` | infrastructure | Focus guard: monitor proved before admission and after each case, stale guards reaped, two-client PIDs |
+| `5422652` | production | Separate Shulker Access tick budget, default 1500 µs |
+| `f0f18c8` | production | Single clicks recover from `BUSY` through the gesture contract |
+| `cfab406`, `ad1831b`, `429979f` | test | Deterministic cleanup-`BUSY` regression and authoritative conservation |
+| `50c0f62` | docs | Specifications and changelogs (production frozen here) |
+| `9884579`, `e9dd341` | infrastructure | Test windows stop advertising `WM_TAKE_FOCUS`, so KWin never activates them |
+| `e0adabe` | test | The regression's setup split retries a correct `BUSY` |
+| `8ff06cd`, reverted by `56979e8` | infrastructure | A longer canary wait, based on a wrong explanation; reverted |
+| `e6519a5` | infrastructure | KWin scripts run through `Scripting.start`, not a reused script id |
+| `a5f23ef` | docs | AT4.2 registered in the roadmap (PO request 2026-12-20, not implemented) |
+
+### Request budget (PO decision 2026-12-20)
+
+The PO chose a **new key for Shulker Access only**, so no other provider's
+budget changes:
+
+| Key | Default | Covers |
+| --- | --- | --- |
+| `limits.shulker_access_tick_micros` | **1500** (50–5000, live) | Admitting and charging `SA_STATE_REQUEST`, `SA_ACTION` and `SA_SPREAD` frames |
+| `limits.max_tick_micros` | 500 (unchanged) | Target Info queries and administration frames |
+| `limits.requests_per_tick` | 64 (unchanged) | Every frame, counted together |
+
+Per-player Shulker Access limits (20/s, burst 64), quiet windows, the
+HELLO throttle, flood protection and client recovery are unchanged.
+
+- **Existing files.** A configuration without the new key gets 1500; an
+  explicit value is respected (unit test
+  `shulkerAccessBudgetDefaultsTo1500AndKeepsExplicitValues`). The key is
+  in `/unified config`, the admin desk and the client's server settings
+  (en_us and pt_br).
+- **Admission, not a guarantee.** The budget decides whether a frame
+  starts. A tick can exceed it by at most one frame's cost. The
+  specification and the installation guide say so.
+- **Unit evidence.** `twoPlayersTypicalFramesShareATickUnderTheDefaultBudget`:
+  with 600 µs frames, three are admitted in one tick and the fourth is
+  `BUSY`. After a live change to 500 µs, the second player's frame is
+  `BUSY`. Two further tests prove that admin frames keep their own budget
+  and that the request count stays shared.
+- **Runtime evidence (Verified, with a caveat).** These are the server's
+  `busy responses` after the two-client part, which since SA4.1 also
+  include the regression's forced `BUSY` (8 decoys and one frame at
+  50 µs):
+  - Fabric 26.3, 500 µs: 69 (`run-8yi5uwmb`).
+  - Paper, 500 µs: 67–94 over eleven earlier runs.
+  - Fabric 26.3, 1500 µs: 36 (`run-9je26448`) and 24 (`run-gefiw_9e`).
+  - Fabric 26.4, 1500 µs: 28 (`run-48d23yeg`).
+  - Paper, 1500 µs: 25–53 over the 20 Paper runs that reached the
+    two-client part.
+
+  The Paper totals overlap at both budgets because the forced part
+  varies with the 50 µs fixture, so these runs do not isolate the gain.
+  Harness `BUSY` retries of non-forced frames stayed at 0–4 per run, and
+  every counted run completed. The unit test above is the clean evidence
+  that two players' frames now share a tick.
+
+  This is not a benchmark. The narrow profiling authorization was not
+  used again, and no timing campaign ran.
+
+### Root cause of the two initial conservation failures
+
+**Original evidence.** `run-xcraka17` and `run-_5gpvrs4` failed
+`concurrent spreads conserved every item`. That assertion combined two
+checks, the box equals the original and the client totals are unchanged,
+but printed only the totals. Those showed 10 bricks, consistent with an
+intact total and a changed box. The test's cleanup then
+(before `0bccb35`) was `t = act(t, 20).token(); act(t, 21);`, with
+neither answer checked.
+
+**Deterministic regression (`SA3-TCP` and `SA4-PAPER-TCP`, host, real
+TCP).** It runs after the concurrent race. Its checks are labelled
+`[product]` or `[fixture]`, so a fixture failure is never reported as a
+product failure.
+
+1. **Concurrent atomic spreads, checked separately.** The authoritative
+   server contents are read before the race and after it, before any
+   cleanup: the chest's NBT, box contents included, plus each player's
+   inventory through `clear <player> <item> 0`. They are equal in every
+   run below.
+2. **Variant "first frame `BUSY`": excluded.** A `BUSY` answer carries
+   token 0, and the client refuses to build a frame with token 0
+   (`BAD_VALUE: shulker action`, validation present since SA2,
+   `d5b915d`). The old test would have crashed with that exception, not
+   failed the conservation assertion. An earlier version of this
+   regression forced exactly that and crashed so (`run-9e1mcnlz`).
+3. **Variant "second frame `BUSY`": reproduced.** The first cleanup frame
+   is answered `OK`, and the second is forced `BUSY` by real admission:
+   decoys spend the minimum Shulker Access budget in the same tick. The
+   result is the observed signature:
+   - token 0, cell 20 emptied, 5 bricks left in cell 21, so the box
+     differs;
+   - client totals unchanged, because they count the box;
+   - the authoritative server contents unchanged.
+4. **Corrected cleanup.** With the same token (a `BUSY` leaves it unused),
+   checked, it restores the box exactly, with totals and authoritative
+   contents unchanged.
+
+A forced `BUSY` that misses (a decoy lands in another tick) is a counted
+fixture miss, redone from a fresh split. There were 0 misses in every
+final run.
+
+**Conclusion.** The two failures were a **fixture** defect: the unchecked
+test cleanup. They were not a product loss or duplication, and the
+corrected cleanup has been in place since `0bccb35`.
+
+**Residual uncertainty.** The original runs never printed the expected
+totals, so the match rests on the printed totals, the server's `busy`
+counters (21 and 2) and the reproduced signature. It is not a byte
+replay of those runs. The products' conservation on those runs was never
+measured authoritatively; it is now, on every run.
+
+### Single-click `BUSY` recovery
+
+Reused the gesture contract, without a separate retry engine
+([specification](../qol/specifications/shulker-access-v1.md)).
+
+- **Covered.** A panel click (take, put in, swap) or a Shift+click into
+  the box view becomes a one-step gesture. On `BUSY` it waits the same
+  bounded backoff (50, 100, 200, 400 ms, at most 4 per step and 16
+  recoveries) and resends the same operation.
+- **When it resends.** Only while the slot, the cursor, the menu and the
+  revision are unchanged and no request is pending. Otherwise it stops
+  without sending.
+- **Never resent.** An unknown outcome, `FAULT`, `STALE`, `DENIED` or
+  `INVALID`.
+- **Evidence (Verified).** With one recovery induced, a click is sent
+  twice, recovered once and moves the stack exactly once. Under constant
+  `BUSY`, it sends exactly five times, the exhausted counter goes up by
+  one and nothing is applied. Conservation is checked (part 11 of
+  `SA3-TCP` and `SA4-PAPER-TCP`).
+- **Not covered.** Alt quick access and Alt+Shift+click with the panel
+  still report `BUSY` and need another click.
+
+### Focus guard reliability
+
+**Finding.** In the previous graphical session, KWin script output stopped
+reaching the user journal. The last guard line was at 19:04:48, after 32
+guard instances, while KWin's own messages continued. There were no
+journald "Suppressed" entries and no logging change. The root cause is
+unknown. The new session (booted 2026-12-20 12:32) delivers script
+output. The earlier guard read silence as "no focus changes", so blind
+runs could PASS. The two-client TCP cases also recorded no PIDs (stats
+were thread-local), so they had no focus verdict.
+
+**Correction (commit `535de0d`, infrastructure only).**
+
+- The guard proves its journal output before any graphical case is
+  admitted: a "ready" line, then a unique canary at every check.
+- Every case outcome is one of:
+  - unavailable monitor before a case: BLOCKED, not started;
+  - unavailable monitor after a PASS: BLOCKED;
+  - activation: FAIL;
+  - no window seen, or no test PID: FAIL.
+- Guards are registered per runner. A dead runner's guard is unloaded at
+  the next start, and every exit path unloads its own guard, including
+  SIGTERM and SIGHUP.
+- No KWin, Plasma, input or power setting is changed. Background windows
+  and hardware rendering are unchanged.
+
+**Second finding: test windows activated by KWin (Verified).** The first
+final Paper series ran while the PO used the desktop (Steam, Brave,
+Konsole, the panel). Three runs passed every game assertion but failed
+focus isolation: `run-_0a9a1ts`, `run-wp14hu72` and `run-9qdzxwp4`. In
+each, a test window was activated right after another window appeared
+or closed, which is KWin falling back through its focus chain. The PO's
+window took focus back after 1 ms to 0.8 s. The guard reported these
+correctly as FAIL.
+
+The cause was in the test window, not in Unified. `_NET_WM_USER_TIME=0`
+prevents activation only when the window is mapped. SDL still
+advertised `WM_TAKE_FOCUS`, so KWin counted the window as wanting input
+(`wantsInput=true`).
+
+**Fix (commit `9884579`, test-only mod, never distributed).** The window
+also drops `WM_TAKE_FOCUS` before mapping, and the guard records KWin's
+`wantsInput` for each test window. In the verification run
+`run-jit772w2`, both test windows had `wantsInput=false` and were never
+activated, while the PO's windows were activated 13 times. Verdicts are
+unchanged: an activation is still a FAIL.
+
+**Third finding: KWin reuses script ids (Verified).** Fast invocations
+1–3 BLOCKED 7, 8 and 7 cases with "focus monitor unavailable", while the
+guard's own events kept reaching the journal. Some canaries were never
+run, because KWin numbers a loaded script by its script list's current
+length, and that list shrinks on every unload. Reproduced on this
+desktop: load A (1) and B (2), unload A, load C, and C also gets id 2.
+`/Scripting/Script2.run` then runs B, and C never runs.
+
+The runner's placement scripts load and unload around every game
+launch, so a canary sometimes collided with one of them. The same flaw
+could silently skip a window placement or a graceful close in
+`mclaunch.py`. `Scripting.start` runs every loaded script not yet
+started, and none twice (also verified); it replaced the id path in
+commit `e6519a5`. An earlier attempt, a longer wait (`8ff06cd`), rested
+on a wrong explanation and was reverted (`56979e8`). The cases it
+blocked were never counted. Fast invocation 5 and every later run had
+no unavailable monitor.
+
+If script output is lost for a whole session again, every graphical case
+is BLOCKED. Then the PO logs out and back in; nothing is restarted for
+them.
+
+**Evidence.**
+- `test_at4`: 19 tests (a fake desktop for the proof, `Scripting.start`,
+  verdict separation, stale reaping, `wantsInput` evidence).
+- Live check: the guard starts in 0.27 s and verifies in 0.02 s, and
+  nothing is left loaded or registered.
+- Every final case recorded `working before and after the case`.
+
+### Acceptance (final, frozen artifacts)
+
+Source `50c0f62` (clean), with one exception noted in the table.
+Hardware rendering, 30 FPS, silent audio, HDMI-A-1, background windows,
+governor admission.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Unit tests | 1,214, 0 failures: protocol 403, client 750, Paper 53, Paper Shulker 4, Fabric server 4 (server common has none) | `./gradlew :libs:protocol:test …` |
+| Runner and gate tests | `test_at4` 19, `test_runner` 41, `test_gate` / `test_governor` / `test_kwin_place`: OK. Two governor reservation tests fail while a real test run holds JVMs: they count live test JVMs (a known isolation gap); they pass on an idle desktop | |
+| `verifyDist` + `verifyDistNegative` | PASS: 26.3, 62 scenarios; 26.4, 55 scenarios | |
+| Workflow triggers, `git diff --check` | PASS | |
+| `SA3-TCP` Fabric 26.3 (regression, concurrency, single click, recovery) | PASS | `run-gefiw_9e` |
+| `SA4-PAPER-UNQUALIFIED` | PASS | `run-gefiw_9e` |
+| `AT3-PAPER-TCP` | PASS | `run-gefiw_9e` |
+| `SA32-PAPER` | PASS | `run-gefiw_9e` |
+| `SA3-TCP` Fabric 26.4 | PASS (source dirty from three uncommitted doc files only) | `run-48d23yeg` |
+| **5 consecutive baseline `SA4-PAPER-TCP`**, from `e6519a5` | **5 PASS**, focus verified in each; regression PASS, 0 forced-`BUSY` misses, 0–1 harness retries | `run-7fwdi7h6`, `run-8139wbau`, `run-mjuz3o6l`, `run-dzbg03b1`, `run-ufl9ajly` |
+| **5 consecutive optimized `SA4-PAPER-TCP+optimized`** (one per Fast invocation) | **5 PASS**, focus verified in each; regression PASS | `run-mei4rohk`, `run-g4grovwg`, `run-qjghbamm`, `run-27oiw66j`, `run-nb3kcfa5` |
+| Fast `shulker_access`, 26.3 | 12 of 12 PASS, focus verified (invocation 5, the first with `e6519a5`) | `run-nb3kcfa5` |
+| Fast `shulker_access`, 26.4 | 10 of 10 PASS, focus verified (the Paper cases do not apply to 26.4) | `run-4xhpisdw` |
+
+The 20 Paper two-client runs that reached it each checked:
+- authoritative conservation after the concurrent atomic spreads, before
+  any cleanup;
+- the cleanup regression;
+- the single-click recovery and exhaustion;
+- the hidden-parent counterexamples;
+- admission and backpressure.
+
+All 20 passed these in-game checks, the three focus failures included. Stale-observation rejection is covered by
+the protocol unit tests and by the races in `SA3-TCP` and
+`SA4-PAPER-TCP`. Effective permission diagnostics are covered by
+`/unified player` in the backpressure part.
+
+**Attempts not counted, kept on record.**
+- `run-7ne8mi4n`: a test-counter bug, the regex skipped nested items.
+- `run-9e1mcnlz`: the first-frame variant crashed, as explained above.
+- `run-ec870uf2` and `run-3pyf1a4f`: stopped by me while waiting for
+  admission (the PO's own game held the RAM), never started.
+- First final Paper baseline series, from `50c0f62`:
+  - `run-6l9fbogp` and `run-dio3enzl`: PASS;
+  - `run-_0a9a1ts`, `run-wp14hu72` and `run-9qdzxwp4`: FAIL (focus
+    isolation, every game assertion passed).
+
+  That series was abandoned for the fix above.
+- `run-jit772w2`: verification of the fix, PASS, not counted in the
+  series.
+- Second baseline series, from `9884579`/`e9dd341`:
+  - `run-_9pou1yu`, `run-h4sprvbm`, `run-4r2cx282` and `run-oz_dki2i`:
+    PASS;
+  - `run-d45tdssy`: FAIL `[fixture] regression split: BUSY`. A correct
+    `BUSY` in the test's own setup was not retried (fixed in `e0adabe`).
+    Every product check before it had passed.
+- Fast invocations 1–4 (`run-mei4rohk`, `run-g4grovwg`, `run-qjghbamm`,
+  `run-27oiw66j`): 0 FAIL, but 7, 8, 7 and 1 cases BLOCKED by the
+  script-id collision. Their `SA4-PAPER-TCP+optimized` cases each
+  verified focus and passed, and are counted above. Every other case in
+  those invocations is superseded by invocation 5.
+
+All of these are fixture or harness results, not product results.
+
+### Artifacts (final qualification)
+
+| File | SHA-256 |
+| --- | --- |
+| `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `6859fc92f43d436e2e13e600b1dd535f331683e6425dfacdf92a6ed0e2c8d269` |
+| `unified-server-26.3.0-alpha.1-SNAPSHOT.jar` (universal, the one tested) | `964dfd106bf5fda648991a01941c32b25565ff46c34c21e90dbedf0eda4edca3` |
+| `unified-server-26.3.0-alpha.1-SNAPSHOT-paper.jar` (fallback, built by the same `collectJars`, not exercised) | `a2d003b57ae42e24993a91dfb70122ff503f4e42a0efb812ef8152240af10ab7` |
+| `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` | `3eaef8023d74bf169cd69777d759f2cff1497313e9b4f8926e11db3d830c0a0e` |
+| `unified-server-26.4.0-alpha.1-SNAPSHOT.jar` | `a6833a01aca95236dd7cfa9e4d840738f10af86ead982644f30b2c67d67ee5a6` |
+
+These are development snapshots: rebuilding gives new hashes, and
+`collectJars` is reproducible only from the same commit and toolchain.

@@ -185,9 +185,17 @@ new specification. Revised order, each step still needing its own brief:
    **SA4.1 Paper Stabilization implemented 2026-12-19**: the measured cause
    of `BUSY` (one frame exceeds the 500 µs tick budget, on both platforms),
    bounded client recovery for gesture steps, and effective access in
-   `/unified player`. The budgets are unchanged; an increase is
-   [Proposed]. Awaiting PO review
+   `/unified player`. Awaiting PO review
    ([SA4.1](docs/qa/sa4.md#sa41-paper-stabilization-2026-12-19)).
+   **SA4.1 Final Qualification 2026-12-20**:
+   - a separate Shulker Access budget, `limits.shulker_access_tick_micros`,
+     default 1500 µs [Approved 2026-12-20, PO], while
+     `limits.max_tick_micros` keeps 500 µs for every other frame;
+   - a deterministic regression of the two initial conservation failures;
+   - single clicks recovering from `BUSY` through the gesture contract;
+   - a reliable focus guard, committed separately as infrastructure.
+   Awaiting PO review
+   ([final qualification](docs/qa/sa4.md#sa41-final-qualification-2026-12-20)).
    SA5 (hardening, remaining storage qualification including the drop
    boundary, consolidation) follows. Each needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
