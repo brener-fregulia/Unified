@@ -63,7 +63,8 @@ file format is unchanged (Fabric `config/unified-server.json`, Paper
 | `limits.requests_per_second` | INT | 4 | 1–20 | `unified:limits` | yes |
 | `limits.burst` | INT | 8 | 1–64 | `unified:limits` | yes |
 | `limits.requests_per_tick` | INT | 64 | 1–256 | `unified:limits` | yes |
-| `limits.max_tick_micros` | INT | 500 | 50–5,000 | `unified:limits` | yes |
+| `limits.max_tick_micros` | INT | 500 | 50–5,000 | `unified:limits` | yes; every frame but Shulker Access (SA4.1) |
+| `limits.shulker_access_tick_micros` | INT | 1500 | 50–5,000 | `unified:limits` | yes; Shulker Access frames only ([Approved 2026-12-20, PO, SA4.1]) |
 | `diagnostics.log_rejections` | BOOL | `false` | — | `unified:diagnostics` | yes |
 
 Key syntax: `[a-z0-9_]+(\.[a-z0-9_]+)*`, at most 64 bytes. A new key is added

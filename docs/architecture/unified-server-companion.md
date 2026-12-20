@@ -215,7 +215,8 @@ see [TI-D2 §2.6](../discovery/target-info-provider-discovery-ti-d2.md#26-consol
 | `providers.containers.*` | absent | Not implemented (Q-SC7) |
 | `limits.requests_per_second` | `4` | Per player (1–20), burst 8 (1–64) |
 | `limits.requests_per_tick` | `64` | Global |
-| `limits.max_tick_micros` | `500` | Companion time budget per tick |
+| `limits.max_tick_micros` | `500` | Companion time budget per tick for every frame but Shulker Access |
+| `limits.shulker_access_tick_micros` | `1500` | Shulker Access's own time budget per tick ([Approved 2026-12-20, PO, SA4.1]) |
 | `diagnostics.log_rejections` | `false` | Counters only; no player names in logs at INFO |
 
 SC2 implements `enabled`, `providers.trial_spawner_cooldown`, the four

@@ -11,8 +11,18 @@ released yet.
 
 ## [Unreleased]
 
+### Added
+
+- Shulker Access has its own time budget per server tick, `limits.shulker_access_tick_micros` (default **1500 µs**,
+  50–5000, live; PO decision 2026-12-20, SA4.1). About two typical Shulker Access requests fit in one tick, so two
+  players' gestures no longer alternate ticks. `limits.max_tick_micros` (default 500 µs) now governs every other
+  request (Target Info queries, administration) and no longer covers Shulker Access. An existing configuration file
+  has no such key and gets 1500. An explicit value is kept. The per-tick request count and per-player limits are
+  unchanged. Both budgets are checked before a request starts and never cut one short.
+
 ### Changed
 
+- `/unified config` shows a long key's type and default on a second, indented line, so rows stay readable in chat.
 - `/unified player <name>` reports whether Shulker Access is available now, with the first reason when it is not
   (provider, live permission, negotiation or a stopped session), in place of the negotiated grant alone (SA4.1).
 

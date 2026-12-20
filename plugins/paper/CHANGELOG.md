@@ -13,6 +13,12 @@ released yet.
 
 ### Added
 
+- Shulker Access has its own time budget per server tick, `limits.shulker_access_tick_micros` (default **1500 µs**,
+  50–5000, live; PO decision 2026-12-20, SA4.1). About two typical Shulker Access requests fit in one tick, so two
+  players' gestures no longer alternate ticks. `limits.max_tick_micros` (default 500 µs) now governs every other
+  request (Target Info queries, administration) and no longer covers Shulker Access. An existing configuration file
+  has no such key and gets 1500. An explicit value is kept. The per-tick request count and per-player limits are
+  unchanged. Both budgets are checked before a request starts and never cut one short.
 - Shulker Access (SA4), **off by default**, on Paper 26.3 build 273 only.
   - With `providers.shulker_access` on and the new permission `unified.shulker_access` (default `false`; operator status does not grant it), Unified Client players can move items into and out of Shulker Boxes in their own inventory and in chests, trapped chests, double chests, barrels and Ender Chests they opened themselves. This is the same engine, protocol (schema 2) and operations as Unified Server Fabric.
   - It uses an NMS adapter limited to Shulker Access (approved by the PO) and attaches only on the exact qualified build. On any other build or fork, it stays off with the reason in the log and in `/unified validate`, while every other provider keeps working.
@@ -58,6 +64,7 @@ released yet.
 
 ### Changed
 
+- `/unified config` shows a long key's type and default on a second, indented line, so rows stay readable in chat.
 - Remote administration (SC9.2 corrections): writing the configuration needs `unified.admin.config` together with `unified.admin` (the
   configuration permission alone grants nothing); a repeated request id is authorized again, so a revoked permission
   is refused instead of replaying remembered values (never applied twice); a live change of the advertised per-player

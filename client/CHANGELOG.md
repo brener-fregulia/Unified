@@ -24,6 +24,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - Shulker Access gestures (Shift-drag, right-drag distribution, the wheel and other multi-step gestures) now recover
   when the server is briefly busy: the step waits a moment and is rebuilt from what is shown, never resent; it still
   stops if the menu closes, the tab changes, access is lost or the items change (SA4.1).
+- A single Shulker Access click on a box cell (panel or tab), or a Shift + click into the box, now recovers the
+  same way when the server is briefly busy, instead of needing another click. It is retried only while the
+  clicked slot and the cursor are unchanged, and never after the box was refreshed (SA4.1).
+- The Unified Server settings list the new server key `limits.shulker_access_tick_micros` in English and
+  Portuguese (SA4.1).
 - **Keyboard Map** filters actions by mod and highlights free inputs across all registered controls.
   Inspect Ctrl, Shift, Alt and Super together, see contextual Unified shortcuts and check which actions
   share a key before changing it. Clear filters to return to the full map.

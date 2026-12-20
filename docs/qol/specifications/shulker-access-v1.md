@@ -326,11 +326,45 @@ both servers. Evidence:
     - an outside change;
     - the intended material gone or different.
   - **Not retried:** unknown outcomes, `FAULT`, `STALE`, `DENIED`,
-    `INVALID` and `UNAVAILABLE`. Single panel clicks outside a gesture are
-    not retried either.
-- **Budgets.** The defaults are unchanged. **[Proposed]**
-  `limits.max_tick_micros` 1500, for concurrent gestures within one tick,
-  awaits the PO.
+    `INVALID` and `UNAVAILABLE`.
+- **Single clicks [Approved 2026-12-20, PO, SA4.1 final qualification].**
+  A plain click on a box cell (floating panel or Inventory Tabs view), or a
+  Shift + click that moves a player stack into the box, runs as a one-step
+  gesture when the client can send it at once, under a held revision. Its
+  explicit `BUSY` is recovered through the same contract and bounds, with
+  no separate retry engine:
+  - **Same click.** A retry keeps the click's own operation and amount. It
+    is planned only while the clicked slot and the cursor hold exactly what
+    they held (item, count, components).
+  - **Same revision.** A retry needs the revision the click was made under.
+    It never observes and then acts, because an observation cannot
+    authorize the click that asked for it.
+  - **Stops.** Closing the floating panel stops it, in addition to the
+    gesture stops above.
+  - **Other answers.** Any other answer ends the click as before, with no
+    new notice.
+  - **Unchanged path.** A click that needs an observation first keeps the
+    existing path: it observes, and the player clicks again.
+  - **Not covered.** Alt quick access over a box in the parent grid, and
+    Alt + Shift + click with the panel open, still report a `BUSY` and need
+    another click.
+- **Budgets [Approved 2026-12-20, PO, SA4.1 final qualification].**
+  Shulker Access frames (`SA_STATE_REQUEST`, `SA_ACTION`, `SA_SPREAD`) are
+  admitted against, and charged to, their own time budget,
+  `limits.shulker_access_tick_micros`:
+  - **Default.** 1500 µs, about two measured typical frames. Bounds
+    50–5000. It applies live.
+  - **Other providers.** `limits.max_tick_micros` keeps its 500 µs default
+    and governs Target Info queries, admin requests and every other frame.
+    Neither budget can starve the other.
+  - **Unchanged.** The per-tick request count (`limits.requests_per_tick`,
+    shared by every frame), the per-player rates and quiet windows, and
+    Shulker Access's own session rate (20/s, burst 64).
+  - **Existing files.** They lack the key and get 1500. An explicit value
+    is kept.
+  - **Admission, not a time limit.** A budget is checked before a frame
+    starts and never interrupts one, so a tick can exceed it by at most one
+    frame's cost.
 - **Administration.** `/unified player` reports effective current access
   ("Shulker Access now: available | unavailable, <reason>"), separately
   from:
