@@ -68,6 +68,7 @@ class At4Test(unittest.TestCase):
             def __init__(self, deliver=True):
                 self.deliver = deliver
                 self.loaded = {}
+                self.started = set()
                 self.journal = []
                 self.unloaded = []
 
@@ -81,19 +82,24 @@ class At4Test(unittest.TestCase):
                     elif method.endswith("unloadScript"):
                         self.unloaded.append(argv[4])
                         self.loaded.pop(argv[4], None)
+                        self.started.discard(argv[4])
                     elif method.endswith("isScriptLoaded"):
                         out = "true" if argv[4] in self.loaded else "false"
-                    elif method.endswith("Script.run") and self.deliver:
-                        script = list(self.loaded.values())[int(argv[2].removeprefix("/Scripting/Script")) - 1]
-                        for literal in __import__("re").findall(r'print\(("[^"]*")(?: \+ "([^"]*)")?\)', script):
-                            self.journal.append(json.loads(literal[0]) + literal[1])
-                        tag = __import__("re").search(r'var tag = ("[^"]*")', script)
-                        if tag:
-                            self.journal.append(json.loads(tag.group(1)) + " ready")
+                    elif method.endswith("Scripting.start") and self.deliver:
+                        for name in [n for n in self.loaded if n not in self.started]:
+                            self.started.add(name)
+                            self._print(self.loaded[name])
                 elif argv[0] == "journalctl":
                     pattern = argv[argv.index("-g") + 1].replace("\\", "")
                     out = "\n".join(line for line in self.journal if pattern in line)
                 return mock.Mock(stdout=out, returncode=0)
+
+            def _print(self, script):
+                for literal in __import__("re").findall(r'print\(("[^"]*")(?: \+ "([^"]*)")?\)', script):
+                    self.journal.append(json.loads(literal[0]) + literal[1])
+                tag = __import__("re").search(r'var tag = ("[^"]*")', script)
+                if tag:
+                    self.journal.append(json.loads(tag.group(1)) + " ready")
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(at4, "JOURNAL_WAIT", 0.3), \
                 mock.patch.object(at4.time, "sleep"):
@@ -104,6 +110,8 @@ class At4Test(unittest.TestCase):
             self.assertTrue((tmp / "registry" / guard.name).is_file(), "recorded for a later runner to reap")
             self.assertIsNone(guard.verify(), "a canary's line reached the journal")
             self.assertEqual([guard.name], [n for n in desktop.loaded], "the canary was unloaded again")
+            self.assertEqual(2, sum(1 for line in desktop.journal if " ready" in line or " canary " in line),
+                             "Scripting.start ran the new canary once and the running guard not again")
             desktop.deliver = False
             self.assertIn("no longer reaches", guard.verify(), "silent KWin output is detected")
             desktop.loaded.pop(guard.name)

@@ -450,9 +450,15 @@ def qdbus(args):
 
 
 def run_kwin_script(path, name):
+    """Loads and runs a KWin script. KWin numbers a script by its script list's current length, which shrinks on
+    every unload, so a new script can get the number of one still loaded and /Scripting/Script<id>.run would run that
+    other script (Verified on this desktop, SA4.1 2026-12-20). Scripting.start runs every loaded script not yet
+    started, and nothing twice, so it always runs this one."""
     qdbus(["/Scripting", "org.kde.kwin.Scripting.unloadScript", name])
     script_id = qdbus(["/Scripting", "org.kde.kwin.Scripting.loadScript", str(path), name]).strip()
-    qdbus([f"/Scripting/Script{script_id}", "org.kde.kwin.Script.run"])
+    if not script_id.lstrip("-").isdigit() or int(script_id) < 0:
+        raise subprocess.CalledProcessError(1, ["qdbus6", "loadScript", name], output=script_id)
+    qdbus(["/Scripting", "org.kde.kwin.Scripting.start"])
 
 
 def kwin_available():

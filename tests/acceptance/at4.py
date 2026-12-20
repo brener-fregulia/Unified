@@ -145,7 +145,10 @@ class FocusGuard:
         script = self._qdbus("/Scripting", "org.kde.kwin.Scripting.loadScript", str(path), name)
         if not script.lstrip("-").isdigit() or int(script) < 0:
             raise MonitorUnavailable(f"KWin refused to load {name} ({script!r})")
-        self._qdbus(f"/Scripting/Script{script}", "org.kde.kwin.Script.run")
+        # Not /Scripting/Script<id>.run: KWin reuses ids after unloads, so that path can name another loaded script
+        # and this one never runs (Verified 2026-12-20; it blocked SA4.1 Fast cases while placement scripts came and
+        # went). Scripting.start runs every loaded script not yet started, nothing twice (mclaunch.run_kwin_script).
+        self._qdbus("/Scripting", "org.kde.kwin.Scripting.start")
 
     def _unload(self, name):
         try:
