@@ -92,6 +92,46 @@ class AdmissionTest {
         assertEquals(Verdict.QUERY_ADMITTED, small.admit(session(), query(1), 1));
     }
 
+    /** SA4.1 [Approved 2026-12-20, PO]: Shulker Access frames have their own time budget; the request count stays shared. */
+    @Test
+    void shulkerAccessFramesUseTheirOwnTimeBudget() {
+        TimeBudget general = new TimeBudget(500_000);
+        TimeBudget shulker = new TimeBudget(1_500_000);
+        Admission split = new Admission(new RequestBudget(64), general, shulker, clock);
+        byte[] action = {(byte) unified.protocol.message.MessageType.SA_ACTION.code()};
+        byte[] admin = {(byte) unified.protocol.message.MessageType.ADMIN_REQUEST.code()};
+        ServerSession a = session();
+        ServerSession b = session();
+
+        split.charge(4, 1_400_000, action);
+        assertEquals(1_400_000, shulker.spent(4), "a Shulker Access frame is charged to its own budget");
+        assertEquals(0, general.spent(4), "and never to the general one");
+        assertEquals(Verdict.DECODE, split.admit(a, action, 4), "1.4 ms of 1.5 ms: still admitted");
+        assertEquals(Verdict.QUERY_ADMITTED, split.admit(b, query(1), 4), "queries do not see Shulker Access work");
+
+        split.charge(4, 100_000, action);
+        assertEquals(Verdict.ADMIN_BUSY, split.admit(a, action, 4), "spent: BUSY before decoding");
+        assertEquals(Verdict.QUERY_ADMITTED, split.admit(b, query(2), 4), "queries keep their whole budget");
+        assertEquals(Verdict.DECODE, split.admit(b, admin, 4), "so do admin requests");
+
+        split.charge(5, 500_000, query(3));
+        assertEquals(Verdict.BUSY_SERVER, split.admit(b, query(3), 5), "the general budget is spent");
+        assertEquals(Verdict.DECODE, split.admit(a, action, 5), "Shulker Access is not starved by queries");
+        assertEquals(Verdict.ADMIN_BUSY, split.admit(a, admin, 5), "admin requests stay on the general budget");
+        assertEquals(Verdict.DECODE, split.admit(a, action, 6), "both reset per tick");
+    }
+
+    @Test
+    void theRequestCountStaysSharedWithShulkerAccess() {
+        Admission small = new Admission(new RequestBudget(2), new TimeBudget(500_000), new TimeBudget(1_500_000),
+                clock);
+        byte[] spread = {(byte) unified.protocol.message.MessageType.SA_SPREAD.code()};
+        assertEquals(Verdict.DECODE, small.admit(session(), spread, 0));
+        assertEquals(Verdict.QUERY_ADMITTED, small.admit(session(), query(1), 0));
+        assertEquals(Verdict.ADMIN_BUSY, small.admit(session(), spread, 0), "64 per tick, every frame counted");
+        assertEquals(Verdict.BUSY_SERVER, small.admit(session(), query(2), 0));
+    }
+
     @Test
     void failuresQuietTheSessionBriefly() {
         ServerSession session = session();

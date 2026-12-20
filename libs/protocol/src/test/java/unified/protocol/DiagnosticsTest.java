@@ -422,8 +422,10 @@ class DiagnosticsTest {
                 "  shulker_access = false | boolean | default false", "Limits",
                 "  requests_per_second = 4 | integer | default 4", "  burst = 8 | integer | default 8",
                 "  requests_per_tick = 64 | integer | default 64", "  max_tick_micros = 500 | integer | default 500",
+                "  shulker_access_tick_micros = 1500", "      integer | default 1500",
                 "Diagnostics", "  log_rejections = false | boolean | default false"), listing.lines());
-        assertEquals(Set.of(0, 1, 3, 11, 16), listing.headings());
+        assertEquals(Set.of(0, 1, 3, 11, 18), listing.headings());
+        assertTrue(listing.lines().stream().allMatch(line -> line.length() <= 56), listing.lines().toString());
         assertEquals(List.of("enabled", "  Current: true", "  Type: boolean", "  Default: true",
                 "  Accepted: true or false"), AdminCommand.run(s, steve, "unified", "config", "get", "enabled").lines());
         assertEquals(List.of("limits.burst", "  Current: 8", "  Type: integer",

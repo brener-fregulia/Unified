@@ -178,7 +178,8 @@ public final class CompanionDiagnostics {
         out.add("Capabilities: " + (endpoint == null ? "none advertised" : capabilities(endpoint.offer().enabled())));
         out.add("Active sessions: " + (endpoint == null ? 0 : endpoint.sessionCount()));
         out.add("Request limits: " + config.requestsPerSecond() + "/s per player (burst " + config.burst() + "), "
-                + config.requestsPerTick() + " per tick, " + config.maxTickMicros() + " µs per tick, "
+                + config.requestsPerTick() + " per tick, " + config.maxTickMicros() + " µs per tick, Shulker Access "
+                + config.shulkerAccessTickMicros() + " µs per tick, "
                 + ProtocolLimits.MAX_QUERY_ITEMS + " items per query");
         LiveConfig live = source.liveConfig();
         if (live != null) {

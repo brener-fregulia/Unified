@@ -232,7 +232,8 @@ public final class CompanionEndpoint<P> {
 
     private static Admission admission(CompanionConfig config, MonotonicClock clock) {
         return new Admission(new RequestBudget(config.requestsPerTick()),
-                new TimeBudget(config.maxTickMicros() * 1_000L), clock);
+                new TimeBudget(config.maxTickMicros() * 1_000L),
+                new TimeBudget(config.shulkerAccessTickMicros() * 1_000L), clock);
     }
 
     /**
@@ -432,7 +433,7 @@ public final class CompanionEndpoint<P> {
         } finally {
             long spent = clock.nanos() - started;
             processedNanos += spent;
-            admission.charge(tick, spent);
+            admission.charge(tick, spent, frame);
             if (SaProfile.ENABLED && frame.length > 0 && Admission.shulkerFrame(frame[0] & 0xFF)) {
                 SaProfile.end(SaProfile.Section.FRAME, profiled);
             }

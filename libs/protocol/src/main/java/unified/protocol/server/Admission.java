@@ -15,7 +15,11 @@ import unified.protocol.message.MessageType;
  * honors the hint never sends during a quiet window. Quiet windows are short (at most the retry hint, or
  * {@link #QUIET_AFTER_FAILURE_NANOS}), so nobody is punished beyond the moment.
  *
- * <p>Server thread only; no locks. State is per session ({@link ServerSession}) plus the two global per-tick budgets.
+ * <p>Server thread only; no locks. State is per session ({@link ServerSession}) plus the global per-tick budgets: the
+ * request count, shared by every frame, and two time budgets. Shulker Access frames are admitted against, and charged
+ * to, their own time budget ({@code limits.shulker_access_tick_micros}, SA4.1 [Approved 2026-12-20, PO]); queries,
+ * admin requests and everything else use {@code limits.max_tick_micros}. Neither budget can starve the other. Both are
+ * admission targets checked before a frame starts, never a limit on how long an admitted frame runs.
  */
 public final class Admission {
     /** How long a session stays quiet after a {@code FAILURE} reply (malformed frame). */
@@ -50,12 +54,20 @@ public final class Admission {
 
     private final RequestBudget requests;
     private final TimeBudget time;
+    private final TimeBudget shulkerTime;
     private final MonotonicClock clock;
     private int retryMillis;
 
+    /** One time budget for every frame, Shulker Access included (as before SA4.1; tests). */
     public Admission(RequestBudget requests, TimeBudget time, MonotonicClock clock) {
+        this(requests, time, time, clock);
+    }
+
+    /** {@code shulkerTime} admits and is charged for Shulker Access frames only; {@code time} for all others. */
+    public Admission(RequestBudget requests, TimeBudget time, TimeBudget shulkerTime, MonotonicClock clock) {
         this.requests = requests;
         this.time = time;
+        this.shulkerTime = shulkerTime;
         this.clock = clock;
     }
 
@@ -76,8 +88,9 @@ public final class Admission {
                 && !session.closed()) {
             // SC9.2 (and SA2): these frames pass the global budgets before decoding; their own per-session bucket
             // comes after. Over budget they are decoded only to echo their id in a BUSY of their own type.
-            if (!time.hasRemaining(tick)) {
-                SaProfile.busy(tick, true, time.spent(tick));
+            TimeBudget budget = type == ADMIN_REQUEST ? time : shulkerTime;
+            if (!budget.hasRemaining(tick)) {
+                if (type != ADMIN_REQUEST) SaProfile.busy(tick, true, budget.spent(tick));
                 return Verdict.ADMIN_BUSY;
             }
             if (!requests.tryAcquire(tick)) {
@@ -119,9 +132,14 @@ public final class Admission {
         session.quietUntil(clock.nanos() + QUIET_AFTER_FAILURE_NANOS);
     }
 
-    /** Charges server-thread work done for admitted frames (decoding, validation, reply) to the time budget. */
+    /** Charges server-thread work done for admitted frames (decoding, validation, reply) to the general time budget. */
     public void charge(long tick, long nanos) {
         time.charge(tick, nanos);
+    }
+
+    /** Charges an admitted frame's work to the budget that admitted it: Shulker Access's own, or the general one. */
+    public void charge(long tick, long nanos, byte[] frame) {
+        (frame.length > 0 && shulkerFrame(frame[0] & 0xFF) ? shulkerTime : time).charge(tick, nanos);
     }
 
     /**

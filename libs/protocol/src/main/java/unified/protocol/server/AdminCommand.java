@@ -146,6 +146,9 @@ public final class AdminCommand {
         return new Reply(outcome.success(), outcome.lines());
     }
 
+    /** The widest listing row, in characters, readable at the default chat width (SC9.1.1). */
+    static final int ROW_WIDTH = 56;
+
     private static Reply listing(LiveConfig live) {
         List<String> lines = new ArrayList<>();
         Set<Integer> headings = new HashSet<>();
@@ -161,8 +164,16 @@ public final class AdminCommand {
                         : section.substring(0, 1).toUpperCase(Locale.ROOT) + section.substring(1));
                 previousSection = section;
             }
-            lines.add("  " + key.leaf() + " = " + key.get(live.config()) + " | " + key.type() + " | default "
-                    + key.get(defaults));
+            String row = "  " + key.leaf() + " = " + key.get(live.config());
+            String details = key.type() + " | default " + key.get(defaults);
+            if (row.length() + 3 + details.length() <= ROW_WIDTH) {
+                lines.add(row + " | " + details);
+            } else {
+                // A long key (limits.shulker_access_tick_micros, SA4.1) continues on an indented line, so every row
+                // stays readable at the default chat width.
+                lines.add(row);
+                lines.add("      " + details);
+            }
         }
         return new Reply(true, lines, headings);
     }

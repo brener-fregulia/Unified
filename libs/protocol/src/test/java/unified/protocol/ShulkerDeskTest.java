@@ -108,6 +108,11 @@ class ShulkerDeskTest {
         int applied;
         /** SA4.1: server time each observation or write costs (advances the fake clock), 0 by default. */
         long costMillis;
+        long costMicros;
+
+        private void cost() {
+            clock.set(clock.nanos() + costMillis * 1_000_000L + costMicros * 1_000L);
+        }
         ShulkerStatus next = ShulkerStatus.OK;
 
         @Override
@@ -117,7 +122,7 @@ class ShulkerDeskTest {
 
         @Override
         public ShulkerDesk.Issue issue(Player p, SaStateRequest r) {
-            clock.advanceMillis(costMillis);
+            cost();
             if (r.stateId() != stateId) {
                 return ShulkerDesk.Issue.refuse(ShulkerStatus.STALE, 0, stateId);
             }
@@ -126,7 +131,7 @@ class ShulkerDeskTest {
 
         @Override
         public ShulkerDesk.Outcome apply(Player p, Object binding, SaAction a) {
-            clock.advanceMillis(costMillis);
+            cost();
             assertTrue(binding instanceof String);
             if (a.stateId() != stateId || a.cursor() != cursor) {
                 return ShulkerDesk.Outcome.refuse(ShulkerStatus.STALE, 0, stateId);
@@ -389,7 +394,7 @@ class ShulkerDeskTest {
         Player p = new Player();
         hello(p);
         long token = token(p, 1);
-        game.costMillis = 1; // 1 ms per engine call: over the default 500 µs per tick
+        game.costMillis = 2; // 2 ms per engine call: over Shulker Access's default 1500 µs per tick
         long sameTick = tick + 10;
         endpoint.receive(p, Codec.encode(new SaStateRequest(2, 3, game.stateId, 13), Direction.SERVERBOUND), sameTick);
         assertEquals(ShulkerStatus.OK, ((SaState) p.last()).status(), "the first frame of the tick is admitted");
@@ -401,6 +406,39 @@ class ShulkerDeskTest {
         assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status(), "the token BUSY did not use still works");
         assertEquals(1, game.applied);
         assertEquals(before + 1, game.stateId);
+    }
+
+    /**
+     * SA4.1 [Approved 2026-12-20, PO]: with Shulker Access's own 1500 µs budget, two players' typical frames (about
+     * 0.6 ms each, as measured) share a tick, where the former 500 µs admitted only the first. The budget is checked
+     * before a frame starts: the frame that crosses it still completes, and only later frames that tick are BUSY.
+     */
+    @Test
+    void twoPlayersTypicalFramesShareATickUnderTheDefaultBudget() {
+        endpoint.attachShulkerAccess(game);
+        Player a = new Player();
+        Player b = new Player();
+        hello(a);
+        hello(b);
+        game.costMicros = 600;
+        long sameTick = tick + 10;
+        endpoint.receive(a, Codec.encode(new SaStateRequest(2, 3, game.stateId, 13), Direction.SERVERBOUND), sameTick);
+        endpoint.receive(b, Codec.encode(new SaStateRequest(2, 3, game.stateId, 13), Direction.SERVERBOUND), sameTick);
+        assertEquals(ShulkerStatus.OK, ((SaState) a.last()).status());
+        assertEquals(ShulkerStatus.OK, ((SaState) b.last()).status(), "the second player's frame shares the tick");
+        endpoint.receive(a, Codec.encode(new SaStateRequest(3, 3, game.stateId, 13), Direction.SERVERBOUND), sameTick);
+        assertEquals(ShulkerStatus.OK, ((SaState) a.last()).status(), "1.2 ms spent: still under 1.5 ms");
+        endpoint.receive(b, Codec.encode(new SaStateRequest(3, 3, game.stateId, 13), Direction.SERVERBOUND), sameTick);
+        assertEquals(ShulkerStatus.BUSY, ((SaState) b.last()).status(), "1.8 ms spent: BUSY until the next tick");
+
+        // The former value, set explicitly: one frame per tick, as measured in SA4.1.
+        endpoint.reconfigure(unified.protocol.server.ConfigKey.SHULKER_ACCESS_TICK_MICROS.with(
+                CompanionConfig.defaults(), 500));
+        long next = sameTick + 5;
+        endpoint.receive(a, Codec.encode(new SaStateRequest(4, 3, game.stateId, 13), Direction.SERVERBOUND), next);
+        endpoint.receive(b, Codec.encode(new SaStateRequest(4, 3, game.stateId, 13), Direction.SERVERBOUND), next);
+        assertEquals(ShulkerStatus.OK, ((SaState) a.last()).status());
+        assertEquals(ShulkerStatus.BUSY, ((SaState) b.last()).status(), "an explicit 500 µs is respected");
     }
 
     /** SA4.1 BUSY contract, the session's own rate: BUSY before the token is taken; the token stays usable. */

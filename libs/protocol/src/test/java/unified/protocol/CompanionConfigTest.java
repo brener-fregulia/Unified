@@ -21,6 +21,31 @@ class CompanionConfigTest {
         assertEquals(new CompanionConfig(true, true, false, 4, 8, 64, 500, false), CompanionConfig.defaults());
     }
 
+    /**
+     * SA4.1 [Approved 2026-12-20, PO]: Shulker Access's own budget defaults to 1500 µs, also for files written before it
+     * existed (they lack the key); an explicit value is kept, and {@code max_tick_micros} is unaffected either way.
+     */
+    @Test
+    void shulkerAccessBudgetDefaultsTo1500AndKeepsExplicitValues() {
+        assertEquals(1500, CompanionConfig.defaults().shulkerAccessTickMicros());
+        assertEquals(500, CompanionConfig.defaults().maxTickMicros());
+        List<String> warnings = new ArrayList<>();
+        CompanionConfig older = CompanionConfig.parse(Map.of("limits", Map.of("requests_per_second", 4.0,
+                "burst", 8.0, "requests_per_tick", 64.0, "max_tick_micros", 500.0)), warnings);
+        assertEquals(1500, older.shulkerAccessTickMicros(), "a file from before SA4.1 gets the new default");
+        assertEquals(500, older.maxTickMicros());
+        CompanionConfig lowered = CompanionConfig.parse(Map.of("limits", Map.of("max_tick_micros", 200.0,
+                "shulker_access_tick_micros", 700.0)), warnings);
+        assertEquals(700, lowered.shulkerAccessTickMicros(), "an explicit value is respected");
+        assertEquals(200, lowered.maxTickMicros(), "and the general budget keeps its own");
+        assertEquals(List.of(), warnings);
+        CompanionConfig clamped = CompanionConfig.parse(Map.of("limits", Map.of("shulker_access_tick_micros",
+                9000.0)), warnings);
+        assertEquals(CompanionConfig.MAX_MICROS, clamped.shulkerAccessTickMicros());
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(CompanionConfig.defaults().toJson().contains("\"shulker_access_tick_micros\": 1500"));
+    }
+
     @Test
     void outOfRangeValuesAreClampedWithAWarningEach() {
         List<String> warnings = new ArrayList<>();

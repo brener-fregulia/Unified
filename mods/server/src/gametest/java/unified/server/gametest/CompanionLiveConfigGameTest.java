@@ -75,10 +75,11 @@ public class CompanionLiveConfigGameTest {
         List<String> listing = console(h, "unified config");
         h.assertTrue(listing.getFirst().startsWith("Unified Server config (revision "), "listing: " + listing);
         h.assertValueEqual(List.of("General", "Providers", "Limits", "Diagnostics"),
-                List.of(listing.get(1), listing.get(3), listing.get(10), listing.get(15)), "section order");
+                List.of(listing.get(1), listing.get(3), listing.get(11), listing.get(18)), "section order");
         h.assertTrue(listing.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")),
                 "short plain-text lines: " + listing);
-        h.assertValueEqual(17, listing.size(), "header, four sections and twelve keys");
+        // Corrected in SA4.1: seven providers (TI-B1, TI-E1, SA3) and four limits, one continued on a second line.
+        h.assertValueEqual(20, listing.size(), "header, four sections, fourteen keys and one continuation");
         h.succeed();
     }
 

@@ -100,7 +100,7 @@ class LiveConfigTest {
     void registryCoversEveryKeyOfTheFile() {
         assertEquals(List.of("enabled", "providers.trial_spawner_cooldown", "providers.shulker_summary",
                 "providers.entity_owner", "providers.entity_owner_names", "providers.block_progress", "providers.entity_timers", "providers.shulker_access", "limits.requests_per_second", "limits.burst", "limits.requests_per_tick", "limits.max_tick_micros",
-                "diagnostics.log_rejections"), ConfigKey.keys());
+                "limits.shulker_access_tick_micros", "diagnostics.log_rejections"), ConfigKey.keys());
         CompanionConfig strict = CompanionConfig.parseStrict(TestJson.parse(CompanionConfig.defaults().toJson()))
                 .config();
         assertEquals(CompanionConfig.defaults(), strict);

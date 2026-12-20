@@ -55,4 +55,10 @@ public final class ProtocolLimits {
     public static final int DEFAULT_BURST = 8;
     public static final int DEFAULT_REQUESTS_PER_TICK = 64;
     public static final long DEFAULT_NANOS_PER_TICK = 500_000;
+    /**
+     * Shulker Access's own time budget per tick [Approved 2026-12-20, PO, SA4.1]: about two measured typical frames
+     * (0.6 ms each), so two players' gestures can share a tick. An admission target, not a time limit: it is checked
+     * before a frame starts and never interrupts one.
+     */
+    public static final long DEFAULT_SHULKER_ACCESS_NANOS_PER_TICK = 1_500_000;
 }
