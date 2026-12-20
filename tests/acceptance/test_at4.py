@@ -24,6 +24,13 @@ class At4Test(unittest.TestCase):
         self.assertEqual({"server": 1}, at4.instances({"kind": "server-spike"}))
         self.assertEqual({}, at4.instances({"kind": "eula-preflight"}))
 
+    def test_focus_evidence_records_test_windows_that_want_input(self):
+        tag = "UNIFIED-FOCUS-1-2"
+        seen = at4.parse_focus([f"{tag} added pid=10 input=false", f"{tag} added pid=11 input=true",
+                                f"{tag} added pid=99 input=true"], tag, {10, 11})
+        self.assertEqual([10, 11], seen["added"])
+        self.assertEqual([11], seen["wants_input"], "evidence only: owned windows KWin may still activate")
+
     def test_focus_evidence_needs_the_window_seen_and_never_activated(self):
         tag = "UNIFIED-FOCUS-1-2"
         lines = [f"{tag} added pid=10", f"{tag} activated pid=99", "UNIFIED-FOCUS-other added pid=10"]

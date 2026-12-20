@@ -53,7 +53,7 @@ def instances(case):
 FOCUS_SCRIPT = """
 var tag = %(tag)s;
 print(tag + " ready");
-workspace.windowAdded.connect(function (w) { if (w) print(tag + " added pid=" + w.pid); });
+workspace.windowAdded.connect(function (w) { if (w) print(tag + " added pid=" + w.pid + " input=" + w.wantsInput); });
 workspace.windowActivated.connect(function (w) { if (w) print(tag + " activated pid=" + w.pid); });
 """
 # A one-line script that proves, at a given moment, that KWin still runs scripts and their output still reaches the
@@ -74,6 +74,9 @@ def parse_focus(lines, tag, pids):
         match = LINE.search(line)
         if match and match.group(1) == tag and int(match.group(3)) in pids:
             seen[match.group(2)].append(int(match.group(3)))
+            # Evidence only (SA4.1): a test window KWin counts as wanting input can be activated later.
+            if match.group(2) == "added" and line.rstrip().endswith("input=true"):
+                seen.setdefault("wants_input", []).append(int(match.group(3)))
     return seen
 
 
