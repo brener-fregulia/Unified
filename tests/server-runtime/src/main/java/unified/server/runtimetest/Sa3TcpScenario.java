@@ -874,24 +874,36 @@ final class Sa3TcpScenario {
 
     /**
      * SA4.1 final qualification, deterministic regression of the two initial SA4.1 failures ("concurrent spreads
-     * conserved every item"), on the host alone, over real TCP:
+     * conserved every item"), on the host alone, over real TCP. The pre-{@code 0bccb35} cleanup was
+     * {@code t = act(t, 20).token(); act(t, 21);} with neither answer checked. It had two ways to go wrong:
      * <ol>
-     * <li>[fixture] the host splits its ten bricks over cells 20 and 21 (one SA_SPREAD, alone: OK);</li>
-     * <li>the cleanup exactly as it was before {@code 0bccb35}, with its first frame forced BUSY by real admission:
-     * the answer unchecked, its token (0: a BUSY carries none) chained into the second frame;</li>
-     * <li>what that leaves, judged three ways: the client's box view against the original (the observed
-     * discrepancy), the client's totals {@code mine()} (they count the box, so they still match: this is why the
-     * original combined message showed every brick) and the server's authoritative contents (every item conserved);</li>
-     * <li>the corrected cleanup ({@code actRetrying}), again with its first frame forced BUSY: it retries the same,
-     * unused token and restores the box exactly.</li>
+     * <li><b>First frame BUSY</b>: a BUSY carries token 0, and the client refuses to build a frame with token 0
+     * ({@code BAD_VALUE: shulker action}), so the test would have crashed with that exception, not with the observed
+     * conservation assertion. Checked here without sending anything: this variant is excluded.</li>
+     * <li><b>Second frame BUSY</b>: cell 20 moved out, cell 21 kept its 5 bricks. Replayed here with the second frame
+     * forced BUSY by real admission (decoys spend the minimum Shulker Access budget in the same tick). The box
+     * differs from the original, the client totals {@code mine()} still match because they count the box (the
+     * original combined message showed all 10 bricks), and the server holds every item: the observed signature.</li>
      * </ol>
-     * A forced BUSY that misses (the decoys fell into another tick) is a fixture miss, counted and redone from a
-     * fresh split; three misses fail as a fixture problem, never as a product result.
+     * Then the corrected cleanup ({@code actRetrying}) with the same token (BUSY left it unused) restores the box.
+     * A forced BUSY that misses (a decoy fell into another tick) is a fixture miss, counted and redone from a fresh
+     * split; three misses fail as a fixture problem, never as a product result.
      */
     private void cleanupBusyRegression(List<ItemStack> original) {
         var authoritativeBefore = authoritative();
         var totalsBefore = mine();
         check(same(original, boxContents()), "[fixture] regression starts from the original box");
+        // Variant 1 is excluded by construction: the chained token of a BUSY answer (0) cannot even be sent.
+        String refused;
+        try {
+            new Message.SaAction(1, 0, 1, 0, 0, ShulkerOp.QUICK_MOVE_OUT, CHEST, 21, 0, ShulkerAmount.ALL);
+            refused = null;
+        } catch (unified.protocol.ProtocolException e) {
+            refused = e.getMessage();
+        }
+        LOGGER.info("SA4.1 regression, first-frame BUSY variant: chaining its token 0 throws {}", refused);
+        check(refused != null && refused.contains("shulker action"), "a frame with token 0 is refused before sending, "
+                + "so a first-frame BUSY could not produce the observed assertion: " + refused);
         // Before any revision is taken: a live configuration change drops every revision (by design).
         test.side.console("unified config set limits.shulker_access_tick_micros 50");
         try {
@@ -906,60 +918,43 @@ final class Sa3TcpScenario {
                 check(boxContents().get(20).getCount() == 5 && boxContents().get(21).getCount() == 5,
                         "[fixture] regression split: 5 bricks in each cell");
 
-                // The pre-0bccb35 cleanup, verbatim apart from the forced BUSY: t = act(t, 20).token(); act(t, 21).
-                var first = actAfterDecoys(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
-                if (first.status() != ShulkerStatus.BUSY) {
+                // The pre-0bccb35 cleanup: the first frame answered OK, the second forced BUSY, neither checked.
+                var first = actRetrying(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
+                check(first.status() == ShulkerStatus.OK, "[fixture] first cleanup frame: " + first.status());
+                var second = actAfterDecoys(first.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0);
+                ctx.waitTicks(10);
+                if (second.status() != ShulkerStatus.BUSY) {
                     forcedMisses++;
-                    LOGGER.info("SA4.1 regression: forced BUSY missed ({}); fixture restores and retries",
-                            first.status());
-                    check(first.status() == ShulkerStatus.OK, "[fixture] a missed forced BUSY applied normally: "
-                            + first.status());
-                    var rest = actRetrying(first.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0);
-                    check(rest.status() == ShulkerStatus.OK, "[fixture] restored after a miss: " + rest.status());
-                    ctx.waitTicks(10);
-                    check(same(original, boxContents()) && authoritative().equals(authoritativeBefore),
-                            "[fixture] restored after a miss: box and server contents as before");
+                    LOGGER.info("SA4.1 regression: forced BUSY missed ({}); retrying from a fresh split",
+                            second.status());
+                    check(second.status() == ShulkerStatus.OK && same(original, boxContents())
+                            && authoritative().equals(authoritativeBefore),
+                            "[fixture] a missed forced BUSY applied normally and restored the box: " + second.status());
                     continue;
                 }
-                long chained = first.token();
-                var second = act(chained, ShulkerOp.QUICK_MOVE_OUT, 21, 0);
-                ctx.waitTicks(10);
                 boolean boxAsBefore = same(original, boxContents());
                 var totals = mine();
                 var server = authoritative();
-                LOGGER.info("SA4.1 regression, unchecked cleanup: first {} (token {}), second {}; box as before {}; "
-                        + "client totals equal {}; authoritative {} (before {}); cells 20/21 {} {}", first.status(),
-                        chained, second.status(), boxAsBefore, totals.equals(totalsBefore), server, authoritativeBefore,
-                        boxContents().get(20), boxContents().get(21));
-                check(chained == 0, "a BUSY answer carries no token (" + chained + ")");
-                check(second.status() != ShulkerStatus.OK, "the chained frame with token 0 is refused, nothing applied: "
-                        + second.status());
-                check(!boxAsBefore && boxContents().get(20).getCount() == 5 && boxContents().get(21).getCount() == 5,
-                        "the unchecked cleanup leaves the split in the box: the observed box discrepancy");
+                LOGGER.info("SA4.1 regression, unchecked cleanup (second frame BUSY): box as before {}; client totals "
+                        + "equal {} ({}); authoritative {} (before {}); cells 20/21 {} {}", boxAsBefore,
+                        totals.equals(totalsBefore), totals, server, authoritativeBefore, boxContents().get(20),
+                        boxContents().get(21));
+                check(second.token() == 0, "a BUSY answer carries no token (" + second.token() + ")");
+                check(!boxAsBefore && boxContents().get(20).isEmpty() && boxContents().get(21).getCount() == 5,
+                        "the unchecked cleanup leaves 5 bricks in cell 21: the observed box discrepancy");
                 check(totals.equals(totalsBefore), "the client totals still match (they count the box): the original "
-                        + "combined message showed every brick");
+                        + "combined message showed all 10 bricks");
                 check(server.equals(authoritativeBefore), "[product] the server holds every item: before "
                         + authoritativeBefore + " after " + server);
 
-                // The corrected cleanup, its first frame forced BUSY again: the same unused token, checked.
+                // The corrected cleanup: the same token (the BUSY left it unused), its answer checked.
                 int retriesBefore = harnessRetries;
-                var forced = actAfterDecoys(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
-                if (forced.status() == ShulkerStatus.BUSY) {
-                    harnessRetries++;
-                    LOGGER.info("SA4.1 harness retry: raw {} answered BUSY (nothing applied)", ShulkerOp.QUICK_MOVE_OUT);
-                    ctx.waitTicks(4);
-                    forced = actRetrying(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
-                } else {
-                    forcedMisses++;
-                }
-                var rest = forced.status() == ShulkerStatus.OK
-                        ? actRetrying(forced.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0) : forced;
+                var corrected = actRetrying(first.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0);
                 ctx.waitTicks(10);
-                LOGGER.info("SA4.1 regression, corrected cleanup: {} {} after {} harness retries", forced.status(),
-                        rest.status(), harnessRetries - retriesBefore);
-                check(forced.status() == ShulkerStatus.OK && rest.status() == ShulkerStatus.OK,
-                        "[fixture] the corrected cleanup moved the split back out: " + forced.status() + " "
-                                + rest.status());
+                LOGGER.info("SA4.1 regression, corrected cleanup: {} after {} harness retries", corrected.status(),
+                        harnessRetries - retriesBefore);
+                check(corrected.status() == ShulkerStatus.OK, "[fixture] the corrected cleanup applied with the token "
+                        + "BUSY left unused: " + corrected.status());
                 check(same(original, boxContents()), "the corrected cleanup restored the box exactly: " + boxContents());
                 check(mine().equals(totalsBefore), "[product] corrected cleanup: client totals as before");
                 check(authoritative().equals(authoritativeBefore), "[product] corrected cleanup: server contents as before");
