@@ -737,8 +737,87 @@ final class Sa3TcpScenario {
 
     /** Items whose authoritative totals the SA3.5 races and the SA4.1 regression compare. */
     private static final List<String> TRACKED = List.of("brick", "flint", "gravel", "diamond_sword");
-    private static final java.util.regex.Pattern NBT_ITEM =
-            java.util.regex.Pattern.compile("id: \"minecraft:([a-z_]+)\", count: (\\d+)");
+
+    /** Adds every item stack in an SNBT value to {@code out}: an object with an {@code id}, its {@code count} or 1. */
+    private static void countItems(Object value, java.util.Map<String, Integer> out) {
+        if (value instanceof java.util.Map<?, ?> map) {
+            if (map.get("id") instanceof String id && id.startsWith("minecraft:")
+                    && out.containsKey(id.substring("minecraft:".length()))) {
+                Object count = map.get("count");
+                out.merge(id.substring("minecraft:".length()), count == null ? 1 : Integer.parseInt(
+                        String.valueOf(count).replaceAll("[bsL]$", "")), Integer::sum);
+            }
+            map.values().forEach(v -> countItems(v, out));
+        } else if (value instanceof List<?> list) {
+            list.forEach(v -> countItems(v, out));
+        }
+    }
+
+    /** A minimal reader for the SNBT text of {@code data get}: objects, lists, quoted strings and bare tokens. */
+    private static final class Snbt {
+        private final String text;
+        private int at;
+
+        Snbt(String text, int at) {
+            this.text = text;
+            this.at = at;
+        }
+
+        Object value() {
+            skip();
+            char c = text.charAt(at);
+            if (c == '{') {
+                java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
+                at++;
+                while (true) {
+                    skip();
+                    if (text.charAt(at) == '}') { at++; return map; }
+                    String key = String.valueOf(token());
+                    skip();
+                    at++; // ':'
+                    map.put(key, value());
+                    skip();
+                    if (text.charAt(at) == ',') at++;
+                }
+            }
+            if (c == '[') {
+                List<Object> list = new java.util.ArrayList<>();
+                at++;
+                skip();
+                if (text.startsWith("I;", at) || text.startsWith("B;", at) || text.startsWith("L;", at)) at += 2;
+                while (true) {
+                    skip();
+                    if (text.charAt(at) == ']') { at++; return list; }
+                    list.add(value());
+                    skip();
+                    if (text.charAt(at) == ',') at++;
+                }
+            }
+            return token();
+        }
+
+        private Object token() {
+            skip();
+            char c = text.charAt(at);
+            if (c == '"' || c == '\'') {
+                StringBuilder b = new StringBuilder();
+                at++;
+                while (text.charAt(at) != c) {
+                    if (text.charAt(at) == '\\') at++;
+                    b.append(text.charAt(at++));
+                }
+                at++;
+                return b.toString();
+            }
+            int start = at;
+            while (at < text.length() && ",:}] ".indexOf(text.charAt(at)) < 0) at++;
+            return text.substring(start, at);
+        }
+
+        private void skip() {
+            while (at < text.length() && Character.isWhitespace(text.charAt(at))) at++;
+        }
+    }
     private static final java.util.regex.Pattern FOUND = java.util.regex.Pattern.compile("Found (\\d+)");
 
     /**
@@ -749,10 +828,10 @@ final class Sa3TcpScenario {
     private java.util.Map<String, Integer> authoritative() {
         java.util.Map<String, Integer> out = new java.util.TreeMap<>();
         for (String id : TRACKED) out.put(id, 0);
-        var chest = NBT_ITEM.matcher(String.join(" ", test.side.console("data get block 0 100 2 Items")));
-        while (chest.find()) {
-            if (TRACKED.contains(chest.group(1))) out.merge(chest.group(1), Integer.parseInt(chest.group(2)), Integer::sum);
-        }
+        String chest = String.join(" ", test.side.console("data get block 0 100 2 Items"));
+        int data = chest.indexOf('[');
+        check(data >= 0, "[fixture] chest data reply: " + chest);
+        countItems(new Snbt(chest, data).value(), out);
         for (String player : List.of("Sa3Host", "Sa3Guest")) {
             for (String id : TRACKED) {
                 String reply = String.join(" ", test.side.console("clear " + player + " minecraft:" + id + " 0"));
