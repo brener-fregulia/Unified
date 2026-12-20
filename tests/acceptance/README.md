@@ -441,6 +441,13 @@ A blind guard is not evidence, so the guard proves that it works:
   guards whose runner no longer exists (for example, killed). A live
   runner's guard is never touched. `SIGTERM`, `SIGINT` and `SIGHUP` unload
   the guard, and so does every exit path.
+- **Test windows want no input.** The `tests/background-window` mod sets
+  `_NET_WM_USER_TIME=0`, which prevents activation when the window is
+  mapped. Since 2026-12-20 it also removes `WM_TAKE_FOCUS`, so KWin never
+  activates the window later through its focus chain (for example when
+  one of the PO's windows closes). The guard logs KWin's `wantsInput` for
+  each test window, and `focus.txt` lists any test window that wanted
+  input under `wants_input`.
 
 The guard changes no KWin, Plasma, input or power setting. If script output
 stops reaching the journal for the whole session (seen once in SA4.1), only
