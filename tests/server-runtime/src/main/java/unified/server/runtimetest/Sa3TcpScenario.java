@@ -735,6 +735,167 @@ final class Sa3TcpScenario {
         return answer;
     }
 
+    /** Items whose authoritative totals the SA3.5 races and the SA4.1 regression compare. */
+    private static final List<String> TRACKED = List.of("brick", "flint", "gravel", "diamond_sword");
+    private static final java.util.regex.Pattern NBT_ITEM =
+            java.util.regex.Pattern.compile("id: \"minecraft:([a-z_]+)\", count: (\\d+)");
+    private static final java.util.regex.Pattern FOUND = java.util.regex.Pattern.compile("Found (\\d+)");
+
+    /**
+     * SA4.1: the server's authoritative totals of {@link #TRACKED}, never a client's view: the chest at 0 100 2 (the
+     * box's cells included, from its block entity) plus each player's inventory, crafting grid and cursor, counted by
+     * vanilla's {@code clear <player> <item> 0}, which removes nothing. Host only (it runs server commands).
+     */
+    private java.util.Map<String, Integer> authoritative() {
+        java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        for (String id : TRACKED) out.put(id, 0);
+        var chest = NBT_ITEM.matcher(String.join(" ", test.side.console("data get block 0 100 2 Items")));
+        while (chest.find()) {
+            if (TRACKED.contains(chest.group(1))) out.merge(chest.group(1), Integer.parseInt(chest.group(2)), Integer::sum);
+        }
+        for (String player : List.of("Sa3Host", "Sa3Guest")) {
+            for (String id : TRACKED) {
+                String reply = String.join(" ", test.side.console("clear " + player + " minecraft:" + id + " 0"));
+                var found = FOUND.matcher(reply);
+                // Vanilla answers "No items were found" (a failure) when the count is zero.
+                if (found.find()) out.merge(id, Integer.parseInt(found.group(1)), Integer::sum);
+                else check(reply.contains("No items were found"), "[fixture] count reply for " + player + " " + id
+                        + ": " + reply);
+            }
+        }
+        return out;
+    }
+
+    /** SA4.1 regression: forced-BUSY attempts whose decoys and frame fell into different server ticks. */
+    private int forcedMisses;
+
+    /**
+     * SA4.1 regression only: sends eight decoy observations for a wrong container (each answered STALE, nothing
+     * issued) and then the action, in one client call, so the server meets them in one tick. With
+     * {@code limits.shulker_access_tick_micros} at its minimum the decoys spend that tick's Shulker Access budget and
+     * the action is refused BUSY before it is read: real admission, never a client-side fake. The answer is returned
+     * as is; the caller checks it really was BUSY (a decoy may land in the previous tick).
+     */
+    private Message.SaResult actAfterDecoys(long token, ShulkerOp op, int inner, int other) {
+        int id = ctx.computeOnClient(mc -> {
+            var menu = mc.player.containerMenu;
+            for (int i = 0; i < 8; i++) {
+                CompanionClient.shulker(new Message.SaStateRequest(ShulkerAccessClient.nextRequestIdForDevelopment(),
+                        menu.containerId + 1, menu.getStateId(), source));
+            }
+            var intent = ShulkerAccessClient.observe(source, op, inner, other, ShulkerAmount.ALL);
+            int next = ShulkerAccessClient.nextRequestIdForDevelopment();
+            check(CompanionClient.shulker(new Message.SaAction(next, token, menu.containerId, intent.stateId(),
+                    intent.cursor(), op, source, inner, other, ShulkerAmount.ALL)), "sent action");
+            return next;
+        });
+        ctx.waitFor(mc -> ShulkerAccessClient.answerForDevelopment(id) != null, 200);
+        return ctx.computeOnClient(mc -> (Message.SaResult) ShulkerAccessClient.answerForDevelopment(id));
+    }
+
+    /**
+     * SA4.1 final qualification, deterministic regression of the two initial SA4.1 failures ("concurrent spreads
+     * conserved every item"), on the host alone, over real TCP:
+     * <ol>
+     * <li>[fixture] the host splits its ten bricks over cells 20 and 21 (one SA_SPREAD, alone: OK);</li>
+     * <li>the cleanup exactly as it was before {@code 0bccb35}, with its first frame forced BUSY by real admission:
+     * the answer unchecked, its token (0: a BUSY carries none) chained into the second frame;</li>
+     * <li>what that leaves, judged three ways: the client's box view against the original (the observed
+     * discrepancy), the client's totals {@code mine()} (they count the box, so they still match: this is why the
+     * original combined message showed every brick) and the server's authoritative contents (every item conserved);</li>
+     * <li>the corrected cleanup ({@code actRetrying}), again with its first frame forced BUSY: it retries the same,
+     * unused token and restores the box exactly.</li>
+     * </ol>
+     * A forced BUSY that misses (the decoys fell into another tick) is a fixture miss, counted and redone from a
+     * fresh split; three misses fail as a fixture problem, never as a product result.
+     */
+    private void cleanupBusyRegression(List<ItemStack> original) {
+        var authoritativeBefore = authoritative();
+        var totalsBefore = mine();
+        check(same(original, boxContents()), "[fixture] regression starts from the original box");
+        // Before any revision is taken: a live configuration change drops every revision (by design).
+        test.side.console("unified config set limits.shulker_access_tick_micros 50");
+        try {
+            for (int attempt = 1; ; attempt++) {
+                check(attempt <= 3, "[fixture] the decoys never forced BUSY in 3 attempts (" + forcedMisses
+                        + " misses): a fixture problem, not a product result");
+                press(slotCenter(playerSlotWith(Items.BRICK)));
+                ctx.waitTicks(5);
+                var split = spreadRaw(observe().token(), 0b11 << 20, List.of());
+                check(split.status() == ShulkerStatus.OK, "[fixture] regression split: " + split.status());
+                ctx.waitTicks(10);
+                check(boxContents().get(20).getCount() == 5 && boxContents().get(21).getCount() == 5,
+                        "[fixture] regression split: 5 bricks in each cell");
+
+                // The pre-0bccb35 cleanup, verbatim apart from the forced BUSY: t = act(t, 20).token(); act(t, 21).
+                var first = actAfterDecoys(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
+                if (first.status() != ShulkerStatus.BUSY) {
+                    forcedMisses++;
+                    LOGGER.info("SA4.1 regression: forced BUSY missed ({}); fixture restores and retries",
+                            first.status());
+                    check(first.status() == ShulkerStatus.OK, "[fixture] a missed forced BUSY applied normally: "
+                            + first.status());
+                    var rest = actRetrying(first.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0);
+                    check(rest.status() == ShulkerStatus.OK, "[fixture] restored after a miss: " + rest.status());
+                    ctx.waitTicks(10);
+                    check(same(original, boxContents()) && authoritative().equals(authoritativeBefore),
+                            "[fixture] restored after a miss: box and server contents as before");
+                    continue;
+                }
+                long chained = first.token();
+                var second = act(chained, ShulkerOp.QUICK_MOVE_OUT, 21, 0);
+                ctx.waitTicks(10);
+                boolean boxAsBefore = same(original, boxContents());
+                var totals = mine();
+                var server = authoritative();
+                LOGGER.info("SA4.1 regression, unchecked cleanup: first {} (token {}), second {}; box as before {}; "
+                        + "client totals equal {}; authoritative {} (before {}); cells 20/21 {} {}", first.status(),
+                        chained, second.status(), boxAsBefore, totals.equals(totalsBefore), server, authoritativeBefore,
+                        boxContents().get(20), boxContents().get(21));
+                check(chained == 0, "a BUSY answer carries no token (" + chained + ")");
+                check(second.status() != ShulkerStatus.OK, "the chained frame with token 0 is refused, nothing applied: "
+                        + second.status());
+                check(!boxAsBefore && boxContents().get(20).getCount() == 5 && boxContents().get(21).getCount() == 5,
+                        "the unchecked cleanup leaves the split in the box: the observed box discrepancy");
+                check(totals.equals(totalsBefore), "the client totals still match (they count the box): the original "
+                        + "combined message showed every brick");
+                check(server.equals(authoritativeBefore), "[product] the server holds every item: before "
+                        + authoritativeBefore + " after " + server);
+
+                // The corrected cleanup, its first frame forced BUSY again: the same unused token, checked.
+                int retriesBefore = harnessRetries;
+                var forced = actAfterDecoys(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
+                if (forced.status() == ShulkerStatus.BUSY) {
+                    harnessRetries++;
+                    LOGGER.info("SA4.1 harness retry: raw {} answered BUSY (nothing applied)", ShulkerOp.QUICK_MOVE_OUT);
+                    ctx.waitTicks(4);
+                    forced = actRetrying(split.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
+                } else {
+                    forcedMisses++;
+                }
+                var rest = forced.status() == ShulkerStatus.OK
+                        ? actRetrying(forced.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0) : forced;
+                ctx.waitTicks(10);
+                LOGGER.info("SA4.1 regression, corrected cleanup: {} {} after {} harness retries", forced.status(),
+                        rest.status(), harnessRetries - retriesBefore);
+                check(forced.status() == ShulkerStatus.OK && rest.status() == ShulkerStatus.OK,
+                        "[fixture] the corrected cleanup moved the split back out: " + forced.status() + " "
+                                + rest.status());
+                check(same(original, boxContents()), "the corrected cleanup restored the box exactly: " + boxContents());
+                check(mine().equals(totalsBefore), "[product] corrected cleanup: client totals as before");
+                check(authoritative().equals(authoritativeBefore), "[product] corrected cleanup: server contents as before");
+                LOGGER.info("SA4.1 cleanup regression PASS after {} attempt(s), {} forced-BUSY miss(es)", attempt,
+                        forcedMisses);
+                break;
+            }
+        } finally {
+            test.side.console("unified config set limits.shulker_access_tick_micros "
+                    + unified.protocol.server.CompanionConfig.DEFAULT_SHULKER_ACCESS_MICROS);
+            ctx.waitTicks(5);
+            if (!carried().isEmpty()) press(slotCenter(emptyPlayerSlots(1).getFirst()));
+        }
+    }
+
     private Message.SaResult act(long token, ShulkerOp op, int inner, int other) {
         int id = ctx.computeOnClient(mc -> {
             var intent = ShulkerAccessClient.observe(source, op, inner, other, ShulkerAmount.ALL);
@@ -924,6 +1085,11 @@ final class Sa3TcpScenario {
         check(same(original, boxContents()) && together.equals(mine()), "concurrent swaps conserved every item");
 
         // Concurrent even splits over the same two cells: host 10 bricks, guest 9 flint; exactly one applies.
+        // SA4.1 final qualification: product conservation is judged on the server's authoritative contents (the
+        // chest with the box's cells, both players' inventories and cursors), apart from the fixture's own cleanup.
+        barrier("sa41-auth-baseline", "");
+        var authoritativeBefore = host ? authoritative() : null;
+        barrier("sa41-auth-baseline-taken", "");
         press(slotCenter(playerSlotWith(host ? Items.BRICK : Items.FLINT)));
         ctx.waitTicks(host ? 2 : 5);
         long spreadToken = observe().token();
@@ -940,20 +1106,41 @@ final class Sa3TcpScenario {
         if (spreadWon) {
             int each = host ? 5 : 4;
             check(boxContents().get(20).getCount() == each && boxContents().get(21).getCount() == each
-                    && carried().getCount() == (host ? 0 : 1), "the winner's split: " + each + " in each cell");
+                    && carried().getCount() == (host ? 0 : 1), "[product] the winner's split: " + each + " in each cell");
+        }
+        // [product] Right after the race, before any cleanup: the server holds exactly the items it held before.
+        barrier("sa41-auth-race", "");
+        if (host) {
+            var afterRace = authoritative();
+            LOGGER.info("SA4.1 authoritative after the concurrent spreads (before cleanup): {} (before {})", afterRace,
+                    authoritativeBefore);
+            check(afterRace.equals(authoritativeBefore), "[product] concurrent spreads conserved every item on the "
+                    + "server: before " + authoritativeBefore + " after " + afterRace);
+        }
+        barrier("sa41-auth-race-checked", "");
+        if (spreadWon) {
+            // [fixture] Restores the box for the next part: not a product transaction under test.
             var first = actRetrying(spread.token(), ShulkerOp.QUICK_MOVE_OUT, 20, 0);
             var second = first.status() == ShulkerStatus.OK
                     ? actRetrying(first.token(), ShulkerOp.QUICK_MOVE_OUT, 21, 0) : first;
             LOGGER.info("SA3.5 spread cleanup answers: {} {}", first, second);
             check(first.status() == ShulkerStatus.OK && second.status() == ShulkerStatus.OK,
-                    "the winner moved its split back out: " + first.status() + " " + second.status());
+                    "[fixture] the winner moved its split back out: " + first.status() + " " + second.status());
         }
         barrier("sa35-spread-back", "");
         ctx.waitTicks(10);
         if (!carried().isEmpty()) press(slotCenter(emptyPlayerSlots(1).getFirst()));
-        check(same(original, boxContents()), "concurrent spreads: the box is as before: " + boxContents());
-        check(together.equals(mine()), "concurrent spreads conserved every item: before " + together + " after "
-                + mine());
+        check(same(original, boxContents()), "[fixture] concurrent spreads: the box is as before: " + boxContents());
+        check(together.equals(mine()), "[product] concurrent spreads conserved every item: before " + together
+                + " after " + mine());
+        barrier("sa41-auth-restored", "");
+        if (host) {
+            var restored = authoritative();
+            check(restored.equals(authoritativeBefore), "[product] after the cleanup the server still holds every "
+                    + "item: before " + authoritativeBefore + " after " + restored);
+            cleanupBusyRegression(original);
+        }
+        barrier("sa41-cleanup-regression", "");
 
         // Another player changes the box during a multi-step gesture: the host's answers are delayed while the guest
         // takes the sword out. The host's remaining steps are rebuilt only from a fresh observation and still move
@@ -1224,8 +1411,8 @@ final class Sa3TcpScenario {
                 test.side.console("unified stats"));
         if (host) backpressure(port);
         if (paper && host) paperOnly(port);
-        LOGGER.info("[server-runtime] SA{} {} race {} over dedicated TCP; harness BUSY retries {}", paper ? 4 : 3, me,
-                result.status(), harnessRetries);
+        LOGGER.info("[server-runtime] SA{} {} race {} over dedicated TCP; harness BUSY retries {}; forced-BUSY "
+                + "misses {}", paper ? 4 : 3, me, result.status(), harnessRetries, forcedMisses);
     }
 
     // ---- SA4.1: gesture backpressure and effective authorization, host alone (Fabric and Paper) ----
@@ -1247,7 +1434,8 @@ final class Sa3TcpScenario {
     /**
      * Provokes real BUSY answers: before an action frame that {@code more} still wants, the client first sends eight
      * observation requests for a wrong container (each answered STALE, nothing issued). With
-     * {@code limits.max_tick_micros} at its minimum they spend the tick's time budget, so the server refuses the
+     * {@code limits.shulker_access_tick_micros} at its minimum they spend the tick's Shulker Access time budget (SA4.1:
+     * Shulker Access frames no longer use {@code limits.max_tick_micros}), so the server refuses the
      * gesture's own frame, which follows them in the same tick, with BUSY before reading it. Null removes the hook.
      */
     private void induce(java.util.function.BooleanSupplier more) {
@@ -1327,7 +1515,7 @@ final class Sa3TcpScenario {
         check(now.contains("Shulker Access now: available") && now.contains("Permission now: yes"),
                 "SA4.1 report: permitted before connecting: " + now);
         // Before any revision is taken: a live configuration change drops every revision (by design).
-        test.side.console("unified config set limits.max_tick_micros 50");
+        test.side.console("unified config set limits.shulker_access_tick_micros 50");
         open();
         selectBoxTab();
         ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.resetGesturesForDevelopment());
@@ -1507,11 +1695,46 @@ final class Sa3TcpScenario {
             ctx.waitTicks(10);
             // Applied or not, the server's state conserves every item; the client shows that state.
             conserved(items, "unknown outcome");
+
+            // 11. SA4.1 final qualification: a single cell click (empty cursor: EXTRACT, not a gesture) answered BUSY
+            // is recovered through the same bounded contract; exhausted, it stops after 1 + 4 attempts, nothing applied.
+            selectBoxTab();
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.canActNowForDevelopment(CHEST), 200);
+            int cell = 0;
+            while (boxContents().get(cell).isEmpty()) cell++;
+            ItemStack clicked = boxContents().get(cell).copy();
+            long clickRecoveredBefore = gestures()[4];
+            sentBefore = sentActions();
+            induceRecoveries(1);
+            press(cellCenter(cell));
+            waitGestureEnd();
+            induce(null);
+            LOGGER.info("SA4.1 single click with induced BUSY: actions sent {}, recovered {}, cursor {}",
+                    sentActions() - sentBefore, gestures()[4] - clickRecoveredBefore, carried());
+            check(gestures()[4] >= clickRecoveredBefore + 1, "single click: a real BUSY was recovered");
+            check(ItemStack.matches(carried(), clicked) && boxContents().get(cell).isEmpty(),
+                    "single click: its own EXTRACT applied exactly once after the BUSY");
+            press(cellCenter(cell)); // the stack back (a plain left click with a cursor stack)
+            waitGestureEnd();
+            check(carried().isEmpty() && ItemStack.matches(boxContents().get(cell), clicked), "single click: put back");
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.canActNowForDevelopment(CHEST), 200);
+            long clickExhaustedBefore = gestures()[5];
+            sentBefore = sentActions();
+            induce(() -> true);
+            press(cellCenter(cell));
+            waitGestureEnd();
+            induce(null);
+            check(sentActions() - sentBefore == 1 + 4 && gestures()[5] == clickExhaustedBefore + 1 && carried().isEmpty()
+                    && ItemStack.matches(boxContents().get(cell), clicked),
+                    "single click: exactly 1 + 4 attempts under constant BUSY, then stopped, nothing applied ("
+                            + (sentActions() - sentBefore) + " sent)");
+            conserved(items, "single click recovery");
         } finally {
             induce(null);
             ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
                     .holdGestureRecoveryForDevelopment(false));
-            test.side.console("unified config set limits.max_tick_micros 500");
+            test.side.console("unified config set limits.shulker_access_tick_micros "
+                    + unified.protocol.server.CompanionConfig.DEFAULT_SHULKER_ACCESS_MICROS);
         }
         // Effective authorization while the provider changes.
         test.side.console("unified config set providers.shulker_access false");
