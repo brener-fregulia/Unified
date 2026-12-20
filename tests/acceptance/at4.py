@@ -61,11 +61,6 @@ workspace.windowActivated.connect(function (w) { if (w) print(tag + " activated 
 CANARY_SCRIPT = "print(%(line)s);\n"
 LINE = re.compile(r"(UNIFIED-FOCUS-\S+) (added|activated) pid=(\d+)")
 JOURNAL_WAIT = 10.0  # seconds for a script's line to reach the journal
-# A canary may wait longer: KWin reads a script's file on a worker thread when it runs, and with several game JVMs
-# starting at once a canary unloaded after 10 s never printed (SA4.1, run-mei4rohk: 7 cases BLOCKED while the guard's
-# own events still reached the journal). Two fresh canaries, each given this long, before the monitor counts as lost.
-CANARY_WAIT = 30.0
-CANARY_ATTEMPTS = 2
 
 
 class MonitorUnavailable(Exception):
@@ -225,25 +220,23 @@ class FocusGuard:
             return f"KWin scripting did not answer ({error})"
         if loaded != "true":
             return "the focus guard is no longer loaded in KWin"
-        for _ in range(CANARY_ATTEMPTS):
-            with self.lock:
-                self.canaries += 1
-                number = self.canaries
-            line = f"{self.tag} canary {number}"
-            name = f"{self.name}-canary-{number}"
-            path = self.directory / f"focus-canary-{number}.js"
-            path.write_text(CANARY_SCRIPT % {"line": json.dumps(line)}, encoding="utf-8")
-            since = time.time()
-            try:
-                self._load(path, name)
-                if self._wait_line(line, since, CANARY_WAIT):
-                    return None
-            except (MonitorUnavailable, OSError, subprocess.SubprocessError) as error:
-                return f"KWin would not run a canary script ({error})"
-            finally:
-                self._unload(name)
-                path.unlink(missing_ok=True)
-        return "KWin script output no longer reaches the user journal"
+        with self.lock:
+            self.canaries += 1
+            number = self.canaries
+        line = f"{self.tag} canary {number}"
+        name = f"{self.name}-canary-{number}"
+        path = self.directory / f"focus-canary-{number}.js"
+        path.write_text(CANARY_SCRIPT % {"line": json.dumps(line)}, encoding="utf-8")
+        since = time.time()
+        try:
+            self._load(path, name)
+            seen = self._wait_line(line, since)
+        except (MonitorUnavailable, OSError, subprocess.SubprocessError) as error:
+            return f"KWin would not run a canary script ({error})"
+        finally:
+            self._unload(name)
+            path.unlink(missing_ok=True)
+        return None if seen else "KWin script output no longer reaches the user journal"
 
     def stop(self):
         if self.loaded:

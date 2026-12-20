@@ -67,7 +67,6 @@ class At4Test(unittest.TestCase):
 
             def __init__(self, deliver=True):
                 self.deliver = deliver
-                self.drop = 0  # the next scripts run that never print (KWin read them too late)
                 self.loaded = {}
                 self.journal = []
                 self.unloaded = []
@@ -84,8 +83,6 @@ class At4Test(unittest.TestCase):
                         self.loaded.pop(argv[4], None)
                     elif method.endswith("isScriptLoaded"):
                         out = "true" if argv[4] in self.loaded else "false"
-                    elif method.endswith("Script.run") and self.deliver and self.drop:
-                        self.drop -= 1
                     elif method.endswith("Script.run") and self.deliver:
                         script = list(self.loaded.values())[int(argv[2].removeprefix("/Scripting/Script")) - 1]
                         for literal in __import__("re").findall(r'print\(("[^"]*")(?: \+ "([^"]*)")?\)', script):
@@ -99,7 +96,7 @@ class At4Test(unittest.TestCase):
                 return mock.Mock(stdout=out, returncode=0)
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(at4, "JOURNAL_WAIT", 0.3), \
-                mock.patch.object(at4, "CANARY_WAIT", 0.3), mock.patch.object(at4.time, "sleep"):
+                mock.patch.object(at4.time, "sleep"):
             tmp = Path(tmp)
             desktop = FakeDesktop()
             guard = at4.FocusGuard(tmp, registry=tmp / "registry", run=desktop)
@@ -107,11 +104,6 @@ class At4Test(unittest.TestCase):
             self.assertTrue((tmp / "registry" / guard.name).is_file(), "recorded for a later runner to reap")
             self.assertIsNone(guard.verify(), "a canary's line reached the journal")
             self.assertEqual([guard.name], [n for n in desktop.loaded], "the canary was unloaded again")
-            desktop.drop = 1
-            self.assertIsNone(guard.verify(), "a canary that never printed is retried once with a fresh one")
-            self.assertEqual([guard.name], [n for n in desktop.loaded], "both canaries were unloaded")
-            desktop.drop = 2
-            self.assertIn("no longer reaches", guard.verify(), "two silent canaries: the monitor is unavailable")
             desktop.deliver = False
             self.assertIn("no longer reaches", guard.verify(), "silent KWin output is detected")
             desktop.loaded.pop(guard.name)
