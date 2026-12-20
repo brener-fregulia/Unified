@@ -399,7 +399,7 @@ hand.** It handles:
   (…)` while it holds a case back.
 - **Background windows.** The test-only `tests/background-window` mod and
   a focus guard; each case's `focus.txt` records that its window was
-  mapped and never activated.
+  mapped and never activated. See [Focus guard](#focus-guard-sa41-2026-12-20).
 - **Fixtures and options.** Fast writes render distance 2 and simulation
   distance 5, at 30 FPS and 20 TPS.
 - **Verdicts.** `RESOURCE_INTERRUPTED` means host pressure stopped or held
@@ -411,6 +411,41 @@ hand.** It handles:
   backend, tick-overload warnings) and `focus`. The run has `run`
   (governor policy, peak concurrent scenarios and instances, admission
   waits, wall time). These are infrastructure diagnostics, not benchmarks.
+
+#### Focus guard (SA4.1, 2026-12-20)
+
+The guard is a KWin script that prints window events to the user journal.
+A blind guard is not evidence, so the guard proves that it works:
+
+- **At start.** The guard prints a `ready` line. If that line does not
+  reach the journal within 10 s, the guard is unloaded and every graphical
+  case is BLOCKED (not admitted).
+- **Before each graphical case.** The runner checks that the guard is
+  still loaded and that a one-line canary script's output reaches the
+  journal. If not, the case is BLOCKED and never started.
+- **After each graphical case.** The runner reads the case's events and
+  runs another canary. The verdict follows `at4.focus_outcome`:
+
+  | Evidence | Verdict |
+  | --- | --- |
+  | A test window was activated | FAIL (a verified violation), even if the monitor failed afterwards |
+  | The canary after the case failed, or the journal is unreadable | BLOCKED if the case passed in game (focus not verified); an in-game FAIL stays FAIL |
+  | Monitor working, window never seen, or no game process recorded | FAIL (unverified) |
+  | Window seen, never activated, monitor working | the in-game verdict |
+
+- **Two-client cases.** Each role thread records its own game PIDs, which
+  are merged into the case's, so `SA3-TCP` and `SA4-PAPER-TCP` now get a
+  focus verdict. Before SA4.1 they had none.
+- **Stale guards.** Each runner records its guard in
+  `$XDG_RUNTIME_DIR/unified-focus-guards-<uid>/`. The next runner unloads
+  guards whose runner no longer exists (for example, killed). A live
+  runner's guard is never touched. `SIGTERM`, `SIGINT` and `SIGHUP` unload
+  the guard, and so does every exit path.
+
+The guard changes no KWin, Plasma, input or power setting. If script output
+stops reaching the journal for the whole session (seen once in SA4.1), only
+a new login restores it. The runner reports BLOCKED; it never passes the
+cases.
 
 **Fallbacks:**
 

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -46,12 +47,24 @@ def instances(case):
 
 # ---------------------------------------------------------------- focus guard
 
+# The guard prints a "ready" line as soon as KWin runs it, so the runner knows its output reaches the journal before
+# any graphical case is admitted (SA4.1 final qualification: in one session KWin script output silently stopped
+# reaching the journal, and a blind guard is not evidence).
 FOCUS_SCRIPT = """
 var tag = %(tag)s;
+print(tag + " ready");
 workspace.windowAdded.connect(function (w) { if (w) print(tag + " added pid=" + w.pid); });
 workspace.windowActivated.connect(function (w) { if (w) print(tag + " activated pid=" + w.pid); });
 """
+# A one-line script that proves, at a given moment, that KWin still runs scripts and their output still reaches the
+# journal. Loaded, read back and unloaded around every graphical case.
+CANARY_SCRIPT = "print(%(line)s);\n"
 LINE = re.compile(r"(UNIFIED-FOCUS-\S+) (added|activated) pid=(\d+)")
+JOURNAL_WAIT = 10.0  # seconds for a script's line to reach the journal
+
+
+class MonitorUnavailable(Exception):
+    """The focus monitor cannot produce evidence now (KWin scripting or the journal path is not working)."""
 
 
 def parse_focus(lines, tag, pids):
@@ -64,17 +77,40 @@ def parse_focus(lines, tag, pids):
     return seen
 
 
+def guard_registry(env=None):
+    """Where runners record the KWin guard scripts they loaded, so a later runner unloads those a killed one left."""
+    env = os.environ if env is None else env
+    base = env.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+    return Path(base) / f"unified-focus-guards-{os.getuid() if hasattr(os, 'getuid') else 'user'}"
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 class FocusGuard:
     """A KWin script (loaded once per run through D-Bus, unloaded at the end) that records which windows are added
-    and activated. After each case, the case's own game PIDs must have been added and never activated. Changes no
-    KWin, Plasma or input setting; reads the user's journal, where KWin prints script output."""
+    and activated. After each case, the case's own game PIDs must have been added and never activated. The guard
+    proves it works: its own "ready" line at start, and a canary script before and after every graphical case. Changes
+    no KWin, Plasma or input setting; reads the user's journal, where KWin prints script output."""
 
-    def __init__(self, directory):
+    def __init__(self, directory, registry=None, run=subprocess.run):
         self.tag = f"UNIFIED-FOCUS-{os.getpid()}-{int(time.time())}"
         self.name = self.tag.lower()
+        self.directory = directory
         self.path = directory / "focus-guard.js"
         self.path.write_text(FOCUS_SCRIPT % {"tag": json.dumps(self.tag)}, encoding="utf-8")
+        self.registry = registry or guard_registry()
+        self.run = run
         self.loaded = False
+        self.canaries = 0
+        self.lock = threading.Lock()
 
     @staticmethod
     def problem(env=None):
@@ -97,30 +133,123 @@ class FocusGuard:
         return (sys.platform == "linux" and not any(env.get(n) for n in CI_VARIABLES)
                 and bool(env.get("WAYLAND_DISPLAY") or env.get("DISPLAY")))
 
+    def _qdbus(self, *args, check=True):
+        return self.run(["qdbus6", "org.kde.KWin", *args], check=check, capture_output=True, text=True,
+                        timeout=20).stdout.strip()
+
+    def _load(self, path, name):
+        self._qdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", name, check=False)
+        script = self._qdbus("/Scripting", "org.kde.kwin.Scripting.loadScript", str(path), name)
+        if not script.lstrip("-").isdigit() or int(script) < 0:
+            raise MonitorUnavailable(f"KWin refused to load {name} ({script!r})")
+        self._qdbus(f"/Scripting/Script{script}", "org.kde.kwin.Script.run")
+
+    def _unload(self, name):
+        try:
+            self._qdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", name, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    def journal(self, since, pattern):
+        """Journal lines matching `pattern` since the epoch time `since`, or None when the journal cannot be read."""
+        try:
+            return self.run(["journalctl", "--user", "--since", f"@{int(since) - 1}", "-o", "cat", "--no-pager", "-g",
+                             pattern], capture_output=True, text=True, timeout=20).stdout.splitlines()
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    def _wait_line(self, line, since, timeout=JOURNAL_WAIT):
+        deadline = time.monotonic() + timeout
+        while True:
+            lines = self.journal(since, re.escape(line))
+            if lines and any(line in entry for entry in lines):
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.25)
+
+    def reap_stale(self):
+        """Unloads the guard scripts that runners which no longer exist left loaded (killed before they cleaned up);
+        never another live runner's guard. Returns the names unloaded."""
+        reaped = []
+        if not self.registry.is_dir():
+            return reaped
+        for entry in self.registry.iterdir():
+            try:
+                pid = int(entry.read_text(encoding="utf-8").strip())
+            except (OSError, ValueError):
+                pid = -1
+            if pid > 0 and _alive(pid):
+                continue
+            self._unload(entry.name)
+            entry.unlink(missing_ok=True)
+            reaped.append(entry.name)
+        return reaped
+
     def start(self):
-        def qdbus(*args):
-            return subprocess.run(["qdbus6", "org.kde.KWin", *args], check=True, capture_output=True,
-                                  text=True).stdout.strip()
-        qdbus("/Scripting", "org.kde.kwin.Scripting.unloadScript", self.name)
-        script = qdbus("/Scripting", "org.kde.kwin.Scripting.loadScript", str(self.path), self.name)
-        qdbus(f"/Scripting/Script{script}", "org.kde.kwin.Script.run")
-        self.loaded = True
+        """Loads the guard and waits for its ready line. Raises MonitorUnavailable (the guard unloaded again) when
+        KWin will not run it or its output never reaches the journal."""
+        for name in self.reap_stale():
+            print(f"Focus guard: unloaded a stale guard left by a finished runner ({name})", flush=True)
+        self.registry.mkdir(parents=True, exist_ok=True)
+        (self.registry / self.name).write_text(str(os.getpid()), encoding="utf-8")
+        since = time.time()
+        try:
+            self._load(self.path, self.name)
+            self.loaded = True
+            if not self._wait_line(f"{self.tag} ready", since):
+                raise MonitorUnavailable("KWin ran the focus guard but its output never reached the user journal")
+        except MonitorUnavailable:
+            self.stop()
+            raise
+        except (OSError, subprocess.SubprocessError) as error:
+            self.stop()
+            raise MonitorUnavailable(f"the focus guard could not be loaded ({error})") from error
+
+    def verify(self):
+        """None while the monitor works now: the guard is still loaded and a fresh canary script's line reaches the
+        journal. Otherwise why not. Thread-safe; each call loads and unloads one short-lived canary script."""
+        if not self.loaded:
+            return "the focus guard is not loaded"
+        try:
+            loaded = self._qdbus("/Scripting", "org.kde.kwin.Scripting.isScriptLoaded", self.name, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            return f"KWin scripting did not answer ({error})"
+        if loaded != "true":
+            return "the focus guard is no longer loaded in KWin"
+        with self.lock:
+            self.canaries += 1
+            number = self.canaries
+        line = f"{self.tag} canary {number}"
+        name = f"{self.name}-canary-{number}"
+        path = self.directory / f"focus-canary-{number}.js"
+        path.write_text(CANARY_SCRIPT % {"line": json.dumps(line)}, encoding="utf-8")
+        since = time.time()
+        try:
+            self._load(path, name)
+            seen = self._wait_line(line, since)
+        except (MonitorUnavailable, OSError, subprocess.SubprocessError) as error:
+            return f"KWin would not run a canary script ({error})"
+        finally:
+            self._unload(name)
+            path.unlink(missing_ok=True)
+        return None if seen else "KWin script output no longer reaches the user journal"
 
     def stop(self):
         if self.loaded:
-            subprocess.run(["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.unloadScript",
-                            self.name], capture_output=True)
+            self._unload(self.name)
             self.loaded = False
+        try:
+            (self.registry / self.name).unlink(missing_ok=True)
+        except OSError:
+            pass
 
     def check(self, pids, since):
-        """{"added": [...], "activated": [...], "lines": n} for pids since the epoch time `since`."""
+        """{"added": [...], "activated": [...], "lines": n} for pids since the epoch time `since`, or None."""
         time.sleep(0.5)  # journald delivery
-        try:
-            out = subprocess.run(["journalctl", "--user", "--since", f"@{int(since) - 1}", "-o", "cat",
-                                  "--no-pager", "-g", self.tag], capture_output=True, text=True, timeout=20).stdout
-        except (OSError, subprocess.SubprocessError):
+        lines = self.journal(since, self.tag)
+        if lines is None:
             return None
-        lines = out.splitlines()
         seen = parse_focus(lines, self.tag, set(pids))
         seen["lines"] = len(lines)
         return seen
@@ -137,6 +266,33 @@ def focus_verdict(seen, pids):
     if not seen["added"]:
         return False, "the guard never saw this case's game window; focus isolation not verified"
     return True, f"{len(set(seen['added']))} test window(s) mapped, never activated"
+
+
+def focus_outcome(status, detail, seen, pids, monitor_problem):
+    """The case's (status, detail) once its focus evidence is in (SA4.1 final qualification).
+
+    - A window seen activated is a verified violation: FAIL, whatever else happened.
+    - A monitor that stopped working (the canary after the case failed, or the journal is unreadable) proves nothing:
+      a case that passed in game becomes BLOCKED (focus isolation not verified), never PASS; an in-game FAIL stays FAIL.
+    - A working monitor that never saw the case's window, or a graphical case with no game process recorded, is
+      unverified: FAIL, as before.
+    - Otherwise the in-game verdict stands."""
+    if seen is not None and seen.get("activated"):
+        return "FAIL", f"focus isolation: a test window took focus (pid {sorted(set(seen['activated']))})"
+    if monitor_problem or seen is None:
+        why = monitor_problem or "focus evidence unreadable (journalctl)"
+        if status == "PASS":
+            return "BLOCKED", (f"focus monitor unavailable during the case ({why}); in-game verdict PASS, "
+                               "focus isolation not verified")
+        return status, f"{detail} [focus monitor unavailable: {why}]"
+    if not pids:
+        if status == "PASS":
+            return "FAIL", "focus isolation: no game process was recorded for this graphical case; not verified"
+        return status, detail
+    ok, focus_detail = focus_verdict(seen, pids)
+    if not ok and status == "PASS":
+        return "FAIL", f"focus isolation: {focus_detail}"
+    return status, detail
 
 
 # ---------------------------------------------------------------- optimization mods

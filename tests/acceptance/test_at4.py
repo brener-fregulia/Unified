@@ -35,6 +35,95 @@ class At4Test(unittest.TestCase):
         self.assertFalse(at4.focus_verdict({"added": [], "activated": []}, [10])[0], "unverified is not a pass")
         self.assertFalse(at4.focus_verdict(None, [10])[0], "unreadable evidence is not a pass")
 
+    def test_focus_outcome_separates_violations_from_an_unavailable_monitor(self):
+        seen = {"added": [10], "activated": []}
+        self.assertEqual(("PASS", "ok"), at4.focus_outcome("PASS", "ok", seen, [10], None))
+        stolen = {"added": [10], "activated": [10]}
+        for problem in (None, "KWin script output no longer reaches the user journal"):
+            status, detail = at4.focus_outcome("PASS", "ok", stolen, [10], problem)
+            self.assertEqual("FAIL", status, "a verified activation fails even if the monitor is lost afterwards")
+            self.assertIn("took focus", detail)
+        status, detail = at4.focus_outcome("PASS", "ok", {"added": [], "activated": []}, [10], "lost")
+        self.assertEqual("BLOCKED", status, "an unavailable monitor is never a PASS and never a product FAIL")
+        self.assertIn("not verified", detail)
+        self.assertEqual("BLOCKED", at4.focus_outcome("PASS", "ok", None, [10], None)[0], "unreadable journal")
+        self.assertEqual("FAIL", at4.focus_outcome("FAIL", "in game", seen, [10], "lost")[0],
+                         "an in-game failure stays a failure")
+        self.assertEqual("FAIL", at4.focus_outcome("PASS", "ok", {"added": [], "activated": []}, [10], None)[0],
+                         "a working monitor that never saw the window: unverified")
+        self.assertEqual("FAIL", at4.focus_outcome("PASS", "ok", {"added": [], "activated": []}, [], None)[0],
+                         "a graphical case without a recorded game process is not verified")
+
+    def test_focus_guard_proves_its_output_reaches_the_journal(self):
+        class FakeDesktop:
+            """KWin scripting and the journal, in memory: scripts print their literal lines when run."""
+
+            def __init__(self, deliver=True):
+                self.deliver = deliver
+                self.loaded = {}
+                self.journal = []
+                self.unloaded = []
+
+            def __call__(self, argv, check=False, **kwargs):
+                out = ""
+                if argv[0] == "qdbus6":
+                    method = argv[3]
+                    if method.endswith("loadScript") and not method.endswith("unloadScript"):
+                        self.loaded[argv[5]] = Path(argv[4]).read_text(encoding="utf-8")
+                        out = str(len(self.loaded))
+                    elif method.endswith("unloadScript"):
+                        self.unloaded.append(argv[4])
+                        self.loaded.pop(argv[4], None)
+                    elif method.endswith("isScriptLoaded"):
+                        out = "true" if argv[4] in self.loaded else "false"
+                    elif method.endswith("Script.run") and self.deliver:
+                        script = list(self.loaded.values())[int(argv[2].removeprefix("/Scripting/Script")) - 1]
+                        for literal in __import__("re").findall(r'print\(("[^"]*")(?: \+ "([^"]*)")?\)', script):
+                            self.journal.append(json.loads(literal[0]) + literal[1])
+                        tag = __import__("re").search(r'var tag = ("[^"]*")', script)
+                        if tag:
+                            self.journal.append(json.loads(tag.group(1)) + " ready")
+                elif argv[0] == "journalctl":
+                    pattern = argv[argv.index("-g") + 1].replace("\\", "")
+                    out = "\n".join(line for line in self.journal if pattern in line)
+                return mock.Mock(stdout=out, returncode=0)
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(at4, "JOURNAL_WAIT", 0.3), \
+                mock.patch.object(at4.time, "sleep"):
+            tmp = Path(tmp)
+            desktop = FakeDesktop()
+            guard = at4.FocusGuard(tmp, registry=tmp / "registry", run=desktop)
+            guard.start()
+            self.assertTrue((tmp / "registry" / guard.name).is_file(), "recorded for a later runner to reap")
+            self.assertIsNone(guard.verify(), "a canary's line reached the journal")
+            self.assertEqual([guard.name], [n for n in desktop.loaded], "the canary was unloaded again")
+            desktop.deliver = False
+            self.assertIn("no longer reaches", guard.verify(), "silent KWin output is detected")
+            desktop.loaded.pop(guard.name)
+            self.assertIn("no longer loaded", guard.verify())
+            guard.stop()
+            self.assertFalse((tmp / "registry" / guard.name).exists())
+
+            blind = FakeDesktop(deliver=False)
+            silent = at4.FocusGuard(tmp, registry=tmp / "registry", run=blind)
+            with self.assertRaises(at4.MonitorUnavailable):
+                silent.start()
+            self.assertNotIn(silent.name, blind.loaded, "a guard that cannot report is unloaded at once")
+            self.assertFalse((tmp / "registry" / silent.name).exists())
+
+    def test_stale_guards_of_dead_runners_are_unloaded_and_live_ones_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            registry = Path(tmp) / "registry"
+            registry.mkdir()
+            (registry / "unified-focus-dead").write_text("999999999", encoding="utf-8")
+            (registry / "unified-focus-live").write_text(str(at4.os.getpid()), encoding="utf-8")
+            calls = []
+            guard = at4.FocusGuard(Path(tmp), registry=registry,
+                                   run=lambda argv, **kw: calls.append(argv) or mock.Mock(stdout=""))
+            self.assertEqual(["unified-focus-dead"], guard.reap_stale())
+            self.assertIn("unified-focus-dead", [a[-1] for a in calls if a[3].endswith("unloadScript")])
+            self.assertTrue((registry / "unified-focus-live").exists(), "another live runner's guard is untouched")
+
     def test_focus_isolation_is_required_on_a_desktop_but_not_in_ci(self):
         self.assertTrue(at4.FocusGuard.needed({"WAYLAND_DISPLAY": "wayland-1"}) or not at4.sys.platform == "linux")
         self.assertFalse(at4.FocusGuard.needed({"WAYLAND_DISPLAY": "wayland-1", "CI": "true"}))

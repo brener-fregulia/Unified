@@ -921,8 +921,27 @@ def run_lan(case, evidence, timeout, output, online=False, adapters=None, server
     profile_parent = ROOT / case["module"] / "build"
     profile_parent.mkdir(parents=True, exist_ok=True)
     outcomes = {}
+    # SA4.1: each role thread watches its own launch (game PIDs for the focus check, resource interruption) and its
+    # findings join the case's; thread-local stats would otherwise leave a two-client case without focus evidence.
+    case_stats = getattr(CURRENT, "stats", None)
+    merge_lock = threading.Lock()
     with tempfile.TemporaryDirectory(prefix="run-acceptance-lan-", dir=profile_parent) as shared:
         def role(name, task):
+            CURRENT.stats = {} if case_stats is not None else None
+            try:
+                run_role(name, task)
+            finally:
+                if case_stats is not None:
+                    with merge_lock:
+                        case_stats.setdefault("pids", set()).update(CURRENT.stats.get("pids", ()))
+                        case_stats["peak_rss"] = case_stats.get("peak_rss", 0) + CURRENT.stats.get("peak_rss", 0)
+                        case_stats["cpu_seconds"] = (case_stats.get("cpu_seconds", 0.0)
+                                                     + CURRENT.stats.get("cpu_seconds", 0.0))
+                        case_stats["wall"] = max(case_stats.get("wall", 0.0), CURRENT.stats.get("wall", 0.0))
+                        if CURRENT.stats.get("interrupted"):
+                            case_stats["interrupted"] = CURRENT.stats["interrupted"]
+
+        def run_role(name, task):
             phase = evidence / name
             phase.mkdir()
             with tempfile.TemporaryDirectory(prefix=f"run-gametest-acceptance-{name}-", dir=profile_parent) as tmp:
@@ -1415,6 +1434,10 @@ def main():
                 # finished runner kept printing and silenced the guards loaded after it (SA3.2, 2026-12-17).
                 atexit.register(RUN["guard"].stop)
                 print("Background execution: test windows are not focusable; focus guard active", flush=True)
+            except at4.MonitorUnavailable as error:
+                RUN["guard"] = None
+                at4_blocked["graphical"] = (f"focus monitor unavailable: {error}; graphical cases are not admitted "
+                                            "(--visible to debug)")
             except (OSError, subprocess.CalledProcessError) as error:
                 RUN["guard"] = None
                 at4_blocked["graphical"] = f"focus guard could not start ({error}); --visible to debug"
@@ -1515,6 +1538,10 @@ def main():
             if not blocked and not args.visible and RUN["guard"] and (
                     case.get("loader") == "neoforge" or "NEOFORGE" in case["id"]):
                 blocked = "background focus isolation is implemented for Fabric only (AT4); --visible to debug"
+            if not blocked and RUN["guard"] and at4.instances(case).get("client"):
+                # SA4.1: no graphical case starts unless the focus monitor demonstrably works right now.
+                if problem := RUN["guard"].verify():
+                    blocked = f"focus monitor unavailable before the case ({problem}); not started"
             if blocked:
                 status, detail = "BLOCKED", blocked
             elif case["kind"] == "game":
@@ -1546,14 +1573,18 @@ def main():
                            launch_seconds=round(stats.get("wall", 0.0), 1),
                            launchers=stats.get("launchers", []))
         focus = None
-        if RUN["guard"] and stats.get("pids"):
-            seen = RUN["guard"].check(stats["pids"], epoch)
-            ok, focus_detail = at4.focus_verdict(seen, stats["pids"])
-            focus = {"ok": ok, "detail": focus_detail, "pids": sorted(stats["pids"])}
+        started = status not in ("BLOCKED", "BLOCKED_RESOURCES", "NOT_APPLICABLE")
+        if RUN["guard"] and started and at4.instances(case).get("client"):
+            # SA4.1: the evidence counts only if the monitor still works after the case (a fresh canary).
+            pids = sorted(stats.get("pids", ()))
+            seen = RUN["guard"].check(pids, epoch) if pids else {"added": [], "activated": [], "lines": 0}
+            problem = RUN["guard"].verify()
+            ok, focus_detail = at4.focus_verdict(seen, pids)
+            focus = {"ok": ok and not problem and bool(pids), "detail": focus_detail, "pids": pids,
+                     "monitor": problem or "working before and after the case"}
             (evidence / "focus.txt").write_text(json.dumps(dict(focus, seen=seen), indent=1) + "\n",
                                                 encoding="utf-8")
-            if not ok and status == "PASS":
-                status, detail = "FAIL", f"focus isolation: {focus_detail}"
+            status, detail = at4.focus_outcome(status, detail, seen, pids, problem)
         if stats.get("peak_rss") and at4.instances(case) == {"client": 1} and stats.get("wall"):
             governor.record_measurement("client", {"ram": stats["peak_rss"],
                                                    "cpu": stats.get("cpu_seconds", 0.0) / stats["wall"]})
@@ -1626,4 +1657,6 @@ def interrupt(signum, frame):
 
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, interrupt)
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, interrupt)  # a closed terminal still unloads the focus guard (SA4.1)
     sys.exit(main())
