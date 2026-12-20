@@ -100,7 +100,9 @@ final class ViewGestures {
         /** SA3.5 even split over box cells (and player slots): one SA_SPREAD, all of it or nothing. */
         SPREAD,
         /** SA3.5 even split over player slots only: vanilla's own quick-craft clicks on visible player slots. */
-        SPREAD_VANILLA
+        SPREAD_VANILLA,
+        /** SA4.1: one single click on a box cell (or Shift + click into the box), with its own operation. */
+        CLICK
     }
 
     /** A box cell (cell ≥ 0) or a player slot of the parent menu. */
@@ -116,10 +118,23 @@ final class ViewGestures {
      * the player made it: the cursor's for steps that place or collect into the cursor, the target's for steps that
      * move the target's stack. A step rebuilt later never moves anything else. {@code set}: a spread's destinations.
      */
-    private record Step(Kind kind, Target target, boolean match, ItemStack item, ItemStack intended, List<Target> set) {
+    private record Step(Kind kind, Target target, boolean match, ItemStack item, ItemStack intended, List<Target> set,
+            Click click) {
         Step(Kind kind, Target target, boolean match, ItemStack item, ItemStack intended) {
-            this(kind, target, match, item, intended, null);
+            this(kind, target, match, item, intended, null, null);
         }
+
+        Step(Kind kind, Target target, boolean match, ItemStack item, ItemStack intended, List<Target> set) {
+            this(kind, target, match, item, intended, set, null);
+        }
+    }
+
+    /**
+     * SA4.1: a single click as the player made it: the operation and amount it chose, and what the clicked slot and
+     * the cursor held then (item, count and components). Planned again after a {@code BUSY} only while both are
+     * exactly the same; it never becomes another operation.
+     */
+    private record Click(ShulkerOp op, int inner, int other, ShulkerAmount amount, ItemStack there, ItemStack cursor) {
     }
 
     /** Why a gesture stopped: CLOSED says nothing (the screen is gone), the others say why on the action bar. */
@@ -170,6 +185,8 @@ final class ViewGestures {
     private static long recoveryStops;
     /** Development only: while on, a step waiting after a {@code BUSY} waits (tests change things meanwhile). */
     private static boolean holdRecovery;
+    /** SA4.1: the running click was made in the floating panel; closing the panel stops it. */
+    private static boolean panelClick;
 
     private ViewGestures() {
     }
@@ -375,6 +392,49 @@ final class ViewGestures {
         return true;
     }
 
+    /**
+     * SA4.1 single click [PO brief SA4.1 final qualification, 2026-12-20]: a click on a box cell (panel or tab), or a
+     * Shift + click that moves a player stack into the box, whose action the client can send now under a held
+     * revision. It runs as a one-step gesture, so an explicit {@code BUSY} answer is recovered through the same bounded
+     * contract as a gesture step ({@link #MAX_STEP_BUSY}, backoff, stops); every other answer ends it as before, without
+     * a new notice. A click that needs an observation first is not taken (false): an observation cannot authorize the
+     * click that asked for it, so the caller keeps the existing path, where the player clicks again.
+     *
+     * @param slot the player slot of a Shift + click into the box, or null for a box cell {@code inner}
+     */
+    static boolean click(AbstractContainerScreen<?> on, int box, ShulkerOp op, int inner, Slot slot, ShulkerAmount amount,
+            boolean panel) {
+        if (mode != Mode.NONE && mode != Mode.STOPPED || running() || !ShulkerAccessClient.canActNow(box)) {
+            return false;
+        }
+        begin(on, box);
+        panelClick = panel;
+        Target target = slot == null ? new Target(inner, null) : new Target(-1, slot);
+        Click click = new Click(op, inner, slot == null ? 0 : slot.index, amount, item(on, box, target).copy(),
+                menu.getCarried().copy());
+        QUEUE.add(new Step(Kind.CLICK, target, false, null, null, null, click));
+        pump();
+        return true;
+    }
+
+    /**
+     * A single click, planned again: exactly the same clicked slot and cursor, and the revision it was made under
+     * still held (never a fresh observation); otherwise it stops and nothing is sent.
+     */
+    private static Run click(Step step) {
+        Click c = step.click();
+        if (!ItemStack.matches(item(screen, boxSlot, step.target()), c.there())
+                || !ItemStack.matches(menu.getCarried(), c.cursor())) {
+            stop(Stop.INTERRUPTED, "what the click meant to move changed");
+            return Run.STOPPED;
+        }
+        if (!ShulkerAccessClient.canActNow(boxSlot)) {
+            stop(Stop.INTERRUPTED, "the revision the click was made under is gone");
+            return Run.STOPPED;
+        }
+        return send(ShulkerAccessClient.observe(boxSlot, c.op(), c.inner(), c.other(), c.amount()));
+    }
+
     // ---- SA3.5 even split ----
 
     /**
@@ -574,8 +634,10 @@ final class ViewGestures {
                         }
                         return;
                     }
-                    stop(Stop.REFUSED, "the server refused a step: " + ShulkerAccessClient.lastStatusForDevelopment()
-                            + "/" + ShulkerAccessClient.lastDetailForDevelopment());
+                    String why = "the server refused a step: " + ShulkerAccessClient.lastStatusForDevelopment() + "/"
+                            + ShulkerAccessClient.lastDetailForDevelopment();
+                    // A single click's refusal says what it said before SA4.1, nothing more.
+                    stop(answered != null && answered.kind() == Kind.CLICK ? Stop.CLOSED : Stop.REFUSED, why);
                     return;
                 }
                 stepBusy = 0;
@@ -661,6 +723,9 @@ final class ViewGestures {
                 QUEUE.poll();
                 expandShiftDouble(step.item(), t);
                 return Run.EXPANDED;
+            }
+            case CLICK -> {
+                return click(step);
             }
             default -> {
             }
@@ -1013,6 +1078,7 @@ final class ViewGestures {
         source = menu.getSlot(box).getItem();
         external = ShulkerAccessClient.externalChanges();
         observations = 0;
+        panelClick = false;
         clearRecovery();
         MOVED.clear();
     }
@@ -1040,7 +1106,8 @@ final class ViewGestures {
         Minecraft mc = Minecraft.getInstance();
         return screen != null && mc.gui.screen() == screen && mc.player != null && mc.player.containerMenu == menu
                 && ShulkerAccessHooks.access(boxSlot) == ContainerViews.Access.WRITABLE
-                && sameBox(menu.getSlot(boxSlot).getItem());
+                && sameBox(menu.getSlot(boxSlot).getItem())
+                && (!panelClick || ShulkerAccessHooks.panelShows(screen, boxSlot));
     }
 
     /** The gesture's screen or menu is gone (closed by the player): stopping needs no message. */

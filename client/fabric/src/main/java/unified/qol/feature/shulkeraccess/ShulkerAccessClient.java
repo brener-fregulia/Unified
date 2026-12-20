@@ -408,6 +408,17 @@ public final class ShulkerAccessClient {
         return BOX_REFUSED.contains(slot);
     }
 
+    /**
+     * SA4.1: whether {@link #act} would send an action for {@code slot} now, under a held revision of the state the
+     * client shows (its own last write or observation, nothing since), rather than ask for an observation first.
+     */
+    static boolean canActNow(int slot) {
+        follow();
+        AbstractContainerMenu current = currentMenu();
+        return current != null && pending == null && available() && TOKENS.containsKey(slot) && ownState >= 0
+                && current.getStateId() == ownState;
+    }
+
     /** Whether a token is held for {@code slot} on the current menu. */
     static boolean hasToken(int slot) {
         follow();

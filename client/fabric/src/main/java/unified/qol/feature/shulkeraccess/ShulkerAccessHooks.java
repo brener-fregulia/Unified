@@ -334,7 +334,7 @@ public final class ShulkerAccessHooks {
             consume(button);
             int inner = p.innerAt(x, y);
             if (inner >= 0 && !ShulkerAccessClient.busy() && quiet(screen, otherButtons)) {
-                boxClick(screen, p.boxSlot, p.box(), inner, button, shift);
+                boxClick(screen, p.boxSlot, p.box(), inner, button, shift, true);
             }
             return true; // the panel owns every press inside it, so a covered parent slot never sees one
         }
@@ -413,7 +413,7 @@ public final class ShulkerAccessHooks {
             consume(button);
             int inner = ContainerViews.innerAt(screen, x, y);
             if (inner >= 0 && !ShulkerAccessClient.busy() && quiet(screen, otherButtons)) {
-                boxClick(screen, boxSlot, box, inner, button, shift);
+                boxClick(screen, boxSlot, box, inner, button, shift, false);
             }
             return true;
         }
@@ -423,7 +423,9 @@ public final class ShulkerAccessHooks {
         }
         consume(button);
         if (button == LEFT && storage(screen.getMenu(), slot) && slot.getItem().getItem().canFitInsideContainerItems()
-                && screen.getMenu().getCarried().isEmpty() && quiet(screen, otherButtons)) {
+                && screen.getMenu().getCarried().isEmpty() && quiet(screen, otherButtons)
+                && !ViewGestures.click(screen, boxSlot, ShulkerOp.QUICK_MOVE_IN, ShulkerAccessLimits.AUTO_SLOT, slot,
+                        ShulkerAmount.ALL, false)) {
             ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, ShulkerOp.QUICK_MOVE_IN,
                     ShulkerAccessLimits.AUTO_SLOT, slot.index, ShulkerAmount.ALL));
         }
@@ -431,7 +433,7 @@ public final class ShulkerAccessHooks {
     }
 
     private static void boxClick(AbstractContainerScreen<?> screen, int boxSlot, ItemStack box, int inner,
-            int button, boolean shift) {
+            int button, boolean shift, boolean inPanel) {
         ItemStack cursor = screen.getMenu().getCarried();
         ItemStack there = ShulkerPanel.contents(box).get(inner);
         ShulkerOp op;
@@ -460,7 +462,17 @@ public final class ShulkerAccessHooks {
         } else {
             return;
         }
+        // SA4.1: sent now under a held revision, the click runs as a one-step gesture and recovers from BUSY.
+        if (ViewGestures.click(screen, boxSlot, op, inner, null, amount, inPanel)) {
+            return;
+        }
         ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, op, inner, 0, amount));
+    }
+
+    /** SA4.1: whether the floating panel is open on {@code screen} for the box at {@code boxSlot}. */
+    static boolean panelShows(AbstractContainerScreen<?> screen, int boxSlot) {
+        ShulkerPanel p = panel;
+        return p != null && p.screen == screen && p.boxSlot == boxSlot && stillOpen(p);
     }
 
     private static boolean quickClick(AbstractContainerScreen<?> screen, int box, int button) {
@@ -603,6 +615,11 @@ public final class ShulkerAccessHooks {
     /** Development only (SA4.1): holds a gesture step waiting after a BUSY until released. */
     public static void holdGestureRecoveryForDevelopment(boolean on) {
         ViewGestures.holdRecoveryForDevelopment(on);
+    }
+
+    /** Development only (SA4.1): whether a click on the box at {@code slot} would be sent now, under a held revision. */
+    public static boolean canActNowForDevelopment(int slot) {
+        return ShulkerAccessClient.canActNow(slot);
     }
 
     /** Development only (SA4.1): whether a gesture step is waiting for its retry after a BUSY. */
