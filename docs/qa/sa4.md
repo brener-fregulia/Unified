@@ -9,10 +9,16 @@ The provider is off by default and uses the independent permission
 
 Acceptance: the Paper two-client case and every Paper counterexample pass
 on real TCP, and so do the unqualified-build refusal and the Paper, Fabric
-26.3 and 26.4 regressions. One known instability remains open: with the
-default request budget, a fast gesture on Paper can be answered `BUSY`
-and stop partway, safely. This made 1 of 3 final `SA4-PAPER-TCP` runs fail
-([details](#acceptance)).
+26.3 and 26.4 regressions.
+
+**SA4.1 Paper Stabilization (2026-12-19)** resolved the two open items SA4
+left. Gestures now recover from `BUSY` (bounded, not applied, never
+resent), and `/unified player` reports effective current access. The
+cause of `BUSY` was measured: one Shulker Access frame (about 0.6 ms)
+exceeds the 500 µs tick budget, on Fabric and Paper alike. The budgets
+are unchanged, and an increase is proposed. `SA4-PAPER-TCP` passed five
+consecutive baseline and five optimized runs from identical artifacts
+([SA4.1](#sa41-paper-stabilization-2026-12-19)).
 
 - [Decision](#decision-a2-approved-2026-12-19)
 - [Boundary and design](#boundary-and-design)
@@ -21,6 +27,7 @@ and stop partway, safely. This made 1 of 3 final `SA4-PAPER-TCP` runs fail
 - [Installation for the PO](#installation-for-the-po)
 - [Limits and open items](#limits-and-open-items)
 - [Safety gate (2026-12-19)](#safety-gate-2026-12-19), the original blocked record
+- [SA4.1 Paper Stabilization (2026-12-19)](#sa41-paper-stabilization-2026-12-19)
 
 Evidence labels follow the [engineering knowledge base](../engineering/README.md):
 **Verified** means observed at run time and **Static** means bytecode or
@@ -199,7 +206,9 @@ a claim of support, with the provider on:
   before the lazy-proposal fix. Both server processes have the same heap
   (1 GiB) and comparable total processing time. Finding the cause of
   Paper's more frequent per-tick overruns would need profiling, which the
-  benchmark suspension excludes. **[Open]**
+  benchmark suspension excludes. **Resolved by SA4.1**: the profile
+  showed the same mechanism on both platforms, and gestures now recover
+  ([SA4.1](#measured-cause-of-busy)).
 - **Test fixture fixes.** Permission attachments are kept by player name
   across reconnects. `/unified player` is not used as a live permission
   check (see the limits below).
@@ -279,9 +288,13 @@ server (manual cases SA-05 to SA-07 in the
   status does not grant it.
 - **Check.** Run `/unified validate`. Expect
   `[PASS] Provider shulker_access: attached on a qualified Paper build …`.
-  `/unified player <name>` shows `Shulker Access: granted` for a connected
-  player who has the permission.
-- **Players.** Unified Client from this build or later. The client is the
+  `/unified player <name>` shows `Shulker Access now: available` for a
+  connected player who has the permission. Otherwise it gives the first
+  reason, for example `unavailable, not permitted now` or `unavailable,
+  the provider is off (providers.shulker_access)`
+  ([report](#effective-authorization-diagnostics)).
+- **Players.** Unified Client from this build or later (SA4.1 or later
+  for gesture recovery from `BUSY`). The client is the
   same as for dedicated Fabric; Inventory Tabs keeps its own Experimental
   Features setting.
 - **Protection plugins.** Shulker Access moves fire `UnifiedShulkerAccessEvent`
@@ -311,23 +324,21 @@ server (manual cases SA-05 to SA-07 in the
   the notification after the commit gets `FAULT` and a full
   resynchronization, with no restoration (Verified above). Its own change
   stands.
-- **Administrative status is not live.** `/unified player <name>` reports
-  the session's *negotiated* grant. After the permission is removed, it
-  still says `Shulker Access: granted` until the player negotiates again,
-  even though access already ended: the client lost it and requests are
-  refused (Verified in `SA4-PAPER-TCP`). This is the shared endpoint's
-  existing behavior, on Fabric as well, and is not changed here. **[Open]**
-  Should the status show the live decision? That is a PO decision for SA5
-  or a separate fix.
-- **Gestures under the request budget.** With the default
-  `limits.max_tick_micros` (500 µs per tick across all players), a fast
-  gesture can meet `BUSY`. The client then stops the gesture, and nothing
-  is moved twice or lost. This happens on Fabric too, but in the runs above
-  it happened more often on Paper: 1 of the 3 final `SA4-PAPER-TCP` runs
-  stopped this way. Three options would each need a PO decision
-  **[Open]**: a client retry or scheduling change for gesture steps after
-  `BUSY`, different default budgets, or profiling Paper's per-tick
-  overruns.
+- **Administrative status.** Resolved by SA4.1: `/unified player` reports
+  effective current access with its first reason
+  ([report](#effective-authorization-diagnostics)).
+- **Gestures under the request budget.** Resolved by SA4.1 for gestures:
+  a step answered `BUSY` is recovered with a bounded backoff
+  ([recovery](#client-recovery-production-shared-by-fabric-and-paper)).
+  Some limits remain:
+  - A single panel click outside a gesture is not retried: it reports
+    `BUSY` and needs another click.
+  - Concurrent players' gestures alternate ticks under the default
+    budget. **[Proposed]** `limits.max_tick_micros` 1500 awaits the PO
+    ([budgets](#request-budgets-unchanged)).
+- **Focus guard.** **[Open]** It was blind in the later SA4.1 Fast runs,
+  and `AT2-TABS+optimized` reported focus twice
+  ([SA4.1 acceptance](#acceptance-1)).
 - **Dropping** stays deferred to SA5. The SA3.5 manual PO regression and
   focus incident remain as recorded in [SA3](sa3.md#sa35-transactional-interaction-completion).
 
@@ -571,3 +582,347 @@ interaction. A3 is the safe default if neither is acceptable.
   - the supported-build guard;
   - the refusal of plans with two block-entity cells;
   - the shared-reference limitation.
+
+## SA4.1 Paper Stabilization (2026-12-19)
+
+PO brief SA4.1, approved 2026-12-19. These items were approved:
+
+- recover from explicit `BUSY` during legitimate gestures;
+- profile request-budget exhaustion, narrowly;
+- make `/unified player` report effective current authorization;
+- keep every transaction guarantee;
+- change budgets only on measured evidence.
+
+The benchmark suspension stays in force. Unchanged:
+
+- Protocol V1 and schema 2;
+- the single engine and the NMS adapter boundary;
+- build qualification, provider default-off and the separate permission;
+- protection integration;
+- the Inventory Sort suspension and the SA5 drop deferral.
+
+Code: `478d921` (effective access report, development profile, BUSY
+contract tests), `b51dc0d` (client recovery), `c49dae3` (acceptance
+scenarios), on top of `95ed41e`.
+
+### The BUSY contract (proved before recovery)
+
+Shulker Access frames can be answered `BUSY` in three places. Each one is
+before anything is read or written:
+
+| Source | Where | Token |
+| --- | --- | --- |
+| The tick's time or request budget | `Admission`, before decoding (`ADMIN_BUSY`); the frame is decoded only to echo its id | untouched |
+| The session's Shulker Access rate (20/s, burst 64) | `ShulkerDesk.answer`, before the token is taken | untouched |
+| The session's previous frame still being answered | `ShulkerDesk.answer`, first check | untouched |
+
+A `BUSY` is never remembered for replay, and no `BUSY` is sent after the
+engine runs. So `BUSY` always means "not applied, token unused". Unit
+tests pin this:
+
+- `ShulkerDeskTest.busyOverTheTickBudgetAppliesNothingAndKeepsTheToken`;
+- `busyFromTheSessionRateAppliesNothingAndKeepsTheToken`.
+
+In both, the same token authorizes a write after the `BUSY`, and exactly
+one write is applied. The semantics did not need correcting.
+
+### Measured cause of BUSY
+
+The measurement is `SaProfile`, development only. It is off unless the
+server JVM runs with `-Dunified.dev.saProfile=true` (the test harness sets
+it from `UNIFIED_SA_PROFILE=1`). It keeps fixed per-section counters,
+appended to `/unified stats`. Two runs of the same two-client scenario
+were made one after the other, with nothing else running, from the same
+working tree:
+
+- Fabric `SA3-TCP`: `run-8yi5uwmb`;
+- Paper `SA4-PAPER-TCP`: `run-y2nv2shq`.
+
+Snapshots taken at the same points in the scenario:
+
+| Section (after the two-client part) | Fabric 26.3: n, mean, max | Paper 26.3 build 273: n, mean, max |
+| --- | --- | --- |
+| Whole admitted frame | 210, 589 µs, 7.7 ms | 212, 612 µs, 8.2 ms |
+| Decode / send | 27 µs / 31 µs | 26 µs / 29 µs |
+| Observation (engine) | 91, 161 µs | 93, 208 µs |
+| Preflight | 107, 132 µs | 107, 138 µs |
+| Plan | 106, 217 µs | 106, 201 µs |
+| Permit (Paper: event only with listeners) | 0.5 µs | 3.1 µs |
+| Revalidation (prepareSave, resolve, unchanged) | 32 µs | 72 µs |
+| Publish | 7 µs | 7 µs |
+| Notify (`setChanged`, `broadcastChanges`) | 342 µs | 331 µs |
+| Resynchronization | 13 µs | 15 µs |
+| Read-back | 27 µs | 45 µs |
+| Total processing | 123.7 ms | 129.7 ms |
+| BUSY by reason | time budget 69 (all in the deliberate burst test) | time budget 68 (the same test) |
+
+Before the parity section the two snapshots were 112 frames, 88.3 ms on
+Fabric and 113 frames, 92.0 ms on Paper. No `BUSY` came from the
+per-tick request count, the session rate or reentrancy.
+
+Findings:
+
+1. **The budget is smaller than one frame.** A typical admitted Shulker
+   Access frame costs 0.6 ms, mostly vanilla's `broadcastChanges` and
+   planning. The first frames, before the JIT has compiled the path, cost
+   up to 8 ms. The default `limits.max_tick_micros` is 500 µs. It is
+   checked before a frame starts and cannot interrupt one, so the first
+   frame of a tick always runs and any later Shulker Access frame in the
+   same tick is refused. Two players acting in the same tick, or one
+   player's frame landing in a tick another frame already used, give
+   `BUSY`. That is the whole mechanism, on both platforms.
+2. **Paper is about 5% more expensive**, not a different mechanism:
+   +46 µs per observation, +40 µs revalidation, +18 µs read-back (Paper's
+   menu identity checks and CraftBukkit wrappers). Slightly longer frames
+   make a shared tick a little more likely. The SA4 runs that met `BUSY`
+   more often on Paper were timing coincidences of this kind, not
+   per-player limits, the request count, reentrancy or excessive
+   observation refreshes.
+3. **The measurement does not distort the result.** It costs two
+   `System.nanoTime()` calls per section, and Paper and Fabric carry it
+   alike. The production path runs with it off.
+
+### Request budgets: unchanged
+
+Every default is kept: `limits.max_tick_micros` 500,
+`limits.requests_per_tick` 64, and Shulker Access 20/s with burst 64. With
+client recovery, a `BUSY` costs a backoff of one tick or more, and nothing
+is lost or stopped. The measurements show the budget effectively admits
+**one Shulker Access frame per tick server-wide**, so concurrent players'
+gestures run alternately.
+
+**[Proposed]** If the PO wants concurrent gestures to share ticks, the
+smallest justified change is `limits.max_tick_micros` **1500**: about two
+typical frames, 3% of a 50 ms tick. Expected impact and protection:
+
+- At most 1.5 ms of Unified work per tick, plus at most one frame over it,
+  as today.
+- Two players' frames would usually share a tick.
+- Flooding stays bounded: time per tick, request count per tick, and each
+  session's rate and quiet windows are unchanged.
+
+This needs a PO decision and is not applied here. It is not a substitute
+for the client recovery.
+
+### Client recovery (production, shared by Fabric and Paper)
+
+`ViewGestures`: a gesture step answered `BUSY` is put back first in the
+gesture's queue.
+
+- **Backoff.** It waits 50, 100, 200, then 400 ms and is planned again
+  from what the client shows at that moment.
+- **Intent checks.** It goes through the same checks as every step: the
+  same box, the same intended item and components (Q-SA34-1), the
+  current revision.
+- **Never resent.** The old frame is never resent.
+- **Token.** The token the `BUSY` left unused is kept only while nothing
+  changed since it was sent: the same menu, generation and state. If
+  anything changed, the step asks for a fresh observation first. An
+  observation answered `BUSY` is recovered the same way.
+- **Bounds.** At most 4 `BUSY` answers per step and 16 per gesture. One
+  request is in flight, and nothing is queued beyond the existing
+  64-step gesture queue. Then the gesture stops with the refusal notice.
+- **Stops.** The recovery stops, and nothing more is sent, when:
+  - the menu closes;
+  - the selected tab changes;
+  - interactive access is lost (revocation, provider off);
+  - an outside change reaches the box (another player, a command, a
+    replaced box);
+  - the material a step meant to move is gone or different.
+- **Not retried:** unknown outcomes (no answer within 5 s), `FAULT`,
+  `STALE`, `DENIED`, `INVALID` and `UNAVAILABLE`. They stop the gesture
+  as before.
+- **Scope.** Single panel clicks outside a gesture still report a `BUSY`
+  and need another click. This is unchanged and listed in the limits.
+
+### Effective authorization diagnostics
+
+`/unified player <name>` now reports, for a negotiated session:
+
+```text
+Shulker Access now: available | unavailable, <first reason>
+  Negotiated at connection: granted | not granted | granted, but the client did not declare it (older client)
+  Provider: on | off
+  Runtime: attached | not attached[, <reason>]
+  Permission now: yes | no | not checked
+  Session: [stopped after a FAULT; ]OK n, refused n, faults n, replays n
+```
+
+Reasons, in order:
+
+1. the provider is off;
+2. the runtime is not attached (on Paper with the unqualified build named);
+3. not permitted now;
+4. not negotiated on this connection;
+5. stopped after a `FAULT` until reconnect.
+
+The permission is the platform's live check: `unified.shulker_access` on
+Paper, and on Fabric `unified:shulker_access` or operator level 2. A
+grant during a session never restores old tokens: access returns only
+through a new negotiation and observation. With the provider off and
+nothing negotiated, the report is one line.
+
+### Acceptance
+
+All runs are on real TCP with the PO-authorized fixtures, from frozen
+artifacts the runner built and verified (`verifyDist`) itself. Every
+attempt is listed, including the failures and interruptions.
+
+**Artifacts.** The SA4.1 evidence series used these, identical in every
+run (the corrective change below touched only the test harness, so the
+distributed JARs did not change):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `unified-client-26.3.0-alpha.1-SNAPSHOT.jar` | `12426271320c801296bc7e5a477901d9cb9d6f04b0bccc76c0e062431016ad82` |
+| `unified-server-26.3.0-alpha.1-SNAPSHOT.jar` (universal) | `8b594a653bf139a0b76fa911c500b468e2943af1d1f0c4a6fc242eb0068cb13d` |
+| `unified-server-26.3.0-alpha.1-SNAPSHOT-paper.jar` | `e5b2764e12d8f6e5b67f4f279b85bdcb40282f0abd9f9b3fcd814688783d326f` |
+| `unified-server-26.3.0-alpha.1-SNAPSHOT-fabric.jar` | `289942651641c1ca01f80869d1f5729054b527b1161e3e5d0cab1b02b2f6f73c` |
+| `unified-client-26.4.0-alpha.1-SNAPSHOT.jar` | `a66cda5b32eaf1616439203e8e64d66ee8d73b7814501501f9f40c8384bb258f` |
+| `unified-server-26.4.0-alpha.1-SNAPSHOT.jar` | `639fbcee094a0ce3b0ed50a3c306ce7f69386ae41abb589a762e0633ebec6fc4` |
+
+**What the backpressure part asserts** (`Sa3TcpScenario.backpressure`,
+host, on Fabric `SA3-TCP` and Paper `SA4-PAPER-TCP`). The tick budget is
+set to its minimum (50 µs) before the box is opened, and each gesture
+step is preceded by frames that use the tick, so the server really
+answers `BUSY`:
+
+1. Shift-drag out over every cell: at least two recoveries, none
+   exhausted, every stack moved exactly once.
+2. Shift-drag back in: every stack back.
+3. Right-drag distribution: exactly one dirt per cell, the rest on the
+   cursor, and a left-drag collects it back.
+4. The wheel, five steps: exactly five items moved.
+5. Budget exhaustion: one step tried exactly 1 + 4 times, then the gesture
+   stops.
+6. Revocation during the backoff: nothing more is sent, and the report
+   says "not permitted now". A regrant reports "available" and needs a
+   new observation.
+7. A tab change during the backoff: the recovery stops.
+8. The menu closing during the backoff: nothing more is sent.
+9. The source material replaced during the backoff: the step is not
+   rebuilt, and nothing moves.
+10. An unknown outcome (the answer withheld past 5 s): exactly one frame,
+    no recovery.
+
+After every part, the hidden parent holds only the box, and the totals of
+box, player inventory and cursor equal those before the part. The
+provider off and on report checks follow. The client counters line
+(`sent, skipped, stops, observations, recovered, exhausted, recovery
+stops`) was `[46, 45, 5, 1, 14, 1, 3]` or `[59|69, 45, 5, 1, 27|37, 1, 3]`.
+The number of real `BUSY` answers recovered varies with timing, and every
+other count is constant.
+
+**Attempts, in order** (all on 2026-12-19):
+
+| # | From | Command | Result |
+| --- | --- | --- | --- |
+| 0 | `c49dae3` | five `--profile fast SA4-PAPER-TCP` | Not run: the runner refuses case IDs with a profile (usage error). No game started |
+| 1 | `c49dae3` | `--profile fast --feature shulker_access` ×5 | `SA4-PAPER-TCP+optimized` PASS 5/5 (`run-n7axk6yd`, `run-rlxmcq3u`, `run-i5p_200n`, `run-uqkbxuv8`, `run-ioh6t9l7`). See the Fast note for the other cases |
+| 2 | `c49dae3` | `SA4-PAPER-TCP` (baseline) ×5 | PASS `run-qv3prz6k`, PASS `run-lvgxnzas`, **FAIL** `run-xcraka17`, PASS `run-3mwi9iu2`, **FAIL** `run-_5gpvrs4` |
+| 3 | `c49dae3` | `SA3-TCP SA4-PAPER-UNQUALIFIED AT3-PAPER-TCP SA32-PAPER`; `--minecraft 26.4 SA3-TCP` | `SA3-TCP` PASS (`run-ffkn2vrv`); 26.4 `SA3-TCP` PASS (`run-hzf2orii`); the three Paper cases are in-game PASS, focus guard FAIL (note below) |
+| 4 | working tree, diagnostic only | `SA4-PAPER-TCP` ×4 with the cleanup answers logged | PASS 4/4 (`run-j9zsb5jb`, `run-pqxkskry`, `run-aywe7_hb`, `run-lp1rh0_6`); every cleanup answered `OK` |
+| 5 | `0bccb35` | `SA4-PAPER-TCP` (baseline) ×5 | **PASS 5/5**: `run-n8548ywu`, `run-eki24z3d`, `run-4t17y274`, `run-1zbir89o`, `run-c3hn_6my` |
+| 6 | `0bccb35` | `--profile fast --feature shulker_access` ×5 | **`SA4-PAPER-TCP+optimized` PASS 5/5**: `run-c1ggbbvb`, `run-0bhx45vu`, `run-igs9tin7`, `run-g7aevi6f`, `run-naemggqh` |
+| 7 | `0bccb35` | `SA3-TCP SA4-PAPER-UNQUALIFIED AT3-PAPER-TCP SA32-PAPER` | `SA3-TCP` PASS (`run-76t7tlod`); the three Paper cases are in-game PASS, focus guard FAIL |
+| 8 | `0bccb35` | `--minecraft 26.4 SA3-TCP` | PASS (`run-mj9by_ka`) |
+
+**The two failures in attempt 2.**
+
+- **Symptom.** Both runs failed at "concurrent spreads conserved every
+  item", the SA3.5 race check that runs after the even-split race. The
+  race itself had passed: exactly one `OK` and a genuine `STALE`.
+- **Inferred cause** (not directly observed). The winner's two raw
+  cleanup frames, which move its split back out, were sent without
+  checking their answers. Under the 500 µs budget, one of them was
+  probably answered `BUSY` and left part of the split in the box. A
+  `BUSY` applies nothing, so no item was lost.
+- **Why the cause is unconfirmed.** The failing check combined the box
+  comparison with the player totals, which hid which side differed.
+- **Corrective change, `0bccb35`, harness only:**
+  - the cleanup frames (`actRetrying`) and the swap-back check their
+    answers;
+  - a `BUSY` there is a logged, counted harness retry with the same
+    unused token;
+  - the box and the totals are asserted separately.
+- **Restarted count.** The five-run count was restarted from that commit
+  (attempts 5 and 6) and passed 10/10. The instrumented attempt 4 did not
+  reproduce the failure.
+
+**Harness retries in the passing runs.** These are infrastructure retries
+counted on the host, never production recovery: 0, 1, 1, 1, 1 (baseline)
+and 3, 1, 0, 3, 1 (optimized). Fabric `SA3-TCP` had 0, and 1 on 26.4.
+
+**The Fast suite (attempts 1 and 6) is not a clean PASS.**
+
+- **In-game verdicts.** Every case's in-game verdict passed in all ten
+  invocations: `AT1-SETTINGS`, `AT2-MOUSE`, `AT2-SHULKER`, `AT2-TABS`,
+  `SA2-FABRIC`, `SA3-STORAGE`, `SA4-PAPER-UNQUALIFIED` and
+  `SA4-PAPER-TCP`, in their baseline and optimized variants as Fast
+  selects them.
+- **Runner verdicts.** The runner nevertheless reported FAIL for the
+  graphical cases, for two reasons:
+  - **A genuine focus report.** In Fast runs 1 and 2 of attempt 1, the
+    guard saw `AT2-TABS+optimized`'s window activated ("a test window took
+    focus"). SA4.1 changes no window or focus code. **[Open]** It is
+    recorded for the PO and was not reproduced in attempt 1's run 3.
+  - **A blind guard.** From about 19:05 on, the guard never saw any game
+    window ("focus isolation not verified"), so focus isolation could not
+    be checked, and the cases fail. Two observations locate the cause:
+    - KWin still places every window on `HDMI-A-1`, and still writes its
+      own messages to the user journal.
+    - KWin scripts' `print` output no longer reaches the journal. A
+      one-line probe script confirmed this. KWin and the session ran
+      unchanged, and the session was not locked.
+
+    This is a desktop logging problem outside the repository. The PO's
+    KWin settings were not touched.
+
+  These runner verdicts stay FAIL as reported. The Fast suite should be
+  rerun once the focus guard sees windows again (for example after the
+  next login).
+- **The two-client cases.** `SA3-TCP` and `SA4-PAPER-TCP` (both
+  variants) record no game PIDs for the guard, so the runner gives them no
+  focus verdict in any run, before or after the guard went blind. Their
+  PASS is the in-game verdict of both host and guest, unaffected by the
+  guard.
+
+**Earlier SA4.1 runs** made while developing, from the working tree:
+
+- Fabric `SA3-TCP` (`run-8yi5uwmb`) and Paper `SA4-PAPER-TCP`
+  (`run-y2nv2shq`), both PASS, are the profiled runs above.
+- Before them, `run-ppvrfoij`, `run-j32b7n4l` and one more attempt failed
+  in the new backpressure part, for test faults:
+  - the budget was set after the box was opened, and a live configuration
+    change invalidates tokens (by design), so `STALE` came where `BUSY`
+    was expected;
+  - the test's own box replacement removed five dirt before the
+    conservation check.
+
+**Other validation from `0bccb35`'s tree.** These passed:
+
+- unit tests: `:libs:protocol`, `:server:common`, `:mods:server`,
+  `:plugins:paper`, `:plugins:paper-shulker`, `:client:fabric`;
+- 26.3 `collectJars verifyDist verifyDistNegative` (62 scenarios) and 26.4
+  (55 scenarios, with `--no-configuration-cache`);
+- `git diff --check` and the workflow trigger check.
+
+### Test integrity
+
+- **Production recovery** is exercised only through real input: drags,
+  the wheel, presses. Recoveries are counted by the client's own
+  counters, and each one is a real server `BUSY`.
+- **Infrastructure retries.** The scenario's raw-frame helpers
+  (`observe()` for revisions, `act()` for Paper counterexample setup) may
+  retry a `BUSY` up to four times. Each is logged as
+  `SA4.1 harness retry` and counted in the final line, and they never
+  carry a gesture.
+- **The race** no longer accepts `BUSY` as the losing answer. A side
+  answered `BUSY` resends the same token, observed state id and cursor
+  after the other side settled. That resend must be refused `STALE`, so
+  every race still proves one success and one genuine stale rejection.
+  The dedicated stale cases (equal replacement, revocation and regrant,
+  menu generation, hopper, death, reconnect) are unchanged.
+- **Deliberate `BUSY`** in the backpressure section is real server
+  admission: the minimum tick budget plus frames sent ahead of the
+  gesture's own frame. It is never a client-side fake.

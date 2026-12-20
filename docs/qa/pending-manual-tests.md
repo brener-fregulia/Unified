@@ -552,6 +552,16 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
   - Steps: enable `providers.shulker_access` and run `/unified validate`.
   - Expected: `[FAIL] Provider shulker_access` with the build named; no tab in the client; Shulker Preview and Summary keep working; no error in the log.
   - Observations / evidence:
+- [ ] **SA-08 — SA4.1: gestures under load and the access report** · Medium · Status: Pending
+  - Preconditions: the disposable Paper 26.3 build 273 server from SA-05 with the SA4.1 JARs, the provider on and the permission granted; two players with Unified Client if possible.
+  - Steps:
+    1. Both players run fast gestures at the same time on boxes in their own chests: Shift-drag over several cells, right-drag distribution and the wheel.
+    2. Run `/unified player <name>`; remove the permission and run it again; grant it back; turn the provider off and on.
+  - Expected:
+    - Gestures complete without stopping partway; any short pause is the recovery.
+    - No item is duplicated or lost.
+    - The report reads `Shulker Access now: available`, then `unavailable, not permitted now`, then `available` (after a new observation), then `unavailable, the provider is off`.
+  - Observations / evidence:
 
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority
 

@@ -302,6 +302,48 @@ writes. The PO approved alternative **A2**:
   default.
 - **Paper 26.4.** Not qualified, because there is no stable build (§16).
 
+### 9.1 SA4.1 Paper Stabilization [Approved 2026-12-19, PO]
+
+These apply to every platform: the shared client, the shared endpoint and
+both servers. Evidence:
+[SA4.1](../../qa/sa4.md#sa41-paper-stabilization-2026-12-19).
+
+- **`BUSY` means not applied.** A `BUSY` answer comes only from the tick
+  admission (before decoding), the session rate or reentrancy, always
+  before the token is taken. It is never remembered.
+- **Gesture recovery.** A gesture step answered `BUSY` is queued again
+  first. It backs off for 50, 100, 200, then 400 ms, and is rebuilt from
+  current state with the same intent checks (Q-SA34-1). The old frame is
+  never resent.
+  - **Token.** The unused token is kept only while the menu, generation
+    and state are unchanged; otherwise the step observes first.
+  - **Bounds.** At most 4 `BUSY` answers per step and 16 per gesture, with
+    one request in flight. The queue is no longer than the existing 64
+    steps.
+  - **Stops.** The recovery stops on:
+    - a menu close or a tab change;
+    - lost access;
+    - an outside change;
+    - the intended material gone or different.
+  - **Not retried:** unknown outcomes, `FAULT`, `STALE`, `DENIED`,
+    `INVALID` and `UNAVAILABLE`. Single panel clicks outside a gesture are
+    not retried either.
+- **Budgets.** The defaults are unchanged. **[Proposed]**
+  `limits.max_tick_micros` 1500, for concurrent gestures within one tick,
+  awaits the PO.
+- **Administration.** `/unified player` reports effective current access
+  ("Shulker Access now: available | unavailable, <reason>"), separately
+  from:
+  - the grant negotiated at connection;
+  - the provider;
+  - the runtime attachment;
+  - the live permission;
+  - the session state.
+
+  A grant during a session never restores tokens.
+- **Profiling** is development only (`-Dunified.dev.saProfile=true`): fixed
+  counters, off in production.
+
 ## 10. User interface [Proposed]
 
 ### 10.1 Common
@@ -524,6 +566,7 @@ source invalidation and search counts. No SA3.1 implementation in SA3.
 | **SA3.4** | Interaction Parity: negotiated single-item transfers (Q-SA33-1), double-click collection, gesture scheduling (Q-SA33-2), vanilla dedicated and older-peer coverage, recipe-viewer tab placement | New mutation engine, unapproved operations (hotbar or offhand swap, drop, even split), Paper | Implemented 2026-12-18; PO review |
 | **SA3.5** | Transactional Interaction Completion: negotiated hotbar and offhand swaps and the atomic even split (Q-SA34-2), item semantics for rebuilt steps (Q-SA34-1), the drop qualification, two-client dedicated TCP regression | Dropping (blocked, SA5), Paper, Inventory Sort | Implemented 2026-12-18; PO review |
 | **SA4** | Unified Server Paper through the approved NMS adapter (A2, 2026-12-19): the same engine and schema 2, event, warning, permission, build qualification | NMS outside Shulker Access; drop (SA5); Paper 26.4 while it has no stable build | The same on Paper 26.3 build 273 TCP with two clients plus Paper counterexamples ([SA4](../../qa/sa4.md)). Implemented 2026-12-19; PO review |
+| **SA4.1** | Paper Stabilization: measured cause of `BUSY`, bounded client recovery for gesture steps, effective access in `/unified player`, budgets unchanged (§9.1) | Budget changes without PO approval; general benchmarking; drop (SA5) | `SA4-PAPER-TCP` 5 baseline + 5 optimized consecutive passes from identical artifacts; Fabric 26.3 and 26.4 `SA3-TCP` ([SA4.1](../../qa/sa4.md#sa41-paper-stabilization-2026-12-19)). Implemented 2026-12-19; PO review |
 | **SA5** | Release hardening: layout matrix (scales 1–4, small windows, JEI, REI and EMI), remaining storage qualification (Lithium storage, the drop transaction boundary), consolidation, docs, website, changelogs, manual QA entries | Inventory Sort redesign | Acceptance profile includes the SA cases |
 | Later | Inventory Sort redesign on the shared engine (§11), its own brief | — | — |
 

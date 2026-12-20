@@ -19,6 +19,8 @@ released yet.
   - Menus opened by plugins and plugin-owned inventories are refused.
   - The operations fire the new cancellable `UnifiedShulkerAccessEvent`, never `InventoryClickEvent` or `InventoryDragEvent`. A warning says so when the provider is turned on.
   - Installation and rollback: [SA4](../../docs/qa/sa4.md#installation-for-the-po).
+  - `/unified player <name>` shows whether Shulker Access is available now, and if not, why: the provider, the
+    runtime (an unqualified build is named), the live permission, the negotiated grant or a stopped session (SA4.1).
 - Universal Unified Server JAR (R4-S1): `unified-server-<version>.jar` also runs as this plugin on Paper 26.3. Its
   library loader verifies the nested protocol library against an embedded SHA-256 and length manifest, caches it in
   `plugins/UnifiedServer/libraries/` (reused when intact, replaced atomically when corrupt) and refuses to load on any

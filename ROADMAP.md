@@ -181,13 +181,19 @@ new specification. Revised order, each step still needing its own brief:
    26.3 build 273, which runs the same engine under schema 2. The provider
    is off by default and uses the independent permission
    `unified.shulker_access`. Awaiting PO review ([SA4](docs/qa/sa4.md)).
+   **SA4.1 Paper Stabilization implemented 2026-12-19**: the measured cause
+   of `BUSY` (one frame exceeds the 500 µs tick budget, on both platforms),
+   bounded client recovery for gesture steps, and effective access in
+   `/unified player`. The budgets are unchanged; an increase is
+   [Proposed]. Awaiting PO review
+   ([SA4.1](docs/qa/sa4.md#sa41-paper-stabilization-2026-12-19)).
    SA5 (hardening, remaining storage qualification including the drop
    boundary, consolidation) follows. Each needs its own brief.
    **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
    ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
    configurable debug overlay colors, ED2 Unified real-time statistics
    (first metric: entity count by type in the observed block). Order:
-   SA3 → SA3.1 → SA3.2 → SA3.3 → SA3.4 → SA3.5 → SA4 → SA5 → ED0 → ED1 → ED2, then the existing
+   SA3 → SA3.1 → SA3.2 → SA3.3 → SA3.4 → SA3.5 → SA4 → SA4.1 → SA5 → ED0 → ED1 → ED2, then the existing
    release milestones. Each needs its own brief. See the
    [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
 3. Inventory Sort redesign.

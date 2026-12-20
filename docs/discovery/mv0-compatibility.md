@@ -12,6 +12,11 @@ companion and Paper plugin. Forge client work starts from discovery.
 | 26.4 | Development `26.4.0-alpha.1-SNAPSHOT`, Loader 0.20.1, Fabric API `0.169.3+26.4`; dedicated and integrated validation in [MV2.2](../qa/mv2-2-modern-server.md) | **Blocked**: Paper 26.4 has ALPHA builds only (build 65, 2026-12-12), no STABLE build |
 | 26.3 | Unchanged | Unchanged (Paper 26.3 build 273) |
 
+**SA4.1 (2026-12-19):** Shulker Access gestures recover from `BUSY`, and
+`/unified player` shows effective access, on Paper 26.3 build 273 and
+dedicated Fabric 26.3 and 26.4. Qualification is unchanged
+([SA4.1](../qa/sa4.md#sa41-paper-stabilization-2026-12-19)).
+
 **SA4 Shulker Access on Paper (2026-12-19):** qualified for Paper 26.3
 **build 273** only, via the approved NMS adapter. Build 277 is verified
 to be refused, with the reason in `/unified validate`. Every other build

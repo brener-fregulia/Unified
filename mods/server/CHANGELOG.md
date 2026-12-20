@@ -11,6 +11,11 @@ released yet.
 
 ## [Unreleased]
 
+### Changed
+
+- `/unified player <name>` reports whether Shulker Access is available now, with the first reason when it is not
+  (provider, live permission, negotiation or a stopped session), in place of the negotiated grant alone (SA4.1).
+
 ### Fixed
 
 - The message shown when Shulker Access is enabled through `/unified config` no longer names Fabric, since the

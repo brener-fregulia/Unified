@@ -500,3 +500,14 @@ Both use the PO-authorized `paper-26.3` fixture.
 
 Never point either case at the PO's personal server. Evidence:
 [SA4](../../docs/qa/sa4.md#acceptance).
+
+SA4.1 adds a backpressure part to the shared scenario, run by the host on
+both `SA3-TCP` and `SA4-PAPER-TCP`. It sets the tick budget to its minimum
+and induces real `BUSY` answers. It then checks gesture recovery, budget
+exhaustion, and the stops on revocation, tab change, menu close, a changed
+source and an unknown outcome, with conservation after each step. Set
+`UNIFIED_SA_PROFILE=1` to start the dedicated server with the
+development-only Shulker Access profile (`/unified stats`), for
+investigation only. Harness retries of raw frames are logged as
+`SA4.1 harness retry`. Evidence:
+[SA4.1](../../docs/qa/sa4.md#sa41-paper-stabilization-2026-12-19).
