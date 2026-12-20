@@ -735,6 +735,22 @@ final class Sa3TcpScenario {
         return answer;
     }
 
+    /**
+     * The regression's setup split, under the forced 50 µs budget: a BUSY answer (nothing applied, the token unused)
+     * is retried with the same token after a short wait, at most four times, logged and counted, as in
+     * {@link #actRetrying}. Added after {@code run-d45tdssy} failed "[fixture] regression split: BUSY".
+     */
+    private Message.SaResult spreadRetrying(long token, int mask) {
+        var answer = spreadRaw(token, mask, List.of());
+        for (int retry = 0; retry < 4 && answer.status() == ShulkerStatus.BUSY; retry++) {
+            harnessRetries++;
+            LOGGER.info("SA4.1 harness retry: regression split answered BUSY (nothing applied)");
+            ctx.waitTicks(4);
+            answer = spreadRaw(token, mask, List.of());
+        }
+        return answer;
+    }
+
     /** Items whose authoritative totals the SA3.5 races and the SA4.1 regression compare. */
     private static final List<String> TRACKED = List.of("brick", "flint", "gravel", "diamond_sword");
 
@@ -912,7 +928,7 @@ final class Sa3TcpScenario {
                         + " misses): a fixture problem, not a product result");
                 press(slotCenter(playerSlotWith(Items.BRICK)));
                 ctx.waitTicks(5);
-                var split = spreadRaw(observe().token(), 0b11 << 20, List.of());
+                var split = spreadRetrying(observe().token(), 0b11 << 20);
                 check(split.status() == ShulkerStatus.OK, "[fixture] regression split: " + split.status());
                 ctx.waitTicks(10);
                 check(boxContents().get(20).getCount() == 5 && boxContents().get(21).getCount() == 5,
