@@ -124,7 +124,7 @@ class RunnerTest(unittest.TestCase):
         evidence.mkdir()
         case = {"id": "AT2-RESTART", "tasks": ["first", "second"]}
 
-        def launch(command, log, timeout, env):
+        def launch(command, log, timeout, env, **options):  # options: tracked (AT4.2 live phases)
             log.write_text("OpenAL initialized on device No Output\n")
             if command[-1] == "first":
                 (profile / "config.json").write_text("kept")

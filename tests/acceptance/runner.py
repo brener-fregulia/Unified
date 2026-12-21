@@ -24,6 +24,7 @@ import zipfile
 from probe_audio import NULL_DEVICES
 import windows
 import at4
+import progress
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaged"))
 import governor  # noqa: E402  (AT4 resource governor, shared with tests/packaged/mclaunch.py)
@@ -53,8 +54,16 @@ CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 # Per-run AT4 state shared by the scheduler, launches and the pressure monitor.
 RUN = {"visible": False, "guard": None, "fast_options": None, "extra_mods": {}, "stop": threading.Event(),
        "stop_reason": "", "governor": None, "instances_now": 0, "max_instances": 0, "max_scenarios": 0,
-       "refusals": 0, "lock": threading.Lock(), "specs": {}, "launch_builds": 0}
+       "refusals": 0, "lock": threading.Lock(), "specs": {}, "launch_builds": 0,
+       "tracker": None, "console": None, "reporter": None, "ceiling": None}
 CURRENT = threading.local()
+
+
+def track(phase, launch=None):
+    """AT4.2: the current scenario entered a phase (startup, gameplay, validation, ...): live progress only."""
+    tracker, case_id = RUN.get("tracker"), getattr(CURRENT, "case_id", None)
+    if tracker is not None and case_id is not None:
+        tracker.scenario_phase(case_id, phase, launch)
 ADMISSION_WAIT = 1800  # seconds a scenario may wait for admission before it is reported BLOCKED_RESOURCES
 # Kinds that never share the machine: they launch several targets or probe the environment itself.
 EXCLUSIVE_KINDS = ("portability", "client-probe", "server-spike", "lan", "eula-preflight", "timeout")
@@ -386,6 +395,7 @@ def direct_launch(case, task, spec, profile, log, timeout, env):
     command = [substitute(argument) for argument in spec["command"]]
     import mclaunch  # the instance gate (shared slot files with Gradle); Linux only, never on Windows
     needed = max(1, sum(at4.instances(case).values()))
+    track("gate")
     try:
         slots = mclaunch.acquire_slot(needed, timeout=max(1, int(timeout)))
     except SystemExit as error:
@@ -399,7 +409,7 @@ def direct_launch(case, task, spec, profile, log, timeout, env):
                 placer = subprocess.Popen(["python3", "-I", str(ROOT / "tests/packaged/kwin_place.py"),
                                            f"--marker=-Dunified.test.instance={task}", "--output", output],
                                           stdout=placement, stderr=subprocess.STDOUT)
-        return launch(command, log, timeout, launch_env, cwd=Path(substitute(spec["cwd"])))
+        return launch(command, log, timeout, launch_env, cwd=Path(substitute(spec["cwd"])), tracked=True)
     finally:
         if placer is not None:
             placer.terminate()
@@ -457,10 +467,33 @@ def game_pids(root):
     return pids
 
 
-def launch(command, log, timeout, env, cwd=ROOT):
+class GameplayWatch:
+    """AT4.2: reads a launch log as it grows and reports when Minecraft's startup ends (progress.GAMEPLAY_MARKERS)."""
+
+    def __init__(self, log):
+        self.log, self.offset, self.tail, self.seen = log, 0, b"", False
+
+    def poll(self):
+        if self.seen:
+            return False
+        try:
+            with self.log.open("rb") as source:
+                source.seek(self.offset)
+                chunk = source.read(4 * 1024 * 1024)
+        except OSError:
+            return False
+        self.offset += len(chunk)
+        window = self.tail + chunk
+        self.tail = window[-128:]
+        self.seen = any(marker in window for marker in progress.GAMEPLAY_MARKERS)
+        return self.seen
+
+
+def launch(command, log, timeout, env, cwd=ROOT, tracked=False):
     """Runs an owned launch in its own session (one process group, one scheduler autogroup) at lowered priority, and
     watches it: peak memory and CPU time of the tree, its game PIDs (for the focus check) and the run's critical
-    pressure signal, on which only this owned group is stopped (AT4)."""
+    pressure signal, on which only this owned group is stopped (AT4). A tracked launch (a game, not a preflight)
+    reports its startup, gameplay and cleanup phases to the live progress (AT4.2)."""
     stats = getattr(CURRENT, "stats", None)
     with log.open("wb") as output:
         if sys.platform == "win32":
@@ -476,6 +509,9 @@ def launch(command, log, timeout, env, cwd=ROOT):
         timed_out = False
         deadline = time.monotonic() + timeout
         started = time.monotonic()
+        watch = GameplayWatch(log) if tracked else None
+        if watch:
+            track("startup")
         try:
             while True:
                 try:
@@ -483,6 +519,8 @@ def launch(command, log, timeout, env, cwd=ROOT):
                     break
                 except subprocess.TimeoutExpired:
                     pass
+                if watch and watch.poll():
+                    track("gameplay")
                 if stats is not None:
                     rss, cpu = governor.tree_usage(process.pid)
                     stats["peak_rss"] = max(stats.get("peak_rss", 0), rss)
@@ -501,6 +539,8 @@ def launch(command, log, timeout, env, cwd=ROOT):
                     timed_out = True
                     break
         finally:
+            if watch:
+                track("cleanup")
             cleaned = stop_group(process)
             if stats is not None:
                 stats["cpu_base"] = stats.get("cpu_seconds", 0.0)
@@ -828,7 +868,7 @@ def run_client_probe(case, evidence, timeout, output, online=False):
         if online:
             command.append("--online")
         log = evidence / "driver.log"
-        code, timed_out, cleaned = launch(command, log, timeout + 2400, env)
+        code, timed_out, cleaned = launch(command, log, timeout + 2400, env, tracked=True)
         if not cleaned or timed_out:
             return "FAIL", "probe driver timed out" if timed_out else "probe process group did not stop"
     lines = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()
@@ -926,8 +966,11 @@ def run_lan(case, evidence, timeout, output, online=False, adapters=None, server
     case_stats = getattr(CURRENT, "stats", None)
     merge_lock = threading.Lock()
     with tempfile.TemporaryDirectory(prefix="run-acceptance-lan-", dir=profile_parent) as shared:
+        case_id = getattr(CURRENT, "case_id", None)
+
         def role(name, task):
             CURRENT.stats = {} if case_stats is not None else None
+            CURRENT.case_id = case_id
             try:
                 run_role(name, task)
             finally:
@@ -985,14 +1028,16 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
         stats = getattr(CURRENT, "stats", None)
         if stats is not None:
             stats.setdefault("launchers", []).append("direct" if spec else "gradle")
+        track("preparing", f"{index}/{len(phases)}" if len(phases) > 1 else None)
         try:
             if spec:
                 code, timed_out, cleaned = direct_launch(case, task, spec, profile, phase / "launch.log", remaining,
                                                          env)
             else:
                 code, timed_out, cleaned = launch(launch_command(case, task, online), phase / "launch.log",
-                                                  remaining, env)
+                                                  remaining, env, tracked=True)
         finally:
+            track("validation")
             copy_evidence(profile, phase)
         stats = getattr(CURRENT, "stats", None)
         if stats is not None and stats.get("interrupted"):
@@ -1331,6 +1376,15 @@ def main():
                              "never above its policy or admission)")
     parser.add_argument("--verify-probes", action="store_true",
                         help="exit zero on expected probe outcomes without changing case verdicts")
+    parser.add_argument("--progress", choices=("auto", "live", "lines", "off"), default="auto",
+                        help="AT4.2 progress output: live (a status block redrawn on an interactive terminal), lines "
+                             "(a summary line every --progress-interval seconds: logs and CI) or off; auto picks "
+                             "live on a terminal and lines otherwise. status.json is written in every mode")
+    parser.add_argument("--progress-interval", type=float, default=60.0,
+                        help="seconds between progress lines in lines mode (default 60)")
+    parser.add_argument("--plan", nargs="?", const="text", choices=("text", "json"),
+                        help="print the resolved execution plan and its estimate, then exit without building or "
+                             "launching anything")
     args = parser.parse_args()
     by_id = {case["id"]: case for case in cases}
     if args.timeout <= 0 or any(case not in by_id for case in args.cases):
@@ -1381,24 +1435,45 @@ def main():
                          "their own targets)")
         source["minecraft"] = "26.4"
         selected = [port_case(c) for c in selected]
+    games = any(c["kind"] in ("game", "lan") for c in selected)
+    portability = any(c["kind"] == "portability" for c in selected)
+    minecraft = args.minecraft or "26.3"
+    try:
+        jobs, reason = concurrency_limit(args.jobs)
+    except ValueError as error:
+        parser.error(str(error))
+    direct = args.launch == "direct" or (args.launch == "auto" and args.profile == "fast")
+    plan = execution_plan(selected, args, suites, fast_features, jobs, reason, direct and sys.platform == "linux",
+                          games, portability, manifest)
+    if args.plan:
+        preview = progress.Tracker(None, plan, history=progress.History(), source=source, profile=args.profile)
+        if args.plan == "json":
+            print(json.dumps({"plan": plan, "estimates": preview.estimates(),
+                              "eta": preview.eta(time.monotonic(), {})}, indent=1, default=str))
+        else:
+            for line in progress.plan_text(plan, preview.estimates()):
+                print(line)
+            print("  " + progress.eta_text(preview.eta(time.monotonic(), {})))
+        return 0
     parent = ROOT / "build/acceptance"
     parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=parent))
     print(f"Evidence directory: {directory}", flush=True)
     source["artifacts"] = FROZEN  # filled as targets are frozen; written with every report
-    games = any(c["kind"] in ("game", "lan") for c in selected)
-    portability = any(c["kind"] == "portability" for c in selected)
-    minecraft = args.minecraft or "26.3"
+    RUN["ceiling"] = governor.host_policy()["ceiling"]
+    tracker = start_progress(directory, plan, source, args)
     try:
-        if games:
-            frozen_args = verified_inputs(directory, minecraft, args.online, source)
-        if portability:
-            for version in ("26.3", "26.4"):
-                if version not in FROZEN:
-                    verified_inputs(directory, version, args.online, source, client_only=True)
+        with tracker.phase("distribution"):
+            if games:
+                frozen_args = verified_inputs(directory, minecraft, args.online, source)
+            if portability:
+                for version in ("26.3", "26.4"):
+                    if version not in FROZEN:
+                        verified_inputs(directory, version, args.online, source, client_only=True)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
         write_reports(directory, [{"id": "distribution", "status": "FAIL", "detail": str(error)}],
                       source=source, profile=args.profile)
+        finish_progress("failed", 2, f"distribution failed: {error}")
         parser.error(str(error))
     if games:
         for entry in FROZEN.values():
@@ -1407,6 +1482,9 @@ def main():
                     if c["kind"] in ("game", "lan") else c for c in selected]
     RUN["visible"] = args.visible
     at4_blocked = {}
+    mods_phase = any(c.get("environment") == "optimized" or c.get("compat_mods") for c in selected)
+    if mods_phase:
+        tracker.begin_phase("test-mods")
     if any(c.get("environment") == "optimized" for c in selected):
         mods, problem = at4.optimization_mods(args.minecraft or "26.3", args.online)
         if problem:
@@ -1422,8 +1500,11 @@ def main():
             RUN["extra_mods"]["compat:" + group] = mods
             print(f"Compatibility mods {group} ({args.minecraft or '26.3'}): " + ", ".join(m.name for m in mods),
                   flush=True)
+    if mods_phase:
+        tracker.end_phase()
     graphical = [c for c in selected if at4.instances(c).get("client")]
     if graphical and not args.visible and at4.FocusGuard.needed():
+        tracker.begin_phase("focus-guard")
         if problem := at4.FocusGuard.problem():
             at4_blocked["graphical"] = f"background focus isolation cannot be verified: {problem} (--visible to debug)"
         else:
@@ -1441,6 +1522,7 @@ def main():
             except (OSError, subprocess.CalledProcessError) as error:
                 RUN["guard"] = None
                 at4_blocked["graphical"] = f"focus guard could not start ({error}); --visible to debug"
+        tracker.end_phase()
     elif args.visible:
         print("Visible debugging mode: test windows may take focus", flush=True)
     print(f"Source: {source['commit']} ({'dirty' if source['dirty'] else 'clean'})"
@@ -1450,20 +1532,19 @@ def main():
                 if any(case.get("fixture") == fixture for case in selected)}
     for fixture, state in fixtures.items():
         print(f"Fixture {fixture}: {state['status']} - {state['detail']}", flush=True)
-    try:
-        jobs, reason = concurrency_limit(args.jobs)
-    except ValueError as error:
-        parser.error(str(error))
     BUILD_LOCK.parent.mkdir(parents=True, exist_ok=True)
-    if jobs > 1 and sum(1 for c in selected if c["kind"] not in EXCLUSIVE_KINDS) > 1:
-        if problem := prepare_builds(selected, args.online):
+    if needs_prepare_build(selected, jobs):
+        with tracker.phase("prepare-build"):
+            problem = prepare_builds(selected, args.online)
+        if problem:
             # SC9.3.1: a broken build is reported, never hidden behind a sequential fallback.
             print(f"Prepare build failed, no scenario started: {problem}", flush=True)
+            finish_progress("failed", 1, f"prepare build failed: {problem}")
             sys.exit(1)
-    direct = args.launch == "direct" or (args.launch == "auto" and args.profile == "fast")
     if direct and sys.platform == "linux":
         captured_at = time.monotonic()
-        RUN["specs"], RUN["launch_builds"], notes = capture_launches(selected, args.online)
+        with tracker.phase("capture-build"):
+            RUN["specs"], RUN["launch_builds"], notes = capture_launches(selected, args.online)
         for note in notes:
             print(f"Launch capture: {note}", flush=True)
         print(f"Launch: direct for {len(RUN['specs'])} captured launch task(s), {RUN['launch_builds']} capture "
@@ -1499,15 +1580,18 @@ def main():
     def admit(case, running_count):
         wanted = at4.instances(case)
         if not wanted or sys.platform != "linux":
+            tracker.admitted(case["id"])
             return True
         with RUN["lock"]:
             reservation, why = RUN["governor"].try_admit(case["id"], wanted, running_count)
         if reservation is None:
             RUN["refusals"] += 1
+            tracker.waiting(case["id"], why)
             if last_refusal.get(case["id"]) != why:
                 last_refusal[case["id"]] = why
                 print(f"{case['id']}: WAITING_RESOURCES ({why})", flush=True)
             return None
+        tracker.admitted(case["id"])
         RUN["reservations"][case["id"]] = reservation
         with RUN["lock"]:
             RUN["instances_now"] += sum(wanted.values())
@@ -1521,8 +1605,11 @@ def main():
     def run_case(case):
         evidence = directory / case["id"]
         evidence.mkdir()
+        CURRENT.case_id = case["id"]
         if sys.platform == "linux":
+            track("slot")
             with ScenarioSlot(slot_limit):
+                track("preparing")
                 return run_case_in_slot(case, evidence)
         return run_case_in_slot(case, evidence)
 
@@ -1567,6 +1654,7 @@ def main():
         except (OSError, subprocess.SubprocessError) as error:
             status, detail = "FAIL", str(error)
         stats = CURRENT.stats
+        track("validation")
         diagnostics = at4.log_diagnostics(sorted(evidence.rglob("launch.log")))
         diagnostics.update(instances=at4.instances(case), peak_rss_mib=round(stats.get("peak_rss", 0) / 2 ** 20),
                            cpu_seconds=round(stats.get("cpu_seconds", 0.0), 1),
@@ -1618,6 +1706,7 @@ def main():
         result.setdefault("evidence", [])
         result.setdefault("renderers", [])
         result.setdefault("matches_expected", False)
+        result["timing"] = tracker.finished(case["id"], result)
         with report_lock:
             results.append(result)
             write_reports(directory, sorted(results, key=lambda r: order[r["id"]]), fixtures, source, args.profile,
@@ -1627,19 +1716,27 @@ def main():
             print(f"  note: software renderer ({result['renderers'][0]['device']})", flush=True)
 
     order = {case["id"]: index for index, case in enumerate(selected)}
+    tracker.begin_phase("scenarios")
     try:
         schedule(selected, jobs, run_case, finished, admit)
     finally:
         monitor_done.set()
         if RUN["guard"]:
             RUN["guard"].stop()
+    tracker.begin_phase("reporting")
     results.sort(key=lambda r: order[r["id"]])
     info = run_info()
+    snap = tracker.snapshot()
+    # wall_seconds (AT4) covers the scenario phase; invocation_wall_seconds also covers builds and preparation.
+    info.update(invocation_wall_seconds=snap["time"]["wall_seconds"], scenario_seconds=snap["time"]["scenario_seconds"],
+                admission_wait_seconds=snap["time"]["admission_wait_seconds"],
+                phases=snap["phases"], status=str(tracker.path))
     write_reports(directory, results, fixtures, source, args.profile, info)
     print(f"Run: {info['wall_seconds']} s, at most {info['max_concurrent_scenarios']} scenario(s) and "
           f"{info['max_concurrent_instances']} instance(s) at once, {info['admission_refusals']} admission wait(s)",
           flush=True)
     if any(r["detail"] == "run interrupted" for r in results):
+        finish_progress("interrupted", 130)
         return 130
     for network in NETWORKS:
         counts = [r["status"] for r in results if r["network"] == network]
@@ -1647,8 +1744,116 @@ def main():
             print(f"{network}: " + ", ".join(f"{counts.count(s)} {s}" for s in STATUSES if counts.count(s)
                                              or s in ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")), flush=True)
     if args.verify_probes:
-        return 0 if all(r["matches_expected"] for r in results) else 1
-    return 0 if all(r["status"] in ("PASS", "NOT_APPLICABLE") for r in results) else 1
+        code = 0 if all(r["matches_expected"] for r in results) else 1
+    else:
+        code = 0 if all(r["status"] in ("PASS", "NOT_APPLICABLE") for r in results) else 1
+    finish_progress("finished", code)
+    print(f"Run time: {progress.duration(snap['time']['wall_seconds'])} wall, "
+          f"{progress.duration(snap['time']['scenario_seconds'])} cumulative scenario time, "
+          f"{progress.duration(snap['time']['admission_wait_seconds'])} waiting for resources; "
+          f"status: {tracker.path}", flush=True)
+    return code
+
+
+def needs_prepare_build(selected, jobs):
+    return jobs > 1 and sum(1 for c in selected if c["kind"] not in EXCLUSIVE_KINDS) > 1
+
+
+def execution_plan(selected, args, suites, features, jobs, reason, direct, games, portability, manifest):
+    """AT4.2: what this invocation will build and run, resolved before anything is built or launched."""
+    steps, phases = [], []
+    if games:
+        steps.append(f"distribution build and verifyDist for {args.minecraft or '26.3'}")
+        phases.append("distribution")
+    if portability:
+        steps.append("client distributions for 26.3 and 26.4")
+        if "distribution" not in phases:
+            phases.append("distribution")
+    if any(c.get("environment") == "optimized" for c in selected):
+        steps.append("pinned optimization mods")
+    groups = sorted({g for c in selected for g in c.get("compat_mods", ())})
+    if groups:
+        steps.append("compatibility mods " + ", ".join(groups))
+    if any(c.get("environment") == "optimized" or c.get("compat_mods") for c in selected):
+        phases.append("test-mods")
+    if any(at4.instances(c).get("client") for c in selected) and not args.visible and at4.FocusGuard.needed():
+        steps.append("focus guard")
+        phases.append("focus-guard")
+    if needs_prepare_build(selected, jobs):
+        configurations = len({tuple(c.get("gradle_args", ())) for c in selected if c["kind"] in ("game", "lan")})
+        steps.append(f"prepare build ({configurations} Gradle configuration(s))")
+        phases.append("prepare-build")
+    if direct:
+        captures = len(capture_groups(selected))
+        steps.append(f"{captures} launch capture build(s)")
+        phases.append("capture-build")
+    definitions = {case["id"]: progress.definition_hash(case) for case in manifest["cases"]}
+    return progress.build_plan(
+        selected, at4.instances, profile=args.profile, suites=suites if (args.profile or args.suite) else (),
+        features=features, jobs=jobs, reason=reason, launch="direct" if direct else "gradle",
+        preparation={"steps": steps, "phases": phases}, definitions=definitions, exclusive_kinds=EXCLUSIVE_KINDS)
+
+
+def live_resources():
+    """Live resource values for the status record: reservations, live marked test JVMs (sampled at most every two
+    seconds), the ceiling, pressure and admission refusals. Reads only; never takes the governor lock."""
+    cache = RUN.setdefault("resource_cache", {"at": float("-inf"), "jvms": None})
+    if sys.platform == "linux" and time.monotonic() - cache["at"] > 2:
+        cache["at"] = time.monotonic()
+        try:
+            cache["jvms"] = len(governor.test_jvms())
+        except OSError:
+            cache["jvms"] = None
+    gov = RUN.get("governor")
+    return {"instances_reserved": RUN["instances_now"], "scenarios_admitted": RUN.get("scenarios_now", 0),
+            "test_jvms": cache["jvms"], "ceiling": RUN.get("ceiling"),
+            "max_instances": RUN["max_instances"], "max_scenarios": RUN["max_scenarios"],
+            "admission_refusals": RUN["refusals"],
+            "pressure": gov.pressure.state if gov else None,
+            "pressure_reasons": list(gov.pressure.reasons) if gov else [],
+            "stop_reason": RUN["stop_reason"] or None}
+
+
+def start_progress(directory, plan, source, args):
+    """Creates the run's tracker (status.json), prints the plan and starts the chosen progress output."""
+    tracker = progress.Tracker(directory, plan, history=progress.History(), source=source, profile=args.profile,
+                               extra=live_resources, artifacts=FROZEN,
+                               link=os.environ.get("UNIFIED_VALIDATION_LINK"))
+    RUN["tracker"] = tracker
+    for line in progress.plan_text(plan, tracker.estimates()):
+        print(line, flush=True)
+    print("  " + progress.eta_text(tracker.eta(time.monotonic())), flush=True)
+    print(f"Live status: {tracker.path} (python3 tests/acceptance/status.py show {directory.name})", flush=True)
+    tracker.start_heartbeat()
+    mode = progress.progress_mode(args.progress)
+    if mode == "live":
+        RUN["console"] = progress.LiveConsole(sys.stdout, tracker)
+        tracker.listeners.append(RUN["console"].update)
+        sys.stdout = RUN["console"]
+        RUN["console"].start()
+    elif mode == "lines":
+        RUN["reporter"] = progress.LineReporter(tracker, max(1.0, args.progress_interval))
+        RUN["reporter"].start()
+    atexit.register(finish_progress, "failed", None, "runner exited without a final verdict")
+    return tracker
+
+
+def finish_progress(state, code, summary=None):
+    """Writes the final status record (first call wins) and restores plain output."""
+    tracker = RUN.get("tracker")
+    RUN.setdefault("resource_cache", {})["at"] = float("-inf")  # the final record counts live JVMs afresh
+    if tracker is not None:
+        tracker.close(state, code, summary)
+    if RUN.get("console") is not None:
+        RUN["console"].stop()
+        sys.stdout = RUN["console"].stream
+        RUN["console"] = None
+    if RUN.get("reporter") is not None:
+        RUN["reporter"].stop()
+        RUN["reporter"] = None
+    if tracker is not None and state != "planned":
+        snap = tracker.snapshot()
+        print(progress.summary_line(snap).replace("[progress]", "[final]", 1), flush=True)
 
 
 def interrupt(signum, frame):
@@ -1659,4 +1864,8 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, interrupt)
     if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, interrupt)  # a closed terminal still unloads the focus guard (SA4.1)
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        finish_progress("interrupted", 130, "interrupted by a signal")
+        raise
