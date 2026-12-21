@@ -1,3 +1,12 @@
+--- a/unified/qol/core/color/ColorSwatch.java
++++ b/unified/qol/core/color/ColorSwatch.java
+@@ -58,5 +58,5 @@
+     @Override
+-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
++    protected void extractContents(GuiGraphicsExtractor g) {
+         int x = getX();
+         int y = getY();
+         int w = getWidth();
 --- a/unified/qol/feature/enhancedstats/EnhancedStatsScreen.java
 +++ b/unified/qol/feature/enhancedstats/EnhancedStatsScreen.java
 @@ -101,10 +101,10 @@
