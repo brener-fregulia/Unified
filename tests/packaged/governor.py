@@ -393,10 +393,13 @@ class Reservation:
 
 
 class Governor:
-    def __init__(self, policy=None, directory=None, sampler=sample, calm_seconds=10.0):
+    def __init__(self, policy=None, directory=None, sampler=sample, calm_seconds=10.0, jvms=None):
         self.policy = policy or host_policy()
         self.directory = directory or state_directory()
         self.sampler = sampler
+        # The machine's marked test JVMs (None: scan /proc, as every real admission does). Unit tests pass a fixed list
+        # so their verdicts do not depend on whether a real acceptance run happens to be holding JVMs (AT4.2).
+        self.jvms = jvms
         self.pressure = Pressure(calm_seconds)
         self.last = None
 
@@ -412,7 +415,8 @@ class Governor:
             fcntl.flock(lock, fcntl.LOCK_EX)
             snapshot = self.observe()
             reserved = live_reservations(self.directory)
-            snapshot["unreserved_jvms"] = len(unreserved_test_jvms(reserved))
+            jvms = None if self.jvms is None else list(self.jvms())
+            snapshot["unreserved_jvms"] = len(unreserved_test_jvms(reserved, jvms))
             costs = load_costs(self.directory)
             ok, reason = decide(snapshot, self.pressure.state, instances, reserved, costs, self.policy,
                                 running_scenarios)

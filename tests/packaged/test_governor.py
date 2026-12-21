@@ -15,6 +15,11 @@ GIB = governor.GIB
 DESKTOP = {"ceiling": 3, "scenarios": None, "reason": "test"}
 
 
+def no_jvms():
+    """No marked test JVMs: admission tests must not count a real acceptance run's games (AT4.2)."""
+    return []
+
+
 def snapshot(**overrides):
     values = {"cpus": 16, "cpu_busy": 1.0, "ram_total": 32 * GIB, "ram_available": 24 * GIB,
               "swap_pages_per_s": 0.0, "psi_cpu": 0.0, "psi_memory": 0.0, "psi_io": 0.0,
@@ -157,9 +162,9 @@ class HoldTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             original = governor.Governor.__init__
 
-            def local(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0):
+            def local(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0, jvms=None):
                 original(self, {"ceiling": 6, "scenarios": None, "reason": "test"}, pathlib.Path(directory),
-                         lambda: snapshot(), calm_seconds)
+                         lambda: snapshot(), calm_seconds, no_jvms)
             governor.Governor.__init__ = local
             try:
                 out = io.StringIO()
@@ -182,9 +187,9 @@ class HoldTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             original = governor.Governor.__init__
 
-            def full(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0):
+            def full(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0, jvms=None):
                 original(self, {"ceiling": 6, "scenarios": None, "reason": "test"}, pathlib.Path(directory),
-                         lambda: snapshot(ram_available=1 * GIB), calm_seconds)
+                         lambda: snapshot(ram_available=1 * GIB), calm_seconds, no_jvms)
             governor.Governor.__init__ = full
             try:
                 out = io.StringIO()
@@ -201,9 +206,9 @@ class HoldTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             original = governor.Governor.__init__
 
-            def full(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0):
+            def full(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0, jvms=None):
                 original(self, {"ceiling": 6, "scenarios": None, "reason": "test"}, pathlib.Path(directory),
-                         lambda: snapshot(ram_available=1 * GIB), calm_seconds)
+                         lambda: snapshot(ram_available=1 * GIB), calm_seconds, no_jvms)
             governor.Governor.__init__ = full
             try:
                 self.assertEqual(5, governor.hold("gradle :x", {"client": 1}, gone.pid, wait=60, out=io.StringIO()))
@@ -238,7 +243,7 @@ class PressureTest(unittest.TestCase):
 
 
 def _hold(directory, ready, release):
-    g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot)
+    g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot, jvms=no_jvms)
     res, _ = g.try_admit("other-runner", {"client": 1, "server": 1})
     ready.set()
     release.wait(10)
@@ -252,7 +257,7 @@ class ReservationTest(unittest.TestCase):
             other = multiprocessing.Process(target=_hold, args=(directory, ready, release))
             other.start()
             self.assertTrue(ready.wait(10))
-            g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot)
+            g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot, jvms=no_jvms)
             first, _ = g.try_admit("me", {"client": 1})
             self.assertIsNotNone(first, "1 + 2 instances fit the ceiling of 3")
             refused, why = g.try_admit("me-again", {"client": 1})
@@ -265,6 +270,17 @@ class ReservationTest(unittest.TestCase):
             first.close()
             again.close()
             self.assertEqual([], governor.live_reservations(pathlib.Path(directory)))
+
+    def test_injected_test_jvms_still_count_against_the_ceiling(self):
+        """The unit-test hook only fixes what the scan sees; unreserved JVMs are still counted (AT4.2)."""
+        with tempfile.TemporaryDirectory() as directory:
+            g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot, jvms=lambda: [999991, 999992])
+            first, _ = g.try_admit("me", {"client": 1})
+            self.assertIsNotNone(first, "two unreserved JVMs plus one client fit the ceiling of 3")
+            refused, why = g.try_admit("me-again", {"client": 1})
+            self.assertIsNone(refused)
+            self.assertIn("ceiling 3 (3 held)", why)
+            first.close()
 
     def test_a_killed_holder_leaves_no_live_reservation(self):
         with tempfile.TemporaryDirectory() as directory:
