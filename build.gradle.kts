@@ -719,6 +719,15 @@ val distContract: List<String> = buildList {
         "--require", "unified/qol/mixin/ChestScreenRowsAccessor.class",
         // SA3.3: a shown Shulker Box's title replaces the parent's while the view lasts.
         "--require", "unified/qol/mixin/ScreenTitleAccessor.class",
+        // ED0–ED2: Enhanced Debug, its version-adapted overlay, displayer, text and F3 + F6 row Mixins, the search accessor and the
+        // shared color picker; without the Mixins colors and metrics would silently never draw.
+        "--require", "unified/qol/feature/enhanceddebug/EnhancedDebugFeature.class",
+        "--require", "unified/qol/mixin/DebugOverlayEraMixin.class",
+        "--require", "unified/qol/mixin/DebugDisplayerEraMixin.class",
+        "--require", "unified/qol/mixin/DebugTextEraMixin.class",
+        "--require", "unified/qol/mixin/DebugOptionsEntryEraMixin.class",
+        "--require", "unified/qol/mixin/DebugOptionsScreenAccessor.class",
+        "--require", "unified/qol/core/color/ColorPickerScreen.class",
         // SA3.3: Inventory Sort is suspended (PO, 2026-12-14). No class of it, no class that names it (registration,
         // hooks, Mixins), and no resource with its translations or a Mixin of it may ship; its sources live in the
         // development-only src/suspended set, which the provenance rule also rejects.

@@ -60,6 +60,9 @@ public final class QolUnifiedClient implements ClientComponent {
         if (!development.isEmpty()) {
             LOGGER.warn("Development environment: registering {} sample features", development.size());
         }
+        // Enhanced Debug's metric descriptions exist before any feature starts, so the Enhanced Statistics settings
+        // list them even while Enhanced Debug is off (enhanced-debug-v1.md §6.1). Descriptions only; nothing runs.
+        unified.qol.feature.enhanceddebug.EnhancedDebugMetrics.register();
         FeatureRegistry registry = Features.createRegistry(development);
         // 2–6. Load configuration, detect installed conflicts, resolve choices, initialize the lifecycle
         // and start enabled features.

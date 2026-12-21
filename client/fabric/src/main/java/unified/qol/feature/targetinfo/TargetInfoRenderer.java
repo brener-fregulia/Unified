@@ -61,6 +61,7 @@ public final class TargetInfoRenderer {
         lastDrawn = null;
         lastProgress = -1.0f;
         lastExtractNanos = System.nanoTime();
+        unified.qol.core.gui.HudOccupancy.release(TargetInfoSettings.ID);
         if (settings == null) {
             view = null;
             return; // no work at all while disabled
@@ -224,8 +225,10 @@ public final class TargetInfoRenderer {
             g.fill(x + 2, y + height - 3, x + 2 + barWidth, y + height - 2, PROGRESS);
         }
         if (!record) {
-            return;
+            return; // the settings sample panel: not on the HUD
         }
+        unified.qol.core.gui.HudOccupancy.occupy(TargetInfoSettings.ID,
+                new unified.qol.core.gui.GuiRect(x, y, width, height));
         lastDrawn = v;
         lastBounds = new int[] {x, y, width, height};
         lastProgress = progress;

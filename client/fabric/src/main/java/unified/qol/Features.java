@@ -44,6 +44,7 @@ public final class Features {
         builder.register(new UnifiedSearchFeature());
         builder.register(new InventoryTabsFeature());
         builder.register(new EnhancedStatsFeature());
+        builder.register(new unified.qol.feature.enhanceddebug.EnhancedDebugFeature());
         builder.register(new EffectHudFeature());
         builder.register(new ArmorHudFeature());
         builder.register(new EnhancedItemTooltipFeature());

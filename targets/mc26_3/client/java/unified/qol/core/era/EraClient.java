@@ -41,6 +41,15 @@ public final class EraClient {
         displayer.addLine(line);
     }
 
+    /**
+     * A titled block of F3 lines (Enhanced Debug metrics). 26.3 groups have no title or accent: the lines are grouped
+     * under the identifier and the first line names the metric's subject.
+     */
+    public static void debugGroup(DebugScreenDisplayer displayer, Identifier id, String title, int rgb,
+            java.util.List<String> lines) {
+        displayer.addToGroup(id, lines);
+    }
+
     public static void hudAfterBossBar(Identifier id, BiConsumer<GuiGraphicsExtractor, DeltaTracker> element) {
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, id, element::accept);
     }
