@@ -439,6 +439,24 @@
       "task": ":client:fabric:runGameTestEnhancedstats"
     },
     {
+      "id": "ED-DEBUG",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/enhanced-debug-v1.md",
+        "ED1-AC-1..ED1-AC-9",
+        "ED2-AC-1..ED2-AC-12"
+      ],
+      "tasks": [
+        ":client:fabric:runGameTestEnhanceddebug",
+        ":client:fabric:runGameTestEnhanceddebugrestart"
+      ]
+    },
+    {
       "id": "AT2-SOUND-RESTART",
       "kind": "game",
       "module": "client/fabric",
@@ -1444,6 +1462,30 @@
           "client/fabric/src/devFixtures/java/unified/qol/dev/DevStats.java"
         ]
       },
+      "enhanced_debug": {
+        "cases": [
+          "ED-DEBUG",
+          "AT2-STATS",
+          "AT2-TARGET",
+          "AT2-FOOD"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/enhanceddebug/",
+          "client/fabric/src/main/java/unified/qol/core/color/",
+          "client/fabric/src/main/java/unified/qol/core/debug/",
+          "client/fabric/src/main/java/unified/qol/ui/screen/DebugMetricRows.java",
+          "client/fabric/src/main/java/unified/qol/mixin/DebugOptionsScreenAccessor.java",
+          "targets/mc26_3/client/java/unified/qol/mixin/DebugOptionsEntryEraMixin.java",
+          "targets/mc26_3/client/java/unified/qol/mixin/DebugOverlayEraMixin.java",
+          "targets/mc26_3/client/java/unified/qol/mixin/DebugTextEraMixin.java",
+          "targets/mc26_3/client/java/unified/qol/core/era/EraDebug.java",
+          "targets/mc26_4/client/java/unified/qol/mixin/DebugOptionsEntryEraMixin.java",
+          "targets/mc26_4/client/java/unified/qol/mixin/DebugOverlayEraMixin.java",
+          "targets/mc26_4/client/java/unified/qol/mixin/DebugTextEraMixin.java",
+          "targets/mc26_4/client/java/unified/qol/core/era/EraDebug.java",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/EnhancedDebugGameTest.java"
+        ]
+      },
       "mouse_tweaks": {
         "cases": [
           "AT2-MOUSE"
@@ -1553,6 +1595,7 @@
       "AT2-EFFECT",
       "AT2-ZOOM",
       "AT2-STATS",
+      "ED-DEBUG",
       "AT1-SETTINGS",
       "AT2-SHULKER",
       "TI-PLAYERLIST-TCP"

@@ -80,6 +80,8 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "inventorytabs" -> new InventoryTabsGameTest(ctx).run();
             case "inventorytabsipn" -> new InventoryTabsGameTest(ctx).runIpn();
             case "enhancedstats" -> new EnhancedStatsGameTest(ctx).run();
+            case "enhanceddebug" -> new EnhancedDebugGameTest(ctx).run();
+            case "enhanceddebugrestart" -> new EnhancedDebugGameTest(ctx).afterRestart();
             case "unifiedsearch" -> new UnifiedSearchGameTest(ctx).run();
             case "benchfixture" -> new BenchmarkFixtureGameTest(ctx).run();
             case "settingsbench" -> new SettingsBenchmarkGameTest(ctx).run();

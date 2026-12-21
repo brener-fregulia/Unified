@@ -25,6 +25,11 @@ public final class DevFixtures implements DevelopmentFeatures {
     @Override
     public List<Feature> features() {
         seedScenario();
+        String scenario = System.getProperty(SCENARIO_PROPERTY);
+        if (scenario != null && scenario.startsWith("enhanceddebug")) {
+            // Like another mod's entry: registered at client start, before 26.4 freezes the debug entry registry.
+            EnhancedDebugGameTest.registerThirdPartyEntry();
+        }
         FEATURES.clear();
         add(SampleFeature.builder("dev_live_toggle", FeatureCategory.HUD_INFORMATION)
                 .setting(new SettingDescriptor.BooleanSetting("show_details", false, ApplyMode.LIVE)));
@@ -88,9 +93,10 @@ public final class DevFixtures implements DevelopmentFeatures {
                 }
                 case "foodhud", "effecthud", "armorhud", "itemtooltip", "appleskin", "chatheads", "chatheads_reference", "keyboardmap", "targetinfo",
                         "targetinfo_jade", "soundcontrol", "shulkerpreview", "settings", "zoom", "mousetweaks", "inventorysort",
-                        "inventorysearch", "inventorytabs", "inventorytabsipn", "enhancedstats", "unifiedsearch", "benchfixture",
+                        "inventorysearch", "inventorytabs", "inventorytabsipn", "enhancedstats", "enhanceddebug", "unifiedsearch", "benchfixture",
                         "settingsbench", "modmenu", "chatheadscoexist" -> deleteTree(dir);
-                case "restart", "soundcontrolrestart", "settingsrestart", "chatheadssaved", "chatheadsrestore" -> {
+                case "restart", "soundcontrolrestart", "settingsrestart", "chatheadssaved", "chatheadsrestore",
+                        "enhanceddebugrestart" -> {
                     // Reuse the configuration written by the "main" (or "soundcontrol") scenario.
                 }
                 case "newer" -> {

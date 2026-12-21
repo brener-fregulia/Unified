@@ -39,4 +39,15 @@ public final class TestEra {
                     net.minecraft.client.gui.GuiGraphicsExtractor> draw) {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register(draw::accept);
     }
+
+    /** Sets a vanilla F3 entry's mode (Enhanced Debug tests): "never", "inOverlay" or "alwaysOn". */
+    public static void debugStatus(Minecraft mc, net.minecraft.resources.Identifier id, String status) {
+        mc.debugEntries.setStatus(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.client.core.registries.BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.key(), id),
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.valueOf(switch (status) {
+                    case "alwaysOn" -> "ALWAYS_ON";
+                    case "inOverlay" -> "IN_OVERLAY";
+                    default -> "NEVER";
+                }));
+    }
 }

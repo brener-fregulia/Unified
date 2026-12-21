@@ -174,6 +174,8 @@ loom {
                 // compatibility mods (tests/acceptance/compatibility-mods.json).
                 "inventorytabsipn" to "build/run-gametest-inventorytabs-ipn",
                 "enhancedstats" to "build/run-gametest-enhancedstats",
+                "enhanceddebug" to "build/run-gametest-enhanceddebug",
+                "enhanceddebugrestart" to "build/run-gametest-enhanceddebug",
                 "unifiedsearch" to "build/run-gametest-unifiedsearch",
                 // Creates the benchmark world fixture (docs/benchmarks/methodology.md); not a test of Unified.
                 "benchfixture" to "build/run-gametest-benchfixture",
