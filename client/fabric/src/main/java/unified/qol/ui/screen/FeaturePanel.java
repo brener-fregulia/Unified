@@ -68,8 +68,13 @@ final class FeaturePanel {
             rows.add(PanelList.divider());
         }
         for (SettingDescriptor setting : descriptor.settings()) {
-            rows.add(SettingRows.row(font, draft, descriptor, setting, off, width, host));
+            if (!DebugMetricRows.replaces(id, setting.key())) {
+                rows.add(SettingRows.row(font, draft, descriptor, setting, off, width, host));
+            }
         }
+        // Enhanced Debug's colors and metrics (enhanced-debug-v1.md §6.4): its own rows, and the metric section that
+        // the Enhanced Statistics panel shows.
+        rows.addAll(DebugMetricRows.rows(font, parent, draft, id, width, host));
         if (descriptor.settings().isEmpty() && FeatureActions.find(id).isEmpty()) {
             rows.add(PanelList.text(font, Component.translatable(UiKeys.NO_SETTINGS), PanelList.MUTED, width));
         }
