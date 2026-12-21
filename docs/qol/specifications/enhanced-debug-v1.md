@@ -463,3 +463,8 @@ passed all 18 scenarios.
 5. The metric section's layout (§6.3) and the restore button in the Enhanced
    Debug panel.
 6. Swatches only on rows built while the feature is active (§4.5).
+7. First-release scope: Enhanced Debug is listed in the
+   [release plan](../../development/release-plan.md#2-first-release-scope)
+   table as `[Proposed]`. The website lists exactly that table's features,
+   and the brief asked for a website entry. Confirming or removing REL1
+   inclusion is the PO's decision.
