@@ -1611,3 +1611,17 @@ regression reproduces the mechanism (blank `pt_br` and `en_us` entries above van
   renamed key's old name is not consulted for that key. No such case is known for entity names.
 - Recovery reads the client's resources only. A server that sends its own entity names (custom names) is shown as
   sent (step 1).
+
+## 30. Enhanced Debug coexistence (ED2) [Implemented 2026-12-21]
+
+Enhanced Debug's entity count ([Enhanced Debug V1](enhanced-debug-v1.md) §7)
+draws a small label above the targeted group of mobs.
+
+- **Localization:** it reuses Target Info's entity-name fallback
+  (`TranslationRecovery`) for localized type names.
+- **Layout:** the label never covers Target Info's panel. Target Info
+  publishes the panel's area each frame it is drawn, through the Core's
+  `HudOccupancy`. The label moves below any area it would overlap.
+  Target Info itself is unchanged: it draws where it always did.
+- **Coverage:** the ED-DEBUG scenario checks both are drawn in the same
+  frame without overlapping.

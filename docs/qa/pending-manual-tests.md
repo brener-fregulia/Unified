@@ -48,6 +48,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
+| QoL | Enhanced Debug (`enhanced_debug`, ED0–ED2, implemented 2026-12-21): debug colors, Unified debug metrics, entity count | Medium | 12 | 0 | 0 | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) §9 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1) and on the slot (SP1.1), 2026-12-10 | Medium | 2 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
@@ -342,6 +343,62 @@ TI-22 checks TI-O1 ([target-info-v1 §25](../qol/specifications/target-info-v1.m
 **Implemented 2026-11-29** ([spec §15](../qol/specifications/enhanced-statistics-v1.md#15-v1-implementation-implemented-2026-11-29)).
 The automated game test covers these paths; it does not replace them. Use
 production JARs, in a disposable world or the PO's Paper test server.
+
+### Enhanced Debug (`enhanced_debug`, ED0–ED2) — Medium priority
+
+**Implemented 2026-12-21** ([spec](../qol/specifications/enhanced-debug-v1.md)).
+The ED-DEBUG game test covers the logic on Fabric 26.3 and 26.4; these cases
+check what only a person can judge (readability, feel, real servers). Use
+production JARs in a dedicated test instance and a disposable world.
+
+- [ ] **ED-01 — Palette readability** · Medium · Status: Pending
+  - Steps: open F3 with the default entries, in daylight, at night, in the Nether and underwater.
+  - Expected: every colored line stays readable; the palette looks restrained, not a rainbow; warnings keep their colors.
+  - Observations / evidence:
+- [ ] **ED-02 — Swatches in F3 + F6** · Medium · Status: Pending
+  - Steps: F3 + F6; scroll, search, change modes, switch profiles; GUI scales 1–4 and Auto.
+  - Expected: one swatch per text entry, none on renderer toggles; nothing clipped or covered; modes and profiles behave as in vanilla.
+  - Observations / evidence:
+- [ ] **ED-03 — Color picker** · Medium · Status: Pending
+  - Steps: open a swatch; use the sliders, presets and hex field; Done, Cancel, Escape, Reset; Restore palette defaults.
+  - Expected: live preview behind the picker; Done keeps, Cancel and Escape discard; Reset returns the palette color; restore asks first.
+  - Observations / evidence:
+- [ ] **ED-04 — Persistence** · Medium · Status: Pending
+  - Steps: customize three entries and the entity metric; restart the game.
+  - Expected: colors, metric mode and color are kept; vanilla's debug profile is unchanged.
+  - Observations / evidence:
+- [ ] **ED-05 — Disable and enable** · Medium · Status: Pending
+  - Steps: turn Enhanced Debug off and on in Unified Settings with F3 open.
+  - Expected: off: vanilla colors, no swatches, no metric, no label; on: everything back, nothing lost.
+  - Observations / evidence:
+- [ ] **ED-06 — Metric settings section** · Medium · Status: Pending
+  - Steps: Unified Settings → Enhanced Statistics; use Off / Overlay / Always and the swatch; turn off the Enhanced Statistics screen.
+  - Expected: buttons look and behave like F3 + F6; the metric keeps working with the Statistics screen replacement off.
+  - Observations / evidence:
+- [ ] **ED-07 — Entity count in a mob farm** · Medium · Status: Pending
+  - Steps: look at a crowded farm block (for example piglins or zombified piglins), then at its neighbours.
+  - Expected: label and F3 lines match the mobs in the targeted block only; mixed blocks show the total; it follows the target at once.
+  - Observations / evidence:
+- [ ] **ED-08 — Label placement** · Medium · Status: Pending
+  - Steps: look at groups near and far, at the screen edges, with boss bars and Target Info visible.
+  - Expected: one label above the group, never behind the camera, never over Target Info, never through walls for other blocks.
+  - Observations / evidence:
+- [ ] **ED-09 — Portuguese** · Low · Status: Pending
+  - Steps: switch to Português (Brasil); open F3, F3 + F6, the picker and the settings section.
+  - Expected: every Unified text translated; entity names localized.
+  - Observations / evidence:
+- [ ] **ED-10 — Multiplayer** · Medium · Status: Pending
+  - Steps: count mobs on a dedicated Fabric server, a Paper server and a vanilla server, without Unified Server.
+  - Expected: counts of the entities the client tracks; no errors; nothing sent to the server.
+  - Observations / evidence:
+- [ ] **ED-11 — Reduced debug info and F1** · Low · Status: Pending
+  - Steps: enable the accessibility option "Reduced Debug Info", then the `reduced_debug_info` game rule; press F1.
+  - Expected: metric and label hidden in each case; back when turned off.
+  - Observations / evidence:
+- [ ] **ED-12 — Other debug mods** · Low · Status: Pending
+  - Steps: add a mod that registers F3 entries.
+  - Expected: its entries keep their look until colored, and can then be colored.
+  - Observations / evidence:
 
 ### Inventory Search (`inventory_search`) — Medium priority
 

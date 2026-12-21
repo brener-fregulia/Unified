@@ -204,12 +204,12 @@ new specification. Revised order, each step still needing its own brief:
    1. SA4.1 — complete.
    2. AT4.2 — acceptance observability (implemented 2026-12-21, awaiting
       PO review; above).
-   3. ED0–ED2 — **Enhanced Debug [Proposed, PO request 2026-12-17]**, now
-      intended as one consolidated implementation milestone: ED0
-      discovery (vanilla debug overlay and F3 + F6 configuration), ED1
-      configurable debug overlay colors, ED2 Unified real-time statistics
-      (first metric: entity count by type in the observed block). See the
-      [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
+   3. ED0–ED2 — **Enhanced Debug**, one consolidated milestone
+      (PO brief 2026-12-21): ED0 architecture, ED1 debug overlay colors,
+      ED2 Unified debug metrics (first metric: mobs in the targeted block
+      by type). **Implemented 2026-12-21**, awaiting PO review; manual QA
+      joins the consolidated PO QA below. See
+      [Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md).
    4. Consolidated PO manual QA (deferred while the PO has no time for
       it; nothing in it is approved or completed).
    5. SA5 — hardening and remaining qualification (remaining storage

@@ -42,6 +42,7 @@ itself, in its changelog entry and in the feature catalog.
   [Unified Search product brief](qol/product/unified-search.md) and
   [Shulker Access V1](qol/specifications/shulker-access-v1.md) (SA1 2026-12-14: decisions Q-SA1–Q-SA10 approved; SA2 2026-12-14: Q-SA11–Q-SA17 closed, integrated host and client implemented, acceptance in §17; [SA3 controlled Fabric qualification](qa/sa3.md#controlled-publication); [SA4 Paper Shulker Access](qa/sa4.md): safety gate 2026-12-19, A2 NMS adapter approved and implemented the same day, PO review pending),
   [Unified Search V1 specification](qol/specifications/unified-search-v1.md) (approved; US1 core and US2 vanilla integrations implemented, manual QA pending, JEI blocked on Q-USR13),
+  [Enhanced Debug V1](qol/specifications/enhanced-debug-v1.md) (ED0–ED2 implemented 2026-12-21: debug colors, Unified debug metrics, entity count; PO review and manual QA pending),
   FR1 (final pre-freeze refinement): [Armor HUD V1](qol/specifications/armor-hud-v1.md),
   [Enhanced Item Tooltip V1](qol/specifications/enhanced-item-tooltip-v1.md) and the
   [Settings comparison audit](qol/design/settings-ux-v1.md#21-fr1-comparison-audit-implemented-2026-12-10),
@@ -78,7 +79,7 @@ at the top says what was implemented or superseded later.
   [Target Info / Jade parity audit](discovery/target-info-jade-parity-audit.md),
   [Target Info providers and animal ownership (TI-D2)](discovery/target-info-provider-discovery-ti-d2.md),
   [Shulker Access (SA0)](discovery/shulker-access-sa0.md),
-  [Enhanced Debug (ED0 entry, proposed)](discovery/enhanced-debug-ed0.md),
+  [Enhanced Debug (ED0 entry, implemented as Enhanced Debug V1)](discovery/enhanced-debug-ed0.md),
   [optional server companion](discovery/unified-server-companion.md),
   [multi-loader and Rust-First (MDA0, MDA1a spike results in §19, MDA1b packaged installs in §20, MDA1c Settings migration in §21)](discovery/multiloader-rust-first.md),
   [consolidated client/server, Java 25 and Rust (MDA-R0; revises MDA0–MDA1c; R2.1–R2.4 records in §21–§25, B1 in §26, RM0 in §27)](discovery/unified-consolidation-java-rust.md),

@@ -97,6 +97,13 @@ export const features = [
     name: 'Estatísticas Aprimoradas', summary: 'Pesquise e ordene as estatísticas que o Minecraft já registra.',
     usage: 'Abra a tela de estatísticas para filtrar contadores e consultar totais exatos com unidades localizadas.',
   }),
+  feature('enhanced_debug', qol + 'enhanced-debug-v1.md', {
+    name: 'Enhanced Debug', summary: 'Color the F3 debug screen and add Unified debug metrics.',
+    usage: 'Press F3 + F6 and click the swatch beside an entry to pick its color. Configure metrics, such as the mobs in the targeted block, in the Enhanced Statistics settings. In multiplayer, counts include only entities the client tracks.',
+  }, {
+    name: 'Depuração Avançada', summary: 'Personalize as cores da tela de depuração (F3) e adicione métricas de depuração do Unified.',
+    usage: 'Pressione F3 + F6 e clique na amostra ao lado de uma entrada para escolher sua cor. Configure as métricas, como as criaturas no bloco em foco, nos ajustes das Estatísticas Avançadas. No multijogador, as contagens incluem só as entidades que o cliente acompanha.',
+  }),
   feature('effect_hud', qol + 'effect-hud-v1.md', {
     name: 'Effect HUD', summary: 'Read effect duration and level on the vanilla status panels.',
     usage: 'Configure the duration bar and level separately. Levels can use Roman or Arabic numerals.',

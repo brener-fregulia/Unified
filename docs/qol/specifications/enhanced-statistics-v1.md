@@ -739,3 +739,19 @@ loaded for Enhanced Statistics. Code: `StatsSearch`, `StatsSearchIndex`,
 - Fuzzy examples were confirmed against the shared matcher, with its thresholds
   unchanged: "jumpz" (Jumps), "zombei" (Zombie), "skeletn", "pickaxx".
 - Manual QA: ES-08 in [pending-manual-tests.md](../../qa/pending-manual-tests.md).
+
+## 17. Unified debug metrics section (ED2) [Implemented 2026-12-21, PO brief ED0–ED2]
+
+The Enhanced Statistics panel of Unified Settings ends with a **Unified debug
+metrics** section ([Enhanced Debug V1](enhanced-debug-v1.md) §6.3). It
+configures real-time values that Enhanced Debug adds to the F3 overlay: one
+row per metric, with its name, Off / In Overlay / Always and a color swatch.
+The first metric is the mobs in the targeted block.
+
+- The metrics are not statistics: nothing is recorded, and the
+  Statistics screen, its data and its search are unchanged.
+- The settings belong to Enhanced Debug (`enhanced_debug.metrics`). This
+  panel only presents them.
+- Turning off the Statistics screen replacement does not affect the
+  metrics. While Enhanced Debug is off, the section warns that the metrics
+  are not shown.

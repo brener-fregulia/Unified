@@ -1,6 +1,13 @@
 # Enhanced Debug · ED0 discovery entry [Proposed, PO request 2026-12-17]
 
-Status: **[Proposed]**. Registered by the SA3.1 brief (2026-12-17). Nothing
+> **Implemented 2026-12-21** (PO brief ED0–ED2, 2026-12-21). The feature id is
+> `enhanced_debug`. The discovery findings, the architecture (ED0), the colors
+> (ED1), the metrics (ED2) and the entity count are specified in
+> [Enhanced Debug V1](../qol/specifications/enhanced-debug-v1.md). Its §11
+> lists the choices awaiting PO review. The text below is the original entry,
+> kept for history.
+
+Status (original): **[Proposed]**. Registered by the SA3.1 brief (2026-12-17). Nothing
 is implemented. Each milestone below needs its own PO brief. Since the
 AT4.2 brief (PO, 2026-12-21) the order is SA4.1 → AT4.2 → ED0–ED2, intended
 as one consolidated implementation milestone → consolidated PO manual QA →

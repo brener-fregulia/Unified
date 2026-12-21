@@ -21,6 +21,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- Enhanced Debug (ED0–ED2): a color swatch beside each text entry of the F3 + F6 debug options opens a color
+  picker (presets, hex, sliders, reset, restore palette defaults); the F3 overlay uses a restrained semantic
+  palette by default. Vanilla modes and profiles are unchanged; turning the feature off restores vanilla colors and
+  keeps saved choices.
+- Unified debug metrics, configured in a new section of the Enhanced Statistics settings with Off / Overlay /
+  Always and a color. The first one counts the mobs in the targeted mob's block by type (for example
+  "Piglin ×24"), as a label above the group and as F3 lines. In multiplayer it counts only the entities the client
+  tracks. It is off by default.
 - Shulker Access gestures (Shift-drag, right-drag distribution, the wheel and other multi-step gestures) now recover
   when the server is briefly busy: the step waits a moment and is rebuilt from what is shown, never resent; it still
   stops if the menu closes, the tab changes, access is lost or the items change (SA4.1).
