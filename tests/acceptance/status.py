@@ -67,6 +67,10 @@ def describe(status, state, reason):
         elif scenario["state"] == "waiting":
             lines.append(f"  WAIT {scenario['id']}: {scenario['waiting_reason']} "
                          f"({progress.duration(scenario['phase_seconds'])})")
+    for scenario in status["scenarios"]:
+        if scenario["state"] == "stopped":
+            lines.append(f"  STOP {scenario['id']}: stopped while "
+                         f"{progress.PHASE_LABELS.get(scenario.get('stopped_in'), 'running')}, no verdict")
     done = [s for s in status["scenarios"] if s["state"] == "done"]
     for scenario in done:
         waits = sum(scenario["waits"].values())

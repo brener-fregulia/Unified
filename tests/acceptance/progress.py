@@ -576,7 +576,7 @@ class Tracker:
             self.scenarios[scenario["id"]] = {
                 "id": scenario["id"], "index": scenario["index"], "state": "pending", "phase": None,
                 "phase_started": None, "phases": {}, "admitted": None, "finished": None, "wait_started": None,
-                "waiting_reason": None, "verdict": None, "detail": None, "launch": None,
+                "waiting_reason": None, "verdict": None, "detail": None, "launch": None, "stopped_in": None,
                 "estimate": None, "exclusive": scenario.get("exclusive", False),
             }
         self.write(force=True)
@@ -769,7 +769,7 @@ class Tracker:
             now, epoch = self.clock(), self.wall()
             counts = {v: 0 for v in VERDICTS}
             scenarios = []
-            states = {"pending": 0, "waiting": 0, "running": 0, "done": 0}
+            states = {"pending": 0, "waiting": 0, "running": 0, "done": 0, "stopped": 0}
             scenario_seconds = admission_seconds = 0.0
             for record in sorted(self.scenarios.values(), key=lambda r: r["index"]):
                 states[record["state"]] += 1
@@ -783,7 +783,7 @@ class Tracker:
                          "launch": record["launch"], "verdict": record["verdict"], "detail": record["detail"],
                          "active_seconds": timing["active_seconds"], "waits": timing["waits"],
                          "phases": timing["phases"], "waiting_reason": record["waiting_reason"],
-                         "expected": record["estimate"] or None}
+                         "expected": record["estimate"] or None, "stopped_in": record["stopped_in"]}
                 scenarios.append(entry)
             total = len(self.scenarios)
             run_phases = list(self.run_phases)
@@ -807,6 +807,7 @@ class Tracker:
                 "plan": self.plan,
                 "progress": {"total": total, "completed": states["done"], "running": states["running"],
                              "waiting": states["waiting"], "pending": states["pending"],
+                             "stopped": states["stopped"],
                              "percent": round(100.0 * states["done"] / total, 1) if total else 100.0,
                              "counts": counts},
                 "scenarios": scenarios,
@@ -851,7 +852,10 @@ class Tracker:
             self._close_run_phase("done" if state == "finished" else state)
             for record in self.scenarios.values():
                 if record["state"] in ("running", "waiting"):
+                    # Running or waiting when the run ended: stopped, never left looking active.
+                    record["stopped_in"] = record["phase"]
                     self._scenario_phase(record, None, self.clock())
+                    record["state"] = "stopped"
             snap_counts = {v: sum(r["verdict"] == v for r in self.scenarios.values()) for v in VERDICTS}
             not_run = sum(r["state"] != "done" for r in self.scenarios.values())
             self.state = state
@@ -870,7 +874,7 @@ class Tracker:
 
 # ---------------------------------------------------------------- terminal output
 
-STATE_MARK = {"running": "RUN ", "waiting": "WAIT", "pending": "    ", "done": "DONE"}
+STATE_MARK = {"running": "RUN ", "waiting": "WAIT", "pending": "    ", "done": "DONE", "stopped": "STOP"}
 
 
 def counts_text(counts):
@@ -896,8 +900,10 @@ def summary_line(snap):
     p = snap["progress"]
     r = snap.get("resources") or {}
     parts = [f"{p['completed']}/{p['total']} done ({p['percent']:.0f}%)", counts_text(p["counts"]),
-             f"running {p['running']}", f"waiting {p['waiting']}", f"pending {p['pending']}",
-             f"elapsed {duration(snap['time']['wall_seconds'])}"]
+             f"running {p['running']}", f"waiting {p['waiting']}", f"pending {p['pending']}"]
+    if p.get("stopped"):
+        parts.append(f"stopped {p['stopped']}")
+    parts += [f"elapsed {duration(snap['time']['wall_seconds'])}"]
     if snap["time"].get("scenario_seconds"):
         parts.append(f"scenario time {duration(snap['time']['scenario_seconds'])}")
     if snap.get("eta"):

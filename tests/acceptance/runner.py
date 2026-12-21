@@ -1768,7 +1768,8 @@ def main():
     finish_progress("finished", code)
     print(f"Run time: {progress.duration(snap['time']['wall_seconds'])} wall, "
           f"{progress.duration(snap['time']['scenario_seconds'])} cumulative scenario time, "
-          f"{progress.duration(snap['time']['admission_wait_seconds'])} waiting for resources; "
+          f"{progress.duration(snap['time']['admission_wait_seconds'])} cumulative resource wait (scenarios wait "
+          "concurrently); "
           f"status: {tracker.path}", flush=True)
     return code
 
@@ -1870,6 +1871,9 @@ def start_progress(directory, plan, source, args):
 
 def finish_progress(state, code, summary=None):
     """Writes the final status record (first call wins) and restores plain output."""
+    if RUN.get("finished"):
+        return
+    RUN["finished"] = True
     tracker = RUN.get("tracker")
     RUN.setdefault("resource_cache", {})["at"] = float("-inf")  # the final record counts live JVMs afresh
     if tracker is not None:

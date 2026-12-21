@@ -175,6 +175,10 @@ class TrackerTest(Directory):
         self.assertEqual(2, record["verdict"]["not_run"])
         self.assertFalse(record["verdict"]["passed"])
         self.assertEqual(("interrupted", "interrupted by a signal"), progress.classify(record))
+        self.assertEqual((1, 0, 1), (record["progress"]["stopped"], record["progress"]["running"],
+                                     record["progress"]["pending"]), "the running scenario is stopped, not running")
+        self.assertEqual("preparing", record["scenarios"][1]["stopped_in"])
+        self.assertIn("stopped 1", progress.summary_line(record))
 
     def test_run_phases_are_recorded_in_order(self):
         tracker = self.tracker([case("A")])
