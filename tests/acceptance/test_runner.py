@@ -1,6 +1,7 @@
 """Regressions for result classification and AT1 evidence requirements."""
 
 import tempfile
+import time
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -555,6 +556,37 @@ class ParallelAcceptanceTest(unittest.TestCase):
         self.assertFalse(timed_out)
         self.assertEqual("critical host pressure (test)", runner.CURRENT.stats["interrupted"])
         runner.CURRENT.stats = None
+
+    def test_an_interrupted_run_stops_launches_running_in_worker_threads(self):
+        """AT4.2 finding: a signal reaches the main thread; owned games in worker threads must still be stopped
+        before the runner exits, never left running."""
+        import os
+        import sys
+        import threading
+        log = Path(tempfile.mkdtemp()) / "worker.log"
+        outcome = {}
+
+        def worker():
+            runner.CURRENT.stats = {}
+            outcome["launch"] = runner.launch([sys.executable, "-c", "import time; time.sleep(60)"], log, 30,
+                                              dict(os.environ))
+            outcome["stats"] = runner.CURRENT.stats
+        thread = threading.Thread(target=worker, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + 10
+        while runner.RUN["active_launches"] == 0 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        try:
+            started = time.monotonic()
+            runner.stop_owned_launches(wait=20)
+            self.assertLess(time.monotonic() - started, 15)
+            thread.join(10)
+        finally:
+            runner.RUN["abort"].clear()
+        self.assertEqual(0, runner.RUN["active_launches"])
+        code, timed_out, cleaned = outcome["launch"]
+        self.assertTrue(cleaned, "the owned process group was stopped")
+        self.assertTrue(outcome["stats"]["aborted"])
 
     def test_fixtures_ports_and_exclusive_kinds_never_overlap(self):
         target = self.game("AT2-TARGET", ":client:fabric:runGameTestTargetinfo")

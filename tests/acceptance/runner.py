@@ -55,7 +55,10 @@ CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 RUN = {"visible": False, "guard": None, "fast_options": None, "extra_mods": {}, "stop": threading.Event(),
        "stop_reason": "", "governor": None, "instances_now": 0, "max_instances": 0, "max_scenarios": 0,
        "refusals": 0, "lock": threading.Lock(), "specs": {}, "launch_builds": 0,
-       "tracker": None, "console": None, "reporter": None, "ceiling": None}
+       "tracker": None, "console": None, "reporter": None, "ceiling": None,
+       # Set when the run itself is interrupted (a signal) while scenarios run in worker threads: every owned launch
+       # stops its process group before the runner exits (found by the AT4.2 interruption check, 2026-12-21).
+       "abort": threading.Event(), "active_launches": 0}
 CURRENT = threading.local()
 
 
@@ -512,6 +515,8 @@ def launch(command, log, timeout, env, cwd=ROOT, tracked=False):
         watch = GameplayWatch(log) if tracked else None
         if watch:
             track("startup")
+        with RUN["lock"]:
+            RUN["active_launches"] += 1
         try:
             while True:
                 try:
@@ -531,6 +536,10 @@ def launch(command, log, timeout, env, cwd=ROOT, tracked=False):
                     if reservation is not None and not reservation.record.get("measured") \
                             and rss >= 0.5 * reservation.record["demand"]["ram"]:
                         reservation.mark_measured()
+                if RUN["abort"].is_set():
+                    if stats is not None:
+                        stats["aborted"] = True
+                    break
                 if RUN["stop"].is_set():
                     if stats is not None:
                         stats["interrupted"] = RUN["stop_reason"]
@@ -541,7 +550,11 @@ def launch(command, log, timeout, env, cwd=ROOT, tracked=False):
         finally:
             if watch:
                 track("cleanup")
-            cleaned = stop_group(process)
+            try:
+                cleaned = stop_group(process)
+            finally:
+                with RUN["lock"]:
+                    RUN["active_launches"] -= 1
             if stats is not None:
                 stats["cpu_base"] = stats.get("cpu_seconds", 0.0)
                 stats["wall_base"] = stats.get("wall", 0.0)
@@ -1040,6 +1053,8 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
             track("validation")
             copy_evidence(profile, phase)
         stats = getattr(CURRENT, "stats", None)
+        if RUN["abort"].is_set():
+            return "FAIL", "run interrupted"
         if stats is not None and stats.get("interrupted"):
             return "RESOURCE_INTERRUPTED", f"resource-interrupted: {stats['interrupted']}; owned processes stopped"
         status, detail = resolve_game_result(case, code, timed_out, cleaned, phase)
@@ -1719,6 +1734,9 @@ def main():
     tracker.begin_phase("scenarios")
     try:
         schedule(selected, jobs, run_case, finished, admit)
+    except BaseException:
+        stop_owned_launches()
+        raise
     finally:
         monitor_done.set()
         if RUN["guard"]:
@@ -1753,6 +1771,18 @@ def main():
           f"{progress.duration(snap['time']['admission_wait_seconds'])} waiting for resources; "
           f"status: {tracker.path}", flush=True)
     return code
+
+
+def stop_owned_launches(wait=60.0):
+    """The run is being interrupted while scenarios may run in worker threads: every owned launch stops its own
+    process group (launch() then stops it as on a timeout), and the runner waits, bounded, until none is left. Only
+    processes this runner started are touched."""
+    RUN["abort"].set()
+    deadline = time.monotonic() + wait
+    while RUN["active_launches"] > 0 and time.monotonic() < deadline:
+        time.sleep(0.2)
+    if RUN["active_launches"] > 0:
+        print(f"Interrupted: {RUN['active_launches']} owned launch(es) still stopping", flush=True)
 
 
 def needs_prepare_build(selected, jobs):
