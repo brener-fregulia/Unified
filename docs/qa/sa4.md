@@ -1259,6 +1259,11 @@ governor admission.
 | Fast `shulker_access`, 26.3 | 12 of 12 PASS, focus verified (invocation 5, the first with `e6519a5`) | `run-nb3kcfa5` |
 | Fast `shulker_access`, 26.4 | 10 of 10 PASS, focus verified (the Paper cases do not apply to 26.4) | `run-4xhpisdw` |
 
+*Note (AT4.2, 2026-12-21): the two governor reservation tests no longer
+depend on running test JVMs; see
+[AT4.2](../architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21).
+The results above are unchanged.*
+
 The 20 Paper two-client runs that reached it each checked:
 - authoritative conservation after the concurrent atomic spreads, before
   any cleanup;

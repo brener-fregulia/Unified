@@ -111,6 +111,6 @@ official release). Technical, per product:
 - [Official first release requirements](development/release-plan.md#2-first-release-scope)
 - [Minecraft, Java, loader and viewer census](discovery/mv0-compatibility.md)
 - [Client portability, builds and distribution](architecture/multi-version-client.md)
-- [Autonomous acceptance and silent audio](architecture/autonomous-acceptance.md) (AT4 2026-12-14: Fast Acceptance, resource governor, background isolation)
+- [Autonomous acceptance and silent audio](architecture/autonomous-acceptance.md) (AT4 2026-12-14: Fast Acceptance, resource governor, background isolation; AT4.2 2026-12-21: execution plan, live progress and status, duration history, ETA, validation plans)
 - [RM3 QoL feature briefs](qol/specifications/rm3-features.md)
 - [Recipe viewer compatibility](discovery/rm3-recipe-viewers.md)

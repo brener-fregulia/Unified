@@ -807,7 +807,7 @@ and game startup, which these mods do not shorten.
 
 **Unit tests:**
 - `tests/acceptance/test_at4.py`: instance accounting, focus evidence, mod verification, Fast selection, tick health.
-- `tests/packaged/test_governor.py`: admission under CPU, RAM, GPU and VRAM capacities, external load, missing telemetry, hysteresis, cross-process reservations, a killed holder, bounded costs.
+- `tests/packaged/test_governor.py`: admission under CPU, RAM, GPU and VRAM capacities, external load, missing telemetry, hysteresis, cross-process reservations, a killed holder, bounded costs (since AT4.2 independent of test JVMs that happen to be running).
 - `test_runner.py`: dynamic queue, a never-admitted case, critical-pressure stop of an owned process group.
 
 ### Remaining limitations
@@ -968,3 +968,241 @@ Fast scenario since then (for example the Target Info Fast runs of
 - **Scenario grouping** in one JVM is deferred (Q-AT4-3).
 - **The effect on the PO's own game** while tests run is still not
   measured; the manual check AT4-01 stays in the QA backlog.
+
+## AT4.2: acceptance observability and progress tracking (2026-12-21)
+
+**Status:** implemented 2026-12-21, awaiting PO review (PO brief AT4.2,
+2026-12-21; registered 2026-12-20). Observability only: scheduling,
+admission, the instance ceiling, the instance gate, focus isolation,
+background windows and placement, direct launch, artifact freshness,
+timeouts and verdict classification are unchanged. Usage:
+[runner guide](../../tests/acceptance/README.md#progress-live-status-and-validation-plans-at42).
+
+### Components
+
+| File | Role |
+| --- | --- |
+| `tests/acceptance/progress.py` | Plan, tracker, live status record, history, ETA, terminal and line output (standard library only) |
+| `tests/acceptance/runner.py` | Hooks: plan before any build, run and scenario phases, admission waits, `timing` per result, final record |
+| `tests/acceptance/status.py` | Read-only inspection from another process; history import and display |
+| `tests/acceptance/validation_plan.py` | Milestone validation plans across several invocations |
+| `tests/acceptance/test_progress.py` | 48 deterministic tests (fake clocks, temporary directories, synthetic processes; no Minecraft) |
+
+### Plan
+
+Before the distribution build the runner resolves and prints the plan:
+profile, suites, Fast features, Minecraft targets, every scenario (case,
+environment, network, server, fixture), its Minecraft launches (each
+restart phase and each LAN role is a launch; portability is six), its
+client and server instances, the repetition count (1 per invocation;
+repetitions belong to validation plans), the concurrency ceiling with the
+governor's reason, and the preparation steps (distribution build and
+`verifyDist`, test mods, focus guard, prepare build, capture builds).
+Progress is computed from that list, never from an assumed count.
+`--plan [text|json]` prints it with the history estimate and exits; it
+builds, launches and records nothing.
+
+### Phases and time
+
+| Kind | Phases |
+| --- | --- |
+| Run | `distribution`, `test-mods`, `focus-guard`, `prepare-build`, `capture-build`, `scenarios`, `reporting` |
+| Scenario (active) | `preparing` (profile, audio preflight, fixture), `startup` (JVM start until the first `Sound engine started`, or a dedicated server's `Done (` line), `gameplay`, `validation` (verdict, evidence, artifact and focus checks), `cleanup` (process-group stop) |
+| Scenario (resource waits) | `admission` (governor refusals: `WAITING_RESOURCES`), `slot` (machine-wide scenario slot), `gate` (instance gate) |
+
+Startup and gameplay are told apart from the launch log, read
+incrementally every 2 s; a two-client scenario shows the latest phase
+reported by either role. Wall-clock time (`time.wall_seconds`) is kept
+apart from cumulative scenario time (`scenario_seconds`, the sum of
+active times) and cumulative admission wait; `parallelism` is their
+ratio over the scenario phase. A resource wait never counts as active
+time, and the functional timeout still starts only after admission.
+Each `results.json` entry gains `timing` (`active_seconds`, `waits`,
+`phases`); `run` gains `invocation_wall_seconds`, `scenario_seconds`,
+`admission_wait_seconds`, `phases` and `status`. The AT4 `wall_seconds`
+keeps its meaning (the scenario phase).
+
+### Live status record
+
+`build/acceptance/run-*/status.json`, schema `unified.acceptance.status`
+version 1. It is written to a temporary file in the same directory,
+flushed, synced and renamed over the target (on Windows the rename is
+retried briefly while a reader holds the file), on every change and at
+least every 5 s (heartbeat). Readers never see a partial record. Main
+fields:
+
+| Field | Content |
+| --- | --- |
+| `run` | id, evidence directory, argv, profile, commit, dirty flag, start time, validation task |
+| `process` | pid, host, boot id, start time in clock ticks (`/proc/<pid>/stat` field 22) |
+| `updated_at`, `updated_epoch`, `heartbeat_seconds` | last write |
+| `state`, `phase`, `phases` | `running`, `finished`, `interrupted` or `failed`; current and completed run phases |
+| `plan` | the resolved plan |
+| `progress` | total, completed, running, waiting, pending, stopped, percent, verdict counts |
+| `scenarios[]` | state, phase and its duration, launch `i/n`, active seconds, waits, phases, waiting reason, verdict, history estimate |
+| `resources` | reserved instances, live marked test JVMs, ceiling, peaks, admission refusals, pressure and its reasons |
+| `time` | wall, cumulative scenario, cumulative admission wait, parallelism |
+| `eta` | `low_seconds`, `high_seconds`, `confidence`, `basis`, `resource_wait`, unknown scenarios |
+| `artifacts` | the run's frozen JARs and SHA-256 |
+| `verdict` | exit code, counts, scenarios not run, `passed`, summary (final records only) |
+
+`status.py` classifies a record: `finished`, `interrupted` and `failed`
+as declared; `running` only when the writer is the same live process
+(pid, start time and boot id all match, so a reused PID never passes) and
+its heartbeat is under 45 s old; `stale` when that process is alive but
+silent; `abandoned` when it is gone. A record from another host has
+unknown liveness and is judged by its heartbeat alone. Scenarios still
+running or waiting at the end are recorded as `stopped`, with the phase
+they were in.
+
+### Duration history
+
+Local JSON lines in `$XDG_STATE_HOME/unified/acceptance/history.jsonl`
+(default `~/.local/state/…`; `UNIFIED_ACCEPTANCE_HISTORY` overrides),
+appended under a lock file, never in Git, never transmitted. One sample
+per scenario that started: case, Minecraft target, environment, instance
+counts, profile class (`fast` or `full`), launch mode, a 12-hex hash of
+the case's manifest definition, verdict, active seconds, waits and phase
+seconds, run id, commit and host. Preparation phases and each run's peak
+concurrency are recorded too. Bounds: samples older than 120 days are
+ignored, and past 5000 lines the file is compacted to the latest 30
+samples per key. A torn line from a crashed writer is skipped.
+`status.py history import` seeds it once from earlier `results.json`
+files; imported samples have no definition hash and never reach `high`
+confidence.
+
+Only PASS samples estimate a duration. FAIL, BLOCKED,
+`BLOCKED_RESOURCES` and `RESOURCE_INTERRUPTED` samples are kept with their
+verdict and never used; a scenario that was never admitted records
+nothing, and an interrupted runner records nothing for unfinished
+scenarios. Matching levels: `exact` (same key and definition; `high`
+with three or more samples, else `medium`), `comparable` (any profile
+class or launch mode; `medium`), `related` (another environment or a
+changed definition; `low`). The range is the median with the 20th and
+90th percentiles; with five or more samples, values beyond three times or
+below a third of the median are dropped; one sample gives
+0.8×–1.3×, two to four give 0.9× the shortest to 1.15× the longest.
+
+### Remaining-time estimate
+
+The ETA is a range from a list-scheduling simulation in plan order:
+running scenarios contribute their expected duration minus their active
+time, pending ones their full range, and exclusive kinds take every
+worker. The low bound uses the low durations and the optimistic
+concurrency (the observed peak, or before any scenario started the
+median peak of earlier runs on this host); the high bound uses the high
+durations and the pessimistic concurrency (the observed average, or 1
+before start). Remaining preparation phases are added from their
+history. Rules:
+
+- More than half the remaining scenarios without comparable successful
+  history: **unavailable**, with the reason; nothing is invented.
+- Some without history: estimated from the others' range, confidence
+  `low`, listed in `unknown_scenarios`.
+- A scenario past its longest comparable success: it may end any moment
+  or hang until its timeout; remaining 0 to a quarter of its typical
+  time, confidence `low`.
+- Concurrency not yet observed: confidence at most `medium`; preparation
+  partly unknown: `low`.
+- No scenario can start now for resource reasons (waiting with nothing
+  running, or pressure HIGH or CRITICAL): the range assumes resources
+  free up now and `resource_wait` is `unknown`, shown as
+  `+ unknown resource wait`.
+
+### Validation plans
+
+`validation_plan.py` keeps a plan in `build/validation/<name>/plan.json`
+(local, atomic writes, a lock for concurrent `add`, `retry` and `block`
+while `run` is active; `run` itself takes an exclusive lock). A task is a
+command, a repetition count and optional `--after` dependencies; `run
+--jobs N` runs ready tasks in parallel, repetitions of one task always in
+sequence. Children run in their own session with a per-attempt log;
+runner children get `UNIFIED_VALIDATION_LINK` and write their evidence
+and status paths there, so the plan aggregates their scenario counts and
+uses their live ETA. Attempt states: `passed`, `failed`, `blocked`
+(BLOCKED, `BLOCKED_RESOURCES` or `RESOURCE_INTERRUPTED` without a FAIL,
+or `block` by hand), `interrupted`, `running`, `queued` (an explicit
+`retry`). Completed attempts are never rerun silently; an attempt whose
+plan runner died becomes `interrupted` and the next `run` resumes it
+(the whole command runs again). A signal stops children gracefully
+(SIGTERM to their session; SIGKILL only after 180 s). The remaining time
+per pending repetition comes from that task's passed attempts, else the
+runner's own `--plan json` estimate taken when the task was added; tasks
+without either are listed, never guessed. Plans count tasks and
+repetitions, runs count scenarios, and neither estimates implementation
+work.
+
+### AT4.2 validation (desktop, 2026-12-21)
+
+Functional runs on `desktop-brener` (policy "adaptive admission up to 6
+instances", focus guard, background windows on `HDMI-A-1`, direct
+launch); not benchmarks. Sources: `run-rmfelogg` ran `be91a13` with the
+AT4.2 code not yet committed (committed in `d89d131` and `67a7e5c`);
+`run-nghx5fhg` and `run-nbncdppm` ran the clean `d8a13b6`; the
+interruption runs ran `d8a13b6` with the fix not yet committed
+(committed as `f90467b`).
+
+| Run | Selection | Result | Observed |
+| --- | --- | --- | --- |
+| `run-rmfelogg` | 26.3 Fast `settings`, live block under a pseudo-terminal (`script`) | 3 PASS | 345 in-place redraws; 2 scenarios at once; wall 2m40s, cumulative 2m53s; first ETA `2m13s-3m06s (low)` |
+| `run-nghx5fhg` | 26.3 Fast `zoom`, `effect_hud`, `shulker_preview`, `keyboard_map` (11 scenarios), task `fast-26.3` of plan `at42-demo` | 11 PASS | 4 in gameplay at once while up to 6 waited ("CPU: 0.5 cores free after the PO's reserve, 2.7 needed"), 118 refusals, 7m25s cumulative admission wait; wall 3m06s, cumulative 9m23s |
+| `run-nbncdppm` | 26.4 Fast `shulker_preview`, `zoom` (6 scenarios), task `fast-26.4` | 6 PASS | 3 at once; wall 2m01s; first ETA `41s-3m52s (low)` |
+| `run-66c3ukrf` | 26.3 `AT2-ZOOM`, SIGTERM during gameplay (before the fix) | `interrupted`, exit 130 | the game kept running after the runner exited (see below) |
+| `run-_cauuw3m` | 26.3 `AT2-SETTINGS`, SIGTERM during gameplay (after the fix) | `interrupted`, exit 130, `STOP AT2-SETTINGS` | no test JVM and no reservation left |
+| `run-y2g_6xn6` | 26.3 `AT1-SETTINGS`, SIGKILL during `distribution` | classified `abandoned` at once | its Gradle distribution build finished on its own; no game had started |
+
+- **Live inspection** from a separate process (`status.py show --json`
+  every 5 s) followed `run-nghx5fhg` through capture builds, startup,
+  gameplay, admission waits and completion without affecting it.
+- **ETA.** `run-nghx5fhg` started at `4-12 min (low)` (concurrency not
+  yet observed; the prior was the earlier run's peak of 2) and finished
+  in 3m06s, below the range. After one minute it read `1m46s-2m18s
+  (medium)` with 2m06s actually left, and it converged from there. The
+  other two first estimates contained the actual time.
+- **Focus.** All 20 completed scenarios: windows mapped, never activated;
+  monitor working before and after every case.
+- **Plan `at42-demo`:** four tasks (acceptance unit tests, packaged unit
+  tests, the two Fast runs) passed in sequence; 17 scenario PASS
+  aggregated; 5m48s wall.
+- **Cleanup:** after every run, no marked test JVM and no governor
+  reservation remained.
+
+**Interruption finding (fixed, `fix:` commit).** With scenarios in worker
+threads, a SIGTERM or Ctrl+C reached only the main thread; the runner
+exited and a game in gameplay kept running, re-parented to the user's
+service manager, until it ended by itself (`run-66c3ukrf`) or the gate
+reaped it on a later launch. An interrupted run now stops every owned
+launch's process group and waits, bounded, until none is left; the
+scenario ends as "run interrupted", as it already did on single-scenario
+hosts.
+
+**Governor unit tests.** `test_reservations_are_machine_wide_and_released_on_exit`
+and `test_hold_admits_holds_and_releases` counted the machine's real
+marked test JVMs, so they failed while a real run held games (reproduced
+with one synthetic marked process). The `Governor` takes an optional JVM
+list; production still scans `/proc`, the tests pass a fixed list, and a
+new test shows injected JVMs still count against the ceiling.
+
+### Known limitations (AT4.2)
+
+- **Early estimates are wide or conservative** until the run's own
+  concurrency is observed, and `low` until each preparation phase has
+  history; a run's peak concurrency varies with the host's free CPU and
+  GPU. Estimates for scenarios with no successful history on this machine
+  are unavailable.
+- **History is per machine.** Samples imported from evidence older than
+  AT4.2 carry no definition hash (at most `medium`).
+- **Phase detection** depends on two log lines; a game that never prints
+  them stays in `startup` until it exits. A two-client scenario shows one
+  phase for both roles.
+- **`instances_reserved` in a final interrupted record** may still count
+  the reservation of a scenario that was stopping; the OS releases it with
+  the runner.
+- **SIGKILL** cannot be handled: the record becomes `abandoned` and a
+  child build or game of that runner keeps running until it ends or the
+  gate reaps it, as before AT4.2.
+- **Windows:** liveness uses the process exit code (no PID-reuse check),
+  output defaults to lines; the Windows lane (`workflow_dispatch` only)
+  was not run for AT4.2.
+- **The live block** needs an ANSI terminal; `--progress lines` is the
+  fallback.

@@ -463,6 +463,7 @@ cases.
 - Hosts other than the validated desktop run sequentially.
 
 Design and evidence: [AT4](../../docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review).
+Progress, live status and validation plans: [AT4.2](#progress-live-status-and-validation-plans-at42).
 
 ## Direct launch and resource verdicts (AT4.1)
 
@@ -553,3 +554,105 @@ development-only Shulker Access profile (`/unified stats`), for
 investigation only. Harness retries of raw frames are logged as
 `SA4.1 harness retry`. Evidence:
 [SA4.1](../../docs/qa/sa4.md#sa41-paper-stabilization-2026-12-19).
+
+## Progress, live status and validation plans (AT4.2)
+
+Implemented 2026-12-21, awaiting PO review. Design, formats and the ETA
+method: [AT4.2](../../docs/architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21).
+Nothing here changes scheduling, admission, the instance gate, focus
+isolation, timeouts, verdicts or cleanup.
+
+```sh
+python3 tests/acceptance/runner.py --profile fast --feature settings --plan        # resolved plan and estimate; builds and launches nothing
+python3 tests/acceptance/runner.py --profile fast --feature settings --plan json   # the same, for agents
+python3 tests/acceptance/runner.py --profile fast --changed                        # live block on a terminal, progress lines otherwise
+python3 tests/acceptance/runner.py --profile fast --changed --progress lines --progress-interval 30
+python3 tests/acceptance/status.py                     # running, stale or abandoned runs, and the latest one
+python3 tests/acceptance/status.py show [run-xxxx]      # one run (default: the most recent); --json for agents
+python3 tests/acceptance/status.py watch [run-xxxx] --interval 60
+python3 tests/acceptance/status.py history show [CASE]  # what the local duration history knows
+python3 tests/acceptance/status.py history import       # seed it once from earlier build/acceptance/run-*/results.json
+```
+
+**Before anything runs** the runner prints its plan: the scenarios with
+their baseline and optimized variants, the Minecraft targets, the number
+of Minecraft launches (a restart or each LAN role is a launch), client and
+server instances, the concurrency ceiling, the preparation steps, and each
+scenario's expected duration from history. A scenario is one case in one
+environment; a runner invocation runs many scenarios; a scenario may
+launch Minecraft more than once.
+
+**While it runs**, on an interactive terminal (`--progress auto`, the
+default, or `live`), a block at the bottom is redrawn in place and
+ordinary output scrolls above it:
+
+```text
+Acceptance 2/3 (67%) | elapsed 1m33s | ETA 1m08s-1m14s (medium)
+  PASS 2 FAIL 0 BLOCKED 0 INTERRUPTED 0 | running 1 waiting 0 pending 0 | phase scenarios | JVMs 1/6
+  RUN  AT2-SETTINGS+optimized gameplay 55s (launch 1/2) | 1m05s total of ~2m14s
+  WAIT AT2-ZOOM               resources 40s: GPU 62% busy: the PO's 40% headroom would be used
+```
+
+`RUN` rows show the phase (`Minecraft startup`, `gameplay`, `evidence
+validation`, `cleanup`, or a wait for the scenario slot or instance gate);
+`WAIT` rows are scenarios the governor has not admitted, with its reason.
+Redirected output, hosted CI and `--progress lines` print one line every
+`--progress-interval` seconds (default 60) instead of redrawing:
+
+```text
+[progress] 2/3 done (67%) | PASS 2 FAIL 0 BLOCKED 0 INTERRUPTED 0 | running 1 | waiting 0 | pending 0 | elapsed 1m10s | scenario time 1m23s | ETA 1m32s-1m38s (medium) | phase scenarios | JVMs 2 live/1 reserved (ceiling 6)
+```
+
+The run ends with a `[final]` line and `Run time: … wall, … cumulative
+scenario time, … waiting for resources`. `results.json` and `junit.xml`
+are unchanged apart from additions: each result has `timing` (active
+seconds, resource waits, seconds per phase) and `run` has
+`invocation_wall_seconds`, `scenario_seconds`, `admission_wait_seconds`,
+`phases` and the `status` path.
+
+**Live status for agents.** `build/acceptance/run-*/status.json` is
+rewritten atomically on every change and every 5 s. Read it with
+`status.py`, which classifies it: `running` (writer alive, heartbeat
+recent), `stale` (writer alive but silent for over 45 s), `abandoned`
+(writer gone without a final record), `interrupted`, `failed` or
+`finished`. A stale or abandoned record is never a healthy run. A
+scenario still running when the run ends is recorded as `stopped`. An
+interrupted run (Ctrl+C, SIGTERM, a closed terminal) stops its own games
+before it exits; a SIGKILL cannot be handled and leaves an `abandoned`
+record. `status.py
+show` exits 0 for a passing finished run, 1 for another finished verdict, 2
+when there is no record, 3 running, 4 stale, 5 abandoned or interrupted.
+Reading never touches the run.
+
+**History and ETA.** Durations are kept in
+`~/.local/state/unified/acceptance/history.jsonl` (`$XDG_STATE_HOME`;
+override with `UNIFIED_ACCEPTANCE_HISTORY`), never in Git and never sent
+anywhere. Only PASS samples estimate durations; resource waits are not part
+of them. The ETA is a range with a confidence (`high`, `medium`, `low`), or
+`unavailable` when more than half the remaining scenarios have no
+comparable history. `+ unknown resource wait` means no scenario can start
+now and the wait cannot be predicted.
+
+**Milestone validation plans.** Several invocations, repeated or not, can
+be tracked as one plan in `build/validation/<name>/`:
+
+```sh
+P=tests/acceptance/validation_plan.py
+python3 $P create at42 --title "AT4.2 validation"           # --jobs 2 runs independent tasks together
+python3 $P add at42 unit -- python3 -m unittest discover -s tests/acceptance
+python3 $P add at42 paper-baseline --repeat 5 -- python3 tests/acceptance/runner.py SA4-PAPER-TCP
+python3 $P add at42 fast-26.4 --after unit -- python3 tests/acceptance/runner.py --profile fast --minecraft 26.4
+python3 $P run at42                  # resumable; prints a summary every --interval seconds (default 300)
+python3 $P status at42 [--json]      # from any process, during or after the run
+python3 $P retry at42 paper-baseline # explicit: one more attempt of a failed or blocked repetition
+python3 $P block at42 fast-26.4 --reason "fixture missing"
+```
+
+A passed, failed or blocked repetition is never rerun silently. An attempt
+left running by a plan runner that died is `interrupted` and the next `run`
+resumes it (the whole runner invocation runs again). Tasks added during a
+run are picked up. Runner tasks are linked to their `status.json`, so the
+plan aggregates their scenario verdicts and uses their live ETA; other
+commands pass or fail by exit code. The plan's remaining time lists the
+tasks it cannot estimate instead of guessing, and never estimates
+implementation work.

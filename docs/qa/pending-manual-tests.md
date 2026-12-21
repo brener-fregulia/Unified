@@ -71,6 +71,7 @@ Case template:
 | Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8.1 fixed BUG-SC8-01 on Paper; SC8-04, SC8-05 and SC8.1-01 need a server the PO started) | High | 7 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
 | Server Fabric and Paper | Live server configuration (SC9.1, implemented 2026-12-11; needs servers the PO started) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §15, [administration spec](../specifications/unified-server-administration-v1.md) §1–§4 |
 | QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
+| Test infrastructure | Background execution and governor (AT4, 2026-12-14); acceptance progress and live status (AT4.2, 2026-12-21) | High | 2 | 0 | 0 | [AT4](../architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review), [AT4.2](../architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21) |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
 Common preconditions, unless a case says otherwise: production JARs from
@@ -1268,6 +1269,15 @@ Added 2026-12-14 ([AT4](../architecture/autonomous-acceptance.md#at4-fast-accept
 - [ ] **AT4-01 — Tests while you work or play** · High · Status: Pending
   - Steps: start `python3 tests/acceptance/runner.py --profile fast` from a terminal, then keep typing in another application and later play a game of your own on the primary monitor while scenarios run.
   - Expected: no test window ever takes the keyboard or the mouse; typing and the game keep focus throughout; the runner holds scenarios back (`waiting for resources`) when your game loads the CPU or GPU; your game stays playable. Note any stutter you notice and when.
+  - Observations / evidence:
+
+### Acceptance progress and live status (AT4.2) — Medium priority
+
+Added 2026-12-21 ([AT4.2](../architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21)). Automated tests and real runs cover the counters, records and cleanup; only the PO can judge whether the display answers their questions during a long session. Deferred with the consolidated PO QA.
+
+- [ ] **AT4.2-01 — Follow a long run from your terminal** · Medium · Status: Pending
+  - Steps: in a terminal at least 100 columns wide run `python3 tests/acceptance/runner.py --profile fast --feature shulker_access`; read the plan it prints first; watch the block at the bottom of the terminal until the run ends; meanwhile, in a second terminal, run `python3 tests/acceptance/status.py show`; resize the first terminal narrower once.
+  - Expected: before anything builds you can tell how many scenarios and Minecraft launches will run; while it runs you can tell at a glance what is in gameplay, what waits for resources and why, how long it has run and roughly how long is left (or that the estimate is unavailable); the block stays readable after the resize; the second terminal shows the same state; the run ends with one final line and the terminal is left clean.
   - Observations / evidence:
 
 ## Unified Client (consolidation)
