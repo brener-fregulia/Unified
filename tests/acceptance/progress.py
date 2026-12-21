@@ -50,6 +50,8 @@ PHASE_LABELS = {"admission": "waiting for resources", "slot": "waiting for a sce
                 "startup": "Minecraft startup", "gameplay": "gameplay", "validation": "evidence validation",
                 "cleanup": "cleanup"}
 # Run phases, in the order the runner goes through them.
+# Preparation phases whose durations feed the ETA before the first scenario starts.
+RECORDED_RUN_PHASES = ("distribution", "test-mods", "focus-guard", "prepare-build", "capture-build")
 RUN_PHASES = ("planning", "distribution", "test-mods", "focus-guard", "prepare-build", "capture-build", "scenarios",
               "reporting")
 # Log lines that end Minecraft's startup: the client's sound engine (every graphical case requires it) or a dedicated
@@ -618,8 +620,7 @@ class Tracker:
             return
         seconds = self.clock() - self.run_phase_started
         self.run_phases.append({"name": self.run_phase, "seconds": round(seconds, 1), "state": state})
-        if self.history is not None and state == "done" and self.run_phase in ("distribution", "test-mods",
-                                                                                 "prepare-build", "capture-build"):
+        if self.history is not None and state == "done" and self.run_phase in RECORDED_RUN_PHASES:
             self.history.append([{"kind": "run-phase", "phase": self.run_phase, "seconds": round(seconds, 1),
                                   "minecraft": "+".join(self.plan["minecraft"]), "host": platform.node()}])
         self.run_phase, self.run_phase_started = None, None
