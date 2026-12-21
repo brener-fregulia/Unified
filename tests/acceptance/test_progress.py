@@ -331,12 +331,14 @@ class StatusRecordTest(Directory):
         self.assertEqual("stale", state)
         self.assertIn("silent", reason)
 
+    @unittest.skipUnless(sys.platform == "linux", "liveness by /proc start time and POSIX replace semantics")
     def test_dead_writer_is_abandoned(self):
         child = subprocess.Popen([sys.executable, "-c", "pass"])
         identity = progress.process_identity(child.pid)
         child.wait()
         self.assertEqual("abandoned", progress.classify(self.record(process=identity))[0])
 
+    @unittest.skipUnless(sys.platform == "linux", "liveness by /proc start time and POSIX replace semantics")
     def test_a_reused_pid_is_not_the_writer(self):
         identity = dict(progress.process_identity(), start_ticks=1)
         self.assertEqual("abandoned", progress.classify(self.record(process=identity))[0])
@@ -355,6 +357,7 @@ class StatusRecordTest(Directory):
         with self.assertRaisesRegex(ValueError, "version 99"):
             progress.read_status(self.root / "status.json")
 
+    @unittest.skipUnless(sys.platform == "linux", "liveness by /proc start time and POSIX replace semantics")
     def test_concurrent_readers_never_see_partial_json(self):
         path = self.root / "status.json"
         progress.atomic_write_json(path, {"n": 0, "pad": "x" * 100000})
@@ -461,6 +464,7 @@ class OutputTest(Directory):
         self.assertIn("\x1b[1A\x1b[2K", stream.getvalue(), "the previous block is erased before output")
         console.stop()
 
+    @unittest.skipUnless(sys.platform == "linux", "liveness by /proc start time and POSIX replace semantics")
     def test_mode_selection(self):
         class Tty(io.StringIO):
             def isatty(self):
@@ -608,6 +612,7 @@ class ValidationPlanTest(Directory):
         self.assertEqual(["passed", "passed"], [validation_plan.task_state(t) for t in plan["tasks"]])
         self.assertEqual(["failed", "passed"], [a["state"] for a in plan["tasks"][0]["attempts"]])
 
+    @unittest.skipUnless(sys.platform == "linux", "liveness by /proc start time and POSIX replace semantics")
     def test_interrupted_attempts_resume_without_duplicating_completed_ones(self):
         self.cli("create", "m")
         self.cli("add", "m", "task", "--repeat", "3", *self.py("pass"))

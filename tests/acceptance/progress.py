@@ -101,7 +101,15 @@ def atomic_write_json(path, data):
         output.write("\n")
         output.flush()
         os.fsync(output.fileno())
-    os.replace(temporary, path)
+    for attempt in range(20):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            # Windows refuses to replace a file another process has open (a reader): retry briefly.
+            if sys.platform != "win32" or attempt == 19:
+                raise
+            time.sleep(0.05)
 
 
 def _boot_id():
@@ -125,6 +133,20 @@ def process_identity(pid=None):
     return {"pid": pid, "host": platform.node(), "boot_id": _boot_id(), "start_ticks": _start_ticks(pid)}
 
 
+def _windows_alive(pid):
+    """Windows: os.kill(pid, 0) would send CTRL_C_EVENT, so ask the kernel for the process's exit code instead."""
+    import ctypes
+    kernel32 = ctypes.windll.kernel32
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return kernel32.GetLastError() == 5  # ERROR_ACCESS_DENIED: the process exists
+    try:
+        code = ctypes.c_ulong()
+        return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
 def process_alive(identity):
     """True only if the very process that wrote the status still runs (same host, boot and start time)."""
     if not identity or identity.get("host") != platform.node():
@@ -136,6 +158,8 @@ def process_alive(identity):
         return False
     if identity.get("start_ticks") is not None and Path("/proc").is_dir():
         return _start_ticks(pid) == identity["start_ticks"]
+    if sys.platform == "win32":
+        return _windows_alive(pid)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -1053,6 +1077,8 @@ def progress_mode(requested, stream=None, env=None):
         return requested
     stream = stream or sys.stdout
     interactive = hasattr(stream, "isatty") and stream.isatty()
+    if sys.platform == "win32":
+        return "lines"  # not every Windows console interprets the cursor sequences the live block uses
     if not interactive or env.get("TERM", "dumb") == "dumb" or any(env.get(v) for v in ("CI", "GITHUB_ACTIONS")):
         return "lines"
     return "live"
