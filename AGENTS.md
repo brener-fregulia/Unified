@@ -320,6 +320,13 @@ speed.
 - **Quick:** compilation, unit tests, static checks and packaging
   verification. GitHub Actions runs it automatically on relevant pushes and
   pull requests. Run the affected part locally before committing.
+- **Plan and progress [AT4.2, 2026-12-21].** Every runner invocation
+  prints its resolved plan before building, shows live progress (a
+  terminal block, or periodic lines in logs and CI) and writes
+  `build/acceptance/run-*/status.json`; `--plan` previews a selection
+  without running it. Track several invocations of one milestone with
+  `tests/acceptance/validation_plan.py`. See
+  [progress reporting](#progress-reporting-for-long-running-work-po-brief-at42-2026-12-21).
 - **Fast [AT4, 2026-12-14]: the default for scoped functional work.**
   After changing a feature, run
   `python3 tests/acceptance/runner.py --profile fast --changed` (or
@@ -367,6 +374,41 @@ EULA setup. AT3 network cases run with `--suite at3` (fixtures
 needs none). Include JSON/JUnit verdicts and evidence in test reports. A
 blocked or unexecuted scenario never passes. The runner must verify silent
 output before a graphical launch and preserve the development limits above.
+
+## Progress reporting for long-running work [PO brief AT4.2, 2026-12-21]
+
+Applies to every coding agent and person running long tasks; no agent
+product is assumed.
+
+- **Cadence.** During extended work, report about every 10–15 minutes
+  where the environment lets you send messages, and at every major phase
+  transition (implementation done, validation started, a run finished or
+  failed, a blocker found).
+- **Content.** Each report states: the current implementation phase;
+  completed and remaining implementation work; the active validation
+  plan; completed, running and pending tests; current failures and
+  blockers; elapsed time; estimated remaining validation time; whether
+  more implementation is expected; current resource restrictions
+  (admission waits, pressure, the instance ceiling).
+- **Use real state, never invent.** Take counts, elapsed times and ETAs
+  from the runner's live status
+  (`python3 tests/acceptance/status.py show --json`) and the validation
+  plan (`python3 tests/acceptance/validation_plan.py status <plan>
+  --json`). When the ETA is `unavailable` or `low` confidence, say so;
+  never make up a percentage or a remaining time, and never estimate the
+  remaining implementation effort as if it were measured.
+- **Do not block on a long command.** Start long acceptance work in the
+  background (your environment's background execution, or `nohup … &`),
+  preferably as a validation plan (`validation_plan.py run <plan>`), then
+  inspect it periodically with the commands above. Reading the status
+  never disturbs the run. A `stale` or `abandoned` record is not a
+  running run: check for the runner's processes before starting another.
+- **Separate the levels.** Milestone progress (validation plan tasks and
+  repetitions) is not acceptance-run progress (scenarios); report both
+  when both exist.
+- Details and formats:
+  [AT4.2](docs/architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21),
+  [runner guide](tests/acceptance/README.md#progress-live-status-and-validation-plans-at42).
 
 ## Versioning and changelog [Approved]
 

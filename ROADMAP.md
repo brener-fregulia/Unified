@@ -110,7 +110,7 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | MV-Legacy | Late pre-release: port the remaining 1.21.x targets from the adapters proven on 1.21.11 and run their full applicable autonomous acceptance, reusing the target-parameterized scenarios and platform adapters | **[Approved]** sequencing (2026-12-12), needs its brief |
 | AT4 | [Fast Acceptance, resource governor and background isolation](docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review): Fast profile with pinned test-only optimization mods, resource-aware admission, test windows that never take focus | **Accepted 2026-12-14** (PO); Fast PASS on Fabric 26.3 and 26.4; Q-AT4-1–3 decided (AT4.1 brief) |
 | AT4.1 + BUG-TI-01 | [Direct launch without a Gradle process per game, six-instance ceiling under admission, governed direct Gradle game tests](docs/architecture/autonomous-acceptance.md#at41-direct-launch-six-instance-ceiling-and-bug-ti-01-2026-12-14); Target Info suppressed while the vanilla Player List is shown ([BUG-TI-01](docs/qol/specifications/target-info-v1.md#28-bug-ti-01-target-info-and-the-player-list-implemented-2026-12-14)) | **Implemented 2026-12-14, awaiting PO review** |
-| AT4.2 | Acceptance execution observability (PO request 2026-12-20): live scenario progress; elapsed time and estimated completion; historical scenario durations; visibility into active, queued and resource-blocked scenarios; human-readable terminal progress; machine-readable live status for coding agents; a clear distinction between building, waiting for resources, gameplay, validation and cleanup; overall milestone validation progress across several runner invocations | **Registered 2026-12-20 (PO)**; not specified or implemented; needs its own brief. Not part of SA4.1 |
+| AT4.2 | [Acceptance observability and progress tracking](docs/architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21) (PO request 2026-12-20, brief 2026-12-21): resolved plan before any launch; live terminal progress and periodic lines for logs and CI; atomic, versioned `status.json` with stale and abandoned detection; phases from build to cleanup; wall-clock versus cumulative time; local duration history; ETA ranges; milestone validation plans across runner invocations; agent progress-reporting policy in `AGENTS.md` | **Implemented 2026-12-21, awaiting PO review**; real runs on Fabric 26.3 and 26.4 (20 scenarios PASS, focus clean); fixed an interrupted run leaving a game running; governor unit tests made deterministic |
 | Release matrix + QA1 (planned as "AT4" before the AT4 brief; name approved 2026-12-14, PO) | Complete applicable Linux/Windows matrix, viewers, new features, configuration, networking, website and bilingual documentation | **[Proposed]**, after ports, scenarios and packaging |
 | REL1 | PO clears blockers including project licensing, classification and publication authorization | **[Approved]** goal, no publication authorized |
 
@@ -196,15 +196,28 @@ new specification. Revised order, each step still needing its own brief:
    - a reliable focus guard, committed separately as infrastructure.
    Awaiting PO review
    ([final qualification](docs/qa/sa4.md#sa41-final-qualification-2026-12-20)).
-   SA5 (hardening, remaining storage qualification including the drop
-   boundary, consolidation) follows. Each needs its own brief.
-   **Enhanced Debug [Proposed, PO request 2026-12-17]** follows SA5:
-   ED0 discovery (vanilla debug overlay and F3 + F6 configuration), ED1
-   configurable debug overlay colors, ED2 Unified real-time statistics
-   (first metric: entity count by type in the observed block). Order:
-   SA3 → SA3.1 → SA3.2 → SA3.3 → SA3.4 → SA3.5 → SA4 → SA4.1 → SA5 → ED0 → ED1 → ED2, then the existing
-   release milestones. Each needs its own brief. See the
-   [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
+   **SA4.1 complete (PO, AT4.2 brief 2026-12-21).** The PO's manual QA
+   for it is deferred to the consolidated PO QA below, not approved or
+   completed.
+   **Milestone sequence [PO brief AT4.2, 2026-12-21]** (replaces the
+   order SA4.1 → SA5 → ED0 → ED1 → ED2):
+   1. SA4.1 — complete.
+   2. AT4.2 — acceptance observability (implemented 2026-12-21, awaiting
+      PO review; above).
+   3. ED0–ED2 — **Enhanced Debug [Proposed, PO request 2026-12-17]**, now
+      intended as one consolidated implementation milestone: ED0
+      discovery (vanilla debug overlay and F3 + F6 configuration), ED1
+      configurable debug overlay colors, ED2 Unified real-time statistics
+      (first metric: entity count by type in the observed block). See the
+      [ED0 discovery entry](docs/discovery/enhanced-debug-ed0.md).
+   4. Consolidated PO manual QA (deferred while the PO has no time for
+      it; nothing in it is approved or completed).
+   5. SA5 — hardening and remaining qualification (remaining storage
+      qualification including the drop boundary, consolidation),
+      temporarily deferred.
+   6. The existing release milestones; their gates are unchanged.
+
+   Each step still needs its own brief.
 3. Inventory Sort redesign.
 4. Light Overlay.
 5. Container Access.

@@ -1,8 +1,11 @@
 # Enhanced Debug · ED0 discovery entry [Proposed, PO request 2026-12-17]
 
 Status: **[Proposed]**. Registered by the SA3.1 brief (2026-12-17). Nothing
-is implemented. Each milestone below needs its own PO brief. The proposed
-order is SA3.1 → SA4 → SA5 → ED0 → ED1 → ED2.
+is implemented. Each milestone below needs its own PO brief. Since the
+AT4.2 brief (PO, 2026-12-21) the order is SA4.1 → AT4.2 → ED0–ED2, intended
+as one consolidated implementation milestone → consolidated PO manual QA →
+SA5 ([roadmap](../../ROADMAP.md)); it was SA3.1 → SA4 → SA5 → ED0 → ED1 →
+ED2.
 
 Proposed feature name: **Enhanced Debug**. Suggested category: HUD &
 Information (`hud_information`). The feature id is [Open].
