@@ -7,7 +7,7 @@ import unified.qol.core.SettingsSnapshot;
 import java.util.Objects;
 
 /**
- * Food HUD (food-hud-v1.md). The rendering hooks (Mixins, tooltip and debug registrations) are installed once and
+ * Food HUD (food-hud-v1.md). The rendering hooks (Mixins and the tooltip registration) are installed once and
  * stay; they only act while this feature is active, so enabling and disabling is LIVE and disabling cannot fail.
  */
 public final class FoodHudFeature implements Feature {

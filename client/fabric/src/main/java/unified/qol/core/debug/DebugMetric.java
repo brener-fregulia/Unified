@@ -18,9 +18,17 @@ public interface DebugMetric {
     /** Default color, 0xRRGGBB. */
     int defaultRgb();
 
-    /** Default visibility. */
+    /** Default visibility; every metric Unified ships defaults to Overlay (enhanced-debug-v1.md §6.2, ED2.1). */
     default MetricMode defaultMode() {
-        return MetricMode.OFF;
+        return MetricMode.OVERLAY;
+    }
+
+    /**
+     * The feature whose data the metric shows, or {@code null}. While that feature is off the metric draws nothing and
+     * its settings row is dimmed; its mode and color stay with the other metrics.
+     */
+    default String featureId() {
+        return null;
     }
 
     /** Whether the metric may show under reduced debug info; like most vanilla entries, it may not. */
@@ -28,6 +36,9 @@ public interface DebugMetric {
         return false;
     }
 
-    /** The localized F3 lines for this frame; never null, may be empty. Called on the render thread. */
+    /**
+     * The localized F3 lines for this frame; never null, may be empty (then nothing is drawn). Called on the render
+     * thread.
+     */
     List<String> lines();
 }

@@ -35,6 +35,11 @@ final class EntityCountMetric implements DebugMetric {
     }
 
     @Override
+    public String featureId() {
+        return EnhancedDebugSettings.ID;
+    }
+
+    @Override
     public List<String> lines() {
         EntityCounter.Result result = EntityCounter.current();
         if (result == null) {

@@ -19,7 +19,11 @@ public final class FoodHudSettings {
     public static final String OFFHAND_PREVIEW = "offhand_preview";
     public static final String TOOLTIP = "tooltip";
     public static final String MATCH_ANIMATIONS = "match_animations";
-    public static final String DEBUG_INFO = "debug_info";
+    /**
+     * The former on/off setting of the F3 line, removed in ED2.1: the line is now a Unified debug metric whose mode
+     * lives with Enhanced Debug's metrics; the configuration migration carries an explicit {@code false} over as Off.
+     */
+    public static final String LEGACY_DEBUG_INFO = "debug_info";
 
     /** Translation key of the F3 line (food, saturation). */
     public static final String DEBUG_LINE_KEY = "qol_unified.food_hud.debug";
@@ -37,8 +41,7 @@ public final class FoodHudSettings {
                     new BooleanSetting(OFFHAND_PREVIEW, true, ApplyMode.LIVE),
                     new EnumSetting(TOOLTIP, TOOLTIP_ALWAYS, List.of(TOOLTIP_OFF, TOOLTIP_SHIFT, TOOLTIP_ALWAYS),
                             ApplyMode.LIVE),
-                    new BooleanSetting(MATCH_ANIMATIONS, true, ApplyMode.LIVE),
-                    new BooleanSetting(DEBUG_INFO, true, ApplyMode.LIVE)),
+                    new BooleanSetting(MATCH_ANIMATIONS, true, ApplyMode.LIVE)),
             List.of(new ConflictDescriptor(APPLESKIN, "qol_unified.feature.food_hud.conflict.appleskin")));
 
     private FoodHudSettings() {

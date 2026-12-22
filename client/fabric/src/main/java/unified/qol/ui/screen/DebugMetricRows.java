@@ -47,6 +47,22 @@ final class DebugMetricRows {
     private DebugMetricRows() {
     }
 
+    /** The key of a metric's row in Settings search (on the Enhanced Statistics page); no descriptor setting uses it. */
+    static String searchKey(DebugMetric metric) {
+        return "debug_metric." + metric.id();
+    }
+
+    /** Search entries for the metric rows, appended to the Enhanced Statistics feature's settings. */
+    static List<unified.settings.api.WorkspaceSetting> searchSettings() {
+        List<String> modes = List.of(OFF.getString(), OVERLAY.getString(), ALWAYS.getString());
+        var settings = new ArrayList<unified.settings.api.WorkspaceSetting>();
+        for (DebugMetric metric : DebugMetrics.all()) {
+            settings.add(new unified.settings.api.WorkspaceSetting(searchKey(metric), metric.nameKey(),
+                    I18n.get(metric.nameKey()), modes));
+        }
+        return settings;
+    }
+
     /** Whether the generic row of this setting is replaced by the rows below. */
     static boolean replaces(String featureId, String key) {
         return DebugMetrics.OWNER.equals(featureId)
@@ -79,7 +95,10 @@ final class DebugMetricRows {
             rows.add(PanelList.text(font, Component.translatable(NEEDS_ENHANCED_DEBUG), PanelList.WARNING, width));
         }
         for (DebugMetric metric : metrics) {
-            rows.add(metricRow(font, parent, draft, metric, ownerOff, width, host));
+            boolean featureOff = metric.featureId() != null
+                    && draft.core().registry().find(metric.featureId()).isPresent()
+                    && !draft.choice(metric.featureId()).enabled();
+            rows.add(metricRow(font, parent, draft, metric, ownerOff || featureOff, width, host));
         }
         return rows;
     }
@@ -111,7 +130,7 @@ final class DebugMetricRows {
                 }, null, false)));
         swatch.active = draft.editable();
         widgets.add(swatch);
-        return new PanelList.SettingRow(font, name, null, PanelList.MUTED, widgets, dimmed, null, width);
+        return new PanelList.SettingRow(font, name, null, PanelList.MUTED, widgets, dimmed, searchKey(metric), width);
     }
 
     private static Button modeButton(SettingsDraft draft, DebugMetric metric, Component name, MetricMode target,

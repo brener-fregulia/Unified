@@ -34,6 +34,13 @@ public final class QolUnifiedClient implements ClientComponent {
         return core;
     }
 
+    /** The Unified Client configuration service, with its production migrations (schema 2 since ED2.1). */
+    public static ConfigurationService configuration(Path configFile, FeatureRegistry registry) {
+        return new ConfigurationService(configFile, registry,
+                unified.qol.core.debug.DebugMetricMigration.production(FabricLoader.getInstance().getGameDir()),
+                new unified.qol.core.config.ConfigFileSystem(), java.time.Clock.systemUTC());
+    }
+
     @Override
     public String id() {
         return MOD_ID;
@@ -60,9 +67,10 @@ public final class QolUnifiedClient implements ClientComponent {
         if (!development.isEmpty()) {
             LOGGER.warn("Development environment: registering {} sample features", development.size());
         }
-        // Enhanced Debug's metric descriptions exist before any feature starts, so the Enhanced Statistics settings
+        // The Unified debug metrics' descriptions exist before any feature starts, so the Enhanced Statistics settings
         // list them even while Enhanced Debug is off (enhanced-debug-v1.md §6.1). Descriptions only; nothing runs.
         unified.qol.feature.enhanceddebug.EnhancedDebugMetrics.register();
+        unified.qol.core.debug.DebugMetrics.register(unified.qol.feature.foodhud.FoodDebugMetric.INSTANCE);
         FeatureRegistry registry = Features.createRegistry(development);
         // 2–6. Load configuration, detect installed conflicts, resolve choices, initialize the lifecycle
         // and start enabled features.
@@ -70,7 +78,9 @@ public final class QolUnifiedClient implements ClientComponent {
         // Fabric calls client initializers on the client (render) thread; it becomes the Core's owner thread.
         // The global experimental gate (Unified Settings Home) is read before any feature starts, and only when an
         // experimental feature exists; a change on Home starts or stops experimental features at once.
-        core = CoreRuntime.start(registry, new ConfigurationService(configFile, registry), platform::isModLoaded,
+        // Schema 2 (ED2.1) moves the Food HUD's F3 line to a Unified debug metric; the step reads, never writes, the
+        // vanilla debug profile.
+        core = CoreRuntime.start(registry, configuration(configFile, registry), platform::isModLoaded,
                 Thread.currentThread(), unified.settings.api.ExperimentalFeatures::enabled);
         unified.settings.api.ExperimentalFeatures.addListener(() -> core.refreshExperimentalGate());
         // The shared Unified Settings key opens the workspace; a custom binding of the former QoL key moves to it.

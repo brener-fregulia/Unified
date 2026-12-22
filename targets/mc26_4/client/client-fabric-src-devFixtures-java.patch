@@ -19,15 +19,6 @@
                          DebugScreenEntryStatus.IN_OVERLAY);
                  mc.debugEntries.setOverlayVisible(true);
              });
-@@ -226,7 +226,7 @@
-         // FH-AC-8: F3 line (the vanilla entry status is set only in this disposable game directory).
-         setFood(14, 3.5f, 20.0f);
-         ctx.runOnClient(mc -> {
--            mc.debugEntries.setStatus(DEBUG_ENTRY, DebugScreenEntryStatus.IN_OVERLAY);
-+            mc.debugEntries.setStatus(net.minecraft.resources.ResourceKey.create(net.minecraft.client.core.registries.ClientRegistries.DEBUG_SCREEN_ENTRY, DEBUG_ENTRY), DebugScreenEntryStatus.IN_OVERLAY);
-             mc.debugEntries.setOverlayVisible(true);
-         });
-         shot("09-f3");
 --- a/unified/qol/dev/ItemTooltipGameTest.java
 +++ b/unified/qol/dev/ItemTooltipGameTest.java
 @@ -245,8 +245,17 @@

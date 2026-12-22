@@ -121,6 +121,10 @@ public final class QolWorkspace implements SettingsWorkspace, SettingRows.Host {
                         : List.of();
                 settings.add(new WorkspaceSetting(s.key(), s.nameKey(d.id()), I18n.get(s.nameKey(d.id())), options));
             }
+            if (unified.qol.core.debug.DebugMetrics.PRESENTER.equals(d.id())
+                    && draft.core().registry().find(unified.qol.core.debug.DebugMetrics.OWNER).isPresent()) {
+                settings.addAll(DebugMetricRows.searchSettings()); // the Unified debug metrics section (ED2.1)
+            }
             entries.add(new WorkspaceFeature(d.category().name().toLowerCase(java.util.Locale.ROOT),
                     UiKeys.category(d.category()), d.id(), d.nameKey(), I18n.get(d.nameKey()),
                     I18n.get(d.descriptionKey()), settings));

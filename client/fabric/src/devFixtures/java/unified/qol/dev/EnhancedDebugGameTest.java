@@ -60,6 +60,7 @@ final class EnhancedDebugGameTest {
     private static final String ED = "enhanced_debug";
     private static final String ES = "enhanced_statistics";
     private static final String METRIC = "entity_count";
+    private static final String FOOD = "food_hud";
     private static final int VANILLA = 0xFFE0E0E0;
     private static final int VANILLA_VALUE = 0xFFD0D0D0; // 26.4 fact values
     private static final int CUSTOM = 0x55FFFF;
@@ -282,6 +283,23 @@ final class EnhancedDebugGameTest {
     // ---- ED2: the metric section of the Enhanced Statistics settings ----
 
     private void metricSettings() {
+        // ED2.1: both Unified metrics default to Overlay, and Settings search finds both in the Enhanced Statistics
+        // page.
+        setMetrics(Map.of());
+        check(ctx.computeOnClient(mc -> EnhancedDebugHooks.visibleMetrics(true).size() == 2
+                && EnhancedDebugHooks.visibleMetrics(false).isEmpty()), "both metrics Overlay by default");
+        ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), ED));
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        for (String name : List.of("Mobs in the targeted block", "Food and saturation")) {
+            typeSearch(name);
+            String selected = ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+                    .selected());
+            check(ES.equals(selected), "search '" + name + "' finds the metric on the Enhanced Statistics page: "
+                    + selected);
+        }
+        shot("09b-search-food-metric");
+        typeSearch("");
+        ctx.setScreen(() -> null);
         overlay(false);
         ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), ES));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
@@ -314,6 +332,8 @@ final class EnhancedDebugGameTest {
         setMetric("always", RESTART_METRIC);
         check(colorOf(frame(), l -> l.startsWith("Mobs in block")) == argb(RESTART_METRIC), "independent color");
         setMetric("always", null);
+
+        foodMetric();
 
         // The Statistics screen replacement off changes neither the metric nor Enhanced Debug.
         setFeature(ES, false);
@@ -641,6 +661,62 @@ final class EnhancedDebugGameTest {
         ctx.waitTicks(2);
     }
 
+    /**
+     * ED2.1: the Food HUD's F3 line is the Unified metric food_hud: drawn once, Overlay by default, with its own
+     * mode and color independent of the entity count, and no row on the vanilla F3 + F6 screen.
+     */
+    private void foodMetric() {
+        check(ctx.computeOnClient(mc -> !TestEra.debugEntryRegistered(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("qol_unified", "food_hud"))),
+                "no vanilla F3 + F6 entry for the food line");
+        setMetrics(Map.of());
+        overlay(true);
+        check(foodLines(frame()) == 1, "food line drawn once with the overlay: " + texts(frame()));
+        check(colorOf(frame(), l -> l.startsWith("Food: ")) == VANILLA, "food line default color");
+        overlay(false);
+        check(foodLines(frame()) == 0, "food line hidden with the overlay closed");
+        setMetrics(Map.of(FOOD, Map.of("mode", "always", "rgb", CUSTOM), METRIC, Map.of("mode", "off", "rgb",
+                DebugPalette.ENTITIES)));
+        check(foodLines(frame()) == 1, "food Always: drawn with the overlay closed, once");
+        check(colorOf(frame(), l -> l.startsWith("Food: ")) == argb(CUSTOM), "food metric color");
+        check(metricLines(frame()) == 0, "entity count Off independently");
+        shot("15b-food-metric-always");
+        setMetrics(Map.of(FOOD, Map.of("mode", "off", "rgb", CUSTOM)));
+        overlay(true);
+        check(foodLines(frame()) == 0, "food Off");
+        check(metricLines(frame()) == 2, "entity count (Overlay by default) still drawn");
+        setFeature("food_hud", false);
+        setMetrics(Map.of());
+        check(foodLines(frame()) == 0, "no food line while the Food HUD is off");
+        setFeature("food_hud", true);
+        check(foodLines(frame()) == 1, "food line back with the Food HUD");
+        overlay(false);
+        setMetric("always", null);
+    }
+
+    private static int foodLines(List<DebugTint.Drawn> drawn) {
+        return (int) drawn.stream().filter(d -> d.text().startsWith("Food: ")).count();
+    }
+
+    private void typeSearch(String text) {
+        ctx.runOnClient(mc -> {
+            var screen = mc.gui.screen();
+            var box = (EditBox) screen.children().stream().filter(EditBox.class::isInstance).findFirst()
+                    .orElseThrow();
+            screen.setFocused(box);
+            box.setValue(text);
+        });
+        ctx.waitTicks(2);
+    }
+
+    private void setMetrics(Map<String, Map<String, Object>> value) {
+        on(core -> {
+            var choice = core.choices().get(ED);
+            core.saveAndApply(Map.of(ED, choice.withSettings(choice.settings().with("metrics", Map.copyOf(value)))));
+        });
+        ctx.waitTicks(2);
+    }
+
     /** {@code rgb} null keeps the metric's default color. */
     private void setMetric(String mode, Integer rgb) {
         on(core -> {
@@ -669,7 +745,7 @@ final class EnhancedDebugGameTest {
             var metrics = (Map<String, Map<String, Object>>) QolUnifiedClient.core().choices().get(ED).settings()
                     .get("metrics");
             var entry = metrics.get(METRIC);
-            return entry == null ? "off" : (String) entry.get("mode");
+            return entry == null ? "overlay" : (String) entry.get("mode"); // ED2.1: Overlay by default
         });
     }
 

@@ -5,6 +5,8 @@ import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.config.FeatureChoice;
+import unified.qol.feature.enhanceddebug.EnhancedDebugHooks;
+import unified.qol.feature.foodhud.FoodDebugMetric;
 import unified.qol.feature.foodhud.FoodHudFeature;
 import unified.qol.feature.foodhud.FoodHudRenderer;
 import unified.qol.feature.foodhud.FoodTooltip;
@@ -29,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for Food HUD. Uses a disposable singleplayer world and a disposable dedicated
@@ -37,7 +40,10 @@ import org.slf4j.LoggerFactory;
  */
 final class FoodHudGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("qol_unified_dev");
+    /** The former vanilla debug entry, no longer registered since ED2.1. */
     private static final Identifier DEBUG_ENTRY = Identifier.fromNamespaceAndPath("qol_unified", "food_hud");
+    private static final Identifier FOOD_METRIC = Identifier.fromNamespaceAndPath("qol_unified",
+            "unified_metric/food_hud");
 
     private final ClientGameTestContext ctx;
     private TestServerContext server;
@@ -223,12 +229,18 @@ final class FoodHudGameTest {
         tooltipGallery();
         ctx.setScreen(() -> null);
 
-        // FH-AC-8: F3 line (the vanilla entry status is set only in this disposable game directory).
+        // FH-AC-8 (ED2.1): the F3 line is the Unified debug metric food_hud, Overlay by default, with no vanilla
+        // F3 + F6 entry of its own; Enhanced Debug draws it once (ED-DEBUG checks the drawn text).
         setFood(14, 3.5f, 20.0f);
-        ctx.runOnClient(mc -> {
-            mc.debugEntries.setStatus(DEBUG_ENTRY, DebugScreenEntryStatus.IN_OVERLAY);
-            mc.debugEntries.setOverlayVisible(true);
-        });
+        check(ctx.computeOnClient(mc -> !TestEra.debugEntryRegistered(DEBUG_ENTRY)), "no vanilla F3 + F6 entry");
+        check(ctx.computeOnClient(mc -> EnhancedDebugHooks.visibleMetrics(true).contains(FOOD_METRIC)),
+                "food metric shown with the overlay by default");
+        check(ctx.computeOnClient(mc -> !EnhancedDebugHooks.visibleMetrics(false).contains(FOOD_METRIC)),
+                "food metric hidden with the overlay closed");
+        var foodLines = ctx.computeOnClient(mc -> FoodDebugMetric.INSTANCE.lines());
+        check(foodLines.size() == 1 && foodLines.getFirst().contains("14") && foodLines.getFirst().contains("3.5"),
+                "food and saturation, one line: " + foodLines);
+        ctx.runOnClient(mc -> mc.debugEntries.setOverlayVisible(true));
         shot("09-f3");
         ctx.runOnClient(mc -> mc.debugEntries.setOverlayVisible(false));
 
@@ -255,6 +267,7 @@ final class FoodHudGameTest {
         shot("12-feature-disabled");
         check(foodFrames() == frames, "no overlay pass while disabled");
         check(ctx.computeOnClient(mc -> bread.getTooltipImage().isEmpty()), "no tooltip image while disabled");
+        check(ctx.computeOnClient(mc -> FoodDebugMetric.INSTANCE.lines().isEmpty()), "no F3 line while disabled");
         setEnabled(true);
         frames = foodFrames();
         ctx.waitTicks(3);

@@ -8,6 +8,10 @@ import java.util.regex.Pattern;
 /**
  * The small registry of Unified debug metrics (enhanced-debug-v1.md §6.1), filled once during client start-up, in
  * registration order. It holds descriptions only; settings and rendering belong to Enhanced Debug.
+ *
+ * <p>Every Unified-owned debug output is a metric registered here [Approved 2026-12-22, ED2.1]: no feature adds a
+ * vanilla debug entry of its own, so the vanilla F3 + F6 screen lists only vanilla and third-party entries and the
+ * Unified metrics are configured together in the Enhanced Statistics settings.
  */
 public final class DebugMetrics {
     public static final Pattern ID = Pattern.compile("[a-z0-9_]{1,64}");
@@ -22,6 +26,8 @@ public final class DebugMetrics {
     public static final String COLORS = "colors";
     public static final String MODE = "mode";
     public static final String RGB = "rgb";
+    /** The color vanilla draws debug text with; the default of a metric without a palette color. */
+    public static final int VANILLA_RGB = 0xE0E0E0;
     private static final List<DebugMetric> REGISTERED = new ArrayList<>();
 
     private DebugMetrics() {

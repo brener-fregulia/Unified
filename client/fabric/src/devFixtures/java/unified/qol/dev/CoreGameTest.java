@@ -7,7 +7,6 @@ import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FailureRecord;
 import unified.qol.core.FeatureState;
-import unified.qol.core.config.ConfigurationService;
 import unified.qol.core.config.LoadStatus;
 import unified.qol.ui.UiKeys;
 import unified.qol.ui.screen.QolWorkspace;
@@ -233,7 +232,7 @@ public final class CoreGameTest implements FabricClientGameTest {
 
         // Persistence: a fresh load of the file sees the saved choices; unknown data is preserved.
         on(core -> {
-            var reloaded = new ConfigurationService(configFile(), core.registry());
+            var reloaded = QolUnifiedClient.configuration(configFile(), core.registry());
             reloaded.load();
             check(!reloaded.choices().get("dev_live_toggle").enabled(), "reload: live toggle off");
             check(reloaded.choices().get("dev_all_settings").settings().getInt("slot_limit") == 48, "reload: slot");

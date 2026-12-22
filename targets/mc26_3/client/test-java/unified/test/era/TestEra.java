@@ -47,4 +47,9 @@ public final class TestEra {
                     default -> "NEVER";
                 }));
     }
+
+    /** Whether a vanilla F3 entry is registered, i.e. listed on the F3 + F6 screen (ED2.1 tests). */
+    public static boolean debugEntryRegistered(net.minecraft.resources.Identifier id) {
+        return net.minecraft.client.gui.components.debug.DebugScreenEntries.getEntry(id) != null;
+    }
 }

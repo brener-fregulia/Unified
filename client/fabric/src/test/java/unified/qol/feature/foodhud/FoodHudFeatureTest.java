@@ -53,7 +53,7 @@ class FoodHudFeatureTest {
             defaults.put(s.key(), s.defaultValue());
         }
         assertEquals(Map.of("saturation_overlay", true, "food_preview", true, "health_preview", true,
-                "offhand_preview", true, "tooltip", "always", "match_animations", true, "debug_info", true), defaults);
+                "offhand_preview", true, "tooltip", "always", "match_animations", true), defaults);
         assertEquals(List.of("off", "shift", "always"),
                 ((SettingDescriptor.EnumSetting) d.setting("tooltip").orElseThrow()).values());
         assertEquals("appleskin", d.conflicts().getFirst().modId());

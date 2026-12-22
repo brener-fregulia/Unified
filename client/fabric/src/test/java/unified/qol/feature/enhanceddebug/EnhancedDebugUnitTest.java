@@ -90,10 +90,12 @@ class EnhancedDebugUnitTest {
     }
 
     @Test
-    void entityCountMetricIsOffByDefaultInTheEntityColor() {
+    void entityCountMetricIsOverlayByDefaultInTheEntityColor() {
         assertEquals("entity_count", EntityCountMetric.INSTANCE.id());
         assertEquals(DebugPalette.ENTITIES, EntityCountMetric.INSTANCE.defaultRgb());
-        assertEquals(unified.qol.core.debug.MetricMode.OFF, EntityCountMetric.INSTANCE.defaultMode());
+        // ED2.1 [Approved 2026-12-22]: Overlay, formerly Off.
+        assertEquals(unified.qol.core.debug.MetricMode.OVERLAY, EntityCountMetric.INSTANCE.defaultMode());
+        assertEquals(EnhancedDebugSettings.ID, EntityCountMetric.INSTANCE.featureId());
         assertFalse(EntityCountMetric.INSTANCE.allowedWithReducedDebugInfo());
     }
 
