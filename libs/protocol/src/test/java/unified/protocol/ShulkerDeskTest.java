@@ -91,6 +91,8 @@ class ShulkerDeskTest {
         @Override public boolean singleTransfers() { return single; }
         boolean swaps;
         boolean spreading;
+        boolean current = true;
+        @Override public boolean current(Player p, Object binding) { return current; }
         int spreadsApplied;
         @Override public boolean playerSwaps() { return swaps; }
         @Override public boolean spreads() { return spreading; }
@@ -232,6 +234,27 @@ class ShulkerDeskTest {
         p.allowed = false;
         send(p, extract(4, fresh));
         assertEquals(ShulkerStatus.DENIED, ((SaResult) p.last()).status());
+        assertEquals(1, game.applied);
+    }
+
+    /** REV-006: a repeated observation request is answered from memory only while what it described still holds. */
+    @Test
+    void aRepeatedObservationIsNotAnsweredFromMemoryOnceItsViewIsGone() {
+        game.remote = true;
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        int index = hello(p).grants().indexOf(unified.protocol.negotiation.Extensions.OBSERVATION);
+        send(p, new Message.Schemas(List.of(new Message.SchemaSet(index, List.of(2)))));
+        long observed = token(p, 1);
+        assertEquals(observed, token(p, 1), "still current: the same answer");
+        game.current = false;
+        send(p, new SaStateRequest(1, 3, game.stateId, 12));
+        assertEquals(ShulkerStatus.STALE, ((SaState) p.last()).status(), "the view is gone");
+        game.current = true;
+        send(p, extract(2, observed));
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status());
+        send(p, new SaStateRequest(1, 3, 100, 12));
+        assertEquals(ShulkerStatus.STALE, ((SaState) p.last()).status(), "its token was used");
         assertEquals(1, game.applied);
     }
 
