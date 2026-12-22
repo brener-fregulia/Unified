@@ -5,6 +5,7 @@ import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Monster;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.ZombieVillager;
 import unified.protocol.capability.EntityTimers;
@@ -21,8 +22,16 @@ final class EntityTimersReader {
     }
 
     static boolean eligible(Entity entity) {
-        return entity instanceof Ageable && !(entity instanceof org.bukkit.entity.Player)
-                || entity instanceof ZombieVillager;
+        return ages(entity) || entity instanceof ZombieVillager;
+    }
+
+    /**
+     * Whether vanilla gives this entity an age ({@code AgeableMob}). Bukkit also calls zombies, piglins and zoglins
+     * {@link Ageable}: they have no age, and a baby reports −1, which would read as "grows up in one tick" (REV-009).
+     */
+    private static boolean ages(Entity entity) {
+        return entity instanceof Ageable && !(entity instanceof Monster)
+                && !(entity instanceof org.bukkit.entity.Player);
     }
 
     static Extracted read(Entity entity, ServerTickManager ticks) {
@@ -40,7 +49,7 @@ final class EntityTimersReader {
         TimedSnapshot lay = null;
         int restocks = EntityTimers.NO_RESTOCKS;
         boolean locked = false;
-        if (entity instanceof Ageable ageable) {
+        if (ages(entity) && entity instanceof Ageable ageable) {
             locked = ageable.getAgeLock();
             int age = ageable.getAge();
             if (!ageable.isAdult() && !locked && age < 0) {

@@ -37,6 +37,17 @@ final class TimersScenario {
         check(lines.get().stream().noneMatch(l -> l.matches(".*[0-9a-f]{8}-[0-9a-f]{4}.*")), where + ": no UUID");
         command.accept(KILL);
 
+        // REV-009: Bukkit calls zombies ageable; a baby being cured has a cure timer and, on both platforms, no growth.
+        command.accept("summon minecraft:zombie_villager" + AT
+                + "{NoAI:1b,Silent:1b,IsBaby:1b,ConversionTime:6000,Tags:[\"at3t\"]}");
+        check(waitFor(ctx, lines, l -> l.startsWith("Cured in at most ")), where + ": cure, lines " + lines.get());
+        for (int i = 0; i < 60; i++) {
+            check(lines.get().stream().noneMatch(l -> l.startsWith("Grows up in ")), where + ": a baby zombie villager "
+                    + "never grows up, lines " + lines.get());
+            ctx.waitTick();
+        }
+        command.accept(KILL);
+
         long start = sent(ctx);
         command.accept("summon minecraft:zombie" + AT + "{NoAI:1b,Silent:1b,Tags:[\"at3t\"]}");
         ctx.waitTicks(60);

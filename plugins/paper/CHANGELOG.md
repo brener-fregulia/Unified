@@ -78,6 +78,8 @@ released yet.
 
 ### Fixed
 
+- A baby zombie villager being cured no longer gets a false "Grows up in" timer beside its cure time: Bukkit calls zombies
+  ageable, vanilla does not. Fabric was never affected (REV-009).
 - The server console could not use `/unified config set` or `/unified reload` on a real server, although the console
   always may: Bukkit denies a `default: false` permission (`unified.admin.config`) to the console too. The console is
   now recognized directly. Found by the AT3.1 dedicated acceptance run.
