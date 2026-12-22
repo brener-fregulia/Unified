@@ -150,8 +150,9 @@ MATRIX = [
                                            "server/universal/src/main/resources/paper-plugin.yml"], {"dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),
     ("Acceptance runner and manifest", ["tests/acceptance/runner.py", "tests/acceptance/cases.json"], {"client"}),
-    ("AT4 resource governor and its tests", ["tests/packaged/governor.py", "tests/packaged/test_governor.py"],
-     {"client"}),
+    # BL-SC9: the governor admits server.yml's game launches, so a change to it must run them.
+    ("AT4 resource governor", ["tests/packaged/governor.py"], {"client", "server"}),
+    ("AT4 resource governor tests", ["tests/packaged/test_governor.py"], {"client"}),
     ("AT4 test-only background-window mod", ["tests/background-window/build.gradle.kts"], {"client"}),
     ("AT4.1 test-only launch-capture agent", ["tests/launch-capture/build.gradle.kts",
                                               "tests/launch-capture/src/main/java/unified/test/capture/LaunchCapture.java"],

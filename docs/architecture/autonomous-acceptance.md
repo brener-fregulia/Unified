@@ -700,6 +700,7 @@ underneath as the hard ceiling.
   - Costs per instance kind: a client starts at 2 cores, 3 GiB RAM, 15 % GPU and 1 GiB VRAM; a server at 1.5 cores and 2 GiB.
   - Costs are raised from measured peaks of ordinary runs, bounded to 1–2× the floor.
   - The PO's reserve is never offered: 30 % of the cores (at least 4), 25 % of RAM (at least 8 GiB), 40 % of the GPU and 30 % of VRAM.
+  - **GitHub-hosted runners keep no such reserve (SC9-CI, 2026-12-22):** see [below](#github-hosted-runners-sc9-ci-2026-12-22).
   - Reservations are flock-held files in `$XDG_RUNTIME_DIR/unified-governor-<user>/`, so every runner and launcher sees the others. Reservations still starting count against RAM and VRAM until their process has allocated.
 - **Pressure.**
   - NORMAL → HIGH (no admission) → CRITICAL (memory PSI ≥ 40 % or under 2 GiB available).
@@ -968,6 +969,50 @@ Fast scenario since then (for example the Target Info Fast runs of
 - **Scenario grouping** in one JVM is deferred (Q-AT4-3).
 - **The effect on the PO's own game** while tests run is still not
   measured; the manual check AT4-01 stays in the QA backlog.
+
+## GitHub-hosted runners (SC9-CI, 2026-12-22)
+
+**Symptom.** Every `server` workflow run after AT4.1 failed (BL-SC9). The
+"Server game tests" step ended at its 30-minute task timeout. The last
+green run was 49377814651 (`682a989`, 2026-12-14).
+
+**Cause: test infrastructure, not the product or a test.** The game never
+started. AT4.1 (`b29df07`) sent direct Gradle launches through the
+resource governor, which subtracts the PO's desktop reserve: 30 % of the
+cores, **at least 4**. GitHub's `ubuntu-24.04` runner has 4 cores. Nothing
+was left, a server needs 1.5, and waiting could never help. The governor
+gives up after 30 minutes, but the task timeout started earlier and fired
+first, so the step reported a timeout instead of `BLOCKED_RESOURCES`.
+
+**Evidence.**
+
+- All 17 failed runs were classified from their logs. 16 show only
+  `WAITING_RESOURCES (CPU: … cores free after the PO's reserve, 1.5
+  needed)`, 403 to 651 times each, then the timeout, with no Minecraft
+  start. The first one (49411281085, `5f756ff`) is a different,
+  already corrected failure: a configuration-cache error in
+  `:tests:background-window:compileJava`.
+- Reproduced on the desktop with the runner's environment and
+  `python3 -X cpu_count=4`: refused until the deadline. With 16 CPUs:
+  admitted.
+
+**Correction.** The timeout, the tests and the workflow's steps are
+unchanged.
+
+- A GitHub-**hosted** runner (`GITHUB_ACTIONS=true` and
+  `RUNNER_ENVIRONMENT=github-hosted`) is a disposable machine with nobody's
+  foreground work to protect, so the reserve is zero there. Costs,
+  pressure, one scenario at a time and the instance ceiling still apply.
+- Every other host keeps the PO's reserve, including self-hosted runners
+  and a desktop shell that sets `CI`.
+- A launch that a host can **never** admit, even when idle, is now
+  `BLOCKED_RESOURCES` at once, with the reason, in direct Gradle launches
+  and `mclaunch.py`. A busy host still waits.
+- `server.yml` also runs when `tests/packaged/governor.py` changes.
+
+Validated locally with 52 of 52 server game tests on 26.3 and on 26.4, and
+with the governor's unit tests. The hosted
+run is recorded in the [backlog](../development/technical-backlog.md#a13-enhanced-debug-remaining-items).
 
 ## AT4.2: acceptance observability and progress tracking (2026-12-21)
 

@@ -3,7 +3,7 @@ name: server
 # Builds and tests Unified Server Fabric (mods/server): unit tests and the headless server game tests on a dedicated
 # game-test server (no client, no EULA prompt). The client-side runtime scenarios (tests/server-runtime) need a
 # display and are run locally. Runs for changes in mods/server, the nested Unified Protocol library, tests/server-runtime,
-# the shared build files or this file; Markdown files never trigger it on their own. Trigger matrix:
+# the resource governor that admits its game launches (BL-SC9), the shared build files or this file; Markdown files never trigger it on their own. Trigger matrix:
 # .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
@@ -15,6 +15,7 @@ on:
       - 'tests/server-runtime/**'
       - 'targets/mc26_3/server/**'
       - 'targets/mc26_4/server/**'
+      - 'tests/packaged/governor.py'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'
@@ -31,6 +32,7 @@ on:
       - 'tests/server-runtime/**'
       - 'targets/mc26_3/server/**'
       - 'targets/mc26_4/server/**'
+      - 'tests/packaged/governor.py'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - 'gradle.properties'

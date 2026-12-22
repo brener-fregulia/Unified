@@ -63,6 +63,33 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("VRAM", why)
 
+    HOSTED = {"GITHUB_ACTIONS": "true", "CI": "true", "RUNNER_ENVIRONMENT": "github-hosted"}
+
+    def test_a_github_hosted_runner_admits_one_scenario_at_a_time(self):
+        """BL-SC9: 4 cores minus the PO's 4-core reserve left nothing, so no server game test ever started."""
+        policy = governor.host_policy(self.HOSTED, "runnervm", "linux", False)
+        runner = snapshot(cpus=4, cpu_busy=0.6, ram_total=16 * GIB, ram_available=13 * GIB,
+                          gpu_busy=None, vram_used=None, vram_total=None)
+        for wanted in ({"server": 1}, {"client": 1}):
+            self.assertTrue(self.decide(runner, instances=wanted, policy=policy)[0])
+            self.assertIsNone(governor.impossible(runner, wanted, COSTS, policy))
+        self.assertEqual((3, 1), (policy["ceiling"], policy["scenarios"]))
+        self.assertFalse(self.decide(runner, instances={"server": 1}, policy=policy, running=1)[0])
+        self.assertFalse(self.decide(dict(runner, cpu_busy=3.5), instances={"server": 1}, policy=policy)[0],
+                         "a busy runner still waits")
+        self.assertFalse(self.decide(runner, instances={"server": 1}, policy=policy, state="HIGH")[0])
+
+    def test_only_github_hosted_runners_drop_the_reserve(self):
+        for env in ({}, {"CI": "true"}, {"GITHUB_ACTIONS": "true"},
+                    dict(self.HOSTED, RUNNER_ENVIRONMENT="self-hosted")):
+            self.assertNotIn("reserve", governor.host_policy(env, "desktop-brener", "linux", False), env)
+
+    def test_impossible_names_a_host_that_is_too_small_not_a_busy_one(self):
+        self.assertIn("4 cores", governor.impossible(snapshot(cpus=4), {"server": 1}, COSTS, DESKTOP))
+        self.assertIn("RAM", governor.impossible(snapshot(ram_total=9 * GIB), {"client": 1}, COSTS, DESKTOP))
+        self.assertIn("ceiling", governor.impossible(snapshot(), {"client": 4}, COSTS, DESKTOP))
+        self.assertIsNone(governor.impossible(snapshot(cpu_busy=16.0, ram_available=GIB), {"client": 1}, COSTS, DESKTOP))
+
     def test_external_workloads_are_protected(self):
         ok, why = self.decide(snapshot(cpu_busy=11.0))
         self.assertFalse(ok, "a game using 11 of 16 cores")
@@ -197,6 +224,23 @@ class HoldTest(unittest.TestCase):
             finally:
                 governor.Governor.__init__ = original
             self.assertIn("BLOCKED_RESOURCES", out.getvalue())
+
+    def test_hold_refuses_at_once_on_a_host_that_can_never_admit(self):
+        import io
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            original = governor.Governor.__init__
+
+            def small(self, policy=None, directory_=None, sampler=None, calm_seconds=10.0, jvms=None):
+                original(self, DESKTOP, pathlib.Path(directory), lambda: snapshot(cpus=4), calm_seconds, no_jvms)
+            governor.Governor.__init__ = small
+            try:
+                out, start = io.StringIO(), time.monotonic()
+                self.assertEqual(4, governor.hold("gradle :x", {"server": 1}, os.getpid(), wait=60, out=out))
+            finally:
+                governor.Governor.__init__ = original
+            self.assertLess(time.monotonic() - start, 5)
+            self.assertIn("can never admit", out.getvalue())
 
     def test_a_waiting_hold_ends_when_its_launcher_is_gone(self):
         import io

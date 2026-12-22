@@ -619,6 +619,10 @@ Recorded 2026-12-22 when the PO accepted ED0–ED2 and approved ED2.1
   step failed after about 30 minutes on the ED0–ED2 documentation push
   (run 50820350468, 2026-12-21), a change that touched no server code. Not
   investigated in ED2.1. The PO requires it resolved before release.
+  **Cause found and corrected 2026-12-22 (SC9-CI):** test infrastructure,
+  not the product or its tests. The resource governor refused every launch
+  on GitHub's 4-core runners
+  ([evidence](../architecture/autonomous-acceptance.md#github-hosted-runners-sc9-ci-2026-12-22)).
 - **Multiplayer qualification:** real Paper multiplayer passed the PO's
   manual check; Fabric and vanilla dedicated servers remain manual QA case
   ED-10 ([manual QA backlog](../qa/pending-manual-tests.md)).

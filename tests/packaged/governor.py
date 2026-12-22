@@ -66,6 +66,11 @@ CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 # Headroom never offered to tests (the PO's foreground use and games).
 RESERVE = {"cpu_fraction": 0.30, "cpu_min": 4.0, "ram_fraction": 0.25, "ram_min": 8 * GIB,
            "gpu": 40.0, "vram_fraction": 0.30}
+# A GitHub-hosted runner is a disposable virtual machine: nobody's foreground work to protect, and its 4 cores equal
+# cpu_min, so the PO's reserve would refuse every launch forever (BL-SC9). Costs, pressure, the one-scenario limit and
+# the instance ceiling still apply there. A self-hosted runner may be somebody's desktop and keeps RESERVE.
+HOSTED_RESERVE = {"cpu_fraction": 0.0, "cpu_min": 0.0, "ram_fraction": 0.0, "ram_min": 0,
+                  "gpu": 0.0, "vram_fraction": 0.0}
 # Pressure thresholds: (enter HIGH, leave HIGH, enter CRITICAL). PSI values are "some avg10" percentages.
 THRESHOLDS = {
     "psi_cpu": (60.0, 35.0, None),
@@ -179,12 +184,16 @@ def sample(interval=0.5):
 # ---------------------------------------------------------------- host policy
 
 def host_policy(env=None, host=None, system=None, battery=None):
-    """{"ceiling": instances, "scenarios": max concurrent scenarios or None for adaptive, "reason": text}."""
+    """{"ceiling": instances, "scenarios": max concurrent scenarios or None for adaptive, "reason": text}, plus
+    "reserve" where the host does not keep the PO's RESERVE (GitHub-hosted runners only)."""
     env = os.environ if env is None else env
     host = (platform.node() if host is None else host).split(".")[0]
     system = sys.platform if system is None else system
     if battery is None:
         battery = any(pathlib.Path("/sys/class/power_supply").glob("BAT*"))
+    if env.get("GITHUB_ACTIONS") == "true" and env.get("RUNNER_ENVIRONMENT") == "github-hosted":
+        return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reserve": HOSTED_RESERVE,
+                "reason": "GitHub-hosted runner: sequential, no foreground reserve"}
     if any(env.get(name) for name in CI_VARIABLES):
         return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": "CI: sequential"}
     if system != "linux":
@@ -316,6 +325,25 @@ def live_reservations(directory=None):
     return found
 
 
+def impossible(snapshot, instances, costs, policy):
+    """Why this host can never admit `instances`, even when idle, or None. Waiting would only end in a timeout."""
+    want = sum(instances.values())
+    if want > policy["ceiling"]:
+        return f"{want} instances needed, the host's ceiling is {policy['ceiling']}"
+    need, share = demand(instances, costs), policy.get("reserve", RESERVE)
+    cpus, total = snapshot.get("cpus"), snapshot.get("ram_total")
+    if cpus is not None:
+        most = cpus - max(share["cpu_min"], cpus * share["cpu_fraction"])
+        if most < need["cpu"]:
+            return f"CPU: this host has {cpus} cores, {most:.1f} after the reserve, {need['cpu']:.1f} needed"
+    if total is not None:
+        most = total - max(share["ram_min"], total * share["ram_fraction"])
+        if most < need["ram"]:
+            return (f"RAM: this host has {total / GIB:.1f} GiB, {most / GIB:.1f} after the reserve, "
+                    f"{need['ram'] / GIB:.1f} needed")
+    return None
+
+
 def decide(snapshot, pressure_state, instances, reserved, costs, policy, running_scenarios=0):
     """(admit, reason) for a new scenario needing `instances` ({"client": n, "server": m}) given the live
     reservations of every runner. Pure: unit-tested with synthetic snapshots."""
@@ -330,6 +358,7 @@ def decide(snapshot, pressure_state, instances, reserved, costs, policy, running
     if policy["scenarios"] is not None and running_scenarios >= policy["scenarios"]:
         return False, f"host allows {policy['scenarios']} scenario(s)"
     need = demand(instances, costs)
+    share = policy.get("reserve", RESERVE)
     committed = {"cpu": 0.0, "ram": 0.0, "gpu": 0.0, "vram": 0.0}
     for r in reserved:
         for key, value in r["demand"].items():
@@ -341,7 +370,7 @@ def decide(snapshot, pressure_state, instances, reserved, costs, policy, running
         if held:
             return False, "CPU telemetry unavailable: one scenario at a time"
     else:
-        reserve = max(RESERVE["cpu_min"], cpus * RESERVE["cpu_fraction"])
+        reserve = max(share["cpu_min"], cpus * share["cpu_fraction"])
         free = cpus - reserve - max(busy, committed["cpu"])
         if free < need["cpu"]:
             return False, f"CPU: {free:.1f} cores free after the PO's reserve, {need['cpu']:.1f} needed"
@@ -350,7 +379,7 @@ def decide(snapshot, pressure_state, instances, reserved, costs, policy, running
         if held:
             return False, "memory telemetry unavailable: one scenario at a time"
     else:
-        reserve = max(RESERVE["ram_min"], total * RESERVE["ram_fraction"])
+        reserve = max(share["ram_min"], total * share["ram_fraction"])
         # Reserved instances still starting have not allocated yet: subtract what their reservation exceeds.
         starting = sum(r["demand"]["ram"] for r in reserved if not r.get("measured"))
         free = available - reserve - starting
@@ -363,9 +392,9 @@ def decide(snapshot, pressure_state, instances, reserved, costs, policy, running
             if clients_held:
                 return False, "GPU telemetry unavailable: one graphical instance at a time"
         else:
-            if 100.0 - RESERVE["gpu"] - max(gpu, committed["gpu"]) < need["gpu"]:
-                return False, f"GPU {gpu:.0f}% busy: the PO's {RESERVE['gpu']:.0f}% headroom would be used"
-            free = vram_total * (1 - RESERVE["vram_fraction"]) - vram_used - sum(
+            if 100.0 - share["gpu"] - max(gpu, committed["gpu"]) < need["gpu"]:
+                return False, f"GPU {gpu:.0f}% busy: the PO's {share['gpu']:.0f}% headroom would be used"
+            free = vram_total * (1 - share["vram_fraction"]) - vram_used - sum(
                 r["demand"]["vram"] for r in reserved if not r.get("measured"))
             if free < need["vram"]:
                 return False, f"VRAM: {free / GIB:.1f} GiB free after the reserve, {need['vram'] / GIB:.1f} needed"
@@ -474,7 +503,8 @@ def unreserved_test_jvms(reserved, jvms=None, parent=_parent):
 
 
 def hold(owner, instances, root, wait=1800, out=sys.stdout, stdin=sys.stdin):
-    """CLI admission for one launch: wait for a reservation, print ADMITTED, hold it until stdin closes."""
+    """CLI admission for one launch: wait for a reservation, print ADMITTED, hold it until stdin closes. A launch this
+    host can never admit is refused at once instead of waiting (BL-SC9)."""
     policy = host_policy()
     if fcntl is None:
         print("ADMITTED (no reservations on this platform)", file=out, flush=True)
@@ -487,6 +517,10 @@ def hold(owner, instances, root, wait=1800, out=sys.stdout, stdin=sys.stdin):
         reservation, why = gov.try_admit(owner, instances, running, root=root)
         if reservation is not None:
             break
+        never = impossible(gov.last, instances, load_costs(gov.directory), gov.policy)
+        if never:
+            print(f"BLOCKED_RESOURCES this host can never admit it ({never})", file=out, flush=True)
+            return 4
         if time.monotonic() > deadline:
             print(f"BLOCKED_RESOURCES not admitted within {wait // 60} minutes ({why})", file=out, flush=True)
             return 4

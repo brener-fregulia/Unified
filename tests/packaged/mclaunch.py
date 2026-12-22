@@ -589,6 +589,10 @@ def main():
         while reservation is None:
             reservation, why = gov.try_admit("mclaunch", {"client": 1})
             if reservation is None:
+                never = governor.impossible(gov.last, {"client": 1}, governor.load_costs(gov.directory), gov.policy)
+                if never:
+                    print(f"mclaunch: BLOCKED_RESOURCES: this host can never admit it, not started ({never})", flush=True)
+                    return 4
                 if time.monotonic() > deadline:
                     print(f"mclaunch: BLOCKED_RESOURCES: not admitted within 30 minutes, not started ({why})", flush=True)
                     return 4
