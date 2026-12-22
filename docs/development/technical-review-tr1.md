@@ -159,6 +159,9 @@ the repository, on `ShulkerPlanner`, `ShulkerDesk`, `CompanionEndpoint` and
   baby zombie villager being cured therefore got a "Grows up in" timer beside
   its cure time. Fixed in `EntityTimersReader`; `EntityTimersReaderTest` and a
   new step of the shared TCP scenario cover it.
+- **Test defect found on the way.** The test servers are peaceful, so a
+  summoned zombie vanished at once and the check "a zombie is never asked"
+  had passed without one. It now runs with zombies present.
 - **Known differences, by design:** no comparator output, furnace fuel
   percentage or armadillo scute time on Paper (no public API); a furnace
   blocked by a different result item keeps counting. Paper withholds the
@@ -237,6 +240,17 @@ keeping forks open matters more to you; then MPL-2.0. After the decision:
 `LICENSE`, the `license` fields, the license inside every JAR, Svelte's
 notice on the website, and a line saying that Unified is not affiliated with
 Mojang or Microsoft. No license was selected or installed.
+
+## Validation (2026-12-22)
+
+Unit tests on 26.3 and 26.4, `verifyDist` on both and 65 negative packaging
+scenarios pass. Plan `tr1`:
+
+| Cases | Result |
+| --- | --- |
+| `AT2-FASTQUIT`, `AT3-FABRIC-MULTIPLAYER` (26.3) | PASS, `run-hmg83o4u` |
+| `AT2-FASTQUIT` (26.4) | PASS, `run-q5g5kxk6` |
+| `AT3-FABRIC-TCP`, `AT3-PAPER-TCP`, `AT3-PAPER-TCP-277` | **FAIL** first, `run-cdw6gb8_`: the new test step on peaceful servers (above). PASS after correcting the test, `run-k_b0p7ey` |
 
 ## Decisions for the PO
 
