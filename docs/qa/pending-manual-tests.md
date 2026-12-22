@@ -71,7 +71,7 @@ Case template:
 | Server Fabric and Paper | Administration commands `/unified` (SC7, implemented 2026-12-10; need a server the PO started) | High | 4 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §13 |
 | Client + Server Fabric and Paper | Integrated-server data and Shulker summary (SC8, implemented 2026-12-11; SC8.1 fixed BUG-SC8-01 on Paper; SC8-04, SC8-05 and SC8.1-01 need a server the PO started) | High | 7 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §14, [target-info-v1](../qol/specifications/target-info-v1.md) §23 |
 | Server Fabric and Paper | Live server configuration (SC9.1, implemented 2026-12-11; needs servers the PO started) | High | 6 | 0 | 0 | [architecture](../architecture/unified-server-companion.md) §15, [administration spec](../specifications/unified-server-administration-v1.md) §1–§4 |
-| QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 blocked with JEI, Q-USR13) | High | 5 | 1 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
+| QoL | Unified Search (`unified_search`, implemented US2 2026-12-10, on by default; US-05 since RV3) | High | 6 | 0 | 0 | [unified-search-v1](../qol/specifications/unified-search-v1.md) §16 |
 | Test infrastructure | Background execution and governor (AT4, 2026-12-14); acceptance progress and live status (AT4.2, 2026-12-21) | High | 2 | 0 | 0 | [AT4](../architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review), [AT4.2](../architecture/autonomous-acceptance.md#at42-acceptance-observability-and-progress-tracking-2026-12-21) |
 | Release | First release candidate validation (QA1, planned by RM0 2026-12-10; not runnable before a release candidate exists) | High | 0 | 5 | 0 | [release plan](../development/release-plan.md) §3, §6 |
 
@@ -1457,7 +1457,7 @@ a person can check is the PO's own instance.
 Written by US0 (2026-12-10) from the
 [specification](../qol/specifications/unified-search-v1.md) §12–§16;
 runnable since US2 (2026-12-10) with a client JAR built at or after the US2
-commit, except US-05 (JEI not integrated, Q-USR13). Automated corpus and
+commit; US-05 needs an RV3 build (2026-12-22). Automated corpus and
 game tests (`runGameTestUnifiedsearch`, packaged smoke) are not manual QA.
 Disposable worlds and test instances only; Unified Search is on by default
 (Unified Settings → Unified: QoL → Inventory → Unified Search; Search → Unified Search since US2.2).
@@ -1482,10 +1482,10 @@ Disposable worlds and test instances only; Unified Search is on by default
   - Steps: turn Unified Search off in Unified Settings; repeat US-01's queries.
   - Expected: exactly vanilla results (for example `elytra` finds nothing in pt_BR); turning it back on restores Unified matches without reopening the game.
   - Observations / evidence:
-- [ ] **US-05 — JEI present** · Medium · Status: Blocked (JEI not integrated in US2: its alias API cannot follow the switch; PO decision Q-USR13, spec §11.4). Until then, with JEI installed, only check that JEI's search is unchanged and nothing crashes
-  - Preconditions: JEI for the target version installed; pt_BR.
-  - Steps: search `elytra`, `isqueiro`, `@minecraft elytra`, `-pederneira`, `"balde de"`; check an item's tooltip.
-  - Expected: English names and aliases found; JEI prefixes, negation and quotes unchanged; note whether aliases appear in tooltips.
+- [ ] **US-05 — JEI or REI present (RV3)** · Medium · Status: Pending. Automated by `RV3-JEI` and `RV3-REI`; this is the PO's look at the experience
+  - Preconditions: a disposable instance with JEI **or** REI for the target version; pt_BR.
+  - Steps: with REI, first follow the line in Unified Settings → Unified Search. Search `elytra`, `isqueiro`, `elyrta`, `@minecraft isqueiro`, `-pederneira`; switch Unified Search off and on with the text still typed; press `Ctrl+F` over an item; open a double chest with Shulker Boxes at GUI scale 3.
+  - Expected: names and aliases found while on, the viewer's own results while off; prefixes and exclusion unchanged; the viewer's search focused and nothing swapped; with JEI the tabs column beside the chest is clickable.
   - Observations / evidence:
 - [ ] **US-06 — Compatibility pass** · Medium · Status: Pending
   - Preconditions: the PO's usual client mod list (disposable instance).

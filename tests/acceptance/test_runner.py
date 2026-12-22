@@ -284,10 +284,10 @@ class ProfileTest(unittest.TestCase):
             if profile == "fast":
                 continue  # AT4: Fast selects feature cases from cases.json "fast"; never a formal gate
             selected = {c["id"] for c in manifest["cases"] if set(suites) & set(c["suites"])}
-            # Development spikes (R4-S0, MV1) and the SA1 and RV2 prototypes are evidence for a discovery or specification,
+            # Development spikes (R4-S0, MV1) and the SA1 prototype are evidence for a discovery or specification,
             # not formal acceptance.
             formal = {c["id"] for c in manifest["cases"] if c["kind"] not in ("server-spike", "client-probe", "portability")
-                      and (c["expected"] == "PASS" or "at3" in c["suites"]) and not {"sa1", "rv2"} & set(c["suites"])}
+                      and (c["expected"] == "PASS" or "at3" in c["suites"]) and "sa1" not in c["suites"]}
             # Q-R4S1-3: the release profile adds the production universal-server cases (r4-s1).
             if profile == "release":
                 formal |= {c["id"] for c in manifest["cases"] if "r4-s1" in c["suites"]}

@@ -95,6 +95,7 @@ public final class QolUnifiedClient implements ClientComponent {
         // advances its resource generation while it is off (unified-search-v1.md §9).
         unified.qol.search.item.ItemSearchResources.register();
         unified.qol.feature.unifiedsearch.UnifiedSearchFeature.registerHooks();
+        unified.qol.feature.unifiedsearch.ViewerNotices.register();
         // Both register their row with the shared inventory layout (modular-inventory-gui-v1.md §18); order is free.
         unified.qol.feature.inventorytabs.InventoryTabsHooks.register();
         // Settings comparisons (settings-ux-v1.md §8): small drawers, shown in the settings even while a feature is

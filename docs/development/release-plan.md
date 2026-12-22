@@ -92,7 +92,7 @@ the existing product scope.
 | QoL | Effect HUD (approved pre-freeze exception; implemented EH1 2026-12-10; manual QA pending) | `effect_hud` [Approved 2026-12-10] | [effect-hud-v1](../qol/specifications/effect-hud-v1.md) |
 | QoL | Armor HUD (FR1, final pre-freeze refinement; implemented 2026-12-10, refined FR1.1 2026-12-11; manual QA pending) | `armor_hud` [Approved 2026-12-10] | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) |
 | QoL | Enhanced Item Tooltip (FR1, final pre-freeze refinement; implemented 2026-12-10, attack damage FR1.1 2026-12-11; manual QA pending) | `enhanced_item_tooltip` [Approved 2026-12-10] | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) |
-| QoL | Unified Search, after validation (implemented US2 2026-12-10 in the vanilla creative inventory and recipe book; manual QA pending; JEI blocked, Q-USR13) | `unified_search` [Approved 2026-12-10] | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) (approved; US1–US2 implemented) |
+| QoL | Unified Search, after validation (implemented US2 2026-12-10 in the vanilla creative inventory and recipe book; manual QA pending; JEI and REI since RV3) | `unified_search` [Approved 2026-12-10] | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) (approved; US1–US2 implemented) |
 | QoL | Enhanced Debug (ED0–ED2 implemented 2026-12-21, accepted 2026-12-22; ED2.1 2026-12-22; REL1 candidate subject to the consolidated manual QA and the release gates) | `enhanced_debug` [Approved 2026-12-22] | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) |
 | Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
 | Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
@@ -172,7 +172,7 @@ preserves historical QA evidence.
 | AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification. Advertise only combinations that pass autonomous acceptance |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
-| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 lifecycle semantics pending |
+| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 implemented on Fabric 26.3 and 26.4, RV4 pending |
 | AC-6 | Inventory Tabs physically absent from distributed artifacts | Demonstrated by packaging verification (§4) |
 | AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
 | AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |

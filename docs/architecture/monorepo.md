@@ -31,7 +31,7 @@ All Gradle projects (`settings.gradle.kts`, 2026-12-08, after R1: 9 leaf project
 | `:mods:server` | `unified-server-fabric-<v>.jar` (distributed as the fallback `unified-server-<v>-fabric.jar`; R4-S1 universal `unified-server-<v>.jar` from `:server:universal`), Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
 | `:plugins:paper` | `unified-server-paper-<v>.jar` (distributed as the fallback `unified-server-<v>-paper.jar`), Paper plugin `UnifiedServer` | Paper server | Java | `paper-api` (compile-only); bundles `:libs:protocol` classes | `dist/server/` |
 | `:tests:settings-runtime` | none | Development client | Java | Fabric client game-test API; the real client JAR | Never |
-| `:tests:recipe-viewers` (RV2) | none | Development client, local only: no workflow builds it | Java | Fabric client game-test API; the real client JAR; `compileOnly` JEI and REI API artifacts. An isolated prototype ([record](../discovery/rm3-recipe-viewers.md)) | Never |
+| `:tests:recipe-viewers` (RV2, RV3) | none | Development client, local only: no workflow builds it | Java | Fabric client game-test API; the real client JAR; `compileOnly` JEI and REI API artifacts. The `rv3` acceptance cases ([record](../discovery/rm3-recipe-viewers.md)) | Never |
 | `:tests:settings-neoforge-runtime` | none (test mod with a synthetic Settings provider) | NeoForge development or packaged client | Java | NeoForge, `:client:neoforge` | Never |
 | `:tests:server-runtime` | none | Development client (+ a downloaded Paper server for the Paper scenarios) | Java | Fabric client game-test API; client, Fabric companion and Paper plugin JARs | Never |
 
@@ -60,7 +60,7 @@ Unified/
 │   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
 ├── tests/
 │   ├── settings-runtime/ development-only Settings game test with the real client JAR
-│   ├── recipe-viewers/   development-only JEI and REI prototype (RV2)
+│   ├── recipe-viewers/   development-only JEI and REI acceptance cases (RV3)
 │   ├── settings-neoforge-runtime/ development-only NeoForge Settings smoke test mod
 │   ├── packaged/         local packaged-install runners (real loader installers, offline launcher)
 │   └── server-runtime/   development-only companion runtime tests (client and server JARs)

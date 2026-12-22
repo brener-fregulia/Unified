@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **JEI and REI** search now uses **Unified Search** while it is on: names in your language or in English, without
+  accents, historical names and small typos, in addition to everything the viewer finds itself. Its filters, tags,
+  order and shortcuts are unchanged, and the switch takes effect at once. In REI, choose "Unified" once as its input
+  method; the Unified Search page in Unified Settings explains how. Both viewers stay optional (RV3).
+- With JEI, the experimental Inventory Tabs can again stand beside a tall chest; JEI moves its bookmarks aside (RV3).
 - Enhanced Debug (ED0–ED2): a color swatch beside each text entry of the F3 + F6 debug options opens a color
   picker (presets, hex, sliders, reset, restore palette defaults); the F3 overlay uses a restrained semantic
   palette by default. Vanilla modes and profiles are unchanged; turning the feature off restores vanilla colors and
@@ -87,6 +92,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- With REI installed, `Ctrl+F` on a container screen now focuses REI's search; before, it did nothing. While a recipe
+  viewer hides its panel, `Ctrl+F` focuses Inventory Search again (RV3).
 - **Inventory Tabs** (experimental): items could move out of the hidden container when another
   inventory mod (for example a Shift + drag "swipe" feature) acted on slots behind a shown Shulker
   Box. No input or click can reach the hidden container any more. A box tab also no longer

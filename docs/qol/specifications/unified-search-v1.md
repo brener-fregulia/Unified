@@ -11,7 +11,8 @@ work, §9 host invalidation, §11.3 game tests, §11.4 JEI lifecycle).
 | --- | --- |
 | US0 Discovery and specification | **Completed and approved** 2026-12-10 |
 | US1 Core (§6.1 fold, §5 matcher, §8 aliases, §9 snapshots, §13 corpus) | **Completed and approved** by the PO 2026-12-10 (US2 brief) |
-| US2 Integrations (adapters, Mixins, English names, feature, Arabic fold) | **Implemented** 2026-12-10, awaiting PO approval and manual QA (§16); JEI part **not shipped**, blocked on a PO decision (§11.4, Q-USR13) |
+| US2 Integrations (adapters, Mixins, English names, feature, Arabic fold) | **Implemented** 2026-12-10, awaiting PO approval and manual QA (§16); JEI part moved to RV3 |
+| RV3 Recipe viewers (JEI, REI) | **Implemented** 2026-12-22 for Fabric 26.3 and 26.4 (§17); Q-USR13 **[Approved 2026-12-22]** |
 
 Unified Search is **player-visible since US2** in the vanilla creative
 inventory and recipe book (feature `unified_search`, on by default). Its
@@ -37,6 +38,7 @@ Evidence and alternatives: [US0 discovery](../../discovery/unified-search-item-d
 14. [Product Owner decisions](#14-product-owner-decisions)
 15. [Implementation split: US1 and US2](#15-implementation-split-us1-and-us2)
 16. [Manual QA](#16-manual-qa)
+17. [Recipe viewers (RV3)](#17-recipe-viewers-rv3-2026-12-22)
 
 ## 1. Scope
 
@@ -47,7 +49,7 @@ Unified Search improves item discovery in existing search interfaces. V1
 | --- | --- |
 | Vanilla creative inventory search tab | Yes |
 | Vanilla recipe book search (crafting table, inventory, furnaces and other recipe-book screens) | Yes |
-| JEI ingredient list search | Optional, only through JEI's public alias API (§4.3), only if JEI is installed. **Not shipped in US2:** the public API cannot follow the feature switch (§11.4); PO decision Q-USR13 |
+| JEI and REI item search | Optional, only through their public APIs and only while installed (RV3, §17). EMI has no official 26.x build |
 
 Capabilities in every supported interface: the active language and English
 names, accent- and case-insensitive matching for Latin, Greek and Cyrillic
@@ -174,9 +176,9 @@ search in the book; a `#` query is plain text to vanilla and left to it).
 
 ### 4.3 JEI (D§6)
 
-**Not implemented in US2** (§11.4: the public API cannot remove or refresh
-aliases, so the integration cannot follow the feature switch; Q-USR13).
-The approved design below is kept for when the PO decides.
+**Superseded by RV3 ([§17](#17-recipe-viewers-rv3-2026-12-22)).** Aliases
+cannot be removed or refreshed (§11.4), so they were never used. The US0
+design below is kept as history.
 
 US2 registers, through `IModPlugin.registerIngredientAliases`, for every
 item stack JEI lists: its English name (only when the active language is not
@@ -446,7 +448,7 @@ already compiles and Settings already lives in.
 | `CreativeSearchAdapter`, `RecipeBookSearchAdapter`, `SearchFailures` | same | no | US2 | §4.1, §4.2; a failure is logged once per host and leaves vanilla's result |
 | `CreativeSearchMixin`, `RecipeBookSearchMixin` | `unified.qol.mixin` | no | US2 | wrap the single `SearchTree.search` call in each screen with Mixin Extras `@WrapOperation` (Q-USR10) |
 | `SessionSearchTreesMixin` | same | no | US2 | host events: `@Inject` at the head of `updateCreativeTooltips` and `updateRecipes`; adds the hosts to the connection's search trees |
-| `JeiAliasPlugin` | — | — | **not built** | §4.3, §11.4, Q-USR13 |
+| `JeiAliasPlugin` | — | — | **not built** | replaced by RV3's adapters (§17) |
 
 Core API for US2:
 
@@ -597,9 +599,8 @@ for every language or dynamic name.
 
 ### 11.1 Other mods
 
-- JEI: no JEI code, dependency or entry point exists in US2, so with or
-  without JEI nothing of Unified's runs inside JEI (§11.4). The client JAR
-  contract forbids any `mezz/` class.
+- JEI and REI: optional adapters since RV3 (§17). The client JAR contract
+  forbids any viewer class and any dependency on a viewer.
 - Mods that also wrap the creative or recipe-book search call: Mixin Extras
   `@WrapOperation` (Q-USR10) chains with them; a `@Redirect` would
   conflict. **Tested configurations (US2):** Fabric Loader 0.20.1, Fabric
@@ -686,8 +687,8 @@ aliases, and the game confirms it: a registered alias stays searchable with
 Unified Search off. But JEI (since 30.13) also lets a plugin wrap its search
 storage, and REI has input methods. An isolated prototype with both followed
 the switch, the language and reloads live on Fabric 26.3 and 26.4. The
-contract that replaces options A–C is **[Proposed]** and awaits the PO
-([RV2](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4-proposed)).
+contract that replaces options A–C is **[Approved 2026-12-22]** (Q-USR13,
+option 0) and implemented by RV3 ([§17](#17-recipe-viewers-rv3-2026-12-22)).
 
 US1 text, kept:
 
@@ -712,10 +713,10 @@ JEI integration) for a PO decision; US1 chose none of them.
 | US-AC5 | Creative and recipe-book adapters per §4.1, §4.2; native results unchanged in content and order | US2 | Met (game test `runGameTestUnifiedsearch`, 2026-12-10): native entries identical and first, no duplicates, 21 creative and 9 recipe-book queries |
 | US-AC6 | Recipe availability, craftable filter and tab order unchanged (game test) | US2 | Met (game test `runGameTestUnifiedsearch`, 2026-12-10): 2×2 eligibility (`botas`), unknown recipe hidden, C40, materials, 3×3 table, C41 |
 | US-AC7 | English names follow resource packs and language changes; no stale results after a reload or host change (§9) | US2 | Met (game test `runGameTestUnifiedsearch`, 2026-12-10): pt_br → en_us → pt_br, test resource pack on and off, operator tab host change |
-| US-AC8 | Feature off ⇒ vanilla behaviour (game test), JEI included (§11.4) | US2 | Met (game test `runGameTestUnifiedsearch`, 2026-12-10) for vanilla (C39 and a vanilla baseline for every query); JEI not integrated, so not affected |
-| US-AC9 | JEI present ⇒ aliases registered, JEI syntax intact; JEI absent ⇒ no JEI class loaded; §11.4 answered; or a documented PO decision to ship without JEI | US2 | **Not met: blocked.** §11.4 answered (the API cannot follow the switch); no JEI code ships; PO decision Q-USR13 pending |
+| US-AC8 | Feature off ⇒ vanilla behaviour (game test), JEI included (§11.4) | US2 | Met (game test `runGameTestUnifiedsearch`, 2026-12-10) for vanilla (C39 and a vanilla baseline for every query); JEI and REI: §17, `RV3-JEI` and `RV3-REI` |
+| US-AC9 | Viewer present ⇒ its search follows the switch and its syntax is intact; viewer absent ⇒ no viewer class loaded; §11.4 answered | US2, RV3 | Met by RV3 (§17.6) for JEI and REI on Fabric 26.3 and 26.4 |
 | US-AC10 | Translations en_us and pt_br for every new key; `verifyDist` passes with the new Mixins and entry point | US2 | Met: `DescriptorTranslationsTest`; `verifyDist` requires the feature, the three Mixins and `pt_br.json` and forbids `mezz/`; `verifyDistNegative` passes; no new entry point |
-| US-AC11 | Manual QA cases of §16 recorded (pending until the PO runs them) | US2 | Met: US-01–US-04 and US-06 pending; US-05 blocked with the JEI part |
+| US-AC11 | Manual QA cases of §16 recorded (pending until the PO runs them) | US2 | Met: US-01–US-04 and US-06 pending; US-05 rewritten by RV3 |
 
 ## 13. Regression corpus and tests
 
@@ -929,7 +930,7 @@ Raised by US2:
 
 | Id | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
-| Q-USR13 **[Open]** | JEI integration: JEI's public alias API is registration-only and re-registers only on JEI restarts (world join, `/reload`), so aliases cannot follow the switch or a language change (§11.4) | (A) defer JEI after the first release; (B) register at JEI start while on, documenting that JEI follows changes after the next rejoin or `/reload`; (C) ask for a rejoin or trigger a reload on each change | (A): ships nothing misleading; vanilla integrations are complete without it. **Revised 2026-12-22 [Proposed]:** (0) JEI's public search storage and REI's input method, live ([RV2](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4-proposed)) | BL-US1 closure, US-AC9, US-05 |
+| Q-USR13 **[Approved 2026-12-22: option 0; option 2 only as a documented fallback]** | JEI integration: JEI's public alias API is registration-only and re-registers only on JEI restarts (world join, `/reload`), so aliases cannot follow the switch or a language change (§11.4) | (A) defer JEI after the first release; (B) register at JEI start while on, documenting that JEI follows changes after the next rejoin or `/reload`; (C) ask for a rejoin or trigger a reload on each change | (A): ships nothing misleading; vanilla integrations are complete without it. (0) JEI's public search storage and REI's input method, live ([RV2](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4)) | Implemented by RV3 (§17) |
 
 Already decided elsewhere and not asked again: the official name, the
 target interfaces, JEI optionality, Java 25, no native code, feature freeze
@@ -961,14 +962,14 @@ contract and manual QA. Exit: US-AC5 to US-AC11. Neither milestone needs V1
 
 Cases US-01 to US-06 in the
 [manual QA backlog](../../qa/pending-manual-tests.md#unified-search-unified_search-us2):
-pending since US2 (2026-12-10) until the PO runs them; US-05 (JEI) stays
-blocked on Q-USR13.
+pending since US2 (2026-12-10) until the PO runs them. US-05 covers JEI
+and REI since RV3.
 
 ## RM3 follow-up (2026-12-11)
 
 **[Approved]** JEI, REI and EMI integration is required at REL1 wherever
-available on supported Minecraft/loader tuples. Q-USR13 still governs
-the unresolved lifecycle choice. Deferring JEI as a whole no longer
+available on supported Minecraft/loader tuples. Q-USR13 was decided on
+2026-12-22 (§17). Deferring JEI as a whole no longer
 satisfies the release scope. See the [RV plan](../../discovery/rm3-recipe-viewers.md)
 for public API alternatives and autonomous migration of US-05.
 
@@ -980,3 +981,88 @@ strong-match decision for fuzzy fallback. Retain physical occurrences
 beneath distinct search entries. A match from both substring and Unified
 rules contributes once. The field, Shulker Preview and SA2 read these
 same results. No tooltip-local search or change to ranking or settings.
+
+## 17. Recipe viewers (RV3, 2026-12-22)
+
+**[Approved 2026-12-22]** by the PO: Q-USR13 option 0 and Q-RV1 to Q-RV4
+([decisions](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4)).
+**[Implemented 2026-12-22]** for Fabric 26.3 and 26.4. NeoForge has no
+client yet. Release qualification is RV4.
+
+### 17.1 Contract
+
+1. **On:** the viewer finds everything it finds alone, in its own order,
+   plus what Unified Search finds for each word: the English name, folded
+   accents, historical aliases and, when nothing else matches, one typo.
+2. **Off:** exactly the viewer's own results.
+3. **Live:** the switch, a language change and a resource or data reload
+   take effect at once, also for text already typed. Nothing restarts.
+4. **Grammar stays the viewer's:** tags, `@mod`, quotes, exclusion, `|`,
+   `namespace:path`, filters and shortcuts. Unified looks only at plain words.
+5. **No** Mixin into a viewer, internal class, bundled class, required
+   dependency or edit of a viewer's configuration.
+6. JEI and REI are each supported alone. Installed together they must not
+   crash; how their own interfaces collide is not Unified's to solve.
+
+### 17.2 As built
+
+| Class | Role |
+| --- | --- |
+| `unified.client.fabric.UnifiedJeiPlugin` | The `jei_mod_plugin` entry point. Wraps JEI's default storage of names and adds elements by name; reports the tabs column as an extra GUI area |
+| `unified.client.fabric.UnifiedReiPlugin` | The `rei_client` entry point. Offers the input method `unified_client:unified_search`; focuses REI's field |
+| `unified.qol.core.gui.RecipeViewers` | Core registry that the features ask. It names no viewer type |
+| `ViewerSearch`, `TermNames`, `ViewerNotices` in `unified.qol.feature.unifiedsearch` | Live state per viewer, matching one word against item names, and the lines in Unified Settings |
+
+- **Loading.** Only the viewer reads its entry point, so without it the
+  adapter class is never loaded. `ComponentBoundariesTest` keeps viewer types
+  inside the two adapters.
+- **Lazy.** Names are prepared at the first search that needs them and
+  dropped when the language, the resources, the items or the switch change.
+- **Failure.** An API that is missing or throws stops the integration for the
+  session, is logged once, and leaves the viewer's own search.
+- **Unified Settings → Unified Search** has one line per installed viewer:
+  in use, how to choose it (REI), or not available.
+
+### 17.3 REI: the player chooses Unified (Q-RV2)
+
+Right-click the filter button beside REI's search field, open **Input
+Methods** and choose **Unified**, the first entry. REI keeps the choice.
+Unified never writes it.
+
+- REI 26.3.825 draws its submenus **without text** (also its own "search
+  field position" one). The entry still works, and Unified Settings confirms
+  the choice, so the instructions mention the position.
+- Until a method was ever chosen, REI shows its own hint that alternative
+  input methods exist, because Unified offers one for every language. *Ignore*
+  in that hint dismisses it.
+
+### 17.4 Ctrl+F
+
+| Installed | Ctrl+F on a container screen |
+| --- | --- |
+| None | Inventory Search |
+| JEI | JEI's own shortcut |
+| REI | Unified focuses REI's search, which has no default key (fixes BL-RV1) |
+| Both | JEI's |
+| Any, with its panel hidden | Inventory Search |
+
+The key never swaps the hovered item into the offhand.
+
+### 17.5 Limits
+
+- Items are matched by displayed name: items that share one are listed
+  together (the 22 music discs in Portuguese).
+- JEI keeps **one** storage replacement. If another mod installs its own
+  later, JEI's search is that mod's and Unified Settings says so.
+- REI's method cannot see REI's own results, so a typo is forgiven even when
+  REI found something for the word.
+- **Tabs column with REI:** not offered. REI keeps an invisible box over the
+  upper left margin that takes every click
+  ([Inventory Tabs](inventory-tabs-v1.md#tab-placement-and-recipe-viewers-q-sa32-3)).
+
+### 17.6 Validation
+
+Suite `rv3` on the packaged client with the official viewer JARs, real input,
+Portuguese and English: `RV3-NONE`, `RV3-JEI`, `RV3-REI`, `RV3-JEI-REI` and
+`RV3-JEI-REPLACED` (another mod replaces JEI's storage). Results are in the
+[RV3 record](../../discovery/rm3-recipe-viewers.md#rv3-implementation-2026-12-22).

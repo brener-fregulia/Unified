@@ -80,6 +80,28 @@ public final class InventoryLayouts {
     }
 
     /**
+     * Where a Unified control stands beside the container (Inventory Tabs' column), in screen GUI pixels: the areas a
+     * recipe viewer must keep its side panels clear of (RV3). Rows above the container stay within its width, where
+     * no viewer draws a panel, and are not reported.
+     */
+    public static List<GuiRect> sideAreas(AbstractContainerScreen<?> screen) {
+        var acc = (ContainerScreenLayoutAccessor) screen;
+        int left = acc.qolUnified$layoutLeft();
+        int right = left + acc.qolUnified$layoutImageWidth();
+        List<GuiRect> out = List.of();
+        for (var child : screen.children()) {
+            if (child instanceof AbstractWidget w && OWNED.contains(w) && EraWidgets.visible(w)
+                    && (w.getX() < left || w.getX() + w.getWidth() > right)) {
+                if (out.isEmpty()) {
+                    out = new ArrayList<>();
+                }
+                out.add(new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight()));
+            }
+        }
+        return out;
+    }
+
+    /**
      * The screen's current snapshot, recomputed if anything it depends on changed. When it changed, every provider but
      * [requester] is asked to place its widgets again before this returns.
      */

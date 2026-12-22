@@ -26,6 +26,9 @@ subprojects {
         extra["clientMinecraft"] = clientTarget
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
         extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
+        extra["jeiApi"] = providers.gradleProperty("jei_api$suffix").get()
+        extra["reiApi"] = providers.gradleProperty("rei_api$suffix").get()
+        extra["reiMath"] = providers.gradleProperty("rei_math").get()
         // MV2.1 artifact integrity: the acceptance runner passes a read-only copy of the verified distribution JAR,
         // made once per run. Games then load those bytes, never the build output a later build could rewrite.
         extra["frozenClientJar"] = providers.gradleProperty("unified.acceptance.clientJar").orNull
@@ -692,6 +695,12 @@ val distContract: List<String> = buildList {
         // descriptor relationship (depends, recommends, ...) names it.
         "--require", "unified/client/fabric/UnifiedModMenu.class", "--forbid-prefix", "com/terraformersmc/",
         "--forbid-dependency", "modmenu",
+        // RV3: the optional JEI and REI adapters are present; no viewer class (nor a library of theirs) is bundled and
+        // no descriptor relationship names a viewer.
+        "--require", "unified/client/fabric/UnifiedJeiPlugin.class",
+        "--require", "unified/client/fabric/UnifiedReiPlugin.class",
+        "--forbid-prefix", "me/shedaniel/", "--forbid-prefix", "dev/architectury/", "--forbid-prefix", "dev/emi/",
+        "--forbid-dependency", "jei", "--forbid-dependency", "roughlyenoughitems",
         // Unified Search (US2): the feature, its three Mixins and the bundled alias catalog; JEI is never bundled.
         "--require", "unified/qol/feature/unifiedsearch/UnifiedSearchFeature.class",
         "--require", "unified/qol/mixin/CreativeSearchMixin.class",

@@ -3,7 +3,6 @@ package unified.qol.feature.inventorysearch;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -23,7 +22,6 @@ public final class InventorySearchHooks {
     /** Vanilla's container width; modded subclasses with another layout get no field. */
     private static final int VANILLA_WIDTH = 176;
     private static boolean registered;
-    private static Boolean recipeViewer;
 
     /** Inventory Search in the shared inventory layout (MG3): its row on screens that have a search session. */
     static final InventoryLayouts.Provider PROVIDER = new InventoryLayouts.Provider() {
@@ -95,14 +93,5 @@ public final class InventorySearchHooks {
             return SearchFieldLayout.Kind.CONTAINER;
         }
         return null;
-    }
-
-    /** JEI, REI or EMI installed: they bind Ctrl+F to their own search, so Inventory Search leaves it to them. */
-    static boolean recipeViewerPresent() {
-        if (recipeViewer == null) {
-            recipeViewer = InventorySearchSettings.RECIPE_VIEWERS.stream()
-                    .anyMatch(FabricLoader.getInstance()::isModLoaded);
-        }
-        return recipeViewer;
     }
 }

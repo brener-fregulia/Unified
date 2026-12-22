@@ -11,7 +11,7 @@ final class SearchFailures {
     private SearchFailures() {
     }
 
-    static void report(String host, RuntimeException e) {
+    static void report(String host, Throwable e) {
         if (REPORTED.add(host)) {
             LOGGER.error("Feature {}: search in the {} failed; showing the game's own results (logged once)",
                     UnifiedSearchSettings.ID, host, e);

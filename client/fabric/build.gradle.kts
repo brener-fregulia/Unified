@@ -86,6 +86,16 @@ repositories {
         }
         filter { includeGroup("com.terraformersmc") }
     }
+    // RV3 (Q-RV1 [Approved 2026-12-22]): the recipe viewers' public APIs, compile-only, each from its publisher's own
+    // repository and nothing else from there.
+    exclusiveContent {
+        forRepository { maven("https://maven.blamejared.com/") { name = "BlameJared" } }
+        filter { includeGroup("mezz.jei") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter { includeGroup("me.shedaniel"); includeGroup("me.shedaniel.cloth") }
+    }
 }
 val modMenuRuntime: Configuration by configurations.creating {
     isTransitive = false // Mod Menu nests its own Fabric API modules and Text Placeholder API
@@ -271,6 +281,11 @@ dependencies {
     // Optional Mod Menu integration: compile-only (see modMenuRuntime above).
     compileOnly("com.terraformersmc:modmenu:$modMenuVersion")
     modMenuRuntime("com.terraformersmc:modmenu:$modMenuVersion")
+    // Optional JEI and REI integrations (RV3): the published API artifacts alone, so the adapters cannot reach viewer
+    // internals; never bundled, never declared as a dependency.
+    for (api in listOf("jeiApi", "reiApi")) {
+        compileOnly(project.extra[api] as String) { isTransitive = false }
+    }
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")

@@ -1362,55 +1362,94 @@
       ]
     },
     {
-      "id": "RV2-JEI",
+      "id": "RV3-NONE",
       "kind": "game",
       "task": ":tests:recipe-viewers:runGameTestViewers",
       "module": "tests/recipe-viewers",
       "expected": "PASS",
       "suites": [
-        "rv2"
+        "at2",
+        "rv3"
+      ],
+      "references": [
+        "docs/qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22",
+        "No viewer installed: nothing of the adapters loads"
+      ]
+    },
+    {
+      "id": "RV3-JEI",
+      "kind": "game",
+      "task": ":tests:recipe-viewers:runGameTestViewers",
+      "module": "tests/recipe-viewers",
+      "expected": "PASS",
+      "suites": [
+        "at2",
+        "rv3"
       ],
       "compat_mods": [
         "jei"
       ],
       "references": [
-        "docs/discovery/rm3-recipe-viewers.md#rv2-evaluation-in-the-game-2026-12-22",
-        "Isolated prototype, discovery evidence only: JEI alone"
+        "docs/qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22",
+        "JEI alone"
       ]
     },
     {
-      "id": "RV2-REI",
+      "id": "RV3-REI",
       "kind": "game",
       "task": ":tests:recipe-viewers:runGameTestViewers",
       "module": "tests/recipe-viewers",
       "expected": "PASS",
       "suites": [
-        "rv2"
+        "at2",
+        "rv3"
       ],
       "compat_mods": [
         "rei"
       ],
       "references": [
-        "docs/discovery/rm3-recipe-viewers.md#rv2-evaluation-in-the-game-2026-12-22",
-        "Isolated prototype, discovery evidence only: REI alone"
+        "docs/qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22",
+        "REI alone, Unified chosen in its own menu"
       ]
     },
     {
-      "id": "RV2-JEI-REI",
+      "id": "RV3-JEI-REI",
       "kind": "game",
       "task": ":tests:recipe-viewers:runGameTestViewers",
       "module": "tests/recipe-viewers",
       "expected": "PASS",
       "suites": [
-        "rv2"
+        "at2",
+        "rv3"
       ],
       "compat_mods": [
         "jei",
         "rei"
       ],
       "references": [
-        "docs/discovery/rm3-recipe-viewers.md#rv2-evaluation-in-the-game-2026-12-22",
-        "Isolated prototype, discovery evidence only: both installed"
+        "docs/qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22",
+        "Both installed: no crash and no interference by Unified"
+      ]
+    },
+    {
+      "id": "RV3-JEI-REPLACED",
+      "kind": "game",
+      "task": ":tests:recipe-viewers:runGameTestViewers",
+      "module": "tests/recipe-viewers",
+      "expected": "PASS",
+      "suites": [
+        "at2",
+        "rv3"
+      ],
+      "compat_mods": [
+        "jei"
+      ],
+      "gradle_args": [
+        "-Punified.viewers.replaceStorage=true"
+      ],
+      "references": [
+        "docs/qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22",
+        "Another mod replaced JEI's search storage: native search, and the settings say so"
       ]
     }
   ],
@@ -1746,6 +1785,34 @@
           "client/fabric/src/main/java/unified/serversettings/",
           "tests/server-runtime/"
         ]
+      },
+      "recipe_viewers": {
+        "cases": [
+          "RV3-NONE",
+          "RV3-JEI",
+          "RV3-REI",
+          "RV3-JEI-REI",
+          "RV3-JEI-REPLACED"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java",
+          "client/fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java",
+          "client/fabric/src/main/java/unified/qol/core/gui/RecipeViewers.java",
+          "client/fabric/src/main/java/unified/qol/feature/unifiedsearch/",
+          "tests/recipe-viewers/"
+        ]
+      },
+      "unified_search": {
+        "cases": [
+          "AT2-UNIFIED-SEARCH",
+          "AT2-INVENTORY-SEARCH"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/unifiedsearch/",
+          "client/fabric/src/main/java/unified/qol/search/",
+          "client/fabric/src/main/java/unified/qol/mixin/CreativeSearchMixin.java",
+          "client/fabric/src/main/java/unified/qol/mixin/RecipeBookSearchMixin.java"
+        ]
       }
     },
     "regressions": [
@@ -1763,7 +1830,12 @@
       "ED-DEBUG",
       "AT1-SETTINGS",
       "AT2-SHULKER",
-      "TI-PLAYERLIST-TCP"
+      "TI-PLAYERLIST-TCP",
+      "RV3-NONE",
+      "RV3-JEI",
+      "RV3-REI",
+      "RV3-JEI-REI",
+      "RV3-JEI-REPLACED"
     ],
     "baseline_only": [
       "CH2-CONTROL",

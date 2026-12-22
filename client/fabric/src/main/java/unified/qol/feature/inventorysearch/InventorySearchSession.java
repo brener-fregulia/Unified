@@ -26,6 +26,7 @@ import unified.qol.core.item.ContainerSearch;
 import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
 import unified.qol.core.gui.InventoryLayouts;
+import unified.qol.core.gui.RecipeViewers;
 import unified.qol.search.item.ItemSearchResources;
 
 /**
@@ -311,8 +312,14 @@ public final class InventorySearchSession {
             field.keyPressed(event); // editing keys; printable text arrives through charTyped
             return false; // E, Q, F, 1–9 and every other hotkey type text instead of acting
         }
-        if (event.key() == InputConstants.KEY_F && event.hasControlDownWithQuirk() && !InventorySearchHooks.recipeViewerPresent()) {
-            expandAndFocus();
+        if (event.key() == InputConstants.KEY_F && event.hasControlDownWithQuirk()) {
+            switch (RecipeViewers.pressSearchKey()) {
+                case INVENTORY_SEARCH -> expandAndFocus();
+                case VIEWER_FOCUSED -> { }
+                case VIEWER -> {
+                    return true;
+                }
+            }
             return false; // never reaches vanilla's offhand swap (KeyMapping.matches ignores modifiers)
         }
         return true;

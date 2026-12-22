@@ -28,7 +28,7 @@ class InventorySearchSettingsTest {
         assertEquals(List.of(new BooleanSetting("search_inside_containers", true, ApplyMode.LIVE)), d.settings(),
                 "US2.2: one LIVE setting, on by default");
         assertEquals(List.of(), d.conflicts());
-        assertEquals(List.of("jei", "roughlyenoughitems", "emi"), InventorySearchSettings.RECIPE_VIEWERS);
+        assertEquals(List.of("jei", "roughlyenoughitems", "emi"), unified.qol.core.gui.RecipeViewers.IDS);
     }
 
     @Test

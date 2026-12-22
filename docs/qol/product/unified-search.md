@@ -14,10 +14,9 @@ creative inventory and recipe book), manual QA pending.
 > inventory and recipe book and the Arabic fold correction (Q-USR12); PO
 > approval and manual QA US-01–US-06 are pending. **US2.1** (2026-12-10,
 > Q-USR7 revised) made Inventory Search reuse the same matching, with tag
-> and identifier queries and a wider field. **JEI is not shipped:**
-> its public alias API cannot follow the feature switch or a language
-> change until JEI restarts; the PO decides (Q-USR13, specification
-> §11.4). Corrections
+> and identifier queries and a wider field. **RV3**
+> (2026-12-22, Q-USR13 approved) added JEI and REI through public APIs that
+> follow the switch and the language live (specification §17). Corrections
 > from US0: `isqueiro` **is** a verified historical pt_BR name (official in
 > 1.8.9, replaced by `Pederneira` by 1.12.2; discovery §10), and Search
 > Core's fold damages Japanese, Hindi and Thai text (discovery §9).

@@ -2,38 +2,61 @@ package unified.viewers;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import unified.qol.QolUnifiedClient;
+import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.GuiRect;
 import unified.qol.core.gui.RecipeViewers;
 import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.inventorytabs.InventoryTabsHooks;
+import unified.qol.feature.inventorytabs.TabButton;
+import unified.qol.feature.inventorytabs.TabLayout;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
+import unified.qol.ui.FeatureNotices;
+import unified.settings.ui.UnifiedSettingsScreen;
 import unified.test.acceptance.AcceptanceEvidence;
+import unified.test.era.TestEra;
 
 /**
- * RV2: what each recipe viewer's public API makes possible, shown in the real game with the packaged Unified Client
- * and the official viewer JAR. Observations that need a decision are logged ("OBSERVED"); only the claims of the
- * integration contract are assertions.
+ * RV3 acceptance (unified-search-v1.md §17): the packaged Unified Client with JEI, REI, both or neither, in the real
+ * game with real input. The viewers are the official JARs; the probes read them through their public API.
  */
 public final class ViewersGameTest implements FabricClientGameTest {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("unified_recipe_viewers_test");
+    /** The corpus with Portuguese selected: query and the item it must find while Unified Search is on. */
+    private static final Map<String, String> CORPUS = new LinkedHashMap<>();
+
+    static {
+        CORPUS.put("elytra", "minecraft:elytra"); // English name
+        CORPUS.put("isqueiro", "minecraft:flint_and_steel"); // historical name
+        CORPUS.put("elyrta", "minecraft:elytra"); // typo
+        CORPUS.put("picareta diamond", "minecraft:diamond_pickaxe"); // one term Portuguese, one English
+    }
+
     private ClientGameTestContext ctx;
     private TestSingleplayerContext world;
+    /** The viewer under test; null in the case without any. */
     private Viewer viewer;
 
     @Override
@@ -43,14 +66,14 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private void run() {
-        if (!RecipeViewers.present()) {
-            AcceptanceEvidence.blocked("no recipe viewer is loaded");
+        String id = System.getProperty("unified.acceptance.case", "");
+        for (String mod : List.of("minecraft", "jei", "roughlyenoughitems", "mezz_config", "architectury",
+                "cloth-config", "sodium", "unified_client")) {
+            FabricLoader.getInstance().getModContainer(mod).ifPresent(m -> log("loaded {} {}", mod,
+                    m.getMetadata().getVersion().getFriendlyString()));
         }
-        for (String id : List.of("minecraft", "jei", "roughlyenoughitems", "mezz_config", "architectury", "cloth-config",
-                "unified_client")) {
-            FabricLoader.getInstance().getModContainer(id).ifPresent(mod -> log("loaded {} {}", id,
-                    mod.getMetadata().getVersion().getFriendlyString()));
-        }
+        check(RecipeViewers.present() != id.startsWith("RV3-NONE"), "the case's viewers are the installed ones: "
+                + RecipeViewers.installed());
         ctx.runOnClient(mc -> {
             try {
                 unified.settings.api.ExperimentalFeatures.setEnabled(true); // Inventory Tabs
@@ -62,220 +85,430 @@ public final class ViewersGameTest implements FabricClientGameTest {
         try (TestSingleplayerContext opened = ctx.worldBuilder().create()) {
             world = opened;
             world.getConnection().waitForChunksRender();
-            cmd("gamemode survival @a");
-            cmd("difficulty peaceful");
-            cmd("fill -6 99 -6 6 99 6 stone");
-            cmd("fill -6 100 -6 6 104 6 air");
-            cmd("setblock 0 100 2 chest[facing=north]");
-            cmd("item replace block 0 100 2 container.0 with minecraft:crafting_table");
-            cmd("item replace block 0 100 2 container.2 with minecraft:red_shulker_box[container=[{slot:0,item:{id:"
-                    + "\"minecraft:diamond_sword\"}}]]");
-            cmd("item replace block 0 100 2 container.5 with minecraft:shulker_box");
-            cmd("item replace entity @a hotbar.0 with minecraft:diamond_pickaxe");
-            cmd("tp @a 0.5 100 0.5 0 35");
-            ctx.getInput().resizeWindow(1920, 1080);
-            guiScale(2);
-            check(!ViewerSearch.VIEWERS.isEmpty(), "the viewer called the prototype's plugin");
-            for (Viewer v : List.copyOf(ViewerSearch.VIEWERS)) {
-                viewer = v;
-                viewer();
+            build();
+            window(1920, 1080, 2);
+            try {
+                scenario();
+            } catch (RuntimeException | AssertionError failure) {
+                shot("failure"); // the evidence class takes its own only after the world closed
+                throw failure;
             }
         }
     }
 
-    private void viewer() {
-        openChest();
-        ctx.waitFor(mc -> !viewer.items().isEmpty(), 600);
+    private void scenario() {
+        if (RecipeViewers.installed().isEmpty()) {
+            none();
+            return;
+        }
+        if (Boolean.getBoolean("unified.viewers.replaceStorage")) {
+            replaced();
+            return;
+        }
+        openAt("chest");
+        for (Viewer v : List.copyOf(Viewer.ALL)) {
+            ctx.waitFor(mc -> v.ready(), 1200);
+        }
+        check(Viewer.ALL.size() == RecipeViewers.installed().size(), "every viewer called its probe");
+        close();
+        for (Viewer v : List.copyOf(Viewer.ALL)) {
+            viewer = v;
+            viewer();
+        }
+    }
+
+    // ---- The world: one stand per container, each looked at from in front ----
+
+    private static final List<String> STANDS = List.of("chest", "double", "barrel", "ender", "shulker");
+
+    private void build() {
+        cmd("gamemode survival @a");
+        cmd("difficulty peaceful");
+        cmd("fill -6 99 -6 40 99 6 stone");
+        cmd("fill -6 100 -6 40 104 6 air");
+        cmd("setblock 0 100 2 chest[facing=north]");
+        cmd("setblock 8 100 2 chest[facing=north,type=left]");
+        cmd("setblock 9 100 2 chest[facing=north,type=right]");
+        cmd("setblock 16 100 2 barrel[facing=up]");
+        cmd("setblock 24 100 2 ender_chest[facing=north]");
+        cmd("setblock 32 100 2 shulker_box[facing=up]");
+        String sword = "minecraft:red_shulker_box[container=[{slot:0,item:{id:\"minecraft:diamond_sword\"}}]]";
+        for (String target : List.of("block 0 100 2", "block 16 100 2")) {
+            cmd("item replace " + target + " container.0 with minecraft:crafting_table");
+            cmd("item replace " + target + " container.2 with " + sword);
+            cmd("item replace " + target + " container.5 with minecraft:shulker_box");
+            cmd("item replace " + target + " container.9 with minecraft:stone 32");
+        }
+        for (int i = 0; i < 27; i++) { // both halves: more boxes than any row or column holds
+            cmd("item replace block 8 100 2 container." + i + " with minecraft:blue_shulker_box");
+        }
+        cmd("item replace entity @a enderchest.0 with minecraft:crafting_table");
+        cmd("item replace entity @a enderchest.2 with " + sword);
+        cmd("item replace entity @a enderchest.5 with minecraft:shulker_box");
+        cmd("item replace block 32 100 2 container.0 with minecraft:crafting_table");
+        cmd("item replace entity @a hotbar.0 with minecraft:diamond_pickaxe");
+        cmd("item replace entity @a weapon.offhand with minecraft:totem_of_undying");
+    }
+
+    // ---- Without any viewer ----
+
+    private void none() {
+        check(notices().isEmpty(), "Unified Settings names no viewer: " + notices());
+        for (String type : List.of("mezz.jei.api.IModPlugin", "me.shedaniel.rei.api.client.plugins.REIClientPlugin")) {
+            try {
+                Class.forName(type);
+                throw new AssertionError(type + " is on the class path");
+            } catch (ClassNotFoundException expected) {
+                // the adapters that name it were never loaded either: loading one would fail
+            }
+        }
+        openAt("chest");
+        hover(slot(0));
+        ctrlF();
+        check(inventorySearchFocused(), "Ctrl+F focuses Inventory Search");
+        offhandKept();
+        close();
+        sideColumn();
+        settingsShot();
+    }
+
+    // ---- Another mod replaced JEI's storage after Unified ----
+
+    private void replaced() {
+        viewer = Viewer.ALL.getFirst();
+        openAt("chest");
+        ctx.waitFor(mc -> viewer.ready(), 1200);
         ctx.waitTicks(20);
-        log("{} indexes {} items", viewer.name(), ctx.computeOnClient(mc -> viewer.items().size()));
-        sameNames();
+        RecipeViewers.SearchUse use = ctx.computeOnClient(mc -> RecipeViewers.attached("jei").searchUse());
+        check(use == RecipeViewers.SearchUse.UNAVAILABLE, "the lost storage is noticed: " + use);
+        check(notices().size() == 1, "and Unified Settings says so: " + notices());
+        check(!search("isqueiro").contains("minecraft:flint_and_steel"), "JEI's search is its own");
+        check(search("pederneira").contains("minecraft:flint_and_steel"), "and works");
+        check(!search("#logs").isEmpty(), "with its tags");
+        settingsShot();
+    }
+
+    // ---- One viewer ----
+
+    private void viewer() {
+        openAt("chest");
+        ctx.waitFor(mc -> viewer.ready(), 1200);
+        ctx.waitTicks(20);
+        Map<String, List<String>> alone = nativeResults();
+        chooseInputMethod(alone);
         int starts = viewer.starts();
-        liveSearch();
+        liveSearch(alone);
+        grammar(alone);
         check(viewer.starts() == starts, "the live switch restarted nothing: " + starts + " / " + viewer.starts());
-        grammar();
-        staticAlias();
         placement();
-        exclusionAreas();
         keys();
-        focus();
+        recipes();
         previews();
+        close();
+        screens();
+        sideColumn();
+        settings();
         languageAndReload();
         close();
+        openAt("chest");
         ctx.runOnClient(mc -> viewer.search(""));
-        setEnabled(true);
+        close();
+    }
+
+    private boolean jei() {
+        return viewer.name().equals("JEI");
     }
 
     // ---- Search ----
 
-    /** Items that share one local name cannot be told apart by the name; how many are there? */
-    private void sameNames() {
-        ctx.runOnClient(mc -> {
-            Map<String, TreeSet<String>> ids = new HashMap<>();
-            viewer.items().forEach(s -> ids.computeIfAbsent(ViewerSearch.key(s), k -> new TreeSet<>()).add(id(s)));
-            ids.values().removeIf(set -> set.size() < 2);
-            log("OBSERVED names shared by different items: {} {}", ids.size(), ids);
-        });
+    private List<String> grammarQueries() {
+        String tag = jei() ? "#logs" : "$logs";
+        return List.of("", "pederneira", "diamante", tag, "@minecraft isqueiro", "@nomod isqueiro", "isqueiro -isqueiro",
+                "pederneira -pederneira", "elyrta | isqueiro", "\"picareta diamond\"", "maca", "minecraft:elytra");
     }
 
-    private void liveSearch() {
-        Map<String, String> expected = new LinkedHashMap<>();
-        expected.put("elytra", "minecraft:elytra"); // English name with Portuguese selected
-        expected.put("isqueiro", "minecraft:flint_and_steel"); // curated alias
-        expected.put("elyrta", "minecraft:elytra"); // fuzzy
-        expected.put("picareta diamond", "minecraft:diamond_pickaxe"); // one term local, one English
-        setEnabled(false);
-        Map<String, List<String>> off = new HashMap<>();
-        for (String query : expected.keySet()) {
-            off.put(query, search(query));
-            check(off.get(query).contains(expected.get(query)) == viewer.findsAlone(query),
-                    "'" + query + "' off: " + off.get(query));
+    /** What the viewer finds without Unified: JEI with the switch off, REI with its own default input method. */
+    private Map<String, List<String>> nativeResults() {
+        setEnabled(!jei());
+        Map<String, List<String>> alone = new LinkedHashMap<>();
+        for (String query : CORPUS.keySet()) {
+            alone.put(query, search(query));
+            check(alone.get(query).contains(CORPUS.get(query)) == viewer.findsAlone(query),
+                    "'" + query + "' alone: " + alone.get(query));
+        }
+        for (String query : grammarQueries()) {
+            alone.put(query, search(query));
         }
         setEnabled(true);
-        expected.forEach((query, item) -> {
+        return alone;
+    }
+
+    /** REI offers Unified among its input methods; the player chooses it in REI's own menu, as the settings explain. */
+    private void chooseInputMethod(Map<String, List<String>> alone) {
+        List<String> before = notices();
+        if (jei()) {
+            check(before.stream().anyMatch(n -> n.contains("mesmos nomes")), "JEI needs no choice: " + before);
+            return;
+        }
+        check(before.stream().anyMatch(n -> n.contains("Meios de Entrada")), "the settings explain the choice: " + before);
+        settingsShot();
+        openAt("chest");
+        search("isqueiro");
+        shot("rei-hint");
+        GuiRect field = ctx.computeOnClient(mc -> viewer.otherAreas().getFirst());
+        int[] filter = {field.right() + 13, field.y() + field.height() / 2};
+        hover(filter);
+        shot("rei-filter-button");
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        ctx.waitTicks(10);
+        shot("rei-filter-menu");
+        hover(new int[] {field.right() + 60, field.y() - 20}); // "Meios de Entrada...", the second of three rows
+        ctx.waitTicks(20);
+        shot("rei-input-methods");
+        // REI 26.3.825 draws no text in any of its submenus; Unified is the first of the two rows.
+        click(new int[] {field.right() + 200, field.y() - 32});
+        ctx.waitTicks(10);
+        shot("rei-method-chosen");
+        List<String> after = notices();
+        check(after.stream().anyMatch(n -> n.contains("mesmos nomes")), "REI uses Unified now: " + after);
+        ready();
+        settle();
+        check(results().contains("minecraft:flint_and_steel"), "the search already typed follows the choice: " + results());
+    }
+
+    private void liveSearch(Map<String, List<String>> alone) {
+        setEnabled(false);
+        for (String query : alone.keySet()) {
+            List<String> off = search(query);
+            check(off.equals(alone.get(query)), "'" + query + "' off is the viewer's own result, in its order: "
+                    + head(alone.get(query)) + " / " + head(off));
+        }
+        setEnabled(true);
+        CORPUS.forEach((query, item) -> {
             List<String> on = search(query);
-            log("'{}' off {} / on {}", query, off.get(query), on);
+            log("'{}' alone {} / on {}", query, alone.get(query), on);
             check(on.contains(item), "'" + query + "' on finds " + item + ": " + on);
-            check(on.containsAll(off.get(query)), "'" + query + "' keeps the viewer's own results");
+            keepsOwn(query, alone.get(query), on);
         });
         shot("live-on");
         // The switch while the search text stays: no key press, no reload, the open screen follows.
         List<String> before = search("isqueiro");
-        int refreshes = ViewerSearch.refreshes;
         setEnabled(false);
         settle();
-        check(results().equals(off.get("isqueiro")), "switched off live: " + results());
+        check(results().equals(alone.get("isqueiro")), "switched off live: " + results());
+        check(ctx.computeOnClient(mc -> viewer.searchText()).equals("isqueiro"), "the text stays");
         shot("live-off");
         setEnabled(true);
         settle();
         check(results().equals(before), "switched on live: " + results());
-        check(ViewerSearch.refreshes == refreshes + 2 * ViewerSearch.VIEWERS.size(), "one refresh per switch");
     }
 
-    private void grammar() {
-        boolean jei = viewer.name().equals("JEI");
-        String tag = jei ? "#logs" : "$logs";
-        for (String query : List.of(tag, "@minecraft isqueiro", "@nomod isqueiro", "isqueiro -isqueiro", "pederneira -pederneira", "elyrta | isqueiro",
-                "\"picareta diamond\"", "maca")) {
-            setEnabled(false);
-            List<String> off = search(query);
-            setEnabled(true);
+    /** The viewer's own results are all still there, in their own order. */
+    private void keepsOwn(String query, List<String> alone, List<String> on) {
+        check(on.stream().filter(alone::contains).toList().equals(alone), "'" + query + "' keeps the viewer's own results "
+                + "and order: " + head(alone) + " / " + head(on));
+    }
+
+    private void grammar(Map<String, List<String>> alone) {
+        for (String query : grammarQueries()) {
             List<String> on = search(query);
-            log("OBSERVED grammar '{}': off {} {} / on {} {}", query, off.size(), head(off), on.size(), head(on));
-            if (query.equals(tag)) {
-                check(!off.isEmpty() && on.equals(off), "a tag query is the viewer's alone: " + off.size());
+            if (query.equals("isqueiro -isqueiro")) {
+                continue; // the viewer lists everything for an unknown word excluded from itself; see below
             }
+            log("grammar '{}': alone {} {} / on {} {}", query, alone.get(query).size(), head(alone.get(query)), on.size(),
+                    head(on));
+            keepsOwn(query, alone.get(query), on);
         }
-        // REI keeps an item when any of name, tooltip or identifier does not hold the excluded word, with or without
-        // Unified (the "pederneira" control above), so only JEI is held to it.
-        check(!jei || !search("isqueiro -isqueiro").contains("minecraft:flint_and_steel"),
+        for (String strict : List.of("", jei() ? "#logs" : "$logs", "\"picareta diamond\"", "minecraft:elytra",
+                "@nomod isqueiro")) {
+            check(search(strict).equals(alone.get(strict)), "'" + strict + "' is the viewer's alone");
+        }
+        check(search("@minecraft isqueiro").contains("minecraft:flint_and_steel"), "combined with a mod filter");
+        check(search("elyrta | isqueiro").containsAll(List.of("minecraft:elytra", "minecraft:flint_and_steel")),
+                "both sides of an or");
+        // REI keeps an item when any of name, tooltip or identifier lacks the excluded word, with or without Unified
+        // ("pederneira -pederneira" is its own control), so only JEI is held to it.
+        check(!jei() || !search("isqueiro -isqueiro").contains("minecraft:flint_and_steel"),
                 "exclusion also covers what Unified adds");
     }
 
-    /** JEI only: an alias from registerIngredientAliases stays searchable while Unified Search is off. */
-    private void staticAlias() {
-        if (!viewer.name().equals("JEI")) {
-            return;
-        }
-        setEnabled(false);
-        List<String> off = search(JeiPrototype.STATIC_ALIAS);
-        check(off.contains("minecraft:stick"), "registered alias is static: " + off);
-        log("OBSERVED registered alias with Unified Search off: {}", off);
-        setEnabled(true);
-    }
-
     private void languageAndReload() {
-        int starts = viewer.starts();
+        openAt("chest");
+        search("isqueiro");
         close();
         language("en_us");
-        openChest();
+        openAt("chest");
         ready();
-        log("OBSERVED plugin starts across a language change: {} -> {}", starts, viewer.starts());
+        check(!results().contains("minecraft:flint_and_steel"), "Portuguese aliases left with the language");
         check(search("elytra").contains("minecraft:elytra"), "English selected");
-        check(!search("isqueiro").contains("minecraft:flint_and_steel"), "Portuguese aliases left with the language");
         close();
+        settingsShot();
         language("pt_br");
-        openChest();
+        openAt("chest");
         ready();
         check(search("isqueiro").contains("minecraft:flint_and_steel"), "back to Portuguese");
-        starts = viewer.starts();
         reload();
         ready();
-        log("OBSERVED plugin starts across a resource reload: {} -> {}", starts, viewer.starts());
-        check(search("isqueiro").contains("minecraft:flint_and_steel"), "after a resource reload");
-        starts = viewer.starts();
+        check(results().contains("minecraft:flint_and_steel"), "the open search survives a resource reload: " + results());
         cmd("reload");
         ctx.waitTicks(100);
         ready();
-        log("OBSERVED plugin starts across a data reload: {} -> {}", starts, viewer.starts());
-        check(search("isqueiro").contains("minecraft:flint_and_steel"), "after a data reload");
+        check(results().contains("minecraft:flint_and_steel"), "and a data reload: " + results());
     }
 
     // ---- Screen space ----
 
     private void placement() {
         search("");
-        for (int[] window : new int[][] {{1920, 1080}, {1280, 720}, {854, 480}}) {
-            ctx.getInput().resizeWindow(window[0], window[1]);
+        for (int[] size : new int[][] {{1920, 1080}, {1280, 720}, {854, 480}}) {
             for (int scale = 1; scale <= 4; scale++) {
-                if (window[0] / scale < 320 || window[1] / scale < 240) {
+                if (size[0] / scale < 320 || size[1] / scale < 240) {
                     continue; // vanilla lowers such a scale itself
                 }
-                guiScale(scale);
-                ctx.waitTicks(5);
-                String where = window[0] + "x" + window[1] + " scale " + scale;
-                ctx.runOnClient(mc -> {
-                    GuiRect panel = viewer.panel();
-                    GuiRect field = viewer.searchField();
-                    Map<String, GuiRect> own = unifiedAreas(mc.gui.screen());
-                    List<String> overlaps = new ArrayList<>();
-                    own.forEach((name, r) -> {
-                        if (panel != null && panel.intersects(r)) {
-                            overlaps.add(name);
-                        }
-                        if (field != null && field.intersects(r)) {
-                            overlaps.add(name + " and the viewer's search field");
-                        }
-                    });
-                    log("OBSERVED placement {}: panel {} field {} unified {} overlaps {}", where, panel, field, own, overlaps);
-                });
-                shot("placement-" + window[0] + "-" + scale);
+                window(size[0], size[1], scale);
+                clear(size[0] + "x" + size[1] + " scale " + scale);
+                shot("placement-" + size[0] + "-" + scale);
             }
         }
-        ctx.getInput().resizeWindow(1920, 1080);
-        guiScale(2);
-        ctx.waitTicks(5);
+        window(1920, 1080, 2);
     }
 
-    private static Map<String, GuiRect> unifiedAreas(net.minecraft.client.gui.screens.Screen screen) {
+    /** Nothing of Unified's lies under the viewer's item panel or search field, or the reverse. */
+    private void clear(String where) {
+        ctx.runOnClient(mc -> {
+            GuiRect panel = viewer.panel();
+            Map<String, GuiRect> own = unifiedAreas(mc.gui.screen());
+            List<String> overlaps = new ArrayList<>();
+            own.forEach((name, r) -> {
+                if (panel != null && panel.intersects(r)) {
+                    overlaps.add(name + " and the panel");
+                }
+                if (!jei() && viewer.otherAreas().getFirst().intersects(r)) {
+                    overlaps.add(name + " and the viewer's search field");
+                }
+            });
+            log("placement {}: panel {} other {} unified {}", where, panel, viewer.otherAreas(), own);
+            check(overlaps.isEmpty(), where + ": " + overlaps);
+        });
+    }
+
+    private static Map<String, GuiRect> unifiedAreas(Screen screen) {
         Map<String, GuiRect> own = new LinkedHashMap<>();
         var search = ((InventorySearchHolder) screen).qolUnified$searchSession();
         if (search != null && search.fieldVisible()) {
-            var w = search.fieldWidget();
-            own.put("search", new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight()));
+            own.put("search", rect(search.fieldWidget()));
         }
         var tabs = InventoryTabsHooks.session(screen);
         if (tabs != null && tabs.shown()) {
-            tabs.visibleButtons().forEach(b -> own.put("tab " + b.slot(),
-                    new GuiRect(b.getX(), b.getY(), b.getWidth(), b.getHeight())));
+            own.put("parent tab", rect(tabs.parentButton()));
+            tabs.visibleButtons().forEach(b -> own.put("tab " + b.slot(), rect(b)));
         }
         return own;
     }
 
-    /** An area on the item panel's side: the viewer must be asked for it and move its items away. */
-    private void exclusionAreas() {
+    private static GuiRect rect(net.minecraft.client.gui.components.AbstractWidget w) {
+        return new GuiRect(w.getX(), w.getY(), w.getWidth(), w.getHeight());
+    }
+
+    /**
+     * A double chest at GUI scale 3 in 1280 × 720 has no row above it: the tabs stand in a column on its left, where the
+     * viewers keep their bookmarks. Paging, selecting and returning work there.
+     */
+    private void sideColumn() {
+        String name = viewer == null ? "none" : viewer.name();
+        if (viewer != null) { // three bookmarks (A over a listed item), so the left side is in use
+            openAt("double");
+            search("diamante");
+            GuiRect panel = ctx.computeOnClient(mc -> viewer.panel());
+            for (int i = 0; i < 3; i++) {
+                hover(new int[] {panel.x() + 12 + 18 * i, 38});
+                ctx.getInput().pressKey(InputConstants.KEY_A);
+                ctx.waitTicks(3);
+            }
+            search("");
+            shot("bookmarks");
+            close();
+        }
+        window(1280, 720, 3);
+        openAt("double");
+        ctx.waitTicks(10);
+        shot("side-column");
+        if (RecipeViewers.installed().contains(RecipeViewers.REI)) {
+            // REI takes clicks in that margin with an invisible widget: no column with it (inventory-tabs-v1.md).
+            check(!tabsShown(), "no tabs where REI would take their clicks");
+            close();
+            window(1920, 1080, 2);
+            return;
+        }
+        ctx.runOnClient(mc -> {
+            var tabs = InventoryTabsHooks.session(mc.gui.screen());
+            check(tabs.shown() && tabs.placement().side() == TabLayout.Side.LEFT, name + ": the tabs use the left column: "
+                    + tabs.placement());
+            check(tabs.nextButton().active, "more boxes than the column holds");
+        });
+        if (viewer != null) {
+            clear("side column");
+        }
+        int page = ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()).page());
+        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).nextButton()));
+        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()).page()) == page + 1, "next page");
+        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst()));
+        ctx.waitTicks(5);
+        check(viewShown(), "a tab in the column shows its box");
+        shot("side-column-box");
+        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).parentButton()));
+        ctx.waitTicks(5);
+        check(!viewShown(), "and the first tab returns");
+        close();
+        window(1920, 1080, 2);
+    }
+
+    // ---- Every inventory screen ----
+
+    private void screens() {
+        for (String stand : STANDS) {
+            openAt(stand);
+            ctx.waitTicks(5);
+            clear(stand);
+            check(search("isqueiro").contains("minecraft:flint_and_steel"), stand + ": the viewer's search uses Unified");
+            search("");
+            boolean box = stand.equals("shulker");
+            check(tabsShown() != box, stand + ": tabs " + tabsShown());
+            shot("screen-" + stand);
+            if (!box) {
+                click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst()));
+                ctx.waitTicks(5);
+                check(viewShown(), stand + ": the compact box view opens");
+                clear(stand + " box view");
+                shot("screen-" + stand + "-box");
+            }
+            ctrlF();
+            check(ctx.computeOnClient(mc -> answersCtrlF().searchFocused()), stand + ": Ctrl+F");
+            close();
+        }
+        openInventory(InventoryScreen.class);
+        clear("survival inventory");
+        check(search("isqueiro").contains("minecraft:flint_and_steel"), "survival inventory: search");
         search("");
-        GuiRect before = ctx.computeOnClient(mc -> viewer.panel());
-        shot("exclusion-before");
-        int queries = viewer.exclusionQueries();
-        ctx.runOnClient(mc -> ViewerSearch.exclusions = List.of(new GuiRect(before.x() + before.width() / 2,
-                before.y(), before.width() / 2, before.height() / 2)));
-        ctx.waitTicks(20);
-        GuiRect after = ctx.computeOnClient(mc -> viewer.panel());
-        check(viewer.exclusionQueries() > queries, "the viewer asked for exclusion areas");
-        log("OBSERVED exclusion areas: {} queries, panel {} -> {}", viewer.exclusionQueries() - queries, before, after);
-        shot("exclusion-after");
-        ViewerSearch.exclusions = List.of();
-        ctx.waitTicks(20);
+        shot("screen-inventory");
+        ctrlF();
+        check(ctx.computeOnClient(mc -> answersCtrlF().searchFocused()), "survival inventory: Ctrl+F");
+        close();
+        cmd("gamemode creative @a");
+        ctx.waitTicks(10);
+        openInventory(CreativeModeInventoryScreen.class);
+        check(search("isqueiro").contains("minecraft:flint_and_steel"), "creative inventory: search");
+        search("");
+        shot("screen-creative");
+        close();
+        cmd("gamemode survival @a");
+        ctx.waitTicks(10);
+    }
+
+    private void openInventory(Class<? extends Screen> type) {
+        ctx.getInput().pressKey(o -> o.keyInventory);
+        ctx.waitFor(mc -> type.isInstance(mc.gui.screen()), 100);
+        ctx.waitTicks(10);
     }
 
     // ---- Input ----
@@ -283,48 +516,87 @@ public final class ViewersGameTest implements FabricClientGameTest {
     private void keys() {
         search("");
         // Typing in Inventory Search must not reach the viewer's shortcuts (R, U, A) or Unified's own keys.
-        ctx.runOnClient(mc -> {
-            var session = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
-            check(session != null && session.fieldVisible(), "Inventory Search is shown beside " + viewer.name());
-        });
-        int[] field = ctx.computeOnClient(mc -> {
-            var w = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget();
-            return new int[] {w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2};
-        });
-        click(field);
+        click(centre(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget()));
         type("rua");
         String typed = ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen s
                 ? ((InventorySearchHolder) s).qolUnified$searchSession().text() : String.valueOf(mc.gui.screen()));
         check(typed.equals("rua"), "r, u and a are typed into Inventory Search: " + typed);
         ctx.runOnClient(mc -> check(!viewer.searchFocused() && !viewer.recipesOpen(), "the viewer stays out of it"));
-        shot("typing");
-        for (int i = 0; i < 3; i++) {
-            ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
-        }
         close();
-        openChest();
-        // Ctrl+F belongs to the viewer.
-        ctx.getInput().holdControl();
-        ctx.getInput().pressKey(InputConstants.KEY_F);
-        ctx.getInput().releaseControl();
-        ctx.waitTicks(3);
-        ctx.runOnClient(mc -> log("OBSERVED Ctrl+F: viewer focused {}, Inventory Search focused {}",
-                viewer.searchFocused(), ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().focused()));
-        ctx.runOnClient(mc -> check(!((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().focused(),
-                "Unified leaves Ctrl+F to the viewer"));
-        boolean focused = ctx.computeOnClient(mc -> viewer.searchFocused());
-        if (focused) {
-            type("u"); // U opens Unified Settings elsewhere
-            check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen),
-                    "typing u in the viewer's search opens nothing");
-        }
+        // Ctrl+F over an item: the viewer's search gets the keyboard and nothing is swapped into the offhand.
+        openAt("chest");
+        hover(slot(0));
+        ctrlF();
+        Viewer answers = answersCtrlF();
+        check(ctx.computeOnClient(mc -> answers.searchFocused()), "Ctrl+F focuses " + answers.name() + "'s search");
+        check(!inventorySearchFocused(), "not Inventory Search");
+        offhandKept();
+        type("uma"); // U opens Unified Settings elsewhere, A bookmarks
+        settle();
+        String text = ctx.computeOnClient(mc -> answers.searchText());
+        check(text.equals("uma"), "typed into the viewer: " + text);
+        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "nothing else opened");
+        shot("ctrl-f");
+        ctx.runOnClient(mc -> answers.search(""));
         close();
-        openChest();
-        ctx.runOnClient(mc -> viewer.search(""));
+        openAt("chest");
+        if (Viewer.ALL.size() > 1) {
+            return; // both answer Ctrl+O and may undo each other: their own conflict, not Unified's
+        }
+        // With the viewer's panel hidden (Ctrl+O), Ctrl+F is Inventory Search's again.
+        toggleViewers();
+        check(ctx.computeOnClient(mc -> viewer.panel()) == null, "Ctrl+O hides the panel");
+        hover(slot(0));
+        ctrlF();
+        check(inventorySearchFocused(), "Ctrl+F focuses Inventory Search while no viewer is shown");
+        offhandKept();
+        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        toggleViewers();
+        check(ctx.computeOnClient(mc -> viewer.panel()) != null, "Ctrl+O shows it again");
+        close();
+        openAt("chest");
     }
 
-    /** Recipes and uses, by API and with the viewer's keys over a slot; leaving returns to the container. */
-    private void focus() {
+    private void toggleViewers() {
+        control(InputConstants.KEY_O, 'o');
+        ctx.waitTicks(10);
+    }
+
+    private void ctrlF() {
+        control(InputConstants.KEY_F, 'f');
+        ctx.waitTicks(3);
+    }
+
+    /** Fabric's test input sends no modifiers, so the chord goes through the game's keyboard handler directly. */
+    private void control(int key, int keycode) {
+        ctx.getInput().holdControl();
+        ctx.runOnClient(mc -> {
+            var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
+            for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
+                keyboard.invokeKeyPress(mc.getWindow().handle(), action,
+                        TestEra.key(key, keycode, InputConstants.MOD_CONTROL));
+            }
+        });
+        ctx.getInput().releaseControl();
+    }
+
+    /** With both installed Ctrl+F is JEI's own key; with REI alone Unified passes it to REI's field. */
+    private Viewer answersCtrlF() {
+        return Viewer.ALL.stream().filter(v -> v.name().equals("JEI")).findFirst().orElse(viewer);
+    }
+
+    private boolean inventorySearchFocused() {
+        return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().focused());
+    }
+
+    private void offhandKept() {
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(mc -> mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)), "nothing was swapped into "
+                + "the offhand");
+    }
+
+    /** Recipes and uses, by API and with the viewer's own keys over a slot; leaving returns to the container. */
+    private void recipes() {
         for (boolean uses : new boolean[] {false, true}) {
             ctx.runOnClient(mc -> {
                 if (uses) {
@@ -335,25 +607,28 @@ public final class ViewersGameTest implements FabricClientGameTest {
             });
             ctx.waitTicks(5);
             check(ctx.computeOnClient(mc -> viewer.recipesOpen()), "API opens " + (uses ? "uses" : "recipes"));
-            shot(uses ? "uses" : "recipes");
-            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            ctx.waitTicks(5);
-            check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "Escape returns to the chest");
+            leaveRecipes();
         }
-        hover(slot(0));
-        ctx.getInput().pressKey(InputConstants.KEY_R);
-        ctx.waitTicks(5);
-        String opened = ctx.computeOnClient(mc -> mc.gui.screen().getClass().getName());
-        boolean byKey = ctx.computeOnClient(mc -> viewer.recipesOpen());
-        log("OBSERVED R over a slot opens recipes: {} ({})", byKey, opened);
-        shot("r-key");
+        for (int key : new int[] {InputConstants.KEY_R, InputConstants.KEY_U}) {
+            hover(slot(0));
+            ctx.getInput().pressKey(key);
+            ctx.waitTicks(5);
+            // With both viewers either may answer the key.
+            check(ctx.computeOnClient(mc -> Viewer.ALL.stream().anyMatch(Viewer::recipesOpen)),
+                    "the viewer's " + (key == InputConstants.KEY_R ? "R" : "U") + " over a slot");
+            leaveRecipes();
+        }
+    }
+
+    private void leaveRecipes() {
         for (int i = 0; i < 3 && !ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen); i++) {
             ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(5);
         }
+        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "Escape returns to the chest");
     }
 
-    /** Unified's tooltips over a container slot and over the viewer's own list. */
+    /** Unified's tooltips, wheel transfer and tabs beside the open panel. */
     private void previews() {
         hover(slot(2));
         ctx.waitTicks(5);
@@ -366,20 +641,49 @@ public final class ViewersGameTest implements FabricClientGameTest {
         hover(new int[] {panel.x() + 12, 38}); // the first listed item in both viewers at this size
         ctx.waitTicks(5);
         shot("viewer-list-tooltip");
-        // A tab click still selects the box with the viewer's panel open.
-        var tabs = ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()));
-        if (tabs != null && ctx.computeOnClient(mc -> tabs.shown())) {
-            int[] tab = ctx.computeOnClient(mc -> tabs.visibleButtons().stream().filter(b -> b.slot() == 2)
-                    .map(b -> new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2}).findFirst()
-                    .orElseThrow());
-            click(tab);
-            ctx.waitTicks(5);
-            shot("tab-selected");
-            check(ctx.computeOnClient(mc -> unified.qol.core.gui.ContainerViews.active(
-                    (AbstractContainerScreen<?>) mc.gui.screen()) != null), "the tab shows its box");
-        } else {
-            log("OBSERVED Inventory Tabs are not shown in this layout");
+        search("");
+        // Mouse Tweaks: one wheel step over the stone moves one to the player.
+        hover(slot(9));
+        ctx.getInput().scroll(-1);
+        ctx.waitTicks(10);
+        int stone = ctx.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().getSlot(9)
+                .getItem().getCount());
+        check(stone == 31, "the wheel over a slot is Mouse Tweaks': " + stone);
+        ctx.getInput().scroll(1);
+        ctx.waitTicks(10);
+        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst()));
+        ctx.waitTicks(5);
+        check(viewShown(), "a tab shows its box with the panel open");
+        shot("tab-selected");
+    }
+
+    // ---- Unified Settings ----
+
+    private List<String> notices() {
+        String name = viewer == null ? "" : FabricLoader.getInstance().getModContainer(viewer.modId()).orElseThrow()
+                .getMetadata().getName();
+        return ctx.computeOnClient(mc -> FeatureNotices.of("unified_search").stream().map(Component::getString)
+                .filter(line -> line.startsWith(name)).toList());
+    }
+
+    private void settings() {
+        for (int[] size : new int[][] {{1920, 1080, 2}, {1280, 720, 3}, {854, 480, 2}}) {
+            window(size[0], size[1], size[2]);
+            settingsShot();
         }
+        window(1920, 1080, 2);
+    }
+
+    private void settingsShot() {
+        close();
+        ctx.runOnClient(mc -> {
+            var settings = new UnifiedSettingsScreen(null);
+            mc.gui.setScreen(settings);
+            settings.select(QolUnifiedClient.MOD_ID, "unified_search");
+        });
+        ctx.waitTicks(5);
+        shot("settings-" + ctx.computeOnClient(mc -> mc.options.languageCode + "-" + mc.getWindow().getScreenWidth()));
+        close();
     }
 
     // ---- Helpers ----
@@ -391,7 +695,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private List<String> results() {
-        return ctx.computeOnClient(mc -> viewer.results().stream().map(ViewersGameTest::id).distinct().sorted().toList());
+        return ctx.computeOnClient(mc -> viewer.results().stream().map(ViewersGameTest::id).distinct().toList());
     }
 
     private void settle() {
@@ -399,7 +703,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private void ready() {
-        ctx.waitFor(mc -> !viewer.items().isEmpty(), 1200);
+        ctx.waitFor(mc -> viewer.ready(), 1200);
         ctx.waitTicks(20);
     }
 
@@ -411,10 +715,40 @@ public final class ViewersGameTest implements FabricClientGameTest {
         return list.subList(0, Math.min(6, list.size()));
     }
 
-    private void openChest() {
+    /** Stands in front of the container, looks at it and uses it. */
+    private void openAt(String stand) {
+        close();
+        cmd("tp @a " + (STANDS.indexOf(stand) * 8 + 0.5) + " 100 0.5 0 35");
+        ctx.waitTicks(3);
+        Predicate<Screen> open = stand.equals("shulker") ? s -> s instanceof ShulkerBoxScreen
+                : s -> s instanceof ContainerScreen;
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof ContainerScreen, 100);
+        ctx.waitFor(mc -> open.test(mc.gui.screen()), 100);
         ctx.waitTicks(10);
+    }
+
+    private boolean tabsShown() {
+        return ctx.computeOnClient(mc -> {
+            var tabs = InventoryTabsHooks.session(mc.gui.screen());
+            return tabs != null && tabs.shown();
+        });
+    }
+
+    private boolean viewShown() {
+        return ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) mc.gui.screen()) != null);
+    }
+
+    private int[] centre(java.util.function.Function<Minecraft, net.minecraft.client.gui.components.AbstractWidget> widget) {
+        return ctx.computeOnClient(mc -> {
+            var w = widget.apply(mc);
+            return new int[] {w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2};
+        });
+    }
+
+    private void window(int width, int height, int scale) {
+        ctx.getInput().resizeWindow(width, height);
+        guiScale(scale);
+        ctx.waitTicks(5);
     }
 
     private void close() {
@@ -490,11 +824,11 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private void shot(String name) {
-        ctx.takeScreenshot("viewers-" + viewer.name().toLowerCase(java.util.Locale.ROOT) + "-" + name);
+        ctx.takeScreenshot((viewer == null ? "none" : viewer.name().toLowerCase(java.util.Locale.ROOT)) + "-" + name);
     }
 
     private static void log(String message, Object... args) {
-        ViewerSearch.LOGGER.info("[viewers] " + message, args);
+        LOGGER.info("[viewers] " + message, args);
     }
 
     private static void check(boolean condition, String message) {

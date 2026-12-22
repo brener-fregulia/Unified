@@ -11,7 +11,9 @@
   "environment": "client",
   "entrypoints": {
     "client": ["unified.client.fabric.UnifiedClientFabric"],
-    "modmenu": ["unified.client.fabric.UnifiedModMenu"]
+    "modmenu": ["unified.client.fabric.UnifiedModMenu"],
+    "jei_mod_plugin": ["unified.client.fabric.UnifiedJeiPlugin"],
+    "rei_client": ["unified.client.fabric.UnifiedReiPlugin"]
   },
   "mixins": ["qol_unified.mixins.json", "unified_optimizations.mixins.json"],
   "depends": {

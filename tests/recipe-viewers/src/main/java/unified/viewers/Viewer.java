@@ -1,22 +1,26 @@
 package unified.viewers;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import unified.qol.core.gui.GuiRect;
 
-/** What the prototype and its test need from a recipe viewer, answered through the viewer's public API only. */
+/** What the test needs from a recipe viewer, answered through the viewer's public API only. */
 interface Viewer {
+    /** The installed viewers' probes. */
+    List<Viewer> ALL = new ArrayList<>();
+
     String name();
 
-    /** The items the viewer indexes, or an empty list while it is not ready. */
-    List<ItemStack> items();
+    String modId();
 
-    /** Runs the current search again (after the Unified switch, the language or the tags changed). */
-    void searchAgain();
+    boolean ready();
 
     void search(String text);
 
-    /** The items the viewer lists for the current search. */
+    String searchText();
+
+    /** The items the viewer lists for the current search, in its order. */
     List<ItemStack> results();
 
     boolean searchFocused();
@@ -24,8 +28,8 @@ interface Viewer {
     /** The rectangle of the item panel, or null when it is not shown. */
     GuiRect panel();
 
-    /** The viewer's search field, or null when its public API does not tell. */
-    GuiRect searchField();
+    /** Everything else the viewer keeps beside the container that its public API tells: search field, bookmarks. */
+    List<GuiRect> otherAreas();
 
     /** Queries of the test corpus the viewer answers by itself with its default settings. */
     boolean findsAlone(String query);
@@ -35,9 +39,6 @@ interface Viewer {
     void showUses(ItemStack item);
 
     boolean recipesOpen();
-
-    /** How often the viewer asked for exclusion areas. */
-    int exclusionQueries();
 
     /** How often the viewer (re)started its plugins: a live switch must not change it. */
     int starts();

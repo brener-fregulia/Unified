@@ -2,12 +2,11 @@
   "schemaVersion": 1,
   "id": "unified_recipe_viewers_test",
   "version": "0.0.0",
-  "name": "Unified recipe viewer prototype (development only)",
+  "name": "Unified recipe viewer tests (development only)",
   "environment": "client",
   "entrypoints": {
-    "client": ["unified.viewers.ViewerSearch"],
-    "jei_mod_plugin": ["unified.viewers.JeiPrototype"],
-    "rei_client": ["unified.viewers.ReiPrototype"],
+    "jei_mod_plugin": ["unified.viewers.JeiProbe"],
+    "rei_client": ["unified.viewers.ReiProbe"],
     "fabric-client-gametest": ["unified.viewers.ViewersGameTest"]
   },
   "depends": { "unified_client": "*", "fabric-client-gametest-api-v1": "*" }

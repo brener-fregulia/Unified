@@ -126,9 +126,9 @@ public final class InventoryTabsSession {
         var snapshot = InventoryLayouts.snapshot(screen, InventoryTabsHooks.PROVIDER);
         boolean wanted = InventoryTabsFeature.isActive() && !boxes.isEmpty();
         placement = wanted ? TabLayout.inRow(snapshot.of(TabLayout.ID), boxes.size()) : TabLayout.HIDDEN_PLACEMENT;
-        if (wanted && placement.side() == TabLayout.Side.HIDDEN && !unified.qol.core.gui.RecipeViewers.present()) {
-            // No room above (a double chest at a high GUI scale): a column beside the container (SA3.2). Not with a
-            // recipe viewer, whose side panels fill that margin (SA3.4, Q-SA32-3): the row above or nothing.
+        if (wanted && placement.side() == TabLayout.Side.HIDDEN && unified.qol.core.gui.RecipeViewers.sidesFree()) {
+            // No room above (a double chest at a high GUI scale): a column beside the container (SA3.2). With a recipe
+            // viewer only when it keeps its side panels clear of the column (RV3); else the row above or nothing.
             placement = TabLayout.beside(acc.qolUnified$tabsLeft(), acc.qolUnified$tabsTop(), parentHeight(),
                     boxes.size());
         }

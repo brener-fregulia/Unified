@@ -7,16 +7,16 @@ inventory. An unverified tuple needs a publisher/Maven/CurseForge check and
 a recorded disposition before closing REL1. Each viewer is optional for
 the player and tested independently. No dependency is authorized by RM3.
 
-**RV1 and RV2 done for Fabric 26.3 and 26.4 (2026-12-22), awaiting PO
-review** (PO brief "Pre-release Technical Preparation"). JEI and REI can both
-follow Unified Search's live switch through their public APIs, shown in the
-real game. No production adapter exists: the contract in
-[Recommendation](#recommendation-for-q-usr13-and-rv3rv4-proposed) needs
-the PO's approval first.
+**RV1–RV3 done for Fabric 26.3 and 26.4 (2026-12-22).** The PO approved the
+contract and Q-RV1 to Q-RV4 on 2026-12-22; Unified Client now carries
+optional JEI and REI adapters
+([specification](../qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22)).
+RV4, the release qualification, has not started.
 
 - [RV1 inventory](#rv1-inventory-2026-12-22)
 - [RV2 evaluation in the game](#rv2-evaluation-in-the-game-2026-12-22)
-- [Recommendation for Q-USR13 and RV3–RV4](#recommendation-for-q-usr13-and-rv3rv4-proposed)
+- [Recommendation for Q-USR13 and RV3–RV4](#recommendation-for-q-usr13-and-rv3rv4)
+- [RV3 implementation](#rv3-implementation-2026-12-22)
 - [Earlier RM3 plan (2026-12-11)](#api-evidence-and-restrictions)
 
 ## RV1 inventory (2026-12-22)
@@ -61,7 +61,7 @@ and match Modrinth's SHA-512.
   `tests/acceptance/compatibility-mods.json`, and no viewer class enters a
   Unified JAR. JEI's 26.4 file is named after Minecraft 26.4.1 and accepts
   `>=26.4 <26.5`.
-- **EMI disposition [Proposed]:** `NOT_APPLICABLE` on 26.3 and 26.4, because
+- **EMI disposition [Approved 2026-12-22, Q-RV4]:** `NOT_APPLICABLE` on 26.3 and 26.4, because
   no official build exists. Unofficial forks and bridges were not evaluated and
   do not count. Recheck before REL1; 1.21.1 belongs to MV-Legacy.
 - **Not checked here:** NeoForge and Forge at run time, 26.1, 26.2 and
@@ -82,7 +82,8 @@ selected, in a real world and a real chest screen.
 | `RV2-JEI-REI` (both installed) | **PASS** | **PASS** |
 
 Runs: `run-tyvascch` (26.3) and `run-03jimdqf` (26.4), commit `913c97a`. Command:
-`python3 tests/acceptance/runner.py --suite rv2 [--minecraft 26.4] --online`.
+`python3 tests/acceptance/runner.py --suite rv2 [--minecraft 26.4] --online`
+(at that commit; RV3 replaced the prototype and its suite).
 These are discovery evidence, not formal acceptance.
 
 ### How each viewer is reached
@@ -178,7 +179,7 @@ cannot fix that.
   double chests, the recipe book open beside a viewer, large modpacks, search
   speed (benchmarks are suspended), and screen readers.
 
-## Recommendation for Q-USR13 and RV3–RV4 [Proposed]
+## Recommendation for Q-USR13 and RV3–RV4
 
 | Option | Live switch | Cost and risk |
 | --- | --- | --- |
@@ -199,23 +200,49 @@ cannot fix that.
 4. Each viewer is supported alone. JEI and REI together must not crash, and is
    not presented as a supported combination.
 
-**RV3 (needs a brief):** the JEI adapter in `client/fabric` first, then REI;
-each class loads only through its viewer's entry point. Include the `Ctrl+F` fix
-for REI, the exclusion areas (which would also let Inventory Tabs use its left
-column again beside a viewer), the REI guidance text in both languages, a
-`verifyDist` rule that no viewer class is packaged, and the screens not
-evaluated above. **RV4:** the same scenarios as formal cases on the shipped
-JAR for every advertised tuple, NeoForge included once its client exists.
+**RV3** built this ([record](#rv3-implementation-2026-12-22)). **RV4 (needs a
+brief):** the same scenarios as release qualification for every advertised
+tuple, NeoForge included once its client exists.
 
-**Decisions for the PO:**
+**Decisions [Approved 2026-12-22, PO brief]:**
 
-| Id | Question | Recommendation [Proposed] |
+| Id | Question | Decision |
 | --- | --- | --- |
-| **Q-USR13 [Open]** | The contract above | Approve option 0, with option 2 only as a fallback |
-| **Q-RV1 [Open]** | Compile-only dependencies on the JEI and REI API artifacts and their two Maven repositories in the client | Approve for RV3 |
-| **Q-RV2 [Open]** | REI: ask the player to select "Unified" as REI's input method, or leave REI's search alone and integrate only layout and keys? | Offer it with a clear explanation, off by default in REI |
-| **Q-RV3 [Open]** | Do beta viewer builds qualify? JEI's 26.3 and 26.4 builds are all beta | Yes, by exact tested version |
-| **Q-RV4 [Open]** | EMI `NOT_APPLICABLE` on 26.x | Yes, recheck before REL1 |
+| **Q-USR13 [Approved]** | The contract above | Option 0; option 2 only as an explicitly documented fallback (not needed so far) |
+| **Q-RV1 [Approved]** | Compile-only dependencies on the JEI and REI API artifacts and their two Maven repositories in the client | Yes, compile-only |
+| **Q-RV2 [Approved]** | REI: ask the player to select "Unified" as REI's input method, or leave REI's search alone and integrate only layout and keys? | Offer it as an option with clear instructions; never change REI's configuration |
+| **Q-RV3 [Approved]** | Do beta viewer builds qualify? JEI's 26.3 and 26.4 builds are all beta | Yes, by exact tested version |
+| **Q-RV4 [Approved]** | EMI `NOT_APPLICABLE` on 26.x | Yes, recheck before REL1 |
+
+## RV3 implementation (2026-12-22)
+
+What was built is in the
+[specification](../qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22).
+The prototype became the permanent suite `rv3` in `tests/recipe-viewers`; its
+probes only observe the viewers through their public API.
+
+<!-- RV3-RESULTS -->
+
+### Found while building it
+
+- **REI, click handling.** `InternalWidgets$LateRenderableWidget`, the wrapper
+  around REI's (normally invisible) "recipes not full" warning, answers every
+  click inside its bounds: about x 12–115 and y 10–84 at 1280 × 720, scale 3.
+  A Unified tab there was highlighted on hover but never received the click.
+  Hence no tabs column with REI. Worth reporting upstream.
+- **REI, submenus** are drawn without text in 26.3.825.
+- **REI compiles the typed text with the input method of that moment**, so
+  Unified empties and restores the text when the method or the switch changes.
+  JEI needs the same because it keeps the last result.
+- **JEI alone lists everything for `word -word`** when `word` matches
+  nothing. With Unified the word does match, so the exclusion leaves nothing.
+- **Both installed:** each viewer's search follows Unified. Their panels cover
+  one another and both answer `Ctrl+O`.
+
+### Not covered
+
+NeoForge, large modpacks, screen readers, search speed (benchmarks are
+suspended) and Minecraft 26.4.1 (Q-RR4).
 
 ## API evidence and restrictions
 
@@ -243,7 +270,7 @@ viewer classes, resources and translations out of Unified archives.
 
 ## Q-USR13 and behavior [Proposed]
 
-*Superseded in part by [RV2](#recommendation-for-q-usr13-and-rv3rv4-proposed)
+*Superseded in part by [RV2](#recommendation-for-q-usr13-and-rv3rv4)
 (2026-12-22); kept as the plan of 2026-12-11.*
 
 The [existing JEI investigation](../qol/specifications/unified-search-v1.md#114-jei-lifecycle-us2-investigation-approved-requirement)

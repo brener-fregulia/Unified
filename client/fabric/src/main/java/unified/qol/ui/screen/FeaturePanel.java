@@ -5,6 +5,7 @@ import unified.qol.core.FeatureState;
 import unified.qol.core.SettingDescriptor;
 import unified.qol.ui.FeatureActions;
 import unified.qol.ui.FeatureComparisons;
+import unified.qol.ui.FeatureNotices;
 import unified.qol.ui.SettingsDraft;
 import unified.qol.ui.UiKeys;
 import java.util.ArrayList;
@@ -36,6 +37,9 @@ final class FeaturePanel {
         String noteKey = "qol_unified.feature." + id + ".note";
         if (net.minecraft.locale.Language.getInstance().has(noteKey)) {
             rows.add(PanelList.text(font, Component.translatable(noteKey), PanelList.DIMMED, width));
+        }
+        for (Component line : FeatureNotices.of(id)) {
+            rows.add(PanelList.text(font, line, PanelList.DIMMED, width));
         }
         if (draft.core().experimentalLocked(id)) {
             rows.add(PanelList.text(font, Component.translatable(UiKeys.EXPERIMENTAL_HINT), PanelList.WARNING, width));

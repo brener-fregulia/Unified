@@ -382,6 +382,8 @@ runs alike.
 
 - **Group `ipn`:** InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and
   Fabric Language Kotlin 1.14.4, used by `SA33-IPN`.
+- **Groups `jei` and `rei`:** the viewers and their libraries, used by the
+  `rv3` suite ([record](../../docs/discovery/rm3-recipe-viewers.md)).
 - **Approval:** test-only use of InventoryProfilesNext (Q-SA32-2, PO
   2026-12-17).
 - **Verification:** the files are fetched only with `--online`, from the

@@ -96,4 +96,17 @@ class ComponentBoundariesTest {
         assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedModMenu.java"),
                 offending(all, "com.terraformersmc").stream().map(f -> f.replace('\\', '/')).toList());
     }
+
+    /** RV3: the same for the recipe viewers; each viewer's types only in its own entry point class. */
+    @Test
+    void onlyTheViewerAdaptersNameViewers() {
+        List<Path> all = Stream.of("qol", "optimizations", "client", "settings")
+                .flatMap(pkg -> Stream.concat(sources("fabric/src/main", pkg).stream(),
+                        sources("common/src/main", pkg).stream()))
+                .distinct().toList();
+        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java"),
+                offending(all, "mezz.jei").stream().map(f -> f.replace('\\', '/')).toList());
+        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java"),
+                offending(all, "me.shedaniel").stream().map(f -> f.replace('\\', '/')).toList());
+    }
 }

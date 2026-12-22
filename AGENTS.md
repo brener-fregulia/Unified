@@ -76,7 +76,7 @@ commit message or the document.
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
 | `docs/qol/product/vision.md` | Unified: QoL goals, principles, milestones |
 | `docs/qol/product/feature-catalog.md` | Unified: QoL features and identifiers |
-| `docs/qol/product/unified-search.md` | Unified Search product brief; US0 [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved 2026-12-10; US1 approved, US2 implemented 2026-12-10, manual QA pending, JEI blocked on Q-USR13) |
+| `docs/qol/product/unified-search.md` | Unified Search product brief; US0 [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved 2026-12-10; US1 approved, US2 implemented 2026-12-10, manual QA pending; JEI and REI implemented by RV3, 2026-12-22) |
 | `docs/qol/architecture/` | Unified: QoL overview, configuration, diagnostics |
 | `docs/qol/design/`, `docs/qol/discovery/` | UX designs and closed investigations |
 | `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature ([Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md): ED0–ED2, 2026-12-21, accepted 2026-12-22; ED2.1 centralized debug metrics, 2026-12-22) |

@@ -2,10 +2,10 @@ plugins {
     id("net.fabricmc.fabric-loom")
 }
 
-// RV2 (docs/discovery/rm3-recipe-viewers.md): an isolated prototype of Unified Search inside JEI and REI, and its game
-// test. Development only: no version, never published, in no product JAR. It compiles against the viewers' published
-// API artifacts alone, so it cannot reach their internals. The viewers themselves load only through the runner's
-// verified test mods (tests/acceptance/compatibility-mods.json, groups jei and rei).
+// RV3 (unified-search-v1.md §17): the packaged Unified Client beside the real JEI and REI, or neither. Development only:
+// no version, never published, in no product JAR. The probes compile against the viewers' published API artifacts alone.
+// The viewers themselves load only through the runner's verified test mods (tests/acceptance/compatibility-mods.json,
+// groups jei and rei). The RV2 prototype this module held is at commit 913c97a.
 version = "0.0.0"
 
 val target = project.extra["clientMinecraft"] as String
@@ -16,6 +16,8 @@ val frozenClientJar = project.extra["frozenClientJar"] as File?
 
 sourceSets.main {
     java.srcDir(rootProject.file("tests/acceptance/java"))
+    // The target's test-only constructors (key events), as :client:fabric's game tests use them.
+    java.srcDir(rootProject.file("targets/mc${target.replace('.', '_')}/client/test-java"))
 }
 
 repositories {
@@ -34,11 +36,9 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
     implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     compileOnly(project(":client:fabric"))
-    val jei = if (target == "26.4") "jei-26.4.1-common-api:32.5.0.18" else "jei-26.3-common-api:31.25.0.136"
-    compileOnly("mezz.jei:$jei") { isTransitive = false }
-    val rei = if (target == "26.4") "26.4.827" else "26.3.825"
-    compileOnly("me.shedaniel:RoughlyEnoughItems-api:$rei") { isTransitive = false }
-    compileOnly("me.shedaniel.cloth:basic-math:0.6.1") { isTransitive = false } // the API's Rectangle and Point
+    for (api in listOf("jeiApi", "reiApi", "reiMath")) { // gradle.properties, the same as :client:fabric's
+        compileOnly(project.extra[api] as String) { isTransitive = false }
+    }
 }
 
 java {
@@ -54,7 +54,7 @@ loom {
     runs {
         register("gameTestViewers") {
             client()
-            name("Recipe viewer prototype")
+            name("Recipe viewers")
             runDir(acceptanceProfile ?: "build/run-gametest-viewers")
             if (acceptanceProfile != null) {
                 property("unified.acceptance.case", providers.environmentVariable("UNIFIED_ACCEPTANCE_CASE").get())
@@ -62,6 +62,12 @@ loom {
             }
             property("fabric.client.gametest")
             property("fabric.client.gametest.modid", "unified_recipe_viewers_test")
+            // Another mod replaces JEI's search storage (RV3-JEI-REPLACED).
+            providers.gradleProperty("unified.viewers.replaceStorage").orNull
+                ?.let {
+                    property("unified.viewers.replaceStorage", it)
+                    property("fabric.debug.loadLate", "unified_recipe_viewers_test") // JEI calls plugins in mod order
+                }
             property("fabric.addMods", (frozenClientJar ?: clientJar.get().archiveFile.get().asFile).absolutePath)
             ideConfigGenerated(false)
         }
@@ -70,12 +76,4 @@ loom {
 
 tasks.matching { it.name == "runGameTestViewers" }.configureEach {
     if (frozenClientJar == null) dependsOn(clientJar)
-    val runDir = file(acceptanceProfile ?: "build/run-gametest-viewers")
-    doFirst {
-        // REI's player setting "Input Method": the prototype's method must be the selected one (REI has no public call
-        // to select it). A test seed in REI's own configuration file; REI fills in every other value.
-        val config = runDir.resolve("config/roughlyenoughitems/config.json5")
-        config.parentFile.mkdirs()
-        config.writeText("{\n  \"functionality\": { \"inputMethod\": \"unified_viewers:unified\" }\n}\n")
-    }
 }

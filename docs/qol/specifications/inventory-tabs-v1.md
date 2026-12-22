@@ -528,8 +528,8 @@ Code: `client/fabric/src/main/java/unified/qol/feature/inventorytabs/`.
   above the container, left-aligned, outside the title row where the search
   field and Inventory Profiles Next's buttons are. Whether Inventory Profiles
   Next draws buttons in the band above the container is not verified (IT-06).
-- JEI / REI / EMI exclusion areas are **not** reported (none is installed in
-  the test environment); the side column may overlap their panels (IT-08).
+- JEI / REI / EMI exclusion areas: see
+  [recipe viewers](#tab-placement-and-recipe-viewers-q-sa32-3) (RV3).
 
 ### 20.5 Performance (game test, development client, integrated server)
 
@@ -1311,9 +1311,8 @@ a cell or a player slot, optionally an item), never constructed requests.
 ### Tab placement and recipe viewers (Q-SA32-3)
 
 - The tabs use a row above the container when it fits.
-- The left-column fallback is used only when no recipe viewer (JEI, REI or EMI, detected by mod id through `RecipeViewers`) is loaded, because those viewers draw their panels at the screen's sides.
-- With a viewer loaded and no room above, the tabs are hidden for that screen size. Shulker Preview and the parent stay usable.
-- No recipe-viewer integration was added, and the viewers' exclusion areas are not read.
+- **Since RV3 (2026-12-22)** the left-column fallback is used without a viewer and with **JEI**: the column is reported to JEI as an extra GUI area, and JEI moves its bookmarks aside (`RV3-JEI`).
+- **With REI or EMI** and no room above, the tabs stay hidden for that screen size. REI 26.3.825 and 26.4.827 keep an invisible warnings box over the upper left margin that takes every click there, whatever its exclusion zones say, so the tabs would be drawn but not answer. Shulker Preview and the parent stay usable.
 - **Limitation:** a viewer configured to draw above the container could still overlap the row. That case was not tested.
 
 ### Acceptance

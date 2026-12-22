@@ -369,7 +369,7 @@ per frame. Its cost must be measured before it is approved.
 - **Q-IS8 [Approved 2026-11-28: no visual settings in V1]:** Dimming strength and frame color, and whether they need an
   accessibility setting.
 - **Q-IS9 [Approved 2026-11-28: on]:** Default on?
-- **Q-IS10 [Open]:** (V1 leaves Ctrl+F to JEI, REI and EMI and keeps the field) Should the field be hidden when REI or JEI provides its
+- **Q-IS10 [Open]:** (the field stays; Ctrl+F since RV3: [unified-search-v1 §17.4](unified-search-v1.md#174-ctrlf)) Should the field be hidden when REI or JEI provides its
   own inventory highlighting?
 
 ## 14. Recommended MVP
@@ -392,7 +392,7 @@ per frame. Its cost must be measured before it is approved.
 | Screens | Player inventory, every 9×N chest menu (single and double chests, barrels, Ender Chests, chest minecarts and boats), Shulker Boxes, hoppers. Not: creative (own search), dispensers, crafters, workstations, mounts (Q-IS2 stays open). Modded subclasses of those classes with a 176 px wide container: best effort (Q-IS3) |
 | Matches | Display name (custom name when renamed), the item's own localized name, id with namespace, enchantment and stored-enchantment names (only when the item's tooltip shows them). No tooltip text (Q-IS1), no contents of container items (Q-IS4), never Target Info's Shulker snapshots |
 | Rules | The shared search core: case- and accent-insensitive, every word must match (AND), deterministic |
-| Keys | Ctrl+F focuses (Q-IS7). It is left to JEI (`jei`), REI (`roughlyenoughitems`) or EMI (`emi`) when one is installed, since they bind Ctrl+F (Q-IS10); the field is still reachable with the mouse |
+| Keys | Ctrl+F focuses (Q-IS7). A recipe viewer that shows its search answers it instead (RV3, [unified-search-v1 §17.4](unified-search-v1.md#174-ctrlf)); the field is still reachable with the mouse |
 
 ### 15.2 Behavior as built
 
@@ -527,8 +527,9 @@ There is no per-frame text work, no thread, no packet and no file.
   (Q-IS1). No contents of Shulker Box or bundle items (Q-IS4).
 - **Hidden enchantments.** Enchantments that an item hides from its tooltip
   are not searched.
-- **Recipe viewers.** With JEI, REI or EMI installed, Ctrl+F belongs to them.
-  Their layouts were not tested (IS-07).
+- **Recipe viewers.** Ctrl+F belongs to a viewer that shows its search
+  ([RV3](unified-search-v1.md#174-ctrlf)). Layouts beside JEI and REI are
+  covered by the `rv3` acceptance cases.
 - **Icon mode.** When the search icon is opened, the field covers the end of
   a long title while searching.
 - **Visual settings.** There are none in V1, such as colors or dimming
