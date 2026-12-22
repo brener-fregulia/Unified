@@ -681,6 +681,14 @@ follows the switch and the language **after the next world join or
 rejoin, or trigger a reload, to apply it to JEI. (B) and (C) need the PO's
 approval of a lifecycle exception; none is implemented.
 
+**RV2 (2026-12-22): a public way exists.** The analysis above is right for
+aliases, and the game confirms it: a registered alias stays searchable with
+Unified Search off. But JEI (since 30.13) also lets a plugin wrap its search
+storage, and REI has input methods. An isolated prototype with both followed
+the switch, the language and reloads live on Fabric 26.3 and 26.4. The
+contract that replaces options A–C is **[Proposed]** and awaits the PO
+([RV2](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4-proposed)).
+
 US1 text, kept:
 
 Disabling Unified Search must also remove its influence on JEI results. US2
@@ -921,7 +929,7 @@ Raised by US2:
 
 | Id | Question | Options | Recommendation | Blocks |
 | --- | --- | --- | --- | --- |
-| Q-USR13 **[Open]** | JEI integration: JEI's public alias API is registration-only and re-registers only on JEI restarts (world join, `/reload`), so aliases cannot follow the switch or a language change (§11.4) | (A) defer JEI after the first release; (B) register at JEI start while on, documenting that JEI follows changes after the next rejoin or `/reload`; (C) ask for a rejoin or trigger a reload on each change | (A): ships nothing misleading; vanilla integrations are complete without it | BL-US1 closure, US-AC9, US-05 |
+| Q-USR13 **[Open]** | JEI integration: JEI's public alias API is registration-only and re-registers only on JEI restarts (world join, `/reload`), so aliases cannot follow the switch or a language change (§11.4) | (A) defer JEI after the first release; (B) register at JEI start while on, documenting that JEI follows changes after the next rejoin or `/reload`; (C) ask for a rejoin or trigger a reload on each change | (A): ships nothing misleading; vanilla integrations are complete without it. **Revised 2026-12-22 [Proposed]:** (0) JEI's public search storage and REI's input method, live ([RV2](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4-proposed)) | BL-US1 closure, US-AC9, US-05 |
 
 Already decided elsewhere and not asked again: the official name, the
 target interfaces, JEI optionality, Java 25, no native code, feature freeze

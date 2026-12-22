@@ -26,6 +26,11 @@ Every other build and every fork stays off until it passes the
 Paper 26.4 is still blocked (no STABLE build). Unified Server Paper's
 other providers are unchanged on every supported build.
 
+**Viewers on Fabric (2026-12-22, [RV1](rm3-recipe-viewers.md#rv1-inventory-2026-12-22)).**
+26.3: JEI 31.25.0.136 (beta), REI 26.3.825 (release). 26.4: JEI 32.5.0.18
+(beta), REI 26.4.827 (release). EMI: no official 26.x build. These replace the
+census cells below for those tuples; both were run in the game.
+
 The 26.4 client is now built from shared sources and version adapters
 ([MV2.2](../architecture/multi-version-client.md#mv22-adapter-consolidation-approved-2026-12-12)).
 
