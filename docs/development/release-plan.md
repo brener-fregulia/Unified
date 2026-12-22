@@ -93,7 +93,7 @@ the existing product scope.
 | QoL | Armor HUD (FR1, final pre-freeze refinement; implemented 2026-12-10, refined FR1.1 2026-12-11; manual QA pending) | `armor_hud` [Approved 2026-12-10] | [armor-hud-v1](../qol/specifications/armor-hud-v1.md) |
 | QoL | Enhanced Item Tooltip (FR1, final pre-freeze refinement; implemented 2026-12-10, attack damage FR1.1 2026-12-11; manual QA pending) | `enhanced_item_tooltip` [Approved 2026-12-10] | [enhanced-item-tooltip-v1](../qol/specifications/enhanced-item-tooltip-v1.md) |
 | QoL | Unified Search, after validation (implemented US2 2026-12-10 in the vanilla creative inventory and recipe book; manual QA pending; JEI blocked, Q-USR13) | `unified_search` [Approved 2026-12-10] | [product brief](../qol/product/unified-search.md), [V1 specification](../qol/specifications/unified-search-v1.md) (approved; US1–US2 implemented) |
-| QoL | Enhanced Debug (ED0–ED2, implemented 2026-12-21; manual QA pending; REL1 inclusion awaiting PO confirmation) | `enhanced_debug` [Proposed] | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) |
+| QoL | Enhanced Debug (ED0–ED2 implemented 2026-12-21, accepted 2026-12-22; ED2.1 2026-12-22; REL1 candidate subject to the consolidated manual QA and the release gates) | `enhanced_debug` [Approved 2026-12-22] | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) |
 | Optimizations | Fast IP Ping | `fast_ip_ping` | [fast-ip-ping-v1](../optimizations/specifications/fast-ip-ping-v1.md) |
 | Optimizations | FastQuit | `fast_quit` | [fastquit-v1](../optimizations/specifications/fastquit-v1.md) |
 | Infrastructure | Unified Settings workspace | — | [settings integration](../architecture/unified-settings-integration.md) |

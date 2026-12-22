@@ -28,7 +28,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - Unified debug metrics, configured in a new section of the Enhanced Statistics settings with Off / Overlay /
   Always and a color. The first one counts the mobs in the targeted mob's block by type (for example
   "Piglin ×24"), as a label above the group and as F3 lines. In multiplayer it counts only the entities the client
-  tracks. It is off by default.
+  tracks. It shows with the F3 overlay by default (ED2.1).
+- Unified Settings search finds the Unified debug metrics, on the Enhanced Statistics page (ED2.1).
 - Shulker Access gestures (Shift-drag, right-drag distribution, the wheel and other multi-step gestures) now recover
   when the server is briefly busy: the step waits a moment and is rebuilt from what is shown, never resent; it still
   stops if the menu closes, the tab changes, access is lost or the items change (SA4.1).
@@ -113,6 +114,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   session the server ended by itself is no longer reported as this player's change.
 
 ### Changed
+
+- **Food HUD's F3 line is a Unified debug metric** (ED2.1). The food and saturation line is configured with the other
+  Unified debug metrics in the Enhanced Statistics settings: Off, Overlay or Always, and its own color. It shows with
+  the F3 overlay by default and draws only while the Food HUD and Enhanced Debug are on. Its row in the vanilla
+  F3 + F6 options and the Food HUD's "Food values in debug screen" setting are gone. The line itself is unchanged.
 
 - **Inventory Tabs** (experimental) now shows the open chest, barrel or Ender Chest first, then one tab
   per Shulker Box stored in it. Selecting a box shows its contents in place of the container's grid, and
@@ -287,6 +293,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Migration
 
+- **Configuration schema 2** (ED2.1). On first start, `config/qol_unified/config.json` is backed up to
+  `config/qol_unified/backups/` and migrated once. The Food HUD's F3 line keeps your choice: Off if "Food values in
+  debug screen" was off; otherwise the mode saved in F3 + F6 (Always, In Overlay or Off) and its F3 + F6 color.
+  Without a saved choice it uses the new default, Overlay. `debug-profile.json` is only read, never changed. The
+  mob count keeps any customized choice. Off with the default color cannot be told apart from never set, so it
+  becomes Overlay. Earlier builds open the migrated file read-only.
 - No conversion is needed: the client reads `config/qol_unified/config.json`,
   `config/unified_optimizations/config.json`, `config/unified_settings/config.json` and the key bindings in
   `options.txt` exactly where the separate mods kept them, unknown keys included. Remove the old Unified JARs and add

@@ -207,9 +207,26 @@ new specification. Revised order, each step still needing its own brief:
    3. ED0–ED2 — **Enhanced Debug**, one consolidated milestone
       (PO brief 2026-12-21): ED0 architecture, ED1 debug overlay colors,
       ED2 Unified debug metrics (first metric: mobs in the targeted block
-      by type). **Implemented 2026-12-21**, awaiting PO review; manual QA
-      joins the consolidated PO QA below. See
-      [Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md).
+      by type). **Implemented 2026-12-21; accepted by the PO 2026-12-22**
+      for progression within its automatically validated scope, with its
+      seven proposed decisions approved and Enhanced Debug in the REL1
+      candidate scope, subject to the consolidated manual QA and the
+      release gates. The PO's manual validation passed 21 of 21 checks.
+      **ED2.1 (2026-12-22)**, a small refinement:
+      - every Unified-owned debug metric goes through the shared registry
+        (approved architecture);
+      - the Food HUD's F3 line becomes a metric;
+      - both metrics default to Overlay;
+      - both are in Settings search.
+
+      Implemented 2026-12-22, awaiting PO review. Remaining items:
+      - the missing metric group title on 26.3;
+      - Fabric and vanilla multiplayer qualification;
+      - the existing server CI timeout, which must be resolved before
+        release.
+
+      See [Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md)
+      §11–§12.
    4. Consolidated PO manual QA (deferred while the PO has no time for
       it; nothing in it is approved or completed).
    5. SA5 — hardening and remaining qualification (remaining storage

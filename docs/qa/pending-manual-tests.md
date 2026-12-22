@@ -48,7 +48,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
-| QoL | Enhanced Debug (`enhanced_debug`, ED0–ED2, implemented 2026-12-21): debug colors, Unified debug metrics, entity count | Medium | 12 | 0 | 0 | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) §9 |
+| QoL | Enhanced Debug (`enhanced_debug`, ED0–ED2 implemented 2026-12-21, accepted 2026-12-22; ED2.1 2026-12-22): debug colors, Unified debug metrics, entity count, Food HUD metric | Medium | 7 | 0 | 11 | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) §9 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
 | QoL | Shulker Preview (`shulker_preview`): two capacity bars in the preview (SP1) and on the slot (SP1.1), 2026-12-10 | Medium | 2 | 0 | 0 | [shulker-preview-v1](../qol/specifications/shulker-preview-v1.md) §17 |
@@ -344,60 +344,50 @@ TI-22 checks TI-O1 ([target-info-v1 §25](../qol/specifications/target-info-v1.m
 The automated game test covers these paths; it does not replace them. Use
 production JARs, in a disposable world or the PO's Paper test server.
 
-### Enhanced Debug (`enhanced_debug`, ED0–ED2) — Medium priority
+### Enhanced Debug (`enhanced_debug`, ED0–ED2.1) — Medium priority
 
-**Implemented 2026-12-21** ([spec](../qol/specifications/enhanced-debug-v1.md)).
-The ED-DEBUG game test covers the logic on Fabric 26.3 and 26.4; these cases
-check what only a person can judge (readability, feel, real servers). Use
-production JARs in a dedicated test instance and a disposable world.
+**Implemented 2026-12-21; accepted 2026-12-22; ED2.1 2026-12-22**
+([spec](../qol/specifications/enhanced-debug-v1.md)). The ED-DEBUG game test
+covers the logic on Fabric 26.3 and 26.4; these cases check what only a
+person can judge (readability, feel, real servers). Use production JARs in a
+dedicated test instance and a disposable world.
 
-- [ ] **ED-01 — Palette readability** · Medium · Status: Pending
-  - Steps: open F3 with the default entries, in daylight, at night, in the Nether and underwater.
-  - Expected: every colored line stays readable; the palette looks restrained, not a rainbow; warnings keep their colors.
-  - Observations / evidence:
-- [ ] **ED-02 — Swatches in F3 + F6** · Medium · Status: Pending
-  - Steps: F3 + F6; scroll, search, change modes, switch profiles; GUI scales 1–4 and Auto.
-  - Expected: one swatch per text entry, none on renderer toggles; nothing clipped or covered; modes and profiles behave as in vanilla.
-  - Observations / evidence:
-- [ ] **ED-03 — Color picker** · Medium · Status: Pending
-  - Steps: open a swatch; use the sliders, presets and hex field; Done, Cancel, Escape, Reset; Restore palette defaults.
-  - Expected: live preview behind the picker; Done keeps, Cancel and Escape discard; Reset returns the palette color; restore asks first.
-  - Observations / evidence:
-- [ ] **ED-04 — Persistence** · Medium · Status: Pending
-  - Steps: customize three entries and the entity metric; restart the game.
-  - Expected: colors, metric mode and color are kept; vanilla's debug profile is unchanged.
-  - Observations / evidence:
-- [ ] **ED-05 — Disable and enable** · Medium · Status: Pending
-  - Steps: turn Enhanced Debug off and on in Unified Settings with F3 open.
-  - Expected: off: vanilla colors, no swatches, no metric, no label; on: everything back, nothing lost.
-  - Observations / evidence:
-- [ ] **ED-06 — Metric settings section** · Medium · Status: Pending
-  - Steps: Unified Settings → Enhanced Statistics; use Off / Overlay / Always and the swatch; turn off the Enhanced Statistics screen.
-  - Expected: buttons look and behave like F3 + F6; the metric keeps working with the Statistics screen replacement off.
-  - Observations / evidence:
-- [ ] **ED-07 — Entity count in a mob farm** · Medium · Status: Pending
-  - Steps: look at a crowded farm block (for example piglins or zombified piglins), then at its neighbours.
-  - Expected: label and F3 lines match the mobs in the targeted block only; mixed blocks show the total; it follows the target at once.
-  - Observations / evidence:
+The PO's manual validation of 2026-12-22 (21 PASS, 0 FAIL;
+[spec §9.4](../qol/specifications/enhanced-debug-v1.md#94-manual-qa-po-2026-12-22))
+closed ED-01 to ED-07, ED-09 and ED-13 to ED-15 (moved to
+[Completed](#enhanced-debug-ed0ed2)). The cases below stay pending: the
+report did not cover them, or covered them only in part. The consolidated
+manual QA before release still applies.
+
 - [ ] **ED-08 — Label placement** · Medium · Status: Pending
   - Steps: look at groups near and far, at the screen edges, with boss bars and Target Info visible.
   - Expected: one label above the group, never behind the camera, never over Target Info, never through walls for other blocks.
-  - Observations / evidence:
-- [ ] **ED-09 — Portuguese** · Low · Status: Pending
-  - Steps: switch to Português (Brasil); open F3, F3 + F6, the picker and the settings section.
-  - Expected: every Unified text translated; entity names localized.
-  - Observations / evidence:
+  - Observations / evidence: PO report 2026-12-22: Target Info coexistence and coexistence with other HUDs PASS. Not reported: groups near and far, screen edges, behind the camera.
 - [ ] **ED-10 — Multiplayer** · Medium · Status: Pending
   - Steps: count mobs on a dedicated Fabric server, a Paper server and a vanilla server, without Unified Server.
   - Expected: counts of the entities the client tracks; no errors; nothing sent to the server.
-  - Observations / evidence:
+  - Observations / evidence: PO report 2026-12-22: real Paper multiplayer (the PO's own server) PASS. Not reported: dedicated Fabric and vanilla servers.
 - [ ] **ED-11 — Reduced debug info and F1** · Low · Status: Pending
   - Steps: enable the accessibility option "Reduced Debug Info", then the `reduced_debug_info` game rule; press F1.
   - Expected: metric and label hidden in each case; back when turned off.
-  - Observations / evidence:
+  - Observations / evidence: PO report 2026-12-22: F1 behavior PASS. Not reported: reduced debug info (accessibility option and game rule).
 - [ ] **ED-12 — Other debug mods** · Low · Status: Pending
   - Steps: add a mod that registers F3 entries.
   - Expected: its entries keep their look until colored, and can then be colored.
+  - Observations / evidence: Not covered by the PO report of 2026-12-22.
+- [ ] **ED-16 — ED2.1: Food HUD line as a Unified metric** · Medium · Status: Pending
+  - Preconditions: a build with ED2.1 (2026-12-22), Enhanced Debug and Food HUD on.
+  - Steps: open F3; F3 + F6 and search "food"; Unified Settings → Enhanced Statistics → Unified debug metrics; try Off, Overlay, Always and a color for "Food and saturation (Food HUD)"; turn the Food HUD off and on.
+  - Expected: the food line appears exactly once, with the overlay by default; F3 + F6 has no `qol_unified:food_hud` row; modes and color apply at once, persist and are independent of the mob count; no line while the Food HUD is off; the HUD bar, previews and tooltips are unchanged.
+  - Observations / evidence:
+- [ ] **ED-17 — ED2.1: migration of an existing configuration** · Medium · Status: Pending
+  - Preconditions: a dedicated test instance whose configuration came from a pre-ED2.1 build, with the food line set to Always in F3 + F6 (and optionally recolored).
+  - Steps: start the ED2.1 build; open F3 with the overlay closed; open the metric section; look in `config/qol_unified/backups/`.
+  - Expected: the food line stays Always (and keeps its color); the mob count is Overlay unless it was customized; a pre-migration backup exists; `debug-profile.json` and the other F3 + F6 entries are unchanged.
+  - Observations / evidence:
+- [ ] **ED-18 — ED2.1: Settings search** · Low · Status: Pending
+  - Steps: in Unified Settings search "mobs", "food", then the Portuguese names after switching language.
+  - Expected: both metrics are found as Enhanced Statistics results; choosing one opens that page at the metric's row.
   - Observations / evidence:
 
 ### Inventory Search (`inventory_search`) — Medium priority
@@ -1616,6 +1606,59 @@ server; the fix and its automated regression (`TI-PLAYERLIST-TCP`) are in
     comes back as soon as it closes; with the new binding, holding the old
     key alone changes nothing; the rest of the HUD is unaffected.
   - Observations / evidence: PO consolidated regression on 2026-12-16, including remapped bindings.
+
+### Enhanced Debug (ED0–ED2)
+
+Added 2026-12-21; closed 2026-12-22 by the PO's manual validation (21
+checks, all PASS: F3 customization, mob counting in a Piglin farm on the
+PO's Paper server, compatibility). ED-13 to ED-15 were added to record
+checks of that report that had no case. Details in
+[spec §9.4](../qol/specifications/enhanced-debug-v1.md#94-manual-qa-po-2026-12-22).
+
+- [x] **ED-01 — Palette readability** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: open F3 with the default entries, in daylight, at night, in the Nether and underwater.
+  - Expected: every colored line stays readable; the palette looks restrained, not a rainbow; warnings keep their colors.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Default palette readability: PASS.
+- [x] **ED-02 — Swatches in F3 + F6** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: F3 + F6; scroll, search, change modes, switch profiles; GUI scales 1–4 and Auto.
+  - Expected: one swatch per text entry, none on renderer toggles; nothing clipped or covered; modes and profiles behave as in vanilla.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): F3 + F6 color selectors and different GUI scales: PASS.
+- [x] **ED-03 — Color picker** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: open a swatch; use the sliders, presets and hex field; Done, Cancel, Escape, Reset; Restore palette defaults.
+  - Expected: live preview behind the picker; Done keeps, Cancel and Escape discard; Reset returns the palette color; restore asks first.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Preset and hexadecimal color selection; individual and complete palette restoration: PASS.
+- [x] **ED-04 — Persistence** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: customize three entries and the entity metric; restart the game.
+  - Expected: colors, metric mode and color are kept; vanilla's debug profile is unchanged.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Persistence after restarting: PASS.
+- [x] **ED-05 — Disable and enable** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: turn Enhanced Debug off and on in Unified Settings with F3 open.
+  - Expected: off: vanilla colors, no swatches, no metric, no label; on: everything back, nothing lost.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Vanilla behavior after disabling Enhanced Debug: PASS.
+- [x] **ED-06 — Metric settings section** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: Unified Settings → Enhanced Statistics; use Off / Overlay / Always and the swatch; turn off the Enhanced Statistics screen.
+  - Expected: buttons look and behave like F3 + F6; the metric keeps working with the Statistics screen replacement off.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Metric configuration in Enhanced Statistics; Off, Overlay and Always; all three visibility modes: PASS.
+- [x] **ED-07 — Entity count in a mob farm** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: look at a crowded farm block (for example piglins or zombified piglins), then at its neighbours.
+  - Expected: label and F3 lines match the mobs in the targeted block only; mixed blocks show the total; it follows the target at once.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Counting mobs in a real Piglin farm, mixed mob types, live count updates, exclusion of neighbouring blocks: PASS.
+- [x] **ED-09 — Portuguese** · Low · Status: Passed (PO, 2026-12-22)
+  - Steps: switch to Português (Brasil); open F3, F3 + F6, the picker and the settings section.
+  - Expected: every Unified text translated; entity names localized.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): English and Brazilian Portuguese: PASS.
+- [x] **ED-13 — Sodium** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: F3 with Sodium installed.
+  - Expected: colors, swatches and metrics work; Sodium's F3 additions stay intact.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Sodium PASS.
+- [x] **ED-14 — Food HUD debug information** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: the Food HUD's F3 line next to Enhanced Debug.
+  - Expected: the line shows correct food and saturation values.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): Food HUD debug information PASS, on the build before ED2.1 (the line was then a vanilla entry). ED2.1's metric is ED-16.
+- [x] **ED-15 — Coexistence with other HUDs** · Medium · Status: Passed (PO, 2026-12-22)
+  - Steps: F3, the label and the metrics with the other Unified HUDs visible.
+  - Expected: no overlap or interference.
+  - Observations / evidence: PO manual validation, 2026-12-22 (21 PASS, 0 FAIL): coexistence with other HUDs PASS.
 
 ### Dropped cases
 

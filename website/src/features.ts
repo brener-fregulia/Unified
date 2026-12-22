@@ -99,10 +99,10 @@ export const features = [
   }),
   feature('enhanced_debug', qol + 'enhanced-debug-v1.md', {
     name: 'Enhanced Debug', summary: 'Color the F3 debug screen and add Unified debug metrics.',
-    usage: 'Press F3 + F6 and click the swatch beside an entry to pick its color. Configure metrics, such as the mobs in the targeted block, in the Enhanced Statistics settings. In multiplayer, counts include only entities the client tracks.',
+    usage: 'Press F3 + F6 and click the swatch beside an entry to pick its color. Configure Unified debug metrics, such as the mobs in the targeted block and the Food HUD food and saturation line, in the Enhanced Statistics settings. In multiplayer, counts include only entities the client tracks.',
   }, {
     name: 'Depuração Avançada', summary: 'Personalize as cores da tela de depuração (F3) e adicione métricas de depuração do Unified.',
-    usage: 'Pressione F3 + F6 e clique na amostra ao lado de uma entrada para escolher sua cor. Configure as métricas, como as criaturas no bloco em foco, nos ajustes das Estatísticas Avançadas. No multijogador, as contagens incluem só as entidades que o cliente acompanha.',
+    usage: 'Pressione F3 + F6 e clique na amostra ao lado de uma entrada para escolher sua cor. Configure as métricas de depuração do Unified, como as criaturas no bloco em foco e a fome e saturação do HUD de Comida, nos ajustes das Estatísticas Avançadas. No multijogador, as contagens incluem só as entidades que o cliente acompanha.',
   }),
   feature('effect_hud', qol + 'effect-hud-v1.md', {
     name: 'Effect HUD', summary: 'Read effect duration and level on the vanilla status panels.',

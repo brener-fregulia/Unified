@@ -154,7 +154,7 @@ All settings apply live. None needs a restart.
 | `offhand_preview` | BOOLEAN | `true` | `showFoodValuesHudOverlayWhenOffhand` |
 | `tooltip` | ENUM `off` / `shift` / `always` | `always` | the two tooltip options |
 | `match_animations` | BOOLEAN | `true` | `showVanillaAnimationsOverlay` |
-| `debug_info` | BOOLEAN | `true` | `showFoodDebugInfo` |
+| ~~`debug_info`~~ | removed in ED2.1 (2026-12-22) | — | `showFoodDebugInfo`: the F3 line is now the Unified debug metric `food_hud`, Off / Overlay / Always, default Overlay ([Enhanced Debug §6.5](enhanced-debug-v1.md#65-food-hud-metric-ed21-approved-2026-12-22-po-brief)) |
 
 These are left out on purpose:
 - the flash opacity: a fixed value is used;
@@ -222,6 +222,16 @@ Use disposable profiles and worlds only, never your main installation.
 - **D-5** No unrelated Mixins, dependencies or architecture changes.
 
 ## 11. Implementation notes [Implemented 2026-11-22]
+
+> **ED2.1 (2026-12-22) [Approved, PO brief].** The F3 line (FH-AC-8) is no
+> longer a vanilla debug entry. It is the Unified debug metric `food_hud`,
+> configured with the other metrics in the Enhanced Statistics settings:
+> Off, Overlay (the default) or Always, plus its own color. The line's
+> content is unchanged and it draws only while the Food HUD is on. The
+> `debug_info` setting and the `qol_unified:food_hud` F3 + F6 row are
+> removed; existing choices are migrated
+> ([Enhanced Debug V1 §6.5–§6.6](enhanced-debug-v1.md#65-food-hud-metric-ed21-approved-2026-12-22-po-brief)).
+> The notes below describe V1 as built.
 
 What was built, where it differs from the text above, and the evidence.
 
@@ -304,7 +314,7 @@ The pure `HungerPreview` makes the decision and has unit tests.
 
 ### 11.3 LIVE behavior
 
-`enable` installs the tooltip callback and debug entry once, then publishes
+`enable` installs the tooltip callback once (and, before ED2.1, the debug entry), then publishes
 the feature's live settings. `disable` clears them and cannot fail. Every
 hook reads the current effective settings each frame, so all seven settings
 and the toggle apply in the next frame. This is checked in unit tests and the
@@ -337,7 +347,7 @@ apple behind full-hunger bread.
 ### 11.5 Data findings during implementation
 
 - The `natural_health_regeneration` value an operator receives is only shown in the game-rules screen and is not kept by the client, so V1 assumes regeneration is on.
-- New debug entries start as `NEVER` in vanilla's debug options. Players turn the "qol_unified:food_hud" line on in the F3 options screen (F3 + F6). V1 never changes the player's debug profile. AppleSkin's entry works the same way.
+- Before ED2.1: new debug entries start as `NEVER` in vanilla's debug options, so players turned the "qol_unified:food_hud" line on in the F3 options screen (F3 + F6). V1 never changed the player's debug profile. AppleSkin's entry works the same way.
 - In Peaceful, V1 shows no health preview, because regeneration there does not depend on food.
 
 ### 11.6 AppleSkin comparison (FH-AC-15)
@@ -370,5 +380,5 @@ on the manual QA list.
 - §7 applies in full: no exhaustion, saturation may be stale, the health estimate has its stated assumptions, and food effects are not predicted.
 - The off-hand cases in §11.4.
 - FH-AC-13 (dedicated server) is automated, but the step only runs once the developer accepts the Minecraft EULA in `build/run-gametest-foodhud/eula.txt`. The test never accepts it. It was not run for this implementation.
-- The F3 line must be turned on in vanilla's F3 options.
+- ~~The F3 line must be turned on in vanilla's F3 options.~~ Since ED2.1 it shows with the F3 overlay by default, and needs Enhanced Debug on.
 - GUI scale 4 could not be shown at the 854×480 test window, where vanilla caps the scale at 2. Scales 1 and 2 were captured.

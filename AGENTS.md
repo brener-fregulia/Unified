@@ -76,7 +76,7 @@ commit message or the document.
 | `docs/qol/product/unified-search.md` | Unified Search product brief; US0 [discovery](docs/discovery/unified-search-item-discovery.md) and [V1 specification](docs/qol/specifications/unified-search-v1.md) (approved 2026-12-10; US1 approved, US2 implemented 2026-12-10, manual QA pending, JEI blocked on Q-USR13) |
 | `docs/qol/architecture/` | Unified: QoL overview, configuration, diagnostics |
 | `docs/qol/design/`, `docs/qol/discovery/` | UX designs and closed investigations |
-| `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature ([Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md): ED0–ED2, 2026-12-21) |
+| `docs/qol/specifications/` | One Unified: QoL spec per milestone or feature ([Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md): ED0–ED2, 2026-12-21, accepted 2026-12-22; ED2.1 centralized debug metrics, 2026-12-22) |
 | `docs/optimizations/README.md` | Unified: Optimizations principles and catalog |
 | `docs/optimizations/specifications/` | Unified: Optimizations specs |
 | `client/CHANGELOG.md` | Unified Client's user-relevant changes (earlier QoL, Optimizations and Settings histories in `client/history/`); Unified Server Fabric in `mods/server/CHANGELOG.md`; Unified Server Paper in `plugins/paper/CHANGELOG.md` |
