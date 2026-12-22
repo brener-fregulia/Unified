@@ -1,0 +1,4 @@
+# Public keys that may sign Unified release metadata (UPD1, docs/development/release-metadata.md).
+#   trusted <key id> <base64 of the 32-byte Ed25519 public key>    at most two: the current key and the next one
+#   revoked <key id> <base64 of the 32-byte Ed25519 public key>    kept for ever; never trusted again
+# No production key exists yet. The Product Owner creates it offline; until then every verification fails closed.

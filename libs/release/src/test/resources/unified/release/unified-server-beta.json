@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "product": "unified-server",
+  "channel": "beta",
+  "sequence": 12,
+  "issued": "2027-01-10T12:00:00Z",
+  "expires": "2027-07-09T12:00:00Z",
+  "releases": [
+    {
+      "version": "26.3.1",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "java": 25,
+      "protocol": {
+        "min": 1,
+        "max": 1
+      },
+      "notes": "https://github.com/brener-fregulia/Unified/releases/tag/server/v26.3.1",
+      "artifacts": [
+        {
+          "file": "unified-server-26.3.1.jar",
+          "url": "https://github.com/brener-fregulia/Unified/releases/download/server/v26.3.1/unified-server-26.3.1.jar",
+          "size": 834677,
+          "sha256": "96f9230db4be4cdd5e01b2bc7c485253385c8483dcb6936ab0e707bd65f13543",
+          "platforms": {
+            "fabric": [
+              "26.3"
+            ],
+            "paper": [
+              "26.3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "version": "26.4.0-beta.2",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "java": 25,
+      "protocol": {
+        "min": 1,
+        "max": 1
+      },
+      "notes": "https://github.com/brener-fregulia/Unified/releases/tag/server/v26.4.0-beta.2",
+      "artifacts": [
+        {
+          "file": "unified-server-26.4.0-beta.2.jar",
+          "url": "https://github.com/brener-fregulia/Unified/releases/download/server/v26.4.0-beta.2/unified-server-26.4.0-beta.2.jar",
+          "size": 834677,
+          "sha256": "2486ed577590c2ee26ec3fa51c92749aafaac432c584d0674d3f265be39eabc4",
+          "platforms": {
+            "fabric": [
+              "26.4",
+              "26.4.1"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

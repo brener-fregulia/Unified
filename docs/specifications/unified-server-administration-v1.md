@@ -537,38 +537,76 @@ executable instructions from the server.
 
 ### 8.1 Manifest (UPD1)
 
-One file per product and channel: `<product>-<channel>.json`, plus a
-detached `.sig`. Products are `unified-client`, `unified-server-fabric`
-and `unified-server-paper`. Channels are `stable`, `beta` and `alpha`.
-The files are hosted on the project's official GitHub (approved
-direction, 2026-12-11) and attached to each release. UPD1 is release
-infrastructure for the first release; this spec does not implement it.
+Implemented 2026-12-22 in [`libs/release`](../../libs/release) as release
+infrastructure (PO brief "Pre-release Technical Preparation"); the details
+below revise the 2026-12-11 draft and are **[Proposed]** (Q-UPD7).
+Procedure, keys, evidence and the list of changes:
+[release metadata](../development/release-metadata.md).
+
+One file per product and channel, `<product>-<channel>.json`, plus a detached
+`.sig`. Products are `unified-client` and `unified-server` (the universal
+JAR, R4-S1). Channels are `stable`, `beta` and `alpha`; a manifest lists
+its own channel and every more stable one. The files are hosted on the
+project's official GitHub (approved direction, 2026-12-11) and attached to
+each release, with one immutable `<product>-<version>.release.json` per
+release (the same release object, on its own).
 
 ```json
 {
   "format": 1,
-  "product": "unified-client",
-  "channel": "stable",
+  "product": "unified-server",
+  "channel": "beta",
   "sequence": 12,
   "issued": "2027-01-10T12:00:00Z",
-  "expires": "2027-02-09T12:00:00Z",
+  "expires": "2027-07-09T12:00:00Z",
   "releases": [
     {
       "version": "26.3.1",
-      "channel": "stable",
-      "minecraft": ["26.3"],
+      "commit": "0123456789abcdef0123456789abcdef01234567",
       "java": 25,
-      "notes": "https://github.com/<owner>/Unified/releases/tag/client/v26.3.1",
-      "protocol": { "min": 1, "max": 1 },
+      "protocol": {
+        "min": 1,
+        "max": 1
+      },
+      "notes": "https://github.com/brener-fregulia/Unified/releases/tag/server/v26.3.1",
       "artifacts": [
         {
-          "role": "client",
-          "profile": "fabric",
-          "platforms": ["fabric"],
-          "file": "unified-client-26.3.1.jar",
-          "url": "https://github.com/<owner>/Unified/releases/download/client/v26.3.1/unified-client-26.3.1.jar",
+          "file": "unified-server-26.3.1.jar",
+          "url": "https://github.com/brener-fregulia/Unified/releases/download/server/v26.3.1/unified-server-26.3.1.jar",
           "size": 834677,
-          "sha256": "<64 hex>"
+          "sha256": "96f9230db4be4cdd5e01b2bc7c485253385c8483dcb6936ab0e707bd65f13543",
+          "platforms": {
+            "fabric": [
+              "26.3"
+            ],
+            "paper": [
+              "26.3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "version": "26.4.0-beta.2",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "java": 25,
+      "protocol": {
+        "min": 1,
+        "max": 1
+      },
+      "notes": "https://github.com/brener-fregulia/Unified/releases/tag/server/v26.4.0-beta.2",
+      "artifacts": [
+        {
+          "file": "unified-server-26.4.0-beta.2.jar",
+          "url": "https://github.com/brener-fregulia/Unified/releases/download/server/v26.4.0-beta.2/unified-server-26.4.0-beta.2.jar",
+          "size": 834677,
+          "sha256": "2486ed577590c2ee26ec3fa51c92749aafaac432c584d0674d3f265be39eabc4",
+          "platforms": {
+            "fabric": [
+              "26.4",
+              "26.4.1"
+            ]
+          }
         }
       ]
     }
@@ -576,14 +614,21 @@ infrastructure for the first release; this spec does not implement it.
 }
 ```
 
-The signature is Ed25519 over the exact bytes of the JSON file. Trusted
-public keys (two) are compiled into each product. The private keys are
-kept offline and controlled by the maintainer; key rotation and
-revocation are explicit, published steps (approved direction,
-2026-12-11). No production signing key is generated before the PO starts
-UPD1. `url` and `notes` must
-start with the project's own `https://github.com/<owner>/Unified/` prefix,
-compiled in; anything else is rejected.
+(The committed test fixture; the hashes are not of real files.)
+
+- `platforms` maps each platform of a file to the exact Minecraft releases
+  validated there, build target first. The universal 26.4 server JAR lists
+  Fabric only.
+- The document has exactly one valid byte sequence. Unknown, missing,
+  duplicate or reordered keys are rejected; a new key needs `format` 2.
+- `url` and `notes` are derived from the compiled-in repository, product,
+  version and file name; anything else is rejected.
+- `expires` is at most 366 days after `issued`.
+- The signature is Ed25519 over the exact bytes of the JSON file. At most two
+  trusted public keys are compiled into each product. The private keys are
+  kept offline and controlled by the maintainer; key rotation and revocation
+  are explicit, published steps (approved direction, 2026-12-11). No
+  production signing key exists.
 
 ### 8.2 Client check (UPD2)
 
@@ -596,13 +641,14 @@ compiled in; anything else is rejected.
    - `format` must be 1;
    - `product` and `channel` must be the requested ones;
    - `expires` must be in the future;
-   - `sequence` must be ≥ the stored highest.
+   - `sequence` must be ≥ the stored highest;
+   - the document must be in the canonical form of §8.1.
 
    On any failure: status "unknown", debug log line only.
 4. Store the highest sequence and the cached files in the client's
    configuration directory.
-5. Offer only a release that matches every field: product, role, profile,
-   platform, Minecraft version, Java ≤ the running one, the channel the
+5. Offer only a release that matches every field: product, platform, the
+   running Minecraft release in that platform's list, Java ≤ the running one, the channel the
    user chose or a more stable one, and a version greater than the
    installed one in the versioning order. Server companions also need a
    protocol range that overlaps the running client range they serve.
@@ -636,7 +682,7 @@ The previous JAR is kept. It needs its own approval (Q-UPD5).
 | AC-SC9-9 | Stale `SET` gets `CONFLICT`; a duplicate request id is not applied twice |
 | AC-SC9-10 | No server field is rendered as anything but client-translated or raw literal text |
 | AC-UPD-1 | A tampered manifest, a foreign key, an expired manifest or a lower sequence never produces an offer |
-| AC-UPD-2 | An incompatible release (Minecraft, profile, role, Java, channel) is never offered, even when newer |
+| AC-UPD-2 | An incompatible release (Minecraft, platform, product, Java, channel) is never offered, even when newer |
 | AC-UPD-3 | With checks off, no network request is made |
 
 AC-SC9-1 to AC-SC9-7 belong to SC9.1; their results are in

@@ -26,6 +26,7 @@ All Gradle projects (`settings.gradle.kts`, 2026-12-08, after R1: 9 leaf project
 | `:client:neoforge` | `unified-client-neoforge-<v>.jar`, NeoForge mod `unified_client` (Settings only) | Client | Java + the common classes | NeoForge (ModDevGradle) | Never (interim, R1–R3) |
 | `:libs:protocol` | `unified-protocol-<v>.jar`, plain JAR | Any JVM | Java | JDK only | Never on its own (nested or bundled) |
 | `:libs:core` (MV1) | none (sources compiled into the products that use them: the client compiles them like `:client:common`) | Any Minecraft target, Java 21 floor | Java (`--release 21`) | Gson, SLF4J and JSpecify at the versions Minecraft 1.21.11 ships (compile-only) | Never on its own |
+| `:libs:release` (UPD1) | none (maintainer tool, `installDist`) | Release metadata, signing, verification ([procedure](../development/release-metadata.md)) | Java (`--release 21`) | `:libs:core`, Gson | Never |
 | `:server:common` | `unified-server-common-<v>.jar`, library mod `unified_server_common` (SC8) | Integrated and dedicated servers | Java | Vanilla Minecraft (server-only JAR) and the protocol; no Fabric API, no Mixin | Never on its own: nested in the client and Unified Server Fabric (one copy at run time) |
 | `:mods:server` | `unified-server-fabric-<v>.jar` (distributed as the fallback `unified-server-<v>-fabric.jar`; R4-S1 universal `unified-server-<v>.jar` from `:server:universal`), Fabric mod `unified_server` (`environment: "*"`) | Fabric server, integrated server | Java | Fabric networking and lifecycle APIs; nests `:libs:protocol` | `dist/server/` |
 | `:plugins:paper` | `unified-server-paper-<v>.jar` (distributed as the fallback `unified-server-<v>-paper.jar`), Paper plugin `UnifiedServer` | Paper server | Java | `paper-api` (compile-only); bundles `:libs:protocol` classes | `dist/server/` |
@@ -234,7 +235,7 @@ Every module workflow runs on `push` to `main`, on `pull_request` and on
 
 | Workflow | Own paths | Library and runtime-test paths |
 | --- | --- | --- |
-| `client.yml` | `client/**` | `libs/protocol/**`, `libs/core/**`, `server/common/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
+| `client.yml` | `client/**` | `libs/protocol/**`, `libs/core/**`, `libs/release/**`, `server/common/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
 | `protocol.yml` | `libs/protocol/**` | none |
 | `server.yml` | `mods/server/**`, `server/common/**` | `libs/protocol/**`, `tests/server-runtime/**` |
 | `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `tests/server-runtime/**` |

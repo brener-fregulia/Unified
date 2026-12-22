@@ -36,6 +36,8 @@ MODULE_OWNERS = {
     "plugins/paper/": "paper",
     "libs/protocol/": "protocol",
     "libs/core/": "client",
+    # UPD1: maintainer tool, tested beside the core library it uses; not in dist/.
+    "libs/release/": "client",
     "server/common/": "server",
     # R4-S1: assembly-only project of the universal Unified Server JAR, built and verified by the dist workflow.
     "server/universal/": "dist",
@@ -134,6 +136,8 @@ MATRIX = [
     ("benchmarks.yml", [".github/workflows/benchmarks.yml"], {"benchmarks", "ci-triggers"}),
     ("Unified Core source (MV1, compiled into the client)",
      ["libs/core/src/main/java/unified/core/version/UnifiedVersion.java"], {"client", "dist"}),
+    ("Release metadata tool (UPD1, never distributed)",
+     ["libs/release/src/main/java/unified/release/ReleaseTool.java", "libs/release/keys/trusted-keys.txt"], {"client"}),
     ("Protocol source", ["libs/protocol/src/main/java/unified/protocol/Capabilities.java"],
      {"protocol", "client", "server", "paper", "dist"}),
     ("Protocol test vectors (.txt resource)", ["libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt"],

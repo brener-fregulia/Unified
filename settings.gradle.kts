@@ -42,6 +42,8 @@ include(":plugins:paper-shulker")
 // Unified Protocol (Library): plain Java, shared by the client and both server companions.
 include(":libs:protocol")
 include(":libs:core")
+// UPD1: release metadata, signing and verification; a maintainer tool, in no product JAR.
+include(":libs:release")
 
 // Development-only runtime tests of the client's Settings system: the production client JAR on Fabric, and the
 // interim NeoForge adapter; never published.

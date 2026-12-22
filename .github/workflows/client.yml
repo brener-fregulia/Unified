@@ -19,6 +19,7 @@ on:
       - 'targets/mc26_4/client/**'
       - 'libs/protocol/**'
       - 'libs/core/**'
+      - 'libs/release/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
@@ -43,6 +44,7 @@ on:
       - 'targets/mc26_4/client/**'
       - 'libs/protocol/**'
       - 'libs/core/**'
+      - 'libs/release/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
@@ -77,7 +79,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit-test Unified Core and Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
         run: >-
-          ./gradlew :libs:core:build :client:common:build :client:fabric:build :client:neoforge:build
+          ./gradlew :libs:core:build :libs:release:build :client:common:build :client:fabric:build :client:neoforge:build
           :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
       - name: Check the Fabric 26.4 client and its isolated distribution (Quick)
         run: >-
