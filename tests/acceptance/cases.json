@@ -1474,6 +1474,7 @@
           "client/fabric/src/main/java/unified/qol/core/color/",
           "client/fabric/src/main/java/unified/qol/core/debug/",
           "client/fabric/src/main/java/unified/qol/ui/screen/DebugMetricRows.java",
+          "client/fabric/src/main/java/unified/qol/feature/foodhud/FoodDebugMetric.java",
           "client/fabric/src/main/java/unified/qol/mixin/DebugOptionsScreenAccessor.java",
           "targets/mc26_3/client/java/unified/qol/mixin/DebugOptionsEntryEraMixin.java",
           "targets/mc26_3/client/java/unified/qol/mixin/DebugOverlayEraMixin.java",
