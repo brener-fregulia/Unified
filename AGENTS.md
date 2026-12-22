@@ -68,7 +68,7 @@ commit message or the document.
 | `docs/development/technical-backlog.md` | Pending work that is not yet specified or implemented (bugs, UX, architecture, research) |
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
 | `docs/development/release-metadata.md` | Release descriptors, signed update manifests, key rotation and revocation, offline procedure (UPD1, `libs/release`; details [Proposed]) |
-| `docs/development/technical-review-tr1.md` | TR1 findings REV-001 to REV-011 and their protocol (registered 2026-12-22, not started) |
+| `docs/development/technical-review-tr1.md` | TR1 findings REV-001 to REV-011 with evidence, dispositions and PO decisions (reviewed 2026-12-22) |
 | `docs/development/packaging-guard.md` | `verifyDist` contracts, universal-artifact checks, negative tests (R1a) |
 | `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
 | `docs/development/release-readiness-audit-2026-12-22.md` | Website and REL1 readiness audit (2026-12-22, record only): scope contradictions, stale records, decisions Q-RR1–Q-RR5 |

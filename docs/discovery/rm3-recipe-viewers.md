@@ -221,7 +221,21 @@ What was built is in the
 The prototype became the permanent suite `rv3` in `tests/recipe-viewers`; its
 probes only observe the viewers through their public API.
 
-<!-- RV3-RESULTS -->
+**Results** (commit `6b3daa7`, plan `rv3`, 2026-12-22; 34 scenarios, all PASS):
+
+| Case | 26.3 baseline / optimized | 26.4 baseline / optimized |
+| --- | --- | --- |
+| `RV3-NONE` | PASS / PASS | PASS / PASS |
+| `RV3-JEI` | PASS / PASS | PASS / PASS |
+| `RV3-REI` | PASS / PASS | PASS / PASS |
+| `RV3-JEI-REI` | PASS / PASS | PASS / PASS |
+| `RV3-JEI-REPLACED` | PASS / PASS | PASS / PASS |
+| `AT1-SETTINGS` | PASS / PASS | PASS / PASS |
+| Regressions: `AT2-UNIFIED-SEARCH`, `AT2-INVENTORY-SEARCH`, `AT2-TABS`, `AT2-SETTINGS`, `SA2-FABRIC` | PASS | PASS |
+
+Runs: `run-gkjy4576` and `run-c7rf0azs` (26.3), `run-356f1qqa` and
+`run-y044fe9w` (26.4). Command:
+`python3 tests/acceptance/runner.py --profile fast --feature recipe_viewers [--minecraft 26.4]`.
 
 ### Found while building it
 
@@ -229,8 +243,9 @@ probes only observe the viewers through their public API.
   around REI's (normally invisible) "recipes not full" warning, answers every
   click inside its bounds: about x 12–115 and y 10–84 at 1280 × 720, scale 3.
   A Unified tab there was highlighted on hover but never received the click.
-  Hence no tabs column with REI. Worth reporting upstream.
-- **REI, submenus** are drawn without text in 26.3.825.
+  Seen on 26.3.825; the wrapper class is the same in 26.4.827. Hence no tabs
+  column with REI. Worth reporting upstream.
+- **REI, submenus** are drawn without text in 26.3.825 and 26.4.827.
 - **REI compiles the typed text with the input method of that moment**, so
   Unified empties and restores the text when the method or the switch changes.
   JEI needs the same because it keeps the last result.

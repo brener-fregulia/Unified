@@ -1029,7 +1029,7 @@ Right-click the filter button beside REI's search field, open **Input
 Methods** and choose **Unified**, the first entry. REI keeps the choice.
 Unified never writes it.
 
-- REI 26.3.825 draws its submenus **without text** (also its own "search
+- REI 26.3.825 and 26.4.827 draw their submenus **without text** (also their own "search
   field position" one). The entry still works, and Unified Settings confirms
   the choice, so the instructions mention the position.
 - Until a method was ever chosen, REI shows its own hint that alternative
