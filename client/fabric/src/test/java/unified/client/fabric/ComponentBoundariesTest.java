@@ -1,6 +1,7 @@
 package unified.client.fabric;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -8,12 +9,15 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
  * Import direction inside the one client compilation (R1; consolidation discovery §4.3): adapter → bootstrap →
- * Settings ← components. Packages, not projects, keep the components apart, so this source check enforces it.
+ * Settings ← components. Packages, not projects, keep the components apart, so this source check enforces it, for the
+ * shared sources and for each Minecraft target's adapters. It finds names written in the source: a type reached only
+ * through inference has none (REV-010, technical-review-tr1.md).
  */
 class ComponentBoundariesTest {
     private static final Path CLIENT = Path.of(System.getProperty("unified.clientDir", "../.."));
@@ -29,20 +33,41 @@ class ComponentBoundariesTest {
         }
     }
 
+    /** The production sources of one client package: shared ones and every Minecraft target's adapters. */
+    private static List<Path> client(String pkg) {
+        return Stream.of("fabric/src/main", "../targets/mc26_3/client/java", "../targets/mc26_4/client/java")
+                .flatMap(dir -> sources(dir, pkg).stream()).toList();
+    }
+
+    /** Whether {@code text} names something under one of the packages, in an import or anywhere in the code. */
+    private static boolean names(String text, String... packages) {
+        for (String prefix : packages) {
+            if (Pattern.compile("(?<![\\w.$])" + Pattern.quote(prefix) + "\\.").matcher(text).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static List<String> offending(List<Path> files, String... forbidden) {
         return files.stream().filter(f -> {
             try {
-                String text = Files.readString(f);
-                for (String prefix : forbidden) {
-                    if (text.contains("import " + prefix) || text.contains(" " + prefix + ".")) {
-                        return true;
-                    }
-                }
-                return false;
+                return names(Files.readString(f), forbidden);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         }).map(f -> CLIENT.relativize(f).toString()).toList();
+    }
+
+    @Test
+    void qualifiedNamesAreFoundWhereverTheyStand() {
+        for (String code : List.of("import a.b.C;", "import static a.b.C.d;", "x(a.b.C.d());", "List<a.b.C> l;",
+                "@a.b.C void x()", "if (!a.b.C.d())", "\ta.b.C.d();")) {
+            assertTrue(names(code, "a.b"), code);
+        }
+        for (String code : List.of("import a.bc.D;", "import z.a.b.C;", "a.b = 1;")) {
+            assertFalse(names(code, "a.b"), code);
+        }
     }
 
     @Test
@@ -51,18 +76,24 @@ class ComponentBoundariesTest {
         assertTrue(sources("fabric/src/main", "optimizations").size() > 10);
         assertTrue(sources("common/src/main", "settings").size() > 10);
         assertTrue(sources("common/src/main", "client").size() >= 3);
+        for (String target : List.of("mc26_3", "mc26_4")) {
+            assertTrue(sources("../targets/" + target + "/client/java", "qol").size() > 5, target);
+        }
+        assertTrue(client("serversettings").size() >= 3);
     }
 
     @Test
     void componentsNeverImportEachOther() {
-        assertEquals(List.of(), offending(sources("fabric/src/main", "qol"), "unified.optimizations"));
-        assertEquals(List.of(), offending(sources("fabric/src/main", "optimizations"), "unified.qol"));
+        assertEquals(List.of(), offending(client("qol"), "unified.optimizations", "unified.serversettings"));
+        assertEquals(List.of(), offending(client("optimizations"), "unified.qol", "unified.serversettings"));
+        // The Unified Server settings show the companion state that QoL's Core keeps; nothing else of a component.
+        assertEquals(List.of(), offending(client("serversettings"), "unified.optimizations", "unified.qol.feature"));
     }
 
     @Test
     void settingsAndBootstrapNeverImportComponentsOrLoaders() {
-        String[] forbidden = {"unified.qol", "unified.optimizations", "unified.client.fabric", "net.fabricmc",
-                "net.neoforged"};
+        String[] forbidden = {"unified.qol", "unified.optimizations", "unified.serversettings",
+                "unified.client.fabric", "net.fabricmc", "net.neoforged"};
         assertEquals(List.of(), offending(sources("common/src/main", "settings"), forbidden));
         assertEquals(List.of(), offending(sources("common/src/main", "client"), forbidden));
     }
@@ -79,8 +110,9 @@ class ComponentBoundariesTest {
 
     @Test
     void componentsNeverImportTheAdapter() {
-        assertEquals(List.of(), offending(sources("fabric/src/main", "qol"), "unified.client.fabric"));
-        assertEquals(List.of(), offending(sources("fabric/src/main", "optimizations"), "unified.client.fabric"));
+        assertEquals(List.of(), offending(client("qol"), "unified.client.fabric"));
+        assertEquals(List.of(), offending(client("optimizations"), "unified.client.fabric"));
+        assertEquals(List.of(), offending(client("serversettings"), "unified.client.fabric"));
     }
 
     /**
@@ -89,8 +121,8 @@ class ComponentBoundariesTest {
      */
     @Test
     void onlyTheModMenuAdapterNamesModMenu() {
-        List<Path> all = Stream.of("qol", "optimizations", "client", "settings")
-                .flatMap(pkg -> Stream.concat(sources("fabric/src/main", pkg).stream(),
+        List<Path> all = Stream.of("qol", "optimizations", "client", "settings", "serversettings")
+                .flatMap(pkg -> Stream.concat(client(pkg).stream(),
                         sources("common/src/main", pkg).stream()))
                 .distinct().toList();
         assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedModMenu.java"),
@@ -100,8 +132,8 @@ class ComponentBoundariesTest {
     /** RV3: the same for the recipe viewers; each viewer's types only in its own entry point class. */
     @Test
     void onlyTheViewerAdaptersNameViewers() {
-        List<Path> all = Stream.of("qol", "optimizations", "client", "settings")
-                .flatMap(pkg -> Stream.concat(sources("fabric/src/main", pkg).stream(),
+        List<Path> all = Stream.of("qol", "optimizations", "client", "settings", "serversettings")
+                .flatMap(pkg -> Stream.concat(client(pkg).stream(),
                         sources("common/src/main", pkg).stream()))
                 .distinct().toList();
         assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java"),
