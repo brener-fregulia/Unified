@@ -199,6 +199,10 @@ new specification. Revised order, each step still needing its own brief:
    **SA4.1 complete (PO, AT4.2 brief 2026-12-21).** The PO's manual QA
    for it is deferred to the consolidated PO QA below, not approved or
    completed.
+   **Paper 26.3 build 277 qualified 2026-12-22** beside 273 (exact builds,
+   everything else refused); recommended for the PO's later installation.
+   Awaiting PO review
+   ([record](docs/qa/sa4.md#build-277-qualification-2026-12-22)).
    **Milestone sequence [PO brief AT4.2, 2026-12-21]** (replaces the
    order SA4.1 → SA5 → ED0 → ED1 → ED2):
    1. SA4.1 — complete.
@@ -262,6 +266,12 @@ autonomous cross-version, cross-loader and cross-profile round-trip
 scenarios. No automatic global sharing, cloud synchronization or external
 service. Specification first; not started, and it does not change the AT3
 scope.
+
+The [release readiness audit](docs/development/release-readiness-audit-2026-12-22.md)
+(2026-12-22, record only) lists the contradictions and stale rows of this
+document, among them Inventory Sort (mandatory but suspended) and Inventory
+Tabs (excluded but named a candidate). Scope is unchanged until the PO
+decides Q-RR1–Q-RR5.
 
 See the [release plan](docs/development/release-plan.md),
 [MV0 matrix](docs/discovery/mv0-compatibility.md),

@@ -71,6 +71,7 @@ commit message or the document.
 | `docs/development/technical-review-tr1.md` | TR1 findings REV-001 to REV-011 and their protocol (registered 2026-12-22, not started) |
 | `docs/development/packaging-guard.md` | `verifyDist` contracts, universal-artifact checks, negative tests (R1a) |
 | `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
+| `docs/development/release-readiness-audit-2026-12-22.md` | Website and REL1 readiness audit (2026-12-22, record only): scope contradictions, stale records, decisions Q-RR1–Q-RR5 |
 | `docs/development/linux-setup.md` | Linux / WSL development setup |
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
 | `docs/qol/product/vision.md` | Unified: QoL goals, principles, milestones |
