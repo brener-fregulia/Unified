@@ -28,9 +28,11 @@ import org.slf4j.LoggerFactory;
  *       failures are logged with the feature id.</li>
  * </ul>
  *
- * <p>Threads: {@link #pending} is volatile and replaced as a whole (never mutated); {@link #begin}, {@link #track} and
- * {@link #tick} run on the render thread, {@link #awaitAll} on any thread (storage access, exit), the shutdown hook on
- * its own thread.
+ * <p>Threads: {@link #pending} has one writer, the thread that calls {@link #begin} (the render thread, which also runs
+ * {@link #track} and {@link #tick}); the record is replaced as a whole, never mutated. Any thread may
+ * {@link #awaitAll} (vanilla extracts a downloaded Realms world on its own thread) and the shutdown hook has its own:
+ * those only read and join. If they cleared a finished shutdown too, they could erase a newer one tracked in between
+ * (REV-001).
  */
 public final class PendingSaves {
     public static final String SAVING_TITLE = "unified_optimizations.fast_quit.saving";
@@ -40,7 +42,8 @@ public final class PendingSaves {
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_optimizations");
     private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId();
 
-    private record Pending(Thread thread, String levelName, long started) {
+    /** {@code owner} is the thread that tracked it, the only one that may clear it. */
+    private record Pending(Thread thread, String levelName, long started, Thread owner) {
     }
 
     private static volatile Pending pending; // null when none
@@ -65,10 +68,15 @@ public final class PendingSaves {
             awaitAll(minecraft); // bounded to one: finish the older one first, then track this one
         }
         installShutdownHook();
-        pending = new Pending(thread, levelName, System.nanoTime());
+        pending = new Pending(thread, levelName, System.nanoTime(), Thread.currentThread());
         trackedCount++; // single writer (the render thread); volatile for test readers
         LOGGER.info("[fast_quit] {} is saving in the background", levelName);
         return true;
+    }
+
+    /** Whether a shutdown is recorded, finished or not; for tests. */
+    static boolean hasRecord() {
+        return pending != null;
     }
 
     /** Whether a world is still finishing its shutdown in the background. */
@@ -110,10 +118,13 @@ public final class PendingSaves {
                 Component.literal(finished));
     }
 
-    /** Clears a finished shutdown and returns its world name, or null when none finished. */
+    /**
+     * Clears a finished shutdown and returns its world name, or null when none finished. Does nothing on a thread that
+     * does not own it: the owner's next tick reports it.
+     */
     private static String finish() {
         Pending current = pending;
-        if (current == null || current.thread().isAlive()) {
+        if (current == null || current.thread().isAlive() || Thread.currentThread() != current.owner()) {
             return null;
         }
         pending = null;
@@ -125,7 +136,7 @@ public final class PendingSaves {
     /**
      * Waits until the pending shutdown has finished. On the render thread it shows vanilla's "Saving world" screen and
      * keeps rendering, exactly like vanilla's own wait; on any other thread, or with a null {@code minecraft}, it
-     * joins the server thread.
+     * joins the server thread and leaves clearing and reporting to the owner's next tick.
      */
     public static void awaitAll(Minecraft minecraft) {
         Pending current = pending;

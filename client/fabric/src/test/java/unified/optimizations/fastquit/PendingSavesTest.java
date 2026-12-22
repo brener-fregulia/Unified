@@ -95,4 +95,25 @@ class PendingSavesTest {
         assertFalse(PendingSaves.hasPending());
         PendingSaves.awaitAll(null);
     }
+
+    /**
+     * REV-001: a wait on another thread (vanilla extracts a downloaded Realms world on its own) must not clear the
+     * finished shutdown. Between its check and its write, the render thread could track a newer one, and the write would
+     * erase it. So nobody but the tracking thread writes.
+     */
+    @Test
+    void onlyTheTrackingThreadClearsAFinishedShutdown() throws Exception {
+        PendingSaves.awaitAll(null); // whatever an earlier test on this thread left
+        Thread saved = new Thread(() -> { });
+        saved.start();
+        saved.join();
+        PendingSaves.begin(null, saved, "World A");
+        assertTrue(PendingSaves.hasRecord());
+        Thread other = new Thread(() -> PendingSaves.awaitAll(null), "Realms download");
+        other.start();
+        assertTrue(other.join(Duration.ofSeconds(10)));
+        assertTrue(PendingSaves.hasRecord(), "a foreign wait leaves the record to its owner");
+        PendingSaves.awaitAll(null);
+        assertFalse(PendingSaves.hasRecord(), "the owner clears it");
+    }
 }

@@ -111,7 +111,7 @@ here (§10).
   open, create, edit, delete, backup and Realms upload of **any** world, so
   two integrated servers never run at once and a world never opens before its
   previous shutdown finished. Free when nothing is pending.
-- **`PendingSaves`** (Kotlin):
+- **`PendingSaves`**:
   - **Bounded:** at most one pending shutdown. Leaving another world while
     one is pending first waits for it.
   - **Completion** = the server thread has ended (`Thread.isAlive()`), the
@@ -121,6 +121,11 @@ here (§10).
     `renderFrame(false)`), exactly like vanilla's own wait; on another thread
     it joins the server thread. Interrupts never end a wait early. The saving
     server thread never waits on itself.
+  - **One writer (TR1, REV-001, 2026-12-22).** Only the thread that tracked a
+    shutdown (the render thread) clears it. Vanilla extracts a downloaded
+    Realms world on its own thread, and that storage access waits too; before
+    the fix it also cleared the record and, at the wrong moment, could erase
+    a newer world's. Nothing would then have waited for that save.
   - **Backstop:** a JVM shutdown hook joins the server thread, so
     `System.exit` from any path waits for the save.
   - **Status:** a toast "Saving world in the background" on leave and "World
@@ -151,6 +156,10 @@ Not guaranteed (same as vanilla, or outside the mod's control):
   reading the world folder on disconnect). Their server-side hooks still run
   in order. This kept the default off until manual QA passed (Q-FQ1); the
   original-FastQuit conflict rule is unchanged.
+- An exception inside `stopServer`: vanilla only logs "Exception stopping the
+  server" and the server thread ends, so FastQuit still shows "World saved".
+  Vanilla shows nothing in that case. Chunk save failures keep vanilla's own
+  toast. Wording is a PO decision (Q-TR1-1).
 - A deadlocked server shutdown: vanilla would hang on "Saving world"; with
   FastQuit the hang moves to the next world access or game exit.
 
@@ -171,7 +180,8 @@ A stand-in "server thread" gated by latches:
 - a wait returns only after the thread ended, and an interrupt does not end it;
 - a second shutdown waits for the first (bound of one);
 - the saving thread never waits on itself;
-- an already finished thread is never pending.
+- an already finished thread is never pending;
+- a wait on another thread leaves clearing to the tracking thread (REV-001).
 
 ### 9.2 Game test (`runGameTestFastquit`)
 

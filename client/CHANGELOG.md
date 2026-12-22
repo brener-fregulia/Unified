@@ -92,6 +92,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **FastQuit:** if a Realms world finished downloading at the same moment as you left another world, the game could
+  forget that the second world was still being saved, and closing it might not have waited. Found by review; no report
+  of it happening (REV-001).
 - With REI installed, `Ctrl+F` on a container screen now focuses REI's search; before, it did nothing. While a recipe
   viewer hides its panel, `Ctrl+F` focuses Inventory Search again (RV3).
 - **Inventory Tabs** (experimental): items could move out of the hidden container when another
