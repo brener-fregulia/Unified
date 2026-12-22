@@ -69,7 +69,7 @@ val scenarios = mapOf(
     // SA4: Paper Shulker Access with two clients over TCP (host Sa3Host here, guest runGameTestSa3Guest), the
     // production Unified Server Paper plugin and the test-only SA4 fixture plugin (src/sa4paper).
     "PaperSa4" to listOf(qolJar),
-    // SA4: the same plugin on Paper 26.3 build 277, a build Shulker Access is not qualified for (refusal).
+    // SA4: the same plugin on Paper 26.3 build 276, a build Shulker Access is not qualified for (refusal).
     "PaperSa4Unqualified" to listOf(qolJar),
     // AT3: an isolated LuckPerms fixture next to Unified Server Paper (permissions only; never distributed).
     "PaperLuckperms" to listOf(qolJar),
@@ -201,60 +201,52 @@ val sa1PaperJar by tasks.registering(Jar::class) {
     destinationDirectory = layout.buildDirectory.dir("sa1")
 }
 
-// AT3: Paperclip's Mojang server, patched JAR and libraries, kept outside every EULA fixture (bundlerRepoDir).
-val paperCache = layout.buildDirectory.dir("paper-cache/26.3-273")
+// SC4, SA4: the Paper 26.3 servers the Paper scenarios start in their own process, each pinned by its SHA-256 from
+// fill.papermc.io/v3/projects/paper/versions/26.3/builds (all STABLE; 273 checked 2026-12-03, 276 and 277 2026-12-22).
+// Shulker Access is qualified for 273 and 277 (PaperShulkerAccess.QUALIFIED_BUILDS). 276 lies between them and is not:
+// SA4-PAPER-UNQUALIFIED checks its refusal.
+val paperBuilds = mapOf(
+    "273" to "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364",
+    "276" to "f2602d5cf0786b3a09a7b45a9ea00f91fe4589a8e807fb1e5fdf07341d237e70",
+    "277" to "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425",
+)
+val unqualifiedPaperBuild = "276"
+/** The build the Paper scenarios run on: -Punified.test.paperBuild=277 (acceptance cases set it); default 273. */
+val paperBuild = providers.gradleProperty("unified.test.paperBuild").getOrElse("273")
+require(paperBuild in paperBuilds) { "unified.test.paperBuild must be one of ${paperBuilds.keys}, not '$paperBuild'" }
 
-// SC4: the Paper server the Paper scenarios start in its own process, pinned and checked like any other input.
-// Paper 26.3 build 273, the latest STABLE build on 2026-12-03 (fill.papermc.io/v3/projects/paper/versions/26.3).
-val paperServer = layout.buildDirectory.file("paper/paper-26.3-273.jar")
-val downloadPaperServer by tasks.registering {
-    description = "Downloads the pinned Paper server JAR for the SC4 network test (checksum verified)."
-    val target = paperServer
-    outputs.file(target)
-    doLast {
-        val url = "https://fill-data.papermc.io/v1/objects/" +
-            "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364/paper-26.3-273.jar"
-        val expected = "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364"
-        val file = target.get().asFile
-        file.parentFile.mkdirs()
-        val temporary = File(file.path + ".part")
-        URI(url).toURL().openStream().use { input ->
-            Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING)
+fun paperServerJar(build: String) = layout.buildDirectory.file("paper/paper-26.3-$build.jar")
+// AT3: Paperclip's Mojang server, patched JAR and libraries, one directory per build, outside every EULA fixture.
+fun paperCacheDir(build: String) = layout.buildDirectory.dir("paper-cache/26.3-$build")
+val paperCache = paperCacheDir(paperBuild)
+val paperServer = paperServerJar(paperBuild)
+val unqualifiedPaperServer = paperServerJar(unqualifiedPaperBuild)
+
+val paperDownloads = paperBuilds.mapValues { (build, sha256) ->
+    tasks.register("downloadPaper$build") {
+        description = "Downloads the pinned Paper 26.3 build $build server JAR (checksum verified)."
+        val target = paperServerJar(build)
+        val name = "paper-26.3-$build.jar"
+        outputs.file(target)
+        doLast {
+            val file = target.get().asFile
+            file.parentFile.mkdirs()
+            val temporary = File(file.path + ".part")
+            URI("https://fill-data.papermc.io/v1/objects/$sha256/$name").toURL().openStream().use { input ->
+                Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            val actual = MessageDigest.getInstance("SHA-256").digest(temporary.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            if (actual != sha256) {
+                temporary.delete()
+                throw GradleException("$name checksum mismatch: $actual")
+            }
+            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
-        val digest = MessageDigest.getInstance("SHA-256").digest(temporary.readBytes())
-        val actual = digest.joinToString("") { "%02x".format(it) }
-        if (actual != expected) {
-            temporary.delete()
-            throw GradleException("Paper server checksum mismatch: $actual")
-        }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 }
-
-// SA4: Paper 26.3 build 277 (STABLE, 2026-12-12; fill.papermc.io/v3/projects/paper/versions/26.3/builds, checked
-// 2026-12-19), a build the Shulker Access adapter is NOT qualified for: SA4-PAPER-UNQUALIFIED checks the refusal.
-val unqualifiedPaperServer = layout.buildDirectory.file("paper/paper-26.3-277.jar")
-val downloadUnqualifiedPaperServer by tasks.registering {
-    description = "Downloads Paper 26.3 build 277 for the SA4 refusal case (checksum verified)."
-    val target = unqualifiedPaperServer
-    outputs.file(target)
-    doLast {
-        val expected = "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
-        val file = target.get().asFile
-        file.parentFile.mkdirs()
-        val temporary = File(file.path + ".part")
-        URI("https://fill-data.papermc.io/v1/objects/$expected/paper-26.3-277.jar").toURL().openStream().use { input ->
-            Files.copy(input, temporary.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        }
-        val actual = MessageDigest.getInstance("SHA-256").digest(temporary.readBytes())
-            .joinToString("") { "%02x".format(it) }
-        if (actual != expected) {
-            temporary.delete()
-            throw GradleException("Paper 277 checksum mismatch: $actual")
-        }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-    }
-}
+val downloadPaperServer = paperDownloads.getValue(paperBuild)
+val downloadUnqualifiedPaperServer = paperDownloads.getValue(unqualifiedPaperBuild)
 
 // AT3: LuckPerms for Bukkit/Paper 5.5.95, the newest Modrinth release declaring Paper 26.3 (published 2026-12-10;
 // api.modrinth.com/v2/project/luckperms/version, checked 2026-12-12). Modrinth lists its SHA-512
@@ -306,7 +298,7 @@ loom {
                 if (name == "PaperSa4Unqualified") {
                     property("unified_server.test.sa4.unqualified", unqualifiedPaperServer.get().asFile.absolutePath)
                     property("unified_server.test.sa4.unqualifiedCache",
-                        layout.buildDirectory.dir("paper-cache/26.3-277").get().asFile.absolutePath)
+                        paperCacheDir(unqualifiedPaperBuild).get().asFile.absolutePath)
                 }
                 if (name.startsWith("Lan")) {
                     programArgs("--username", if (name == "LanHost") "AT3Host" else "AT3Guest")

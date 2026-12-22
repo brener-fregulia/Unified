@@ -19,7 +19,7 @@ import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
 
 /**
- * Two independent clients, one isolated server process: Fabric (SA3) or, with {@code paper}, Paper 26.3 build 273 with
+ * Two independent clients, one isolated server process: Fabric (SA3) or, with {@code paper}, a qualified Paper 26.3 build with
  * Unified Server Paper and the SA4 test fixture plugin (SA4). Only the first client owns the console.
  */
 final class Sa3TcpScenario {

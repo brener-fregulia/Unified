@@ -308,8 +308,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
     }
 
     /**
-     * SA4: the pinned Paper 26.3 build 273 with the production Unified Server Paper plugin (Shulker Access off by
-     * default, enabled by the scenario through the console) and the test-only SA4 fixture plugin.
+     * SA4: a qualified Paper 26.3 build (273 or 277, {@code -Punified.test.paperBuild}) with the production Unified
+     * Server Paper plugin (Shulker Access off by default, enabled by the scenario through the console) and the test-only SA4 fixture plugin.
      */
     private void paperSa4() throws IOException {
         Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
@@ -338,7 +338,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
     }
 
     /**
-     * SA4 refusal: Paper 26.3 build 277 (not qualified) with the production plugin and providers.shulker_access on.
+     * SA4 refusal: Paper 26.3 build 276 (not qualified, although 273 and 277 are) with the production plugin and
+     * providers.shulker_access on.
      * The plugin and its other providers run; Shulker Access stays off with the reason, and nothing is offered.
      */
     private void paperSa4Unqualified() throws IOException {
@@ -354,7 +355,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
         AcceptanceInputs.record("paper-server", paperJar);
         AcceptanceInputs.record("paper-plugin", plugin);
-        // Paperclip's files for this build go to their own cache, never mixed with build 273's.
+        // Paperclip's files for this build go to their own cache, never mixed with another build's.
         String cache = System.getProperty("unified_server.test.paper.cache");
         System.setProperty("unified_server.test.paper.cache", System.getProperty("unified_server.test.sa4.unqualifiedCache"));
         try (ServerProcess paper = ServerProcess.startPaper(paperJar, dir, plugin,
@@ -362,7 +363,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             process = paper;
             side = ServerSide.process(paper, false);
             String validate = String.join(" ", side.console("unified validate"));
-            check(validate.contains("[FAIL] Provider shulker_access") && validate.contains("277"),
+            check(validate.contains("[FAIL] Provider shulker_access") && validate.contains("276"),
                     "the unqualified build is refused with the reason: " + validate);
             check(validate.contains("[PASS] Companion endpoint"), "the plugin keeps running: " + validate);
             connect(paper.port);
@@ -373,7 +374,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
                     "Shulker Access is not offered on an unqualified build");
             String name = ctx.computeOnClient(mc -> mc.player.getName().getString());
             String report = String.join(" | ", side.console("unified player " + name));
-            check(report.contains("Shulker Access now: unavailable, not attached on this server: Paper 26.3 build 277")
+            check(report.contains("Shulker Access now: unavailable, not attached on this server: Paper 26.3 build 276")
                     && report.contains("Runtime: not attached"),
                     "SA4.1: /unified player names the unqualified runtime: " + report);
             ctx.takeScreenshot("sa4-unqualified");

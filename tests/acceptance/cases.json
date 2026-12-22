@@ -793,6 +793,31 @@
       ]
     },
     {
+      "id": "AT3-PAPER-TCP-277",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaper",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "AT3-PAPER-TCP on Paper 26.3 build 277 (docs/qa/sa4.md#build-277-qualification-2026-12-22)"
+      ],
+      "suites": [
+        "at3",
+        "paper-277"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-277",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-277.jar",
+        "tests/server-runtime/build/paper-cache/26.3-277/versions"
+      ],
+      "gradle_args": [
+        "-Punified.test.paperBuild=277"
+      ]
+    },
+    {
       "id": "AT3-PAPER-VANILLA",
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestPaperNoQol",
@@ -838,6 +863,32 @@
         "tests/server-runtime/build/paper-cache/26.3-273/versions"
       ],
       "requires_online": "LuckPerms downloads its runtime libraries into the disposable fixture state; rerun with --online"
+    },
+    {
+      "id": "AT3-PAPER-LUCKPERMS-277",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaperLuckperms",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "AT3-PAPER-LUCKPERMS on Paper 26.3 build 277 (docs/qa/sa4.md#build-277-qualification-2026-12-22)"
+      ],
+      "suites": [
+        "at3",
+        "paper-277"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-277",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-277.jar",
+        "tests/server-runtime/build/paper-cache/26.3-277/versions"
+      ],
+      "requires_online": "LuckPerms downloads its runtime libraries into the disposable fixture state; rerun with --online",
+      "gradle_args": [
+        "-Punified.test.paperBuild=277"
+      ]
     },
     {
       "id": "R4S0-FABRIC",
@@ -1120,6 +1171,31 @@
       ]
     },
     {
+      "id": "SA32-PAPER-277",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestPaperTabs",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "SA32-PAPER on Paper 26.3 build 277 (docs/qa/sa4.md#build-277-qualification-2026-12-22)"
+      ],
+      "suites": [
+        "at3",
+        "paper-277"
+      ],
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-277",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-277.jar",
+        "tests/server-runtime/build/paper-cache/26.3-277/versions"
+      ],
+      "gradle_args": [
+        "-Punified.test.paperBuild=277"
+      ]
+    },
+    {
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestSa2Fabric",
       "module": "tests/server-runtime",
@@ -1212,6 +1288,34 @@
       ]
     },
     {
+      "id": "SA4-PAPER-TCP-277",
+      "kind": "lan",
+      "network": "dedicated-tcp",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "roles": {
+        "host": ":tests:server-runtime:runGameTestPaperSa4",
+        "guest": ":tests:server-runtime:runGameTestSa3Guest"
+      },
+      "fixture": "paper-26.3",
+      "fixture_role": "server",
+      "server": "paper-process-26.3-277",
+      "offline_inputs": [
+        "tests/server-runtime/build/paper/paper-26.3-277.jar",
+        "tests/server-runtime/build/paper-cache/26.3-277/versions"
+      ],
+      "references": [
+        "SA4-PAPER-TCP on Paper 26.3 build 277 (docs/qa/sa4.md#build-277-qualification-2026-12-22)"
+      ],
+      "suites": [
+        "at3",
+        "paper-277"
+      ],
+      "gradle_args": [
+        "-Punified.test.paperBuild=277"
+      ]
+    },
+    {
       "id": "SA4-PAPER-UNQUALIFIED",
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestPaperSa4Unqualified",
@@ -1220,18 +1324,19 @@
       "network": "dedicated-tcp",
       "references": [
         "docs/qa/sa4.md#acceptance",
-        "Paper 26.3 build 277 (not qualified): Shulker Access refused with the reason, the plugin and other providers keep working"
+        "Paper 26.3 build 276 (not qualified, between the qualified 273 and 277): Shulker Access refused with the reason, the plugin and other providers keep working"
       ],
       "suites": [
         "at3",
-        "sa4"
+        "sa4",
+        "paper-277"
       ],
       "fixture": "paper-26.3",
       "fixture_role": "server",
-      "server": "paper-process-26.3-277",
+      "server": "paper-process-26.3-276",
       "offline_inputs": [
-        "tests/server-runtime/build/paper/paper-26.3-277.jar",
-        "tests/server-runtime/build/paper-cache/26.3-277/versions"
+        "tests/server-runtime/build/paper/paper-26.3-276.jar",
+        "tests/server-runtime/build/paper-cache/26.3-276/versions"
       ]
     },
     {
@@ -1303,12 +1408,19 @@
       "launcher": "java -jar paper-26.3-273.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
       "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/"
     },
+    "paper-process-26.3-276": {
+      "status": "implemented",
+      "fixture": "paper-26.3",
+      "launcher": "java -jar paper-26.3-276.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir, its own directory)",
+      "companion": "the same production Unified Server JAR",
+      "note": "SA4 refusal evidence only: Shulker Access is not qualified on build 276 and must stay off. Not a claim of companion support for this build."
+    },
     "paper-process-26.3-277": {
       "status": "implemented",
       "fixture": "paper-26.3",
-      "launcher": "java -jar paper-26.3-277.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir, its own directory)",
-      "companion": "the same production Unified Server JAR",
-      "note": "SA4 refusal evidence only: Shulker Access is not qualified on build 277 and must stay off. Not a claim of companion support for this build."
+      "launcher": "java -jar paper-26.3-277.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/",
+      "note": "Qualified for Shulker Access 2026-12-22 (docs/qa/sa4.md#build-277-qualification-2026-12-22)."
     },
     "fabric-dedicated-process": {
       "status": "planned",

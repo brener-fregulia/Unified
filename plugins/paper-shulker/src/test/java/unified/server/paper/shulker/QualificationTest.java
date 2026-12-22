@@ -1,5 +1,6 @@
 package unified.server.paper.shulker;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,8 +69,20 @@ class QualificationTest {
     }
 
     @Test
-    void theQualifiedBuildAttaches() {
-        assertNull(PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3", OptionalInt.of(273))));
+    void everyQualifiedBuildAttaches() {
+        for (int build : new int[] {273, 277}) {
+            assertNull(PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
+                    OptionalInt.of(build))));
+        }
+    }
+
+    @Test
+    void theBuildsBetweenAndAfterQualifiedOnesAreRefused() {
+        for (int build : new int[] {274, 275, 276, 278}) {
+            String reason = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
+                    OptionalInt.of(build)));
+            assertEquals("Paper 26.3 build " + build + " is not qualified (qualified: [273, 277])", reason);
+        }
     }
 
     @Test
@@ -77,7 +90,7 @@ class QualificationTest {
         String earlier = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
                 OptionalInt.of(272)));
         String later = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
-                OptionalInt.of(277)));
+                OptionalInt.of(278)));
         String unknown = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
                 OptionalInt.empty()));
         String release = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.4",
@@ -86,7 +99,7 @@ class QualificationTest {
         String fork = PaperShulkerAccess.incompatibility(info(Key.key("purpurmc", "purpur"), "26.3",
                 OptionalInt.of(273)));
         for (String reason : new String[] {earlier, later, unknown, release, fork}) assertNotNull(reason);
-        assertTrue(earlier.contains("272") && later.contains("277") && unknown.contains("unknown"), later);
+        assertTrue(earlier.contains("272") && later.contains("278") && unknown.contains("unknown"), later);
         assertTrue(release.contains("26.4") && fork.contains("not Paper"), fork);
     }
 }

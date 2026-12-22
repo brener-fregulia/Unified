@@ -1,7 +1,10 @@
 package unified.server.paper.shulker;
 
 import io.papermc.paper.ServerBuildInfo;
-import java.util.Set;
+import java.util.Collections;
+import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 import net.minecraft.server.level.ServerPlayer;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
@@ -33,8 +36,9 @@ public final class PaperShulkerAccess {
     public static final String PERMISSION = "unified.shulker_access";
     /** The Minecraft release of the qualified builds. */
     public static final String MINECRAFT = "26.3";
-    /** Paper 26.3 builds whose classes this adapter was qualified on (docs/qa/sa4.md). */
-    public static final Set<Integer> QUALIFIED_BUILDS = Set.of(273);
+    /** Paper 26.3 builds whose classes this adapter was qualified on, one by one: never a range (docs/qa/sa4.md). */
+    public static final SortedSet<Integer> QUALIFIED_BUILDS =
+            Collections.unmodifiableSortedSet(new TreeSet<>(List.of(273, 277)));
 
     private final PaperMenus menus;
     private final ShulkerEngine engine;
