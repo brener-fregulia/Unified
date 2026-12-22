@@ -263,7 +263,8 @@ writes. The PO approved alternative **A2**:
 - **Protocol.** Protocol V1, schema 2, the same capability
   `unified:shulker_access` and the same client. Schema 3 was rejected.
 - **Qualification.** The adapter attaches only on Paper (brand
-  `papermc:paper`) 26.3 build **273**, and only when the engine's storage
+  `papermc:paper`) 26.3 builds **273** and **277** (277 since 2026-12-22, exact
+  builds, never a range), and only when the engine's storage
   fields resolve. Everything else, forks included, fails closed with the
   reason in the log and in `/unified validate`. The plugin, Shulker Preview
   and Shulker Summary keep working. Another build is qualified by the

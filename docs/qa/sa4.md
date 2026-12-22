@@ -32,6 +32,10 @@ Five consecutive baseline and five consecutive optimized `SA4-PAPER-TCP`
 runs passed on the final frozen artifacts, with focus verified in each
 ([final qualification](#sa41-final-qualification-2026-12-20)).
 
+**Build 277 (2026-12-22).** Paper 26.3 build **277** is qualified beside
+273 and is the build recommended for a new installation
+([qualification](#build-277-qualification-2026-12-22)).
+
 - [Decision](#decision-a2-approved-2026-12-19)
 - [Boundary and design](#boundary-and-design)
 - [Acceptance](#acceptance)
@@ -41,6 +45,7 @@ runs passed on the final frozen artifacts, with focus verified in each
 - [Safety gate (2026-12-19)](#safety-gate-2026-12-19), the original blocked record
 - [SA4.1 Paper Stabilization (2026-12-19)](#sa41-paper-stabilization-2026-12-19)
 - [SA4.1 Final Qualification (2026-12-20)](#sa41-final-qualification-2026-12-20)
+- [Build 277 qualification (2026-12-22)](#build-277-qualification-2026-12-22)
 
 Evidence labels follow the [engineering knowledge base](../engineering/README.md):
 **Verified** means observed at run time and **Static** means bytecode or
@@ -229,16 +234,23 @@ a claim of support, with the provider on:
 ## Qualifying another Paper build
 
 Shulker Access attaches only on the builds in
-`PaperShulkerAccess.QUALIFIED_BUILDS` (today `{273}`, Minecraft `26.3`, brand
-`papermc:paper`). Successful compilation never qualifies a build. To add one,
-whether a newer 26.3 build or the first stable build of a later release:
+`PaperShulkerAccess.QUALIFIED_BUILDS` (today `{273, 277}`, Minecraft `26.3`, brand
+`papermc:paper`): exact numbers, never a range. 276 lies between two
+qualified builds and is refused. Successful compilation never qualifies a
+build. To add one, whether a newer 26.3 build or the first stable build of a
+later release:
 
-1. **Pin it.** Set `paper_dev_bundle` in `plugins/paper-shulker/gradle.properties`
-   to the build's dev bundle (`<mc>.build.<n>-stable`). Pin the server JAR and
-   its SHA-256 from `fill.papermc.io` in `tests/server-runtime/build.gradle.kts`
-   (`downloadPaperServer`, `paperCache`).
-2. **Compile.** Run `./gradlew :plugins:paper-shulker:build`. The adapter
-   compiles with `-Werror` against the new dev bundle.
+1. **Pin it.** Take the build number, channel (`STABLE` only) and SHA-256
+   from `fill.papermc.io/v3/projects/paper/versions/<mc>/builds`. Add the pair to
+   `paperBuilds` in `tests/server-runtime/build.gradle.kts`; the
+   `downloadPaper<n>` task then checks the hash. `paper_dev_bundle` in
+   `plugins/paper-shulker/gradle.properties` stays on the oldest qualified
+   build of a release, so the adapter never compiles against a member an
+   older qualified build lacks.
+2. **Compile.** Run `./gradlew :plugins:paper-shulker:build`, then the same
+   against the candidate with
+   `-Ppaper_dev_bundle=<mc>.build.<n>-stable`. The adapter compiles with
+   `-Werror` against both dev bundles.
 3. **Linkage audit.** `LinkageAuditTest` resolves every Minecraft,
    CraftBukkit and Paper member that `server/common`'s Shulker engine and the
    adapter reference, with its exact descriptor, against the dev bundle's
@@ -250,9 +262,16 @@ whether a newer 26.3 build or the first stable build of a later release:
    `plugins/paper-shulker/.gradle/caches/paperweight/taskCache/`) with the
    patched runtime JAR Paperclip writes
    (`tests/server-runtime/build/paper-cache/<mc>-<n>/versions/<mc>/paper-<mc>.jar`).
-   They must be byte-identical. For build 273: 9685 classes, 0 differences.
-5. **Patch review.** Read the bytecode (`javap -p -c`) of Paper's patched
-   classes:
+   They must be byte-identical. For build 273: 9685 classes, 0 differences;
+   for build 277: 9686, 0 differences. The patched JAR can be produced
+   without starting a server or accepting the EULA:
+   `java -Dpaperclip.patchonly=true -jar paper-<mc>-<n>.jar` in an empty
+   directory.
+5. **Patch review.** Compare the patched runtime JAR with the one of the
+   nearest qualified build, class by class. Read the bytecode
+   (`javap -p -c`) of every changed class the engine or the adapter
+   touches, items, players and levels included, and always of Paper's
+   patched classes:
    - `Inventory`, `NonNullList`, `EntityEquipment`, `PlayerEquipment`;
    - `SimpleContainer`, `PlayerEnderChestContainer`;
    - `ChestBlockEntity`, `BarrelBlockEntity`, `CompoundContainer`;
@@ -264,9 +283,13 @@ whether a newer 26.3 build or the first stable build of a later release:
    when the engine calls it, after the commit. Check that
    `checkReachable` still marks plugin-opened menus. Record any new Paper
    field or event in this document.
-6. **Acceptance.** Run `SA4-PAPER-TCP` (two clients, real TCP, every
-   counterexample) on the new build in a PO-authorized fixture, plus the
-   Paper regressions `AT3-PAPER-TCP` and `SA32-PAPER`.
+6. **Acceptance.** Add the build's cases to `tests/acceptance/cases.json`
+   (`gradle_args`: `-Punified.test.paperBuild=<n>`, as the `-277` cases do).
+   Run `SA4-PAPER-TCP-<n>` (two clients, real TCP, every counterexample)
+   three times in a row in a PO-authorized fixture, then the Paper
+   regressions `AT3-PAPER-TCP-<n>`, `SA32-PAPER-<n>` and
+   `AT3-PAPER-LUCKPERMS-<n>`, `SA4-PAPER-UNQUALIFIED`, and `SA4-PAPER-TCP` on
+   the previously qualified build with the same artifacts.
 7. **Record.** Add the build number to `QUALIFIED_BUILDS` and to the
    compatibility rows below, with the evidence, in one commit. Then update
    the changelog and the installation instructions.
@@ -276,26 +299,36 @@ plugin reports the reason and every other provider keeps working.
 
 ## Installation for the PO
 
-Updated for the SA4.1 final qualification (2026-12-20). The coding agent
+Updated for the build 277 qualification (2026-12-22). The coding agent
 never installs, restarts, updates or downgrades the personal server. Install
 on a **disposable** server first: the manual cases SA-05 to SA-09 in the
 [QA backlog](pending-manual-tests.md). Moving to the personal server is the
 PO's decision.
 
 **1. Check the Paper build.** Run `version` in the server console. Shulker
-Access is qualified for **Paper 26.3 build 273** only
-(`paper-26.3-273.jar`, SHA-256
-`2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364`).
+Access is qualified for exactly two builds of **Paper 26.3**:
+
+| Build | SHA-256 of the official download | Use |
+| --- | --- | --- |
+| **277** (2026-12-12) | `7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425` | **Recommended** for a new installation or an upgrade: the latest stable 26.3 build on 2026-12-22 |
+| 273 | `2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364` | Still qualified |
+
 On any other build or fork the plugin loads and every other provider works,
 but Shulker Access stays off with the reason in the log and in
 `/unified validate`. **If your server runs another build, do not install
-it for Shulker Access.** That build first needs the qualification in
-[Qualifying another Paper build](#qualifying-another-paper-build). Do not
-change your server's build to match.
+it for Shulker Access.** Either that build first passes
+[Qualifying another Paper build](#qualifying-another-paper-build), or you
+update the server to build 277, which is your decision and your action.
+From build 277 on, Paper renames the world setting
+`maps.item-frame-cursor-update-interval` to an item-frame map update
+interval and migrates it at the first start: back up `config/` as well, and
+compare that setting if you changed it. What changed between older builds
+(for example 218) and 273 was not reviewed.
 
 **2. Files.** Built by `./gradlew collectJars` into `dist/`. The SHA-256 of
-the qualified artifacts are in the
-[final qualification](#artifacts-final-qualification).
+the artifacts qualified on 273 are in the
+[final qualification](#artifacts-final-qualification). Support for 277 needs
+a server JAR built from `66dd815` or later: older ones refuse it.
 
 | Where | File |
 | --- | --- |
@@ -391,8 +424,9 @@ ordinary vanilla items, and the world loads unchanged without Unified.
 
 ## Limits and open items
 
-- **One qualified build.** Paper 26.3 build 273 only. Paper 26.4 has no
-  stable build, and forks are refused.
+- **Two qualified builds.** Paper 26.3 builds 273 and 277 only (277 since
+  2026-12-22). Forks and every other build are refused, and Paper 26.4 had no
+  stable build when last checked (2026-12-12).
 - **Event coverage.** Protection plugins that watch only
   `InventoryClickEvent` or `InventoryDragEvent` do not see Shulker Access
   moves (Q-SA6). The provider's warning says so, and only menus opened by
@@ -1316,3 +1350,73 @@ All of these are fixture or harness results, not product results.
 
 These are development snapshots: rebuilding gives new hashes, and
 `collectJars` is reproducible only from the same commit and toolchain.
+
+## Build 277 qualification (2026-12-22)
+
+**Status: qualified; awaiting PO review.** Commit `66dd815`, on top of
+`6925132`. The PO's personal server was not accessed. All dedicated runs used
+the PO-authorized `paper-26.3` fixture directory.
+
+**Selection (Verified).** The official build list
+(`fill.papermc.io/v3/projects/paper/versions/26.3/builds`, 2026-12-22) gives
+build 277 (`STABLE`, 2026-12-12) as the latest for 26.3. File
+`paper-26.3-277.jar`, 55 327 850 bytes, SHA-256
+`7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425`,
+checked against the download.
+
+**What changed since 273 (Static).** Of the patched runtime JAR, 95 entries
+differ and one class is new, in 15 top-level classes and the manifest:
+
+- **Configuration.** `io/papermc/paper/configuration/*` and
+  `EntityCommand`. The new class migrates the item-frame map interval setting.
+- **Maps.** `MapDataCache`, `MapItemSavedData`, `CraftMapRenderer`,
+  `CraftMapView`, `ServerEntity`, `Player` (one new field, `mapUpdateTick`, and
+  `checkInventoryMaps`) and `ServerPlayer` (`sendMapUpdates` replaces a loop
+  that read the inventory each tick). The cursor and the inventory are read
+  only, never written.
+- **`ItemStack.useOn`** now also captures the drops of a block placement.
+  Shulker Access never calls it. No component, copy, count or comparison
+  method changed.
+- **`PathBlock`**: unrelated.
+
+None of the classes in [step 5](#qualifying-another-paper-build)'s list
+differs: the storage, menu, slot and CraftBukkit player classes are byte for
+byte those of 273. The dev bundle `26.3.build.277-stable` equals the runtime
+(9686 classes, 0 differences). `LinkageAuditTest` passed against it.
+
+**Acceptance.** Plan `tech-prep`; clean commit `66dd815`; one set of frozen
+artifacts for every run: universal server
+`df4a8c24998aae2b63478ba585f3126ef77fcce805028c0b22fb6e74c8885f36`, client
+`b8bd8e0d477a554b79a9dd5e0ae2abaf837b57ccf3e0d4439d181a90db921c18`.
+
+| Case | Build | Result | Run |
+| --- | --- | --- | --- |
+| `SA4-PAPER-TCP-277`, three in a row | 277 | **PASS** 3/3 | `run-haehxsht`, `run-m1sjr04g`, `run-t5vf7dut` |
+| `AT3-PAPER-TCP-277` | 277 | **PASS** | `run-9qap_k8q` |
+| `SA32-PAPER-277` | 277 | **PASS** | `run-9qap_k8q` |
+| `AT3-PAPER-LUCKPERMS-277` | 277 | **PASS** | `run-3gj_gnle` |
+| `SA4-PAPER-UNQUALIFIED` | 276 | **PASS** (refused) | `run-9qap_k8q` |
+| `SA4-PAPER-TCP` (regression, same artifacts) | 273 | **PASS** | `run-8j8nh3km` |
+
+How the brief's points map to the two-client scenario, whose content is
+unchanged ([acceptance](#acceptance)):
+
+| Requirement | Shown by |
+| --- | --- |
+| Storage identity | every parent (chest, trapped and double chest, barrel, Ender Chest, inventory, hotbar), equal-copy and alias refusals |
+| Observation invalidation | replacement, menu close, hopper, death, reconnect, in-flight changes answered `STALE` |
+| Authoritative conservation | component-exact totals after every section and at every comparator event |
+| Transaction boundaries, comparator notifications | no partial commit seen by a `BlockPhysicsEvent` listener; a written slot changed in the callback gives `FAULT` without restoration |
+| Plugin callbacks | `UnifiedShulkerAccessEvent` cancelled, menu closed, slots changed, proposal tampered with |
+| Two-client concurrency | exactly one winner of the race |
+| Permission revocation | `unified.shulker_access` revoked in flight; the LuckPerms case also grants and revokes the administration permissions through the real plugin |
+| Negotiated interaction capabilities | current, older-peer and schema-1 clients |
+| Supported and unsupported builds | attached on 273 and 277, refused on 276 with the reason; `QualificationTest` also covers 272, 278, an unknown build, 26.4 and a fork |
+
+**Fail-closed behaviour is unchanged.** The refusal evidence moved from build
+277 to build **276**, which lies between the two qualified builds: it shows
+that qualification is a list of exact builds and not a range.
+
+**Recommendation for the PO's later installation: Paper 26.3 build 277**,
+with a Unified Server JAR built from `66dd815` or later, first on a disposable
+server ([installation](#installation-for-the-po), SA-05 to SA-09).

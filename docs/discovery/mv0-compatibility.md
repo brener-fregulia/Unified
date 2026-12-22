@@ -18,9 +18,10 @@ dedicated Fabric 26.3 and 26.4. Qualification is unchanged
 ([SA4.1](../qa/sa4.md#sa41-paper-stabilization-2026-12-19)).
 
 **SA4 Shulker Access on Paper (2026-12-19):** qualified for Paper 26.3
-**build 273** only, via the approved NMS adapter. Build 277 is verified
-to be refused, with the reason in `/unified validate`. Every other build
-and every fork stays off until it passes the
+**build 273**, via the approved NMS adapter, and since 2026-12-22 for
+**build 277** ([record](../qa/sa4.md#build-277-qualification-2026-12-22)).
+Build 276 is verified to be refused, with the reason in `/unified validate`.
+Every other build and every fork stays off until it passes the
 [qualification process](../qa/sa4.md#qualifying-another-paper-build).
 Paper 26.4 is still blocked (no STABLE build). Unified Server Paper's
 other providers are unchanged on every supported build.

@@ -586,7 +586,7 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
 **SA4 (2026-12-19):** Paper Shulker Access on Paper 26.3 build 273 ([SA4](sa4.md)). The formal cases run in `SA4-PAPER-TCP`. These checks need a person and a **disposable** Paper test server, never the PO's personal server.
 
 - [ ] **SA-05 — SA4: installation and rollback on a disposable Paper server** · High · Status: Pending
-  - Preconditions: a disposable Paper 26.3 build 273 server; the Unified Server JAR from the SA4 build; Unified Client.
+  - Preconditions: a disposable Paper 26.3 build 277 (recommended) or 273 server; the Unified Server JAR from the SA4 build; Unified Client.
   - Steps: follow [Installation for the PO](sa4.md#installation-for-the-po): install, enable `providers.shulker_access`, grant `unified.shulker_access` with your permissions plugin, use tabs, Shift, the wheel, double-click, the swap keys and the even split on a chest, barrel and Ender Chest; then roll back (provider off, then the JAR removed).
   - Expected: everything works as on dedicated Fabric; the startup and enable warnings appear; after the rollback no tab appears, Shulker Preview keeps working and the world loads unchanged.
   - Observations / evidence:
@@ -596,12 +596,12 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
   - Expected: you cannot reach a container you could not open; note any plugin that should react to `UnifiedShulkerAccessEvent` but does not (expected: plugins watching only click events do not see these moves, as the warning says).
   - Observations / evidence:
 - [ ] **SA-07 — SA4: refusal on another Paper build** · Medium · Status: Pending
-  - Preconditions: a disposable server on any Paper build other than 26.3 build 273.
+  - Preconditions: a disposable server on any Paper build other than 26.3 builds 273 and 277.
   - Steps: enable `providers.shulker_access` and run `/unified validate`.
   - Expected: `[FAIL] Provider shulker_access` with the build named; no tab in the client; Shulker Preview and Summary keep working; no error in the log.
   - Observations / evidence:
 - [ ] **SA-08 — SA4.1: gestures under load and the access report** · Medium · Status: Pending
-  - Preconditions: the disposable Paper 26.3 build 273 server from SA-05 with the SA4.1 JARs, the provider on and the permission granted; two players with Unified Client if possible.
+  - Preconditions: the disposable Paper server from SA-05 with the SA4.1 JARs, the provider on and the permission granted; two players with Unified Client if possible.
   - Steps:
     1. Both players run fast gestures at the same time on boxes in their own chests: Shift-drag over several cells, right-drag distribution and the wheel.
     2. Run `/unified player <name>`; remove the permission and run it again; grant it back; turn the provider off and on.
@@ -611,7 +611,7 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
     - The report reads `Shulker Access now: available`, then `unavailable, not permitted now`, then `available` (after a new observation), then `unavailable, the provider is off`.
   - Observations / evidence:
 - [ ] **SA-09 — SA4.1 final: consolidated Paper checklist before the personal server** · High · Status: Pending
-  - Preconditions: a **disposable** Paper 26.3 build 273 server (check `version`); the JARs and SHA-256 from the [final qualification](sa4.md#artifacts-final-qualification); two players with that Unified Client if possible; the [installation guide](sa4.md#installation-for-the-po). Never the personal server.
+  - Preconditions: a **disposable** Paper 26.3 build 277 (recommended) or 273 server (check `version`); JARs built from `66dd815` or later ([artifacts of the 277 qualification](sa4.md#build-277-qualification-2026-12-22)); two players with that Unified Client if possible; the [installation guide](sa4.md#installation-for-the-po). Never the personal server.
   - Steps:
     1. Back up as the guide says, install `unified-server-26.3.0-alpha.1-SNAPSHOT.jar` and start once. Check that `plugins/UnifiedServer/config.json` lists `limits.shulker_access_tick_micros` 1500 and `limits.max_tick_micros` 500.
     2. Start once more with a `config.json` from before SA4.1 (no `shulker_access_tick_micros`). Check `/unified config get limits.shulker_access_tick_micros` shows 1500 and that the file was not rewritten.

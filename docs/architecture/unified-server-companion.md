@@ -2053,8 +2053,9 @@ restores.
 ### 25.3 Qualification and failure
 
 `PaperShulkerAccess.incompatibility()` attaches only on brand `papermc:paper`,
-Minecraft `26.3`, build **273**; anything else, a fork included, is refused
-with the reason. Its own fields and the engine's storage primitives must
+Minecraft `26.3`, builds **273** and **277** (277 since 2026-12-22,
+[record](../qa/sa4.md#build-277-qualification-2026-12-22)); anything else, a
+fork or a build between them included, is refused with the reason. Its own fields and the engine's storage primitives must
 resolve (`ShulkerEngine.storageAvailable()`). Refusal is fail-closed:
 - a warning is logged;
 - `/unified validate` shows `[FAIL] Provider shulker_access` with the reason while the provider is on;
