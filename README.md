@@ -33,6 +33,7 @@ Optimizations `unified_optimizations`, and the nested Unified Settings library
 keeps every preference. Development-only modules, never distributed:
 `client/neoforge` (interim NeoForge adapter, Settings only),
 `tests/settings-runtime` (Settings with the real client JAR),
+`tests/recipe-viewers` (JEI and REI prototype, RV2),
 `tests/settings-neoforge-runtime` (Settings smoke test on NeoForge) and
 `tests/server-runtime` (client ↔ companion scenarios). `spikes/` holds
 disposable experiments outside the main build.

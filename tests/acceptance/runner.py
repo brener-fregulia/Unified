@@ -1365,7 +1365,7 @@ def main():
     adapters = manifest.get("server_adapters", {})
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
-    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2", "ch2"), help="select a manifest suite")
+    parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2", "ch2", "rv2"), help="select a manifest suite")
     parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: fast (AT4: feature scenarios and regressions, optimized and "
@@ -1437,8 +1437,8 @@ def main():
         parser.error("multi-version cases select their own targets")
     if args.minecraft == "26.4":
         # MV2.2: client, integrated, LAN and Fabric dedicated cases; Paper waits for a stable Paper 26.4 build.
-        if args.profile not in (None, "fast") or args.suite not in (None, "at1", "at2", "at3"):
-            parser.error("26.4 runs the at1, at2 and at3 suites or listed cases")
+        if args.profile not in (None, "fast") or args.suite not in (None, "at1", "at2", "at3", "rv2"):
+            parser.error("26.4 runs the at1, at2, at3 and rv2 suites or listed cases")
         if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
         # Any case served by a Paper process (AT3-PAPER*, SA32-PAPER, ...) is outside the 26.4 port.

@@ -1360,6 +1360,58 @@
       "offline_inputs": [
         "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
       ]
+    },
+    {
+      "id": "RV2-JEI",
+      "kind": "game",
+      "task": ":tests:recipe-viewers:runGameTestViewers",
+      "module": "tests/recipe-viewers",
+      "expected": "PASS",
+      "suites": [
+        "rv2"
+      ],
+      "compat_mods": [
+        "jei"
+      ],
+      "references": [
+        "docs/discovery/rm3-recipe-viewers.md#rv2-evaluation-in-the-game-2026-12-22",
+        "Isolated prototype, discovery evidence only: JEI alone"
+      ]
+    },
+    {
+      "id": "RV2-REI",
+      "kind": "game",
+      "task": ":tests:recipe-viewers:runGameTestViewers",
+      "module": "tests/recipe-viewers",
+      "expected": "PASS",
+      "suites": [
+        "rv2"
+      ],
+      "compat_mods": [
+        "rei"
+      ],
+      "references": [
+        "docs/discovery/rm3-recipe-viewers.md#rv2-evaluation-in-the-game-2026-12-22",
+        "Isolated prototype, discovery evidence only: REI alone"
+      ]
+    },
+    {
+      "id": "RV2-JEI-REI",
+      "kind": "game",
+      "task": ":tests:recipe-viewers:runGameTestViewers",
+      "module": "tests/recipe-viewers",
+      "expected": "PASS",
+      "suites": [
+        "rv2"
+      ],
+      "compat_mods": [
+        "jei",
+        "rei"
+      ],
+      "references": [
+        "docs/discovery/rm3-recipe-viewers.md#rv2-evaluation-in-the-game-2026-12-22",
+        "Isolated prototype, discovery evidence only: both installed"
+      ]
     }
   ],
   "fixtures": {

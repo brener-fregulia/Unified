@@ -192,6 +192,9 @@ class At4Test(unittest.TestCase):
         for minecraft in ("26.3", "26.4"):
             ids = {m["id"] for m in manifest["mods"] if m["group"] == "ipn" and m["minecraft"] == minecraft}
             self.assertEqual({"inventoryprofilesnext", "libipn", "fabric-language-kotlin"}, ids, minecraft)
+            viewers = {group: {m["id"] for m in manifest["mods"] if m["group"] == group and m["minecraft"] == minecraft}
+                       for group in ("jei", "rei")}
+            self.assertEqual({"jei": {"jei", "mezzconfig"}, "rei": {"rei", "architectury-api", "cloth-config"}}, viewers)
         for entry in manifest["mods"]:
             self.assertEqual(64, len(entry["sha256"]))
             self.assertEqual(128, len(entry["sha512"]))

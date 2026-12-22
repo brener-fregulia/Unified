@@ -51,5 +51,7 @@ include(":tests:settings-runtime")
 include(":tests:settings-neoforge-runtime")
 // Development-only runtime tests for the optional server companion (SC2); never published.
 include(":tests:server-runtime")
+// RV2: development-only recipe viewer prototype (JEI, REI); never published, nothing of it is in a product JAR.
+include(":tests:recipe-viewers")
 include(":tests:background-window")
 include(":tests:launch-capture")

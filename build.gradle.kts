@@ -20,7 +20,7 @@ val distribution = layout.projectDirectory.dir(if (port) "build/26.4/dist" else 
 subprojects {
     // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4).
     if (path in setOf(":client:common", ":client:fabric", ":server:common", ":mods:server", ":server:universal",
-            ":tests:settings-runtime", ":tests:server-runtime")) {
+            ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir("build/26.4"))
         val suffix = if (port) "_26_4" else ""
         extra["clientMinecraft"] = clientTarget
