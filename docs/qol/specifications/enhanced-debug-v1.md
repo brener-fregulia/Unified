@@ -676,5 +676,5 @@ future HUD customization. It is not removed as unused.
 | Unified metric settings in Settings search | Done in ED2.1 (§6.3) |
 | Missing metric group title on 26.3 | Open; 26.3 groups have no title API ([BL-ED1](../../development/technical-backlog.md#a13-enhanced-debug-remaining-items)) |
 | Multiplayer manual qualification | Real Paper multiplayer passed (§9.4); Fabric and vanilla dedicated servers pending (ED-10) |
-| Existing server CI timeout | Open, must be resolved before release ([BL-SC9](../../development/technical-backlog.md#a13-enhanced-debug-remaining-items)) |
+| Existing server CI timeout | Resolved 2026-12-22 ([BL-SC9](../../development/technical-backlog.md#a13-enhanced-debug-remaining-items)) |
 | Consolidated manual QA | Pending before release; no case is marked passed without the PO's report |

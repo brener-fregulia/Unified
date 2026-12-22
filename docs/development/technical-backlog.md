@@ -118,7 +118,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-SC8a | Integration | Shulker summary and third-party protection: consult claim and region APIs (plugins and mods) before answering `unified:shulker_summary` on remote servers, so the provider could be safely on by default there; never by simulating an interaction | [Proposed] after the first release (feature freeze); recorded by the PO's SC8 decision 2026-12-11 | Pending | [§A12](#a12-server-companion-follow-ups) |
 | BL-SC8b | UX | Authoritative Shulker summary icons are plain items (the server sends ids, no components): no enchantment glint, potion colour or custom model | Known limitation (SC8) | Pending | [§A12](#a12-server-companion-follow-ups) |
 | BL-ED1 | UX | Enhanced Debug metric groups have no title on Minecraft 26.3 (26.3 debug groups take no title or accent; the first line names the metric) | Recorded by the PO 2026-12-22 as a remaining item | Pending | [Enhanced Debug §12](../qol/specifications/enhanced-debug-v1.md#12-remaining-items), [§A13](#a13-enhanced-debug-remaining-items) |
-| BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | Pending | [§A13](#a13-enhanced-debug-remaining-items) |
+| BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | **Done** 2026-12-22 (`6925132`; hosted run 51068875410 green) | [§A13](#a13-enhanced-debug-remaining-items) |
 
 ## A1. Inventory Tabs layout
 
@@ -623,6 +623,8 @@ Recorded 2026-12-22 when the PO accepted ED0–ED2 and approved ED2.1
   not the product or its tests. The resource governor refused every launch
   on GitHub's 4-core runners
   ([evidence](../architecture/autonomous-acceptance.md#github-hosted-runners-sc9-ci-2026-12-22)).
+  Hosted run 51068875410 on `6925132` passed: the 26.3 game tests took 16 s
+  and the 26.4 step 36 s.
 - **Multiplayer qualification:** real Paper multiplayer passed the PO's
   manual check; Fabric and vanilla dedicated servers remain manual QA case
   ED-10 ([manual QA backlog](../qa/pending-manual-tests.md)).

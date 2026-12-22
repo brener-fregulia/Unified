@@ -19,6 +19,7 @@ itself, in its changelog entry and in the feature catalog.
 | Linux / WSL development environment | [linux-setup.md](development/linux-setup.md) ([CachyOS audit](development/cachyos-environment-audit.md)) |
 | Versions, tags, changelog policy | [versioning.md](development/versioning.md) ([public changelog](../CHANGELOG.md)) |
 | Release metadata, signing, key rotation and revocation (UPD1) | [release-metadata.md](development/release-metadata.md) |
+| Technical review findings REV-001 to REV-011 (TR1, not started) | [technical-review-tr1.md](development/technical-review-tr1.md) |
 | Production and universal packaging guard (`verifyDist`, R1a) | [packaging-guard.md](development/packaging-guard.md) |
 | Latest repository documentation audit | [repository-audit-2026-12.md](development/repository-audit-2026-12.md) |
 

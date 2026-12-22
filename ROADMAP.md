@@ -221,9 +221,9 @@ new specification. Revised order, each step still needing its own brief:
 
       Implemented 2026-12-22, awaiting PO review. Remaining items:
       - the missing metric group title on 26.3;
-      - Fabric and vanilla multiplayer qualification;
-      - the existing server CI timeout, which must be resolved before
-        release.
+      - Fabric and vanilla multiplayer qualification.
+
+      The server CI timeout (BL-SC9) was resolved 2026-12-22.
 
       See [Enhanced Debug V1](docs/qol/specifications/enhanced-debug-v1.md)
       §11–§12.
@@ -304,6 +304,7 @@ See the [lifecycle policy](docs/development/versioning.md#minecraft-support-life
 | 7 | **V1** Minecraft 26.4 migration | Move every module from 26.3 to 26.4 after verifying versions from official sources ([consolidation §25.7](docs/discovery/unified-consolidation-java-rust.md#257-limitations-manual-qa-and-readiness-for-b1-and-v1)) | **Blocked** until a stable Paper 26.4 build exists; then needs PO approval |
 | 8 | **R3** Development, Preview and Production profiles | Physical exclusion of unfinished work; Inventory Tabs becomes Development-only ([release plan §4](docs/development/release-plan.md#4-build-profiles-and-maturity-r3)) | **Approved** (design [Proposed] in [consolidation §9–§11](docs/discovery/unified-consolidation-java-rust.md#9-build-profile-design)) |
 | 9 | **R4** Universal client and server distribution | One client JAR for Fabric + NeoForge; one optional server JAR for Fabric + NeoForge + Paper if validated, separate server artifacts as fallback ([universal JARs](docs/discovery/universal-jar-feasibility.md)) | **Approved** (needs its brief). R4-S0 (2026-12-12): the spike server JAR passed dedicated Fabric and Paper from the same SHA; NeoForge BLOCKED (fixture), Paper Q-U6 loader work and Forge descriptor/Mixin constraints open ([§24](docs/discovery/universal-jar-feasibility.md#24-r4-s0-dedicated-server-revisit-2026-12-12)). **R4-S1 (2026-12-14): production universal server JAR implemented** for Fabric and Paper with the Q-U6 loader ([server companion §22](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)); universal client and NeoForge/Forge adapters remain |
+| 9a | **TR1** Technical Review & Quality Hardening | Eleven static-review findings, REV-001 to REV-011, checked one by one with evidence ([record and protocol](docs/development/technical-review-tr1.md)). REV-001 (FastQuit pending saves) first; REV-011 (licensing and provenance) is mandatory before official publication | **Approved** as a future milestone 2026-12-22; not started, needs its own brief |
 | 10 | **QA1** Release candidate validation | Every acceptance criterion of [release plan §3](docs/development/release-plan.md#3-first-release-acceptance-criteria), including Server Companion real-network and PO server QA | **Approved**; real-network parts **Blocked** (EULA, below) |
 | 11 | **REL1** First official release | Version, maturity classification and date decided by the PO at the time | **Approved** as a goal; version and classification **open** |
 
