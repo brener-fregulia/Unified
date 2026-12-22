@@ -37,6 +37,9 @@ final class TimersScenario {
         check(lines.get().stream().noneMatch(l -> l.matches(".*[0-9a-f]{8}-[0-9a-f]{4}.*")), where + ": no UUID");
         command.accept(KILL);
 
+        // The test servers are peaceful, where a summoned zombie is removed at once (REV-009: the zombie check below
+        // passed without one).
+        command.accept("difficulty easy");
         // REV-009: Bukkit calls zombies ageable; a baby being cured has a cure timer and, on both platforms, no growth.
         command.accept("summon minecraft:zombie_villager" + AT
                 + "{NoAI:1b,Silent:1b,IsBaby:1b,ConversionTime:6000,Tags:[\"at3t\"]}");
@@ -51,8 +54,11 @@ final class TimersScenario {
         long start = sent(ctx);
         command.accept("summon minecraft:zombie" + AT + "{NoAI:1b,Silent:1b,Tags:[\"at3t\"]}");
         ctx.waitTicks(60);
+        check(ctx.computeOnClient(mc -> mc.crosshairPickEntity instanceof net.minecraft.world.entity.monster.zombie.Zombie),
+                where + ": the zombie is there and targeted");
         check(sent(ctx) == start, where + ": a zombie is never asked");
         command.accept(KILL);
+        command.accept("difficulty peaceful");
 
         command.accept("unified config set providers.entity_timers false");
         ctx.waitTicks(10);
