@@ -144,7 +144,7 @@ Guaranteed by construction (and tested, §9):
   shutdown holds or may still write it; no two integrated servers coexist.
 - The game does not exit before the save ends (close waits; shutdown hook as
   backstop).
-- A world is reported saved only after the server thread ended.
+- A world is reported closed only after the server thread ended.
 
 Not guaranteed (same as vanilla, or outside the mod's control):
 
@@ -157,9 +157,10 @@ Not guaranteed (same as vanilla, or outside the mod's control):
   in order. This kept the default off until manual QA passed (Q-FQ1); the
   original-FastQuit conflict rule is unchanged.
 - An exception inside `stopServer`: vanilla only logs "Exception stopping the
-  server" and the server thread ends, so FastQuit still shows "World saved".
-  Vanilla shows nothing in that case. Chunk save failures keep vanilla's own
-  toast. Wording is a PO decision (Q-TR1-1).
+  server" and the server thread ends. FastQuit then says **"World closed"**,
+  which is true in every case; it never claims that the world was saved
+  (Q-TR1-1 [Approved 2026-12-23, PO]). Vanilla shows nothing in that case, its
+  log line is unchanged, and chunk save failures keep vanilla's own toast.
 - A deadlocked server shutdown: vanilla would hang on "Saving world"; with
   FastQuit the hang moves to the next world access or game exit.
 
@@ -189,7 +190,7 @@ With FastQuit on:
 
 1. Create a world, place a block, leave through the normal disconnect. The
    shutdown is tracked and the client returns to the title screen; the
-   background save finishes ("World saved" toast); `session.lock` is
+   background shutdown finishes ("World closed" toast); `session.lock` is
    released.
 2. Reopen the world: the block is there. Place another, leave; the client is
    back while the server is still saving (observed: true, 499 ms). After the
@@ -234,7 +235,7 @@ client returned while the save was still running.
 On Windows 11 and CachyOS with the production JARs:
 
 1. FastQuit on; a world with explored terrain; Save and Quit: the title
-   screen appears early; "World saved" follows.
+   screen appears early; "World closed" follows.
 2. Leave and immediately click the same world: "Finishing saving the previous
    world…" then the world opens; recent changes are present.
 3. Leave and immediately open, create, edit (Edit → Backup / Optimize) or

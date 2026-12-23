@@ -87,7 +87,7 @@ version and commit with every result.
 
 Default **on** since 2026-11-30 (Q-FQ1, after FQ-01 to FQ-10 passed); an explicit off is kept. Disposable singleplayer
 worlds only. The strings to look for are "Saving world in the background",
-"World saved" and "Finishing saving the previous world...".
+"World closed" ("World saved" before 2026-12-23, Q-TR1-1) and "Finishing saving the previous world...".
 
 - [ ] **FQ-11 — Conflict with the original FastQuit** · Medium · Status: Blocked
   - Preconditions: the `fastquit` mod installed alongside.

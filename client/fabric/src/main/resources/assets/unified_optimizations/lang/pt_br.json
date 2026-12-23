@@ -12,6 +12,6 @@
   "unified_optimizations.status.conflict": "Inativo: %s está instalado",
   "unified_optimizations.message.save_failed": "%s: não foi possível salvar o ajuste, e ele não foi aplicado. Veja o log.",
   "unified_optimizations.fast_quit.saving": "Salvando o mundo em segundo plano",
-  "unified_optimizations.fast_quit.saved": "Mundo salvo",
+  "unified_optimizations.fast_quit.closed": "Mundo fechado",
   "unified_optimizations.fast_quit.waiting": "Terminando de salvar o mundo anterior..."
 }

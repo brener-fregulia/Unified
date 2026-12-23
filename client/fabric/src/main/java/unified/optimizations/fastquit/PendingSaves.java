@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class PendingSaves {
     public static final String SAVING_TITLE = "unified_optimizations.fast_quit.saving";
-    public static final String SAVED_TITLE = "unified_optimizations.fast_quit.saved";
+    public static final String CLOSED_TITLE = "unified_optimizations.fast_quit.closed";
     public static final String WAIT_TITLE = "unified_optimizations.fast_quit.waiting";
 
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_optimizations");
@@ -108,13 +108,17 @@ public final class PendingSaves {
         return true;
     }
 
-    /** Client tick: reports a finished shutdown once. */
+    /**
+     * Client tick: reports a finished shutdown once. It says the world closed, not that it was saved (Q-TR1-1): the end
+     * of the server thread is all FastQuit observes. Vanilla only logs an exception in {@code stopServer}, and shows its
+     * own toast when a chunk could not be saved.
+     */
     public static void tick(Minecraft minecraft) {
         String finished = finish();
         if (finished == null) {
             return;
         }
-        SystemToast.addOrUpdate(minecraft.gui.toastManager(), TOAST, Component.translatable(SAVED_TITLE),
+        SystemToast.addOrUpdate(minecraft.gui.toastManager(), TOAST, Component.translatable(CLOSED_TITLE),
                 Component.literal(finished));
     }
 
@@ -129,7 +133,7 @@ public final class PendingSaves {
         }
         pending = null;
         long ms = (System.nanoTime() - current.started()) / 1_000_000;
-        LOGGER.info("[fast_quit] {} finished saving in the background ({} ms)", current.levelName(), ms);
+        LOGGER.info("[fast_quit] {} finished closing in the background ({} ms)", current.levelName(), ms);
         return current.levelName();
     }
 

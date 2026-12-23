@@ -12,6 +12,6 @@
   "unified_optimizations.status.conflict": "Inactive: %s is installed",
   "unified_optimizations.message.save_failed": "%s: the setting could not be saved and was not applied. See the log.",
   "unified_optimizations.fast_quit.saving": "Saving world in the background",
-  "unified_optimizations.fast_quit.saved": "World saved",
+  "unified_optimizations.fast_quit.closed": "World closed",
   "unified_optimizations.fast_quit.waiting": "Finishing saving the previous world..."
 }

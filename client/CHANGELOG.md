@@ -125,6 +125,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Changed
 
+- **FastQuit** says "World closed" ("Mundo fechado") instead of "World saved" when a world finished closing in the
+  background. It is true even when the server reported an error while closing; errors are still logged, and a chunk
+  that cannot be saved still shows Minecraft's own message (Q-TR1-1).
 - **Food HUD's F3 line is a Unified debug metric** (ED2.1). The food and saturation line is configured with the other
   Unified debug metrics in the Enhanced Statistics settings: Off, Overlay or Always, and its own color. It shows with
   the F3 overlay by default and draws only while the Food HUD and Enhanced Debug are on. Its row in the vanilla
