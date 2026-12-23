@@ -76,6 +76,13 @@ export const features = [
     name: 'Acesso à Caixa de Shulker', summary: 'Use uma caixa de shulker sem colocá-la no chão, no seu inventário ou em um recipiente aberto.',
     usage: 'Aponte para o item da caixa: Alt + roda seleciona um item, Alt + clique o pega e o clique do meio abre um painel flutuante para caixas do seu inventário. Cada mudança é feita e conferida pelo servidor. Funciona no modo um jogador para o dono do mundo e em servidores Fabric ou Paper qualificados cujos administradores ativem o recurso no Unified Server. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
   }),
+  feature('container_access', qol + 'container-access-v1.md', {
+    name: 'Container Access', summary: 'Open a chest by clicking the sign or item frame attached to it.',
+    usage: 'Right-click a sign or item frame attached to a chest, barrel, Ender Chest or Shulker Box to open the container. Sneak and right-click to edit the sign or turn the framed item. Dyes, ink and honeycomb still work on signs. The server decides what you may open. On servers with sign shops, sneak to use the sign or turn off wall signs in the settings. The idea comes from the ClickThrough mod.',
+  }, {
+    name: 'Acesso a Recipientes', summary: 'Abra um baú clicando na placa ou moldura presa a ele.',
+    usage: 'Clique com o botão direito em uma placa ou moldura presa a um baú, barril, baú do End ou caixa de shulker para abrir o recipiente. Agache e clique para editar a placa ou girar o item da moldura. Corantes, bolsas de tinta e favos continuam funcionando nas placas. O servidor decide o que você pode abrir. Em servidores com lojas em placas, agache para usar a placa ou desative as placas de parede nas configurações. A ideia vem do mod ClickThrough.',
+  }),
   feature('light_overlay', qol + 'light-overlay-v1.md', {
     name: 'Light Overlay', summary: 'See light levels as numbers on the surfaces around you.',
     usage: 'Choose a key for Light Overlay in Controls or the Keyboard Map (it has none at first) and press it to show or hide the numbers. Block light is yellow and shown by default; sky light is blue and optional. You can change the range. An optional frame marks dark surfaces where monsters may be able to spawn: it is an estimate, because the server also applies its own rules.',

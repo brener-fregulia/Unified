@@ -157,8 +157,9 @@ need exact attachment and version validation.
 The exact matching upstream reference is [ClickThrough by Giselbaer, project
 405262](https://www.curseforge.com/minecraft/mc-mods/clickthrough), published
 as MIT. Similarly named projects are distinct. Credit behavior only.
-**[Open]** Confirm credited inspiration, target containers and decorations,
-and behavior when a held item has its own action.
+**[Approved 2026-12-23, PO]** Credited inspiration, targets, decorations and
+held-item behavior. Specified and implemented in
+[Container Access V1](container-access-v1.md).
 
 ## Screenshot Manager
 

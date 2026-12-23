@@ -91,7 +91,7 @@ these packages in sequence, without a review between them:
 | 1 | SA5 closure and release scope | **Done** 2026-12-23 |
 | 2 | Licensing direction and verification | **Done** 2026-12-23 ([record](docs/development/licensing.md)); BL-LIC1 and BL-LIC2 block publication only |
 | 3 | Light Overlay (Light1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/light-overlay-v1.md)); manual QA waits |
-| 4 | Container Access (CA1–3) | Authorized |
+| 4 | Container Access (CA1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/container-access-v1.md)); manual QA waits |
 | 5 | UPD2 update notification, moved before REL1 | Authorized |
 | 6 | Configuration import and export | Authorized |
 | 7 | R3 build profiles | Authorized |
@@ -125,7 +125,7 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **RV1–RV3 done for Fabric 26.3 and 26.4, 2026-12-22** ([record](docs/discovery/rm3-recipe-viewers.md#rv3-implementation-2026-12-22)): optional JEI and REI adapters follow the live switch through public APIs; EMI is `NOT_APPLICABLE` until an official 26.x build exists. **RV4** (release qualification) needs its own brief |
 | R4-S1 | [Universal Unified Server JAR](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14) `unified-server-<version>.jar`: identical bytes on Fabric and Paper 26.3, Fabric-verified 26.4, Q-U6 Paper library loader; loader-specific fallback JARs kept | **Accepted 2026-12-14** (PO); Q-R4S1-1–3 decided; Paper 26.4 **Blocked** (no stable build); NeoForge and Forge adapters not ported |
 | IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | Implemented 2026-12-14 ([integrated and TCP validation](docs/qa/is1.md)); **did not pass PO manual acceptance**: redesign **suspended** pending a new specification (PO, 2026-12-14); **excluded from every distributed client** since SA3.3 (PO direction 2026-12-17, Q-SA32-1); **deferred, out of REL1** (PO, 2026-12-23) |
-| Light1–3, CA1–3 | Implement and validate Light Overlay and Container Access | Light1–3 **implemented** 2026-12-23 ([spec](docs/qol/specifications/light-overlay-v1.md)); CA1–3 authorized 2026-12-23 |
+| Light1–3, CA1–3 | Implement and validate Light Overlay and Container Access | Light1–3 **implemented** 2026-12-23 ([spec](docs/qol/specifications/light-overlay-v1.md)); CA1–3 **implemented** 2026-12-23 ([spec](docs/qol/specifications/container-access-v1.md)) |
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
 | Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 server packaging implemented by R4-S1 (2026-12-14); universal client packaging **[Proposed]** |
 | MV-Legacy | Late pre-release: port the remaining 1.21.x targets from the adapters proven on 1.21.11 and run their full applicable autonomous acceptance, reusing the target-parameterized scenarios and platform adapters | **[Approved]** sequencing (2026-12-12), needs its brief |
@@ -266,7 +266,7 @@ new specification. Revised order, each step still needing its own brief:
    Each step still needs its own brief.
 3. Inventory Sort redesign (deferred, no longer a REL1 item, 2026-12-23).
 4. Light Overlay (implemented 2026-12-23).
-5. Container Access.
+5. Container Access (implemented 2026-12-23).
 6. Inventory Manager, Smart Tool Slot and Auto Refill.
 
 **MV1 addendum: cross-version configuration compatibility [Approved

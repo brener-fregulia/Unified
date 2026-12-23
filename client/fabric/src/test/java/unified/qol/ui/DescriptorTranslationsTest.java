@@ -47,9 +47,9 @@ class DescriptorTranslationsTest {
         Set<String> en = keys("en_us");
         Set<String> pt = keys("pt_br");
         var features = Features.createRegistry().features();
-        // SA3.3: 16; ED0–ED2 adds Enhanced Debug: 17; Light1–3 adds Light Overlay: 18. Suspended Inventory Sort is no production feature
+        // SA3.3: 16; ED0–ED2 adds Enhanced Debug: 17; Light1–3 adds Light Overlay: 18; CA1–3 adds Container Access: 19. Suspended Inventory Sort is no production feature
         // (src/suspended).
-        assertEquals(18, features.size());
+        assertEquals(19, features.size());
         assertTrue(features.stream().noneMatch(f -> f.descriptor().id().equals("inventory_sort")));
         for (Feature feature : features) {
             FeatureDescriptor d = feature.descriptor();

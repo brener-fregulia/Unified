@@ -113,9 +113,15 @@ final class ServerProcess implements AutoCloseable {
      * directory: world, config, logs, ops.json. {@code server.properties} is written for loopback on {@code port}.
      */
     static ServerProcess startFabric(Path install, Path dir, List<Path> mods, int port) throws IOException {
+        return startFabric(install, dir, mods, port, 0);
+    }
+
+    /** As above with vanilla's spawn protection radius (it applies once the server has an operator). */
+    static ServerProcess startFabric(Path install, Path dir, List<Path> mods, int port, int spawnProtection)
+            throws IOException {
         Files.writeString(dir.resolve("server.properties"), String.join("\n",
                 "online-mode=false", "server-ip=127.0.0.1", "server-port=" + port, "level-type=minecraft\\:flat",
-                "generate-structures=false", "spawn-protection=0", "spawn-monsters=false", "view-distance=4",
+                "generate-structures=false", "spawn-protection=" + spawnProtection, "spawn-monsters=false", "view-distance=4",
                 "simulation-distance=4", "max-players=4", "motd=Unified AT3.1 Fabric", "enable-rcon=false",
                 "enable-query=false", "op-permission-level=4", "white-list=false", ""));
         String java = ProcessHandle.current().info().command().orElse("java");

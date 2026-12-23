@@ -801,6 +801,9 @@ val distContract: List<String> = buildList {
         "--require", "unified/qol/feature/lightoverlay/LightOverlayFeature.class",
         "--require", "unified/qol/mixin/LightOverlayLevelMixin.class",
         "--require", "unified/qol/mixin/LightOverlayChunkCacheMixin.class",
+        // CA1–3: Container Access is one decision class and one Mixin on the player's right-click.
+        "--require", "unified/qol/feature/containeraccess/ContainerAccess.class",
+        "--require", "unified/qol/mixin/ContainerAccessUseMixin.class",
         // SA3.3: Inventory Sort is suspended (PO, 2026-12-14). No class of it, no class that names it (registration,
         // hooks, Mixins), and no resource with its translations or a Mixin of it may ship; its sources live in the
         // development-only src/suspended set, which the provenance rule also rejects.

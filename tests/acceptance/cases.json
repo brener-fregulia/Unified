@@ -471,6 +471,20 @@
       "task": ":client:fabric:runGameTestLightoverlay"
     },
     {
+      "id": "CA-ACCESS",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/container-access-v1.md",
+        "CA-AC-1..CA-AC-9"
+      ],
+      "task": ":client:fabric:runGameTestContaineraccess"
+    },
+    {
       "id": "AT2-SOUND-RESTART",
       "kind": "game",
       "module": "client/fabric",
@@ -694,6 +708,28 @@
         "TI-PL-03 (restored after it closes)",
         "TI-PL-04 (remapped binding)",
         "TI-PL-05 (hotbar unchanged)"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
+    },
+    {
+      "id": "CA-TCP",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestFabricDedicatedContainerAccess",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "docs/qol/specifications/container-access-v1.md",
+        "CA-AC-10 (real connection, spawn protection, locked chest)"
       ],
       "suites": [
         "at3"
@@ -1838,6 +1874,19 @@
           "client/fabric/src/main/java/unified/qol/mixin/LightOverlay",
           "client/fabric/src/devFixtures/java/unified/qol/dev/LightOverlayGameTest.java"
         ]
+      },
+      "container_access": {
+        "cases": [
+          "CA-ACCESS",
+          "CA-TCP",
+          "AT2-SETTINGS"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/containeraccess/",
+          "client/fabric/src/main/java/unified/qol/mixin/ContainerAccess",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/ContainerAccessGameTest.java",
+          "tests/server-runtime/src/main/java/unified/server/runtimetest/ContainerAccessScenario.java"
+        ]
       }
     },
     "regressions": [
@@ -1861,7 +1910,8 @@
       "RV3-REI",
       "RV3-JEI-REI",
       "RV3-JEI-REPLACED",
-      "LO-OVERLAY"
+      "LO-OVERLAY",
+      "CA-ACCESS"
     ],
     "baseline_only": [
       "CH2-CONTROL",

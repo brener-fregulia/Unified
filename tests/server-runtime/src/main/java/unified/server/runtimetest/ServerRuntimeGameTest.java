@@ -196,7 +196,8 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         if (scenario.startsWith("FabricDedicated")) {
             check(!companion, "dedicated: no server companion inside the client");
             check(qol == !scenario.equals("FabricDedicatedVanilla"), "Unified Client installed: " + qol);
-            companion = !scenario.equals("FabricDedicatedNoCompanion") && !scenario.equals("FabricDedicatedPlayerList");
+            companion = !scenario.equals("FabricDedicatedNoCompanion") && !scenario.equals("FabricDedicatedPlayerList")
+                    && !scenario.equals("FabricDedicatedContainerAccess");
             playerList = scenario.equals("FabricDedicatedPlayerList");
             ctx.waitForScreen(TitleScreen.class);
             try {
@@ -275,6 +276,18 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
                 use(dedicated);
                 new Sa3TcpScenario(this, true).run(port);
             }
+            return;
+        }
+        if ("FabricDedicatedContainerAccess".equals(System.getProperty("unified_server.test.scenario"))) {
+            // CA1–3: real spawn protection and a real refusal; the client carries Unified Client, the server nothing.
+            try (ServerProcess server = ServerProcess.startFabric(install, dir, mods, port, 16)) {
+                use(server);
+                connect(port);
+                setUp();
+                new ContainerAccessScenario(ctx, server).run();
+                disconnect();
+            }
+            process = null;
             return;
         }
         if (playerList) {

@@ -48,6 +48,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
+| QoL | Container Access (`container_access`, CA1–3, 2026-12-23) | Medium | 2 | 0 | 0 | [container-access-v1](../qol/specifications/container-access-v1.md) §8 |
 | QoL | Light Overlay (`light_overlay`, Light1–3, 2026-12-23) | Medium | 3 | 0 | 0 | [light-overlay-v1](../qol/specifications/light-overlay-v1.md) §8 |
 | QoL | Enhanced Debug (`enhanced_debug`, ED0–ED2 implemented 2026-12-21, accepted 2026-12-22; ED2.1 2026-12-22): debug colors, Unified debug metrics, entity count, Food HUD metric | Medium | 7 | 0 | 11 | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) §9 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
@@ -344,6 +345,19 @@ TI-22 checks TI-O1 ([target-info-v1 §25](../qol/specifications/target-info-v1.m
 **Implemented 2026-11-29** ([spec §15](../qol/specifications/enhanced-statistics-v1.md#15-v1-implementation-implemented-2026-11-29)).
 The automated game test covers these paths; it does not replace them. Use
 production JARs, in a disposable world or the PO's Paper test server.
+
+### Container Access (`container_access`) — Medium priority
+
+- [ ] **CA-01 — Everyday storage room** · Medium · Status: Pending
+  - Preconditions: a test world with labelled chests (signs, item frames, hanging signs).
+  - Steps: open containers through their labels for a few minutes, with tools and blocks in hand; edit a sign and turn a framed item by sneaking.
+  - Expected: it feels like clicking the container; nothing is placed, thrown or turned by accident; editing by sneaking is easy to discover.
+  - Observations / evidence:
+- [ ] **CA-02 — Server with protection or sign shops** · Medium · Status: Pending
+  - Preconditions: a test server with a claim or shop plugin.
+  - Steps: click labels in and outside a claim; use a shop sign plainly and while sneaking; turn off wall signs and try again.
+  - Expected: refusals look like a direct click's; the shop works while sneaking and with the setting off.
+  - Observations / evidence:
 
 ### Light Overlay (`light_overlay`) — Medium priority
 

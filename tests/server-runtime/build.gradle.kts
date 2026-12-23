@@ -80,6 +80,8 @@ val scenarios = mapOf(
     // BUG-TI-01: Target Info and the vanilla Player List on a real multiplayer connection (Unified Client, a Fabric
     // dedicated server without the companion).
     "FabricDedicatedPlayerList" to listOf(qolJar),
+    // CA1–3: Container Access against vanilla spawn protection and a locked chest over a real connection.
+    "FabricDedicatedContainerAccess" to listOf(qolJar),
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
@@ -113,6 +115,7 @@ val serverMods = mapOf(
     "FabricDedicatedNoCompanion" to false,
     "FabricDedicatedVanilla" to true,
     "FabricDedicatedPlayerList" to false,
+    "FabricDedicatedContainerAccess" to false,
     "VanillaDedicatedTabs" to false, // only the install and fixture properties: the vanilla server loads no mod
 )
 

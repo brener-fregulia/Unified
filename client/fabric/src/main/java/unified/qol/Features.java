@@ -49,6 +49,7 @@ public final class Features {
         builder.register(new ArmorHudFeature());
         builder.register(new EnhancedItemTooltipFeature());
         builder.register(new unified.qol.feature.lightoverlay.LightOverlayFeature());
+        builder.register(new unified.qol.feature.containeraccess.ContainerAccessFeature());
         developmentFeatures.forEach(builder::register);
         return builder.build();
     }

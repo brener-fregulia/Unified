@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Container Access**: right-click a sign or item frame attached to a chest, barrel, Ender Chest or Shulker Box to open
+  the container behind it; sneak to use the sign or frame itself. On servers with sign shops, sneak or turn off wall
+  signs in its settings. The idea comes from the ClickThrough mod.
 - **Light Overlay**: press a key you choose to see light levels as numbers on the surfaces around you. Block light by
   default; sky light, the ranges and a frame around dark surfaces where monsters may be able to spawn are options.
 - **JEI and REI** search now uses **Unified Search** while it is on: names in your language or in English, without
