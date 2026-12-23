@@ -1819,6 +1819,7 @@ final class Sa3TcpScenario {
                     "single click: exactly 1 + 4 attempts under constant BUSY, then stopped, nothing applied ("
                             + (sentActions() - sentBefore) + " sent)");
             conserved(items, "single click recovery");
+            quickRecovery(items);
         } finally {
             induce(null);
             ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
@@ -1840,6 +1841,122 @@ final class Sa3TcpScenario {
                 java.util.Arrays.toString(gestures()));
         closeParent();
         test.disconnect();
+    }
+
+    /**
+     * SA5: the clicks and keys outside the gestures. A digit typed in the search field never swaps the cell under the
+     * pointer; the number key and Alt + click on a box in the chest's own grid recover from a real BUSY exactly like a
+     * cell click (SA4.1's contract), and stop after 1 + 4 attempts, or when what they meant to move changes.
+     */
+    private void quickRecovery(java.util.Map<String, Integer> items) {
+        int cell = 0;
+        while (boxContents().get(cell).isEmpty()) cell++;
+        ItemStack stack = boxContents().get(cell).copy();
+        int hotbar = emptyHotbar();
+        check(hotbar >= 0, "an empty hotbar slot");
+        int digit = com.mojang.blaze3d.platform.InputConstants.KEY_1 + hotbar;
+        // Typing.
+        waitActNow();
+        press(searchField());
+        hover(cellCenter(cell));
+        long sentBefore = sentActions();
+        ctx.getInput().typeChar('0' + hotbar + 1);
+        key(digit);
+        check(sentActions() == sentBefore && ItemStack.matches(boxContents().get(cell), stack),
+                "a digit typed in the search field moved nothing");
+        for (int i = 0; i < 4; i++) ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE);
+        ctx.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+        ctx.waitTicks(4);
+        // Number key.
+        waitActNow();
+        hover(cellCenter(cell));
+        long recovered = gestures()[4];
+        induceRecoveries(1);
+        ctx.getInput().pressKey(digit);
+        waitGestureEnd();
+        induce(null);
+        check(gestures()[4] == recovered + 1 && boxContents().get(cell).isEmpty() && ItemStack.matches(ctx.computeOnClient(
+                mc -> mc.player.getInventory().getItem(hotbar).copy()), stack), "number key: swapped once after a BUSY");
+        waitActNow();
+        ctx.getInput().pressKey(digit);
+        waitGestureEnd();
+        check(ItemStack.matches(boxContents().get(cell), stack), "number key: swapped back");
+        conserved(items, "number key recovery");
+        // Alt + click, on the box in the chest's own grid.
+        closeParent();
+        open();
+        check(!viewShown(), "the chest shows its own grid");
+        hover(slotCenter(CHEST));
+        ctx.getInput().holdAlt();
+        try {
+            ctx.getInput().scroll(-1); // selects a stack and asks for the revision
+            ctx.waitTicks(4);
+            waitActNow();
+            int selected = ctx.computeOnClient(mc -> unified.qol.core.item.ShulkerSelection.of(
+                    mc.player.containerMenu.getSlot(CHEST).getItem()));
+            ItemStack chosen = boxContents().get(selected).copy();
+            // Constant BUSY first: nothing applied.
+            sentBefore = sentActions();
+            long exhausted = gestures()[5];
+            induce(() -> true);
+            ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            waitGestureEnd();
+            induce(null);
+            check(sentActions() - sentBefore == 1 + 4 && gestures()[5] == exhausted + 1 && carried().isEmpty(),
+                    "Alt + click: 1 + 4 attempts under constant BUSY, nothing applied");
+            conserved(items, "Alt + click exhausted");
+            waitActNow();
+            recovered = gestures()[4];
+            induceRecoveries(1);
+            ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            waitGestureEnd();
+            induce(null);
+            check(gestures()[4] == recovered + 1 && ItemStack.matches(carried(), chosen)
+                    && boxContents().get(selected).isEmpty(), "Alt + left-click: taken once after a BUSY");
+            // Insertion.
+            waitActNow();
+            recovered = gestures()[4];
+            induceRecoveries(1);
+            ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            waitGestureEnd();
+            induce(null);
+            check(gestures()[4] == recovered + 1 && carried().isEmpty(), "Alt + right-click: put back once after a BUSY");
+            conserved(items, "Alt + click recovery");
+            // The cursor changes while the click waits: it is not planned again.
+            waitActNow();
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(true));
+            induceRecoveries(1);
+            ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
+            induce(null);
+            sentBefore = sentActions();
+            test.side.command("item replace block 0 100 2 container.5 with minecraft:emerald");
+            ctx.waitTicks(6);
+            ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
+                    .holdGestureRecoveryForDevelopment(false));
+            ctx.waitTicks(10);
+            check(!gestureRunning() && sentActions() == sentBefore && carried().isEmpty(),
+                    "Alt + click: a chest changed by someone else during the wait stopped it, nothing sent");
+            test.side.command("item replace block 0 100 2 container.5 with minecraft:air");
+            ctx.waitTicks(6);
+            conserved(items, "Alt + click interrupted");
+        } finally {
+            ctx.getInput().releaseAlt();
+        }
+        LOGGER.info("SA5 quick recovery over {}: typing, number key and Alt + click verified", paper ? "Paper" : "Fabric");
+    }
+
+    private void waitActNow() {
+        ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.canActNowForDevelopment(CHEST), 200);
+    }
+
+    private int[] searchField() {
+        return ctx.computeOnClient(mc -> {
+            var field = ((unified.qol.feature.inventorysearch.InventorySearchHolder) mc.gui.screen())
+                    .qolUnified$searchSession().fieldWidget();
+            return new int[] {field.getX() + 7, field.getY() + 6};
+        });
     }
 
     /** The player's inventory slot by slot (count, item, components), for exact comparison. */
@@ -1905,6 +2022,41 @@ final class Sa3TcpScenario {
 
     private ShulkerStatus extract() {
         return act(ShulkerOp.EXTRACT);
+    }
+
+    /**
+     * SA5 (docs/qa/sa5.md): the drop gate on Paper. A stack is taken to the cursor by Unified's transaction, then the
+     * player clicks outside the window: only vanilla and Paper code runs. A plugin that cancels
+     * {@code PlayerDropItemEvent} gets the stack given back when there is room, and lost when the inventory is full;
+     * one that cancels {@code ItemSpawnEvent} always loses it. So no drop Unified builds on the platform's own path can
+     * promise conservation, and one that skips these events would bypass protection plugins.
+     */
+    private void dropCounterexamples(String replace) {
+        for (String mode : List.of("off", "cancel", "cancel-full", "spawn")) {
+            test.side.command("clear Sa3Host");
+            test.side.command("kill @e[type=item]");
+            test.side.command(replace);
+            if (mode.equals("cancel-full")) test.side.command("give Sa3Host minecraft:cobblestone " + 36 * 64);
+            ctx.waitTicks(5);
+            open();
+            int swords = count("diamond_sword");
+            check(extract() == ShulkerStatus.OK && carried().is(Items.DIAMOND_SWORD), "drop " + mode + ": sword carried");
+            check(count("diamond_sword") == swords, "drop " + mode + ": Unified's part conserves");
+            fixture("drop " + (mode.equals("cancel-full") ? "cancel" : mode));
+            press(new int[] {2, 2});
+            ctx.waitTicks(5);
+            int after = count("diamond_sword");
+            LOGGER.info("SA5 Paper drop, listener {}: swords {} -> {}, {}", mode, swords, after, fixture("drop report"));
+            boolean lost = mode.equals("cancel-full") || mode.equals("spawn");
+            check(carried().isEmpty() && after == (lost ? swords - 1 : swords), "drop " + mode + ": swords " + swords
+                    + " -> " + after);
+            ctx.runOnClient(mc -> mc.player.closeContainer());
+            ctx.waitTicks(5);
+        }
+        test.side.command("clear Sa3Host");
+        test.side.command("kill @e[type=item]");
+        test.side.command(replace);
+        ctx.waitTicks(5);
     }
 
     private void putBack() {
@@ -2051,6 +2203,10 @@ final class Sa3TcpScenario {
         ctx.runOnClient(mc -> mc.player.closeContainer());
         ctx.waitTicks(5);
         check(before.equals(parent()) && count("total") == total, "refusals wrote nothing");
+
+        dropCounterexamples(replace);
+        before = parent();
+        total = count("total");
 
         // Revocation by permission while the menu is open, then the provider off: access ends, nothing written.
         open();

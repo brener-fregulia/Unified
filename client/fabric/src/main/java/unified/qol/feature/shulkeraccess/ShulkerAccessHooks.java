@@ -168,12 +168,29 @@ public final class ShulkerAccessHooks {
                     close(); // Escape closes the panel first, never the parent with it
                     return false;
                 }
+                // SA5: while the player types in a text field, a digit or the drop letter is text, not a slot key.
+                boolean typing = container.getFocused() instanceof net.minecraft.client.gui.components.EditBox field
+                        && field.isFocused();
+                // SA5: the open panel owns the keys over it, like its presses: vanilla would act on the parent slot it
+                // covers. Over one of its cells the swap keys work as in a tab; the drop key does nothing (SA5 gate).
+                ShulkerPanel over = panel != null && panel.screen == container && stillOpen(panel) ? panel : null;
+                if (!event.isEscape() && !typing && over != null && cellKey(mc, event)) {
+                    int[] m = mouse();
+                    if (over.covers(m[0], m[1])) {
+                        int cell = over.innerAt(m[0], m[1]);
+                        int button = swapButton(mc, event);
+                        if (cell >= 0 && button >= 0 && ShulkerAccessClient.playerSwaps() && !holding(container)) {
+                            swapKey(container, over.boxSlot, cell, button, true);
+                        }
+                        return false;
+                    }
+                }
                 // Keys over a shown cell are never a parent click. SA3.5 (Q-SA34-2): the number keys and the offhand
                 // key swap the cell with that hotbar slot or the offhand, under the negotiated extension. Without it,
-                // and always for the drop key (no safe transaction boundary, deferred to SA5), they are consumed with
+                // and always for the drop key (no safe transaction boundary, docs/qa/sa5.md), they are consumed with
                 // the view's notice.
                 var view = ContainerViews.active(container);
-                if (!event.isEscape() && view != null && cellKey(mc, event)) {
+                if (!event.isEscape() && !typing && view != null && cellKey(mc, event)) {
                     int[] m = mouse();
                     int cell = ContainerViews.innerAt(container, m[0], m[1]);
                     if (cell >= 0) {
@@ -182,7 +199,7 @@ public final class ShulkerAccessHooks {
                                 || access(view.boxSlot()) != ContainerViews.Access.WRITABLE) {
                             ContainerViews.refused(container);
                         } else if (!holding(container) && !ViewGestures.running()) {
-                            swapKey(container, view.boxSlot(), cell, button);
+                            swapKey(container, view.boxSlot(), cell, button, false);
                         }
                         return false;
                     }
@@ -367,8 +384,10 @@ public final class ShulkerAccessHooks {
             if (slot != null && slot.index != p.boxSlot && slot.hasItem() && storage(screen.getMenu(), slot)
                     && slot.getItem().getItem().canFitInsideContainerItems() && screen.getMenu().getCarried().isEmpty()
                     && quiet(screen, otherButtons)
-                    && ShulkerAccessClient.act(ShulkerAccessClient.observe(p.boxSlot, ShulkerOp.QUICK_MOVE_IN,
-                            ShulkerAccessLimits.AUTO_SLOT, slot.index, ShulkerAmount.ALL))) {
+                    && (ViewGestures.click(screen, p.boxSlot, ShulkerOp.QUICK_MOVE_IN, ShulkerAccessLimits.AUTO_SLOT,
+                            slot, ShulkerAmount.ALL, true)
+                            || ShulkerAccessClient.act(ShulkerAccessClient.observe(p.boxSlot, ShulkerOp.QUICK_MOVE_IN,
+                                    ShulkerAccessLimits.AUTO_SLOT, slot.index, ShulkerAmount.ALL)))) {
                 consume(button);
                 return true;
             }
@@ -479,13 +498,16 @@ public final class ShulkerAccessHooks {
         ItemStack cursor = screen.getMenu().getCarried();
         ItemStack stack = screen.getMenu().getSlot(box).getItem();
         if (!cursor.isEmpty()) {
-            return button == RIGHT && ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.INSERT,
-                    ShulkerAccessLimits.AUTO_SLOT, 0, ShulkerAmount.ALL));
+            return button == RIGHT && (ViewGestures.insertAuto(screen, box)
+                    || ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.INSERT,
+                            ShulkerAccessLimits.AUTO_SLOT, 0, ShulkerAmount.ALL)));
         }
         int selected = selection(stack);
+        ShulkerAmount amount = button == RIGHT ? ShulkerAmount.HALF : ShulkerAmount.ALL;
+        // SA5: like a cell click, sent now under a held revision it recovers from BUSY.
         return ShulkerSelection.visible(stack, selected)
-                && ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.EXTRACT, selected, 0,
-                        button == RIGHT ? ShulkerAmount.HALF : ShulkerAmount.ALL));
+                && (ViewGestures.click(screen, box, ShulkerOp.EXTRACT, selected, null, amount, false)
+                        || ShulkerAccessClient.act(ShulkerAccessClient.observe(box, ShulkerOp.EXTRACT, selected, 0, amount)));
     }
 
     /** The current selection of {@code box}, starting on its first filled slot. */
@@ -563,7 +585,8 @@ public final class ShulkerAccessHooks {
      * cursor, never when both sides are empty, never with the shown box itself in that hotbar slot. The server plans
      * and checks the exchange; nothing is split or dropped.
      */
-    private static void swapKey(AbstractContainerScreen<?> screen, int boxSlot, int cell, int button) {
+    private static void swapKey(AbstractContainerScreen<?> screen, int boxSlot, int cell, int button,
+            boolean inPanel) {
         Minecraft mc = Minecraft.getInstance();
         AbstractContainerMenu menu = screen.getMenu();
         if (mc.player == null || !menu.getCarried().isEmpty()) {
@@ -581,8 +604,10 @@ public final class ShulkerAccessHooks {
             ContainerViews.refused(screen);
             return;
         }
-        ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, ShulkerOp.SWAP_PLAYER, cell, button,
-                ShulkerAmount.ALL));
+        if (!ViewGestures.swap(screen, boxSlot, cell, button, inPanel)) { // SA5: BUSY recovery, like a cell click
+            ShulkerAccessClient.act(ShulkerAccessClient.observe(boxSlot, ShulkerOp.SWAP_PLAYER, cell, button,
+                    ShulkerAmount.ALL));
+        }
     }
 
     private static boolean cellKey(Minecraft mc, net.minecraft.client.input.KeyEvent event) {

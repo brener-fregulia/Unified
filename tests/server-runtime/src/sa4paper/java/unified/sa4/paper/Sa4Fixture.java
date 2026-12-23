@@ -48,6 +48,8 @@ import org.bukkit.plugin.java.JavaPlugin;
  * <li>{@code count <material>}: as {@code total}, that material only.</li>
  * <li>{@code open <player> <x> <y> <z>}: a plugin opens that container's live inventory for the player (a menu the
  * player did not open by reach); {@code virtual <player>}: a plugin's own 27-slot inventory with an empty box.</li>
+ * <li>{@code drop off|cancel|spawn}: the next {@code PlayerDropItemEvent} or {@code ItemSpawnEvent} is cancelled
+ * (SA5); {@code drop report} lists the events seen.</li>
  * Replies start with {@code SA4 }.
  */
 public final class Sa4Fixture extends JavaPlugin implements Listener {
@@ -130,6 +132,17 @@ public final class Sa4Fixture extends JavaPlugin implements Listener {
                 totals.clear();
                 return "physics watching " + comparator.getBlock().getType() + " reading " + watched.getBlock().getType();
             }
+            case "drop" -> {
+                if (args[1].equals("report")) {
+                    String result = "drop seen=" + drops;
+                    drops.clear();
+                    dropMode = "off";
+                    return result;
+                }
+                dropMode = args[1];
+                drops.clear();
+                return "drop mode " + dropMode;
+            }
             case "event" -> {
                 if (args[1].equals("report")) {
                     String result = "event seen=" + events.size() + " " + events;
@@ -144,6 +157,21 @@ public final class Sa4Fixture extends JavaPlugin implements Listener {
                 return "unknown " + args[0];
             }
         }
+    }
+
+    private String dropMode = "off";
+    private final List<String> drops = new ArrayList<>();
+
+    @EventHandler
+    public void onDrop(org.bukkit.event.player.PlayerDropItemEvent event) {
+        drops.add("PlayerDropItemEvent " + event.getItemDrop().getItemStack().getType());
+        if (dropMode.equals("cancel")) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onSpawn(org.bukkit.event.entity.ItemSpawnEvent event) {
+        drops.add("ItemSpawnEvent " + event.getEntity().getItemStack().getType());
+        if (dropMode.equals("spawn")) event.setCancelled(true);
     }
 
     private void apply(Player player) {

@@ -101,6 +101,7 @@ public final class Sa2FabricScenario {
             exerciseStorage(0, 28);
             exerciseStorage(27, 1);
             hopperStorage();
+            dropBoundary();
             ctx.waitTicks(4);
             shot("storage");
         } finally {
@@ -178,9 +179,55 @@ public final class Sa2FabricScenario {
             Log.info("SA3 hopper backing " + items.getClass() + " " + issue.status());
             return menu.slots.stream().anyMatch(slot -> slot.getItem().is(Items.GRAVEL))
                     && (items.getClass() == NonNullList.class ? issue.status() == ShulkerStatus.OK
-                    : issue.status() == ShulkerStatus.INVALID);
+                    : issue.status() == ShulkerStatus.INVALID && lithiumIsNotCallbackFree(items));
         });
         record("storage hopper", safe && sameTotals(before, totals()), "actual hopper transfer and storage eligibility");
+    }
+
+    /** SA5: the drop gate's counterexamples. */
+    private void dropBoundary() {
+        var before = totals();
+        List<String> failed = onServer(p -> DropBoundary.failures(p, Log::info));
+        record("SA5 drop boundary", failed.isEmpty() && sameTotals(before, totals()),
+                "no order of removal and spawn has a safe boundary " + failed);
+    }
+
+    /**
+     * SA5: why Lithium's list stays unsupported, on its real class. Writing through it runs Lithium's change listener
+     * between two cells of one publication; writing around it leaves its counters wrong.
+     */
+    @SuppressWarnings("unchecked")
+    private static boolean lithiumIsNotCallbackFree(Object items) {
+        try {
+            var list = (List<ItemStack>) items;
+            var hook = items.getClass().getDeclaredField("nextInventoryModificationCallback");
+            hook.setAccessible(true);
+            Object previous = hook.get(items);
+            List<String> seen = new ArrayList<>();
+            hook.set(items, java.lang.reflect.Proxy.newProxyInstance(hook.getType().getClassLoader(),
+                    new Class<?>[] {hook.getType()}, (proxy, method, args) -> {
+                        seen.add(method.getName() + " 20=" + list.get(20) + " 21=" + list.get(21));
+                        return null;
+                    }));
+            ItemStack was20 = list.get(20);
+            ItemStack was21 = list.get(21);
+            list.set(20, new ItemStack(Items.FLINT, 3));
+            boolean between = seen.size() == 1 && list.get(20).is(Items.FLINT) && list.get(21).isEmpty();
+            list.set(21, new ItemStack(Items.FLINT, 4));
+            list.set(20, was20);
+            list.set(21, was21);
+            hook.set(items, previous);
+            int counted = (int) field(items, "occupiedSlots");
+            var raw = (List<ItemStack>) field(items, "list");
+            raw.set(20, new ItemStack(Items.FLINT, 3));
+            boolean wrong = (int) field(items, "occupiedSlots") == counted
+                    && list.stream().filter(s -> !s.isEmpty()).count() == counted + 1;
+            raw.set(20, was20);
+            Log.info("SA5 lithium callback between writes " + between + " " + seen + "; counters wrong around it " + wrong);
+            return between && wrong && was20.isEmpty() && was21.isEmpty();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     void exerciseStorage(int source, int other) {
@@ -705,6 +752,22 @@ public final class Sa2FabricScenario {
         record("I3 merge", serverCursor().isEmpty() && inner(0, 3).getCount() == 59,
                 "29 sticks merged into 30, up to the 99 limit");
 
+        // SA5: the number key over a panel cell swaps it, as over a tab's cell; the drop key does nothing.
+        ItemStack cobble = inner(0, 4).copy();
+        int[] four = innerPixel(4);
+        ctx.getInput().setCursorPos(four[0], four[1]);
+        ctx.waitTicks(2);
+        ctx.getInput().pressKey(o -> o.keyHotbarSlots[8]);
+        idle();
+        boolean out = inner(0, 4).isEmpty() && onServer(p -> ItemStack.matches(p.getInventory().getItem(8), cobble));
+        ctx.getInput().pressKey(o -> o.keyHotbarSlots[8]);
+        idle();
+        boolean in = ItemStack.matches(inner(0, 4), cobble) && onServer(p -> p.getInventory().getItem(8).isEmpty());
+        ctx.getInput().pressKey(o -> o.keyDrop);
+        idle();
+        record("K0 panel-keys", out && in && ItemStack.matches(inner(0, 4), cobble) && sameTotals(before, totals()),
+                "number key swapped the cell with the hotbar and back; the drop key changed nothing; " + outcome());
+
         ItemStack rockets = inner(0, 26).copy();
         ctx.getInput().holdShift();
         click(innerPixel(26), LEFT);
@@ -1087,6 +1150,18 @@ public final class Sa2FabricScenario {
             if (!serverCursor().isEmpty()) {
                 click(slotPixel(covered), LEFT); // put back what the panel took, if anything
             }
+            // SA5: vanilla's slot keys act on the slot under the pointer, which the popover covers here.
+            int[] at = slotPixel(covered);
+            var before = totals();
+            ctx.getInput().setCursorPos(at[0], at[1]);
+            ctx.waitTicks(2);
+            ctx.getInput().pressKey(o -> o.keyHotbarSlots[7]);
+            idle();
+            ctx.getInput().pressKey(o -> o.keyDrop);
+            idle();
+            record("O3 popover-isolates-keys", ItemStack.matches(under, serverSlot(covered))
+                    && sameTotals(before, totals()), "number and drop keys over covered parent slot " + covered
+                    + ": before " + under + " now " + serverSlot(covered));
         } else {
             record("O2 popover-isolates-input", false, "no covered filled parent slot found to test");
         }

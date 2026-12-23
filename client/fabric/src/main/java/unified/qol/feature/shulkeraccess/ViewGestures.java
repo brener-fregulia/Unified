@@ -101,7 +101,7 @@ final class ViewGestures {
         SPREAD,
         /** SA3.5 even split over player slots only: vanilla's own quick-craft clicks on visible player slots. */
         SPREAD_VANILLA,
-        /** SA4.1: one single click on a box cell (or Shift + click into the box), with its own operation. */
+        /** SA4.1, SA5: one single click or key on a box or its cell, with its own operation. */
         CLICK
     }
 
@@ -132,9 +132,16 @@ final class ViewGestures {
     /**
      * SA4.1: a single click as the player made it: the operation and amount it chose, and what the clicked slot and
      * the cursor held then (item, count and components). Planned again after a {@code BUSY} only while both are
-     * exactly the same; it never becomes another operation.
+     * exactly the same; it never becomes another operation. {@code held} (SA5): a swap's hotbar or offhand stack.
      */
-    private record Click(ShulkerOp op, int inner, int other, ShulkerAmount amount, ItemStack there, ItemStack cursor) {
+    private record Click(ShulkerOp op, int inner, int other, ShulkerAmount amount, ItemStack there, ItemStack cursor,
+            ItemStack held) {
+    }
+
+    /** The player's end of a swap as shown now; empty for every other operation. */
+    private static ItemStack held(ShulkerOp op, int button) {
+        var player = Minecraft.getInstance().player;
+        return op == ShulkerOp.SWAP_PLAYER && player != null ? player.getInventory().getItem(button) : ItemStack.EMPTY;
     }
 
     /** Why a gesture stopped: CLOSED says nothing (the screen is gone), the others say why on the action bar. */
@@ -404,14 +411,38 @@ final class ViewGestures {
      */
     static boolean click(AbstractContainerScreen<?> on, int box, ShulkerOp op, int inner, Slot slot, ShulkerAmount amount,
             boolean panel) {
-        if (mode != Mode.NONE && mode != Mode.STOPPED || running() || !ShulkerAccessClient.canActNow(box)) {
+        if (!canStart(box)) {
             return false;
         }
+        return start(on, box, op, inner, slot == null ? 0 : slot.index,
+                slot == null ? new Target(inner, null) : new Target(-1, slot), amount, panel);
+    }
+
+    /**
+     * SA5: Alt + right-click on a box in the parent's own grid: the cursor's stack into the first cells that take it.
+     * The whole box is what the player saw, so any change to it stops a recovery. Same contract as {@link #click}.
+     */
+    static boolean insertAuto(AbstractContainerScreen<?> on, int box) {
+        return canStart(box) && start(on, box, ShulkerOp.INSERT, ShulkerAccessLimits.AUTO_SLOT, 0,
+                new Target(-1, on.getMenu().getSlot(box)), ShulkerAmount.ALL, false);
+    }
+
+    /** SA5: the number or offhand key over a cell ({@code button}: vanilla's). Same contract as {@link #click}. */
+    static boolean swap(AbstractContainerScreen<?> on, int box, int cell, int button, boolean panel) {
+        return canStart(box) && start(on, box, ShulkerOp.SWAP_PLAYER, cell, button, new Target(cell, null),
+                ShulkerAmount.ALL, panel);
+    }
+
+    private static boolean canStart(int box) {
+        return (mode == Mode.NONE || mode == Mode.STOPPED) && !running() && ShulkerAccessClient.canActNow(box);
+    }
+
+    private static boolean start(AbstractContainerScreen<?> on, int box, ShulkerOp op, int inner, int other,
+            Target target, ShulkerAmount amount, boolean panel) {
         begin(on, box);
         panelClick = panel;
-        Target target = slot == null ? new Target(inner, null) : new Target(-1, slot);
-        Click click = new Click(op, inner, slot == null ? 0 : slot.index, amount, item(on, box, target).copy(),
-                menu.getCarried().copy());
+        Click click = new Click(op, inner, other, amount, item(on, box, target).copy(), menu.getCarried().copy(),
+                held(op, other).copy());
         QUEUE.add(new Step(Kind.CLICK, target, false, null, null, null, click));
         pump();
         return true;
@@ -424,7 +455,8 @@ final class ViewGestures {
     private static Run click(Step step) {
         Click c = step.click();
         if (!ItemStack.matches(item(screen, boxSlot, step.target()), c.there())
-                || !ItemStack.matches(menu.getCarried(), c.cursor())) {
+                || !ItemStack.matches(menu.getCarried(), c.cursor())
+                || !ItemStack.matches(held(c.op(), c.other()), c.held())) {
             stop(Stop.INTERRUPTED, "what the click meant to move changed");
             return Run.STOPPED;
         }
