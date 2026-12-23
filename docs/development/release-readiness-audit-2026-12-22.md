@@ -1,5 +1,11 @@
 # Website and release readiness audit · 2026-12-22
 
+> **Closed 2026-12-23 (PO):** Q-RR1 Inventory Sort deferred; Q-RR2 and Q-RR3
+> Inventory Tabs and Shulker Access are REL1 candidates; Q-RR4 Minecraft
+> 26.4.1 included, subject to qualification; Q-RR5 the website content was
+> corrected (W1, W3, W4, W5 and the pt-BR names). The text below is the audit
+> as it was.
+
 **Status: record only.** Requested by the PO brief "Pre-release Technical
 Preparation". This audit changes no scope, no design and no website content.
 Every "Suggested step" is **[Proposed]**; the

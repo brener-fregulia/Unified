@@ -41,7 +41,7 @@ class DocumentationLinksTest {
 
     @Test
     void featuresWithoutAPageGetNoLink() {
-        assertTrue(DocumentationLinks.feature("inventory_tabs", "en_us").isEmpty());
+        assertTrue(DocumentationLinks.feature("inventory_sort", "en_us").isEmpty());
         assertTrue(DocumentationLinks.feature("sample", "en_us").isEmpty());
         assertTrue(DocumentationLinks.feature(null, "en_us").isEmpty());
     }

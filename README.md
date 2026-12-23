@@ -1,13 +1,13 @@
 # Project Unified
 
-Mods for Minecraft Java Edition **26.3**, developed in one repository: one
+Mods for Minecraft Java Edition **26.3 and 26.4**, developed in one repository: one
 client mod, **Unified** (Unified Client: quality-of-life features,
 optimizations and one settings workspace), and two **optional** server
 companions (one for Fabric servers, one for Paper servers). No client ever
 requires a server companion.
 
 > **Status:** pre-release. The client and both companions are
-> `26.3.0-alpha.1-SNAPSHOT` (the protocol library `0.1.0-SNAPSHOT`).
+> `26.3.0-alpha.1-SNAPSHOT`, or `26.4.0-alpha.1-SNAPSHOT` for Minecraft 26.4 (the protocol library `0.1.0-SNAPSHOT`).
 > **Nothing has been released**, and several features still have pending
 > manual QA ([backlog](docs/qa/pending-manual-tests.md)). The path to the
 > first official release is in the **[roadmap](ROADMAP.md)** and the
@@ -23,8 +23,8 @@ requires a server companion.
 | --- | --- | --- | --- | --- |
 | **Unified** — Unified Client (`client/`, mod id `unified_client`) | Players | Client `mods/` folder (Fabric) | One JAR with two components and the settings workspace (R1, 2026-12-08; [client README](client/README.md)). **Unified: QoL** (package `unified.qol`): quality-of-life features: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Unified Search (creative and recipe-book search, implemented US2, manual QA pending), Enhanced Statistics and Inventory Tabs (**experimental**, see below) . **Unified: Optimizations** (`unified.optimizations`): Fast IP Ping, FastQuit. **Settings** (`unified.settings`): the **Unified Settings** workspace (`U` key, or **Options → Unified Settings…**) and the global "Enable experimental features" switch | QoL: 12 features, manual QA partly pending ([catalog](docs/qol/product/feature-catalog.md)); Optimizations: 2 features ([catalog](docs/optimizations/README.md)). Fabric only; NeoForge comes with R4 |
 | **Unified Protocol (Library)** (`libs/protocol`) | Nobody directly | Nested in the client and Unified Server Fabric; bundled in Unified Server Paper | Plain-Java wire contract between the client and a server companion ([protocol V1](docs/specifications/unified-server-protocol-v1.md)) | Implemented; not a download |
-| **Unified Server Fabric** (`mods/server`, `unified_server`) | Server administrators (optional) | Fabric server `mods/` folder, or a singleplayer client profile | Answers Target Info questions a vanilla client cannot see. Today one capability: the exact Trial Spawner cooldown | Implemented, **experimental**; tested on a game-test server and over the in-memory singleplayer connection, **not yet over a real network** |
-| **Unified Server Paper** (`plugins/paper`, plugin `UnifiedServer`) | Server administrators (optional) | Paper server `plugins/` folder | Same capability and protocol as Unified Server Fabric, as an ordinary Paper plugin | Implemented, **experimental**; unit-tested and benchmarked offline. **Real Fabric client ↔ Paper networking is unverified** |
+| **Unified Server Fabric** (`mods/server`, `unified_server`) | Server administrators (optional) | Fabric server `mods/` folder, or a singleplayer client profile | Answers Target Info questions a vanilla client cannot see (cooldowns, owners, progress, timers), offers remote administration and can allow Shulker Access | Implemented, **pre-release**; tested over real TCP on dedicated Fabric 26.3 and 26.4 |
+| **Unified Server Paper** (`plugins/paper`, plugin `UnifiedServer`) | Server administrators (optional) | Paper server `plugins/` folder | Same protocol and providers as Unified Server Fabric; Shulker Access only on exactly qualified builds | Implemented, **pre-release**; tested over real TCP on Paper 26.3 builds 273 and 277. No stable Paper 26.4 exists yet |
 | **Unified: Graphics** | — | — | Visual and rendering features: upscaling, and compatibility with Iris, Voxy and Distant Horizons rather than own LOD or shader-pack systems | Planned after the first release; not created ([discovery §15](docs/discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0)) |
 
 Until R1 the client was three modules (Unified: QoL `qol_unified`, Unified:
@@ -40,14 +40,12 @@ disposable experiments outside the main build.
 
 ### Experimental features
 
-**Inventory Tabs** is excluded from the first official release: from R3 it
-becomes a Development-only feature, absent from distributed JARs (decided
-2026-12-10, [release plan](docs/development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
-In current builds it is still classified experimental: it runs only after the player
-turns on **Enable experimental features** on the Unified Settings home page
-(off by default), and then only while its own switch is on. The server
-companions are also experimental: their real-network behavior has not been
-observed yet (see [blocked validation](#blocked-validation)).
+**Inventory Tabs** is experimental: it runs only after the player turns on
+**Enable experimental features** on the Unified Settings home page (off by
+default), and then only while its own switch is on. It and Shulker Access are
+candidates for the first release, not release-qualified features
+([release plan](docs/development/release-plan.md#scope-revision-approved-2026-12-23-po)).
+**Inventory Sort** is deferred and is not in any distributed JAR.
 
 ### Client-only by default
 
@@ -63,7 +61,7 @@ shows only its client-side lines (for a Trial Spawner in cooldown:
 
 ### Players (client)
 
-Install in the client's `mods/` folder, for Minecraft 26.3 with Fabric
+Install in the client's `mods/` folder, for Minecraft 26.3 (or the 26.4 build for 26.4) with Fabric
 Loader `0.20.1` or newer:
 
 | JAR | Required? |
@@ -79,7 +77,10 @@ needed (since R2.4, Unified is Java only); keep it only if another mod needs it.
 
 ### Fabric server administrators (optional)
 
-Put `unified-server-fabric-<version>.jar` in the Fabric server's `mods/`
+The main download is one universal JAR, `unified-server-<version>.jar`, for
+Fabric and Paper; the platform-specific JARs below are fallbacks.
+
+Put `unified-server-<version>-fabric.jar` in the Fabric server's `mods/`
 folder, next to Fabric API (the companion needs its networking and
 lifecycle modules). It is Java only: Fabric Language Kotlin is **not**
 needed on the server. Its policy file is `config/unified-server.json`
@@ -92,18 +93,17 @@ permission; `/unified_server:unified` if another mod owns `/unified`).
 add the same JAR to your client profile next to QoL. It then runs inside the
 integrated server. It is never bundled into QoL.
 
-### Paper server administrators (optional, unverified)
+### Paper server administrators (optional)
 
-Put `unified-server-paper-<version>.jar` in the Paper 26.3 server's
+Put `unified-server-<version>-paper.jar` in the Paper 26.3 server's
 `plugins/` folder (built against `paper-api 26.3.build.273-stable`). The
 protocol library is inside it; no other plugin or library is needed. Its
 policy file is `plugins/UnifiedServer/config.json`. Read-only diagnostics:
 `/unified status`, `validate`, `stats`, `player <name>` (console or the
 `unified.admin` permission, operators by default; `/unifiedserver:unified`
 if another plugin owns `/unified`). `validate` checks only the server
-side; it never proves a client connection. **Real interoperability
-with a Fabric QoL client has not been observed yet**; treat it as a test
-build.
+side; it never proves a client connection. It is a
+pre-release: treat it as a test build.
 
 ### Unmodded clients
 
@@ -139,16 +139,15 @@ holds exactly the current production JARs; older versions are removed and
 
 ```text
 dist/
-├── unified-client-<version>.jar          client (Fabric): install
+├── unified-client-<version>.jar              client (Fabric): install
 └── server/
-    ├── unified-server-fabric-<version>.jar   Fabric server mods/ (optional)
-    └── unified-server-paper-<version>.jar    Paper server plugins/ (optional)
+    ├── unified-server-<version>.jar          universal: Fabric mods/ or Paper plugins/
+    ├── unified-server-<version>-fabric.jar   Fabric only (fallback)
+    └── unified-server-<version>-paper.jar    Paper only (fallback)
 ```
 
 The protocol library is never in `dist/`: it travels inside the client and
-both companions. The server layout is transitional: the flat
-`dist/unified-server-<version>.jar` (Q-U3) waits for server consolidation and
-dedicated-server validation (Q-U2).
+the server JARs.
 
 `verifyDist` checks every JAR against an explicit contract: each file comes
 from the module's production source sets (no test, game-test, fixture or
@@ -171,17 +170,15 @@ are consistent, and no platform or Kotlin runtime class is bundled.
 | Companion runtime scenarios | `./gradlew :tests:server-runtime:runGameTestCompanion` (also `QolOnly`, `ServerOnly`) | Singleplayer part runs; the dedicated-server part needs the EULA (below) |
 | Paper adapter benchmark | `./gradlew :plugins:paper:runAdapterBenchmark` | Offline: no server, no TPS figures |
 
-### Blocked validation
+### Dedicated-server tests
 
-Some tests start a real dedicated Minecraft server and therefore require the
-Minecraft EULA to be accepted **by a person, by hand**, in their own
-disposable run directory. No test or agent ever writes `eula.txt`.
-
-| Validation | Command | Status |
-| --- | --- | --- |
-| Fabric companion over a real connection | `runGameTestCompanion`, `QolOnly`, `ServerOnly` (dedicated part) | **Blocked** (EULA in `tests/server-runtime/build/run-gametest-<scenario>/`) |
-| Fabric client ↔ Paper plugin over TCP (SC4) | `./gradlew :tests:server-runtime:runGameTestPaper` (also `PaperNoQol`) | **Blocked** (EULA in `tests/server-runtime/build/run-paper/`) |
-| In-server Paper benchmark (SC4.1) | `./gradlew :tests:server-runtime:runPaperBenchmark` | **Blocked** (same directory) |
+Tests that start a real dedicated Minecraft server need the Minecraft EULA
+accepted **by a person, by hand**, in their own disposable directory. No test
+or agent ever writes `eula.txt`. The Product Owner's fixtures cover Fabric and
+Paper 26.3 and Fabric 26.4, and the
+[acceptance runner](tests/acceptance/README.md) uses them over real TCP. NeoForge
+has no fixture yet, and the in-server Paper benchmark is suspended with every
+other benchmark campaign.
 
 Details: [server companion architecture §8.4, §11–§12](docs/architecture/unified-server-companion.md#84-running-the-dedicated-server-runtime-test).
 

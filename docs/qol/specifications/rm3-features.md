@@ -1,7 +1,8 @@
 # RM3 — QoL feature briefs
 
-**[Approved 2026-12-11]** Inventory Sort, numeric Light Overlay and Container
-Access are mandatory for REL1. Screenshot Manager is approved for the roadmap
+**[Approved 2026-12-11; revised 2026-12-23, PO]** Numeric Light Overlay and
+Container Access are mandatory for REL1. Inventory Sort is deferred and no
+longer a REL1 item. Screenshot Manager is approved for the roadmap
 at minimum priority and has no REL1 gate. Except for IS1 below, the detailed behaviors and batch
 boundaries below are **[Proposed]**. Each implementation needs its own brief.
 Use original code, assets and translations, with en-US and pt-BR coverage.
@@ -15,8 +16,8 @@ Use original code, assets and translations, with en-US and pt-BR coverage.
 > (`client/fabric/src/suspended/`), this specification, its tests and stored
 > preferences are preserved. `verifyDist` rejects its classes, references and
 > texts in the client ([packaging guard](../../development/packaging-guard.md),
-> scenarios 24a–24d). Resuming it needs a new PO brief; its REL1 status is
-> the PO's to restate.
+> scenarios 24a–24d). Resuming it needs a new PO brief. **Deferred, out of
+> REL1 [Approved 2026-12-23, PO].**
 
 Support player inventory and the eligible storage region of the open
 container, configurable hotkeys, safe stack merging, and optional slot

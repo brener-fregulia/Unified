@@ -66,7 +66,7 @@ GUI work in QoL, by status:
 | Document | Status |
 | --- | --- |
 | [modular-inventory-gui-v1](qol/specifications/modular-inventory-gui-v1.md) | Layout coordinator MG1–MG3 implemented (Tabs above Search); MG4–MG5 not implemented |
-| [inventory-tabs-v1](qol/specifications/inventory-tabs-v1.md), [inventory-search-v1](qol/specifications/inventory-search-v1.md) | Implemented; Inventory Tabs is experimental today and Development-only from R3 (excluded from the first release) |
+| [inventory-tabs-v1](qol/specifications/inventory-tabs-v1.md), [inventory-search-v1](qol/specifications/inventory-search-v1.md) | Implemented; Inventory Tabs is experimental and a REL1 candidate (2026-12-23) |
 | [unified-gui-themes-v1](qol/specifications/unified-gui-themes-v1.md) | Vanilla / Dark / Glass for complete vanilla screens: requirements [Approved], design [Proposed], **nothing implemented** |
 
 ## Discovery and research

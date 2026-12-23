@@ -52,7 +52,7 @@ commit message or the document.
 | RM3 / MV0 / AT0 | [Release scope](docs/development/release-plan.md#2-first-release-scope), [compatibility census](docs/discovery/mv0-compatibility.md), [client architecture](docs/architecture/multi-version-client.md), [autonomous acceptance](docs/architecture/autonomous-acceptance.md) |
 | `docs/README.md` | Documentation index: start here to find any document |
 | `ROADMAP.md` | Official roadmap: first release path, parallel, post-release and deferred work (RM0, 2026-12-10) |
-| `docs/development/release-plan.md` | First release scope, acceptance criteria, R3 maturity (Inventory Tabs Development-only), Server Companion validation, website, i18n, public changelog and feature history |
+| `docs/development/release-plan.md` | First release scope, acceptance criteria, R3 maturity and the 2026-12-23 scope revision, Server Companion validation, website, i18n, public changelog and feature history |
 | `CHANGELOG.md` | Public changelog: English only, Keep a Changelog 1.1.0, starts with the first official release |
 | `docs/architecture/monorepo.md` | Modules, independence rules, commands, CI |
 | `docs/architecture/unified-settings-integration.md` | Shared settings across Unified mods (discovery, [Proposed]) |
@@ -249,8 +249,9 @@ speed.
 - The mandatory client scope covers Minecraft Java 1.21 through 26.4 on
   Fabric, NeoForge and Forge wherever officially available and technically
   applicable, with JEI, REI and EMI where applicable. Java 21 and 25 cover
-  the required client targets. Minecraft 1.20.x is optional future work. Inventory Sort, numeric Light Overlay and Container Access
-  are release requirements. Screenshot Manager is minimum-priority roadmap
+  the required client targets. Minecraft 1.20.x is optional future work. Numeric Light Overlay and Container Access
+  are release requirements. Minecraft 26.4.1 is an additional target, subject
+  to qualification [Approved 2026-12-23]. Screenshot Manager is minimum-priority roadmap
   work. See the [release plan](docs/development/release-plan.md#2-first-release-scope)
   and [matrix](docs/discovery/mv0-compatibility.md).
 - Every formal acceptance case must be autonomous. Automated tests must be
@@ -299,8 +300,10 @@ speed.
     gates to automated scenarios; no public release or tag without the PO.
 - **First-release boundary [AT4 brief, 2026-12-14]:** Unified's own
   graphics and upscaling work (G0+) begins only after REL1.
-- Inventory Tabs is excluded from the first release (Development-only from
-  R3); do not reintroduce it into distributed artifacts.
+- **Inventory Sort is deferred** and stays physically absent from every
+  distributed artifact; do not reintroduce it. **Shulker Access** (qualified
+  scope only) and **Inventory Tabs** (experimental) are REL1 candidates, not
+  release-qualified features [Approved 2026-12-23, PO].
 - Never claim a loader, server platform or integration as supported unless
   it was actually validated.
 

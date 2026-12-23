@@ -72,13 +72,34 @@ upscaling or LOD.
 
 The PO compatibility clarification sets REL1 at Minecraft Java 1.21–26.4,
 with Fabric, NeoForge and Forge wherever officially available and
-technically applicable. Applicable JEI/REI/EMI, Inventory Sort, numeric
-Light Overlay and Container Access remain mandatory, with autonomous
-silent acceptance. Minecraft 1.20.x is optional future legacy work. Website, bilingual documentation,
+technically applicable. Applicable JEI/REI/EMI, numeric Light Overlay and
+Container Access remain mandatory, with autonomous silent acceptance. Minecraft 1.20.x is optional future legacy work. Website, bilingual documentation,
 optional companions and Protocol V1 remain in scope. Screenshot Manager is
 minimum-priority roadmap work. The earlier planning sequence follows as a
 historical record. The 26.4 client work proceeds independently of the
 availability of stable Paper.
+
+**Scope revision and continuous authorization [Approved 2026-12-23, PO].**
+Inventory Sort is deferred and leaves REL1. Inventory Tabs and Shulker Access
+become REL1 candidates; Minecraft 26.4.1 becomes an additional target
+([release plan §2](docs/development/release-plan.md#scope-revision-approved-2026-12-23-po)).
+SA5 is accepted for progression within its qualified scope. The PO authorized
+these packages in sequence, without a review between them:
+
+| # | Package | Status |
+| --- | --- | --- |
+| 1 | SA5 closure and release scope | **Done** 2026-12-23 |
+| 2 | Licensing direction and verification | Authorized |
+| 3 | Light Overlay (Light1–3) | Authorized |
+| 4 | Container Access (CA1–3) | Authorized |
+| 5 | UPD2 update notification, moved before REL1 | Authorized |
+| 6 | Configuration import and export | Authorized |
+| 7 | R3 build profiles | Authorized |
+| 8 | Modern versions: 26.4.1 first, then the other 26.x targets | Authorized |
+| 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | Authorized if resources remain |
+
+RV4, release qualification and publication are not part of it. Manual QA waits
+for the consolidated PO regression.
 
 **Modern-first sequencing [Approved 2026-12-12, PO decision].** Minecraft
 26.x is the active development and continuous acceptance scope. 1.21.11 is
@@ -103,7 +124,7 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | MV2 | Port approved behavior to the 26.x targets after the anchor proof and keep them under continuous acceptance, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **RV1–RV3 done for Fabric 26.3 and 26.4, 2026-12-22** ([record](docs/discovery/rm3-recipe-viewers.md#rv3-implementation-2026-12-22)): optional JEI and REI adapters follow the live switch through public APIs; EMI is `NOT_APPLICABLE` until an official 26.x build exists. **RV4** (release qualification) needs its own brief |
 | R4-S1 | [Universal Unified Server JAR](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14) `unified-server-<version>.jar`: identical bytes on Fabric and Paper 26.3, Fabric-verified 26.4, Q-U6 Paper library loader; loader-specific fallback JARs kept | **Accepted 2026-12-14** (PO); Q-R4S1-1–3 decided; Paper 26.4 **Blocked** (no stable build); NeoForge and Forge adapters not ported |
-| IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | Implemented 2026-12-14 ([integrated and TCP validation](docs/qa/is1.md)); **did not pass PO manual acceptance**: redesign **suspended** pending a new specification (PO, 2026-12-14); **excluded from every distributed client** since SA3.3 (PO direction 2026-12-17, Q-SA32-1) |
+| IS1 (ISort1–3) | [Inventory Sort](docs/qol/specifications/rm3-features.md#inventory-sort) on Fabric 26.3 and 26.4 | Implemented 2026-12-14 ([integrated and TCP validation](docs/qa/is1.md)); **did not pass PO manual acceptance**: redesign **suspended** pending a new specification (PO, 2026-12-14); **excluded from every distributed client** since SA3.3 (PO direction 2026-12-17, Q-SA32-1); **deferred, out of REL1** (PO, 2026-12-23) |
 | Light1–3, CA1–3 | Implement and validate Light Overlay and Container Access | **[Proposed]**, after AT1 and individual feature approvals |
 | AT3 + companion validation | Isolated real TCP scenarios, approved EULA fixtures and companion targets. Keep Protocol V1. Paper stability applies to relevant Paper targets | **Implemented on 26.3 (2026-12-12)**: integrated, LAN and (AT3.1, with the PO's fixtures) every Fabric and Paper dedicated TCP case pass; Fabric companion cases run the server in its own JVM with a real restart ([coverage](docs/qa/at2-acceptance-coverage.md#at3-network-coverage)); other versions, NeoForge and Forge adapters planned only |
 | Packaging and versioning | Decide R4, verify exact artifact SHA and packaging contracts. Coordinate R3 and UPD1 with approved scope | Version scheme **[Approved 2026-12-12]** (`26.4.0`, `1.21.11.0`; parsing rules, Q-VER1 and Q-VER2 approved in the MV1 brief and implemented in `libs/core`); R4 server packaging implemented by R4-S1 (2026-12-14); universal client packaging **[Proposed]** |
@@ -237,11 +258,13 @@ new specification. Revised order, each step still needing its own brief:
       ([record](docs/qa/sa5.md)). Dropping stays at its safety gate
       (Q-SA5-1, PO) and Lithium storage stays refused, both with running
       counterexamples; two input defects fixed. The layout matrix
-      (SA-AC-12) remains partial.
+      (SA-AC-12) remains partial. **Accepted for progression by the PO
+      2026-12-23** within its qualified scope: dropping stays disabled
+      (Q-SA5-1 closed) and Lithium-backed storage stays unqualified.
    6. The existing release milestones; their gates are unchanged.
 
    Each step still needs its own brief.
-3. Inventory Sort redesign.
+3. Inventory Sort redesign (deferred, no longer a REL1 item, 2026-12-23).
 4. Light Overlay.
 5. Container Access.
 6. Inventory Manager, Smart Tool Slot and Auto Refill.
@@ -271,9 +294,7 @@ scope.
 
 The [release readiness audit](docs/development/release-readiness-audit-2026-12-22.md)
 (2026-12-22, record only) lists the contradictions and stale rows of this
-document, among them Inventory Sort (mandatory but suspended) and Inventory
-Tabs (excluded but named a candidate). Scope is unchanged until the PO
-decides Q-RR1–Q-RR5.
+document. The PO closed its scope questions on 2026-12-23 (above).
 
 See the [release plan](docs/development/release-plan.md),
 [MV0 matrix](docs/discovery/mv0-compatibility.md),
@@ -390,12 +411,14 @@ distributed. Full list and criteria: [release plan §2](docs/development/release
 - **QoL:** Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control,
   Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Enhanced
   Statistics, Effect HUD, Armor HUD, Enhanced Item Tooltip, Unified Search,
-  Inventory Sort, Light Overlay and Container Access.
+  Enhanced Debug, Light Overlay and Container Access.
+- **QoL candidates (2026-12-23):** Shulker Access, within its qualified scope,
+  and Inventory Tabs, still experimental.
 - **Optimizations:** Fast IP Ping, FastQuit.
 - **Infrastructure:** Unified Settings; the optional Unified Server
   Companion, subject to real-network validation and PO QA.
 - **Required integration:** JEI, REI and EMI on applicable tuples.
-- **Excluded:** Inventory Tabs (Development-only from R3).
+- **Excluded:** Inventory Sort (deferred 2026-12-23).
 
 ## Parallel and post-release work
 
@@ -429,7 +452,7 @@ release-critical need arises.
 | **SC9.4** NeoForge server adapter | The administration features on NeoForge | With **R4** | same |
 | **UPD2, UPD3** Update notification, user-authorized download | UPD2 after the first release (client opt-in, server off by default); UPD3 (download and installation) deferred; automatic installation not planned ([UX and architecture proposal](docs/development/release-metadata.md#7-upd2-and-upd3-proposal), 2026-12-22) | **Proposed** / **Deferred** | same |
 | **SC5, SC6** Further server companion work | As recorded in the companion architecture | **Proposed** | [server companion](docs/architecture/unified-server-companion.md) |
-| Inventory Tabs development | Continues in Development builds only (BL-IT1–BL-IT4, IT QA) | **Approved** (Development-only) | [Inventory Tabs spec](docs/qol/specifications/inventory-tabs-v1.md) |
+| Inventory Tabs development | BL-IT1–BL-IT4 and its QA | REL1 candidate since 2026-12-23; experimental | [Inventory Tabs spec](docs/qol/specifications/inventory-tabs-v1.md) |
 | Further Unified Search integrations | Other searchable interfaces and expanded viewer search semantics beyond RM3 | **[Proposed]** | [Viewer plan](docs/discovery/rm3-recipe-viewers.md) |
 | **Screenshot Manager** | Local world/server organization and in-game gallery | **[Approved]** roadmap, minimum priority, outside REL1 | [RM3 briefs](docs/qol/specifications/rm3-features.md) |
 | M2 and M4 feature lines | Item transfer, protected slots outside Inventory Sort, maps and navigation | **Approved** as product milestones; scheduling re-evaluated on PO request (pre-release development policy, 2026-12-11) | [vision](docs/qol/product/vision.md#milestones-approved) |

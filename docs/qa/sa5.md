@@ -1,5 +1,8 @@
 # SA5: Shulker Access completion (2026-12-23)
 
+**Accepted for progression by the PO on 2026-12-23**, within the qualified
+scope below. Its manual checks stay pending.
+
 PO brief of 2026-12-23. Starting HEAD `987c597`; code `04488ba`. The
 transaction engine, Protocol V1, schema 2 and every capability are
 **unchanged**: SA5 adds no operation on the wire.
@@ -60,11 +63,12 @@ Other designs, rejected by reasoning rather than by a run:
 - **Escrow or a journal.** It would survive a crash, but it does not answer
   "lost or moved", and it needs the PO's approval.
 
-**Q-SA5-1 [Open]: should the drop key exist with vanilla's own guarantee?**
+**Q-SA5-1 [Approved 2026-12-23, PO]: keep the gate.** Direct dropping stays
+disabled. The options were:
 
 | Option | Effect |
 | --- | --- |
-| **Keep the gate [Proposed]** | Nothing changes; two inputs, as above |
+| **Keep the gate (chosen)** | Nothing changes; two inputs, as above |
 | Drop key = extraction to the cursor, then vanilla's click outside | No loss from Unified, and no worse than the drop key in a placed box, but **not exact conservation**: the losses above can happen. A full stack needs no protocol change. A single item needs a new negotiated capability (extract one) |
 
 ## Lithium

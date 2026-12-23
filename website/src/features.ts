@@ -30,7 +30,7 @@ export const features = [
     summary: 'See hunger and saturation information before you eat.',
     usage: 'Hold food to preview recovery on the HUD, or inspect the item tooltip. The health preview is an estimate based on the data the client has.',
   }, {
-    name: 'HUD de Alimentação',
+    name: 'HUD de Comida',
     summary: 'Veja informações de fome e saturação antes de comer.',
     usage: 'Segure um alimento para prever a recuperação no HUD ou consulte a descrição do item. A previsão de vida é uma estimativa baseada nos dados disponíveis no cliente.',
   }),
@@ -38,14 +38,14 @@ export const features = [
     name: 'Chat Heads', summary: 'Show player heads in chat and command suggestions.',
     usage: 'Heads in command suggestions shows a face after each known player name in player arguments. Turn it off to keep heads only in messages. Minecraft supplies the skins. With Chat Heads installed, the external mod draws both.',
   }, {
-    name: 'Cabeças no Chat', summary: 'Mostra as cabeças dos jogadores no chat e nas sugestões de comandos.',
+    name: 'Cabeças no chat', summary: 'Mostra as cabeças dos jogadores no chat e nas sugestões de comandos.',
     usage: 'A opção Cabeças nas sugestões de comandos mostra uma cabeça após o nome de cada jogador conhecido em argumentos de jogador. Desative a opção para manter as cabeças só nas mensagens. O Minecraft fornece as skins. Com o Chat Heads instalado, o mod externo controla as duas exibições.',
   }),
   feature('keyboard_map', qol + 'keymap-v1.md', {
     name: 'Keyboard Map', summary: 'Explore and edit key bindings on a visual keyboard.',
     usage: 'Open the map from the controls interface. Switch between US ANSI and ABNT2, filter by mod or binding state and inspect modifiers. Free keys have no registered binding. Other shortcuts may still apply. Select an action to remap it.',
   }, {
-    name: 'Mapa do Teclado', summary: 'Explore e edite atalhos em um teclado visual.',
+    name: 'Mapa do teclado', summary: 'Explore e edite atalhos em um teclado visual.',
     usage: 'Abra o mapa pela interface de controles. Alterne entre US ANSI e ABNT2, filtre por mod ou estado e inspecione modificadores. Teclas livres não têm atalhos registrados. Outros atalhos ainda podem funcionar. Selecione uma ação para reatribuí-la.',
   }),
   feature('sound_control', qol + 'sound-control-v1.md', {
@@ -69,12 +69,19 @@ export const features = [
     name: 'Zoom', summary: 'Aproxime detalhes distantes com zoom de câmera ajustável.',
     usage: 'Segure a tecla de zoom (Z por padrão) e role a roda para ajustar a ampliação. O atalho pode ser alterado nos controles do Minecraft.',
   }),
-  feature('inventory_sort', qol + 'rm3-features.md', {
-    name: 'Inventory Sort', summary: 'Sort your inventory or the open container independently on Fabric 26.3 and 26.4.',
-    usage: 'Empty the cursor, then choose Sort bag or Sort storage. Use a chest, double or trapped chest, barrel, shulker box or ender chest. In QoL → Inventory, choose shortcuts, merging and order. Slots count from the top left. The hotbar stays protected unless included. Check server rules before enabling remote sorting and allow each connection separately. If sorting stops with a stack on the cursor, place it safely before continuing.',
+  feature('shulker_access', qol + 'shulker-access-v1.md', {
+    name: 'Shulker Access', summary: 'Use a Shulker Box without placing it, while it stays in your inventory or in an open container.',
+    usage: 'Point at a box item: Alt + wheel selects an item, Alt + click takes it, and a middle-click opens a floating panel for boxes in your inventory. Every change is made and checked by the server. It works in singleplayer for the world’s owner, and on Fabric or qualified Paper servers whose administrators turn it on in Unified Server. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
   }, {
-    name: 'Organização do inventário', summary: 'Organize o inventário ou o recipiente aberto separadamente no Fabric 26.3 e 26.4.',
-    usage: 'Esvazie o cursor e escolha Mochila ou Recipiente. Use um baú simples, duplo, com armadilha ou do End, um barril ou uma caixa de shulker. Em QoL → Inventário, escolha os atalhos, a junção de pilhas e a ordem. Conte os espaços a partir do canto superior esquerdo. A barra rápida fica protegida por padrão. Confira as regras do servidor antes de ativar e autorize cada conexão separadamente. Se a organização parar com itens no cursor, guarde-os em um espaço seguro antes de continuar.',
+    name: 'Acesso à Caixa de Shulker', summary: 'Use uma caixa de shulker sem colocá-la no chão, no seu inventário ou em um recipiente aberto.',
+    usage: 'Aponte para o item da caixa: Alt + roda seleciona um item, Alt + clique o pega e o clique do meio abre um painel flutuante para caixas do seu inventário. Cada mudança é feita e conferida pelo servidor. Funciona no modo um jogador para o dono do mundo e em servidores Fabric ou Paper qualificados cujos administradores ativem o recurso no Unified Server. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
+  }),
+  feature('inventory_tabs', qol + 'inventory-tabs-v1.md', {
+    name: 'Inventory Tabs', summary: 'Experimental: switch between an open container and the Shulker Boxes stored in it.',
+    usage: 'Turn on Enable experimental features on the Unified Settings home page. Open a chest, barrel or Ender Chest that holds Shulker Boxes: the first tab is the container and the others are its boxes. Selecting a box shows its contents in place of the container’s grid. Escape or the first tab returns to the container. Tabs appear only where Shulker Access is available.',
+  }, {
+    name: 'Abas de Inventário', summary: 'Experimental: alterne entre o recipiente aberto e as caixas de shulker guardadas nele.',
+    usage: 'Ative Habilitar funcionalidades experimentais na página inicial das configurações do Unified. Abra um baú, barril ou baú do End que contenha caixas de shulker: a primeira aba é o recipiente e as outras são as caixas. Selecionar uma caixa mostra o conteúdo dela no lugar da grade do recipiente. Esc ou a primeira aba volta ao recipiente. As abas aparecem só onde o Acesso à Caixa de Shulker está disponível.',
   }),
   feature('mouse_tweaks', qol + 'mouse-tweaks-v1.md', {
     name: 'Inventory Mouse Tweaks', summary: 'Move stacks using drag and scroll gestures.',
@@ -94,7 +101,7 @@ export const features = [
     name: 'Enhanced Statistics', summary: 'Search and sort the statistics Minecraft already records.',
     usage: 'Open the statistics screen to filter counters and see exact totals with localized units.',
   }, {
-    name: 'Estatísticas Aprimoradas', summary: 'Pesquise e ordene as estatísticas que o Minecraft já registra.',
+    name: 'Estatísticas Avançadas', summary: 'Pesquise e ordene as estatísticas que o Minecraft já registra.',
     usage: 'Abra a tela de estatísticas para filtrar contadores e consultar totais exatos com unidades localizadas.',
   }),
   feature('enhanced_debug', qol + 'enhanced-debug-v1.md', {
@@ -122,21 +129,21 @@ export const features = [
     name: 'Enhanced Item Tooltip', summary: 'Check durability and enchantment limits in item tooltips.',
     usage: 'Hover over an item to see configured details such as current and maximum enchantment levels and attack damage adjusted for enchantments.',
   }, {
-    name: 'Descrição Aprimorada de Itens', summary: 'Consulte durabilidade e limites de encantamentos nas descrições dos itens.',
+    name: 'Informações Avançadas de Itens', summary: 'Consulte durabilidade e limites de encantamentos nas descrições dos itens.',
     usage: 'Passe o cursor sobre o item para ver detalhes configurados, como nível atual e máximo dos encantamentos e dano de ataque ajustado pelos encantamentos.',
   }),
   feature('unified_search', qol + 'unified-search-v1.md', {
     name: 'Unified Search', summary: 'Find items by localized names, English names and aliases.',
-    usage: 'Use the creative inventory or recipe book search. Typo tolerance is a fallback when strict matching finds nothing. Manual QA is pending and JEI integration is blocked.',
+    usage: 'Use the creative inventory or recipe book search. Typo tolerance is a fallback when strict matching finds nothing. The same matching applies in JEI and REI when they are installed.',
   }, {
     name: 'Busca Unificada', summary: 'Encontre itens pelo nome localizado, pelo nome em inglês e por apelidos.',
-    usage: 'Use a busca do inventário criativo ou do livro de receitas. A tolerância a erros de digitação entra quando a busca estrita não encontra resultados. A validação manual está pendente e a integração com JEI está bloqueada.',
+    usage: 'Use a busca do inventário criativo ou do livro de receitas. A tolerância a erros de digitação entra quando a busca estrita não encontra resultados. A mesma busca vale no JEI e no REI quando estão instalados.',
   }),
   feature('fast_ip_ping', opt + 'fast-ip-ping-v1.md', {
     name: 'Fast IP Ping', summary: 'Skip reverse DNS for server-list pings to non-public literal IPs.',
     usage: 'Use a non-public IP literal as the server-list address. Hostnames, public IPs and joining retain their normal path.',
   }, {
-    name: 'Ping Rápido por IP', summary: 'Evita DNS reverso na lista de servidores para endereços IP literais não públicos.',
+    name: 'Fast IP Ping', summary: 'Evita DNS reverso na lista de servidores para endereços IP literais não públicos.',
     usage: 'Use um IP literal não público como endereço na lista. Nomes de host, IPs públicos e a conexão ao servidor seguem o fluxo normal.',
   }),
   feature('fast_quit', opt + 'fastquit-v1.md', {

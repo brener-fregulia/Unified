@@ -105,7 +105,7 @@ and debug-overlay changes against existing HUD placement.
 | `zoom` | FOV, smoothing, scroll routing and renderer hooks. Check input priority and state reset across screens/world changes |
 | `mouse_tweaks` | Menu state IDs, slots, drag/scroll and cursor sync. Assert vanilla server count conservation and compatibility with sorting |
 | `inventory_search` | Slot geometry, NBT vs components, bundle availability and optional overlay collision. Check nested matches, bounded traversal and field focus |
-| `inventory_tabs` | Development-only. Menu switch, position, raycast and vanilla packet behavior. Verify exclusion in every production artifact |
+| `inventory_tabs` | REL1 candidate, experimental (2026-12-23). Menu switch, position, raycast and vanilla packet behavior. |
 | `enhanced_statistics` | Stat and registry identities, packet/lifecycle, settings and screen layout. Verify totals, filters, sorting and persistence |
 | `effect_hud` | Effects registry, amplifier and duration, screen/HUD phases. Assert bars, scale and Roman limits |
 | `armor_hud` | Equipment slot rendering, durability, GUI scale and hotbar anchors. Check slot positions, backgrounds, durability and overlap |

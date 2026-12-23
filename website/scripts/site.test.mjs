@@ -46,6 +46,19 @@ test('every internal link and asset resolves at the configured base', () => {
   }
 });
 
+test('Portuguese feature names match the names shown in the game', () => {
+  const lang = '../client/fabric/src/main/resources/assets/';
+  const game = Object.assign({}, ...['qol_unified', 'unified_optimizations']
+    .map(namespace => JSON.parse(readFileSync(`${lang}${namespace}/lang/pt_br.json`, 'utf8'))));
+  for (const [file, html] of output) {
+    const id = /^pt-BR\/features\/([^/]+)\/index\.html$/.exec(file)?.[1];
+    if (!id) continue;
+    const name = game[`qol_unified.feature.${id}.name`] ?? game[`unified_optimizations.feature.${id}.name`];
+    assert.ok(name, `${id}: no name in the game`);
+    assert.equal(/<h1[^>]*>([^<]*)</.exec(html)?.[1], name, id);
+  }
+});
+
 test('download and changelog pages represent the pre-release state', () => {
   const phrases = ['no official downloads', 'não há downloads oficiais'];
   for (const [index, locale] of locales.entries()) {
@@ -54,6 +67,6 @@ test('download and changelog pages represent the pre-release state', () => {
     assert.doesNotMatch(downloads, /href="[^"]*(\.jar|\/releases\/download\/)/i);
     assert.match(output.get(locale + '/changelog/index.html'), /No official releases|não há lançamentos oficiais/);
   }
-  assert.ok(![...output.keys()].some(path => path.includes('inventory_tabs')));
+  assert.ok(![...output.keys()].some(path => path.includes('inventory_sort')));
   assert.ok(!readdirSync('dist').some(name => name.endsWith('.jar')));
 });

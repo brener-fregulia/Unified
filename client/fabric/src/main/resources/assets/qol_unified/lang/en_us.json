@@ -527,7 +527,7 @@
   "qol_unified.feature.enhanced_item_tooltip.attack_damage": "%1$s: %2$s %3$s = %4$s",
   "qol_unified.feature.shulker_access.name": "Shulker Access",
   "qol_unified.feature.shulker_access.description": "Alt + wheel selects an item. Alt + click takes it. Inside a box tab, click as in any container. Shift + click moves a stack into the shown box.",
-  "qol_unified.feature.shulker_access.note": "Works in singleplayer for the world's owner, in the inventory and in chests, barrels and Ender Chests. Every change is made and checked by the game's server. Not in the creative inventory.",
+  "qol_unified.feature.shulker_access.note": "Works in singleplayer for the world's owner and on servers where Unified Server allows it, in the inventory and in chests, barrels and Ender Chests. Every change is made and checked by the game's server. Not in the creative inventory.",
   "qol_unified.feature.shulker_access.setting.quick_access": "Alt gestures over a box",
   "qol_unified.feature.shulker_access.setting.panel": "Middle-click opens a floating panel (inventory boxes)",
   "qol_unified.shulker_access.unknown": "Shulker Access: no confirmation arrived; showing the box as the server has it",

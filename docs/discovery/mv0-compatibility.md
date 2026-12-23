@@ -5,6 +5,18 @@ a separate claim. Baseline `5a41471` targets Minecraft 26.3, with the
 production Fabric client, a Settings-only NeoForge adapter, Fabric server
 companion and Paper plugin. Forge client work starts from discovery.
 
+## Minecraft 26.4.1 [Approved 2026-12-23, PO: additional target]
+
+Released 2026-12-17, after the census. Subject to qualification; no support is
+claimed yet. Upstream on 2026-12-23:
+
+| Fabric API | NeoForge | Paper | Forge, viewers |
+| --- | --- | --- | --- |
+| `0.170.1+26.4.1` | `26.4.1.5-beta` (beta) | 14 builds, latest 85, all **ALPHA**: companion blocked | Checked when the target is qualified |
+
+Paper 26.4 still has no stable build. For 26.3, 273, 276 and 277 are stable;
+Shulker Access is qualified on 273 and 277 only.
+
 ## MV2.2 runtime update [Approved 2026-12-12]
 
 | Minecraft | Unified Server Fabric | Unified Server Paper |

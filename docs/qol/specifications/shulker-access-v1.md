@@ -7,6 +7,8 @@ integrated-server host and Unified Server (Fabric and Paper).
 - **Status:** SA1 specification and runtime feasibility (2026-12-14);
   **SA2 implemented** on the integrated host, Fabric 26.3 and 26.4
   (2026-12-14, §17), awaiting PO review.
+- **Release:** REL1 candidate within its qualified scope [Approved
+  2026-12-23, PO]; SA3 to SA5 are implemented ([SA5](../../qa/sa5.md)).
 - **Discovery:** [SA0](../../discovery/shulker-access-sa0.md).
 - **Protocol draft:** [Shulker Access protocol extension](../../specifications/shulker-access-protocol-v1-draft.md).
 - **Evidence:** [evidence](shulker-access-v1/evidence/) and [screenshots](shulker-access-v1/screenshots/).

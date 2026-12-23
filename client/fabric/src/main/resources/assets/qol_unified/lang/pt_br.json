@@ -527,7 +527,7 @@
   "qol_unified.feature.enhanced_item_tooltip.attack_damage": "%1$s: %2$s %3$s = %4$s",
   "qol_unified.feature.shulker_access.name": "Acesso à Caixa de Shulker",
   "qol_unified.feature.shulker_access.description": "Alt + roda seleciona um item. Alt + clique o pega. Dentro da aba de uma caixa, clique como em qualquer contêiner. Shift + clique move uma pilha para a caixa mostrada.",
-  "qol_unified.feature.shulker_access.note": "Funciona no modo um jogador para o dono do mundo, no inventário e em baús, barris e baús do Ender. Cada mudança é feita e conferida pelo servidor do jogo. Não funciona no inventário do modo criativo.",
+  "qol_unified.feature.shulker_access.note": "Funciona no modo um jogador para o dono do mundo e em servidores onde o Unified Server permite, no inventário e em baús, barris e baús do Ender. Cada mudança é feita e conferida pelo servidor do jogo. Não funciona no inventário do modo criativo.",
   "qol_unified.feature.shulker_access.setting.quick_access": "Gestos com Alt sobre uma caixa",
   "qol_unified.feature.shulker_access.setting.panel": "Clique do meio abre um painel flutuante (caixas do inventário)",
   "qol_unified.shulker_access.unknown": "Acesso à Caixa de Shulker: nenhuma confirmação chegou; mostrando a caixa como o servidor a tem",

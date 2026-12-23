@@ -42,8 +42,8 @@ covers every Minecraft Java Edition release from **1.21 through 26.4**.
 **Fabric, NeoForge and Forge** client combinations are required wherever
 officially available and technically applicable. **JEI, REI and EMI**
 integration is mandatory where applicable. Minecraft 1.20.x is optional
-future work. Java 21 and 25 cover the mandatory client targets. **Inventory Sort** for player inventories
-and containers, **numeric Light Overlay** with configurable hotkey, and
+future work. Java 21 and 25 cover the mandatory client targets.
+**Numeric Light Overlay** with configurable hotkey and
 **Container Access** through attached signs and item frames are mandatory.
 **Screenshot Manager** enters the roadmap at minimum priority, outside
 REL1's gates.
@@ -54,6 +54,25 @@ companion architecture and pre-release Protocol V1. The freeze remains
 revoked. Evidenced nonexistent upstream combinations are inapplicable.
 Unverified availability, beta classification and failed mandatory checks
 require a documented disposition before release. RM3 authorizes no public mod release or tag.
+
+### Scope revision [Approved 2026-12-23, PO]
+
+This revision is authoritative; it closes Q-RR1 to Q-RR4 of the
+[readiness audit](release-readiness-audit-2026-12-22.md).
+
+| Item | Decision |
+| --- | --- |
+| Inventory Sort | **Deferred**, no longer mandatory for REL1. Stays suspended and physically absent from every distribution |
+| Inventory Tabs | **REL1 candidate**, in its Shulker Access-oriented design (SA3.1 and later). Replaces its Development-only exclusion (§4.1) |
+| Shulker Access | **REL1 candidate** within its [qualified safety scope](../qa/sa5.md): vanilla storage in singleplayer, dedicated Fabric and exactly qualified Paper builds. Dropping stays disabled; Lithium-backed and other unqualified storage stays read-only |
+| Enhanced Debug | Stays in scope |
+| Light Overlay, Container Access | Stay **mandatory** |
+| Minecraft 26.4.1 | **Additional target**, subject to qualification |
+| Earlier versions and loaders | Unchanged |
+| Unsupported operations, missing upstream dependencies | Documented as such, never presented as supported |
+
+A **candidate** ships in REL1 only if it passes the consolidated manual QA
+and the release gates. Being a candidate is not a qualification.
 
 **Modern-first sequencing [Approved 2026-12-12, PO decision].** Minecraft
 26.x is the active development and continuous acceptance scope; 1.21.11 is
@@ -76,7 +95,8 @@ the existing product scope.
 
 | Component | Feature | Id | Specification |
 | --- | --- | --- | --- |
-| QoL | Inventory Sort | `inventory_sort` | [IS1](../qol/specifications/rm3-features.md#inventory-sort) |
+| QoL | Shulker Access (**candidate**, 2026-12-23; qualified scope only) | `shulker_access` | [shulker-access-v1](../qol/specifications/shulker-access-v1.md) |
+| QoL | Inventory Tabs (**candidate**, 2026-12-23; experimental, off until the player enables experimental features) | `inventory_tabs` | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) |
 | QoL | Numeric Light Overlay and Container Access | IDs pending | [RM3 briefs](../qol/specifications/rm3-features.md) |
 | Integration | JEI, REI and EMI on applicable client targets | `unified_search` integration details pending | [viewer plan](../discovery/rm3-recipe-viewers.md) |
 | QoL | Food HUD | `food_hud` | [food-hud-v1](../qol/specifications/food-hud-v1.md) |
@@ -99,8 +119,9 @@ the existing product scope.
 | Infrastructure | Unified Settings workspace | — | [settings integration](../architecture/unified-settings-integration.md) |
 | Infrastructure | Optional Unified Server Companion, subject to real-network validation and PO QA (§6) | — | [server companion](../architecture/unified-server-companion.md) |
 
-**Excluded:** Inventory Tabs (`inventory_tabs`) is not part of the first
-public release and becomes Development-only (§4).
+**Excluded:** Inventory Sort (`inventory_sort`), deferred on 2026-12-23. Its
+sources, tests, specification and stored preferences are kept outside the
+distributed client ([RM3 briefs](../qol/specifications/rm3-features.md#inventory-sort)).
 
 **Pre-release development policy [Approved 2026-12-11].** The PO revoked
 the feature freeze described below; it no longer restricts scope. Unified
@@ -168,12 +189,12 @@ preserves historical QA evidence.
 
 | # | Criterion | Notes |
 | --- | --- | --- |
-| AC-1 | Validated Minecraft 1.21–26.4 | Track all 18 releases in the MV0 census. Keep 1.20.x as optional historical research |
+| AC-1 | Validated Minecraft 1.21–26.4, and 26.4.1 once qualified (2026-12-23) | Track all 18 releases in the MV0 census, plus 26.4.1. Keep 1.20.x as optional historical research |
 | AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification. Advertise only combinations that pass autonomous acceptance |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
 | AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 implemented on Fabric 26.3 and 26.4, RV4 pending |
-| AC-6 | Inventory Tabs physically absent from distributed artifacts | Demonstrated by packaging verification (§4) |
+| AC-6 | Inventory Sort, and every other feature a profile excludes, physically absent from distributed artifacts | Demonstrated by packaging verification (§4). Until 2026-12-23 this criterion named Inventory Tabs |
 | AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
 | AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |
 | AC-9 | Configuration compatibility | Existing configuration files, ids and preferences preserved (Q-R8) |
@@ -187,7 +208,7 @@ preserves historical QA evidence.
 | AC-17 | Public feature history policy | §9 in effect on the website |
 | AC-18 | Defined project licensing | PO decision pending (Q-V1, Q-MDA25) |
 | AC-19 | No known release-blocking defects | Known issues reviewed in QA1 |
-| AC-20 | Inventory Sort, numeric Light Overlay and Container Access pass required scenarios | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
+| AC-20 | Numeric Light Overlay and Container Access pass required scenarios (Inventory Sort removed 2026-12-23) | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
 | AC-21 | Silent sound acceptance verifies actual mixing | Subtitles plus programmatic sound events, gain and mute assertions under isolated output |
 
 **Validation profiles [PO direction, 2026-12-12].** Day-to-day
@@ -224,7 +245,24 @@ uses them):
 | Preview | `PREVIEW` | Preview and Development only |
 | Internal / Development | `INTERNAL` | Development only |
 
-### 4.1 Inventory Tabs becomes Development-only [Approved 2026-12-10]
+### 4.0 Release classification [Approved 2026-12-23, PO]
+
+| Feature | Maturity in code | Release status |
+| --- | --- | --- |
+| Inventory Sort | Suspended | Absent from every distributed profile |
+| Inventory Tabs | Approved Experimental (global gate plus own switch) | REL1 candidate |
+| Shulker Access | Stable code state, on by default, active only where a qualified host grants it | REL1 candidate |
+| Every other feature in the §2 table | Stable code state | In scope, subject to the release gates |
+
+The maturity says **which builds may contain the code**. The release status
+says **what still has to be proved**. Neither is a release channel (alpha,
+beta), which belongs to a published version.
+
+### 4.1 Inventory Tabs becomes Development-only [Approved 2026-12-10; superseded 2026-12-23]
+
+> **Superseded 2026-12-23 (PO):** Inventory Tabs is a REL1 candidate (§2) and
+> keeps its Approved Experimental maturity. The mechanism below still applies
+> to any feature a profile excludes. The text is kept as history.
 
 **[Approved direction 2026-12-16, PO; implemented 2026-12-17].** Nearby
 world-container navigation was removed by
@@ -517,8 +555,9 @@ PO decisions:
 
 - **Q-REL1 [Open]** Release version and maturity classification of the
   first official release.
-- **Q-REL2 [Open]** Project license (AC-18; same as Q-V1 and Q-MDA25):
-  [recommendation](licensing.md) [Proposed], Q-LIC1 to Q-LIC5.
+- **Q-REL2** Project license (AC-18; same as Q-V1 and Q-MDA25): direction
+  **[Approved 2026-12-23, PO]**, details and what is still open in
+  [licensing](licensing.md).
 - **Q-REL3 [Open]** Distribution channels besides GitHub (Q-V2: Modrinth,
   CurseForge, GitHub Releases).
   SC9-D (2026-12-11) recorded the channels' API facts relevant to update
@@ -533,7 +572,8 @@ PO decisions:
   yet.
 - **Q-REL4 [Open]** Whether the global "Enable experimental features"
   switch stays visible in Production when no distributed feature is
-  experimental (after Inventory Tabs leaves, no client feature is).
+  experimental. Moot while Inventory Tabs, which is experimental, is a REL1
+  candidate (2026-12-23).
 - **Q-REL5 [Open]** Whether the Server Companion ships in the first release
   as one universal server JAR or separate artifacts (depends on R4 and
   real-network results), and under which maturity.
@@ -573,6 +613,8 @@ Q-USR13 semantics require decisions as tracked in the linked discoveries.
 
 | Earlier decision | Now |
 | --- | --- |
+| Inventory Sort mandatory for REL1 (2026-12-11) | **Superseded 2026-12-23:** deferred, excluded from every distribution |
+| Inventory Tabs Development-only from R3 (2026-12-10) | **Superseded 2026-12-23:** REL1 candidate, Approved Experimental |
 | Inventory Tabs EXPERIMENTAL, distributed behind the global gate ([settings §23.2](../architecture/unified-settings-integration.md#232-classification), 2026-12-01; [consolidation §10.1](../discovery/unified-consolidation-java-rust.md#101-states-proposed-q-r6)) | **Superseded 2026-12-10:** Internal / Development, excluded from Preview and Production from R3. Until R3 lands, the code is unchanged and it stays EXPERIMENTAL in current builds |
 | Post-R2.3 roadmap V1 → B2 → R3 → R4 → MDA2a → MDA2b → S0 → G0 → L0 ([consolidation §24.10](../discovery/unified-consolidation-java-rust.md#2410-future-directions-recorded-r23-brief-2830-proposed)) | **Superseded 2026-12-10** by the [roadmap](../../ROADMAP.md): B2, MDA2a/b, S0 and G0 move after the first release or run in parallel; L0 deferred |
 | Dedicated distant-terrain LOD renderer ([graphics §14](../discovery/unified-graphics-rust-vulkan.md#14-product-owner-direction-for-future-discovery-2026-12-08-r1-brief)) | **Deferred indefinitely 2026-12-10**; Voxy and Distant Horizons integration preferred ([graphics §15](../discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0)) |
@@ -599,7 +641,7 @@ full acceptance remains pending.
 
 The [rolling support policy](versioning.md#minecraft-support-lifecycle-approved-2026-12-11-po-clarification)
 defines Current, Supported, Legacy and EOL. For REL1, the planned
-classifications are 26.4 Current, 26.1–26.3 Supported, and 1.21.x Legacy,
+classifications are 26.4 (with 26.4.1 once qualified) Current, 26.1–26.3 Supported, and 1.21.x Legacy,
 subject to validated availability. Every advertised combination must pass
 autonomous acceptance before REL1, regardless of its subsequent maintenance
 class. Under modern-first sequencing (2026-12-12) the 1.21.x Legacy targets
