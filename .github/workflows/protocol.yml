@@ -44,7 +44,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit-test :libs:protocol
-        run: ./gradlew :libs:protocol:build
+        run: ./gradlew :libs:protocol:build :libs:protocol:jacocoTestReport
       - name: Upload protocol test reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -53,4 +53,5 @@ jobs:
           path: |
             libs/protocol/build/reports/tests/
             libs/protocol/build/test-results/
+            libs/protocol/build/reports/coverage/
           if-no-files-found: ignore

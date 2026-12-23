@@ -570,6 +570,52 @@ subprojects {
     }
 }
 
+// ---- Unit-test coverage reports (Q-TR1-4 [Approved 2026-12-23, PO]); docs/development/coverage.md ----
+
+// Gradle's own jacoco plugin on the modules that have unit tests. A report only: no threshold, no verification rule,
+// and no build, check or acceptance task depends on it. Game and network scenarios are not measured, so a class only
+// they exercise shows 0 %; and it has nothing to do with the (suspended) performance benchmarks.
+val coverageModules = listOf(":libs:protocol", ":libs:core", ":libs:release", ":client:common", ":client:fabric",
+    ":mods:server", ":plugins:paper", ":plugins:paper-shulker").filter { !port || !it.startsWith(":plugins:") }
+val coverageCsv = coverageModules.associateWith { path ->
+    project(path).layout.projectDirectory.file("build/${if (port) "26.4/" else ""}reports/coverage/coverage.csv").asFile
+}
+for ((path, csvFile) in coverageCsv) {
+    project(path) {
+        apply(plugin = "jacoco")
+        extensions.configure<JacocoPluginExtension> {
+            toolVersion = providers.gradleProperty("jacoco_version").get()
+        }
+        tasks.withType<JacocoReport>().configureEach {
+            dependsOn(tasks.withType<Test>())
+            reports {
+                csv.required = true
+                csv.outputLocation = csvFile
+                xml.required = true
+                xml.outputLocation = csvFile.resolveSibling("coverage.xml")
+                html.outputLocation = csvFile.resolveSibling("html")
+            }
+        }
+    }
+}
+val coverageReport by tasks.registering {
+    group = "verification"
+    description = "Runs the unit tests and writes line and branch coverage reports (no threshold)."
+    dependsOn(coverageModules.map { "$it:jacocoTestReport" })
+    val reports = coverageCsv
+    doLast {
+        fun percent(missed: Long, covered: Long) =
+            if (missed + covered == 0L) "-" else "%.1f %%".format(java.util.Locale.ROOT, 100.0 * covered / (missed + covered))
+        println("%-26s %10s %10s".format("Unit tests only", "Lines", "Branches"))
+        for ((path, csv) in reports) {
+            if (!csv.isFile) continue // no test ran
+            val rows = csv.readLines().drop(1).map { it.split(',') }
+            fun sum(column: Int) = rows.sumOf { it[column].toLong() }
+            println("%-26s %10s %10s".format(path, percent(sum(7), sum(8)), percent(sum(5), sum(6))))
+        }
+    }
+}
+
 // ---- dist/: the production JARs of every module, collected by the root build ----
 
 /**

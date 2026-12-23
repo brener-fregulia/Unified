@@ -55,7 +55,7 @@ jobs:
       - name: Build and unit-test :plugins:paper
         # Also compiles the development-only SC4.1 benchmarks so they cannot rot (they are not run in CI).
         # SA4: also the Shulker Access adapter (paperweight-userdev) and its qualification and linkage tests.
-        run: ./gradlew :plugins:paper-shulker:build :plugins:paper:build :plugins:paper:benchmarkJar :plugins:paper:compileAdapterBenchmarkJava
+        run: ./gradlew :plugins:paper-shulker:build :plugins:paper:build :plugins:paper:benchmarkJar :plugins:paper:compileAdapterBenchmarkJava :plugins:paper:jacocoTestReport
       - name: Upload plugin JAR
         uses: actions/upload-artifact@v7
         with:
@@ -70,6 +70,7 @@ jobs:
           path: |
             plugins/paper/build/reports/tests/
             plugins/paper/build/test-results/
+            plugins/paper/build/reports/coverage/
             plugins/paper-shulker/build/reports/tests/
             plugins/paper-shulker/build/test-results/
           if-no-files-found: ignore
