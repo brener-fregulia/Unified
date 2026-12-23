@@ -94,7 +94,7 @@ these packages in sequence, without a review between them:
 | 4 | Container Access (CA1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/container-access-v1.md)); manual QA waits |
 | 5 | UPD2 update notification, moved before REL1 | Done 2026-12-23 ([specification §8.2](docs/specifications/unified-server-administration-v1.md#82-the-check-upd2)); works once a release ships a production key |
 | 6 | Configuration import and export | Done 2026-12-23 ([specification](docs/specifications/unified-config-bundle-v1.md)) |
-| 7 | R3 build profiles | Authorized |
+| 7 | R3 build profiles | Done 2026-12-23 ([profiles](docs/development/build-profiles.md)) |
 | 8 | Modern versions: 26.4.1 first, then the other 26.x targets | Authorized |
 | 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | Authorized if resources remain |
 

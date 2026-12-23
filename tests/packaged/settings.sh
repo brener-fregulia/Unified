@@ -3,7 +3,7 @@
 #
 #   tests/packaged/settings.sh install neoforge|fabric     official installer into tests/packaged/run/settings-<loader>/
 #   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin|with-kotlin]
-#   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api|with-modmenu]
+#   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api|with-modmenu|preview]
 #
 # Since R2.4 Unified needs no Kotlin runtime: client, upgrade and no-fabric-api run without Fabric Language Kotlin or
 # Kotlin for Forge. no-kotlin is the same as client and also asserts that no Kotlin runtime was present; with-kotlin
@@ -23,6 +23,7 @@
 #     unified-optimizations-*.jar, settings-runtime-*.jar built at 99f0cef): the reference for "upgrade".
 #   legacy: the client JAR plus the former unified-qol JAR from $LEGACY_DIR; Fabric must refuse to start (breaks).
 #   no-fabric-api: a required dependency left out; Fabric must stop with a dependency message.
+#   preview (R3): the preview client from build/preview/ (./gradlew assemblePreview) instead of dist/'s.
 #   with-modmenu (FR1.1): Mod Menu added, as a player would; Unified must start and Mod Menu must find its modmenu
 #     entry point. Every other Fabric scenario asserts that Mod Menu was not loaded (Unified starts without it).
 #
@@ -51,6 +52,7 @@ KFF="https://cdn.modrinth.com/data/ordsPcFz/versions/sGsRJU5e/kotlinforforge-6.5
 FABRIC_INSTALLER="https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar|74685b5a0178c4dabd4be741a276d35c59b5ec96"
 FABRIC_LOADER=0.20.1
 FABRIC_API="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.166.2+26.3/fabric-api-0.166.2+26.3.jar|65636253571429971f25f5619692e6c1a6362028"
+FABRIC_GAMETEST=6.0.12+131f8d475d  # the module version of FABRIC_API
 FLK="https://maven.fabricmc.net/net/fabricmc/fabric-language-kotlin/1.14.2+kotlin.2.4.21/fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar|f1d4ab6ecd54d9782521333a87eb50724ecb03e0"
 # Verified 2026-12-11: newest Mod Menu release for 26.3 on Modrinth; SHA-1 equal on Modrinth and TerraformersMC's Maven.
 MODMENU="https://maven.terraformersmc.com/releases/com/terraformersmc/modmenu/21.0.3/modmenu-21.0.3.jar|fbab367242194b331a0b143e668a4bd6a0e30278"
@@ -96,7 +98,9 @@ seed() { # seed <dir>: fresh options and an existing Settings configuration
 start() {
   local loader="$1" scenario="$2" dir version timeout=300; dir="$(instance "$loader")"
   [ -d "$dir/versions" ] || { echo "run 'install $loader' first" >&2; exit 2; }
-  local jvm=("-Dunified_client.test.version=$client_version")
+  local client_jar="$root/dist/unified-client-*.jar" expected="$client_version"
+  if [ "$scenario" = preview ]; then client_jar="$root/build/preview/unified-client-*-preview.jar"; expected+="+preview"; fi
+  local jvm=("-Dunified_client.test.version=$expected")
   case "$scenario" in old|legacy) [ -d "$legacy_dir" ] || { echo "set LEGACY_DIR to the former JARs" >&2; exit 2; } ;; esac
   case "$loader" in
     neoforge)
@@ -129,12 +133,13 @@ start() {
           -Dunified_settings.test.libraryVersion="$(unzip -p "$(one "$legacy_dir/unified-settings-[0-9]*.jar")" fabric.mod.json \
             | sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' | head -n 1)")
       else
-        cp "$(one "$root/dist/unified-client-*.jar")" "$(one "$root/tests/settings-runtime/build/libs/settings-runtime-*.jar")" "$dir/mods/"
+        cp "$(one "$client_jar")" "$(one "$root/tests/settings-runtime/build/libs/settings-runtime-*.jar")" "$dir/mods/"
         jvm+=(-Dunified_settings.test.scenario=Client)
         [ "$scenario" = legacy ] && cp "$(one "$legacy_dir/unified-qol-*.jar")" "$dir/mods/"
       fi
       [ "$scenario" = no-fabric-api ] || cp "$(get "$FABRIC_API")" "$dir/mods/"
-      cp "$(one "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-client-gametest-api-v1/*/*/fabric-client-gametest-api-v1-*[0-9a-f].jar")" "$dir/mods/"
+      local gametest; gametest="$(one "$HOME/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-client-gametest-api-v1/$FABRIC_GAMETEST/*/fabric-client-gametest-api-v1-$FABRIC_GAMETEST.jar")" || return 1
+      cp "$gametest" "$dir/mods/"
       case "$scenario" in with-kotlin|old|legacy) cp "$(get "$FLK")" "$dir/mods/" ;; esac
       rm -f "$dir/config/modmenu.json"
       if [ "$scenario" = with-modmenu ]; then

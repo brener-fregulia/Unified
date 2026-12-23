@@ -9,6 +9,9 @@
     "qol_unified:dev_features": [
       "unified.qol.dev.DevFixtures"
     ],
+    "qol_unified:preview_features": [
+      "unified.qol.preview.PreviewFeatures"
+    ],
     "fabric-client-gametest": [
       "unified.qol.dev.CoreGameTest"
     ],

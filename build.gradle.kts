@@ -723,6 +723,9 @@ fun licenseArgs(kind: String): List<String> = licensing.resolve("$kind/META-INF"
     .flatMap { listOf("--same", "META-INF/${it.name}=${it.path}") } + listOf("--from", licensing.resolve(kind).path)
 fun nestedLicense(glob: String) = listOf("--nested-from", "$glob=${licensing.resolve("apache").path}")
 
+// R3: verifyPreview checks the preview client against the client's own contract below; only these arguments differ.
+val previewArgs = mutableListOf<String>()
+
 val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
@@ -753,7 +756,7 @@ val distContract: List<String> = buildList {
     // Since R2.3 every Unified class is compiled from Java: no class may reference the Kotlin runtime (kotlin/,
     // kotlinx/, including the Lkotlin/Metadata; annotation) and no Kotlin module file is packaged. The Kotlin runtime
     // itself was never allowed. Since R2.4 no descriptor may declare Fabric Language Kotlin or Kotlin for Forge.
-    addAll(listOf("--jar", "unified-client-*.jar", "--mod-id", "unified_client",
+    val client = listOf("--jar", "unified-client-*.jar", "--mod-id", "unified_client",
         "--require", "unified/client/fabric/UnifiedClientFabric.class",
         "--require", "unified/client/ClientBootstrap.class",
         "--require", "qol_unified.mixins.json", "--require", "unified_optimizations.mixins.json",
@@ -827,7 +830,21 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
-        fromArgs(":client:fabric") + clientOnly)
+        fromArgs(":client:fabric") + clientOnly
+    // R3 (docs/development/build-profiles.md): the production profile marker, no preview class, class that names one,
+    // entrypoint or resource. The provenance rule rejects the preview source set as well.
+    val profile = { set: String -> listOf("--same", "assets/unified_client/build-profile.txt="
+        + project(":client:fabric").file("src/$set/resources/assets/unified_client/build-profile.txt").path) }
+    addAll(client + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
+        "--forbid-reference", "unified/qol/preview/", "--forbid-text", "qol_unified:preview_features",
+        "--forbid-text", "+preview", "--forbid", "unified_client.preview.mixins.json",
+        "--forbid-prefix", "assets/unified_preview/"))
+    val previewSet = project(":client:fabric").sourceSets()["preview"].outputDirs()
+    previewArgs.addAll(listOf("--dir", layout.buildDirectory.dir("preview").get().asFile.path,
+        "--expect", "unified-client-*-preview.jar") +
+        developmentOutputArgs.chunked(2).filterNot { it[1].startsWith(":client:fabric:preview=") }.flatten() +
+        client + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
+        previewSet.flatMap { listOf("--from", it.path) })
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
     // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
@@ -902,6 +919,22 @@ val verifyDist by tasks.registering(Exec::class) {
     args(listOf(verifierDir.file("ArchiveVerifier.java").asFile.path) + distContract)
     val checkedPath = distribution.asFile.path
     doLast { logger.lifecycle("$checkedPath verified") }
+}
+
+/** R3: the preview client, in build/preview/ and never in dist/; nothing in `build` or a release depends on it. */
+val verifyPreview by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Verifies the preview client in build/preview/."
+    dependsOn(":client:fabric:previewJar")
+    inputs.dir(verifierDir)
+    outputs.upToDateWhen { false }
+    executable = verifierJava.get()
+    args(listOf(verifierDir.file("ArchiveVerifier.java").asFile.path) + previewArgs)
+}
+tasks.register("assemblePreview") {
+    group = "build"
+    description = "Builds and verifies the preview client (build/preview/)."
+    dependsOn(verifyPreview)
 }
 
 /**

@@ -65,7 +65,7 @@ public final class CoreRuntime {
         LoadStatus status = configuration.load();
         CompatibilityReport compatibility =
                 CompatibilityReport.detectAndLog(registry, installedMods, configuration.choices());
-        boolean allowed = registry.features().stream().anyMatch(f -> f.maturity() == FeatureMaturity.EXPERIMENTAL)
+        boolean allowed = registry.features().stream().anyMatch(f -> f.maturity().gated())
                 && experimentalGate.getAsBoolean();
         var desired = new LinkedHashMap<String, DesiredFeature>();
         configuration.choices().forEach((id, choice) -> desired.put(id,
@@ -86,7 +86,7 @@ public final class CoreRuntime {
      */
     private static DesiredFeature gate(FeatureRegistry registry, String id, DesiredFeature desired, boolean allowed) {
         if (desired.enabled() && !allowed
-                && registry.require(id).maturity() == FeatureMaturity.EXPERIMENTAL) {
+                && registry.require(id).maturity().gated()) {
             return new DesiredFeature(false, desired.settings());
         }
         return desired;
@@ -110,7 +110,7 @@ public final class CoreRuntime {
         experimentalAllowed = allowed;
         var changes = new LinkedHashMap<String, DesiredFeature>();
         for (Feature feature : registry.features()) {
-            if (feature.maturity() == FeatureMaturity.EXPERIMENTAL) {
+            if (feature.maturity().gated()) {
                 changes.put(feature.descriptor().id(), desired(feature.descriptor().id()));
             }
         }
@@ -125,7 +125,7 @@ public final class CoreRuntime {
 
     /** Whether {@code featureId} is experimental and the gate keeps it from running; its switch is locked. */
     public boolean experimentalLocked(String featureId) {
-        return registry.require(featureId).maturity() == FeatureMaturity.EXPERIMENTAL && !experimentalAllowed;
+        return registry.require(featureId).maturity().gated() && !experimentalAllowed;
     }
 
     /**

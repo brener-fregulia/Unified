@@ -223,7 +223,7 @@ public final class QolWorkspace implements SettingsWorkspace, SettingRows.Host {
 
     @Override
     public boolean experimental(String featureId) {
-        return draft.core().registry().require(featureId).maturity() == unified.qol.core.FeatureMaturity.EXPERIMENTAL;
+        return draft.core().registry().require(featureId).maturity().gated();
     }
 
     @Override

@@ -532,6 +532,8 @@ stay until retired (Q-MDA16); they are not a blocker.
 
 ## 9. Build-profile design
 
+> Implemented by R3 on 2026-12-23: [build profiles](../development/build-profiles.md).
+
 ### 9.1 Profiles [Proposed]
 
 | Profile | Purpose | Contains | Never contains |

@@ -71,6 +71,7 @@ commit message or the document.
 | `docs/development/technical-review-tr1.md` | TR1 findings REV-001 to REV-011 with evidence, dispositions and PO decisions (reviewed 2026-12-22) |
 | `docs/development/licensing.md` | Licensing per module and artifact (Q-REL2, [Approved 2026-12-23]) and the publication blockers BL-LIC1 and BL-LIC2 |
 | `docs/development/coverage.md` | Unit-test coverage reports, no thresholds (Q-TR1-4) |
+| `docs/development/build-profiles.md` | Feature maturity, Development, Preview and Production builds, `assemblePreview` (R3, 2026-12-23) |
 | `docs/development/packaging-guard.md` | `verifyDist` contracts, universal-artifact checks, negative tests (R1a) |
 | `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
 | `docs/development/release-readiness-audit-2026-12-22.md` | Website and REL1 readiness audit (2026-12-22, record only): scope contradictions, stale records, decisions Q-RR1–Q-RR5 |

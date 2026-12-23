@@ -70,6 +70,8 @@ jobs:
         run: ./gradlew collectJars
       - name: Negative tests of the packaging guard (broken copies of the real JARs must be rejected)
         run: ./gradlew verifyDistNegative
+      - name: Preview client (R3; built and verified, never uploaded)
+        run: ./gradlew assemblePreview
       - name: Record the SHA-256 of every distributed file
         run: (cd dist && find . -type f | sort | xargs sha256sum) | tee "$RUNNER_TEMP/dist.sha256"
       - name: Upload dist/

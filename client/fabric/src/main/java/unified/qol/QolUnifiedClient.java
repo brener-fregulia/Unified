@@ -4,8 +4,10 @@ import unified.qol.core.CoreRuntime;
 import unified.qol.feature.keyboardmap.KeyboardMapHooks;
 import unified.qol.core.FeatureRegistry;
 import unified.qol.core.config.ConfigurationService;
+import unified.qol.core.BuildProfile;
 import unified.qol.core.Feature;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
@@ -42,6 +44,11 @@ public final class QolUnifiedClient implements ClientComponent {
                 new unified.qol.core.config.ConfigFileSystem(), java.time.Clock.systemUTC());
     }
 
+    private static List<Feature> additional(String entrypoint) {
+        return FabricLoader.getInstance().getEntrypoints(entrypoint, AdditionalFeatures.class).stream()
+                .flatMap(source -> source.features().stream()).toList();
+    }
+
     @Override
     public String id() {
         return MOD_ID;
@@ -64,20 +71,22 @@ public final class QolUnifiedClient implements ClientComponent {
         unified.qol.core.companion.CompanionClient.registerPayloadTypes();
         // The integrated server's own companion (SC8): answers only its host, never with Unified Server Fabric loaded.
         unified.qol.core.companion.IntegratedHost.register();
-        // 1. Features are registered explicitly in Features. Sample features exist only in development.
-        // Development fixtures are a separate development-only mod; they are never in the distributed JAR.
-        List<Feature> development = platform.isDevelopmentEnvironment()
-                ? FabricLoader.getInstance().getEntrypoints(DevelopmentFeatures.ENTRYPOINT, DevelopmentFeatures.class).stream()
-                        .flatMap(source -> source.features().stream()).toList()
-                : List.of();
-        if (!development.isEmpty()) {
-            LOGGER.warn("Development environment: registering {} sample features", development.size());
+        // 1. Features are registered explicitly in Features. Only a preview or development build has others, and only
+        // there are their entrypoints looked up (docs/development/build-profiles.md).
+        BuildProfile profile = BuildProfile.current(platform.isDevelopmentEnvironment());
+        List<Feature> additional = new ArrayList<>();
+        if (profile != BuildProfile.PRODUCTION) {
+            additional.addAll(additional(AdditionalFeatures.PREVIEW));
+            if (profile == BuildProfile.DEVELOPMENT) {
+                additional.addAll(additional(AdditionalFeatures.DEVELOPMENT));
+            }
+            LOGGER.warn("Unified {} build: {} additional features", profile, additional.size());
         }
         // The Unified debug metrics' descriptions exist before any feature starts, so the Enhanced Statistics settings
         // list them even while Enhanced Debug is off (enhanced-debug-v1.md §6.1). Descriptions only; nothing runs.
         unified.qol.feature.enhanceddebug.EnhancedDebugMetrics.register();
         unified.qol.core.debug.DebugMetrics.register(unified.qol.feature.foodhud.FoodDebugMetric.INSTANCE);
-        FeatureRegistry registry = Features.createRegistry(development);
+        FeatureRegistry registry = Features.createRegistry(profile, additional);
         // 2–6. Load configuration, detect installed conflicts, resolve choices, initialize the lifecycle
         // and start enabled features.
         Path configFile = platform.configDir().resolve(MOD_ID).resolve("config.json");

@@ -517,9 +517,17 @@ public final class ArchiveVerifier {
             configs.add(String.valueOf(m instanceof Map<?, ?> map ? map.get("config") : m));
         }
         mixins.put("fabric", configs);
+        Set<String> declared = new HashSet<>();
         for (Object j : mod.get("jars") instanceof List<?> l ? l : List.of()) {
             String file = j instanceof Map<?, ?> map ? String.valueOf(map.get("file")) : String.valueOf(j);
+            declared.add(file);
             if (!files.contains(file)) problems.add(jar + ": fabric.mod.json references missing nested JAR " + file);
+        }
+        // Fabric loads only declared nested JARs: a packaged but undeclared one crashes at its first use.
+        for (String file : files) {
+            if (file.startsWith("META-INF/jars/") && file.endsWith(".jar") && !declared.contains(file)) {
+                problems.add(jar + ": fabric.mod.json does not declare nested JAR " + file);
+            }
         }
     }
 

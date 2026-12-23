@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+
 plugins {
     id("net.fabricmc.fabric-loom")
 }
@@ -39,13 +41,19 @@ sourceSets.main {
 // only into the development fixture mod and the unit tests; the production source set never sees them, so verifyDist's
 // provenance rule rejects any of their classes in a distributed JAR.
 val suspendedJava = file("src/suspended/java")
+// R3: features approved for preview builds only (docs/development/build-profiles.md). previewJar adds this set to the
+// production JAR; main cannot see it and the production JAR never contains it.
+val preview: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+}
 val devFixtures: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     java.srcDir(suspendedJava)
     resources.srcDir("src/suspended/resources")
     java.srcDir(eraDir.resolve("test-java"))
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
-    runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output + preview.output
 }
 // CH2 control: the reference mod without Unified Client, even during packaged acceptance.
 val chatReference: SourceSet by sourceSets.creating {
@@ -136,6 +144,7 @@ loom {
         }
         register("qol_unified_dev") {
             sourceSet(devFixtures)
+            sourceSet(preview)
         }
         register("unified_optimizations_gametest") {
             sourceSet(gametest)
@@ -330,6 +339,50 @@ tasks.jar {
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
+// R3: the preview build is the production JAR, unchanged, plus the preview source set: its features, its Mixin
+// configuration when it has one, the profile marker, a "+preview" version and its entrypoint. There is no property to
+// forget: `jar`, dist/ and everything distributed are always the production build.
+val previewMetadata by tasks.registering {
+    val production = tasks.jar.flatMap { it.archiveFile } // not processResources: packaging adds the nested "jars"
+    val mixins = file("src/preview/resources/unified_client.preview.mixins.json")
+    val output = layout.buildDirectory.file("preview-metadata/fabric.mod.json")
+    val version = project.version.toString()
+    inputs.file(production)
+    inputs.files(mixins)
+    inputs.property("version", version)
+    outputs.file(output)
+    doLast {
+        fun String.once(old: String, new: String): String {
+            check(split(old).size == 2) { "fabric.mod.json: expected exactly one $old" }
+            return replace(old, new)
+        }
+        var json = ZipFile(production.get().asFile).use { jar ->
+            jar.getInputStream(jar.getEntry("fabric.mod.json")).readBytes().decodeToString()
+        }
+        json = json.once("\"version\":\"$version\"", "\"version\":\"$version+preview\"")
+            .once("\"name\":\"Unified\"", "\"name\":\"Unified (Preview)\"")
+            .once("\"entrypoints\":{",
+                "\"entrypoints\":{\"qol_unified:preview_features\":[\"unified.qol.preview.PreviewFeatures\"],")
+        if (mixins.isFile) json = json.once("\"mixins\":[", "\"mixins\":[\"unified_client.preview.mixins.json\",")
+        output.get().asFile.writeText(json)
+    }
+}
+val previewJar by tasks.registering(Zip::class) {
+    group = "build"
+    description = "Builds the preview client: the production JAR plus the preview-only source set."
+    archiveBaseName = base.archivesName
+    archiveVersion = project.version.toString()
+    archiveClassifier = "preview"
+    archiveExtension = "jar"
+    destinationDirectory = rootProject.layout.buildDirectory.dir("preview")
+    from(zipTree(tasks.jar.flatMap { it.archiveFile })) {
+        exclude("fabric.mod.json", "assets/unified_client/build-profile.txt")
+    }
+    from(preview.output)
+    from(previewMetadata)
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
 tasks.processResources {
     val props = mapOf(
         "version" to project.version,
@@ -344,7 +397,7 @@ tasks.processResources {
 
 // Keep the development source sets compiling in CI without packaging them.
 tasks.check {
-    dependsOn(devFixtures.classesTaskName, gametest.classesTaskName, dnsprobe.classesTaskName, chatReference.classesTaskName)
+    dependsOn(preview.classesTaskName, devFixtures.classesTaskName, gametest.classesTaskName, dnsprobe.classesTaskName, chatReference.classesTaskName)
 }
 // A "restart" scenario reuses the directory its seed scenario wrote, so it never runs before that scenario when both
 // are requested, whatever the concurrency settings (the launch gate serialises them but does not order them).

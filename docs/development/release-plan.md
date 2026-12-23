@@ -231,7 +231,8 @@ No tag or GitHub Release is created before REL1, and only when the PO asks.
 
 ## 4. Build profiles and maturity (R3)
 
-R3 stays a release prerequisite **[Approved 2026-12-10]**. Profiles:
+R3 is implemented since 2026-12-23 ([build profiles](build-profiles.md)) and
+stays a release prerequisite **[Approved 2026-12-10]**. Profiles:
 **Development**, **Preview**, **Production**, with the physical separation
 of unfinished functionality already approved (Q-R6, Q-R10; design
 [Proposed] in [consolidation §9–§11](../discovery/unified-consolidation-java-rust.md#9-build-profile-design)).

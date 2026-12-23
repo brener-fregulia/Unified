@@ -23,6 +23,7 @@ itself, in its changelog entry and in the feature catalog.
 | Licensing per module and artifact (Q-REL2) | [licensing.md](development/licensing.md) |
 | Shulker Access completion (SA5): drop gate, Lithium, input fixes | [sa5.md](qa/sa5.md) |
 | Unit-test coverage reports | [coverage.md](development/coverage.md) |
+| Build profiles and feature maturity (R3) | [build-profiles.md](development/build-profiles.md) |
 | Production and universal packaging guard (`verifyDist`, R1a) | [packaging-guard.md](development/packaging-guard.md) |
 | Latest repository documentation audit | [repository-audit-2026-12.md](development/repository-audit-2026-12.md) |
 | Website and REL1 readiness audit | [release-readiness-audit-2026-12-22.md](development/release-readiness-audit-2026-12-22.md) |

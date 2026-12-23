@@ -1,5 +1,6 @@
 package unified.qol;
 
+import unified.qol.core.BuildProfile;
 import unified.qol.core.Feature;
 import unified.qol.core.FeatureRegistry;
 import unified.qol.feature.armorhud.ArmorHudFeature;
@@ -25,11 +26,15 @@ public final class Features {
     }
 
     public static FeatureRegistry createRegistry() {
-        return createRegistry(List.of());
+        return createRegistry(BuildProfile.PRODUCTION, List.of());
     }
 
-    /** Production features followed by development-only sample features (empty outside development). */
-    public static FeatureRegistry createRegistry(List<Feature> developmentFeatures) {
+    /**
+     * Production features followed by those only this build has.
+     *
+     * @throws IllegalStateException if a feature's maturity does not belong where it was registered
+     */
+    public static FeatureRegistry createRegistry(BuildProfile profile, List<Feature> additional) {
         FeatureRegistry.Builder builder = FeatureRegistry.builder();
         builder.register(new FoodHudFeature());
         builder.register(new ChatHeadsFeature());
@@ -50,7 +55,18 @@ public final class Features {
         builder.register(new EnhancedItemTooltipFeature());
         builder.register(new unified.qol.feature.lightoverlay.LightOverlayFeature());
         builder.register(new unified.qol.feature.containeraccess.ContainerAccessFeature());
-        developmentFeatures.forEach(builder::register);
-        return builder.build();
+        additional.forEach(builder::register);
+        FeatureRegistry registry = builder.build();
+        for (Feature feature : registry.features()) {
+            require(additional.contains(feature) ? profile : BuildProfile.PRODUCTION, feature);
+        }
+        return registry;
+    }
+
+    private static void require(BuildProfile profile, Feature feature) {
+        if (!profile.permits(feature.maturity())) {
+            throw new IllegalStateException("Feature " + feature.descriptor().id() + " is " + feature.maturity()
+                    + " and may not be in a " + profile + " build");
+        }
     }
 }

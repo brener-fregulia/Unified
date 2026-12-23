@@ -277,7 +277,31 @@ public final class ArchiveVerifierTest {
                 Scenario.jar("24d Inventory Sort Mixin declared in the client", CLIENT,
                         e -> e.replaceAll("qol_unified.mixins.json", "\"client\"\\s*:\\s*\\[",
                                 "\"client\": [\"inventorysort.SortScreenMixin\","),
-                        "contains forbidden text inventorysort"));
+                        "contains forbidden text inventorysort"),
+                // R3: a production client is only ever the production profile.
+                Scenario.jar("25a preview class in the production client", CLIENT,
+                        e -> e.add("unified/qol/preview/PreviewFeatures.class", "x"),
+                        "(contains forbidden|development or test content) unified/qol/preview/PreviewFeatures.class"),
+                Scenario.jar("25b preview profile marker in the production client", CLIENT,
+                        e -> e.replaceAll("assets/unified_client/build-profile.txt", "production", "preview"),
+                        "assets/unified_client/build-profile.txt differs from build-profile.txt"),
+                Scenario.jar("25c profile marker missing", CLIENT,
+                        e -> e.remove("assets/unified_client/build-profile.txt"),
+                        "missing required assets/unified_client/build-profile.txt"),
+                Scenario.jar("25d preview entrypoint in the production client", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json", "\"entrypoints\"\\s*:\\s*\\{", "\"entrypoints\": "
+                                + "{\"qol_unified:preview_features\": [\"unified.qol.preview.PreviewFeatures\"],"),
+                        "contains forbidden text qol_unified:preview_features"),
+                Scenario.jar("21c nested library packaged but not declared", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json",
+                                "\\{\"file\":\"META-INF/jars/unified-protocol-[^\"]*\"\\},", ""),
+                        "fabric.mod.json does not declare nested JAR META-INF/jars/unified-protocol-"),
+                Scenario.jar("25e production class naming a preview class", CLIENT,
+                        e -> e.append("unified/qol/Features.class", "unified/qol/preview/PreviewFeatures"),
+                        "references unified/qol/preview/"),
+                Scenario.jar("25f preview version in the production client", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json", "(\"version\"\\s*:\\s*\"[^\"]+)\"", "$1+preview\""),
+                        "contains forbidden text \\+preview"));
     }
 
     static List<Scenario> concat(List<Scenario> a, List<Scenario> b) {

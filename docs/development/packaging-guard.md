@@ -109,6 +109,12 @@ universal contract (its platform list names no Paper release). There is no
 Paper fallback JAR. `verifyDistNegative` runs the `fabric` suite there:
 every `dist` scenario except the Paper fallback ones, plus U1–U13.
 
+**R3 (2026-12-23).** A production client must carry the production profile
+marker and nothing of the preview source set (25a to 25f); `verifyPreview`
+checks the preview client against the same contract plus that source set
+([build profiles](build-profiles.md)). Every nested JAR must be declared in
+`fabric.mod.json` (21c).
+
 **UPD2 (2026-12-23).** Every client and server JAR carries the update
 library; no JAR may contain or reference the signing half of the release
 metadata (`unified/release/PrivateKeys`, `ReleaseTool`, `Artifacts`).

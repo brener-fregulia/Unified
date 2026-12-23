@@ -1,6 +1,6 @@
 package unified.qol.dev;
 
-import unified.qol.DevelopmentFeatures;
+import unified.qol.AdditionalFeatures;
 import unified.qol.core.ApplyMode;
 import unified.qol.core.Feature;
 import unified.qol.core.FeatureCategory;
@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** Development-only sample features covering the M0 scenarios. */
-public final class DevFixtures implements DevelopmentFeatures {
+public final class DevFixtures implements AdditionalFeatures {
     static final String SCENARIO_PROPERTY = "qol_unified.dev.scenario";
     private static final Map<String, SampleFeature> FEATURES = new LinkedHashMap<>();
 

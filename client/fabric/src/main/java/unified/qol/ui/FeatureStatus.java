@@ -17,7 +17,7 @@ public final class FeatureStatus {
         if (core.experimentalLocked(featureId)) {
             // The gate explains why it is inactive; the stored choice is kept for when the gate opens (§23).
             keys.add(UiKeys.STATUS_EXPERIMENTAL_LOCKED);
-        } else if (core.registry().require(featureId).maturity() == unified.qol.core.FeatureMaturity.EXPERIMENTAL) {
+        } else if (core.registry().require(featureId).maturity().gated()) {
             keys.add(UiKeys.STATUS_EXPERIMENTAL);
         }
         FeatureState state = core.lifecycle().state(featureId);
