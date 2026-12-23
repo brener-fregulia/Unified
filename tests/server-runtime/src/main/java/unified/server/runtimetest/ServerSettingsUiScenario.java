@@ -9,6 +9,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import unified.client.era.ClientEra;
 import unified.protocol.admin.AdminPayload;
 import unified.protocol.admin.AdminStatus;
 import unified.protocol.admin.AdminValue;
@@ -340,7 +341,7 @@ final class ServerSettingsUiScenario {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -373,7 +374,7 @@ final class ServerSettingsUiScenario {
     }
 
     private static void open(ClientGameTestContext ctx, String page) {
-        ctx.runOnClient(mc -> mc.gui.setScreen(new UnifiedSettingsScreen(null, ServerSettingsWorkspace.MODULE_ID)));
+        ctx.runOnClient(mc -> ClientEra.open(mc, new UnifiedSettingsScreen(null, ServerSettingsWorkspace.MODULE_ID)));
         ctx.waitTicks(2);
         select(ctx, page);
     }
@@ -384,7 +385,7 @@ final class ServerSettingsUiScenario {
     }
 
     private static void close(ClientGameTestContext ctx) {
-        ctx.runOnClient(mc -> mc.gui.screen().onClose()); // Back/Esc: the workspace's own close path
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onClose()); // Back/Esc: the workspace's own close path
         ctx.waitTicks(2);
     }
 
@@ -409,7 +410,7 @@ final class ServerSettingsUiScenario {
 
     private static void waitFor(ClientGameTestContext ctx, Predicate<ServerAdminModel> condition, String what) {
         try {
-            ctx.waitFor(mc -> mc.gui.screen() instanceof UnifiedSettingsScreen && condition.test(model(mc)), WAIT);
+            ctx.waitFor(mc -> ClientEra.screen(mc) instanceof UnifiedSettingsScreen && condition.test(model(mc)), WAIT);
             ctx.waitTicks(3); // the page rebuilds on the next frame
         } catch (RuntimeException | AssertionError e) {
             throw new AssertionError(what + ": " + ctx.computeOnClient(mc -> model(mc).debugState()), e);
@@ -425,10 +426,10 @@ final class ServerSettingsUiScenario {
     }
 
     private static UnifiedSettingsScreen screen(Minecraft mc) {
-        if (mc.gui.screen() instanceof UnifiedSettingsScreen screen) {
+        if (ClientEra.screen(mc) instanceof UnifiedSettingsScreen screen) {
             return screen;
         }
-        throw new AssertionError("Unified Settings is not open: " + mc.gui.screen());
+        throw new AssertionError("Unified Settings is not open: " + ClientEra.screen(mc));
     }
 
     /** Whether the Unified Server page shows a text or widget with translation key {@code key}. */

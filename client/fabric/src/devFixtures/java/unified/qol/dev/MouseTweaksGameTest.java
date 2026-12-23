@@ -1,11 +1,13 @@
 package unified.qol.dev;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.era.ClientEra;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
+import unified.test.era.TestEra;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -50,7 +52,7 @@ final class MouseTweaksGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("gamerule randomTickSpeed 0");
@@ -500,7 +502,7 @@ final class MouseTweaksGameTest {
         ctx.getInput().pressKey(o -> o.keyInventory);
         ctx.waitForScreen(CreativeModeInventoryScreen.class);
         ctx.waitTicks(2);
-        ctx.runOnClient(mc -> check(!(mc.gui.screen() instanceof InventoryScreen), "creative screen"));
+        ctx.runOnClient(mc -> check(!(ClientEra.screen(mc) instanceof InventoryScreen), "creative screen"));
         locateSlots();
         int stone = ctx.computeOnClient(mc -> menu(mc).slots.stream().filter(sl -> sl.getItem().getCount() == 10)
                 .mapToInt(sl -> sl.index).findFirst().orElse(-1));
@@ -533,7 +535,7 @@ final class MouseTweaksGameTest {
         // The search field must own the shortcut while focused.
         sendKey(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
         ctx.waitTicks(1);
-        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused() instanceof net.minecraft.client.gui.components.EditBox),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused() instanceof net.minecraft.client.gui.components.EditBox),
                 "inventory search owns focus");
         sortKey(false);
         ctx.waitTicks(6);
@@ -562,7 +564,7 @@ final class MouseTweaksGameTest {
         });
         // Real press on the compact sort control (SA3.2: inside the container's label row). Never a click or a drop.
         var center = ctx.computeOnClient(mc -> {
-            for (var child : mc.gui.screen().children()) {
+            for (var child : ClientEra.screen(mc).children()) {
                 if (child instanceof net.minecraft.client.gui.components.AbstractButton b
                         && b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                         && t.getKey().endsWith("inventory_sort.sort_player")
@@ -670,15 +672,15 @@ final class MouseTweaksGameTest {
         server.runCommand("tp @a 0.5 100 0.5 0 35");
         ctx.waitTicks(3);
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?>);
         ctx.waitTicks(2);
         locateSlots();
     }
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() != null) {
-                mc.gui.screen().onClose();
+            if (ClientEra.screen(mc) != null) {
+                ClientEra.screen(mc).onClose();
             }
         });
         ctx.waitTicks(2);
@@ -688,7 +690,7 @@ final class MouseTweaksGameTest {
     private void locateSlots() {
         centers.clear();
         ctx.runOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var accessor = (ContainerScreenSlotsAccessor) screen;
             Map<Integer, int[]> bounds = new HashMap<>();
             for (int x = 0; x < screen.width; x++) {
@@ -722,8 +724,8 @@ final class MouseTweaksGameTest {
                     ctx.computeOnClient(mc -> mc.mouseHandler.ypos()),
                     ctx.computeOnClient(mc -> mc.getWindow().getWidth()),
                     ctx.computeOnClient(mc -> mc.getWindow().getHeight()),
-                    ctx.computeOnClient(mc -> mc.gui.screen().width),
-                    ctx.computeOnClient(mc -> mc.gui.screen().height));
+                    ctx.computeOnClient(mc -> ClientEra.screen(mc).width),
+                    ctx.computeOnClient(mc -> ClientEra.screen(mc).height));
         }
     }
 

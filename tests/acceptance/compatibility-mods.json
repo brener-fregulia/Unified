@@ -1,13 +1,847 @@
 {
   "schema": 1,
   "purpose": "SA3.3 test-only compatibility mods: InventoryProfilesNext and its required libraries, loaded only by the cases that name the group (never by other cases, never in a distributed artifact or a personal installation). Approved as a pinned local test dependency for SA3.3 (PO, 2026-12-17, Q-SA32-2). Files are fetched only with --online from the official Modrinth CDN into ~/.cache/unified/test-mods/ (outside the repository; nothing is redistributed) and verified by SHA-256 and SHA-512 before every run. RV2 (2026-12-22, PO brief \"Pre-release Technical Preparation\"): the recipe viewers JEI and REI with their required libraries, for the isolated prototype in tests/recipe-viewers only. EMI has no official build for these targets.",
-  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; architectury-api 23.3.5+fabric is a separate build for 26.4.1",
+  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; architectury-api 23.3.5+fabric is a separate build for 26.4.1; 26.1, 26.1.1, 26.1.2 and 26.2 (2026-12-23): the latest build the publisher lists for each, except JEI on 26.1 and 26.1.1: 29.4.0.23, the last one whose own dependencies those releases meet",
   "groups": {
     "ipn": "InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and Fabric Language Kotlin 1.14.4 (Fabric API is already loaded)",
     "jei": "Just Enough Items with its required MezzConfig (Fabric API is already loaded); JEI publishes every build as beta",
     "rei": "Roughly Enough Items with its required Architectury API and Cloth Config API"
   },
   "mods": [
+    {
+      "group": "ipn",
+      "id": "inventoryprofilesnext",
+      "minecraft": "26.1",
+      "title": "Inventory Profiles Next",
+      "version": "fabric-26.1-2.3.9",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://codeberg.org/Inventory-Profiles-Next-Mod/IPN",
+      "file": "InventoryProfilesNext-fabric-26.1.2-2.3.9.jar",
+      "url": "https://cdn.modrinth.com/data/O7RBXm3n/versions/b3doPNaA/InventoryProfilesNext-fabric-26.1.2-2.3.9.jar",
+      "sha256": "8b47427eca6480d5927d6799710eadb38f8fdb4b06b4ef5e15795a6c17dbb835",
+      "sha512": "2a92d22c95582df6ff57211ff39cbc87a95af62c10099eaf0a730a9e804c3a537f68c54736cc39702bab55c26de098aed416359e0c59b3c0a2cb848aac09b2df",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin",
+        "libipn"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "libipn",
+      "minecraft": "26.1",
+      "title": "libIPN",
+      "version": "fabric-26.1-6.10.0",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://github.com/blackd/libIPN",
+      "file": "libIPN-fabric-26.1.2-6.10.0.jar",
+      "url": "https://cdn.modrinth.com/data/onSQdWhM/versions/jj6r5Ndz/libIPN-fabric-26.1.2-6.10.0.jar",
+      "sha256": "fe4fec81ad8691257b3b965cc9dcea683435241ffe8a38a2379744a7affc0a79",
+      "sha512": "6ab623028547736566d49d000909d850ffb7cc1e39ee2c2b7d85972823f86995bc77986fb9ac6a2037bc34b86c579bb3a62b17a46e86510b8ed2d9d93b4a319e",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "fabric-language-kotlin",
+      "minecraft": "26.1",
+      "title": "Fabric Language Kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "version_type": "release",
+      "license": "Apache-2.0",
+      "source": "https://github.com/FabricMC/fabric-language-kotlin/",
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "sha256": "d26682a52384a51f63d5e052e62d18629c4465edaa39a6d2d094046a3add277b",
+      "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+      "game_versions": [
+        "1.14",
+        "1.14.1",
+        "1.14.2",
+        "1.14.3",
+        "1.14.4",
+        "1.15",
+        "1.15.1",
+        "1.15.2",
+        "1.16",
+        "1.16.1",
+        "1.16.2",
+        "1.16.3",
+        "1.16.4",
+        "1.16.5",
+        "1.17",
+        "1.17.1",
+        "1.18",
+        "1.18.1",
+        "1.18.2",
+        "1.19",
+        "1.19.1",
+        "1.19.2",
+        "1.19.3",
+        "1.19.4",
+        "1.20",
+        "1.20.1",
+        "1.20.2",
+        "1.20.3",
+        "1.20.4",
+        "1.20.5",
+        "1.20.6",
+        "1.21",
+        "1.21.1",
+        "1.21.2",
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei",
+      "id": "jei",
+      "minecraft": "26.1",
+      "title": "Just Enough Items (JEI)",
+      "version": "29.4.0.23",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.1.1-fabric-29.4.0.23.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/EOREyJjJ/jei-26.1.1-fabric-29.4.0.23.jar",
+      "sha256": "6b567aab936167cf23ae22ee143e0d1e6d417188d4650fe7e35d56eead9baa4f",
+      "sha512": "bcab3399683b1f68c4a6d7af6baa397d2b66bbb19eda1046b0bf49051f90d3e5c2979eb1b803a1dbf479b0f3aa50cbef821e83f9dcae4a56ca2405c9ecad9cef",
+      "game_versions": [
+        "26.1",
+        "26.1.1"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "26.1",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.1.819+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-26.1.819.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/EAlqUmgQ/RoughlyEnoughItems-26.1.819.jar",
+      "sha256": "45d8f488d3c295e97c88a0ad8d0167348f1e3453f22f274f9d7f7c7c97d799cc",
+      "sha512": "91478d2c27359f3637cd30408f38b10579a8c9cdc0f1e61ab69b07550ee0a60dafccdb593bf1253a21f2dc32af5099610107094a5c6096c82a5ee0c23879a56b",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "26.1",
+      "title": "Architectury API",
+      "version": "20.0.4+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-fabric-20.0.4.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/TZJ7aDWD/architectury-fabric-20.0.4.jar",
+      "sha256": "1838923266bf1ef8ff8c945fa80a8504131960615c562f6596d8ac0aa83842ef",
+      "sha512": "b3e06deafe05292699777221399a57a8a8890facadc9148a4194947167e968414da7c80138d4133cc681f8d852417fc7130584b69be6325da9c16567c7f0307e",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "26.1",
+      "title": "Cloth Config API",
+      "version": "26.1.170+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-26.1.170.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/otcy0WYn/cloth-config-26.1.170.jar",
+      "sha256": "4920397d03f9e5f7e7a9fcbc58df373c447bd05abdabb1421fcd18cc56508804",
+      "sha512": "78b51350a9a34a24f560587549a9ac63ce07b616f86cbfb80c27e68ae454cf8fc267dd6149142988fb321592ba2751d49915583cfdae7dffd4be16a0b54e1000",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "ipn",
+      "id": "inventoryprofilesnext",
+      "minecraft": "26.1.1",
+      "title": "Inventory Profiles Next",
+      "version": "fabric-26.1-2.3.9",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://codeberg.org/Inventory-Profiles-Next-Mod/IPN",
+      "file": "InventoryProfilesNext-fabric-26.1.2-2.3.9.jar",
+      "url": "https://cdn.modrinth.com/data/O7RBXm3n/versions/b3doPNaA/InventoryProfilesNext-fabric-26.1.2-2.3.9.jar",
+      "sha256": "8b47427eca6480d5927d6799710eadb38f8fdb4b06b4ef5e15795a6c17dbb835",
+      "sha512": "2a92d22c95582df6ff57211ff39cbc87a95af62c10099eaf0a730a9e804c3a537f68c54736cc39702bab55c26de098aed416359e0c59b3c0a2cb848aac09b2df",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin",
+        "libipn"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "libipn",
+      "minecraft": "26.1.1",
+      "title": "libIPN",
+      "version": "fabric-26.1-6.10.0",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://github.com/blackd/libIPN",
+      "file": "libIPN-fabric-26.1.2-6.10.0.jar",
+      "url": "https://cdn.modrinth.com/data/onSQdWhM/versions/jj6r5Ndz/libIPN-fabric-26.1.2-6.10.0.jar",
+      "sha256": "fe4fec81ad8691257b3b965cc9dcea683435241ffe8a38a2379744a7affc0a79",
+      "sha512": "6ab623028547736566d49d000909d850ffb7cc1e39ee2c2b7d85972823f86995bc77986fb9ac6a2037bc34b86c579bb3a62b17a46e86510b8ed2d9d93b4a319e",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "fabric-language-kotlin",
+      "minecraft": "26.1.1",
+      "title": "Fabric Language Kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "version_type": "release",
+      "license": "Apache-2.0",
+      "source": "https://github.com/FabricMC/fabric-language-kotlin/",
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "sha256": "d26682a52384a51f63d5e052e62d18629c4465edaa39a6d2d094046a3add277b",
+      "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+      "game_versions": [
+        "1.14",
+        "1.14.1",
+        "1.14.2",
+        "1.14.3",
+        "1.14.4",
+        "1.15",
+        "1.15.1",
+        "1.15.2",
+        "1.16",
+        "1.16.1",
+        "1.16.2",
+        "1.16.3",
+        "1.16.4",
+        "1.16.5",
+        "1.17",
+        "1.17.1",
+        "1.18",
+        "1.18.1",
+        "1.18.2",
+        "1.19",
+        "1.19.1",
+        "1.19.2",
+        "1.19.3",
+        "1.19.4",
+        "1.20",
+        "1.20.1",
+        "1.20.2",
+        "1.20.3",
+        "1.20.4",
+        "1.20.5",
+        "1.20.6",
+        "1.21",
+        "1.21.1",
+        "1.21.2",
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei",
+      "id": "jei",
+      "minecraft": "26.1.1",
+      "title": "Just Enough Items (JEI)",
+      "version": "29.4.0.23",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.1.1-fabric-29.4.0.23.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/EOREyJjJ/jei-26.1.1-fabric-29.4.0.23.jar",
+      "sha256": "6b567aab936167cf23ae22ee143e0d1e6d417188d4650fe7e35d56eead9baa4f",
+      "sha512": "bcab3399683b1f68c4a6d7af6baa397d2b66bbb19eda1046b0bf49051f90d3e5c2979eb1b803a1dbf479b0f3aa50cbef821e83f9dcae4a56ca2405c9ecad9cef",
+      "game_versions": [
+        "26.1",
+        "26.1.1"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "26.1.1",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.1.819+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-26.1.819.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/EAlqUmgQ/RoughlyEnoughItems-26.1.819.jar",
+      "sha256": "45d8f488d3c295e97c88a0ad8d0167348f1e3453f22f274f9d7f7c7c97d799cc",
+      "sha512": "91478d2c27359f3637cd30408f38b10579a8c9cdc0f1e61ab69b07550ee0a60dafccdb593bf1253a21f2dc32af5099610107094a5c6096c82a5ee0c23879a56b",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "26.1.1",
+      "title": "Architectury API",
+      "version": "20.0.4+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-fabric-20.0.4.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/TZJ7aDWD/architectury-fabric-20.0.4.jar",
+      "sha256": "1838923266bf1ef8ff8c945fa80a8504131960615c562f6596d8ac0aa83842ef",
+      "sha512": "b3e06deafe05292699777221399a57a8a8890facadc9148a4194947167e968414da7c80138d4133cc681f8d852417fc7130584b69be6325da9c16567c7f0307e",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "26.1.1",
+      "title": "Cloth Config API",
+      "version": "26.1.170+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-26.1.170.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/otcy0WYn/cloth-config-26.1.170.jar",
+      "sha256": "4920397d03f9e5f7e7a9fcbc58df373c447bd05abdabb1421fcd18cc56508804",
+      "sha512": "78b51350a9a34a24f560587549a9ac63ce07b616f86cbfb80c27e68ae454cf8fc267dd6149142988fb321592ba2751d49915583cfdae7dffd4be16a0b54e1000",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "ipn",
+      "id": "inventoryprofilesnext",
+      "minecraft": "26.1.2",
+      "title": "Inventory Profiles Next",
+      "version": "fabric-26.1-2.3.9",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://codeberg.org/Inventory-Profiles-Next-Mod/IPN",
+      "file": "InventoryProfilesNext-fabric-26.1.2-2.3.9.jar",
+      "url": "https://cdn.modrinth.com/data/O7RBXm3n/versions/b3doPNaA/InventoryProfilesNext-fabric-26.1.2-2.3.9.jar",
+      "sha256": "8b47427eca6480d5927d6799710eadb38f8fdb4b06b4ef5e15795a6c17dbb835",
+      "sha512": "2a92d22c95582df6ff57211ff39cbc87a95af62c10099eaf0a730a9e804c3a537f68c54736cc39702bab55c26de098aed416359e0c59b3c0a2cb848aac09b2df",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin",
+        "libipn"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "libipn",
+      "minecraft": "26.1.2",
+      "title": "libIPN",
+      "version": "fabric-26.1-6.10.0",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://github.com/blackd/libIPN",
+      "file": "libIPN-fabric-26.1.2-6.10.0.jar",
+      "url": "https://cdn.modrinth.com/data/onSQdWhM/versions/jj6r5Ndz/libIPN-fabric-26.1.2-6.10.0.jar",
+      "sha256": "fe4fec81ad8691257b3b965cc9dcea683435241ffe8a38a2379744a7affc0a79",
+      "sha512": "6ab623028547736566d49d000909d850ffb7cc1e39ee2c2b7d85972823f86995bc77986fb9ac6a2037bc34b86c579bb3a62b17a46e86510b8ed2d9d93b4a319e",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "fabric-language-kotlin",
+      "minecraft": "26.1.2",
+      "title": "Fabric Language Kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "version_type": "release",
+      "license": "Apache-2.0",
+      "source": "https://github.com/FabricMC/fabric-language-kotlin/",
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "sha256": "d26682a52384a51f63d5e052e62d18629c4465edaa39a6d2d094046a3add277b",
+      "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+      "game_versions": [
+        "1.14",
+        "1.14.1",
+        "1.14.2",
+        "1.14.3",
+        "1.14.4",
+        "1.15",
+        "1.15.1",
+        "1.15.2",
+        "1.16",
+        "1.16.1",
+        "1.16.2",
+        "1.16.3",
+        "1.16.4",
+        "1.16.5",
+        "1.17",
+        "1.17.1",
+        "1.18",
+        "1.18.1",
+        "1.18.2",
+        "1.19",
+        "1.19.1",
+        "1.19.2",
+        "1.19.3",
+        "1.19.4",
+        "1.20",
+        "1.20.1",
+        "1.20.2",
+        "1.20.3",
+        "1.20.4",
+        "1.20.5",
+        "1.20.6",
+        "1.21",
+        "1.21.1",
+        "1.21.2",
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei",
+      "id": "jei",
+      "minecraft": "26.1.2",
+      "title": "Just Enough Items (JEI)",
+      "version": "29.54.0.123",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.1.2-fabric-29.54.0.123.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/J55aCpsE/jei-26.1.2-fabric-29.54.0.123.jar",
+      "sha256": "daa44a5058954d44b2bb39bdc6958c86fcd064fa860d493d7bf917037f4da285",
+      "sha512": "f6bb33235012e0461748c3af029e97694f271b1773166b15284621151c3e413e730e709d66dcba190b5ae5265cbdbad825563d59ff65793eb5331f77f26fb2fb",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei",
+      "id": "mezzconfig",
+      "minecraft": "26.1.2",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.1.2-fabric-0.7.6.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/TfW9T1B2/mezz_config-26.1.2-fabric-0.7.6.jar",
+      "sha256": "c016697861dc591e813e28da694c472583cb3afcbd4eccae1d1b6e8053a07819",
+      "sha512": "2cd92f4b7aa5e96fa917fba4dd49b065f1ed31b2173d2a689531731a89a3c7d9c63e5002d818626b3247c332f4bd9c866d0fc22590e2cfd7c0dd9ad6eff4a548",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "26.1.2",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.1.819+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-26.1.819.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/EAlqUmgQ/RoughlyEnoughItems-26.1.819.jar",
+      "sha256": "45d8f488d3c295e97c88a0ad8d0167348f1e3453f22f274f9d7f7c7c97d799cc",
+      "sha512": "91478d2c27359f3637cd30408f38b10579a8c9cdc0f1e61ab69b07550ee0a60dafccdb593bf1253a21f2dc32af5099610107094a5c6096c82a5ee0c23879a56b",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "26.1.2",
+      "title": "Architectury API",
+      "version": "20.2.20+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-fabric-20.2.20.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/Z2O4V9zk/architectury-fabric-20.2.20.jar",
+      "sha256": "ec5229bf6e73f276fc4cef2125f61a6e018411b16bb3f2942269fec91b08a769",
+      "sha512": "f476087cf82e1aea7ec9bc0d76acf12f340d1c18d089803ad202d5ad1fe4916737c5762e1b84ffbef7e6c57712717aaa29bdaf140d0408640bbffe7771d7b354",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "26.1.2",
+      "title": "Cloth Config API",
+      "version": "26.1.170+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-26.1.170.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/otcy0WYn/cloth-config-26.1.170.jar",
+      "sha256": "4920397d03f9e5f7e7a9fcbc58df373c447bd05abdabb1421fcd18cc56508804",
+      "sha512": "78b51350a9a34a24f560587549a9ac63ce07b616f86cbfb80c27e68ae454cf8fc267dd6149142988fb321592ba2751d49915583cfdae7dffd4be16a0b54e1000",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "ipn",
+      "id": "inventoryprofilesnext",
+      "minecraft": "26.2",
+      "title": "Inventory Profiles Next",
+      "version": "fabric-26.2-2.3.9",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://codeberg.org/Inventory-Profiles-Next-Mod/IPN",
+      "file": "InventoryProfilesNext-fabric-26.2-2.3.9.jar",
+      "url": "https://cdn.modrinth.com/data/O7RBXm3n/versions/zYJO8BXA/InventoryProfilesNext-fabric-26.2-2.3.9.jar",
+      "sha256": "e734f94e81cd62ff4b8c0bec8875f7b7fa7d3914635e49f1d78544077150f1d9",
+      "sha512": "842741de5e53aa88bf5088ea2c5f24cd2a391a62f1ade0c9829664c9aff79900c9d2d66e429b03e4a148fefff3bfff4f979a9cc29e2c2691029d3cb7f396e297",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin",
+        "libipn"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "libipn",
+      "minecraft": "26.2",
+      "title": "libIPN",
+      "version": "fabric-26.2-6.10.0",
+      "version_type": "release",
+      "license": "AGPL-3.0-or-later",
+      "source": "https://github.com/blackd/libIPN",
+      "file": "libIPN-fabric-26.2-6.10.0.jar",
+      "url": "https://cdn.modrinth.com/data/onSQdWhM/versions/EkBalV1c/libIPN-fabric-26.2-6.10.0.jar",
+      "sha256": "0dde9d13027a0a6b21712da81b97374d9514b5726f7f1d6bc43c6ade026d5d00",
+      "sha512": "a6abf02a26453460e673c2ed09483e5298a7590b61fb9a095e10ab6614212c331982f73b3cf1bec7f8a1e0bbb12351c97be4c48f9f77d250ae68ff93423e5ab7",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "fabric-language-kotlin"
+      ]
+    },
+    {
+      "group": "ipn",
+      "id": "fabric-language-kotlin",
+      "minecraft": "26.2",
+      "title": "Fabric Language Kotlin",
+      "version": "1.14.4+kotlin.2.5.0",
+      "version_type": "release",
+      "license": "Apache-2.0",
+      "source": "https://github.com/FabricMC/fabric-language-kotlin/",
+      "file": "fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+      "url": "https://cdn.modrinth.com/data/Ha28R6CL/versions/5gm6MHc3/fabric-language-kotlin-1.14.4%2Bkotlin.2.5.0.jar",
+      "sha256": "d26682a52384a51f63d5e052e62d18629c4465edaa39a6d2d094046a3add277b",
+      "sha512": "abba59557a24f1a8d01d5d34106bea4ab3af5e20a3329ca09ec838247105eacdcadf8c6bbf8c94a7849623df6b28efab17dd6fbe3729a57c83af982db6e9aac7",
+      "game_versions": [
+        "1.14",
+        "1.14.1",
+        "1.14.2",
+        "1.14.3",
+        "1.14.4",
+        "1.15",
+        "1.15.1",
+        "1.15.2",
+        "1.16",
+        "1.16.1",
+        "1.16.2",
+        "1.16.3",
+        "1.16.4",
+        "1.16.5",
+        "1.17",
+        "1.17.1",
+        "1.18",
+        "1.18.1",
+        "1.18.2",
+        "1.19",
+        "1.19.1",
+        "1.19.2",
+        "1.19.3",
+        "1.19.4",
+        "1.20",
+        "1.20.1",
+        "1.20.2",
+        "1.20.3",
+        "1.20.4",
+        "1.20.5",
+        "1.20.6",
+        "1.21",
+        "1.21.1",
+        "1.21.2",
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei",
+      "id": "jei",
+      "minecraft": "26.2",
+      "title": "Just Enough Items (JEI)",
+      "version": "30.48.0.244",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.2-fabric-30.48.0.244.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/j62WSkzi/jei-26.2-fabric-30.48.0.244.jar",
+      "sha256": "0f4adcbd1cfc69288d62cee490ce2a28a7794e28d694f21dbd24596c76a15a96",
+      "sha512": "ab6ebd86e5f86afc5486cbf74113db63e420fb6bca286e03e61e9a8463576582e710e52dbf6553a4af29b5e9eb17eb2ca85a9fe01bec557db53cb0439504b13e",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "fabric-api",
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei",
+      "id": "mezzconfig",
+      "minecraft": "26.2",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.2-fabric-0.7.6.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/2UoRD5cn/mezz_config-26.2-fabric-0.7.6.jar",
+      "sha256": "cf2590e221e74ad0b97d5aea9477fb517b3c2506c5cf347d58cf6a7e056228c1",
+      "sha512": "c01f2d2caee9317ba0a0912a35942124708128e6371919757201f18142773453dc2f0a3239b0c8f8137577d96761f2305039fafbf221dea60d2132dc23994b88",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "26.2",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.2.820+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-26.2.820.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/4o0NSIMj/RoughlyEnoughItems-26.2.820.jar",
+      "sha256": "9ba9d2a31531759549924064f33d3d45af342e7246f877efb8cee9f75f6ddaa9",
+      "sha512": "4691c4a95fc949919bd80bd568e7b8e5fa67e1bd434584d4789e255157bda20e16862e905a26ab6d68f07bafcaa85aef26c7be09b3b9c25aca96affafdf3277d",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "26.2",
+      "title": "Architectury API",
+      "version": "21.2.15+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-fabric-21.2.15.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/Kyy3yyZU/architectury-fabric-21.2.15.jar",
+      "sha256": "d13ae39d4556ac2ca3a635e6d908e43a0e88d8ce93c993efb5518ff72e8246fa",
+      "sha512": "c2b33e468451a3c1546c29f6616def53abf54885f77d1fec5a0b7d1ae6cbb66cb502dbd9aff01b1b61b7363166e5f38833dcc223f7cbab7cc03db88b828ca999",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "26.2",
+      "title": "Cloth Config API",
+      "version": "26.2.171+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-26.2.171.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/22sdCgYy/cloth-config-26.2.171.jar",
+      "sha256": "c867b1afb77f87a8b9cddd585aea1369678f1502dcc4a9d4d4d9002bef8c525d",
+      "sha512": "b6c9b7dcf5775887d8416c7741372967a48bbad526ededd147e1814153893f8d9265d451023f543540719b6768a8c9d5ffba57abaccffb6fa12832a9bc5f9eb3",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": []
+    },
     {
       "group": "ipn",
       "id": "inventoryprofilesnext",

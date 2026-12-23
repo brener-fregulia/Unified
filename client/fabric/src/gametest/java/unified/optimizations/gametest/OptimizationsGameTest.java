@@ -1,5 +1,6 @@
 package unified.optimizations.gametest;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +20,6 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.EventLoopGroupHolder;
 import net.minecraft.util.DirectoryLock;
 import net.minecraft.util.HttpUtil;
@@ -88,7 +88,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
-            var screen = (UnifiedSettingsScreen) mc.gui.screen();
+            var screen = (UnifiedSettingsScreen) ClientEra.screen(mc);
             screen.selectModule("unified_optimizations"); // SC9.3: the sidebar lists the active module only
             var categories = screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY
                             && r.moduleId().equals("unified_optimizations"))
@@ -105,12 +105,12 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
             check(texts.stream().anyMatch(t -> t.contains("Unified: QoL")), "lists QoL: " + texts);
         });
         ctx.takeScreenshot("optimizations-settings-home");
-        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).openModule("unified_optimizations"));
+        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).openModule("unified_optimizations"));
         ctx.waitTicks(2);
-        ctx.runOnClient(mc -> check(FAST_IP_PING.equals(((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+        ctx.runOnClient(mc -> check(FAST_IP_PING.equals(((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation()
                 .selected()), "Open selects Fast IP Ping first"));
         ctx.takeScreenshot("optimizations-settings-fast-ip-ping");
-        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).select("unified_optimizations", FAST_QUIT));
+        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).select("unified_optimizations", FAST_QUIT));
         ctx.waitTicks(2);
         boolean before = ctx.computeOnClient(mc -> Optimizations.isEnabled(FAST_QUIT));
         ctx.runOnClient(mc -> switchOf(mc).onPress(TestEra.key(257, 0, 0)));
@@ -125,7 +125,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
     }
 
     private static FeatureSwitch switchOf(Minecraft mc) {
-        return (FeatureSwitch) mc.gui.screen().children().stream().filter(FeatureSwitch.class::isInstance)
+        return (FeatureSwitch) ClientEra.screen(mc).children().stream().filter(FeatureSwitch.class::isInstance)
                 .findFirst().orElseThrow();
     }
 
@@ -133,10 +133,10 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
 
     private void fastIpPing() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             int port = world.getServer().computeOnServer(s -> {
                 int p = HttpUtil.getAvailablePort();
-                check(((IntegratedServer) s).publishServer(MinecraftServer.MultiplayerScope.LAN, p), "opened to LAN");
+                check(TestEra.openToLan(s, p), "opened to LAN");
                 return p;
             });
             int closed = HttpUtil.getAvailablePort();
@@ -264,7 +264,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
             check(Optimizations.setEnabled(FAST_QUIT, true) == null, "FastQuit enabled");
             int tracked = PendingSaves.getTrackedCount();
             try (var connection = dedicated.connect()) {
-                connection.waitForChunksRender();
+                TestEra.waitForChunks(connection);
                 dedicated.runCommand("setblock 0 120 0 minecraft:gold_block");
                 ctx.waitFor(mc -> block(mc, 0, 120, 0) == Blocks.GOLD_BLOCK, 200);
                 ctx.takeScreenshot("fastquit-multiplayer-joined");
@@ -273,7 +273,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
             check(PendingSaves.getTrackedCount() == tracked && !PendingSaves.hasPending(),
                     "leaving a remote server tracks no local save");
             try (var connection = dedicated.connect()) {
-                connection.waitForChunksRender();
+                TestEra.waitForChunks(connection);
                 ctx.waitFor(mc -> block(mc, 0, 120, 0) == Blocks.GOLD_BLOCK, 200);
             }
             ctx.waitFor(mc -> mc.level == null, 400);
@@ -302,7 +302,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         Path worldDir;
         // 1. Leave through the normal path (Fabric's close calls Minecraft.disconnect, like Save and Quit).
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             world.getServer().runCommand("setblock 0 120 0 minecraft:gold_block");
             worldDir = world.getServer().computeOnServer(s -> s.getWorldPath(LevelResource.ROOT).toAbsolutePath()
                     .normalize());
@@ -362,7 +362,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
 
     private void waitInWorld() {
         ctx.waitFor(mc -> mc.level != null && mc.player != null && mc.getSingleplayerServer() != null
-                && mc.gui.screen() == null, 2400);
+                && ClientEra.screen(mc) == null, 2400);
         ctx.waitTicks(20);
     }
 
@@ -407,6 +407,6 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
 
     @SuppressWarnings("unused")
     private static int widgets(Minecraft mc) {
-        return Screens.getWidgets(mc.gui.screen()).size();
+        return Screens.getWidgets(ClientEra.screen(mc)).size();
     }
 }

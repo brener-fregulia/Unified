@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -101,9 +102,9 @@ public final class CoreGameTest implements FabricClientGameTest {
         open();
         // Leaving a world leaves the cursor grabbed for a moment; let it settle before clicking.
         ctx.waitTicks(10);
-        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).openModule(QolUnifiedClient.MOD_ID));
+        ctx.runOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).openModule(QolUnifiedClient.MOD_ID));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation().selected())
+        check(ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation().selected())
                 .equals("food_hud"), "Food HUD selected first");
         shot("food-hud-settings");
         closeIfOpen();
@@ -212,7 +213,7 @@ public final class CoreGameTest implements FabricClientGameTest {
                 "saved value intact"));
         // The error stays findable after navigating away: the feature is flagged in the sidebar.
         search("");
-        check(ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+        check(ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation()
                 .rows((module, id) -> id.equals("dev_all_settings")).stream().anyMatch(
                         unified.settings.ui.WorkspaceNavigation.Row::flagged)), "flag model");
         search("dev_all_settings");
@@ -305,7 +306,7 @@ public final class CoreGameTest implements FabricClientGameTest {
     /** Finds a visible widget whose message is the given translation key, anywhere in the screen. */
     private java.util.Optional<AbstractWidget> widget(Minecraft mc, String key) {
         var found = new ArrayList<AbstractWidget>();
-        visit(mc.gui.screen(), w -> {
+        visit(ClientEra.screen(mc), w -> {
             if (EraWidgets.visible(w) && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
                 found.add(w);
             }
@@ -344,7 +345,7 @@ public final class CoreGameTest implements FabricClientGameTest {
     }
 
     private void open() {
-        ctx.setScreen(() -> QolWorkspace.open(Minecraft.getInstance().gui.screen(), null));
+        ctx.setScreen(() -> QolWorkspace.open(ClientEra.screen(Minecraft.getInstance()), null));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
     }
 
@@ -356,12 +357,12 @@ public final class CoreGameTest implements FabricClientGameTest {
     }
 
     private Screen currentScreen() {
-        return ctx.computeOnClient(mc -> mc.gui.screen());
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc));
     }
 
     private void search(String query) {
         ctx.runOnClient(mc -> {
-            Screen screen = mc.gui.screen();
+            Screen screen = ClientEra.screen(mc);
             EditBox box = (EditBox) screen.children().stream().filter(EditBox.class::isInstance).findFirst()
                     .orElseThrow(() -> new AssertionError("no search field"));
             screen.setFocused(box);
@@ -375,9 +376,9 @@ public final class CoreGameTest implements FabricClientGameTest {
     private void setIntegerField(String text) {
         ctx.runOnClient(mc -> {
             var boxes = new ArrayList<EditBox>();
-            collect(mc.gui.screen(), boxes);
+            collect(ClientEra.screen(mc), boxes);
             // The search field is a direct child of the screen; setting fields live in the panel.
-            boxes.removeIf(b -> mc.gui.screen().children().contains(b));
+            boxes.removeIf(b -> ClientEra.screen(mc).children().contains(b));
             check(boxes.size() == 1, "one integer field");
             boxes.getFirst().setValue(text);
             boxes.getFirst().keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));

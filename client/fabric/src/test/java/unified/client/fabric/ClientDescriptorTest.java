@@ -32,10 +32,14 @@ class ClientDescriptorTest {
 
     @Test
     void oneEntryPointAndNoProviderDiscovery() throws Exception {
-        JsonObject entrypoints = json("/fabric.mod.json").getAsJsonObject("entrypoints");
+        JsonObject mod = json("/fabric.mod.json");
+        JsonObject entrypoints = mod.getAsJsonObject("entrypoints");
         // FR1.1: plus the optional modmenu entry point, which only Mod Menu reads; still no unified-settings one.
         // RV3: plus the optional recipe viewer entry points, which only JEI and REI read.
-        assertEquals(List.of("client", "modmenu", "jei_mod_plugin", "rei_client"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
+        // MV2.3: 26.1 and 26.1.1 have no JEI with the search API the plugin implements, so it is not registered there.
+        boolean jei = !List.of("26.1", "26.1.1").contains(mod.getAsJsonObject("depends").get("minecraft").getAsString());
+        assertEquals(jei ? List.of("client", "modmenu", "jei_mod_plugin", "rei_client")
+                : List.of("client", "modmenu", "rei_client"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
         assertEquals(1, entrypoints.getAsJsonArray("client").size());
         assertEquals(UnifiedClientFabric.class.getName(), entrypoints.getAsJsonArray("client").get(0).getAsString());
         assertEquals(List.of("unified.client.fabric.UnifiedModMenu"), entrypoints.getAsJsonArray("modmenu").asList()

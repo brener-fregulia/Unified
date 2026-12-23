@@ -10,6 +10,7 @@ import net.minecraft.network.chat.contents.ObjectContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.chat.contents.objects.PlayerSprite;
 import unified.test.acceptance.AcceptanceEvidence;
+import unified.test.era.TestEra;
 
 /** Reference-only control. Observe the real chat through vanilla's line filter without a Unified accessor. */
 public final class ChatReferenceTest implements FabricClientGameTest {
@@ -21,13 +22,13 @@ public final class ChatReferenceTest implements FabricClientGameTest {
                 throw new AssertionError("Expected Chat Heads without Unified Client");
             }
             try (var world = ctx.worldBuilder().create()) {
-                world.getConnection().waitForChunksRender();
+                TestEra.waitForChunks(world);
                 String text = "CH2 external control";
                 ctx.runOnClient(mc -> mc.player.connection.sendChat(text));
                 ctx.waitTicks(15);
                 ctx.runOnClient(mc -> {
                     var lines = new ArrayList<GuiMessage>();
-                    var chat = mc.gui.hud.getChat();
+                    var chat = TestEra.chat(mc);
                     chat.setVisibleMessageFilter(lines::add);
                     chat.setVisibleMessageFilter(message -> true);
                     var line = lines.stream().filter(m -> m.content().getString().endsWith(text))

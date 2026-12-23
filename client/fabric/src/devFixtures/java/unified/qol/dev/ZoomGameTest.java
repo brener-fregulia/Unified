@@ -1,12 +1,15 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
+import unified.qol.core.era.EraClient;
 import unified.qol.feature.keyboardmap.KeyboardMapHooks;
 import unified.qol.feature.keyboardmap.KeyboardMapScreen;
 import unified.qol.feature.zoom.ZoomHooks;
 import unified.qol.ui.SettingsDraft;
+import unified.test.era.TestEra;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -49,7 +52,7 @@ final class ZoomGameTest {
                 mc.options.sensitivity().get()});
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode creative @a");
             server.runCommand("time set noon");
             server.runCommand("tp @a 0.5 100 0.5 0 0");
@@ -94,7 +97,7 @@ final class ZoomGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         reload.join();
         ctx.waitTicks(5);
     }
@@ -118,7 +121,7 @@ final class ZoomGameTest {
 
     private void lockCycle() {
         ctx.runOnClient(mc -> {
-            ZoomHooks.key().setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F7));
+            ZoomHooks.key().setKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F7));
             KeyMapping.resetMapping();
         });
         String before = config();
@@ -345,7 +348,7 @@ final class ZoomGameTest {
         ctx.waitForScreen(KeyboardMapScreen.class);
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
-            var screen = (KeyboardMapScreen) mc.gui.screen();
+            var screen = (KeyboardMapScreen) ClientEra.screen(mc);
             var binding = screen.catalog().binding(ZoomHooks.KEY_ZOOM);
             check(binding.isPresent(), "Keyboard Map lists Zoom");
             check(binding.get().inputLabel().equalsIgnoreCase("Z"), "on Z, was " + binding.get().inputLabel());
@@ -358,7 +361,7 @@ final class ZoomGameTest {
     // ---- Helpers ----
 
     private float fov() {
-        return ctx.computeOnClient(mc -> mc.gameRenderer.mainCamera().getFov());
+        return ctx.computeOnClient(mc -> EraClient.camera(mc).getFov());
     }
 
     private String state() {

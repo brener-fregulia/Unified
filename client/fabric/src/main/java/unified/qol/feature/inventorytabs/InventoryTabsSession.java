@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import unified.client.era.ClientEra;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.GuiContribution;
@@ -244,7 +245,7 @@ public final class InventoryTabsSession {
         }
         ContainerViews.show(screen, button.slot);
         Minecraft mc = Screens.getMinecraft(screen);
-        if (mc.gui.screen() == screen) {
+        if (ClientEra.screen(mc) == screen) {
             layout();
         }
     }

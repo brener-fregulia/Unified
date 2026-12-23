@@ -7,6 +7,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -93,13 +94,22 @@ class CompiledBoundariesTest {
         assertEquals(List.of(), shared);
     }
 
-    /** Optional mods: only their own entry point class (and its nested classes) may load their types. */
+    /**
+     * Optional mods: only their own entry point class (and its nested classes) may load their types, plus EraJei, the
+     * version adapter only the JEI entry point calls (MV2.3).
+     */
     @Test
     void optionalIntegrationsStayInTheirEntryPoint() {
         for (var rule : List.of(List.of("com.terraformersmc", "UnifiedModMenu"), List.of("mezz.jei", "UnifiedJeiPlugin"),
                 List.of("me.shedaniel", "UnifiedReiPlugin"))) {
             var users = new TreeSet<String>();
             uses.stream().filter(u -> in(u.to(), rule.get(0))).forEach(u -> users.add(u.from().replaceAll("\\$.*", "")));
+            if (rule.get(1).equals("UnifiedJeiPlugin")) {
+                assertTrue(users.remove("unified.client.fabric.EraJei"));
+                assertEquals(Set.of("unified.client.fabric.UnifiedJeiPlugin"), uses.stream()
+                        .filter(u -> u.to().equals("unified.client.fabric.EraJei")).map(Use::from)
+                        .collect(java.util.stream.Collectors.toSet()));
+            }
             assertEquals(List.of("unified.client.fabric." + rule.get(1)), List.copyOf(users));
         }
     }

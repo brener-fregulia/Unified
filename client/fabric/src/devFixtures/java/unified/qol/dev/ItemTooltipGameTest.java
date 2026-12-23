@@ -12,11 +12,13 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.itemtooltip.EnhancedItemTooltipSettings;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for Enhanced Item Tooltip (enhanced-item-tooltip-v1.md §7). A disposable
@@ -37,7 +39,7 @@ final class ItemTooltipGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -332,7 +334,7 @@ final class ItemTooltipGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -444,7 +446,7 @@ final class ItemTooltipGameTest {
     }
 
     void openInventory() {
-        ctx.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        ctx.runOnClient(mc -> ClientEra.open(mc, new InventoryScreen(mc.player)));
         ctx.waitForScreen(InventoryScreen.class);
         ctx.waitTicks(2);
     }

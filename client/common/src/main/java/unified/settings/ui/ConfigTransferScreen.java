@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.settings.transfer.BundleException;
 import unified.settings.transfer.ConfigBundle;
 import unified.settings.transfer.ConfigPart;
@@ -319,7 +320,7 @@ public final class ConfigTransferScreen extends Screen {
         try {
             Path folder = ConfigTransfers.transfer().folder();
             Files.createDirectories(folder);
-            Blaze3D.openPath(folder);
+            ClientEra.openPath(folder);
         } catch (IOException e) {
             LOGGER.warn("Unified Settings could not create the bundles folder", e);
         }
@@ -344,6 +345,6 @@ public final class ConfigTransferScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        ClientEra.open(minecraft, parent);
     }
 }

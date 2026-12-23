@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -45,6 +46,7 @@ import unified.qol.mixin.ContainerScreenLayoutAccessor;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 import unified.qol.mixin.ContainerScreenTabsAccessor;
 import unified.qol.mixin.ContainerViewGeometryAccessor;
+import unified.test.era.TestEra;
 
 /**
  * Inventory Tabs SA3.1 and SA3.2 on the integrated host (inventory-tabs-v1.md SA3.1, SA3.2, AT2-TABS): the parent
@@ -104,7 +106,7 @@ final class InventoryTabsGameTest {
         experimentalGate();
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             cmd("gamemode survival @a");
             cmd("difficulty peaceful");
             cmd("gamerule randomTickSpeed 0");
@@ -152,7 +154,7 @@ final class InventoryTabsGameTest {
         ctx.runOnClient(mc -> setGate(true));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             cmd("gamemode survival @a");
             cmd("difficulty peaceful");
             cmd("fill -6 99 -6 18 99 12 stone");
@@ -306,7 +308,7 @@ final class InventoryTabsGameTest {
             return menu.getSlot(27).isActive(); // the player's inventory stays usable
         }), "every parent slot inactive and out of the screen, the player's inventory active");
         check(ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             for (int i = 0; i < 27; i++) {
                 int[] c = ContainerViews.cellCenter(screen, i);
                 if (SlotLookup.at((ContainerScreenSlotsAccessor) screen, c[0], c[1]) != null) return false;
@@ -378,8 +380,8 @@ final class InventoryTabsGameTest {
         idle();
         check(chestHas(CHEST, net.minecraft.world.item.Items.FLINT), "a vanilla Shift + click moves into the parent: "
                 + parentSlots() + " flint " + inventoryCount(net.minecraft.world.item.Items.FLINT) + " carried "
-                + serverCarried() + " screen " + ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())) + " view "
-                + ctx.computeOnClient(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?> sc
+                + serverCarried() + " screen " + ctx.computeOnClient(mc -> String.valueOf(ClientEra.screen(mc))) + " view "
+                + ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?> sc
                         ? String.valueOf(ContainerViews.active(sc)) : "-")
                 + " blocked " + ctx.computeOnClient(mc -> ContainerViews.blockedInputsForDevelopment()));
         int flint = -1;
@@ -676,7 +678,7 @@ final class InventoryTabsGameTest {
         selectTab(5);
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen) && viewSlot() < 0,
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ContainerScreen) && viewSlot() < 0,
                 "Escape returned to the parent first");
         check(ctx.computeOnClient(mc -> session(mc).parentButton().isSelected()
                 && session(mc).visibleButtons().stream().noneMatch(TabButton::isSelected)),
@@ -688,7 +690,7 @@ final class InventoryTabsGameTest {
                 "the parent tab restores the parent grid");
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "Escape on the parent closes the menu");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "Escape on the parent closes the menu");
         // With a stack on the cursor taken from the box.
         openByHand(0);
         selectTab(2);
@@ -702,7 +704,7 @@ final class InventoryTabsGameTest {
                 "the first Escape keeps the cursor");
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null) && before.equals(totalsClosed()),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null) && before.equals(totalsClosed()),
                 "the second Escape closes and vanilla returns the cursor: nothing lost");
         // Put the sword back for the next scenarios.
         openByHand(0);
@@ -805,7 +807,7 @@ final class InventoryTabsGameTest {
         check(viewSlot() == 53, "the 54th box shown");
         check(EraWidgets.visible(session().parentButton()), "the parent tab stays reachable on the last page");
         int[] compact = geometry();
-        int screenHeight = ctx.computeOnClient(mc -> mc.gui.screen().height);
+        int screenHeight = ctx.computeOnClient(mc -> ClientEra.screen(mc).height);
         check(parentGeometry[0] == 222 && compact[0] == 168 && compact[1] == 3
                 && compact[2] == (screenHeight - 168) / 2,
                 "compact 27-cell layout, centred as vanilla draws it: height " + parentGeometry[0] + " -> " + compact[0]
@@ -938,8 +940,8 @@ final class InventoryTabsGameTest {
         openByHand(-3);
         selectTab(0);
         int[] at = ctx.computeOnClient(mc -> {
-            var acc = (ContainerScreenLayoutAccessor) mc.gui.screen();
-            var geo = (ContainerViewGeometryAccessor) mc.gui.screen();
+            var acc = (ContainerScreenLayoutAccessor) ClientEra.screen(mc);
+            var geo = (ContainerViewGeometryAccessor) ClientEra.screen(mc);
             double sc = mc.getWindow().getGuiScale();
             int left = acc.qolUnified$layoutLeft();
             int bottom = acc.qolUnified$layoutTop() + geo.qolUnified$viewImageHeight();
@@ -1021,11 +1023,11 @@ final class InventoryTabsGameTest {
     }
 
     private static InventoryTabsSession session(Minecraft mc) {
-        return mc.gui.screen() == null ? null : InventoryTabsHooks.session(mc.gui.screen());
+        return ClientEra.screen(mc) == null ? null : InventoryTabsHooks.session(ClientEra.screen(mc));
     }
 
     private int viewSlot() {
-        return ctx.computeOnClient(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?> s
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?> s
                 && ContainerViews.active(s) != null ? ContainerViews.active(s).boxSlot() : -1);
     }
 
@@ -1033,8 +1035,8 @@ final class InventoryTabsGameTest {
     private void selectTab(int slot) {
         for (int i = 0; i < 30 && viewSlot() != slot; i++) {
             check(ctx.computeOnClient(mc -> session(mc) != null && session(mc).shown()), "tabs shown to select " + slot
-                    + " on " + ctx.computeOnClient(mc -> mc.gui.screen() == null ? "no screen"
-                    : mc.gui.screen().getClass().getSimpleName() + " '" + mc.gui.screen().getTitle().getString() + "' "
+                    + " on " + ctx.computeOnClient(mc -> ClientEra.screen(mc) == null ? "no screen"
+                    : ClientEra.screen(mc).getClass().getSimpleName() + " '" + ClientEra.screen(mc).getTitle().getString() + "' "
                     + ShulkerAccessClient.parentState() + " " + outcome()));
             TabButton b = ctx.computeOnClient(mc -> session(mc).visibleButtons().stream()
                     .filter(t -> t.slot() == slot).findFirst().orElse(null));
@@ -1050,7 +1052,7 @@ final class InventoryTabsGameTest {
 
     private void noOverlap(String what) {
         ctx.runOnClient(mc -> {
-            var screen = mc.gui.screen();
+            var screen = ClientEra.screen(mc);
             var tabs = new java.util.ArrayList<AbstractWidget>(session(mc).visibleButtons());
             tabs.add(session(mc).parentButton());
             var acc = (ContainerScreenTabsAccessor) screen;
@@ -1073,7 +1075,7 @@ final class InventoryTabsGameTest {
     /** Hit testing after a layout change: every visible slot's centre finds that slot; no cell finds a slot. */
     private void hitboxes(String what) {
         String failure = ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (ContainerScreenLayoutAccessor) screen;
             for (Slot s : screen.getMenu().slots) {
                 if (!s.isActive()) continue;
@@ -1093,14 +1095,14 @@ final class InventoryTabsGameTest {
     }
     private void setSearch(String text) {
         ctx.runOnClient(mc -> {
-            var s = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
+            var s = ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession();
             ((EditBox) s.fieldWidget()).setValue(text);
         });
         ctx.waitTicks(3);
     }
 
     private long searchUnits() {
-        return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+        return ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession()
                 .matches().totals().units());
     }
 
@@ -1118,7 +1120,7 @@ final class InventoryTabsGameTest {
         setFeature("shulker_access", false);
         openByHand(0);
         check(!session().shown() && session().boxes().isEmpty() && !ctx.computeOnClient(mc ->
-                InventoryTabsHooks.quickButtonForDevelopment((AbstractContainerScreen<?>) mc.gui.screen(), 2)),
+                InventoryTabsHooks.quickButtonForDevelopment((AbstractContainerScreen<?>) ClientEra.screen(mc), 2)),
                 "Shulker Access off: no tab, no quick button");
         on(core -> check(core.lifecycle().state("shulker_preview") == FeatureState.ACTIVE,
                 "Shulker Preview stays available when Inventory Tabs is hidden"));
@@ -1707,7 +1709,7 @@ final class InventoryTabsGameTest {
                 .findFirst().orElseThrow());
         clickWidget(three);
         check(viewSlot() == 1, "a tab press while a step is in flight waits");
-        ctx.runOnClient(mc -> ContainerViews.select((AbstractContainerScreen<?>) mc.gui.screen(), 3));
+        ctx.runOnClient(mc -> ContainerViews.select((AbstractContainerScreen<?>) ClientEra.screen(mc), 3));
         check(viewSlot() == 3, "a selection made anyway shows box 3");
         server.runOnServer(sv -> {
             unified.qol.core.companion.IntegratedHost.holdShulkerResultsForDevelopment(false);
@@ -1921,7 +1923,7 @@ final class InventoryTabsGameTest {
     }
 
     private String screenTitle() {
-        return ctx.computeOnClient(mc -> mc.gui.screen().getTitle().getString());
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc).getTitle().getString());
     }
 
     private String boxSummary(int boxSlot) {
@@ -1938,7 +1940,7 @@ final class InventoryTabsGameTest {
     // ---- SA3.2 helpers ----
 
     private int[] cell(int i) {
-        return ctx.computeOnClient(mc -> ContainerViews.cellCenter((AbstractContainerScreen<?>) mc.gui.screen(), i));
+        return ctx.computeOnClient(mc -> ContainerViews.cellCenter((AbstractContainerScreen<?>) ClientEra.screen(mc), i));
     }
 
     private List<int[]> cells() {
@@ -1971,7 +1973,7 @@ final class InventoryTabsGameTest {
      */
     private int geometricSwipe(List<int[]> path) {
         return ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (ContainerScreenLayoutAccessor) screen;
             var menu = screen.getMenu();
             java.util.Set<Slot> done = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -2085,7 +2087,7 @@ final class InventoryTabsGameTest {
     /** {imageHeight, drawn rows, topPos} of the open chest screen. */
     private int[] geometry() {
         return ctx.computeOnClient(mc -> {
-            var screen = mc.gui.screen();
+            var screen = ClientEra.screen(mc);
             return new int[] {((ContainerViewGeometryAccessor) screen).qolUnified$viewImageHeight(),
                     ((unified.qol.mixin.ChestScreenRowsAccessor) screen).qolUnified$rows(),
                     ((ContainerScreenLayoutAccessor) screen).qolUnified$layoutTop()};
@@ -2118,7 +2120,7 @@ final class InventoryTabsGameTest {
     /** Any visible widget of Inventory Sort, by its translation keys or its former compact icon class. */
     private boolean sortControl() {
         return ctx.computeOnClient(mc -> {
-            for (var child : mc.gui.screen().children()) {
+            for (var child : ClientEra.screen(mc).children()) {
                 if (child instanceof net.minecraft.client.gui.components.AbstractWidget b && EraWidgets.visible(b)
                         && (b.getClass().getName().contains("inventorysort")
                         || b.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
@@ -2168,7 +2170,7 @@ final class InventoryTabsGameTest {
             else packs.removePack(id);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -2248,7 +2250,7 @@ final class InventoryTabsGameTest {
 
     private int[] slotCenter(int menuSlot) {
         return ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (ContainerScreenLayoutAccessor) screen;
             Slot s = screen.getMenu().getSlot(menuSlot);
             return new int[] {acc.qolUnified$layoutLeft() + s.x + 8, acc.qolUnified$layoutTop() + s.y + 8};
@@ -2305,13 +2307,13 @@ final class InventoryTabsGameTest {
     private void openByHand(int x) {
         home(x);
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof ContainerScreen, 60);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof ContainerScreen, 60);
         ctx.waitTicks(10); // SA3.3: tabs appear once the server confirmed interactive access on this parent
     }
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() != null) mc.gui.screen().onClose();
+            if (ClientEra.screen(mc) != null) ClientEra.screen(mc).onClose();
         });
         ctx.waitTicks(3);
     }
@@ -2395,7 +2397,7 @@ final class InventoryTabsGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 

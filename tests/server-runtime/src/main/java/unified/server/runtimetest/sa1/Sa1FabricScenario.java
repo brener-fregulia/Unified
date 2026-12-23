@@ -33,8 +33,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import unified.client.era.ClientEra;
 import unified.server.runtimetest.sa1.ShulkerOpsPrototype.Result;
 import unified.server.runtimetest.sa1.ShulkerOpsPrototype.Status;
+import unified.test.era.TestEra;
 
 /**
  * SA1 Fabric runtime feasibility (docs/qol/specifications/shulker-access-v1.md §3, §14): a singleplayer world runs the
@@ -78,7 +80,7 @@ public final class Sa1FabricScenario {
         ShulkerOpsPrototype.tokenTicks = 600;
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             cmd("gamemode survival @a");
             cmd("tp @a 0.5 100 0.5 0 0");
             cmd("setblock 0 99 0 stone");
@@ -163,7 +165,7 @@ public final class Sa1FabricScenario {
             MenuProvider provider = p.level().getBlockState(pos).getMenuProvider(p.level(), pos);
             p.openMenu(provider);
         });
-        ctx.waitFor(m -> m.gui.screen() instanceof AbstractContainerScreen<?> c && c.getMenu() instanceof ChestMenu);
+        ctx.waitFor(m -> ClientEra.screen(m) instanceof AbstractContainerScreen<?> c && c.getMenu() instanceof ChestMenu);
         ctx.waitTicks(2);
     }
 
@@ -453,7 +455,7 @@ public final class Sa1FabricScenario {
             p.openMenu(new SimpleMenuProvider((id, inv2, pl) -> ChestMenu.threeRows(id, inv2,
                     p.getEnderChestInventory()), Component.translatable("container.enderchest")));
         });
-        ctx.waitFor(m -> m.gui.screen() instanceof AbstractContainerScreen<?>);
+        ctx.waitFor(m -> ClientEra.screen(m) instanceof AbstractContainerScreen<?>);
         ctx.waitTicks(2);
         Result ender = extract(token(0), 4);
         boolean stored = onServer(p -> ShulkerOpsPrototype.contents(p.getEnderChestInventory().getItem(0)).get(4)
@@ -505,20 +507,20 @@ public final class Sa1FabricScenario {
         ctx.waitTicks(2);
         // Player inventory with the recipe book open: the left side is taken.
         PanelPrototype.boxSlot = 36;
-        ctx.runOnClient(m -> m.gui.setScreen(new InventoryScreen(m.player)));
-        ctx.waitFor(m -> m.gui.screen() instanceof InventoryScreen);
+        ctx.runOnClient(m -> ClientEra.open(m, new InventoryScreen(m.player)));
+        ctx.waitFor(m -> ClientEra.screen(m) instanceof InventoryScreen);
         resize(1920, 1080, 3);
         PanelPrototype.mode = PanelPrototype.Mode.AUTO;
         shot("inventory-auto");
-        int leftBefore = ctx.computeOnClient(m -> ((unified.qol.mixin.ContainerScreenLayoutAccessor) m.gui.screen())
+        int leftBefore = ctx.computeOnClient(m -> ((unified.qol.mixin.ContainerScreenLayoutAccessor) ClientEra.screen(m))
                 .qolUnified$layoutLeft());
         // Open the crafting recipe book the way the game remembers it, then reopen the screen (it reads it on init).
         ctx.runOnClient(m -> {
             m.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, true);
-            m.gui.setScreen(new InventoryScreen(m.player));
+            ClientEra.open(m, new InventoryScreen(m.player));
         });
         ctx.waitTicks(5);
-        int leftAfter = ctx.computeOnClient(m -> ((unified.qol.mixin.ContainerScreenLayoutAccessor) m.gui.screen())
+        int leftAfter = ctx.computeOnClient(m -> ((unified.qol.mixin.ContainerScreenLayoutAccessor) ClientEra.screen(m))
                 .qolUnified$layoutLeft());
         record("U0 recipe-book-open", leftAfter > leftBefore, "recipe book open: the inventory moved right from x "
                 + leftBefore + " to " + leftAfter);
@@ -529,7 +531,7 @@ public final class Sa1FabricScenario {
         PanelPrototype.mode = PanelPrototype.Mode.OFF;
         ctx.runOnClient(m -> {
             m.player.getRecipeBook().setOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING, false);
-            m.gui.setScreen(null);
+            ClientEra.open(m, null);
         });
         resize(854, 480, 0);
     }
@@ -557,7 +559,7 @@ public final class Sa1FabricScenario {
         PanelPrototype.mode = PanelPrototype.Mode.QUICK;
         PanelPrototype.selected = 0;
         int[] at = ctx.computeOnClient(m -> {
-            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(m);
             var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
             var slot = screen.getMenu().slots.get(PanelPrototype.boxSlot);
             double scale = m.getWindow().getGuiScale();

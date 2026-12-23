@@ -201,7 +201,7 @@ public class BlockProgressGameTest {
         BeehiveBlockEntity hive = h.getBlockEntity(AT, BeehiveBlockEntity.class);
         Answer empty = ask(h, r, Revision.NONE);
         h.assertValueEqual(new BlockProgress.Hive(0, 3), data(h, empty), "empty hive");
-        hive.addOccupant(h.spawn(net.minecraft.world.entity.EntityTypes.BEE, AT.above()));
+        hive.addOccupant(h.spawn(EraTypes.BEE, AT.above()));
         Answer one = ask(h, r, empty.revision());
         h.assertValueEqual(new BlockProgress.Hive(1, 3), data(h, one), "one bee inside");
         h.assertValueEqual(Status.NOT_MODIFIED, ask(h, r, one.revision()).status(), "unchanged occupancy");

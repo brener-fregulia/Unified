@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
+import unified.client.era.ClientEra;
 
 /**
  * Development-only modded key mappings, registered through Fabric like any mod's, so the keyboard map can be tested
@@ -24,9 +25,9 @@ public final class DevKeyMappings implements ClientModInitializer {
     public void onInitializeClient() {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("qol_unified_dev", "samples"));
-        KeyMappingHelper.registerKeyMapping(new KeyMapping(ON_Q, InputConstants.Type.KEYBOARD,
+        KeyMappingHelper.registerKeyMapping(new KeyMapping(ON_Q, ClientEra.KEYBOARD,
                 InputConstants.KEY_Q, category));
-        KeyMappingHelper.registerKeyMapping(new KeyMapping(UNBOUND, InputConstants.Type.KEYBOARD,
+        KeyMappingHelper.registerKeyMapping(new KeyMapping(UNBOUND, ClientEra.KEYBOARD,
                 InputConstants.UNKNOWN.getValue(), category));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             KeyMapping zoom = KeyMapping.get("qol_unified.key.zoom");

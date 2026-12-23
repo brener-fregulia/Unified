@@ -4,8 +4,11 @@ plugins {
 
 // AT4 background execution: a test-only Fabric mod that every automated Fabric client run loads from its classpath
 // (root build.gradle.kts). Never part of a distributed artifact. It compiles against the Mixin annotations only, with
-// string targets, so one JAR serves every Minecraft target whose window creation has the same shape (26.3, 26.4).
+// string targets, so one JAR serves every Minecraft target that creates its window through SDL (26.3 and later);
+// tests/background-window-glfw does the same for the GLFW window of earlier versions.
 version = "0.0.0"
+
+sourceSets.main { java.srcDir("src/shared/java") }
 
 repositories {
     maven("https://maven.fabricmc.net/") { name = "Fabric" }

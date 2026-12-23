@@ -1,0 +1,102 @@
+package unified.test.era;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+
+/** 26.2 test-only access (MV2.3 adapter; never in the distributed JAR). */
+public final class TestEra {
+    private TestEra() {}
+
+    public static KeyEvent key(int key, int scancode, int modifiers) {
+        return new KeyEvent(key, scancode, modifiers);
+    }
+
+    public static ServerAddress address(String host, int port) {
+        return new ServerAddress(host, port);
+    }
+
+    /** Whether the command tree the server sent this client has the path (26.3: the client's Brigadier tree). */
+    public static boolean hasCommand(Minecraft mc, String... path) {
+        if (mc.getConnection() == null) {
+            return false;
+        }
+        var node = (com.mojang.brigadier.tree.CommandNode<?>) mc.getConnection().getCommands().getRoot();
+        for (String name : path) {
+            node = node.getChild(name);
+            if (node == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** SA1 prototype: draw after the screen (26.3 passes the mouse and frame time too; 26.4 does not). */
+    public static void afterExtract(net.minecraft.client.gui.screens.Screen screen,
+            java.util.function.BiConsumer<net.minecraft.client.gui.screens.Screen,
+                    net.minecraft.client.gui.GuiGraphicsExtractor> draw) {
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> draw.accept(s, g));
+    }
+
+    /** Sets a vanilla F3 entry's mode (Enhanced Debug tests): "never", "inOverlay" or "alwaysOn". */
+    public static void debugStatus(Minecraft mc, net.minecraft.resources.Identifier id, String status) {
+        mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.valueOf(
+                switch (status) {
+                    case "alwaysOn" -> "ALWAYS_ON";
+                    case "inOverlay" -> "IN_OVERLAY";
+                    default -> "NEVER";
+                }));
+    }
+
+    /** Whether a vanilla F3 entry is registered, i.e. listed on the F3 + F6 screen (ED2.1 tests). */
+    public static boolean debugEntryRegistered(net.minecraft.resources.Identifier id) {
+        return net.minecraft.client.gui.components.debug.DebugScreenEntries.getEntry(id) != null;
+    }
+
+    /** Waits until the client has drawn the chunks around the player (MV2.3). */
+    public static void waitForChunks(net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world) {
+        world.getConnection().waitForChunksRender();
+    }
+
+    public static void waitForChunks(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection connection) {
+        connection.waitForChunksRender();
+    }
+
+    /** Vanilla's options screen, opened from the title screen. */
+    public static net.minecraft.client.gui.screens.Screen options(net.minecraft.client.gui.screens.Screen parent) {
+        return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, Minecraft.getInstance().options, false);
+    }
+
+    /** Chooses the sound's file, as playing it does. */
+    public static void resolve(net.minecraft.client.resources.sounds.SoundInstance sound,
+            net.minecraft.client.sounds.SoundManager sounds) {
+        sound.resolve(sounds);
+    }
+
+    /** A file of the vanilla pack itself, whatever packs are above it. */
+    public static java.io.InputStream vanillaResource(Minecraft mc, net.minecraft.resources.Identifier id)
+            throws java.io.IOException {
+        return mc.getVanillaPackResources().asProvider().getResourceOrThrow(id).open();
+    }
+
+    /** Vanilla's own drop of a stack by a player, without client prediction. */
+    public static net.minecraft.world.entity.item.ItemEntity drop(net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.item.ItemStack stack) {
+        return player.drop(stack, true);
+    }
+
+    public static com.mojang.blaze3d.pipeline.RenderTarget renderTarget(Minecraft mc) {
+        return mc.gameRenderer.mainRenderTarget();
+    }
+
+    /** Opens the integrated server to the local network, keeping the world's own game mode. */
+    public static boolean openToLan(net.minecraft.server.MinecraftServer server, int port) {
+        return ((net.minecraft.client.server.IntegratedServer) server).publishServer(
+                net.minecraft.server.MinecraftServer.MultiplayerScope.LAN, port);
+    }
+
+    /** The chat, for the reference run without Unified Client (EraClient is part of the client). */
+    public static net.minecraft.client.gui.components.ChatComponent chat(Minecraft mc) {
+        return mc.gui.hud.getChat();
+    }
+}

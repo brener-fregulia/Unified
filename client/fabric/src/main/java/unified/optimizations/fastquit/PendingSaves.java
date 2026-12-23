@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 
 /**
  * FastQuit's pending world shutdowns (fastquit-v1.md §6). When the player leaves a singleplayer world, vanilla has
@@ -103,7 +104,7 @@ public final class PendingSaves {
         if (!begin(minecraft, thread, server.getWorldData().getLevelName())) {
             return false;
         }
-        SystemToast.addOrUpdate(minecraft.gui.toastManager(), TOAST, Component.translatable(SAVING_TITLE),
+        SystemToast.addOrUpdate(ClientEra.toasts(minecraft), TOAST, Component.translatable(SAVING_TITLE),
                 Component.literal(server.getWorldData().getLevelName()));
         return true;
     }
@@ -118,7 +119,7 @@ public final class PendingSaves {
         if (finished == null) {
             return;
         }
-        SystemToast.addOrUpdate(minecraft.gui.toastManager(), TOAST, Component.translatable(CLOSED_TITLE),
+        SystemToast.addOrUpdate(ClientEra.toasts(minecraft), TOAST, Component.translatable(CLOSED_TITLE),
                 Component.literal(finished));
     }
 
@@ -156,12 +157,12 @@ public final class PendingSaves {
         }
         LOGGER.info("[fast_quit] waiting for {} to finish saving", current.levelName());
         if (minecraft != null && minecraft.isSameThread() && Rendering.available()) {
-            Screen previous = minecraft.gui.screen();
-            minecraft.gui.setScreen(new GenericMessageScreen(Component.translatable(WAIT_TITLE)));
+            Screen previous = ClientEra.screen(minecraft);
+            ClientEra.open(minecraft, new GenericMessageScreen(Component.translatable(WAIT_TITLE)));
             while (current.thread().isAlive()) {
                 Rendering.frame(minecraft);
             }
-            minecraft.gui.setScreen(previous);
+            ClientEra.open(minecraft, previous);
         } else {
             joinQuietly(current.thread());
         }

@@ -6,6 +6,7 @@ import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import unified.client.era.ClientEra;
 
 /**
  * CA-AC-10 (container-access-v1.md §8): Container Access on a dedicated server without any Unified mod. The player's
@@ -90,7 +91,7 @@ final class ContainerAccessScenario {
     }
 
     private boolean open() {
-        return ctx.computeOnClient(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?>);
     }
 
     private void close() {

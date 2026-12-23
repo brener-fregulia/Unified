@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -56,7 +57,7 @@ final class FoodHudGameTest {
         on(core -> check(core.lifecycle().state("food_hud") == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty easy");
             server.runCommand("time set noon");
@@ -76,7 +77,7 @@ final class FoodHudGameTest {
         try (TestDedicatedServerContext dedicated = ctx.worldBuilder().createServer();
                 var connection = dedicated.connect()) {
             server = dedicated;
-            connection.waitForChunksRender();
+            TestEra.waitForChunks(connection);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty easy");
             dedicatedServer();
@@ -96,7 +97,7 @@ final class FoodHudGameTest {
         });
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty easy");
             server.runCommand("time set noon");
@@ -325,7 +326,7 @@ final class FoodHudGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -389,7 +390,7 @@ final class FoodHudGameTest {
 
     private void hoverHotbarSlot(ItemStack stack) {
         hold(stack, ItemStack.EMPTY);
-        ctx.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        ctx.runOnClient(mc -> ClientEra.open(mc, new InventoryScreen(mc.player)));
         ctx.waitForScreen(InventoryScreen.class);
         // Survival inventory: 176x166, first hotbar slot at (8, 142); hover its centre.
         double[] pos = ctx.computeOnClient(mc -> {

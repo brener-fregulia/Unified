@@ -8,7 +8,6 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -54,11 +53,11 @@ final class FabricAdminCommand {
     }
 
     static Predicate<CommandSourceStack> permission() {
-        return PermissionPredicates.require(PERMISSION, FALLBACK_LEVEL);
+        return EraPermissions.require(PERMISSION, FALLBACK_LEVEL);
     }
 
     static Predicate<CommandSourceStack> configPermission() {
-        return PermissionPredicates.require(CONFIG_PERMISSION, CONFIG_FALLBACK_LEVEL);
+        return EraPermissions.require(CONFIG_PERMISSION, CONFIG_FALLBACK_LEVEL);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> node(String label) {

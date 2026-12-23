@@ -4,12 +4,12 @@ import java.util.Arrays;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import unified.qol.core.era.EraClient;
 
 /**
  * Reads one section of the loaded client world (light-overlay-v1.md §2). A reading belongs to a <i>space</i>: a block
@@ -45,7 +45,7 @@ final class LightSampler implements LightSections.Sampler {
                             int block = level.getBrightness(LightLayer.BLOCK, space);
                             int sky = level.getBrightness(LightLayer.SKY, space);
                             boolean hint = block <= limit && state.getFluidState().isEmpty()
-                                    && ground.isValidSpawn(level, below, EntityTypes.ZOMBIE);
+                                    && ground.isValidSpawn(level, below, EraClient.zombie());
                             if (count == labels.length) {
                                 labels = Arrays.copyOf(labels, count * 2);
                             }

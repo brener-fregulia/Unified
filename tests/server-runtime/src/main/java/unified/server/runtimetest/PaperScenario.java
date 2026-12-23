@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import unified.client.era.ClientEra;
 
 /**
  * SC4 over a real network: this Fabric client (with or without QoL) joins a real Paper server, in its own process,
@@ -173,7 +174,7 @@ final class PaperScenario {
             paper.command("stop");
             ctx.waitFor(mc -> mc.level == null, 20 * 120);
             check(ctx.computeOnClient(mc -> QolProbe.session()) == null, "server stopped: session dropped");
-            ctx.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+            ctx.runOnClient(mc -> ClientEra.open(mc, new TitleScreen()));
             ctx.waitForScreen(TitleScreen.class);
         } finally {
             paper.close();
@@ -281,7 +282,7 @@ final class PaperScenario {
         String address = "127.0.0.1:" + paper.port;
         ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                 new ServerData("Unified SC4 Paper", address, ServerData.Type.OTHER), false, null));
-        ctx.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null, 20 * 120);
+        ctx.waitFor(mc -> mc.player != null && mc.level != null && ClientEra.screen(mc) == null, 20 * 120);
         paper.command("gamemode creative @a");
         paper.command("difficulty peaceful");
         paper.command("gamerule random_tick_speed 0");

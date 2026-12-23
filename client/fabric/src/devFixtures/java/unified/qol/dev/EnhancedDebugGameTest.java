@@ -34,6 +34,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -92,7 +93,7 @@ final class EnhancedDebugGameTest {
         ctx.runOnClient(mc -> DebugTint.record(true));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode creative @a");
             server.runCommand("difficulty easy");
             server.runCommand("time set noon");
@@ -156,7 +157,7 @@ final class EnhancedDebugGameTest {
         ctx.waitTicks(3);
         List<String> swatches = ctx.computeOnClient(mc -> {
             var names = new ArrayList<String>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w instanceof ColorSwatch s) {
                     names.add(s.getMessage().getString());
                 }
@@ -242,7 +243,7 @@ final class EnhancedDebugGameTest {
             String problem = ctx.computeOnClient(mc -> {
                 var swatches = new ArrayList<ColorSwatch>();
                 var buttons = new ArrayList<CycleButton<?>>();
-                visit(mc.gui.screen(), w -> {
+                visit(ClientEra.screen(mc), w -> {
                     if (w instanceof ColorSwatch c) {
                         swatches.add(c);
                     } else if (w instanceof CycleButton<?> b) {
@@ -292,7 +293,7 @@ final class EnhancedDebugGameTest {
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         for (String name : List.of("Mobs in the targeted block", "Food and saturation")) {
             typeSearch(name);
-            String selected = ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+            String selected = ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation()
                     .selected());
             check(ES.equals(selected), "search '" + name + "' finds the metric on the Enhanced Statistics page: "
                     + selected);
@@ -517,7 +518,7 @@ final class EnhancedDebugGameTest {
         ctx.runOnClient(mc -> DebugTint.record(true));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             check(Integer.valueOf(RESTART_FPS).equals(customColors().get("minecraft:fps")), "color saved");
             check("always".equals(metricMode()), "metric mode saved");
             overlay(true);
@@ -700,7 +701,7 @@ final class EnhancedDebugGameTest {
 
     private void typeSearch(String text) {
         ctx.runOnClient(mc -> {
-            var screen = mc.gui.screen();
+            var screen = ClientEra.screen(mc);
             var box = (EditBox) screen.children().stream().filter(EditBox.class::isInstance).findFirst()
                     .orElseThrow();
             screen.setFocused(box);
@@ -752,7 +753,7 @@ final class EnhancedDebugGameTest {
     private String searchText() {
         return ctx.computeOnClient(mc -> {
             var boxes = new ArrayList<EditBox>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w instanceof EditBox b) {
                     boxes.add(b);
                 }
@@ -762,11 +763,11 @@ final class EnhancedDebugGameTest {
     }
 
     private int optionRows() {
-        return ctx.computeOnClient(mc -> ((DebugOptionsScreen) mc.gui.screen()).getOptionList().children().size());
+        return ctx.computeOnClient(mc -> ((DebugOptionsScreen) ClientEra.screen(mc)).getOptionList().children().size());
     }
 
     private void scrollPanelToEnd() {
-        ctx.runOnClient(mc -> visitListeners(mc.gui.screen(), l -> {
+        ctx.runOnClient(mc -> visitListeners(ClientEra.screen(mc), l -> {
             if (l instanceof AbstractScrollArea area) {
                 area.setScrollAmount(area.maxScrollAmount());
             }
@@ -775,7 +776,7 @@ final class EnhancedDebugGameTest {
     }
 
     private boolean textOnScreen(String key) {
-        return ctx.computeOnClient(mc -> mc.gui.screen() != null && mc.gui.screen().children().stream()
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) != null && ClientEra.screen(mc).children().stream()
                 .anyMatch(c -> String.valueOf(c).contains(key)));
     }
 
@@ -787,7 +788,7 @@ final class EnhancedDebugGameTest {
     private boolean widgetMatches(Predicate<AbstractWidget> match) {
         return ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (match.test(w)) {
                     found.add(w);
                 }
@@ -804,7 +805,7 @@ final class EnhancedDebugGameTest {
         scrollPanelToEnd();
         int rowY = ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w.getMessage().getContents() instanceof TranslatableContents t
                         && t.getKey().equals("debug.entry.overlay")) {
                     found.add(w);
@@ -826,7 +827,7 @@ final class EnhancedDebugGameTest {
         ctx.waitTicks(2);
         double[] position = ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (match.test(w) && unified.qol.core.era.EraWidgets.visible(w) && w.isActive()) {
                     found.add(w);
                 }
@@ -838,7 +839,7 @@ final class EnhancedDebugGameTest {
             int scale = mc.getWindow().getGuiScale();
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         });
-        check(position != null, "no widget to click on " + ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
+        check(position != null, "no widget to click on " + ctx.computeOnClient(mc -> String.valueOf(ClientEra.screen(mc))));
         ctx.getInput().setCursorPos(position[0], position[1]);
         ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         ctx.waitTicks(3);
@@ -850,7 +851,7 @@ final class EnhancedDebugGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -888,7 +889,7 @@ final class EnhancedDebugGameTest {
     }
 
     private void shot(String name) {
-        ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+        ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.waitTicks(2);
         ctx.takeScreenshot("enhanceddebug-" + name);
         LOGGER.info("Enhanced Debug screenshot {}", name);

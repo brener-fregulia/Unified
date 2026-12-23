@@ -21,12 +21,15 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LightLayer;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import unified.qol.feature.lightoverlay.LightOverlayHooks;
 import unified.qol.feature.lightoverlay.LightOverlaySettings;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for the Light Overlay (light-overlay-v1.md §8), in a disposable singleplayer world.
@@ -49,7 +52,7 @@ final class LightOverlayGameTest {
         check(ctx.computeOnClient(mc -> LightOverlayHooks.key().isUnbound()), "the shortcut starts unbound");
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode creative @a");
             server.runCommand("gamerule advance_time false");
             server.runCommand("time set noon");
@@ -92,7 +95,7 @@ final class LightOverlayGameTest {
 
     private void bindAndToggle() {
         ctx.runOnClient(mc -> {
-            LightOverlayHooks.key().setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F9));
+            LightOverlayHooks.key().setKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F9));
             KeyMapping.resetMapping();
         });
         toggle();
@@ -196,10 +199,10 @@ final class LightOverlayGameTest {
     }
 
     private void hiddenHud() {
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         ctx.waitTicks(3);
         drawn("06-f1", false, false, false);
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         toggle();
         check(labels() == 0 && cached() == 0, "the shortcut hides and forgets them");
         toggle();
@@ -324,7 +327,7 @@ final class LightOverlayGameTest {
     private int[] shot(String name) {
         ctx.waitTicks(2);
         AtomicReference<int[]> counted = new AtomicReference<>();
-        ctx.runOnClient(mc -> Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+        ctx.runOnClient(mc -> Screenshot.takeScreenshot(TestEra.renderTarget(mc), image -> {
             try (image) {
                 Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
                 Files.createDirectories(folder);

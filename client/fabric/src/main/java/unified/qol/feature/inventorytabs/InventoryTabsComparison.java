@@ -4,6 +4,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeColor;
+import unified.qol.core.era.EraClient;
 import unified.qol.ui.FeatureComparisons;
 
 /**
@@ -55,8 +57,8 @@ public final class InventoryTabsComparison implements FeatureComparisons.Compari
         }
         if (icons == null && FeatureComparisons.itemsAvailable()) {
             icons = new ItemStack[] {new ItemStack(Items.CHEST), new ItemStack(Items.SHULKER_BOX),
-                    new ItemStack(Items.DYED_SHULKER_BOX.red()), new ItemStack(Items.DYED_SHULKER_BOX.blue()),
-                    new ItemStack(Items.DYED_SHULKER_BOX.lime())};
+                    new ItemStack(EraClient.shulkerBox(DyeColor.RED)), new ItemStack(EraClient.shulkerBox(DyeColor.BLUE)),
+                    new ItemStack(EraClient.shulkerBox(DyeColor.LIME))};
         }
         for (int i = 0; i < MARKS.length; i++) {
             int tx = x + i * STEP;

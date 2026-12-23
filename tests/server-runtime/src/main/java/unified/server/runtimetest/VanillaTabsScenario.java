@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import unified.client.era.ClientEra;
 import unified.protocol.message.Message;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.feature.inventorytabs.InventoryTabsHooks;
@@ -56,10 +57,10 @@ final class VanillaTabsScenario {
         ctx.waitTicks(10);
         List<String> before = chest();
         open();
-        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()) == null
-                || !InventoryTabsHooks.session(mc.gui.screen()).shown()), "vanilla server: no tab");
+        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)) == null
+                || !InventoryTabsHooks.session(ClientEra.screen(mc)).shown()), "vanilla server: no tab");
         check(!ctx.computeOnClient(mc -> InventoryTabsHooks.quickButtonForDevelopment(
-                (AbstractContainerScreen<?>) mc.gui.screen(), 0)), "vanilla server: no quick button");
+                (AbstractContainerScreen<?>) ClientEra.screen(mc), 0)), "vanilla server: no quick button");
         check(ctx.computeOnClient(mc -> unified.qol.QolUnifiedClient.core().lifecycle().state("shulker_preview")
                 == unified.qol.core.FeatureState.ACTIVE), "vanilla server: Shulker Preview stays available");
         check(!ctx.computeOnClient(mc -> CompanionClient.shulker(new Message.SaStateRequest(
@@ -124,7 +125,7 @@ final class VanillaTabsScenario {
 
     private int[] slotCenter(int menuSlot) {
         return ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
             Slot s = screen.getMenu().getSlot(menuSlot);
             return new int[] {acc.qolUnified$layoutLeft() + s.x + 8, acc.qolUnified$layoutTop() + s.y + 8};

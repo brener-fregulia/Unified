@@ -31,6 +31,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforgespi.language.IModInfo;
+import unified.client.era.ClientEra;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
@@ -98,7 +99,7 @@ public final class SettingsNeoForgeRuntimeTest {
     }
 
     private void run(Minecraft mc) {
-        Screen screen = mc.gui.screen();
+        Screen screen = ClientEra.screen(mc);
         switch (step) {
             case 0 -> {
                 if (screen instanceof TitleScreen t) {
@@ -108,7 +109,7 @@ public final class SettingsNeoForgeRuntimeTest {
                     keyMapping(mc);
                     configurationRead();
                     providers();
-                    mc.gui.setScreen(new OptionsScreen(t, mc.options));
+                    ClientEra.open(mc, new OptionsScreen(t, mc.options));
                     next(2);
                 }
             }
@@ -140,7 +141,7 @@ public final class SettingsNeoForgeRuntimeTest {
                 check(screen instanceof OptionsScreen, "closing the workspace returns to Options");
                 report.put("workspace.closed", String.valueOf(TestSettingsProvider.CLOSED.get()));
                 check(TestSettingsProvider.CLOSED.get() == 1, "workspace told to drop its draft once (cancel)");
-                mc.gui.setScreen(title);
+                ClientEra.open(mc, title);
                 next(2);
             }
             case 4 -> {

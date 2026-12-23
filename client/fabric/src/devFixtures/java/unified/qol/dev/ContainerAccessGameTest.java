@@ -16,10 +16,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.feature.containeraccess.ContainerAccessSettings;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for Container Access (container-access-v1.md §8). The integrated server records
@@ -54,7 +56,7 @@ final class ContainerAccessGameTest {
         });
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             command("gamemode survival @a");
             command("difficulty peaceful");
             command("time set noon");
@@ -336,15 +338,15 @@ final class ContainerAccessGameTest {
     }
 
     private void vanillaSign(String what, String sign) {
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof AbstractSignEditScreen), what
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof AbstractSignEditScreen), what
                 + ": vanilla's sign editor expected, screen " + ctx.computeOnClient(mc -> String.valueOf(
-                        mc.gui.screen())) + ", uses " + uses);
+                        ClientEra.screen(mc))) + ", uses " + uses);
         check(uses.equals(List.of("block " + sign + " MAIN_HAND")), what + ": " + uses);
         close();
     }
 
     private boolean containerOpen() {
-        return ctx.computeOnClient(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?>);
     }
 
     private int rows() {
@@ -354,10 +356,10 @@ final class ContainerAccessGameTest {
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() instanceof AbstractContainerScreen<?>) {
+            if (ClientEra.screen(mc) instanceof AbstractContainerScreen<?>) {
                 mc.player.closeContainer();
-            } else if (mc.gui.screen() != null) {
-                mc.gui.screen().onClose();
+            } else if (ClientEra.screen(mc) != null) {
+                ClientEra.screen(mc).onClose();
             }
         });
         ctx.waitTicks(2);

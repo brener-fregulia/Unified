@@ -56,4 +56,5 @@ include(":tests:server-runtime")
 // RV2: development-only recipe viewer prototype (JEI, REI); never published, nothing of it is in a product JAR.
 include(":tests:recipe-viewers")
 include(":tests:background-window")
+include(":tests:background-window-glfw")
 include(":tests:launch-capture")

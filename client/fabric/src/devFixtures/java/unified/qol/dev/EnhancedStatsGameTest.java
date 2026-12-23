@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
@@ -14,7 +15,6 @@ import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import org.slf4j.Logger;
@@ -53,7 +53,7 @@ final class EnhancedStatsGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             award();
@@ -91,10 +91,10 @@ final class EnhancedStatsGameTest {
             p.awardStat(Stats.ITEM_USED.get(Items.FLINT_AND_STEEL), 4);
             p.awardStat(Stats.ITEM_USED.get(Items.OAK_LOG), 20);
             p.awardStat(Stats.ITEM_USED.get(Items.OAK_PLANKS), 3);
-            p.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.ZOMBIE), 30);
-            p.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.SKELETON), 30);
-            p.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.CREEPER), 5);
-            p.awardStat(Stats.ENTITY_KILLED_BY.get(EntityTypes.CREEPER), 4);
+            p.awardStat(Stats.ENTITY_KILLED.get(entity("zombie")), 30);
+            p.awardStat(Stats.ENTITY_KILLED.get(entity("skeleton")), 30);
+            p.awardStat(Stats.ENTITY_KILLED.get(entity("creeper")), 5);
+            p.awardStat(Stats.ENTITY_KILLED_BY.get(entity("creeper")), 4);
             p.awardStat(Stats.CUSTOM.get(DevStats.POINTS), 42); // a mod's custom statistic
             p.awardStat(DevStats.POLISHED.get(Items.DIAMOND), 7); // a mod's statistic type
         });
@@ -135,7 +135,7 @@ final class EnhancedStatsGameTest {
         check(screen().rowNames().stream().noneMatch(n -> n.equals("Jumps")), "and drops the rest");
         shot("02-general-search");
         key(InputConstants.KEY_ESCAPE, 0, 0);
-        check(ctx.computeOnClient(mc -> screen().searchBox().getValue().isEmpty() && mc.gui.screen() == screen()),
+        check(ctx.computeOnClient(mc -> screen().searchBox().getValue().isEmpty() && ClientEra.screen(mc) == screen()),
                 "first Escape clears the search, the screen stays");
 
         setView(new TabView(SortKey.VALUE, true, UnitGroup.COUNT));
@@ -335,7 +335,7 @@ final class EnhancedStatsGameTest {
                 StatsView.general(rows, SearchQuery.of("estatistica " + r), SortKey.NAME, false, false, UnitGroup.ALL);
             }
             long search = (System.nanoTime() - t2) / 20;
-            var screen = (EnhancedStatsScreen) mc.gui.screen();
+            var screen = (EnhancedStatsScreen) ClientEra.screen(mc);
             long t3 = System.nanoTime();
             for (int r = 0; r < 10; r++) {
                 screen.onStatsUpdated(); // vanilla's update path: read the counter, rebuild the visible rows
@@ -450,13 +450,13 @@ final class EnhancedStatsGameTest {
         setEnabled(false);
         ctx.setScreen(() -> new StatsScreen(null, Minecraft.getInstance().player.getStats()));
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() != null && mc.gui.screen().getClass() == StatsScreen.class),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) != null && ClientEra.screen(mc).getClass() == StatsScreen.class),
                 "feature off: vanilla's Statistics screen");
         shot("13-vanilla-when-off");
         close();
         setEnabled(true);
         open();
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof EnhancedStatsScreen), "on again, no restart");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof EnhancedStatsScreen), "on again, no restart");
         close();
     }
 
@@ -464,32 +464,32 @@ final class EnhancedStatsGameTest {
 
     private void open() {
         ctx.setScreen(() -> new StatsScreen(null, Minecraft.getInstance().player.getStats()));
-        ctx.waitFor(mc -> mc.gui.screen() instanceof EnhancedStatsScreen s && s.data() != null, 200);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof EnhancedStatsScreen s && s.data() != null, 200);
         ctx.waitTicks(2);
     }
 
     private EnhancedStatsScreen screen() {
-        return ctx.computeOnClient(mc -> (EnhancedStatsScreen) mc.gui.screen());
+        return ctx.computeOnClient(mc -> (EnhancedStatsScreen) ClientEra.screen(mc));
     }
 
     private void setView(TabView view) {
-        ctx.runOnClient(mc -> ((EnhancedStatsScreen) mc.gui.screen()).setView(view));
+        ctx.runOnClient(mc -> ((EnhancedStatsScreen) ClientEra.screen(mc)).setView(view));
         ctx.waitTicks(1);
     }
 
     private void setHideZeros(boolean hide) {
-        ctx.runOnClient(mc -> ((EnhancedStatsScreen) mc.gui.screen()).setHideZeros(hide));
+        ctx.runOnClient(mc -> ((EnhancedStatsScreen) ClientEra.screen(mc)).setHideZeros(hide));
         ctx.waitTicks(1);
     }
 
     private void type(String text) {
-        ctx.runOnClient(mc -> mc.gui.screen().setFocused(((EnhancedStatsScreen) mc.gui.screen()).searchBox()));
+        ctx.runOnClient(mc -> ClientEra.screen(mc).setFocused(((EnhancedStatsScreen) ClientEra.screen(mc)).searchBox()));
         ctx.getInput().typeChars(text);
         ctx.waitTicks(1);
     }
 
     private void clearSearch() {
-        ctx.runOnClient(mc -> ((EnhancedStatsScreen) mc.gui.screen()).searchBox().setValue(""));
+        ctx.runOnClient(mc -> ((EnhancedStatsScreen) ClientEra.screen(mc)).searchBox().setValue(""));
         ctx.waitTicks(1);
     }
 
@@ -512,8 +512,8 @@ final class EnhancedStatsGameTest {
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() != null) {
-                mc.gui.screen().onClose();
+            if (ClientEra.screen(mc) != null) {
+                ClientEra.screen(mc).onClose();
             }
         });
         ctx.waitTicks(2);
@@ -533,7 +533,7 @@ final class EnhancedStatsGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -558,5 +558,10 @@ final class EnhancedStatsGameTest {
         if (!condition) {
             throw new AssertionError(message);
         }
+    }
+
+    private static net.minecraft.world.entity.EntityType<?> entity(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
+                net.minecraft.resources.Identifier.withDefaultNamespace(id));
     }
 }

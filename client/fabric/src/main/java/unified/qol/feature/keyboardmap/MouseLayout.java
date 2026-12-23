@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * A generic mouse drawing (keyboard-map-ux-v1.md §5), in the keyboard's quarter-key units, with no brand shape.
- * Button numbers are Minecraft 26.3's {@code InputConstants.MOUSE_BUTTON_*}: left 1, middle 2, right 3, side 4 and 5.
+ * Button numbers are SDL's, which Minecraft uses since 26.3: left 1, middle 2, right 3, side 4 and 5.
  * The wheel region is only middle click; wheel scrolling is not a key mapping in 26.3 (MD-6).
  */
 public final class MouseLayout {

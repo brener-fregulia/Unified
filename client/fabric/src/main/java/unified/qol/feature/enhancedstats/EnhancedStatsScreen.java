@@ -12,16 +12,16 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.tabs.GridLayoutTab;
-import net.minecraft.client.gui.components.tabs.MenuTabBar;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
+import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraTabs;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -88,7 +88,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
     private long lastRequest;
     private boolean initializing;
 
-    private MenuTabBar tabBar;
+    private TabNavigationBar tabBar;
     private EditBox searchBox;
     private Button refreshButton;
     private StatsList list;
@@ -110,12 +110,9 @@ public final class EnhancedStatsScreen extends StatsScreen {
                 (unit, number) -> I18n.get(KEY + "unit." + unit, number));
         TabManager tabManager = new TabManager(this::addRenderableWidget, this::removeWidget, this::onTabSelected,
                 tab -> { });
-        Tab[] tabs = {new GridLayoutTab(Component.translatable("stat.generalButton")),
-                new GridLayoutTab(Component.translatable("stat.itemsButton")),
-                new GridLayoutTab(Component.translatable("stat.mobsButton"))};
-        tabBar = MenuTabBar.builder(tabManager, width).addTabs(tabs).build();
+        tabBar = EraTabs.bar(tabManager, width, Component.translatable("stat.generalButton"),
+                Component.translatable("stat.itemsButton"), Component.translatable("stat.mobsButton"));
         addRenderableWidget(tabBar);
-        tabBar.arrangeElements(width);
         initializing = true;
         tabBar.selectTab(prefs.tab().ordinal(), false);
         initializing = false;

@@ -58,7 +58,7 @@ final class BlockProgressProvider {
             case BrewingStandBlockEntity stand -> {
                 CompoundTag t = stand.saveCustomOnly(level.registryAccess());
                 yield BlockProgress.brewing(now, frozen, t.getIntOr("Fuel", 0), t.getIntOr("BrewTime", 0),
-                        t.getIntOr("total_brew_time", 0));
+                        t.getIntOr("total_brew_time", unified.server.common.era.Brewing.UNSAVED_TOTAL));
             }
             case BeehiveBlockEntity hive -> new BlockProgress.Hive(Math.min(BeehiveBlockEntity.MAX_OCCUPANTS,
                     hive.getOccupantCount()), BeehiveBlockEntity.MAX_OCCUPANTS);

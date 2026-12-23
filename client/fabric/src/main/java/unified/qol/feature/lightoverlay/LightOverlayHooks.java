@@ -5,15 +5,16 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
+import unified.client.era.ClientEra;
 import unified.qol.core.FeatureContext;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import unified.qol.ui.screen.SettingsKeyBinding;
 
 /**
@@ -47,7 +48,7 @@ public final class LightOverlayHooks {
         if (key != null) {
             return;
         }
-        key = KeyMappingHelper.registerKeyMapping(new KeyMapping(KEY, InputConstants.Type.KEYBOARD,
+        key = KeyMappingHelper.registerKeyMapping(new KeyMapping(KEY, ClientEra.KEYBOARD,
                 InputConstants.UNKNOWN.getValue(), SettingsKeyBinding.category()));
         ClientTickEvents.END_CLIENT_TICK.register(LightOverlayHooks::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> minecraft.execute(LightOverlayHooks::reset));
@@ -62,9 +63,9 @@ public final class LightOverlayHooks {
             }
         });
         // Runs inside vanilla's per-frame gizmo collection, just before it is handed to the renderer.
-        LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register((context, hit) -> {
+        EraClient.onOutlineExtraction(shown -> {
             LightGizmo current = gizmo;
-            if (current != null && context.level() == level && !Minecraft.getInstance().gui.hud.isHidden()) {
+            if (current != null && shown == level && !EraClient.hudHidden(Minecraft.getInstance())) {
                 Gizmos.addGizmo(current);
             }
         });

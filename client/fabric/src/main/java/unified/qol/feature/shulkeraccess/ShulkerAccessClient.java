@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.protocol.message.Message;
 import unified.protocol.message.Message.SaAction;
 import unified.protocol.message.Message.SaResult;
@@ -522,7 +523,7 @@ public final class ShulkerAccessClient {
     /** Whether Inventory Tabs shows this request's box now: its lock explains a refusal, no HUD message. */
     private static boolean shownInTab(Pending p) {
         Minecraft mc = Minecraft.getInstance();
-        return mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s
+        return ClientEra.screen(mc) instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s
                 && s.getMenu() == p.menu() && unified.qol.core.gui.ContainerViews.active(s) != null
                 && unified.qol.core.gui.ContainerViews.active(s).boxSlot() == p.slot();
     }

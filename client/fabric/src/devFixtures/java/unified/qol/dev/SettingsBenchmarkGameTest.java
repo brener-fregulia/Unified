@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
@@ -129,18 +130,18 @@ final class SettingsBenchmarkGameTest {
 
     /** Opening: the screen object, the modules' workspaces and features, the navigation and the first layout. */
     private static long openAndClose(Minecraft mc) {
-        Screen parent = mc.gui.screen();
+        Screen parent = ClientEra.screen(mc);
         long t = System.nanoTime();
-        mc.gui.setScreen(new UnifiedSettingsScreen(parent));
+        ClientEra.open(mc, new UnifiedSettingsScreen(parent));
         long elapsed = System.nanoTime() - t;
-        mc.gui.screen().onClose();
+        ClientEra.screen(mc).onClose();
         return elapsed;
     }
 
     private static double withWorkspace(Minecraft mc, java.util.function.ToDoubleFunction<UnifiedSettingsScreen> body) {
-        Screen parent = mc.gui.screen();
+        Screen parent = ClientEra.screen(mc);
         UnifiedSettingsScreen screen = new UnifiedSettingsScreen(parent);
-        mc.gui.setScreen(screen);
+        ClientEra.open(mc, screen);
         try {
             return body.applyAsDouble(screen);
         } finally {
@@ -153,7 +154,7 @@ final class SettingsBenchmarkGameTest {
     }
 
     private static FeatureSwitch featureSwitch(Minecraft mc) {
-        return (FeatureSwitch) mc.gui.screen().children().stream().filter(FeatureSwitch.class::isInstance)
+        return (FeatureSwitch) ClientEra.screen(mc).children().stream().filter(FeatureSwitch.class::isInstance)
                 .findFirst().orElseThrow();
     }
 
