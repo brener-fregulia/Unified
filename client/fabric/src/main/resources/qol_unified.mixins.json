@@ -38,6 +38,8 @@
     "ItemStackAttackDamageMixin",
     "ItemStackDurabilityMixin",
     "ItemStackTooltipMixin",
+    "LightOverlayChunkCacheMixin",
+    "LightOverlayLevelMixin",
     "MultiPlayerGameModeAccessor",
     "PlayerTabOverlayAccessor",
     "RecipeBookSearchMixin",

@@ -457,6 +457,20 @@
       ]
     },
     {
+      "id": "LO-OVERLAY",
+      "kind": "game",
+      "module": "client/fabric",
+      "expected": "PASS",
+      "suites": [
+        "at2"
+      ],
+      "references": [
+        "docs/qol/specifications/light-overlay-v1.md",
+        "LO-AC-1..LO-AC-10"
+      ],
+      "task": ":client:fabric:runGameTestLightoverlay"
+    },
+    {
       "id": "AT2-SOUND-RESTART",
       "kind": "game",
       "module": "client/fabric",
@@ -1813,6 +1827,17 @@
           "client/fabric/src/main/java/unified/qol/mixin/CreativeSearchMixin.java",
           "client/fabric/src/main/java/unified/qol/mixin/RecipeBookSearchMixin.java"
         ]
+      },
+      "light_overlay": {
+        "cases": [
+          "LO-OVERLAY",
+          "AT2-SETTINGS"
+        ],
+        "paths": [
+          "client/fabric/src/main/java/unified/qol/feature/lightoverlay/",
+          "client/fabric/src/main/java/unified/qol/mixin/LightOverlay",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/LightOverlayGameTest.java"
+        ]
       }
     },
     "regressions": [
@@ -1835,7 +1860,8 @@
       "RV3-JEI",
       "RV3-REI",
       "RV3-JEI-REI",
-      "RV3-JEI-REPLACED"
+      "RV3-JEI-REPLACED",
+      "LO-OVERLAY"
     ],
     "baseline_only": [
       "CH2-CONTROL",

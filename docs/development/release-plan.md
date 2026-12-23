@@ -97,7 +97,8 @@ the existing product scope.
 | --- | --- | --- | --- |
 | QoL | Shulker Access (**candidate**, 2026-12-23; qualified scope only) | `shulker_access` | [shulker-access-v1](../qol/specifications/shulker-access-v1.md) |
 | QoL | Inventory Tabs (**candidate**, 2026-12-23; experimental, off until the player enables experimental features) | `inventory_tabs` | [inventory-tabs-v1](../qol/specifications/inventory-tabs-v1.md) |
-| QoL | Numeric Light Overlay and Container Access | IDs pending | [RM3 briefs](../qol/specifications/rm3-features.md) |
+| QoL | Numeric Light Overlay (Fabric 26.3 and 26.4 first) | `light_overlay` | [light-overlay-v1](../qol/specifications/light-overlay-v1.md) |
+| QoL | Container Access | IDs pending | [RM3 briefs](../qol/specifications/rm3-features.md) |
 | Integration | JEI, REI and EMI on applicable client targets | `unified_search` integration details pending | [viewer plan](../discovery/rm3-recipe-viewers.md) |
 | QoL | Food HUD | `food_hud` | [food-hud-v1](../qol/specifications/food-hud-v1.md) |
 | QoL | Chat Heads | `chat_heads` | [chat-heads-v1](../qol/specifications/chat-heads-v1.md) |

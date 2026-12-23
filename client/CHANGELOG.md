@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Light Overlay**: press a key you choose to see light levels as numbers on the surfaces around you. Block light by
+  default; sky light, the ranges and a frame around dark surfaces where monsters may be able to spawn are options.
 - **JEI and REI** search now uses **Unified Search** while it is on: names in your language or in English, without
   accents, historical names and small typos, in addition to everything the viewer finds itself. Its filters, tags,
   order and shortcuts are unchanged, and the switch takes effect at once. In REI, choose "Unified" once as its input

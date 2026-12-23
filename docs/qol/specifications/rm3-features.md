@@ -126,8 +126,9 @@ difficulty or custom plugins.
   radius, drop on chunk unload, updates after light removal and toggle
   behavior under each renderer. No server queries.
 
-**[Open]** Approve radius limits, sky-light presentation, surface policy,
-occlusion and hotkey defaults.
+**[Approved 2026-12-23, PO]** Block light by default, optional sky light, an
+unbound shortcut, bounded ranges and normal occlusion. Specified and
+implemented in [Light Overlay V1](light-overlay-v1.md).
 Comparable behavior is documented by [shedaniel's LightOverlay](https://github.com/shedaniel/LightOverlay).
 
 ## Container Access

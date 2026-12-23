@@ -20,7 +20,7 @@ public final class DocumentationLinks {
     public static final Set<String> DOCUMENTED_FEATURES = Set.of(
             "target_info", "food_hud", "chat_heads", "keyboard_map", "sound_control", "shulker_preview", "zoom",
             "mouse_tweaks", "shulker_access", "inventory_tabs", "inventory_search", "enhanced_statistics",
-            "enhanced_debug", "effect_hud", "armor_hud", "enhanced_item_tooltip", "unified_search", "fast_ip_ping", "fast_quit");
+            "enhanced_debug", "light_overlay", "effect_hud", "armor_hud", "enhanced_item_tooltip", "unified_search", "fast_ip_ping", "fast_quit");
 
     private DocumentationLinks() {
     }

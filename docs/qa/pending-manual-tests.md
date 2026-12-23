@@ -48,6 +48,7 @@ Case template:
 | QoL | Target Info, placed Shulker Box | Medium | 0 | 1 | 3 | [target-info-v1](../qol/specifications/target-info-v1.md) §17 |
 | QoL | Target Info, Jade parity audit, TP1 owners, TP2 Trial Chambers, TP3 blocks (2026-12-02/03), TP4 entity details (2026-12-13) | High | 21 | 0 | 0 | [target-info-v1](../qol/specifications/target-info-v1.md) §18–§21, §24 |
 | QoL | Enhanced Statistics (`enhanced_statistics`, implemented 2026-11-29; ES2 Unified Search 2026-12-15) | Medium | 1 | 0 | 7 | [enhanced-statistics-v1](../qol/specifications/enhanced-statistics-v1.md) §11 |
+| QoL | Light Overlay (`light_overlay`, Light1–3, 2026-12-23) | Medium | 3 | 0 | 0 | [light-overlay-v1](../qol/specifications/light-overlay-v1.md) §8 |
 | QoL | Enhanced Debug (`enhanced_debug`, ED0–ED2 implemented 2026-12-21, accepted 2026-12-22; ED2.1 2026-12-22): debug colors, Unified debug metrics, entity count, Food HUD metric | Medium | 7 | 0 | 11 | [enhanced-debug-v1](../qol/specifications/enhanced-debug-v1.md) §9 |
 | QoL | Inventory Search (`inventory_search`, implemented 2026-11-28; Unified matching and wider field US2.1 2026-12-10; container contents US2.2 2026-12-10) | Medium | 3 | 0 | 8 |
 | QoL | Inventory Mouse Tweaks (`mouse_tweaks`): repeated left-drag distribution fix (US2.2, 2026-12-10) | Medium | 1 | 0 | 0 | [inventory-search-v1](../qol/specifications/inventory-search-v1.md) §11 |
@@ -343,6 +344,24 @@ TI-22 checks TI-O1 ([target-info-v1 §25](../qol/specifications/target-info-v1.m
 **Implemented 2026-11-29** ([spec §15](../qol/specifications/enhanced-statistics-v1.md#15-v1-implementation-implemented-2026-11-29)).
 The automated game test covers these paths; it does not replace them. Use
 production JARs, in a disposable world or the PO's Paper test server.
+
+### Light Overlay (`light_overlay`) — Medium priority
+
+- [ ] **LO-01 — Readability in a real world** · Medium · Status: Pending
+  - Preconditions: a test world with a cave, a house and snow or sand; set the Light Overlay key in Controls.
+  - Steps: press the key and walk through the three places by day and night; turn around; try both light types together.
+  - Expected: numbers are readable at a glance, stay upright and never cover what you are doing; 12 by 6 blocks is a sensible default.
+  - Observations / evidence:
+- [ ] **LO-02 — Lighting up a cave** · Medium · Status: Pending
+  - Preconditions: as LO-01, with the spawn-surface frame on.
+  - Steps: place and break torches, open a hole to the sky, use slabs and carpets.
+  - Expected: numbers change at once; the frame's setting and note read as an estimate, not a promise.
+  - Observations / evidence:
+- [ ] **LO-03 — Multiplayer and largest range** · Low · Status: Pending
+  - Preconditions: a test server; ranges at 32 and 16.
+  - Steps: fly around, change dimension, reconnect.
+  - Expected: no numbers from the previous place; the game stays as smooth as you find acceptable.
+  - Observations / evidence:
 
 ### Enhanced Debug (`enhanced_debug`, ED0–ED2.1) — Medium priority
 

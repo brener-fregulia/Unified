@@ -383,8 +383,8 @@ final class SettingsWorkspaceGameTest {
         ctx.waitTicks(2);
         check(confirmedLink().endsWith("/en-US/features/target_info/"), "Enter opens the same confirmation");
         dismissConfirmation();
-        // A feature the website does not document gets no button.
-        selectFeature("inventory_tabs");
+        // A feature the website does not document (a development sample) gets no button.
+        selectFeature("dev_live_toggle");
         check(locate(WorkspaceKeys.DOCS_FEATURE).isEmpty() && locate(WorkspaceKeys.BACK).isPresent(),
                 "no documentation button for an undocumented feature");
         back();
