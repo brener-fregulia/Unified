@@ -1,6 +1,7 @@
 package unified.qol.feature.keyboardmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.config.FeatureChoice;
@@ -35,10 +36,10 @@ public final class KeyboardMapHooks {
             return;
         }
         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(KeyboardMapTexts.KEY_OPEN,
-                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), SettingsKeyBinding.category()));
+                ClientEra.KEYBOARD, InputConstants.UNKNOWN.getValue(), SettingsKeyBinding.category()));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             while (openKey.consumeClick()) {
-                if (KeyboardMapFeature.activeSettings() != null && minecraft.gui.screen() == null) {
+                if (KeyboardMapFeature.activeSettings() != null && ClientEra.screen(minecraft) == null) {
                     open(minecraft, null);
                 }
             }
@@ -81,7 +82,7 @@ public final class KeyboardMapHooks {
 
     /** Opens the screen over {@code parent} (null in game); the layout toolbar saves through the Core. */
     public static void open(Minecraft minecraft, Screen parent) {
-        minecraft.gui.setScreen(new KeyboardMapScreen(parent, null, KeyboardMapHooks::saveLayout));
+        ClientEra.open(minecraft, new KeyboardMapScreen(parent, null, KeyboardMapHooks::saveLayout));
     }
 
     /** Persists a layout chosen in the toolbar through the Core configuration (keymap-v1.md §0). */

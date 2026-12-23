@@ -1,5 +1,6 @@
 package unified.qol.ui.screen;
 
+import unified.client.era.ClientEra;
 import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingDescriptor;
@@ -55,8 +56,7 @@ final class FeaturePanel {
             rows.add(PanelList.divider());
             Component label = Component.translatable(action.labelKey());
             boolean active = draft.core().lifecycle().state(id) == FeatureState.ACTIVE;
-            Button button = Button.builder(label, b -> net.minecraft.client.Minecraft.getInstance()
-                            .gui.setScreen(action.open().apply(parent, draft)))
+            Button button = Button.builder(label, b -> ClientEra.open(net.minecraft.client.Minecraft.getInstance(), action.open().apply(parent, draft)))
                     .size(SettingRows.fit(font, List.of(label.getString()), 100, Math.min(200, width)), 20)
                     .build();
             button.active = active;

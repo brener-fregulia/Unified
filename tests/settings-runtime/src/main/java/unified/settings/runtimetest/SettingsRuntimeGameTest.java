@@ -30,6 +30,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.test.acceptance.AcceptanceEvidence;
 import unified.settings.config.WorkspacePreferences;
@@ -38,6 +39,7 @@ import unified.settings.registry.ProviderRegistry;
 import unified.settings.ui.SettingsEntry;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceNavigation;
+import unified.test.era.TestEra;
 
 /**
  * Runtime checks of the Settings system with the real production client JAR (docs/architecture/unified-settings-integration.md
@@ -57,7 +59,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        ctx = context;
+        ctx = AcceptanceEvidence.nested(context);
         AcceptanceEvidence.run(context, this::checkSettings);
     }
 
@@ -180,7 +182,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
                 }
                 openOptions();
                 ctx.runOnClient(mc -> {
-                    Screen screen = mc.gui.screen();
+                    Screen screen = ClientEra.screen(mc);
                     List<AbstractWidget> widgets = Screens.getWidgets(screen);
                     List<AbstractWidget> ours = widgets.stream().filter(SettingsEntry::isOptionsButton)
                             .toList();
@@ -256,7 +258,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             expected.add(SERVER); // SC9.3: the Unified Server module, registered by the Fabric client after them
             check(order.equals(expected), "modules " + order + ", expected " + expected);
             check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::available), "no failed provider");
-            UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
+            UnifiedSettingsScreen screen = (UnifiedSettingsScreen) ClientEra.screen(mc);
             List<WorkspaceNavigation.Row> rows = screen.navRows();
             // SC9.3: modules are tabs in registry order; the sidebar lists only the active module.
             List<String> tabs = screen.moduleTabs().stream().map(unified.settings.ui.ModuleTab::moduleId).toList();
@@ -284,7 +286,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         if (qol && optimizations) {
             // SC9.3: the Optimizations tab shows its own categories only; then back to QoL.
             ctx.runOnClient(mc -> {
-                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
+                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) ClientEra.screen(mc);
                 screen.selectModule(OPTIMIZATIONS);
                 check(screen.navRows().stream().filter(r -> r.kind() == WorkspaceNavigation.Kind.CATEGORY)
                         .allMatch(r -> r.moduleId().equals(OPTIMIZATIONS)) && screen.navRows().stream()
@@ -293,7 +295,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             ctx.waitTicks(1);
             ctx.takeScreenshot("settings-runtime-" + scenario + "-groups");
             ctx.runOnClient(mc -> {
-                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
+                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) ClientEra.screen(mc);
                 screen.selectModule(QOL);
                 screen.selectHome(); // as before: the layout checks below start on Home
             });
@@ -305,7 +307,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         if (qol) {
             // Search spans the modules and lists results under their owning module.
             ctx.runOnClient(mc -> {
-                Screen screen = mc.gui.screen();
+                Screen screen = ClientEra.screen(mc);
                 var box = (net.minecraft.client.gui.components.EditBox) screen.children().stream()
                         .filter(net.minecraft.client.gui.components.EditBox.class::isInstance).findFirst()
                         .orElseThrow();
@@ -314,7 +316,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             });
             ctx.waitTicks(2);
             ctx.runOnClient(mc -> {
-                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) mc.gui.screen();
+                UnifiedSettingsScreen screen = (UnifiedSettingsScreen) ClientEra.screen(mc);
                 check("zoom".equals(screen.navigation().selected()), "search selects the first match");
                 List<WorkspaceNavigation.Row> rows = screen.navRows();
                 check(rows.stream().anyMatch(r -> r.kind() == WorkspaceNavigation.Kind.FEATURE
@@ -324,9 +326,9 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             });
             ctx.takeScreenshot("settings-runtime-" + scenario + "-search");
         }
-        ctx.runOnClient(mc -> mc.gui.screen().onClose()); // Back
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onClose()); // Back
         ctx.waitTicks(2);
-        ctx.runOnClient(mc -> check(mc.gui.screen() instanceof OptionsScreen, "back to Options"));
+        ctx.runOnClient(mc -> check(ClientEra.screen(mc) instanceof OptionsScreen, "back to Options"));
         ctx.setScreen(TitleScreen::new);
         ctx.waitTicks(2);
     }
@@ -363,7 +365,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         });
         ctx.waitTicks(2);
         if (shot != null) {
-            ctx.runOnClient(mc -> check(mc.gui.screen() instanceof UnifiedSettingsScreen, "workspace after resize"));
+            ctx.runOnClient(mc -> check(ClientEra.screen(mc) instanceof UnifiedSettingsScreen, "workspace after resize"));
             ctx.takeScreenshot("settings-runtime-" + scenario + "-" + shot);
         }
     }
@@ -386,12 +388,12 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
             return InputConstants.getKey(SettingsEntry.getOpenKey().saveString()).getValue();
         });
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
-            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(key));
+            TestEra.waitForChunks(world);
+            ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(key));
             ctx.waitForScreen(UnifiedSettingsScreen.class);
-            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+            ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
             ctx.waitTicks(2);
-            ctx.runOnClient(mc -> check(mc.gui.screen() == null, "Escape returns to the game"));
+            ctx.runOnClient(mc -> check(ClientEra.screen(mc) == null, "Escape returns to the game"));
             unifiedSearch(world);
             effectHud(world);
             armorHudAndTooltip(world);
@@ -413,14 +415,14 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.waitForScreen(CreativeModeInventoryScreen.class);
         ctx.getInput().pressKey(options -> options.keyChat);
         // A key press ends the screen's ignoreTextInput (set by the chat key), as the next real keystroke would.
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_END));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_END));
         ctx.getInput().typeChars("elyrta");
         ctx.waitTicks(2);
-        boolean found = ctx.computeOnClient(mc -> ((CreativeModeInventoryScreen) mc.gui.screen()).getMenu().items
+        boolean found = ctx.computeOnClient(mc -> ((CreativeModeInventoryScreen) ClientEra.screen(mc)).getMenu().items
                 .stream().anyMatch(stack -> stack.is(Items.ELYTRA)));
         check(found, "Unified Search: 'elyrta' finds the Elytra in the packaged client");
         log("unified search", "elyrta -> elytra");
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
         // Inventory Search (US2.1): a tag query marks the log in the survival inventory; US2.2: and a shulker box
         // holding a bundle holding a birch log, at depth 2.
@@ -437,7 +439,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.waitTicks(2);
         // Click the field, as a player would, then type.
         double[] at = ctx.computeOnClient(mc -> {
-            var field = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget();
+            var field = ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession().fieldWidget();
             double scale = mc.getWindow().getGuiScale();
             return new double[] {(field.getX() + 10) * scale, (field.getY() + 6) * scale};
         });
@@ -448,20 +450,20 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.getInput().typeChars("#minecraft:logs");
         ctx.waitTicks(3);
         String state = ctx.computeOnClient(mc -> {
-            var session = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
+            var session = ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession();
             var m = session.matches();
             return "text '" + session.text() + "', focused " + session.focused() + ", count "
                     + (m == null ? "none" : m.count() + ", slot 9 " + m.isMatch(9) + ", slot 11 depth "
                     + m.nestedDepth(11));
         });
-        var matches = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+        var matches = ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession()
                 .matches());
         check(matches != null && matches.count() == 2 && matches.isDirect(9) && !matches.isMatch(10)
                 && !matches.isDirect(11) && matches.nestedDepth(11) == 2,
                 "Inventory Search: #minecraft:logs marks the oak log and the box at depth 2 only; " + state);
         log("inventory search", "#minecraft:logs -> oak log (direct), shulker box (depth 2)");
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
     }
 
@@ -537,7 +539,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         ctx.waitTicks(1);
         ctx.takeScreenshot("settings-runtime-modmenu-config-screen");
         click(w -> key(w).equals("unified_settings.back"));
-        check(ctx.computeOnClient(mc -> mc.gui.screen()) == parent, "Back returns to Mod Menu's parent screen");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc)) == parent, "Back returns to Mod Menu's parent screen");
         log("Mod Menu", "config screen opens Unified Settings");
     }
 
@@ -547,14 +549,14 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
     }
 
     private void openOptions() {
-        ctx.setScreen(() -> new OptionsScreen(new TitleScreen(), Minecraft.getInstance().options));
+        ctx.setScreen(() -> TestEra.options(new TitleScreen()));
         ctx.waitForScreen(OptionsScreen.class);
         ctx.waitTicks(1);
     }
 
     private void click(Predicate<AbstractWidget> which) {
         double[] center = ctx.computeOnClient(mc -> {
-            AbstractWidget w = Screens.getWidgets(mc.gui.screen()).stream().filter(which).findFirst()
+            AbstractWidget w = Screens.getWidgets(ClientEra.screen(mc)).stream().filter(which).findFirst()
                     .orElseThrow(() -> new AssertionError("widget not found"));
             double scale = mc.getWindow().getGuiScale();
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};

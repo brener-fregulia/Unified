@@ -31,6 +31,7 @@ import unified.protocol.shulker.ShulkerOp;
 import unified.protocol.shulker.ShulkerPlanner;
 import unified.protocol.shulker.ShulkerPlanner.Plan;
 import unified.protocol.shulker.ShulkerStatus;
+import unified.server.common.era.ContainerSlots;
 
 /**
  * The Shulker Access operation engine on a vanilla server (SA2; shulker-access-v1.md §6–§7). Server thread only.
@@ -294,7 +295,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         Slot slot = menu.getSlot(index);
         ItemStack stack = slot.getItem();
         if (!isBox(stack) || stack.getCount() != 1 || stack.has(DataComponents.CONTAINER_LOOT)
-                || stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).size()
+                || ContainerSlots.count(stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY))
                         > ShulkerAccessLimits.SLOTS
                 || !storageSlot(menu, slot) || !slot.mayPickup(player) || !slot.mayPlace(stack)
                 || !slot.allowModification(player)) {

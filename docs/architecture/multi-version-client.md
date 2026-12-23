@@ -450,11 +450,33 @@ fails the 26.4 build when a shared edit conflicts with it.
 
 ## MV2.3 the other 26.x targets [Approved 2026-12-23, PO brief, package 8]
 
-**26.4.1** compiles with the 26.4 adapters. `gradle.properties` names them in
-`adapters_26_4_1`; a target without that key uses the directory of its own
-name. Versions, outputs (`build/26.4.1`), distribution checks and acceptance
-stay separate, so a patch release is never supported only because its line is.
+**Layered adapters.** `adapters<suffix>` in `gradle.properties` names the
+directories under `targets/` a Minecraft release compiles with, general to
+specific. A file in a later directory replaces the one with the same path in an
+earlier directory, so a target only holds what differs.
 
+| Minecraft | Adapter directories |
+| --- | --- |
+| 26.1, 26.1.1 | `mc26_3`, `mc26_2`, `mc26_1`, `mc26_1_0` |
+| 26.1.2 | `mc26_3`, `mc26_2`, `mc26_1` |
+| 26.2 | `mc26_3`, `mc26_2` |
+| 26.3 | `mc26_3` |
+| 26.4, 26.4.1 | `mc26_3`, `mc26_4` |
+
+Versions, outputs (`build/<target>`), distribution checks and acceptance stay
+separate, so a patch release is never supported only because its line is.
+
+- **Era classes** (`ClientEra`, `EraInputs`, `EraTabs`, `SaveFrames`,
+  `EraPermissions` and others) hold the few calls whose names or shapes differ.
+  Features call them and stay one source.
+- **Input before 26.3** uses GLFW key symbols; 26.3 moved to SDL scancodes.
+  `EraInputs` translates, so the Keyboard Map works on physical keys on every
+  target. Configuration files and options keep each version's own values.
+- **Tests before 26.3** use `tests/background-window-glfw` for windows that
+  never take focus.
+- **`MixinTargetsTest`** (`:client:fabric:test`) reads the target's Minecraft
+  classes and fails when a Mixin class, method, call or accessor does not exist
+  there. It found the one wrong target of the 26.1 port before a game ran.
 - `fabric.mod.json` accepts exactly the Minecraft release of the build. The
   former `~26.4` also accepted 26.4.1, which contradicts the
   [version scheme](../development/versioning.md) of one build per release.

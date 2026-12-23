@@ -1,5 +1,6 @@
 package unified.qol.feature.soundcontrol;
 
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.mixin.SoundEngineAccessor;
 import unified.qol.mixin.SoundManagerAccessor;
@@ -210,8 +211,8 @@ public final class SoundControlHooks {
         if (!started) {
             return;
         }
-        SettingsDraft shown = minecraft.gui.screen() == null ? null
-                : unified.qol.ui.screen.QolWorkspace.draftShown(minecraft.gui.screen());
+        SettingsDraft shown = ClientEra.screen(minecraft) == null ? null
+                : unified.qol.ui.screen.QolWorkspace.draftShown(ClientEra.screen(minecraft));
         if (shown == previewDraft || shown == followed) {
             return;
         }
@@ -275,7 +276,7 @@ public final class SoundControlHooks {
 
     /** Opens the editor over {@code parent} with its own draft; its Done saves and applies (§6.4). */
     public static void openStandalone(Minecraft minecraft, Screen parent) {
-        minecraft.gui.setScreen(new SoundControlScreen(parent, new SettingsDraft(QolUnifiedClient.core()), true));
+        ClientEra.open(minecraft, new SoundControlScreen(parent, new SettingsDraft(QolUnifiedClient.core()), true));
     }
 
     // The listener is attached on the client thread once the sound manager exists; it may not during client start.

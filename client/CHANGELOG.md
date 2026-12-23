@@ -21,7 +21,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
-- **Minecraft 26.4.1** has its own build. Each build now starts only on the exact Minecraft version in its file name.
+- **Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1** have their own builds. Each build now starts only on the exact
+  Minecraft version in its file name. On 26.1 and 26.1.1 the JEI search integration is absent, because no JEI release
+  there offers it; REI works.
 - **Import and export**: Unified Settings Home saves your Unified settings and key bindings to one file and loads them in
   another instance, Minecraft version or loader. A preview shows what would change; the import applies the next time
   the game starts, after a backup that undoes it.

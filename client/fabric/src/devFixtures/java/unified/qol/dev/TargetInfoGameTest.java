@@ -1,14 +1,17 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import unified.qol.feature.targetinfo.EntityInfo;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
 import unified.qol.feature.targetinfo.TargetInfoSettings;
 import unified.qol.feature.targetinfo.TargetView;
 import unified.qol.feature.targetinfo.ToolAdvice.Mark;
+import unified.test.era.TestEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +69,7 @@ final class TargetInfoGameTest {
         // SC8: the same singleplayer, answered by the integrated server's host.
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("gamerule randomTickSpeed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
@@ -174,9 +177,9 @@ final class TargetInfoGameTest {
         check(shulker >= 2 && shulker <= 5, "a Shulker Box about once a second while targeted: " + shulker);
 
         // Not shown, not asked: F1, an open screen, Target Info disabled, block details off for the spawner.
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         check(queriesWhileWatching(40) == 0, "no QUERY while the HUD is hidden");
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         ctx.setScreen(() -> new InventoryScreen(ctx.computeOnClient(mc -> mc.player)));
         check(queriesWhileWatching(40) == 0, "no QUERY while a screen is open");
         ctx.setScreen(() -> null);
@@ -201,7 +204,7 @@ final class TargetInfoGameTest {
     private void clientOnly() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -240,7 +243,7 @@ final class TargetInfoGameTest {
         });
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -418,7 +421,7 @@ final class TargetInfoGameTest {
         // A visible bar for the screenshot: dirt by hand takes about 15 ticks.
         place("dirt");
         hold(ItemStack.EMPTY);
-        ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+        ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.getInput().holdKey(o -> o.keyAttack);
         ctx.waitTicks(12); // after a 5-tick cooldown from the previous break
         float dirt = ctx.computeOnClient(mc -> TargetInfoRenderer.lastProgress());
@@ -768,7 +771,7 @@ final class TargetInfoGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -820,7 +823,8 @@ final class TargetInfoGameTest {
                 check(effective(key).isBlank(), "vanilla language keeps the blank " + key + ": \"" + effective(key)
                         + "\"");
             }
-            check(ctx.computeOnClient(mc -> net.minecraft.world.entity.EntityTypes.HORSE.getDescription().getString())
+            check(ctx.computeOnClient(mc -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
+                    net.minecraft.resources.Identifier.withDefaultNamespace("horse")).getDescription().getString())
                     .equals("\u2000"), "vanilla horse description keeps the pack's U+2000");
 
             int builds = recoveryBuilds();
@@ -922,7 +926,7 @@ final class TargetInfoGameTest {
 
     private void reloadResources() {
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -997,7 +1001,7 @@ final class TargetInfoGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -1008,7 +1012,7 @@ final class TargetInfoGameTest {
     private String vanilla(String type, String language) {
         return ctx.computeOnClient(mc -> {
             var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "lang/" + language + ".json");
-            try (var in = mc.getVanillaPackResources().asResourceManager().getResourceOrThrow(id).open();
+            try (var in = TestEra.vanillaResource(mc, id);
                     var reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
                 return com.google.gson.JsonParser.parseReader(reader).getAsJsonObject()
                         .get("entity.minecraft." + type).getAsString();
@@ -1083,10 +1087,10 @@ final class TargetInfoGameTest {
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> TargetInfoRenderer.lastDrawn()) == null, "sky: nothing");
         lookAtTarget();
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         ctx.waitTicks(8); // past lastDrawn()'s quarter-second staleness window
         check(ctx.computeOnClient(mc -> TargetInfoRenderer.lastDrawn()) == null, "F1: nothing");
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         ctx.setScreen(() -> new InventoryScreen(ctx.computeOnClient(mc -> mc.player)));
         ctx.waitTicks(8); // past lastDrawn()'s quarter-second staleness window
         check(ctx.computeOnClient(mc -> TargetInfoRenderer.lastDrawn()) == null, "screen open: nothing");
@@ -1808,7 +1812,7 @@ final class TargetInfoGameTest {
         ctx.getInput().pressKey(o -> o.keyUse);
         ctx.waitForScreen(net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen.class);
         ctx.waitTicks(3);
-        ctx.runOnClient(mc -> mc.gui.screen().onClose());
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onClose());
         ctx.waitTicks(3);
     }
 
@@ -1853,7 +1857,7 @@ final class TargetInfoGameTest {
                     ctx.computeOnClient(mc -> TargetInfoRenderer.frames()),
                     ctx.computeOnClient(mc -> String.valueOf(
                             unified.qol.feature.targetinfo.TargetInfoFeature.activeSettings())),
-                    ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen())));
+                    ctx.computeOnClient(mc -> String.valueOf(ClientEra.screen(mc))));
         }
         check(view != null, "an overlay is drawn");
         return view;
@@ -1926,7 +1930,7 @@ final class TargetInfoGameTest {
 
     private void shot(String name) {
         // Advancement and recipe toasts would cover the right of the panel; they are not under test.
-        ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+        ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.waitTicks(2);
         ctx.takeScreenshot("targetinfo-" + name);
     }

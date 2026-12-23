@@ -18,6 +18,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -27,6 +28,7 @@ import unified.qol.feature.effecthud.EffectHudRenderer.Drawn;
 import unified.qol.feature.effecthud.EffectHudSettings;
 import unified.qol.ui.screen.QolWorkspace;
 import unified.settings.ui.UnifiedSettingsScreen;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for Effect HUD (effect-hud-v1.md §9). A disposable singleplayer world in
@@ -48,7 +50,7 @@ final class EffectHudGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -296,7 +298,7 @@ final class EffectHudGameTest {
             mc.getLanguageManager().setSelected("pt_br");
         });
         var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         reload.join();
         translation("Aviso de expiração", "Destaca efeitos com menos de 5 segundos restantes.");
         apply(s -> s.with(EffectHudSettings.SHOW_EFFECT_LEVEL, false));
@@ -332,7 +334,7 @@ final class EffectHudGameTest {
     private List<Boolean> settingButtons() {
         return ctx.computeOnClient(mc -> {
             List<Boolean> found = new ArrayList<>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w instanceof CycleButton<?> b) {
                     found.add(b.active);
                 }

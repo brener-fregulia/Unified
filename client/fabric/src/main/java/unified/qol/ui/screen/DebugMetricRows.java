@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import unified.client.era.ClientEra;
 import unified.qol.core.color.ColorPickerScreen;
 import unified.qol.core.color.ColorSwatch;
 import unified.qol.core.debug.DebugMetric;
@@ -116,7 +117,7 @@ final class DebugMetricRows {
                 buttonWidth, host));
         widgets.add(modeButton(draft, metric, name, MetricMode.ALWAYS, ALWAYS, SELECTED_ALWAYS, mode, rgb,
                 buttonWidth, host));
-        ColorSwatch swatch = new ColorSwatch(0, 0, SWATCH, name, rgb, s -> Minecraft.getInstance().gui.setScreen(
+        ColorSwatch swatch = new ColorSwatch(0, 0, SWATCH, name, rgb, s -> ClientEra.open(Minecraft.getInstance(),
                 new ColorPickerScreen(parent, name, rgb, metric.defaultRgb(), new ColorPickerScreen.Listener() {
                     @Override
                     public void apply(int chosen) {
@@ -189,13 +190,13 @@ final class DebugMetricRows {
         Component label = Component.translatable("qol_unified.feature." + DebugMetrics.OWNER + ".setting."
                 + DebugMetrics.COLORS);
         Component restoreText = Component.translatable(ColorPickerScreen.RESTORE_ALL);
-        Button restore = Button.builder(restoreText, b -> Minecraft.getInstance().gui.setScreen(new ConfirmScreen(
+        Button restore = Button.builder(restoreText, b -> ClientEra.open(Minecraft.getInstance(), new ConfirmScreen(
                         yes -> {
                             if (yes && draft.editable()) {
                                 draft.setValue(DebugMetrics.OWNER, DebugMetrics.COLORS, Map.of());
                                 host.changed();
                             }
-                            Minecraft.getInstance().gui.setScreen(parent);
+                            ClientEra.open(Minecraft.getInstance(), parent);
                         }, Component.translatable(ColorPickerScreen.RESTORE_ALL_CONFIRM),
                         Component.translatable(ColorPickerScreen.RESTORE_ALL_MESSAGE))))
                 .size(SettingRows.fit(font, List.of(I18n.get(ColorPickerScreen.RESTORE_ALL)), 100, Math.min(170,

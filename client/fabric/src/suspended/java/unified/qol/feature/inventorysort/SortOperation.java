@@ -10,6 +10,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import unified.client.era.ClientEra;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.inventorysort.SortPlanner.Stack;
 
@@ -122,7 +123,7 @@ final class SortOperation {
     }
 
     boolean tick(Minecraft mc, SettingsSnapshot current) {
-        if (mc.gui.screen() != screen || mc.getConnection() != connection || mc.player == null || mc.gameMode == null
+        if (ClientEra.screen(mc) != screen || mc.getConnection() != connection || mc.player == null || mc.gameMode == null
                 || screen.getMenu() != menu || mc.player.containerMenu != menu || !mc.player.isAlive() || mc.player.isSpectator()
                 || !settings.equals(current) || !mc.isWindowActive() || !menu.stillValid(mc.player)
                 || System.nanoTime() - started > 60_000_000_000L || !matches()) return false;

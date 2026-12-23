@@ -1,16 +1,16 @@
 --- a/unified/qol/dev/EnchantingOfferTooltip.java
 +++ b/unified/qol/dev/EnchantingOfferTooltip.java
 @@ -5,6 +5,7 @@
-
+ 
  /** Development-only holder for the last enchanting table offer tooltip ({@code EnchantmentScreenTooltipCapture}). */
  public final class EnchantingOfferTooltip {
 +    public static volatile int requested = -1;
      private static volatile List<Component> last;
-
+ 
      private EnchantingOfferTooltip() {
 --- a/unified/qol/dev/FoodHudGameTest.java
 +++ b/unified/qol/dev/FoodHudGameTest.java
-@@ -120,7 +120,7 @@
+@@ -127,7 +127,7 @@
              ctx.setScreen(() -> null);
              setFood(14, 3.5f, 20.0f);
              ctx.runOnClient(mc -> {
@@ -21,10 +21,10 @@
              });
 --- a/unified/qol/dev/ItemTooltipGameTest.java
 +++ b/unified/qol/dev/ItemTooltipGameTest.java
-@@ -245,8 +245,17 @@
+@@ -247,8 +247,17 @@
          }
      }
-
+ 
 +    private static List<Component> flatten(Component line) {
 +        List<Component> parts = new java.util.ArrayList<>();
 +        line.visitWithoutResult((style, text) -> {
@@ -39,8 +39,8 @@
 +        return flatten(line).stream().filter(part -> !part.getString().isEmpty())
                  .map(part -> part.getStyle().getColor()).toList();
      }
-
-@@ -309,6 +318,7 @@
+ 
+@@ -311,6 +320,7 @@
      /** The tooltip the screen built while the cursor is over offer {@code index}, or {@code null}. */
      private List<Component> offer(int index) {
          hoverOffer(index);
@@ -48,7 +48,7 @@
          EnchantingOfferTooltip.reset();
          ctx.waitTicks(3);
          return ctx.computeOnClient(mc -> EnchantingOfferTooltip.last());
-@@ -382,7 +392,7 @@
+@@ -384,7 +394,7 @@
          check(ctx.computeOnClient(mc -> mc.player.getInventory().getItem(0)
                  .getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream()
                  .filter(c -> c.getString().contains(" = ")).findFirst()
@@ -88,16 +88,16 @@
 +++ b/unified/qol/dev/mixin/RecipeBookComponentAccess.java
 @@ -20,7 +20,7 @@
      RecipeBookPage qolDev$page();
-
+ 
      @Invoker("checkSearchStringUpdate")
 -    void qolDev$checkSearchStringUpdate();
 +    void qolDev$checkSearchStringUpdate(String query);
-
+ 
      @Invoker("toggleFiltering")
      void qolDev$toggleFiltering();
 --- a/unified/qol/dev/MouseTweaksGameTest.java
 +++ b/unified/qol/dev/MouseTweaksGameTest.java
-@@ -576,8 +576,8 @@
+@@ -720,8 +720,8 @@
          ctx.waitTicks(1);
          if (debugMoves-- > 0) {
              LOGGER.info("[mousetweaks] move to {} at {},{} scale {} → mouse {},{} window {}x{} screen {}x{}", slot,
@@ -107,10 +107,10 @@
 +                    ctx.computeOnClient(mc -> mc.mouseHandler.getScaledYPos(mc.getWindow()) * scale),
                      ctx.computeOnClient(mc -> mc.getWindow().getWidth()),
                      ctx.computeOnClient(mc -> mc.getWindow().getHeight()),
-                     ctx.computeOnClient(mc -> mc.gui.screen().width),
+                     ctx.computeOnClient(mc -> ClientEra.screen(mc).width),
 --- a/unified/qol/dev/SoundControlGameTest.java
 +++ b/unified/qol/dev/SoundControlGameTest.java
-@@ -116,7 +116,7 @@
+@@ -118,7 +118,7 @@
              mc.options.showSubtitles().set(true);
              check(mc.options.showSubtitles().get(), "accessibility subtitles enabled");
              var subtitles = new LinkedHashMap<String, String>();
@@ -119,7 +119,7 @@
                  if (events.getSubtitle() != null) {
                      subtitles.put(sound.getIdentifier().toString(), events.getSubtitle().getString());
                  }
-@@ -573,7 +573,7 @@
+@@ -575,7 +575,7 @@
      /** SC-AC-18: the TNT fuse is its own event; TNT and Creeper explosions share one. */
      private void tntAndCreeper() {
          var heard = new LinkedHashMap<String, Float>();
@@ -128,18 +128,9 @@
                  heard.putIfAbsent(sound.getIdentifier().toString(), SoundControlHooks.factor(sound));
          commit(Map.of(TNT_PRIMED, new SoundRule(100, true)));
          try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-@@ -674,7 +674,7 @@
-     private static SoundInstance sound(Minecraft mc, String id, SoundSource source, boolean looping) {
-         SoundInstance sound = new SimpleSoundInstance(Identifier.parse(id), source, 1f, 1f, RandomSource.create(7),
-                 looping, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
--        sound.getOrResolve(mc.getSoundManager());
-+        sound.resolveAndSelectSound(mc.getSoundManager());
-         return sound;
-     }
-
 --- a/unified/qol/dev/UnifiedSearchGameTest.java
 +++ b/unified/qol/dev/UnifiedSearchGameTest.java
-@@ -479,7 +479,7 @@
+@@ -481,7 +481,7 @@
          ctx.runOnClient(mc -> {
              RecipeBookComponentAccess book = (RecipeBookComponentAccess) book(mc);
              book.qolDev$searchBox().setValue(query);

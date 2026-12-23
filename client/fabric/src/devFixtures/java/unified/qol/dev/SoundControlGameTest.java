@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.QolUnifiedClient;
@@ -16,6 +17,7 @@ import unified.qol.ui.SettingsDraft;
 import unified.qol.ui.UiKeys;
 import unified.settings.ui.WorkspaceKeys;
 import unified.test.acceptance.AcceptanceEvidence;
+import unified.test.era.TestEra;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -250,18 +252,18 @@ final class SoundControlGameTest {
         ctx.getInput().typeChars("villager");
         ctx.waitTicks(2);
         shot("05-all-villager");
-        check(ctx.computeOnClient(mc -> widget(mc.gui.screen(), SoundControlTexts.UNMUTE).isPresent()),
+        check(ctx.computeOnClient(mc -> widget(ClientEra.screen(mc), SoundControlTexts.UNMUTE).isPresent()),
                 "the search lists the muted villager");
         // The query is kept across tabs; clear it before working on the Rules tab.
         for (int i = 0; i < "villager".length(); i++) {
-            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_BACKSPACE));
+            ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_BACKSPACE));
         }
         ctx.waitTicks(2);
         // Cancel: toggling mute on the first row and leaving changes nothing.
         click(SoundControlTexts.TAB_RULES);
         click(SoundControlTexts.MUTE);
         click(UiKeys.CANCEL);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof SoundOptionsScreen), "Cancel returns");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof SoundOptionsScreen), "Cancel returns");
         on(core -> check(rules(core).get(CHICKEN).equals(new SoundRule(25, false)), "Cancel saved nothing"));
         // Done: the same toggle is saved and applied (rules are sorted by name, so the first row is the chicken).
         openFromOptions(null);
@@ -345,7 +347,7 @@ final class SoundControlGameTest {
         expectGain.accept(0.75);
         noWrite.run();
         pressKey(InputConstants.KEY_ESCAPE);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof SoundOptionsScreen), "Escape returns");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof SoundOptionsScreen), "Escape returns");
         check(!previewing() && effective(PORTAL) == 0.25f, "Escape restores the committed state");
         expectGain.accept(0.25);
         noWrite.run();
@@ -387,7 +389,7 @@ final class SoundControlGameTest {
         check(!previewing() && committed(PORTAL) == 0.7f && effective(PORTAL) == 0.7f, "nested Done saves and applies");
         expectGain.accept(0.7);
         check(read(config).contains("\"volume\": 70"), "nested Done wrote the rule");
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof unified.settings.ui.UnifiedSettingsScreen s && "sound_control".equals(s.navigation().selected())),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof unified.settings.ui.UnifiedSettingsScreen s && "sound_control".equals(s.navigation().selected())),
                 "back on the workspace with Sound Control still selected");
         click(UiKeys.category(unified.qol.core.FeatureCategory.HUD_INFORMATION));
         ctx.waitTicks(2);
@@ -515,7 +517,7 @@ final class SoundControlGameTest {
     private void dragSlider(int volume) {
         double[] position = ctx.computeOnClient(mc -> {
             var sliders = new ArrayList<AbstractWidget>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w instanceof net.minecraft.client.gui.components.AbstractSliderButton && EraWidgets.visible(w)) {
                     sliders.add(w);
                 }
@@ -560,7 +562,7 @@ final class SoundControlGameTest {
     /** SC-AC-10: rules still apply after a resource reload. */
     private void resourceReload() {
         CompletableFuture<Void> reload = ctx.computeOnClient(Minecraft::reloadResourcePacks);
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
         factors();
         if (audio) {
@@ -578,7 +580,7 @@ final class SoundControlGameTest {
         commit(Map.of(TNT_PRIMED, new SoundRule(100, true)));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             TestServerContext server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode creative @a");
             server.runCommand("time set noon");
             server.runCommand("difficulty easy");
@@ -674,7 +676,7 @@ final class SoundControlGameTest {
     private static SoundInstance sound(Minecraft mc, String id, SoundSource source, boolean looping) {
         SoundInstance sound = new SimpleSoundInstance(Identifier.parse(id), source, 1f, 1f, RandomSource.create(7),
                 looping, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
-        sound.getOrResolve(mc.getSoundManager());
+        TestEra.resolve(sound, mc.getSoundManager());
         return sound;
     }
 
@@ -739,7 +741,7 @@ final class SoundControlGameTest {
 
     /** The button is the last row of vanilla's options list; scroll to it like a player would, then click it. */
     private void openFromOptions(String screenshot) {
-        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+        ctx.runOnClient(mc -> visit(ClientEra.screen(mc), w -> {
             if (w instanceof net.minecraft.client.gui.components.OptionsList list) {
                 list.setScrollAmount(list.maxScrollAmount());
             }
@@ -760,12 +762,12 @@ final class SoundControlGameTest {
     }
 
     private String screenTitleKey() {
-        return ctx.computeOnClient(mc -> mc.gui.screen() != null
-                && mc.gui.screen().getTitle().getContents() instanceof TranslatableContents t ? t.getKey() : "");
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) != null
+                && ClientEra.screen(mc).getTitle().getContents() instanceof TranslatableContents t ? t.getKey() : "");
     }
 
     private void click(String key) {
-        double[] position = ctx.computeOnClient(mc -> widget(mc.gui.screen(), key).map(w -> {
+        double[] position = ctx.computeOnClient(mc -> widget(ClientEra.screen(mc), key).map(w -> {
             int scale = mc.getWindow().getGuiScale();
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         })).orElseThrow(() -> new AssertionError("No active widget " + key));
@@ -775,7 +777,7 @@ final class SoundControlGameTest {
     }
 
     private void pressKey(int key) {
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(key));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(key));
         ctx.waitTicks(3);
     }
 
@@ -811,7 +813,7 @@ final class SoundControlGameTest {
     }
 
     private void shot(String name) {
-        ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+        ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.waitTicks(2);
         ctx.takeScreenshot("soundcontrol-" + name);
     }

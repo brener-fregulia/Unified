@@ -17,7 +17,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -93,7 +92,7 @@ public class EntityTimersGameTest {
     @GameTest(maxTicks = 100)
     public void growingAndAgeLockedBabies(GameTestHelper h) {
         Rig r = rig(h, "timers-baby", false);
-        Cow calf = spawn(h, EntityTypes.COW);
+        Cow calf = spawn(h, EraTypes.COW);
         calf.setAge(-24000);
         Answer first = ask(h, r, calf, Revision.NONE);
         EntityTimers t = timers(h, first);
@@ -111,7 +110,7 @@ public class EntityTimersGameTest {
     @GameTest
     public void breedingCooldownAndLove(GameTestHelper h) {
         Rig r = rig(h, "timers-breed", false);
-        Cow cow = spawn(h, EntityTypes.COW);
+        Cow cow = spawn(h, EraTypes.COW);
         EntityTimers idle = timers(h, ask(h, r, cow, Revision.NONE));
         h.assertValueEqual(EntityTimers.none(), idle, "an idle adult has no timers");
         cow.setInLoveTime(600);
@@ -128,24 +127,24 @@ public class EntityTimersGameTest {
     @GameTest
     public void conversionEggScuteAndRestocks(GameTestHelper h) {
         Rig r = rig(h, "timers-misc", false);
-        var zombie = spawn(h, EntityTypes.ZOMBIE_VILLAGER);
+        var zombie = spawn(h, EraTypes.ZOMBIE_VILLAGER);
         h.assertValueEqual(EntityTimers.none(), timers(h, ask(h, r, zombie, Revision.NONE)), "not converting");
         nbt(h, zombie, tag -> tag.putInt("ConversionTime", 3600));
         EntityTimers converting = timers(h, ask(h, r, zombie, Revision.NONE));
         h.assertTrue(converting.conversion() != null && converting.conversion().remainingTicks() == 3600,
                 "converting (upper bound): " + converting);
 
-        Chicken chicken = spawn(h, EntityTypes.CHICKEN);
+        Chicken chicken = spawn(h, EraTypes.CHICKEN);
         chicken.eggTime = 500;
         h.assertTrue(timers(h, ask(h, r, chicken, Revision.NONE)).lay().remainingTicks() == 500, "next egg");
         chicken.setChickenJockey(true);
         h.assertTrue(timers(h, ask(h, r, chicken, Revision.NONE)).lay() == null, "a jockey lays no eggs");
 
-        var armadillo = spawn(h, EntityTypes.ARMADILLO);
+        var armadillo = spawn(h, EraTypes.ARMADILLO);
         nbt(h, armadillo, tag -> tag.putInt("scute_time", 7000));
         h.assertTrue(timers(h, ask(h, r, armadillo, Revision.NONE)).lay().remainingTicks() == 7000, "next scute");
 
-        Villager villager = spawn(h, EntityTypes.VILLAGER);
+        Villager villager = spawn(h, EraTypes.VILLAGER);
         h.assertValueEqual(EntityTimers.NO_RESTOCKS, timers(h, ask(h, r, villager, Revision.NONE)).restocksToday(),
                 "no profession: no restocks field");
         villager.setVillagerData(villager.getVillagerData().withProfession(h.getLevel().registryAccess(),
@@ -161,7 +160,7 @@ public class EntityTimersGameTest {
     @GameTest
     public void ownerAndTimersInOneQuery(GameTestHelper h) {
         Rig r = rig(h, "timers-batch", true);
-        Wolf wolf = spawn(h, EntityTypes.WOLF);
+        Wolf wolf = spawn(h, EraTypes.WOLF);
         wolf.setTame(true, false);
         wolf.setOwnerReference(EntityReference.of(r.player().getUUID()));
         wolf.setInLoveTime(300);
@@ -180,10 +179,10 @@ public class EntityTimersGameTest {
     @GameTest
     public void invalidTargetsAndLiveSwitch(GameTestHelper h) {
         Rig r = rig(h, "timers-invalid", false);
-        var zombie = spawn(h, EntityTypes.ZOMBIE);
+        var zombie = spawn(h, EraTypes.ZOMBIE);
         h.assertValueEqual(Status.UNAVAILABLE, ask(h, r, zombie, Revision.NONE).status(), "a zombie has no timers");
         h.assertValueEqual(Status.UNAVAILABLE, ask(h, r, r.player(), Revision.NONE).status(), "never a player");
-        Cow cow = spawn(h, EntityTypes.COW);
+        Cow cow = spawn(h, EraTypes.COW);
         r.clock().advanceMillis(1_000);
         h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(r.companion(), r.player(), query(h, cow,
                 "minecraft:pig", List.of(new CapabilityQuery(0, Revision.NONE))))).status(), "wrong type");

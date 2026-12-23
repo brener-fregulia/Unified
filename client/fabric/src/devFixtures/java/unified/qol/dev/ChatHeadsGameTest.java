@@ -2,10 +2,12 @@ package unified.qol.dev;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.ChatScreen;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.config.FeatureChoice;
+import unified.qol.core.era.EraClient;
 import unified.qol.feature.chatheads.ChatHeadComponents;
 import unified.qol.feature.chatheads.ChatHeadsFeature;
 import unified.qol.feature.chatheads.ChatHeadsSettings;
@@ -13,6 +15,7 @@ import unified.qol.mixin.ChatComponentAccessor;
 import unified.qol.mixin.PlayerTabOverlayAccessor;
 import unified.qol.ui.screen.QolWorkspace;
 import unified.settings.ui.UnifiedSettingsScreen;
+import unified.test.era.TestEra;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.resources.language.I18n;
 import java.util.List;
@@ -52,7 +55,7 @@ final class ChatHeadsGameTest {
         });
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("time set noon");
             server.runCommand("gamemode survival @a");
             singleplayer();
@@ -151,12 +154,12 @@ final class ChatHeadsGameTest {
         shot("popup-tab");
         ctx.getInput().typeChars(" CH3");
         key("enter");
-        ctx.waitFor(mc -> mc.gui.screen() == null, 40);
-        check(ctx.computeOnClient(mc -> mc.gui.hud.getChat().getRecentChat().getLast())
+        ctx.waitFor(mc -> ClientEra.screen(mc) == null, 40);
+        check(ctx.computeOnClient(mc -> EraClient.chat(mc).getRecentChat().getLast())
                 .equals("/msg " + name + " CH3"), "TAB and Enter preserve command");
         popup("/tp " + prefix, "tp");
         key("escape");
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ChatScreen), "Escape dismisses popup");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ChatScreen), "Escape dismisses popup");
         shot("popup-dismissed");
         suggestionSetting(false);
         popup("/msg " + prefix, "setting-off");
@@ -290,7 +293,7 @@ final class ChatHeadsGameTest {
         for (double scale : new double[] {0.5, 1.0}) {
             ctx.runOnClient(mc -> {
                 mc.options.chatScale().set(scale);
-                mc.gui.hud.getChat().rescaleChat();
+                EraClient.chat(mc).rescaleChat();
             });
             chat("Chat scale " + scale);
             shot("06-chat-scale-" + scale);
@@ -314,7 +317,7 @@ final class ChatHeadsGameTest {
         }
         ctx.getInput().pressKey(o -> o.keyChat);
         ctx.waitTicks(5);
-        ctx.runOnClient(mc -> mc.gui.hud.getChat().scrollChat(6));
+        ctx.runOnClient(mc -> EraClient.chat(mc).scrollChat(6));
         shot("08-scrolled");
         ctx.setScreen(() -> null);
 
@@ -337,12 +340,12 @@ final class ChatHeadsGameTest {
         ctx.waitTicks(3);
         ctx.getInput().holdKey(o -> o.keyPlayerList);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> ((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible()),
+        check(ctx.computeOnClient(mc -> ((PlayerTabOverlayAccessor) EraClient.tabList(mc)).qolUnified$visible()),
                 "vanilla player list opens");
         shot("tab-" + label);
         ctx.getInput().releaseKey(o -> o.keyPlayerList);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> !((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible()),
+        check(ctx.computeOnClient(mc -> !((PlayerTabOverlayAccessor) EraClient.tabList(mc)).qolUnified$visible()),
                 "vanilla player list closes");
         server.runCommand("scoreboard objectives remove ch2");
     }
@@ -354,14 +357,14 @@ final class ChatHeadsGameTest {
                 mc.getLanguageManager().setSelected(language);
             });
             var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-            ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+            ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
             reload.join();
         }
         ctx.setScreen(() -> QolWorkspace.open(new TitleScreen(), "chat_heads"));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(3);
         ctx.runOnClient(mc -> {
-            check(QolWorkspace.of(mc.gui.screen()).orElseThrow().panelShows(ChatHeadsSettings.OVERLAP) == external,
+            check(QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().panelShows(ChatHeadsSettings.OVERLAP) == external,
                     "overlap guidance follows mod presence");
             check(I18n.get(ChatHeadsSettings.OVERLAP).contains(language.equals("pt_br") ? "duplicatas" : "duplicates"),
                     "localized guidance " + language);
@@ -395,7 +398,7 @@ final class ChatHeadsGameTest {
         });
         try (var world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             name = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
             UUID self = ctx.computeOnClient(mc -> mc.player.getUUID());
             GuiMessage hello = chat("Hello from chat heads");
@@ -428,7 +431,7 @@ final class ChatHeadsGameTest {
                 setEnabled(false);
                 setPosition("before_name");
                 setEnabled(true);
-                ctx.runOnClient(mc -> mc.gui.hud.getChat().rescaleChat());
+                ctx.runOnClient(mc -> EraClient.chat(mc).rescaleChat());
                 List<GuiMessage> after = messages();
                 check(after.size() == before.size(), "history size");
                 for (int j = 0; j < before.size(); j++) {
@@ -454,7 +457,7 @@ final class ChatHeadsGameTest {
             check("before_line".equals(ChatHeadsFeature.position()), "saved position effective again");
         });
         try (var world = ctx.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             GuiMessage message = chat("Restored Unified decoration");
             check(heads(message) == 1 && headProfile(message.content().getSiblings().getFirst()) != null,
                     "one restored glyph before the line");
@@ -471,7 +474,7 @@ final class ChatHeadsGameTest {
     }
 
     private static GuiMessage latestWith(Minecraft mc, String text) {
-        for (GuiMessage message : ((ChatComponentAccessor) mc.gui.hud.getChat()).qolUnified$allMessages()) {
+        for (GuiMessage message : ((ChatComponentAccessor) EraClient.chat(mc)).qolUnified$allMessages()) {
             if (message.content().getString().endsWith("> " + text)) {
                 return message;
             }
@@ -480,7 +483,7 @@ final class ChatHeadsGameTest {
     }
 
     private List<GuiMessage> messages() {
-        return ctx.computeOnClient(mc -> List.copyOf(((ChatComponentAccessor) mc.gui.hud.getChat())
+        return ctx.computeOnClient(mc -> List.copyOf(((ChatComponentAccessor) EraClient.chat(mc))
                 .qolUnified$allMessages()));
     }
 

@@ -63,37 +63,37 @@ public final class JeiProbe implements IModPlugin, Viewer {
 
     @Override
     public String searchText() {
-        return runtime.getGuiRuntime().getIngredientFilter().getFilterText();
+        return JeiGui.of(runtime).getIngredientFilter().getFilterText();
     }
 
     @Override
     public void search(String text) {
-        runtime.getGuiRuntime().getIngredientFilter().setFilterText(text);
+        JeiGui.of(runtime).getIngredientFilter().setFilterText(text);
     }
 
     @Override
     public List<ItemStack> results() {
-        return runtime.getGuiRuntime().getIngredientFilter().getFilteredItemStacks();
+        return JeiGui.of(runtime).getIngredientFilter().getFilteredItemStacks();
     }
 
     @Override
     public boolean searchFocused() {
-        return runtime.getGuiRuntime().getIngredientListOverlay().hasKeyboardFocus();
+        return JeiGui.of(runtime).getIngredientListOverlay().hasKeyboardFocus();
     }
 
     @Override
     public GuiRect panel() {
-        var overlay = runtime.getGuiRuntime().getIngredientListOverlay();
-        ScreenRectangle b = overlay.getBounds();
+        var overlay = JeiGui.of(runtime).getIngredientListOverlay();
+        ScreenRectangle b = JeiGui.bounds(overlay);
         return !overlay.isListDisplayed() || b.width() <= 0 ? null
                 : new GuiRect(b.left(), b.top(), b.width(), b.height());
     }
 
     @Override
     public List<GuiRect> otherAreas() {
-        var bookmarks = runtime.getGuiRuntime().getBookmarkOverlay();
-        ScreenRectangle b = bookmarks.getBounds();
-        return !bookmarks.isListDisplayed() || b.width() <= 0 ? List.of()
+        var bookmarks = JeiGui.of(runtime).getBookmarkOverlay();
+        ScreenRectangle b = JeiGui.bounds(bookmarks);
+        return !JeiGui.displayed(bookmarks) || b.width() <= 0 ? List.of()
                 : List.of(new GuiRect(b.left(), b.top(), b.width(), b.height()));
     }
 
@@ -113,13 +113,13 @@ public final class JeiProbe implements IModPlugin, Viewer {
     }
 
     private void show(RecipeIngredientRole role, ItemStack item) {
-        runtime.getGuiRuntime().getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
+        JeiGui.of(runtime).getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
                 .createFocus(role, VanillaTypes.ITEM_STACK, item));
     }
 
     @Override
     public boolean recipesOpen() {
-        return runtime.getGuiRuntime().getRecipesGui().isOpen();
+        return JeiGui.recipesOpen(runtime);
     }
 
     @Override

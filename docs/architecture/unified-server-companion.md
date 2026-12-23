@@ -1550,6 +1550,18 @@ with the 26.4 adapters. The integrated host and LAN pass; dedicated TCP cases
 wait for the PO's `fabric-26.4.1` fixture. Paper 26.4.1 has ALPHA builds only
 and stays **[Blocked]**. Evidence: [MV2.3](../qa/mv2-3-modern-client.md).
 
+### 16.5 Minecraft 26.2, 26.1.2, 26.1.1 and 26.1 (MV2.3, 2026-12-23)
+
+`-Punified.mc=<version>` builds `unified-server-<version>.0-alpha.1-SNAPSHOT.jar`
+from the same sources. The 52 server game tests, the integrated host and LAN
+pass on each; dedicated TCP waits for a fixture per version, and Paper was not
+tested. Two differences come from the versions:
+
+- Fabric API for 26.1 and 26.1.1 has no permission module: only the operator
+  level counts, named `unified.*` permissions do not exist there.
+- Before 26.3 a brewing stand does not save its total time; the companion uses
+  the fixed 400 ticks of those versions.
+
 ## 17. TI-O1: entity owners (2026-12-13)
 
 `unified:entity_owner` ([Protocol V1 §16](../specifications/unified-server-protocol-v1.md#16-capability-unifiedentity_owner-schema-1-ti-o1))

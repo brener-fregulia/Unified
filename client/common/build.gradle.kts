@@ -15,6 +15,10 @@ base {
     archivesName = (property("archives_base_name") as String) + "-common"
 }
 
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
+sourceSets.main { addAdapters(java, "client/common-java") } // MV2.3: unified.client.era
+
 // The client-only Minecraft JAR is not merged with the server JAR, so Loom adds no Fabric @Environment annotations
 // to it and javac has no reference to a missing Fabric class (MDA1b §20.9).
 loom {

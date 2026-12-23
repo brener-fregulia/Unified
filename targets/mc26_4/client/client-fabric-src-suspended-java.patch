@@ -2,7 +2,7 @@
 +++ b/unified/qol/feature/inventorysort/SortIcon.java
 @@ -32,7 +32,7 @@
      }
-
+ 
      @Override
 -    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 +    protected void extractContents(GuiGraphicsExtractor g) {

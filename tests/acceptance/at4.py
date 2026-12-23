@@ -395,6 +395,8 @@ def options_text(data_version, fast_options=None):
 # ---------------------------------------------------------------- tick health and startup counts
 
 OVERLOAD = re.compile(r"Can't keep up! Is the server overloaded\? Running (\d+)ms or (\d+) ticks behind")
+# Before 26.3 the window is a GLFW one and the client logs only its LWJGL backend; since then it logs both lines.
+GLFW_WINDOW = "Backend library: LWJGL"
 STARTS = ("Created window using SDL video driver", "Starting integrated minecraft server",
           "Starting Minecraft server on")
 BACKEND = re.compile(r"Using graphics backend (\S+), using drivers: (.+)$")
@@ -402,7 +404,7 @@ BACKEND = re.compile(r"Using graphics backend (\S+), using drivers: (.+)$")
 
 def log_diagnostics(logs):
     """Tick health, game and server starts and graphics backends from a case's launch logs."""
-    overloads, behind, starts, backends = 0, 0, {s: 0 for s in STARTS}, []
+    overloads, behind, starts, backends, glfw = 0, 0, {s: 0 for s in STARTS}, [], 0
     for log in logs:
         try:
             text = Path(log).read_text(encoding="utf-8", errors="replace")
@@ -417,7 +419,8 @@ def log_diagnostics(logs):
                     starts[marker] += 1
             if match := BACKEND.search(line):
                 backends.append(f"{match.group(1)}: {match.group(2).strip()}")
+            glfw += GLFW_WINDOW in line
     return {"tick_overload_warnings": overloads, "max_ticks_behind": behind,
             "sustained_overload": overloads >= 3,
-            "client_windows": starts[STARTS[0]], "integrated_servers": starts[STARTS[1]],
+            "client_windows": starts[STARTS[0]] or glfw, "integrated_servers": starts[STARTS[1]],
             "dedicated_servers": starts[STARTS[2]], "graphics_backends": sorted(set(backends))}

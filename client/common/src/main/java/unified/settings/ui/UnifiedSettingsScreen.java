@@ -35,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.ClientUpdates;
+import unified.client.era.ClientEra;
 import unified.release.Channel;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.api.PanelArea;
@@ -788,7 +789,7 @@ public final class UnifiedSettingsScreen extends Screen {
                         ConfigTransfers.transfer().isPending() ? WorkspaceKeys.TRANSFER_WAITING
                                 : WorkspaceKeys.TRANSFER_HINT), HomeList.TEXT)),
                 List.of(Button.builder(Component.translatable(WorkspaceKeys.TRANSFER_OPEN),
-                                button -> minecraft.gui.setScreen(new ConfigTransferScreen(this)))
+                                button -> ClientEra.open(minecraft, new ConfigTransferScreen(this)))
                         .bounds(0, 0, 110, 20).createNarration(narration -> transfer.copy()).build()), 0));
         // RM2: the global Changelog entry, opened only through the vanilla link confirmation.
         rows.add(HomeList.row(font, rowWidth, List.of(
@@ -1142,6 +1143,6 @@ public final class UnifiedSettingsScreen extends Screen {
             SettingsWorkspace workspace = Objects.requireNonNull(session.workspace);
             safeRun(session.entry.modId(), "closed", workspace::closed);
         }
-        minecraft.gui.setScreen(parent);
+        ClientEra.open(minecraft, parent);
     }
 }

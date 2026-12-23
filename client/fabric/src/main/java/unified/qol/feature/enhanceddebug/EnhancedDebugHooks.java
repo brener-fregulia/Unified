@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.SettingsSnapshot;
@@ -146,7 +147,7 @@ public final class EnhancedDebugHooks {
 
     private static void openPicker(Identifier id, Component subject) {
         Minecraft mc = Minecraft.getInstance();
-        Screen parent = mc.gui.screen();
+        Screen parent = ClientEra.screen(mc);
         String search = "";
         double scroll = 0;
         if (parent instanceof DebugOptionsScreen options && options.getOptionList() != null) {
@@ -186,12 +187,12 @@ public final class EnhancedDebugHooks {
                 }, true);
         picker.afterReturn(() -> {
             // Returning re-initializes the F3 + F6 screen: show the same search and scroll position again.
-            if (mc.gui.screen() instanceof DebugOptionsScreen options && options.getOptionList() != null) {
+            if (ClientEra.screen(mc) instanceof DebugOptionsScreen options && options.getOptionList() != null) {
                 options.getOptionList().updateSearch(keepSearch);
                 options.getOptionList().setScrollAmount(keepScroll);
             }
         });
-        mc.gui.setScreen(picker);
+        ClientEra.open(mc, picker);
     }
 
     @SuppressWarnings("unchecked")

@@ -33,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -40,6 +41,7 @@ import unified.qol.dev.mixin.CreativeScreenAccess;
 import unified.qol.dev.mixin.RecipeBookComponentAccess;
 import unified.qol.dev.mixin.RecipeBookPageAccess;
 import unified.qol.dev.mixin.RecipeBookScreenAccess;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for Unified Search (unified-search-v1.md §13.4), in a disposable singleplayer world
@@ -68,7 +70,7 @@ final class UnifiedSearchGameTest {
         on(core -> check(core.registry().require(ID).descriptor().settings().isEmpty(), "the switch only"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("difficulty peaceful");
             server.runCommand("gamerule randomTickSpeed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
@@ -273,7 +275,7 @@ final class UnifiedSearchGameTest {
         server.runCommand("tp @a 0.5 100 0.5 0 35");
         ctx.waitTicks(3);
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof CraftingScreen);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof CraftingScreen);
         ctx.waitTicks(3);
         showBook();
         List<String> table = recipeSearch("botas");
@@ -348,7 +350,7 @@ final class UnifiedSearchGameTest {
             return new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), operatorTab);
         });
         ctx.waitForScreen(CreativeModeInventoryScreen.class);
-        ctx.runOnClient(mc -> ((CreativeScreenAccess) mc.gui.screen()).qolDev$selectTab(CreativeModeTabs.searchTab()));
+        ctx.runOnClient(mc -> ((CreativeScreenAccess) ClientEra.screen(mc)).qolDev$selectTab(CreativeModeTabs.searchTab()));
         ctx.waitTicks(2);
         clickSearchBox();
     }
@@ -359,7 +361,7 @@ final class UnifiedSearchGameTest {
      */
     private void clickSearchBox() {
         int[] at = ctx.computeOnClient(mc -> {
-            var box = ((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox();
+            var box = ((CreativeScreenAccess) ClientEra.screen(mc)).qolDev$searchBox();
             return new int[] {box.getX() + 4, box.getY() + 4};
         });
         double scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
@@ -367,14 +369,14 @@ final class UnifiedSearchGameTest {
         ctx.waitTicks(1);
         ctx.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
         ctx.waitTicks(1);
-        check(ctx.computeOnClient(mc -> ((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox().isFocused()),
+        check(ctx.computeOnClient(mc -> ((CreativeScreenAccess) ClientEra.screen(mc)).qolDev$searchBox().isFocused()),
                 "the creative search box is focused after a click on it");
     }
 
     /** Clears the box, types {@code query} through the game's input and returns the shown stacks (same objects). */
     private List<ItemStack> creativeSearch(String query) {
         ctx.runOnClient(mc -> {
-            CreativeScreenAccess screen = (CreativeScreenAccess) mc.gui.screen();
+            CreativeScreenAccess screen = (CreativeScreenAccess) ClientEra.screen(mc);
             screen.qolDev$searchBox().setValue("");
             screen.qolDev$refreshSearchResults();
         });
@@ -383,10 +385,10 @@ final class UnifiedSearchGameTest {
         }
         ctx.waitTicks(1);
         return ctx.computeOnClient(mc -> {
-            var box = ((CreativeScreenAccess) mc.gui.screen()).qolDev$searchBox();
+            var box = ((CreativeScreenAccess) ClientEra.screen(mc)).qolDev$searchBox();
             check(box.getValue().equals(query), "typed (box '" + box.getValue() + "', expected '" + query
-                    + "', focused " + box.isFocused() + ", screen " + mc.gui.screen().getClass().getSimpleName() + ")");
-            return new ArrayList<>(((CreativeModeInventoryScreen) mc.gui.screen()).getMenu().items);
+                    + "', focused " + box.isFocused() + ", screen " + ClientEra.screen(mc).getClass().getSimpleName() + ")");
+            return new ArrayList<>(((CreativeModeInventoryScreen) ClientEra.screen(mc)).getMenu().items);
         });
     }
 
@@ -531,7 +533,7 @@ final class UnifiedSearchGameTest {
     }
 
     private static RecipeBookComponent<?> book(Minecraft mc) {
-        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) mc.gui.screen();
+        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
         return ((RecipeBookScreenAccess) screen).qolDev$recipeBook();
     }
 
@@ -549,7 +551,7 @@ final class UnifiedSearchGameTest {
 
     private void reload() {
         CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -602,8 +604,8 @@ final class UnifiedSearchGameTest {
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() != null) {
-                mc.gui.screen().onClose();
+            if (ClientEra.screen(mc) != null) {
+                ClientEra.screen(mc).onClose();
             }
         });
         ctx.waitTicks(2);

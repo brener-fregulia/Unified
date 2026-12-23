@@ -1,6 +1,7 @@
 package unified.qol.feature.zoom;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.era.ClientEra;
 import unified.qol.core.FeatureContext;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.ui.screen.SettingsKeyBinding;
@@ -36,7 +37,7 @@ public final class ZoomHooks {
         if (key != null) {
             return;
         }
-        key = KeyMappingHelper.registerKeyMapping(new KeyMapping(KEY_ZOOM, InputConstants.Type.KEYBOARD,
+        key = KeyMappingHelper.registerKeyMapping(new KeyMapping(KEY_ZOOM, ClientEra.KEYBOARD,
                 InputConstants.KEY_Z, SettingsKeyBinding.category()));
         ClientTickEvents.END_CLIENT_TICK.register(ZoomHooks::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> CONTROLLER.reset());
@@ -65,7 +66,7 @@ public final class ZoomHooks {
             lastLevel = null;
             return;
         }
-        boolean blocked = minecraft.gui.screen() != null || !minecraft.isWindowActive() || minecraft.isPaused()
+        boolean blocked = ClientEra.screen(minecraft) != null || !minecraft.isWindowActive() || minecraft.isPaused()
                 || minecraft.player.isDeadOrDying()
                 || (lastPlayer != null && minecraft.player != lastPlayer) // respawn creates a new player
                 || (lastLevel != null && minecraft.level != lastLevel); // dimension change
@@ -111,7 +112,7 @@ public final class ZoomHooks {
         refresh();
         if (CONTROLLER.config().toggle() == false && key != null) {
             Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.gui.screen() == null && minecraft.isWindowActive()) {
+            if (ClientEra.screen(minecraft) == null && minecraft.isWindowActive()) {
                 CONTROLLER.hold(key.isDown()); // a release between ticks ends the zoom this frame
             }
         }

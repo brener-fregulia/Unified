@@ -1,15 +1,18 @@
 // MV2.2 residual deltas: compile only the Java files named in a target patch from a private build directory.
 // Recurring API differences are adapter classes in targets/<target>/client/java instead (multi-version-client.md).
 // git apply checks context and fails on drift. No checkout files or index are modified.
-val adapterDir = rootProject.file("targets/${project(":client:fabric").extra["targetAdapters"]}/client")
+@Suppress("UNCHECKED_CAST")
+val adapterDirs = (project(":client:fabric").extra["targetAdapters"] as List<String>).asReversed()
+    .map { rootProject.file("targets/$it/client") }
 val repository = rootProject.projectDir
-for (module in listOf(":client:common", ":client:fabric", ":tests:settings-runtime", ":tests:server-runtime")) {
+for (module in listOf(":client:common", ":client:fabric", ":mods:server", ":tests:settings-runtime",
+        ":tests:server-runtime")) {
     val owner = project(module)
     owner.extensions.getByType<SourceSetContainer>().forEach { source ->
         val patches = source.java.srcDirs.mapNotNull { dir ->
             val name = dir.relativeTo(repository).invariantSeparatorsPath.replace('/', '-')
-            val patch = adapterDir.resolve("$name.patch")
-            if (patch.isFile) dir to patch else null
+            // The most specific target directory that has the patch provides all of it.
+            adapterDirs.map { it.resolve("$name.patch") }.firstOrNull { it.isFile }?.let { dir to it }
         }
         if (patches.isEmpty()) return@forEach
         val changed = patches.flatMap { (dir, patch) ->

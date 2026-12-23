@@ -2,7 +2,7 @@
 +++ b/unified/settings/ui/FeatureSwitch.java
 @@ -62,7 +62,7 @@
      }
-
+ 
      @Override
 -    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 +    protected void extractContents(GuiGraphicsExtractor g) {
@@ -11,9 +11,9 @@
          int y = getY();
 --- a/unified/settings/ui/HomeList.java
 +++ b/unified/settings/ui/HomeList.java
-@@ -135,14 +135,14 @@
+@@ -137,14 +137,14 @@
          }
-
+ 
          @Override
 -        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
@@ -28,11 +28,22 @@
                  right -= 4;
              }
              int textHeight = lines.size() * (font.lineHeight + 1);
+--- a/unified/settings/ui/ModuleTab.java
++++ b/unified/settings/ui/ModuleTab.java
+@@ -66,7 +66,7 @@
+     }
+ 
+     @Override
+-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
++    protected void extractContents(GuiGraphicsExtractor g) {
+         int x = getX();
+         int y = getY();
+         int w = getWidth();
 --- a/unified/settings/ui/NavList.java
 +++ b/unified/settings/ui/NavList.java
 @@ -104,11 +104,11 @@
          }
-
+ 
          @Override
 -        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
 +        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
@@ -42,25 +53,14 @@
 -            button.extractRenderState(g, mouseX, mouseY, delta);
 +            button.extractRenderState(g);
          }
-
+ 
          @Override
 @@ -156,7 +156,7 @@
          }
-
+ 
          @Override
 -        protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 +        protected void extractContents(GuiGraphicsExtractor g) {
              int x = getX();
              int y = getY();
              int w = getWidth();
---- a/unified/settings/ui/ModuleTab.java
-+++ b/unified/settings/ui/ModuleTab.java
-@@ -66,7 +66,7 @@
-     }
-
-     @Override
--    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-+    protected void extractContents(GuiGraphicsExtractor g) {
-         int x = getX();
-         int y = getY();
-         int w = getWidth();

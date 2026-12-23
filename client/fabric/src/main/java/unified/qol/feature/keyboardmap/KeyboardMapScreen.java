@@ -1,7 +1,9 @@
 package unified.qol.feature.keyboardmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.era.ClientEra;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraInputs;
 import unified.qol.feature.keyboardmap.BindingFilter.Visibility;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -32,6 +34,8 @@ import net.minecraft.util.FormattedCharSequence;
  * through {@link RemapSession}; selecting never writes.
  */
 public final class KeyboardMapScreen extends Screen {
+    /** The physical F key, for the search gesture. */
+    private static final int F = EraInputs.scancode(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F));
     // Approved palette (keyboard-map-ux-v1.md §8.1).
     private static final int PANEL = 0xB4101010;
     private static final int FILL_FREE = 0xCC2A2A2A;
@@ -184,7 +188,7 @@ public final class KeyboardMapScreen extends Screen {
         Button done = Button.builder(doneText, b -> onClose())
                 .bounds(width - m - doneWidth, y, doneWidth, 20).build();
         Button binds = Button.builder(bindsText, b ->
-                        minecraft.gui.setScreen(new KeyBindsScreen(this, minecraft.options)))
+                        ClientEra.open(minecraft, new KeyBindsScreen(this, minecraft.options)))
                 .bounds(width - m - doneWidth - 4 - bindsWidth, y, bindsWidth, 20).build();
         addRenderableWidget(binds);
         addRenderableWidget(done);
@@ -298,7 +302,7 @@ public final class KeyboardMapScreen extends Screen {
     }
 
     private boolean searchGesture(InputId input) {
-        return inspection.focusSearch(input, InputConstants.KEY_F,
+        return inspection.focusSearch(input, F,
                 net.minecraft.client.input.InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY);
     }
 
@@ -313,7 +317,7 @@ public final class KeyboardMapScreen extends Screen {
         if (owner != null) parts.add(ownerName(owner));
         if (visibility != Visibility.ALL) parts.add(Component.translatable(filterKey(visibility.id())).getString());
         if (category != null) parts.add(category);
-        if (searchGesture(InputId.key(InputConstants.KEY_F))) parts.add(km("gesture").getString());
+        if (searchGesture(InputId.key(F))) parts.add(km("gesture").getString());
         if (inspection.selected(Inspection.Modifier.ALT) || inspection.selected(Inspection.Modifier.SHIFT)) {
             parts.add(km("mouse_hint").getString());
         }
@@ -583,7 +587,7 @@ public final class KeyboardMapScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (session.state() == RemapSession.State.CAPTURING) {
             String id = session.target();
-            if (session.offer(InputId.mouse(event.button())) == RemapSession.Outcome.APPLIED) {
+            if (session.offer(InputId.mouse(EraInputs.sdlButton(event.button()))) == RemapSession.Outcome.APPLIED) {
                 afterChange(id);
             } else {
                 refreshUi();
@@ -666,7 +670,7 @@ public final class KeyboardMapScreen extends Screen {
     @Override
     public void onClose() {
         session.cancel();
-        minecraft.gui.setScreen(parent);
+        ClientEra.open(minecraft, parent);
     }
 
     // ---- Hit testing ----

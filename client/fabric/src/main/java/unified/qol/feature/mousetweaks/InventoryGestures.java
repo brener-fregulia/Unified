@@ -1,5 +1,6 @@
 package unified.qol.feature.mousetweaks;
 
+import unified.client.era.ClientEra;
 import unified.qol.core.gui.WheelAccumulator;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.core.era.SlotLookup;
@@ -443,7 +444,7 @@ final class InventoryGestures {
     /** The screen is current, focused, and its menu is still the player's open menu. */
     private boolean ready() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.gameMode != null && minecraft.player != null && minecraft.gui.screen() == screen
+        return minecraft.gameMode != null && minecraft.player != null && ClientEra.screen(minecraft) == screen
                 && minecraft.isWindowActive() && minecraft.player.containerMenu == menu()
                 && (containerId == -1 || containerId == menu().containerId);
     }

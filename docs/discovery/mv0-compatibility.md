@@ -18,6 +18,14 @@ qualified yet. Upstream on 2026-12-23:
 Paper 26.4 still has no stable build. For 26.3, 273, 276 and 277 are stable;
 Shulker Access is qualified on 273 and 277 only.
 
+## Minecraft 26.2 and 26.1.x on Fabric (2026-12-23)
+
+The client and Unified Server Fabric run on 26.2, 26.1.2, 26.1.1 and 26.1 with
+the exact upstream versions listed in
+[MV2.3](../qa/mv2-3-modern-client.md#2-minecraft-262-2612-2611-and-261).
+JEI is not applicable on 26.1 and 26.1.1 (no advanced search interface).
+Dedicated servers and Paper are not qualified on these versions.
+
 ## MV2.2 runtime update [Approved 2026-12-12]
 
 | Minecraft | Unified Server Fabric | Unified Server Paper |

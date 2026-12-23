@@ -12,6 +12,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import unified.qol.core.era.EraInputs;
 
 /**
  * Reads vanilla and modded key mappings from {@link Options#keyMappings} and writes them back only through vanilla's
@@ -126,12 +127,13 @@ final class MinecraftBindings implements RemapSession.BindingStore {
         if (key == null || key.equals(InputConstants.UNKNOWN)) {
             return null;
         }
-        return key.getType() == InputConstants.Type.MOUSE ? InputId.mouse(key.getValue()) : InputId.key(key.getValue());
+        return key.getType() == InputConstants.Type.MOUSE ? InputId.mouse(EraInputs.sdlButton(key.getValue()))
+                : InputId.key(EraInputs.scancode(key));
     }
 
     static InputConstants.Key toKey(InputId input) {
-        return (input.kind() == InputId.Kind.MOUSE ? InputConstants.Type.MOUSE : InputConstants.Type.KEYBOARD)
-                .getOrCreate(input.code());
+        return input.kind() == InputId.Kind.MOUSE ? InputConstants.Type.MOUSE.getOrCreate(EraInputs.button(input.code()))
+                : EraInputs.key(input.code());
     }
 
     /** The OS-provided name of a physical key or mouse button (F-3). */

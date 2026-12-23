@@ -20,6 +20,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import unified.client.era.ClientEra;
 import unified.protocol.shulker.ShulkerAccessLimits;
 import unified.protocol.shulker.ShulkerAmount;
 import unified.protocol.shulker.ShulkerOp;
@@ -84,14 +85,14 @@ public final class ShulkerAccessHooks {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             ShulkerAccessClient.follow();
             ViewGestures.pump();
-            if (mc.gui.screen() instanceof AbstractContainerScreen<?> shown && writable()) {
+            if (ClientEra.screen(mc) instanceof AbstractContainerScreen<?> shown && writable()) {
                 var view = ContainerViews.active(shown);
                 if (view != null) ShulkerAccessClient.prefetchOnce(view.boxSlot());
             }
-            if (panel != null && (mc.gui.screen() != panel.screen || !stillOpen(panel))) {
+            if (panel != null && (ClientEra.screen(mc) != panel.screen || !stillOpen(panel))) {
                 close();
             }
-            if (altDown() && mc.gui.screen() instanceof AbstractContainerScreen<?> screen
+            if (altDown() && ClientEra.screen(mc) instanceof AbstractContainerScreen<?> screen
                     && !(screen instanceof CreativeModeInventoryScreen)
                     && enabled(ShulkerAccessSettings.QUICK_ACCESS)) {
                 int[] at = mouse();

@@ -15,15 +15,18 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.world.entity.HumanoidArm;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import unified.qol.feature.armorhud.ArmorHudLayout;
 import unified.qol.feature.armorhud.ArmorHudRenderer;
 import unified.qol.feature.armorhud.ArmorHudSettings;
 import unified.qol.ui.screen.QolWorkspace;
 import unified.settings.ui.UnifiedSettingsScreen;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for Armor HUD (armor-hud-v1.md §7). A disposable singleplayer world in
@@ -44,7 +47,7 @@ final class ArmorHudGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -255,7 +258,7 @@ final class ArmorHudGameTest {
     private List<Boolean> settingButtons() {
         return ctx.computeOnClient(mc -> {
             List<Boolean> found = new ArrayList<>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w instanceof CycleButton<?> b) {
                     found.add(b.active);
                 }
@@ -333,10 +336,10 @@ final class ArmorHudGameTest {
 
     /** F1, spectator and the feature off: nothing drawn. */
     private void hidden() {
-        ctx.runOnClient(mc -> mc.gui.hud.toggle()); // F1
+        ctx.runOnClient(EraClient::toggleHud); // F1
         ctx.waitTicks(2);
         check(!drawing(), "F1 hides it");
-        ctx.runOnClient(mc -> mc.gui.hud.toggle());
+        ctx.runOnClient(EraClient::toggleHud);
         server.runCommand("gamemode spectator @a");
         ctx.waitTicks(5);
         check(!drawing(), "spectator: no hotbar, no strip");

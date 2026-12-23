@@ -1,6 +1,7 @@
 package unified.qol.dev;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
@@ -10,6 +11,7 @@ import unified.qol.feature.shulkerpreview.ShulkerContents;
 import unified.qol.feature.shulkerpreview.ShulkerSlotDecorator;
 import unified.qol.feature.shulkerpreview.ShulkerSummary;
 import unified.qol.feature.shulkerpreview.ShulkerTooltip;
+import unified.test.era.TestEra;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -127,7 +129,7 @@ final class ShulkerPreviewGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -297,17 +299,17 @@ final class ShulkerPreviewGameTest {
         ctx.waitTicks(2);
         // Inventory Search: "bamboo" frames the bamboo box as nested (depth 1); "green shulker" frames it directly.
         search("bamboo");
-        check(ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+        check(ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession()
                 .matches().nestedDepth(29)) == 1, "bamboo box: nested match, depth 1");
         shot("44-slot-bars-nested-search");
         search("green shulker");
         String state = ctx.computeOnClient(mc -> {
-            var session = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession();
+            var session = ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession();
             var m = session.matches();
             return "'" + session.text() + "', " + (m == null ? "no matches" : "count " + m.count() + ", direct "
                     + m.isDirect(29) + ", match " + m.isMatch(29));
         });
-        check(ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+        check(ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession()
                 .matches().isDirect(29)), "green box: direct match; " + state);
         shot("45-slot-bars-direct-search");
         search("");
@@ -316,7 +318,7 @@ final class ShulkerPreviewGameTest {
     /** Clicks the Inventory Search field, clears it and types {@code text}. */
     private void search(String text) {
         double[] at = ctx.computeOnClient(mc -> {
-            var field = ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget();
+            var field = ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession().fieldWidget();
             double scale = mc.getWindow().getGuiScale();
             return new double[] {(field.getX() + 10) * scale, (field.getY() + 6) * scale};
         });
@@ -324,9 +326,9 @@ final class ShulkerPreviewGameTest {
         ctx.waitTicks(1);
         ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         ctx.waitTicks(1);
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_END));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_END));
         for (int i = 0; i < 20; i++) {
-            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_BACKSPACE));
+            ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_BACKSPACE));
         }
         if (!text.isEmpty()) {
             ctx.getInput().typeChars(text);
@@ -361,7 +363,7 @@ final class ShulkerPreviewGameTest {
     private void tooltips() {
         // Compact by default; the vanilla "Name xN" lines are gone, name, custom name and lore stay.
         check(image(1).filter(t -> t instanceof ShulkerTooltip s && !s.full()).isPresent(), "compact image");
-        check(lines(1).stream().noneMatch(l -> l.matches("\\d+ x .+")), "no duplicate vanilla lines: " + lines(1));
+        check(lines(1).stream().noneMatch(l -> l.matches("\\d+ x .+|.+ x\\d+")), "no duplicate vanilla lines: " + lines(1));
         List<String> named = lines(7);
         check(named.contains("Farm drops") && named.contains("Keep in base"), "custom name and lore kept: " + named);
         check(lines(6).size() == 1 && image(6).isEmpty(), "empty box: vanilla tooltip");
@@ -433,7 +435,7 @@ final class ShulkerPreviewGameTest {
         // Creative: the hotbar row is shown on every tab.
         server.runCommand("gamemode creative @a");
         ctx.waitTicks(3);
-        ctx.runOnClient(mc -> mc.gui.setScreen(new CreativeModeInventoryScreen(mc.player,
+        ctx.runOnClient(mc -> ClientEra.open(mc, new CreativeModeInventoryScreen(mc.player,
                 mc.player.connection.enabledFeatures(), true)));
         ctx.waitForScreen(CreativeModeInventoryScreen.class);
         ctx.waitTicks(3);
@@ -454,13 +456,13 @@ final class ShulkerPreviewGameTest {
         check(ctx.computeOnClient(mc -> ShulkerSlotDecorator.decorated()) == frozen, "slot_icon off: no icons");
         shot("16-slot-icon-off");
         set(s -> s.with("slot_icon", true).with("compact_preview", false));
-        check(image(1).isEmpty() && lines(1).stream().anyMatch(l -> l.matches("\\d+ x .+")),
+        check(image(1).isEmpty() && lines(1).stream().anyMatch(l -> l.matches("\\d+ x .+|.+ x\\d+")),
                 "compact off: vanilla lines");
         shot("17-compact-off");
         ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
         ctx.waitTicks(1);
         check(image(1).filter(t -> t instanceof ShulkerTooltip s && s.full()).isPresent()
-                && lines(1).stream().noneMatch(l -> l.matches("\\d+ x .+")), "compact off, Shift: full only");
+                && lines(1).stream().noneMatch(l -> l.matches("\\d+ x .+|.+ x\\d+")), "compact off, Shift: full only");
         ctx.getInput().releaseKey(InputConstants.KEY_LSHIFT);
         set(s -> s.with("compact_preview", true).with("full_preview_on_shift", false));
         ctx.getInput().holdKey(InputConstants.KEY_LSHIFT);
@@ -474,7 +476,7 @@ final class ShulkerPreviewGameTest {
         long off = ctx.computeOnClient(mc -> ShulkerSlotDecorator.decorated());
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> ShulkerSlotDecorator.decorated()) == off, "disabled: no icons");
-        check(image(1).isEmpty() && lines(1).stream().anyMatch(l -> l.matches("\\d+ x .+")),
+        check(image(1).isEmpty() && lines(1).stream().anyMatch(l -> l.matches("\\d+ x .+|.+ x\\d+")),
                 "disabled: vanilla tooltip");
         shot("18-disabled");
         setEnabled(true);
@@ -543,7 +545,7 @@ final class ShulkerPreviewGameTest {
     }
 
     private void openInventory() {
-        ctx.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        ctx.runOnClient(mc -> ClientEra.open(mc, new InventoryScreen(mc.player)));
         ctx.waitForScreen(InventoryScreen.class);
         ctx.waitTicks(2);
     }
@@ -556,7 +558,7 @@ final class ShulkerPreviewGameTest {
     /** A slot of the open container screen, by menu index. */
     private void hoverSlot(int imageWidth, int imageHeight, int menuIndex) {
         int[] xy = ctx.computeOnClient(mc -> {
-            Slot slot = ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().slots.get(menuIndex);
+            Slot slot = ((AbstractContainerScreen<?>) ClientEra.screen(mc)).getMenu().slots.get(menuIndex);
             return new int[] {slot.x, slot.y};
         });
         hoverAt(imageWidth, imageHeight, xy[0], xy[1]);
@@ -594,7 +596,7 @@ final class ShulkerPreviewGameTest {
     }
 
     private void shot(String name) {
-        ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+        ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.waitTicks(2);
         ctx.takeScreenshot("shulkerpreview-" + name);
     }

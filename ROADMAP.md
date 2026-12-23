@@ -95,7 +95,7 @@ these packages in sequence, without a review between them:
 | 5 | UPD2 update notification, moved before REL1 | Done 2026-12-23 ([specification §8.2](docs/specifications/unified-server-administration-v1.md#82-the-check-upd2)); works once a release ships a production key |
 | 6 | Configuration import and export | Done 2026-12-23 ([specification](docs/specifications/unified-config-bundle-v1.md)) |
 | 7 | R3 build profiles | Done 2026-12-23 ([profiles](docs/development/build-profiles.md)) |
-| 8 | Modern versions: 26.4.1 first, then the other 26.x targets | **In progress**: 26.4.1 on Fabric 2026-12-23 ([evidence](docs/qa/mv2-3-modern-client.md)); dedicated TCP waits for the PO's EULA fixture, Paper for a stable build. 26.2 and 26.1.x next |
+| 8 | Modern versions: 26.4.1 first, then the other 26.x targets | **Done** on Fabric 2026-12-23 for 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1 ([evidence](docs/qa/mv2-3-modern-client.md)). Dedicated TCP waits for the PO's EULA fixtures; Paper 26.4 and 26.4.1 for a stable build |
 | 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | Authorized if resources remain |
 
 RV4, release qualification and publication are not part of it. Manual QA waits

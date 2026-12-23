@@ -6,13 +6,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
+import unified.client.era.ClientEra;
 
 /** Screen-owned search presentation shared by container tooltips and interactive panels. */
 public interface ContainerSearch {
     @Nullable View qolUnified$containerSearch(ItemStack stack);
 
     static @Nullable View of(ItemStack stack) {
-        return Minecraft.getInstance().gui.screen() instanceof ContainerSearch screen
+        return ClientEra.screen(Minecraft.getInstance()) instanceof ContainerSearch screen
                 ? screen.qolUnified$containerSearch(stack) : null;
     }
 

@@ -15,6 +15,7 @@ import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
+import unified.client.era.ClientEra;
 import unified.qol.core.gui.GuiRect;
 
 /** Observes REI through its public API. */
@@ -115,7 +116,7 @@ public final class ReiProbe implements REIClientPlugin, Viewer {
 
     @Override
     public boolean recipesOpen() {
-        Screen screen = Minecraft.getInstance().gui.screen();
+        Screen screen = ClientEra.screen(Minecraft.getInstance());
         return screen != null && screen.getClass().getName().startsWith("me.shedaniel.rei.");
     }
 

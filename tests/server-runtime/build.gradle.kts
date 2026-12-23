@@ -16,14 +16,16 @@ plugins {
 // local network connection (fabric-client-gametest-api-v1 TestWorldBuilder.createServer()).
 version = "0.0.0"
 
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
+
 // AT3 (docs/architecture/autonomous-acceptance.md): the acceptance runner sets UNIFIED_ACCEPTANCE_PROFILE (the client's
 // game directory; for Fabric dedicated cases, the PO-authorized EULA fixture itself), UNIFIED_ACCEPTANCE_SERVER_DIR
 // (a Paper case's authorized fixture), UNIFIED_ACCEPTANCE_NETWORK (integrated or dedicated) and the case id.
 sourceSets.main {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     // MV2.2: the client's test-only version adapters (unified.test.era).
-    java.srcDir(rootProject.file("targets/" + project.extra["targetAdapters"] +
-        "/client/test-java"))
+    addAdapters(java, "client/test-java")
 }
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
 val acceptanceServerDir = providers.environmentVariable("UNIFIED_ACCEPTANCE_SERVER_DIR").orNull
@@ -129,7 +131,11 @@ val serverMods = mapOf(
 // checked 2026-12-12); Mojang's 26.4 version manifest gives the server.jar SHA-1 61082a6d523bb729ae1e775a0c3c74bdee576c27.
 val serverSha1 = mapOf("26.3" to "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
     "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27",
-    // MV2.3: Mojang's 26.4.1 version manifest, checked 2026-12-23.
+    // MV2.3: Mojang's version manifests, checked 2026-12-23.
+    "26.1" to "3872a7f07a1a595e651aef8b058dfc2bb3772f46",
+    "26.1.1" to "49c8195703ad0ba4f0a4efbccfd85a4a8ca57431",
+    "26.1.2" to "97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51",
+    "26.2" to "823e2250d24b3ddac457a60c92a6a941943fcd6a",
     "26.4.1" to "20079a472e74225dc17f924ae69eb7710b372f58").getValue(minecraft)
 val fabricInstaller = layout.buildDirectory.file("fabric/fabric-installer-1.1.2.jar")
 val fabricServerInstall = layout.buildDirectory.dir("fabric-server/$minecraft-0.20.1")

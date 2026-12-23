@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "unified_test_background",
+  "version": "0.0.0",
+  "name": "Unified test background window (development only)",
+  "description": "Creates automated test windows as not focusable, so they never take keyboard focus.",
+  "environment": "client",
+  "mixins": ["unified_test_background.mixins.json"],
+  "depends": { "fabricloader": ">=0.20.0" }
+}

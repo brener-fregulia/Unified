@@ -1112,6 +1112,19 @@
       "suites": []
     },
     {
+      "id": "MV23-CONFIG-EARLIER",
+      "kind": "portability",
+      "targets": ["26.1", "26.4.1"],
+      "module": "tests/settings-runtime",
+      "task": ":tests:settings-runtime:runGameTestClient",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/unified-config-portability.md#31-rules-approved-2026-12-12-mv1-addendum",
+        "C1-C12"
+      ],
+      "suites": []
+    },
+    {
       "id": "MV1-26.4-FABRIC",
       "kind": "client-probe",
       "script": "targets/probe/run.py",
@@ -1724,7 +1737,7 @@
         ],
         "paths": [
           "client/fabric/src/main/java/unified/qol/feature/enhancedstats/",
-          "client/fabric/src/main/java/unified/qol/mixin/GuiStatsScreenMixin.java",
+          "targets/mc26_3/client/java/unified/qol/mixin/GuiStatsScreenMixin.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/EnhancedStatsGameTest.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/DevStats.java"
         ]

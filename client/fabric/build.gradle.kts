@@ -19,9 +19,11 @@ base {
 
 // MV2.2: version-specific adapter classes (same names, one directory per Minecraft target) isolate the API
 // differences between 26.3 and 26.4; feature logic stays in the shared sources (docs/architecture/multi-version-client.md).
-val eraDir = rootProject.file("targets/${extra["targetAdapters"]}/client")
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
 sourceSets.main {
-    java.srcDir(eraDir.resolve("java"))
+    addAdapters(java, "client/java")
+    addAdapters(java, "client/common-java")
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")
     // MV1: Unified Core's plain Java (feature lifecycle, configuration, Optimizations config, Sound Control rules,
@@ -51,27 +53,28 @@ val devFixtures: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     java.srcDir(suspendedJava)
     resources.srcDir("src/suspended/resources")
-    java.srcDir(eraDir.resolve("test-java"))
+    addAdapters(java, "client/test-java")
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output + preview.output
 }
 // CH2 control: the reference mod without Unified Client, even during packaged acceptance.
 val chatReference: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
+    addAdapters(java, "client/test-java")
     compileClasspath += sourceSets.main.get().compileClasspath
     runtimeClasspath += sourceSets.main.get().runtimeClasspath - sourceSets.main.get().output
 }
 // Optimizations client game tests.
 val gametest: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
-    java.srcDir(eraDir.resolve("test-java"))
+    addAdapters(java, "client/test-java")
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
-sourceSets.test { java.srcDir(eraDir.resolve("test-java")); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
+sourceSets.test { addAdapters(java, "client/test-java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
 
 // MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
 // acceptance games always load the runner's frozen copy of the verified JAR.
@@ -390,9 +393,27 @@ tasks.processResources {
         "minecraft_version" to project.extra["clientMinecraft"] as String,
         "loader_version" to providers.gradleProperty("loader_version").get(),
     )
+    // MV2.3: no JEI with the search API the plugin implements runs on 26.1 and 26.1.1 (gradle.properties), so it is not
+    // registered there: JEI would fail to load the class.
+    val jei = "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>
     inputs.properties(props)
+    inputs.property("jei", jei)
     filesMatching("fabric.mod.json") {
         expand(props)
+        if (!jei) filter { line -> if ("\"jei_mod_plugin\"" in line) null else line }
+    }
+}
+
+// The test enchantment's loot condition, in the format of the target's own data packs (vanilla smite.json).
+tasks.named<ProcessResources>(devFixtures.processResourcesTaskName) {
+    val adapters = rootProject.extra["targetAdapters"] as List<*>
+    val renames = buildMap {
+        if ("mc26_2" in adapters) put("\"type\": \"minecraft:entity_properties\"", "\"condition\": \"minecraft:entity_properties\"")
+        if ("mc26_1" in adapters) put("\"minecraft:entity_type\":", "\"type\":")
+    }
+    inputs.property("renames", renames)
+    filesMatching("data/**/enchantment/*.json") {
+        if (renames.isNotEmpty()) filter { line -> renames.entries.fold(line) { l, (old, new) -> l.replace(old, new) } }
     }
 }
 

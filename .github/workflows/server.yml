@@ -15,8 +15,7 @@ on:
       - 'libs/core/**'
       - 'server/common/**'
       - 'tests/server-runtime/**'
-      - 'targets/mc26_3/server/**'
-      - 'targets/mc26_4/server/**'
+      - 'targets/mc26_*/server/**'
       - 'tests/packaged/governor.py'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -34,8 +33,7 @@ on:
       - 'libs/core/**'
       - 'server/common/**'
       - 'tests/server-runtime/**'
-      - 'targets/mc26_3/server/**'
-      - 'targets/mc26_4/server/**'
+      - 'targets/mc26_*/server/**'
       - 'tests/packaged/governor.py'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -68,10 +66,6 @@ jobs:
         run: >-
           ./gradlew --no-configuration-cache -Punified.mc=26.4
           :server:common:build :mods:server:build :mods:server:runGameTestServer
-      - name: Build, unit-test and game-test the 26.4.1 Fabric companion (MV2.3)
-        run: >-
-          ./gradlew --no-configuration-cache -Punified.mc=26.4.1
-          :server:common:build :mods:server:build :mods:server:runGameTestServer
       - name: Upload server JAR
         uses: actions/upload-artifact@v7
         with:
@@ -88,3 +82,22 @@ jobs:
             mods/server/build/test-results/
             mods/server/build/gametest-report.xml
           if-no-files-found: ignore
+
+  # MV2.3: the other Fabric targets of the companion.
+  targets:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.1', '26.1.1', '26.1.2', '26.2', '26.4.1']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build, unit-test and game-test the companion
+        run: >-
+          ./gradlew --no-configuration-cache -Punified.mc=${{ matrix.minecraft }}
+          :server:common:build :mods:server:build :mods:server:runGameTestServer

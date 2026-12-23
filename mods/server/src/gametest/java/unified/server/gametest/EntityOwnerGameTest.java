@@ -98,7 +98,7 @@ public class EntityOwnerGameTest {
         CompanionServer c = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-viewer", h.absolutePos(AT), 2);
         hello(h, c, viewer);
-        Wolf wolf = spawn(h, net.minecraft.world.entity.EntityTypes.WOLF);
+        Wolf wolf = spawn(h, EraTypes.WOLF);
 
         Answer wild = ask(h, c, viewer, 1, wolf, Revision.NONE);
         h.assertValueEqual(Status.OK, wild.status(), "a wild wolf is answered");
@@ -130,7 +130,7 @@ public class EntityOwnerGameTest {
     public void horseFamilyOwnerAndNamesWithheldByPolicy(GameTestHelper h) {
         FakePlayer owner = player(h, "owner-horse", h.absolutePos(AT), 30);
         h.getLevel().getServer().services().nameToIdCache().add(new NameAndId(owner.getUUID(), "HorseOwner"));
-        Horse horse = spawn(h, net.minecraft.world.entity.EntityTypes.HORSE);
+        Horse horse = spawn(h, EraTypes.HORSE);
         CompanionServer named = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-horse-viewer", h.absolutePos(AT), 2);
         hello(h, named, viewer);
@@ -154,7 +154,7 @@ public class EntityOwnerGameTest {
         CompanionServer c = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-invalid", h.absolutePos(AT), 2);
         hello(h, c, viewer);
-        Wolf wolf = spawn(h, net.minecraft.world.entity.EntityTypes.WOLF);
+        Wolf wolf = spawn(h, EraTypes.WOLF);
         wolf.setTame(true, false);
         wolf.setOwnerReference(EntityReference.of(viewer.getUUID()));
         String type = "minecraft:wolf";
@@ -164,7 +164,7 @@ public class EntityOwnerGameTest {
                 wolf.getUUID(), type, Revision.NONE))).status(), "network id of nothing");
         h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 3, wolf, wolf.getId(),
                 wolf.getUUID(), "minecraft:cat", Revision.NONE))).status(), "wrong type");
-        Pig pig = spawn(h, net.minecraft.world.entity.EntityTypes.PIG);
+        Pig pig = spawn(h, EraTypes.PIG);
         h.assertValueEqual(Status.UNAVAILABLE, ask(h, c, viewer, 4, pig, Revision.NONE).status(),
                 "not an ownable animal");
         h.assertValueEqual(Status.UNAVAILABLE, ask(h, c, viewer, 5, viewer, Revision.NONE).status(),
@@ -183,7 +183,7 @@ public class EntityOwnerGameTest {
         CompanionServer c = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-live", h.absolutePos(AT), 2);
         hello(h, c, viewer);
-        Wolf wolf = spawn(h, net.minecraft.world.entity.EntityTypes.WOLF);
+        Wolf wolf = spawn(h, EraTypes.WOLF);
         h.assertValueEqual(Status.OK, ask(h, c, viewer, 1, wolf, Revision.NONE).status(), "answered while on");
         c.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, true, false, false));
         h.assertValueEqual(Status.UNSUPPORTED, ask(h, c, viewer, 2, wolf, Revision.NONE).status(),

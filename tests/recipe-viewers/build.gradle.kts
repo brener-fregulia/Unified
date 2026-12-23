@@ -14,10 +14,13 @@ val fabricClient = project(":client:fabric")
 val clientJar = fabricClient.tasks.named<Jar>("jar")
 val frozenClientJar = project.extra["frozenClientJar"] as File?
 
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
 sourceSets.main {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     // The target's test-only constructors (key events), as :client:fabric's game tests use them.
-    java.srcDir(rootProject.file("targets/${project.extra["targetAdapters"]}/client/test-java"))
+    addAdapters(java, "client/test-java")
+    addAdapters(java, "viewers/java")
 }
 
 repositories {

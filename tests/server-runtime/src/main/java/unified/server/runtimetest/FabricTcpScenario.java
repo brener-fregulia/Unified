@@ -1,5 +1,6 @@
 package unified.server.runtimetest;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import static unified.server.runtimetest.ServerRuntimeGameTest.LOGGER;
 import static unified.server.runtimetest.ServerRuntimeGameTest.check;
@@ -404,10 +405,10 @@ final class FabricTcpScenario {
 
     static void openAndCloseTarget(ClientGameTestContext ctx) {
         ctx.getInput().pressKey(options -> options.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof ShulkerBoxScreen, 200);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof ShulkerBoxScreen, 200);
         ctx.takeScreenshot("at3-shulker-opened");
         ctx.runOnClient(mc -> mc.player.closeContainer());
-        ctx.waitFor(mc -> mc.gui.screen() == null, 100);
+        ctx.waitFor(mc -> ClientEra.screen(mc) == null, 100);
     }
 
     /**
@@ -438,9 +439,9 @@ final class FabricTcpScenario {
         test.side.command("setblock 0 100 2 barrel{Items:[{Slot:4b,id:\"minecraft:stone\",count:7}]}");
         ctx.waitTicks(10);
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen, 150);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen, 150);
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(mc -> mc.gui.screen().children().stream().noneMatch(c ->
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc).children().stream().noneMatch(c ->
                 c.getClass().getName().contains("inventorysort")
                 || c instanceof net.minecraft.client.gui.components.AbstractWidget w
                         && w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t

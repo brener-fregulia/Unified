@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -68,14 +69,14 @@ final class ModMenuGameTest {
         ctx.setScreen(() -> ModMenuApi.createModsScreen(new TitleScreen()));
         ctx.waitForScreen(ModsScreen.class);
         ctx.waitTicks(5);
-        Screen mods = ctx.computeOnClient(mc -> mc.gui.screen());
+        Screen mods = ctx.computeOnClient(mc -> ClientEra.screen(mc));
         check(ctx.computeOnClient(mc -> ((ModsScreen) mods).getModHasConfigScreen(MOD_ID)),
                 "Mod Menu sees Unified's config screen");
         ctx.getInput().typeChars("Unified");
         ctx.waitTicks(5);
         // Select Unified's row with the mouse, then press its Configure button, as a player does.
         clickAt(ctx.computeOnClient(mc -> {
-            ModListWidget list = (ModListWidget) mc.gui.screen().children().stream()
+            ModListWidget list = (ModListWidget) ClientEra.screen(mc).children().stream()
                     .filter(ModListWidget.class::isInstance).findFirst().orElseThrow();
             ModListEntry entry = list.children().stream().filter(e -> e.getMod().getId().equals(MOD_ID))
                     .findFirst().orElseThrow(() -> new AssertionError("Unified is not listed"));
@@ -85,7 +86,7 @@ final class ModMenuGameTest {
                 "Unified selected in Mod Menu");
         shot("01-mod-list");
         clickConfigure();
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof UnifiedSettingsScreen),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof UnifiedSettingsScreen),
                 "the Configure button opens the workspace");
         shot("02-workspace-from-mod-menu");
         // The same shared preferences and providers: no second Settings infrastructure.
@@ -94,7 +95,7 @@ final class ModMenuGameTest {
         // The sidebar expansion is the shared one (§29.3; since SC9.3 per category): HUD & Information toggled here
         // shows the same from Options below.
         boolean hudOpen = hudExpanded();
-        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+        ctx.runOnClient(mc -> visit(ClientEra.screen(mc), w -> {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
                     && row.getRow().moduleId().equals("qol_unified")
                     && "hud_information".equals(row.getRow().categoryId())) {
@@ -105,28 +106,28 @@ final class ModMenuGameTest {
         check(hudExpanded() != hudOpen, "HUD & Information toggled from Mod Menu's workspace");
         // Back returns to the very Mod Menu screen that opened it.
         clickKey(WorkspaceKeys.BACK);
-        check(ctx.computeOnClient(mc -> mc.gui.screen()) == mods, "Back returns to Mod Menu");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc)) == mods, "Back returns to Mod Menu");
         shot("03-back-in-mod-menu");
         // Escape too, through Mod Menu's own path.
         ctx.runOnClient(mc -> ((ModsScreen) mods).safelyOpenConfigScreen(MOD_ID));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> mc.gui.screen()) == mods, "Escape returns to Mod Menu");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc)) == mods, "Escape returns to Mod Menu");
 
         // The Options entry stays available with Mod Menu installed, and returns to Options.
-        ctx.setScreen(() -> new OptionsScreen(new TitleScreen(), Minecraft.getInstance().options));
+        ctx.setScreen(() -> TestEra.options(new TitleScreen()));
         ctx.waitForScreen(OptionsScreen.class);
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> count(mc.gui.screen(), SettingsEntry::isOptionsButton)) == 1,
+        check(ctx.computeOnClient(mc -> count(ClientEra.screen(mc), SettingsEntry::isOptionsButton)) == 1,
                 "one Unified button in Options with Mod Menu installed");
         shot("04-options-with-mod-menu");
-        Screen options = ctx.computeOnClient(mc -> mc.gui.screen());
+        Screen options = ctx.computeOnClient(mc -> ClientEra.screen(mc));
         clickKey(SettingsEntry.OPTIONS_BUTTON);
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         check(hudExpanded() != hudOpen, "the toggle made from Mod Menu shows from Options");
-        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+        ctx.runOnClient(mc -> visit(ClientEra.screen(mc), w -> {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
                     && row.getRow().moduleId().equals("qol_unified")
                     && "hud_information".equals(row.getRow().categoryId())) {
@@ -135,7 +136,7 @@ final class ModMenuGameTest {
         }));
         ctx.waitTicks(2);
         clickKey(WorkspaceKeys.BACK);
-        check(ctx.computeOnClient(mc -> mc.gui.screen()) == options, "Back returns to Options");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc)) == options, "Back returns to Options");
         ctx.setScreen(TitleScreen::new);
     }
 
@@ -143,9 +144,9 @@ final class ModMenuGameTest {
     private void clickConfigure() {
         clickAt(ctx.computeOnClient(mc -> {
             List<AbstractWidget> found = new ArrayList<>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 // The search row's filter toggle is a sprite button too; Configure is in the details pane (right).
-                if (w instanceof SpriteIconButton && EraWidgets.visible(w) && w.active && w.getX() >= mc.gui.screen().width / 2) {
+                if (w instanceof SpriteIconButton && EraWidgets.visible(w) && w.active && w.getX() >= ClientEra.screen(mc).width / 2) {
                     found.add(w);
                 }
             });
@@ -167,7 +168,7 @@ final class ModMenuGameTest {
     }
 
     private boolean hudExpanded() {
-        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation()
+        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation()
                 .isExpanded("qol_unified", "hud_information"));
     }
 
@@ -184,7 +185,7 @@ final class ModMenuGameTest {
     private void clickKey(String key) {
         double[] at = ctx.computeOnClient(mc -> {
             List<AbstractWidget> found = new ArrayList<>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (EraWidgets.visible(w) && w.active && w.getMessage().getContents() instanceof TranslatableContents t
                         && t.getKey().equals(key)) {
                     found.add(w);

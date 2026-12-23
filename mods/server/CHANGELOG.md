@@ -13,8 +13,9 @@ released yet.
 
 ### Added
 
-- Build for Minecraft 26.4.1. Each build now starts only on the exact Minecraft version in its file name. Not yet
-  tested on a dedicated 26.4.1 server.
+- Builds for Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1. Each build now starts only on the exact Minecraft version
+  in its file name. Not yet tested on dedicated servers of these versions. On 26.1 and 26.1.1 permissions follow the
+  operator level only: their Fabric API has no permission module.
 - `updates.check` (default `false`, live): the dedicated server checks at most once a day whether a newer Unified
   Server exists for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is
   downloaded. Development builds cannot verify releases yet and say so (UPD2).

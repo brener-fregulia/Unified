@@ -1,7 +1,7 @@
 package unified.qol.feature.keyboardmap;
 
 /**
- * A physical input, as Minecraft 26.3 stores it in a key binding: an SDL keyboard scancode or a mouse button
+ * A physical input, as Minecraft stores it in a key binding since 26.3: an SDL keyboard scancode or a mouse button
  * (keymap-v1.md F-2, F-5). Keyboard and mouse codes are separate identities, so keyboard scancode 4 and mouse button
  * 4 are never the same input.
  */

@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
+import unified.client.era.ClientEra;
 import unified.settings.transfer.ConfigTransfers;
 
 /**
@@ -39,7 +40,7 @@ public final class SettingsEntry {
 
     /** The shared key mapping (default physical U) in {@code category}; the adapter registers it with its loader. */
     public static KeyMapping createOpenKey(KeyMapping.Category category) {
-        return new KeyMapping(KEY_OPEN, InputConstants.Type.KEYBOARD, InputConstants.KEY_U, category);
+        return new KeyMapping(KEY_OPEN, ClientEra.KEYBOARD, InputConstants.KEY_U, category);
     }
 
     /** The registered key mapping, once an adapter has registered it; for QoL's key migration and tests. */
@@ -56,8 +57,8 @@ public final class SettingsEntry {
     public static void onClientTick(Minecraft minecraft, KeyMapping key) {
         ConfigTransfers.onClientTick(minecraft);
         while (key.consumeClick()) {
-            if (minecraft.gui.screen() == null) {
-                minecraft.gui.setScreen(new UnifiedSettingsScreen(null));
+            if (ClientEra.screen(minecraft) == null) {
+                ClientEra.open(minecraft, new UnifiedSettingsScreen(null));
             }
         }
     }
@@ -70,7 +71,7 @@ public final class SettingsEntry {
         if (key.isUnbound() || !matches) {
             return false;
         }
-        minecraft.gui.setScreen(new UnifiedSettingsScreen(screen));
+        ClientEra.open(minecraft, new UnifiedSettingsScreen(screen));
         return true;
     }
 
@@ -107,7 +108,7 @@ public final class SettingsEntry {
             return null;
         }
         Button button = Button.builder(label,
-                        b -> Minecraft.getInstance().gui.setScreen(new UnifiedSettingsScreen(screen)))
+                        b -> ClientEra.open(Minecraft.getInstance(), new UnifiedSettingsScreen(screen)))
                 .bounds(spot.x(), spot.y(), spot.width(), spot.height()).build();
         return new OptionsButton(button, ButtonPlacement.tabIndex(occupied, spot));
     }

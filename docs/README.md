@@ -27,6 +27,7 @@ itself, in its changelog entry and in the feature catalog.
 | Production and universal packaging guard (`verifyDist`, R1a) | [packaging-guard.md](development/packaging-guard.md) |
 | Latest repository documentation audit | [repository-audit-2026-12.md](development/repository-audit-2026-12.md) |
 | Website and REL1 readiness audit | [release-readiness-audit-2026-12-22.md](development/release-readiness-audit-2026-12-22.md) |
+| Handoff of the continuous pre-REL1 brief | [pre-rel1-handoff.md](development/pre-rel1-handoff.md) |
 
 ## Architecture (project-wide)
 
