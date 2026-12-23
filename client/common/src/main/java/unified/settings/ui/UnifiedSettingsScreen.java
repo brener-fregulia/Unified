@@ -47,6 +47,7 @@ import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
+import unified.settings.transfer.ConfigTransfers;
 import unified.update.UpdateStatus;
 
 /**
@@ -780,6 +781,15 @@ public final class UnifiedSettingsScreen extends Screen {
                 new HomeList.Part(Component.translatable(WorkspaceKeys.EXPERIMENTAL_HINT), HomeList.MUTED)),
                 List.of(experimental), 0));
         updateRows(rows, rowWidth);
+        rows.add(HomeList.row(font, rowWidth, List.of(
+                new HomeList.Part(Component.translatable(WorkspaceKeys.TRANSFER), HomeList.HEADING)), List.of(), 4));
+        Component transfer = Component.translatable(WorkspaceKeys.TRANSFER);
+        rows.add(HomeList.row(font, rowWidth, List.of(new HomeList.Part(Component.translatable(
+                        ConfigTransfers.transfer().isPending() ? WorkspaceKeys.TRANSFER_WAITING
+                                : WorkspaceKeys.TRANSFER_HINT), HomeList.TEXT)),
+                List.of(Button.builder(Component.translatable(WorkspaceKeys.TRANSFER_OPEN),
+                                button -> minecraft.gui.setScreen(new ConfigTransferScreen(this)))
+                        .bounds(0, 0, 110, 20).createNarration(narration -> transfer.copy()).build()), 0));
         // RM2: the global Changelog entry, opened only through the vanilla link confirmation.
         rows.add(HomeList.row(font, rowWidth, List.of(
                 new HomeList.Part(Component.translatable(WorkspaceKeys.HOME_DOCUMENTATION), HomeList.HEADING)),

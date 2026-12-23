@@ -61,6 +61,44 @@ public final class WorkspaceKeys {
     public static final String UPDATES_CHANNEL = "unified_settings.updates.channel";
     public static final String UPDATES_CHANNEL_HINT = "unified_settings.updates.channel.hint";
     public static final String NAV_HOME_UPDATE = "unified_settings.nav.home_update";
+    public static final String TRANSFER = "unified_settings.transfer";
+    public static final String TRANSFER_HINT = "unified_settings.transfer.hint";
+    public static final String TRANSFER_WAITING = "unified_settings.transfer.hint.pending";
+    public static final String TRANSFER_OPEN = "unified_settings.transfer.open";
+    public static final String TRANSFER_DONE = "unified_settings.transfer.done";
+    public static final String TRANSFER_BACK = "unified_settings.transfer.back";
+    public static final String TRANSFER_EXPORT = "unified_settings.transfer.export";
+    public static final String TRANSFER_EXPORT_HINT = "unified_settings.transfer.export.hint";
+    public static final String TRANSFER_EXPORT_NOW = "unified_settings.transfer.export.now";
+    public static final String TRANSFER_EXPORTED = "unified_settings.transfer.exported";
+    public static final String TRANSFER_UNREADABLE = "unified_settings.transfer.unreadable";
+    public static final String TRANSFER_EXPORT_FAILED = "unified_settings.transfer.export.failed";
+    public static final String TRANSFER_IMPORT_FROM = "unified_settings.transfer.import";
+    public static final String TRANSFER_IMPORT_HINT = "unified_settings.transfer.import.hint";
+    public static final String TRANSFER_FOLDER = "unified_settings.transfer.folder";
+    public static final String TRANSFER_PREVIEW = "unified_settings.transfer.preview";
+    public static final String TRANSFER_EMPTY = "unified_settings.transfer.empty";
+    public static final String TRANSFER_ORIGIN = "unified_settings.transfer.origin";
+    public static final String TRANSFER_REPLACES = "unified_settings.transfer.replaces";
+    public static final String TRANSFER_INCLUDE = "unified_settings.transfer.include";
+    public static final String TRANSFER_LEAVE_OUT = "unified_settings.transfer.leave_out";
+    public static final String TRANSFER_IMPORT = "unified_settings.transfer.import.now";
+    public static final String TRANSFER_FEATURES = "unified_settings.transfer.features";
+    public static final String TRANSFER_UNKNOWN = "unified_settings.transfer.unknown";
+    public static final String TRANSFER_OLDER = "unified_settings.transfer.older";
+    public static final String TRANSFER_EXPERIMENTAL = "unified_settings.transfer.experimental";
+    public static final String TRANSFER_KEYS = "unified_settings.transfer.keys";
+    public static final String TRANSFER_KEYS_SKIPPED = "unified_settings.transfer.keys.skipped";
+    public static final String TRANSFER_KEYS_IN_USE = "unified_settings.transfer.keys.in_use";
+    public static final String TRANSFER_PENDING = "unified_settings.transfer.pending";
+    public static final String TRANSFER_PENDING_HINT = "unified_settings.transfer.pending.hint";
+    public static final String TRANSFER_CANCEL = "unified_settings.transfer.cancel";
+    public static final String TRANSFER_CANCELLED = "unified_settings.transfer.cancelled";
+    public static final String TRANSFER_APPLIED = "unified_settings.transfer.applied";
+    public static final String TRANSFER_UNDO = "unified_settings.transfer.undo";
+    public static final String TRANSFER_FAILED = "unified_settings.transfer.failed";
+    public static final String TRANSFER_READ_FAILED = "unified_settings.transfer.read_failed";
+    public static final String TRANSFER_STAGE_FAILED = "unified_settings.transfer.stage_failed";
 
     private WorkspaceKeys() {
     }
@@ -73,6 +111,16 @@ public final class WorkspaceKeys {
     /** The text of an update state (UPD2); {@code id} is the state's lower-case name. */
     public static String updateState(String id) {
         return "unified_settings.updates.state." + id;
+    }
+
+    /** What importing one part would do; {@code id} is the state's lower-case name. */
+    public static String transferState(String id) {
+        return "unified_settings.transfer.state." + id;
+    }
+
+    /** Why a configuration bundle was refused; {@code id} is the reason's lower-case name. */
+    public static String transferRefused(String id) {
+        return "unified_settings.transfer.refused." + id;
     }
 
     /** The name of a release channel. */

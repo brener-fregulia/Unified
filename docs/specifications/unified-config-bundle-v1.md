@@ -59,8 +59,10 @@ Unified Settings Home → "Import and export" → "Export". The file goes to
 
 - Files are read as they are on disk, so unknown keys, unknown features and
   newer schemas are kept.
-- A file that does not exist (nothing was ever changed) is left out. A file
-  that is not valid JSON is left out and named on the screen.
+- A file that does not exist (nothing was ever changed) is exported as an
+  empty document of the current schema, so importing it restores the
+  defaults. A file that is not valid JSON is left out and named on the
+  screen.
 - Never exported: backups, set-aside copies, the update cache, logs,
   accounts, worlds, server configuration, folder paths.
 
@@ -78,6 +80,7 @@ Unified Settings Home → "Import and export" → "Export". The file goes to
    | `schemaVersion` newer than this client supports | That part cannot be imported |
    | Older `schemaVersion` | Imported; the owner migrates it when it loads, with its own backup |
    | Features this client does not know | Kept in the file, and counted |
+   | A file whose owner this build lacks (NeoForge has only Unified Settings today) | Ignored |
    | Turns on experimental features | Named as a warning |
    | A key already used by another action | Named as a warning |
 
@@ -145,3 +148,8 @@ A bundle is refused as a whole before anything is stored.
 | CB-AC-8 | Only Unified's own key bindings are exported and changed |
 | CB-AC-9 | The update-check switch is never turned on by an import |
 | CB-AC-10 | A bundle from another Minecraft version or loader imports with the same rules |
+
+**Result (2026-12-23).** Unit tests cover CB-AC-1 to CB-AC-7, CB-AC-9 and
+CB-AC-10. AT2-SETTINGS covers the screen, cancelling, a real restart, the
+backup and the key bindings on 26.3 and 26.4, in both languages. Not run: an
+import on a running NeoForge client, which has only Unified Settings today.

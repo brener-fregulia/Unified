@@ -1,12 +1,19 @@
 package unified.client;
 
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.settings.SettingsSystem;
+import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ProviderRegistry;
+import unified.settings.transfer.ConfigPart;
+import unified.settings.transfer.ConfigTransfer;
+import unified.settings.transfer.ConfigTransfers;
 
 /**
  * The one start sequence of Unified Client (R1). The loader adapter calls {@link #start} once, on the client thread,
@@ -15,6 +22,7 @@ import unified.settings.registry.ProviderRegistry;
  * <ol>
  *   <li>the Settings system gets the configuration directory (before anything reads a preference, such as the
  *       experimental gate);</li>
+ *   <li>a waiting settings import is applied ({@link ConfigTransfers}), before any file it replaces is read;</li>
  *   <li>the adapter wires the Settings key, Options button and title-screen key;</li>
  *   <li>each component starts, in list order;</li>
  *   <li>each component's Settings provider is registered, to be created when the workspace first opens;</li>
@@ -58,7 +66,14 @@ public final class ClientBootstrap {
             }
             ids.add(component.id());
         }
-        SettingsSystem.install(platform.configDir());
+        Path configDir = platform.configDir();
+        SettingsSystem.install(configDir);
+        List<ConfigPart> parts = new ArrayList<>();
+        parts.add(WorkspacePreferences.PART);
+        ordered.stream().map(ClientComponent::configPart).filter(Objects::nonNull).forEach(parts::add);
+        ConfigTransfers.start(new ConfigTransfer(configDir, parts, new ConfigTransfer.Environment(
+                platform.clientVersion(), platform.minecraftVersion(), platform.releasePlatform().id()),
+                Clock.systemUTC()));
         platform.registerSettingsEntry();
         for (ClientComponent component : ordered) {
             component.start(platform);

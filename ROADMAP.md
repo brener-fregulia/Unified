@@ -93,7 +93,7 @@ these packages in sequence, without a review between them:
 | 3 | Light Overlay (Light1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/light-overlay-v1.md)); manual QA waits |
 | 4 | Container Access (CA1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/container-access-v1.md)); manual QA waits |
 | 5 | UPD2 update notification, moved before REL1 | Done 2026-12-23 ([specification §8.2](docs/specifications/unified-server-administration-v1.md#82-the-check-upd2)); works once a release ships a production key |
-| 6 | Configuration import and export | Authorized |
+| 6 | Configuration import and export | Done 2026-12-23 ([specification](docs/specifications/unified-config-bundle-v1.md)) |
 | 7 | R3 build profiles | Authorized |
 | 8 | Modern versions: 26.4.1 first, then the other 26.x targets | Authorized |
 | 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | Authorized if resources remain |
@@ -456,7 +456,7 @@ release-critical need arises.
 | Further Unified Search integrations | Other searchable interfaces and expanded viewer search semantics beyond RM3 | **[Proposed]** | [Viewer plan](docs/discovery/rm3-recipe-viewers.md) |
 | **Screenshot Manager** | Local world/server organization and in-game gallery | **[Approved]** roadmap, minimum priority, outside REL1 | [RM3 briefs](docs/qol/specifications/rm3-features.md) |
 | M2 and M4 feature lines | Item transfer, protected slots outside Inventory Sort, maps and navigation | **Approved** as product milestones; scheduling re-evaluated on PO request (pre-release development policy, 2026-12-11) | [vision](docs/qol/product/vision.md#milestones-approved) |
-| Configuration export and import | Portability contract | **Proposed** | [config portability](docs/architecture/unified-config-portability.md) |
+| Configuration export and import | [Portability contract](docs/architecture/unified-config-portability.md) | Implemented 2026-12-23 | [bundle V1](docs/specifications/unified-config-bundle-v1.md) |
 
 ## Deferred
 

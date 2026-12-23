@@ -346,6 +346,14 @@ TI-22 checks TI-O1 ([target-info-v1 §25](../qol/specifications/target-info-v1.m
 The automated game test covers these paths; it does not replace them. Use
 production JARs, in a disposable world or the PO's Paper test server.
 
+### Settings import and export — Medium priority
+
+- [ ] **CB-01 — Move settings to another instance** · Medium · Status: Pending
+  - Preconditions: two test instances with Unified, ideally on different Minecraft versions; not a personal instance.
+  - Steps: Settings Home → Import and export → Export; copy the file to the other instance by "Open folder" or by dropping it on the window; import; restart; then import the "before-import" file and restart again.
+  - Expected: the preview is easy to understand; the second instance has the first one's settings and keys; the backup brings the old ones back.
+  - Observations / evidence:
+
 ### Container Access (`container_access`) — Medium priority
 
 - [ ] **CA-01 — Everyday storage room** · Medium · Status: Pending

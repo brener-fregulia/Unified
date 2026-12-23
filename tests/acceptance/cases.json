@@ -1887,6 +1887,15 @@
           "client/fabric/src/devFixtures/java/unified/qol/dev/UpdateFixture.java"
         ]
       },
+      "config_transfer": {
+        "cases": [
+          "AT2-SETTINGS"
+        ],
+        "paths": [
+          "client/common/src/main/java/unified/settings/transfer/",
+          "client/common/src/main/java/unified/settings/ui/ConfigTransferScreen.java"
+        ]
+      },
       "container_access": {
         "cases": [
           "CA-ACCESS",

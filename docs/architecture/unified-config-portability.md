@@ -6,9 +6,9 @@ Written 2026-12-01; audit refreshed and compatibility contract written
 (**Verified** from source). The compatibility contract (§3) restates the
 **MV1 addendum [Approved 2026-12-12]** ([roadmap](../../ROADMAP.md)) as
 testable rules; rules the addendum does not state are marked
-**[Proposed]**. The export format (§4) is **[Proposed]**. **Import and
-export are not implemented**: no UI, command or file format exists yet
-(§5).
+**[Proposed]**. **Import and export** are implemented since 2026-12-23:
+[configuration bundle V1](../specifications/unified-config-bundle-v1.md)
+replaces the proposal in §4.
 
 ## 1. Scope
 
@@ -118,7 +118,10 @@ compiled into every loader adapter and Minecraft target.
 - **Later (AT4):** an autonomous scenario carries one instance's `config/`
   directory between targets and loaders and compares the files.
 
-## 4. Future export bundle [Proposed]
+## 4. Future export bundle [Proposed; superseded 2026-12-23]
+
+> The approved format is in
+> [configuration bundle V1](../specifications/unified-config-bundle-v1.md).
 
 **Recommendation: a ZIP archive with a manifest** (`.unified.zip`), holding the
 owners' files byte for byte:
@@ -185,8 +188,10 @@ open.
 
 ## 6. Open questions
 
-- **Q-CP1 [Open]:** ZIP with a manifest (recommended) or a plain folder?
-- **Q-CP2 [Open]:** Should export include Minecraft key bindings for Unified
-  keys (they live in `options.txt`, owned by Minecraft)?
-- **Q-CP3 [Open]:** Where does import/export live: Unified Settings Home or a
-  command?
+Closed by the PO on 2026-12-23
+([bundle specification](../specifications/unified-config-bundle-v1.md)):
+
+- **Q-CP1 [Approved 2026-12-23]:** a ZIP with a manifest.
+- **Q-CP2 [Approved 2026-12-23]:** only Unified's own key bindings, by their
+  exact names.
+- **Q-CP3 [Approved 2026-12-23]:** Unified Settings Home.

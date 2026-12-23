@@ -5,11 +5,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.optimizations.core.Optimizations;
+import unified.optimizations.core.OptimizationsConfig;
 import unified.optimizations.fastquit.PendingSaves;
 import unified.optimizations.mixin.MinecraftAccessor;
 import unified.client.ClientComponent;
 import unified.client.ClientPlatform;
 import unified.settings.api.UnifiedSettingsProvider;
+import unified.settings.transfer.ConfigPart;
 
 /**
  * Unified: Optimizations as a component of Unified Client (docs/optimizations/README.md; R1): loads the configuration
@@ -24,6 +26,11 @@ public final class UnifiedOptimizationsClient implements ClientComponent {
     @Override
     public String id() {
         return MOD_ID;
+    }
+
+    @Override
+    public ConfigPart configPart() {
+        return new ConfigPart(MOD_ID, OptimizationsConfig.SCHEMA_VERSION, "modmenu.nameTranslation." + MOD_ID);
     }
 
     @Override

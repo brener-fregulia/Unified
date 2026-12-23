@@ -14,6 +14,7 @@ import unified.client.ClientComponent;
 import unified.client.ClientPlatform;
 import unified.qol.ui.screen.QolSettingsProvider;
 import unified.settings.api.UnifiedSettingsProvider;
+import unified.settings.transfer.ConfigPart;
 
 /**
  * Unified: QoL as a component of Unified Client (R1): started once by {@code ClientBootstrap}, after Settings. Its
@@ -44,6 +45,11 @@ public final class QolUnifiedClient implements ClientComponent {
     @Override
     public String id() {
         return MOD_ID;
+    }
+
+    @Override
+    public ConfigPart configPart() {
+        return new ConfigPart(MOD_ID, unified.qol.core.debug.DebugMetricMigration.CURRENT_VERSION, "modmenu.nameTranslation." + MOD_ID);
     }
 
     @Override

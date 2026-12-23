@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
+import unified.settings.transfer.ConfigTransfers;
 
 /**
  * The Settings entry points into the workspace, shared by the loader adapters (Fabric {@code FabricClientPlatform},
@@ -53,6 +54,7 @@ public final class SettingsEntry {
 
     /** Client tick: each press of {@code key} outside any screen opens the workspace. Client thread only. */
     public static void onClientTick(Minecraft minecraft, KeyMapping key) {
+        ConfigTransfers.onClientTick(minecraft);
         while (key.consumeClick()) {
             if (minecraft.gui.screen() == null) {
                 minecraft.gui.setScreen(new UnifiedSettingsScreen(null));

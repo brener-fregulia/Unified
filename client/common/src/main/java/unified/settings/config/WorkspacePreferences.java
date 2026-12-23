@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.settings.SettingsSystem;
+import unified.settings.transfer.ConfigPart;
+import unified.settings.transfer.ConfigTransfer;
 
 /**
  * The shared workspace's own preferences, in {@code config/unified_settings/config.json} (§22.3): the opening behavior,
@@ -34,6 +36,8 @@ import unified.settings.SettingsSystem;
  */
 public final class WorkspacePreferences {
     public static final int SCHEMA_VERSION = 1;
+    public static final ConfigPart PART = new ConfigPart(ConfigTransfer.SETTINGS_ID, SCHEMA_VERSION,
+            "unified_settings.home.heading");
     private static final String SCHEMA = "schemaVersion";
     private static final String OPENING = "opening_behavior";
     private static final String LAST_MODULE = "last_module";

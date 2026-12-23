@@ -35,7 +35,7 @@ itself, in its changelog entry and in the feature catalog.
 | [unified-settings-integration.md](architecture/unified-settings-integration.md) | Settings system: shared screen, provider contract, experimental gate (§23); internal to the client since R1 (§26) |
 | [unified-server-companion.md](architecture/unified-server-companion.md) | Optional server companions (Fabric and Paper): boundaries, configuration, SC2–SC4.1, SC7 (administration commands), SC8 and SC9.1 (live configuration) records and validation status |
 | [vanilla-world-compatibility.md](architecture/vanilla-world-compatibility.md) | Removing any Unified module never breaks a world |
-| [unified-config-portability.md](architecture/unified-config-portability.md) | Configuration persistence audit; future export/import ([Proposed]) |
+| [unified-config-portability.md](architecture/unified-config-portability.md) | Configuration persistence audit and compatibility contract; import and export: [bundle V1](specifications/unified-config-bundle-v1.md) |
 | [multiloader-native-architecture.md](architecture/multiloader-native-architecture.md) | Fabric + NeoForge modules around a common source set; native bridge contract (direction [Approved 2026-12-08], details [Proposed]; MDA0, MDA1a, MDA1b; Settings implemented in MDA1c). Per-mod layout and Kotlin revised by [MDA-R0](discovery/unified-consolidation-java-rust.md) (one client JAR, Java 25); client consolidated in R1 |
 
 ## Specifications

@@ -14,6 +14,8 @@ import unified.qol.ui.screen.QolWorkspace;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
+import unified.settings.transfer.ConfigTransfers;
+import unified.settings.ui.ConfigTransferScreen;
 import unified.settings.ui.ModuleTab;
 import unified.client.ClientUpdates;
 import unified.settings.ui.UnifiedSettingsScreen;
@@ -85,12 +87,14 @@ final class SettingsWorkspaceGameTest {
         sidebarForRestart();
         // Left ON for the second launch, which checks it is read before Inventory Tabs starts.
         ctx.runOnClient(mc -> setGate(true));
+        importAndExport();
     }
 
     /** Second launch (scenario "settingsrestart"): the Food HUD switched OFF in the previous run is still OFF. */
     void afterRestart() {
         check(!QolUnifiedClient.core().choices().get("food_hud").enabled(), "Food HUD OFF survived the restart");
         check(QolUnifiedClient.core().lifecycle().state("food_hud").name().equals("INACTIVE"), "and is inactive");
+        importAfterRestart();
         open();
         check(home(true), "opens on Home after a restart (home mode)");
         // The module selector (§31) opens on QoL; its category expansion survived the restart (§29.3).
@@ -468,15 +472,140 @@ final class SettingsWorkspaceGameTest {
                 installed.minecraft(), 0, 0, fixture.directory(), (message, error) -> { })));
     }
 
-    /** Every text on Home and the Home row's label. */
+    // ---- Import and export (unified-config-bundle-v1.md). Last: the import waits for the second launch ----
+
+    private static final String ZOOM_KEY = "qol_unified.key.zoom";
+
+    private static void setChatHeads(boolean on) {
+        QolUnifiedClient.core().saveAndApply(Map.of("chat_heads",
+                QolUnifiedClient.core().choices().get("chat_heads").withEnabled(on)));
+    }
+
+    private static void setZoomKey(Minecraft mc, String key) {
+        net.minecraft.client.KeyMapping.get(ZOOM_KEY).setKey(InputConstants.getKey(key));
+        net.minecraft.client.KeyMapping.resetMapping();
+        mc.options.save();
+    }
+
+    private void importAndExport() {
+        // Export with Chat Heads OFF and Zoom on J, then go back to the other values.
+        ctx.runOnClient(mc -> {
+            setChatHeads(false);
+            setZoomKey(mc, "key.keyboard.j");
+        });
+        openTransfer();
+        check(texts().contains("No files in the folder yet."), "an empty folder says so: " + texts());
+        shot("36-transfer-empty");
+        click(WorkspaceKeys.TRANSFER_EXPORT_NOW);
+        waitForText("Saved as unified-config-");
+        List<Path> bundles = ConfigTransfers.transfer().bundles();
+        check(bundles.size() == 1, "one bundle written");
+        byte[] exported = configBytes();
+        ctx.runOnClient(mc -> {
+            setChatHeads(true);
+            setZoomKey(mc, "key.keyboard.c");
+        });
+        byte[] current = configBytes();
+        check(!java.util.Arrays.equals(exported, current), "the two configurations differ");
+        // A file that is no bundle, dropped on the window, is refused and offers nothing.
+        Path wrong = ConfigTransfers.transfer().folder().resolve("wrong.zip");
+        try {
+            Files.writeString(wrong, "not a bundle");
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+        ctx.runOnClient(mc -> mc.gui.screen().onFilesDrop(List.of(wrong)));
+        waitForText("This is not a Unified settings file.");
+        check(locate(WorkspaceKeys.TRANSFER_IMPORT).isEmpty(), "nothing to import");
+        // The preview names what differs and changes nothing.
+        ctx.runOnClient(mc -> mc.gui.screen().onFilesDrop(bundles));
+        waitForText("Different values: 1");
+        check(texts().contains("Features: Chat Heads"), "the changed feature is named: " + texts());
+        shot("37-transfer-preview");
+        check(java.util.Arrays.equals(current, configBytes()), "a preview writes nothing");
+        // Import, cancel, and import again; the running client keeps its settings.
+        click(WorkspaceKeys.TRANSFER_IMPORT);
+        waitForText("Import ready");
+        shot("38-transfer-pending");
+        click(WorkspaceKeys.TRANSFER_CANCEL);
+        waitForText("Import cancelled. Nothing changed.");
+        check(!ConfigTransfers.transfer().isPending(), "cancelled");
+        language("pt_br");
+        ctx.runOnClient(mc -> mc.gui.screen().onFilesDrop(bundles));
+        waitForText("Recursos: ");
+        shot("39-transfer-preview-pt-br");
+        click(WorkspaceKeys.TRANSFER_IMPORT);
+        waitForText("Importação pronta");
+        shot("40-transfer-pending-pt-br");
+        language("en_us");
+        check(ConfigTransfers.transfer().isPending() && java.util.Arrays.equals(current, configBytes())
+                && QolUnifiedClient.core().choices().get("chat_heads").enabled(), "waiting, nothing applied");
+        click(WorkspaceKeys.TRANSFER_DONE);
+        ctx.waitForScreen(UnifiedSettingsScreen.class);
+        ctx.setScreen(TitleScreen::new);
+    }
+
+    /** Second launch: the import was applied before the components read their files; the backup undoes it. */
+    private void importAfterRestart() {
+        check(!QolUnifiedClient.core().choices().get("chat_heads").enabled()
+                && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("INACTIVE"),
+                "the imported choice is in effect");
+        check(DevKeyMappings.ZOOM_KEYS.contains("key.keyboard.j"), "the imported key was set: "
+                + DevKeyMappings.ZOOM_KEYS);
+        check(!ConfigTransfers.transfer().isPending(), "applied once");
+        openTransfer();
+        check(texts().contains("Your settings were imported.") && texts().contains("before-import-"),
+                "the result names the backup: " + texts());
+        shot("41-transfer-applied");
+        String backup = java.util.Objects.requireNonNull(ConfigTransfers.applied()).backup();
+        var preview = ctx.computeOnClient(mc -> {
+            try {
+                return ConfigTransfers.transfer().preview(ConfigTransfers.transfer().folder().resolve(backup));
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+        check(preview.parts().stream().anyMatch(p -> p.features().equals(java.util.Set.of("chat_heads")))
+                && "key.keyboard.c".equals(preview.bundle().keys().get(ZOOM_KEY)), "the backup holds the values before");
+        ctx.runOnClient(mc -> {
+            setChatHeads(true);
+            setZoomKey(mc, "key.keyboard.c");
+            for (Path bundle : ConfigTransfers.transfer().bundles()) {
+                try {
+                    Files.delete(bundle);
+                } catch (IOException e) {
+                    throw new AssertionError(e);
+                }
+            }
+        });
+        ctx.setScreen(TitleScreen::new);
+    }
+
+    /** Home, then its "Import and export" row. */
+    private void openTransfer() {
+        open();
+        scrollHomeTo(WorkspaceKeys.TRANSFER_OPEN);
+        click(WorkspaceKeys.TRANSFER_OPEN);
+        ctx.waitForScreen(ConfigTransferScreen.class);
+        ctx.waitTicks(2);
+    }
+
+    private static unified.settings.ui.HomeList rows(Minecraft mc) {
+        return switch (mc.gui.screen()) {
+            case UnifiedSettingsScreen settings -> settings.homeList();
+            case ConfigTransferScreen transfer -> transfer.list();
+            case null, default -> null;
+        };
+    }
+
+    /** Every text of the rows on Home or on the import and export screen. */
     private String texts() {
-        return ctx.computeOnClient(mc -> screen(mc).homeList().texts().stream()
+        return ctx.computeOnClient(mc -> rows(mc).texts().stream()
                 .map(net.minecraft.network.chat.Component::getString).collect(java.util.stream.Collectors.joining("\n")));
     }
 
     private void waitForText(String text) {
-        ctx.waitFor(mc -> mc.gui.screen() instanceof UnifiedSettingsScreen s && s.homeList() != null
-                && s.homeList().texts().stream().anyMatch(t -> t.getString().contains(text)), 200);
+        ctx.waitFor(mc -> rows(mc) != null && rows(mc).texts().stream().anyMatch(t -> t.getString().contains(text)), 200);
         ctx.waitTicks(2);
     }
 

@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Import and export**: Unified Settings Home saves your Unified settings and key bindings to one file and loads them in
+  another instance, Minecraft version or loader. A preview shows what would change; the import applies the next time
+  the game starts, after a backup that undoes it.
 - **Update checks**, off by default: Unified Settings Home shows the installed version, the newest version for your
   Minecraft and loader, and when it was last checked. "Check now" asks once; automatic checks run at most once a day
   when the game starts. Only answers signed by the project count. Unified never downloads or installs an update, and
