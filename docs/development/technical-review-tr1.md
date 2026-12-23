@@ -265,7 +265,7 @@ scenarios pass. Plan `tr1`:
 **PO decisions, 2026-12-23 (TR1.1 brief):** Q-TR1-1 to Q-TR1-4
 **[Approved]** as recommended; mutation testing stays deferred. Q-REL2:
 Apache-2.0 is preferred, subject to the
-[licensing recommendation](licensing.md) [Proposed].
+[licensing](licensing.md) (direction approved 2026-12-23).
 
 ## TR1.1 closure (2026-12-23)
 

@@ -134,6 +134,11 @@ In the universal JAR:
 - the adapter referencing Fabric;
 - the adapter missing.
 
+**License texts (2026-12-23, Q-REL2):** `--same ENTRY=FILE` requires an entry with
+exactly a file's bytes; every distributed JAR must carry the texts of
+`gradle/licensing/` ([licensing](licensing.md)), and nested libraries their own
+(scenarios 24L1–24L3, U1L).
+
 New verifier option: `--confine PREFIX=ALLOWED`, which allows entries under
 PREFIX only below ALLOWED. The member-level linkage of the adapter and
 engine against the qualified Paper classes is checked by

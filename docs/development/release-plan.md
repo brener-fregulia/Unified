@@ -206,7 +206,7 @@ preserves historical QA evidence.
 | AC-15 | Bilingual documentation | en-US and pt-BR for every distributed feature (§8) |
 | AC-16 | English root changelog | [CHANGELOG.md](../../CHANGELOG.md) (§9) |
 | AC-17 | Public feature history policy | §9 in effect on the website |
-| AC-18 | Defined project licensing | PO decision pending (Q-V1, Q-MDA25) |
+| AC-18 | Defined project licensing | Decided 2026-12-23; [BL-LIC1 and BL-LIC2](licensing.md#8-decisions-and-publication-blockers) open |
 | AC-19 | No known release-blocking defects | Known issues reviewed in QA1 |
 | AC-20 | Numeric Light Overlay and Container Access pass required scenarios (Inventory Sort removed 2026-12-23) | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
 | AC-21 | Silent sound acceptance verifies actual mixing | Subtitles plus programmatic sound events, gain and mute assertions under isolated output |

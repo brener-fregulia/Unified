@@ -41,6 +41,13 @@ subprojects {
     }
 }
 
+// Q-REL2: Apache-2.0 for every distributed JAR except those that contain the Paper part (GPL-3.0-only as a whole).
+for ((module, license) in listOf(":libs:protocol" to "apache", ":server:common" to "apache", ":client:fabric" to "apache",
+        ":mods:server" to "apache", ":plugins:paper" to "gpl")) {
+    val texts = layout.projectDirectory.dir("gradle/licensing/$license")
+    project(module) { tasks.withType<Jar>().matching { it.name == "jar" }.configureEach { from(texts) } }
+}
+
 // ---- Development resource limits ----
 
 // Development resource limits (AGENTS.md "Development resource limits", Product Owner 2026-12-08), enforced for
@@ -708,6 +715,12 @@ val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.fin
  * The production contract of dist/ (R1: one client JAR; the server layout stays transitional until server
  * consolidation and dedicated-server validation, Q-U2/Q-U3).
  */
+// Q-REL2 (PO, 2026-12-23; docs/development/licensing.md): each JAR carries its license texts and notice.
+val licensing = layout.projectDirectory.dir("gradle/licensing").asFile
+fun licenseArgs(kind: String): List<String> = licensing.resolve("$kind/META-INF").listFiles()!!.sorted()
+    .flatMap { listOf("--same", "META-INF/${it.name}=${it.path}") } + listOf("--from", licensing.resolve(kind).path)
+fun nestedLicense(glob: String) = listOf("--nested-from", "$glob=${licensing.resolve("apache").path}")
+
 val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
@@ -723,7 +736,8 @@ val distContract: List<String> = buildList {
     // SC8: the vanilla-only companion core, nested (never flattened) so Fabric keeps one copy with both JARs installed.
     val serverCommonDirs = project(":server:common").sourceSets()["main"].outputDirs()
     val serverCommon = listOf("--nested", "unified-server-common-*.jar") +
-        serverCommonDirs.flatMap { listOf("--nested-from", "unified-server-common-*.jar=${it.path}") }
+        serverCommonDirs.flatMap { listOf("--nested-from", "unified-server-common-*.jar=${it.path}") } +
+        nestedLicense("unified-server-common-*.jar")
     // Unified Client: one mod (unified_client), one client entry point (plus the optional modmenu one), QoL and
     // Optimizations Mixin configurations, only the protocol and (SC8) the companion core nested (whose own files come from
     // :libs:protocol and :server:common), no former
@@ -797,7 +811,7 @@ val distContract: List<String> = buildList {
         "--require", "assets/unified_client/lang/pt_br.json",
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
-        fromArgs(":client:fabric") + clientOnly)
+        nestedLicense("unified-protocol-*.jar") + licenseArgs("apache") + fromArgs(":client:fabric") + clientOnly)
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
     // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
@@ -805,7 +819,7 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
         "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
-        fromArgs(":mods:server") + serverOnly)
+        nestedLicense("unified-protocol-*.jar") + licenseArgs("apache") + fromArgs(":mods:server") + serverOnly)
     // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
     // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
     // covering every nested library; no NeoForge or Forge part yet; each adapter isolated from the other platform.
@@ -832,6 +846,7 @@ val distContract: List<String> = buildList {
         "--require", "unified/server/paper/shulker/PaperShulkerAccess.class") + paperAdapter + paperApiOnly +
         listOf("org/bukkit/", "io/papermc/", "unified/server/paper/").flatMap { listOf("--isolate", "unified/server/*=$it") } +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
+        nestedLicense("unified-protocol-*.jar") + licenseArgs("gpl") +
         fromArgs(":mods:server", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
     if (port) return@buildList
     // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
@@ -842,6 +857,7 @@ val distContract: List<String> = buildList {
         "--confine", "unified/server/common/=unified/server/common/shulker/",
         "--forbid", "META-INF/neoforge.mods.toml") + paperAdapter + paperApiOnly +
         listOf("org/bukkit/", "io/papermc/", "net/fabricmc/").flatMap { listOf("--isolate", "unified/server/common/**=$it") } +
+        licenseArgs("gpl") +
         fromArgs(":plugins:paper", ":plugins:paper-shulker", ":server:common", ":libs:protocol") + serverOnly)
 }
 

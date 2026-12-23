@@ -193,5 +193,11 @@ approved before it is implemented.
 
 ## License
 
-Not yet selected. Until a license is added, no rights are granted to use,
-copy or redistribute this code.
+The original source code is licensed under the [Apache License 2.0](LICENSE)
+([notice](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md)). The client JAR and the
+Fabric-only server JAR use the same license. The Paper JAR and the universal
+server JAR are distributed as a whole under **GPL-3.0-only**, because Paper is
+([why](docs/development/licensing.md)).
+
+**Not an official Minecraft product. Not approved by or associated with Mojang
+or Microsoft.**

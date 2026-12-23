@@ -75,7 +75,7 @@ interface Archives {
 tasks.jar {
     val archives = objects.newInstance<Archives>().operations
     from(bundled.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {
-        exclude("META-INF/MANIFEST.MF")
+        exclude("META-INF/**") // this JAR carries its own license texts
     }
     // SA4: classes only; the engine's fabric.mod.json and any other descriptor never enter a Paper JAR.
     from(shulkerBundled.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {

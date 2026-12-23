@@ -20,7 +20,7 @@ itself, in its changelog entry and in the feature catalog.
 | Versions, tags, changelog policy | [versioning.md](development/versioning.md) ([public changelog](../CHANGELOG.md)) |
 | Release metadata, signing, key rotation and revocation (UPD1) | [release-metadata.md](development/release-metadata.md) |
 | Technical review findings REV-001 to REV-011 (TR1, TR1.1) | [technical-review-tr1.md](development/technical-review-tr1.md) |
-| Licensing recommendation (Q-REL2, proposed) | [licensing.md](development/licensing.md) |
+| Licensing per module and artifact (Q-REL2) | [licensing.md](development/licensing.md) |
 | Shulker Access completion (SA5): drop gate, Lithium, input fixes | [sa5.md](qa/sa5.md) |
 | Unit-test coverage reports | [coverage.md](development/coverage.md) |
 | Production and universal packaging guard (`verifyDist`, R1a) | [packaging-guard.md](development/packaging-guard.md) |

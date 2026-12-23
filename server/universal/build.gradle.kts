@@ -5,7 +5,7 @@ import java.util.zip.ZipFile
 // R4-S1: the universal Unified Server JAR, unified-server-<version>.jar (docs/architecture/unified-server-companion.md
 // §22). Assembly only, no sources of its own: the production Unified Server Fabric JAR (its classes, fabric.mod.json,
 // Loom manifest and the nested protocol and companion-core libraries, unchanged), the Unified Server Paper classes,
-// a paper-plugin.yml with the Q-U6 library loader, the nested-library integrity manifest and the validated-platform
+// the GPL-3.0 texts and descriptor license of a JAR with a Paper part (Q-REL2), a paper-plugin.yml with the Q-U6 library loader, the nested-library integrity manifest and the validated-platform
 // list. The separate Fabric and Paper JARs stay as fallback artifacts. Duplicates fail; the archive is reproducible.
 plugins {
     base
@@ -78,6 +78,13 @@ val universalMetadata by tasks.registering {
         meta.resolve("server-platforms.properties").writeText(
             "# Minecraft releases each platform of this artifact is validated on (R4-S1, Q-VER2)\n" +
                 "fabric.minecraft=$target\npaper.minecraft=$paper\n")
+        // Q-REL2: this JAR as a whole is GPL-3.0-only, so its Fabric descriptor says so.
+        ZipFile(input.get().asFile).use { zip ->
+            val descriptor = zip.getInputStream(zip.getEntry("fabric.mod.json")).use { it.readAllBytes().decodeToString() }
+            val apache = Regex("\"license\"\\s*:\\s*\"Apache-2\\.0\"")
+            require(apache.findAll(descriptor).count() == 1) { "fabric.mod.json must declare its license exactly once" }
+            dir.resolve("fabric.mod.json").writeText(descriptor.replace(apache, "\"license\": \"GPL-3.0-only\""))
+        }
         dir.resolve("paper-plugin.yml").writeText(template.asFile.readText().replace("\${version}", ver))
     }
 }
@@ -94,7 +101,10 @@ val universalJar by tasks.registering(Jar::class) {
     archiveBaseName = "unified-server"
     destinationDirectory = layout.buildDirectory.dir("libs")
     dependsOn(fabricManifest)
-    from(fabricJar.map { zipTree(it.archiveFile) }) { exclude("META-INF/MANIFEST.MF") }
+    from(fabricJar.map { zipTree(it.archiveFile) }) {
+        exclude("META-INF/MANIFEST.MF", "META-INF/LICENSE", "META-INF/NOTICE", "fabric.mod.json")
+    }
+    from(rootProject.layout.projectDirectory.dir("gradle/licensing/gpl"))
     from(paperMain.output.classesDirs)
     from(paperShulkerMain.output.classesDirs)
     from(universalMetadata)

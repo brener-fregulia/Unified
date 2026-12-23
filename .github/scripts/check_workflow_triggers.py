@@ -103,7 +103,7 @@ MATRIX = [
     ("rename between Markdown files", ["client/README.md", "docs/client/README.md"], set()),
     ("client fabric.mod.json", ["client/fabric/src/main/resources/fabric.mod.json"], {"client", "dist"}),
     ("QoL Mixin configuration", ["client/fabric/src/main/resources/qol_unified.mixins.json"], {"client", "dist"}),
-    ("QoL translation", ["client/fabric/src/main/resources/assets/qol_unified/lang/pt_br.json"], {"client", "dist"}),
+    ("QoL translation", ["client/fabric/src/main/resources/assets/qol_unified/lang/pt_br.json"], {"client", "dist", "website"}),
     ("QoL texture", ["client/fabric/src/main/resources/assets/qol_unified/textures/gui/sprites/food_hud/saturation_1.png"],
      {"client", "dist"}),
     ("QoL unit test", ["client/fabric/src/test/java/unified/qol/core/CoreRuntimeTest.java"], {"client", "dist"}),

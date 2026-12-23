@@ -1,0 +1,17 @@
+Unified Server
+Copyright 2026 Brener Renan Duemes Fregulia
+
+This JAR, as a whole, is distributed under the GNU General Public License,
+version 3 only (see LICENSE), because it contains a plugin for Paper, which is
+licensed under that version. It comes with NO WARRANTY, to the extent
+permitted by law.
+
+Unified's own files in this JAR are also available under the Apache License,
+Version 2.0 (see LICENSE-APACHE-2.0).
+
+Complete corresponding source, build scripts included:
+https://github.com/brener-fregulia/Unified
+Use the tag server/v<version>, where <version> is this file's version.
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG
+OR MICROSOFT.

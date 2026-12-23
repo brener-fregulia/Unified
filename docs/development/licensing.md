@@ -1,12 +1,11 @@
-# Licensing recommendation (Q-REL2)
+# Licensing (Q-REL2)
 
-Status: **[Proposed]**, 2026-12-23 (TR1.1). The PO prefers Apache-2.0 for
-Unified's original code. No `LICENSE` is installed and nothing is published
-until the PO approves this. It is an engineering analysis of upstream texts,
-**not legal advice**; the points marked ⚖ deserve a lawyer if the risk
-matters. It builds on the inventory in [REV-011](technical-review-tr1.md#rev-011).
+Status: direction **[Approved 2026-12-23, PO]**; sources verified and texts
+installed the same day. **Two items block publication** (§8), not development.
+This is an engineering analysis of upstream texts, **not legal advice**; the
+points marked ⚖ deserve a lawyer if the risk matters. It builds on the inventory in [REV-011](technical-review-tr1.md#rev-011).
 
-## 1. Recommendation
+## 1. Licensing by module and artifact
 
 **All original source code: Apache-2.0. Every JAR that contains the Paper
 part: distributed as a whole under GPL-3.0-only, with its source.**
@@ -20,19 +19,17 @@ part: distributed as a whole under GPL-3.0-only, with its source.**
 | `plugins/paper`, `plugins/paper-shulker` | Apache-2.0 | Our own text; GPL-3.0 accepts Apache-2.0 code. The *binary* is covered below |
 | `tests/`, `benchmarks/`, `website/`, `docs/` | Apache-2.0 | Except the third-party material in §5 |
 
-| Distributed artifact | License of the download | Must accompany it |
+| Distributed artifact | License of the download | Inside it |
 | --- | --- | --- |
-| `unified-client-<v>.jar` | **Apache-2.0** | `META-INF/LICENSE`, `NOTICE` |
-| `unified-server-<v>-fabric.jar` | **Apache-2.0** | `META-INF/LICENSE`, `NOTICE` |
-| `unified-server-<v>-paper.jar` | **GPL-3.0-only** as a whole; Unified's files also Apache-2.0 | Both license texts, `NOTICE`, link to the exact source |
+| `unified-client-<v>.jar` | **Apache-2.0** | `META-INF/LICENSE`, `META-INF/NOTICE` |
+| `unified-server-<v>-fabric.jar` | **Apache-2.0** | `META-INF/LICENSE`, `META-INF/NOTICE` |
+| `unified-server-<v>-paper.jar` | **GPL-3.0-only** as a whole; Unified's files also Apache-2.0 | `META-INF/LICENSE` (GPL-3.0), `LICENSE-APACHE-2.0`, `NOTICE` with the source link |
 | `unified-server-<v>.jar` (universal) | **GPL-3.0-only** as a whole; Unified's files also Apache-2.0 | Same |
 | `unified-protocol`, `unified-server-common` (nested JARs) | Apache-2.0 | Own `META-INF/LICENSE` |
-| Website | Apache-2.0 | Svelte's MIT notice |
+| Website | Apache-2.0 | No third-party code: pages are prerendered and Vite's polyfill is off |
 
-If the PO prefers no GPL label on the Fabric download, publish the two
-platform JARs instead of the universal one. Both are already built. The
-universal JAR stays my recommendation: administrators get one file, and the
-Fabric-only JAR remains available under Apache-2.0.
+The universal JAR is the main server download; the Fabric-only JAR stays
+available under Apache-2.0, and the Paper-only JAR as a fallback.
 
 ## 2. Why the Paper binaries differ
 
@@ -79,7 +76,7 @@ compatible with GPL-2.0. Consequences:
 | Use | Dependencies | Obligation |
 | --- | --- | --- |
 | **Bundled** in a JAR | None from third parties; only Unified's own nested JARs | — |
-| **Bundled** in the website | Svelte runtime (MIT) | Keep its copyright and permission notice |
+| **Bundled** in the website | None (Svelte only renders the pages at build time) | — |
 | **In the repository** | `gradle-wrapper.jar` (Apache-2.0, carries its own license) | Keep as is |
 | **Provided at run time, linked** | Fabric Loader and API (Apache-2.0); NeoForge (LGPL-2.1); Mixin, MixinExtras (MIT); Gson, SLF4J from the game | None while not redistributed. LGPL permits linking from any license |
 | **Provided at run time, linked** | **Paper (GPL-3.0)**, Adventure (MIT) | §2 |
@@ -90,22 +87,21 @@ compatible with GPL-2.0. Consequences:
 
 ## 5. Notices, attribution and source
 
-To do **after** approval, in one change with its `verifyDist` contract:
+Installed on 2026-12-23. `verifyDist` compares every text in every JAR byte
+for byte, and negative tests 24L1, 24L2 and U1L cover a missing or altered one.
 
-- `LICENSE` (Apache-2.0) at the root; `NOTICE` with the product name, the
-  copyright holder the PO wants shown, and the line of §6. Apache-2.0 §4
-  makes redistributors keep both.
-- `LICENSE` and `NOTICE` inside every JAR; for the Paper and universal JARs also
-  the GPL-3.0 text and a sentence such as *"This JAR as a whole is distributed
-  under GPL-3.0-only. Unified's own files are also available under
-  Apache-2.0. Source: `<repository>/tree/<tag>`"*.
+- Root: [`LICENSE`](../../LICENSE), [`NOTICE`](../../NOTICE),
+  [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md). The texts packed into
+  JARs are in `gradle/licensing/`.
+- `license` in every `fabric.mod.json` and `neoforge.mods.toml`; the universal
+  JAR's Fabric descriptor says `GPL-3.0-only`. `paper-plugin.yml` has no such
+  field, so the notice carries it.
+- **At publication:** on sites that accept one license, Apache-2.0 for the
+  client and GPL-3.0-only for the server.
 - **Source for the GPL downloads** (GPL-3.0 §6d): next to every download, a clear
   link to the exact source and build scripts of that version, kept available
   as long as the download is. A public repository with an immutable tag meets
   it; **a private or rewritten one does not**.
-- `license` in `fabric.mod.json` and `neoforge.mods.toml`. On sites that accept
-  one license: Apache-2.0 for the client, GPL-3.0-only for the server.
-- Svelte's notice on the website.
 - **Exclude from the grant:** screenshots under `docs/` that show Minecraft's
   art. They are Mojang's, not ours to license. Unified's name and logo are not
   granted by Apache-2.0 either (its §6).
@@ -116,20 +112,27 @@ covers that text varies by country ⚖. It does not change the recommendation.
 
 ## 6. Minecraft
 
-> I could not open the two official pages from here (the site did not
-> answer, 2026-12-23). The points below come from search extracts of
-> [the EULA][eula] and [the usage guidelines][usage]. **The PO should read both
-> before publication.**
+> Verified 2026-12-23 in full from the Internet Archive's copies
+> ([EULA, 2026-12-17][eula-copy]; [guidelines, 2026-12-22][usage-copy]), because
+> minecraft.net did not answer from here. Mojang may change both; read them
+> again at publication.
 
-- Mods may be shared if they are original and contain no substantial part of
-  Mojang's code or content; the game combined with a mod (a "modded version")
-  may not be distributed. Unified ships only its own classes. Never publish a
-  patched server or the remapped Paper bundle.
-- Mods may not be sold. Apache-2.0 and the GPL do allow selling Unified's code,
-  so the licenses do not enforce this; Mojang's terms bind on their own.
-- State on every download page and the website that Unified is not an official
-  Minecraft product and not approved by or associated with Mojang or
-  Microsoft, and do not make its branding look official.
+- **Mods may be distributed.** A mod is something original without *"a
+  substantial part of our copyrightable code or content"*. *"You may not
+  distribute any Modded Versions of our game or software."* Unified ships only
+  its own classes. Never publish a patched server or the remapped Paper bundle.
+- **No selling.** Mods belong to their author, *"as long as you don't sell them
+  for money / try to make money from them"*. Apache-2.0 and the GPL allow
+  selling the code, so the licenses do not enforce this; Mojang's terms bind on
+  their own ⚖.
+- **Disclaimer.** The guidelines ask for *"NOT AN OFFICIAL MINECRAFT [PRODUCT].
+  NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT"* on the product,
+  listing and website. It is in every JAR's notice, the README and the footer
+  of every website page. Listings need it at publication.
+- **Name and contact.** "Minecraft" may appear in a description or a secondary
+  title, not as the dominant name, and its logo never. Commercial use, which
+  the guidelines define to include free sharing, must also say who the
+  publisher is and give a contact that is not a chat or forum link.
 - **Residual risk that no choice of ours removes** ⚖: Paper combines GPL code
   with proprietary Minecraft, and the GPL has no exception for that. Unified
   can grant such permission for its own files (Apache-2.0 already does) but
@@ -145,15 +148,19 @@ covers that text varies by country ⚖. It does not change the recommendation.
 | Different source license for the two Paper modules | Possible, but it stops code moving from them to the shared engine and adds nothing: their Apache-2.0 text is already usable in a GPL binary |
 | Drop the Paper internals | Removes Shulker Access from Paper and still leaves the GPL API |
 
-## 8. Decisions for the PO
+## 8. Decisions and publication blockers
 
-| Id | Question | Recommendation [Proposed] |
-| --- | --- | --- |
-| **Q-LIC1 [Open]** | Apache-2.0 for all source code | Yes |
-| **Q-LIC2 [Open]** | Paper and universal server JARs conveyed as a whole under GPL-3.0-only, client and Fabric-only JARs under Apache-2.0 | Yes |
-| **Q-LIC3 [Open]** | Keep the universal server JAR as the main server download despite its GPL label | Yes, with the Fabric-only JAR beside it |
-| **Q-LIC4 [Open]** | Copyright holder name in `NOTICE` | PO's choice |
-| **Q-LIC5 [Open]** | Legal review of the ⚖ points before REL1 | PO's choice |
+| Id | Decision |
+| --- | --- |
+| **Q-LIC1 [Approved 2026-12-23, PO]** | Apache-2.0 for all original source code |
+| **Q-LIC2 [Approved 2026-12-23, PO]** | Paper and universal server JARs GPL-3.0-only as a whole; client and Fabric-only JARs Apache-2.0 |
+| **Q-LIC3 [Approved 2026-12-23, PO]** | The universal JAR stays the main server download, with fallbacks beside it |
+| **Q-LIC4 [Approved 2026-12-23, PO]** | Copyright holder: Brener Renan Duemes Fregulia |
+
+| Blocker for REL1 | What resolves it |
+| --- | --- |
+| **BL-LIC1 (Q-LIC5 [Open])** ⚖ The GPL has no exception for linking proprietary Minecraft (§6). It affects the Paper and universal JARs, like every Paper plugin | A lawyer's opinion, or the PO accepting the risk in writing here. The client and Fabric-only JARs do not depend on it |
+| **BL-LIC2 [Open]** Publisher contact required by the usage guidelines | The PO chooses a contact address to show |
 
 [paper]: https://github.com/PaperMC/Paper/blob/main/LICENSE.md
 [bukkit]: https://github.com/Bukkit/Bukkit/blob/master/LICENCE.txt
@@ -162,3 +169,5 @@ covers that text varies by country ⚖. It does not change the recommendation.
 [asf]: https://www.apache.org/licenses/GPL-compatibility.html
 [eula]: https://www.minecraft.net/en-us/eula
 [usage]: https://www.minecraft.net/en-us/usage-guidelines
+[eula-copy]: https://web.archive.org/web/20261217041235/https://www.minecraft.net/en-us/eula
+[usage-copy]: https://web.archive.org/web/20261222212633/https://www.minecraft.net/en-us/usage-guidelines

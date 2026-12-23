@@ -69,7 +69,7 @@ commit message or the document.
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
 | `docs/development/release-metadata.md` | Release descriptors, signed update manifests, key rotation and revocation, offline procedure (UPD1, `libs/release`; details [Proposed]) |
 | `docs/development/technical-review-tr1.md` | TR1 findings REV-001 to REV-011 with evidence, dispositions and PO decisions (reviewed 2026-12-22) |
-| `docs/development/licensing.md` | Licensing recommendation per module and artifact (Q-REL2, [Proposed]; no license installed) |
+| `docs/development/licensing.md` | Licensing per module and artifact (Q-REL2, [Approved 2026-12-23]) and the publication blockers BL-LIC1 and BL-LIC2 |
 | `docs/development/coverage.md` | Unit-test coverage reports, no thresholds (Q-TR1-4) |
 | `docs/development/packaging-guard.md` | `verifyDist` contracts, universal-artifact checks, negative tests (R1a) |
 | `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
@@ -114,7 +114,9 @@ commit message or the document.
   reimplemented from behavior, not from their code, textures or translations.
 - **Localization.** All user-facing text uses translation keys, with entries in
   both `en_us` and `pt_br`.
-- **No license decisions.** Do not add or change a license file.
+- **No license decisions.** The PO set the licensing on 2026-12-23
+  ([licensing](docs/development/licensing.md)); do not change it or a license
+  text. Never copy Paper, Spigot or CraftBukkit code into any module.
 - **Horizon.** Do not write speculative Horizon (Rust) code before M5.
 - **Native code.** No Rust, C or C++ in any production module and no native
   library loaded at run time without an approved specification and benchmark

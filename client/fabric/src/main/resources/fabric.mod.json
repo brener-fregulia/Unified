@@ -5,6 +5,7 @@
   "name": "Unified",
   "description": "Project Unified's client: quality-of-life features, optimizations and one settings workspace.",
   "authors": ["Brener Fregulia"],
+  "license": "Apache-2.0",
   "contact": {
     "sources": "https://github.com/brener-fregulia/Unified"
   },

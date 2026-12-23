@@ -89,7 +89,7 @@ these packages in sequence, without a review between them:
 | # | Package | Status |
 | --- | --- | --- |
 | 1 | SA5 closure and release scope | **Done** 2026-12-23 |
-| 2 | Licensing direction and verification | Authorized |
+| 2 | Licensing direction and verification | **Done** 2026-12-23 ([record](docs/development/licensing.md)); BL-LIC1 and BL-LIC2 block publication only |
 | 3 | Light Overlay (Light1–3) | Authorized |
 | 4 | Container Access (CA1–3) | Authorized |
 | 5 | UPD2 update notification, moved before REL1 | Authorized |
@@ -399,7 +399,7 @@ REL1 requirements.
 | --- | --- | --- |
 | Real-network validation of both server companions (BL-SC1) and the in-server Paper benchmark (BL-SC2); dedicated-server runs of the universal server JAR (BL-R8) | A person must accept the Minecraft EULA by hand in the isolated run directories; agents never do | [technical backlog](docs/development/technical-backlog.md) |
 | PO Paper server QA of the companion | Separate explicit PO authorisation; the PO installs and tests; backup and rollback first | [release plan §6](docs/development/release-plan.md#6-server-companion-release-validation) |
-| Defined project licensing | PO decision (Q-V1, Q-MDA25) | [vision](docs/qol/product/vision.md#open-questions) |
+| Licensing of the Paper and universal JARs; publisher contact | BL-LIC1 (legal opinion or accepted risk), BL-LIC2 (PO) | [licensing](docs/development/licensing.md#8-decisions-and-publication-blockers) |
 | 26.4 Paper companion | Stable Paper availability and companion target policy | [MV0 matrix](docs/discovery/mv0-compatibility.md) |
 | Full client matrix | Missing upstream cells, preview policy and unresolved viewer APIs | [MV0](docs/discovery/mv0-compatibility.md), [viewer plan](docs/discovery/rm3-recipe-viewers.md) |
 

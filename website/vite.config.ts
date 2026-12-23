@@ -10,4 +10,6 @@ export default defineConfig({
   base,
   appType: 'mpa',
   plugins: [svelte()],
+  // Pages have one script, so Vite's preload polyfill is useless; without it the output holds no third-party code.
+  build: { modulePreload: { polyfill: false } },
 });

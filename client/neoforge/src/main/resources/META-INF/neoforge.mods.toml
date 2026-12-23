@@ -1,8 +1,6 @@
 modLoader = "javafml"
 loaderVersion = "[1,)"
-# NeoForge requires this field. The project has no license decision yet (AGENTS.md: agents make none); this text
-# states that, and changes when the Product Owner decides (Q-MDA25).
-license = "Not specified yet (pending a Product Owner decision)"
+license = "Apache-2.0"
 
 # Interim NeoForge adapter of Unified Client (R1-R3): Settings only, development and test use, never distributed.
 [[mods]]

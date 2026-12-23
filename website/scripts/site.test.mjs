@@ -22,6 +22,9 @@ test('build emits direct HTML for equivalent localized routes and a missing-page
     assert.ok(output.get(path).includes(`href="${base}${paired.replace(/index\.html$/, '')}"`));
     assert.ok(output.get(paired).includes(`href="${base}${path.replace(/index\.html$/, '')}"`));
   }
+  for (const [file, html] of output) {
+    assert.match(html, /Not an official Minecraft product|Este não é um produto oficial do Minecraft/, `${file}: disclaimer`);
+  }
   assert.match(output.get('index.html'), /data-entry="true"/);
   assert.match(output.get('404.html'), /Page not found/);
   assert.ok(existsSync('dist/.nojekyll'));

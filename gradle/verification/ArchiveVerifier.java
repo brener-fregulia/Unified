@@ -61,6 +61,8 @@ import java.util.zip.ZipInputStream;
  * {@code **} across directories) references a class name starting with PREFIX, e.g. the Paper adapter and Fabric.</li>
  * <li>{@code --confine PREFIX=ALLOWED} (SA4): every entry under PREFIX lies under ALLOWED, e.g. only the Shulker Access
  * engine of the companion core in the Paper plugin.</li>
+ * <li>{@code --same ENTRY=FILE}: ENTRY is present with exactly FILE's bytes, e.g. the license texts and notices. A nested
+ * JAR must equal the LICENSE and NOTICE of its {@code --nested-from} directories.</li>
  * </ul>
  * Always checked: no duplicate entry; no Minecraft, loader, platform API, Mixin or Kotlin runtime class; descriptors
  * parse; every referenced entry point, Mixin configuration, Mixin class, config plugin and nested JAR exists; every
@@ -105,6 +107,7 @@ public final class ArchiveVerifier {
         String libraryManifest;
         final List<Map.Entry<String, String>> isolate = new ArrayList<>();
         final List<Map.Entry<String, String>> confine = new ArrayList<>();
+        final List<Map.Entry<String, Path>> same = new ArrayList<>();
         boolean noClientMixins;
 
         JarContract(String glob) {
@@ -159,6 +162,11 @@ public final class ArchiveVerifier {
                 case "--isolate" -> {
                     int eq = value.indexOf('=');
                     current(jar, option).isolate.add(Map.entry(value.substring(0, eq), value.substring(eq + 1)));
+                }
+                case "--same" -> {
+                    int at = value.indexOf('=');
+                    if (at < 1) throw new IllegalArgumentException("--same needs ENTRY=FILE: " + value);
+                    current(jar, option).same.add(Map.entry(value.substring(0, at), Path.of(value.substring(at + 1))));
                 }
                 case "--confine" -> {
                     int eq = value.indexOf('=');
@@ -290,7 +298,8 @@ public final class ArchiveVerifier {
                 problems.add(name + ": shared library " + library + " nested twice (" + previous + ", " + n + ")");
             }
             try {
-                Set<String> innerFiles = read(content.get(n)).keySet();
+                Map<String, byte[]> innerContent = read(content.get(n));
+                Set<String> innerFiles = innerContent.keySet();
                 for (String inner : innerFiles) {
                     if (inner.endsWith(".class") && files.contains(inner)) {
                         problems.add(name + ": " + inner + " is both flattened and nested in " + n);
@@ -301,6 +310,15 @@ public final class ArchiveVerifier {
                 List<Path> sources = c.nestedFrom.stream().filter(e -> glob(e.getKey()).matcher(nestedFile).matches())
                         .map(Map.Entry::getValue).toList();
                 if (!sources.isEmpty()) {
+                    for (String text : List.of("META-INF/LICENSE", "META-INF/NOTICE")) {
+                        for (Path source : sources) {
+                            Path expected = source.resolve(text);
+                            if (Files.isRegularFile(expected)
+                                    && !java.util.Arrays.equals(Files.readAllBytes(expected), innerContent.get(text))) {
+                                problems.add(name + ": nested " + n + " lacks the expected " + text);
+                            }
+                        }
+                    }
                     for (String inner : innerFiles) {
                         if (inner.endsWith("/") || inner.equals("META-INF/MANIFEST.MF") || inner.equals("fabric.mod.json")) {
                             continue;
@@ -346,6 +364,21 @@ public final class ArchiveVerifier {
         }
         for (String entry : c.require) {
             if (!files.contains(entry)) problems.add(name + ": missing required " + entry);
+        }
+        for (Map.Entry<String, Path> same : c.same) {
+            byte[] actual = content.get(same.getKey());
+            byte[] expected;
+            try {
+                expected = Files.readAllBytes(same.getValue());
+            } catch (IOException e) {
+                problems.add(name + ": cannot read " + same.getValue() + " to compare " + same.getKey());
+                continue;
+            }
+            if (actual == null) {
+                problems.add(name + ": missing required " + same.getKey());
+            } else if (!java.util.Arrays.equals(actual, expected)) {
+                problems.add(name + ": " + same.getKey() + " differs from " + same.getValue().getFileName());
+            }
         }
         for (String entry : c.forbid) {
             if (files.contains(entry)) problems.add(name + ": contains forbidden " + entry);
