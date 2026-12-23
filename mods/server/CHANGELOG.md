@@ -28,6 +28,8 @@ released yet.
 
 ### Fixed
 
+- If a configuration change could not be applied and restoring the previous file then failed as well, the backup
+  (`.bak`) was overwritten with the rejected content. The backup now keeps the previous configuration (TR1.1).
 - The message shown when Shulker Access is enabled through `/unified config` no longer names Fabric, since the
   same key now also controls Unified Server Paper (SA4). Behaviour on Fabric is unchanged.
 - Release per-session Shulker Access state when repeated malformed frames

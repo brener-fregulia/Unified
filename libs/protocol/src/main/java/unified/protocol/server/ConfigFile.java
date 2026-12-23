@@ -166,10 +166,22 @@ public final class ConfigFile {
      * Nothing is changed when this throws.
      */
     public void write(String text) throws IOException {
+        replace(text, true);
+    }
+
+    /**
+     * Puts {@code text}, the content before a {@link #write} that must be undone, back. The rejected file is not backed
+     * up: the backup already holds {@code text} and must keep it if this fails too.
+     */
+    void restore(String text) throws IOException {
+        replace(text, false);
+    }
+
+    private void replace(String text, boolean keepBackup) throws IOException {
         Path temporary = temporary();
         try {
             io.writeSynced(temporary, text);
-            if (io.exists(file)) {
+            if (keepBackup && io.exists(file)) {
                 io.copy(file, backup());
             }
             io.move(temporary, file);

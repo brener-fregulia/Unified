@@ -211,6 +211,7 @@ class LiveConfigTest {
         assertEquals(Status.FAILED, outcome.status());
         assertTrue(outcome.lines().getFirst().contains("previous configuration is back"), outcome.lines().toString());
         assertEquals(FILE_TEXT, text(), "file restored");
+        assertEquals(FILE_TEXT, Files.readString(dir.resolve("unified-server.json.bak")), "never the rejected content");
         assertEquals(4, live.config().requestsPerSecond());
         assertEquals(1, live.revision());
         // Applied, failed, then restored with the arguments swapped.
@@ -219,6 +220,27 @@ class LiveConfigTest {
         assertEquals(2, applied.get(1)[0].requestsPerSecond());
         assertEquals(4, applied.get(1)[1].requestsPerSecond());
         assertTrue(info.isEmpty(), "no audit line for a change that did not happen");
+    }
+
+    /**
+     * TR1.1 (coverage): the change cannot be applied and the disk then refuses to take the old file back. The answer must
+     * say so and name the backup, which still holds the previous content; the configuration in memory is the old one.
+     */
+    @Test
+    void aFailedRollbackOfTheFileIsReportedWithItsBackup() throws IOException {
+        Files.writeString(file(), FILE_TEXT);
+        FailingIo io = new FailingIo();
+        io.failMoveAfter = 1;
+        LiveConfig live = live(io);
+        applyFailure = new IllegalStateException("boom");
+        LiveConfig.Outcome outcome = live.set(STEVE, "limits.requests_per_second", "2");
+        assertEquals(Status.FAILED, outcome.status());
+        String line = outcome.lines().getFirst();
+        assertTrue(line.contains("restoring unified-server.json failed") && line.contains("unified-server.json.bak"), line);
+        assertEquals(4, live.config().requestsPerSecond());
+        assertEquals(1, live.revision());
+        assertEquals(FILE_TEXT, Files.readString(dir.resolve("unified-server.json.bak")));
+        assertTrue(info.isEmpty());
     }
 
     @Test
@@ -331,6 +353,8 @@ class LiveConfigTest {
     /** File operations whose steps can be made to fail. */
     private static final class FailingIo implements ConfigFile.Io {
         boolean failMove;
+        /** Moves that succeed before every later one fails. */
+        int failMoveAfter = Integer.MAX_VALUE;
 
         @Override
         public String read(Path file) throws IOException {
@@ -349,7 +373,7 @@ class LiveConfigTest {
 
         @Override
         public void move(Path from, Path to) throws IOException {
-            if (failMove) {
+            if (failMove || failMoveAfter-- <= 0) {
                 throw new IOException("disk full (injected)");
             }
             ConfigFile.FILES.move(from, to);

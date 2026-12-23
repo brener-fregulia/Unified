@@ -105,6 +105,8 @@ class ShulkerDeskTest {
             spreadsApplied++;
             return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, ++stateId, binding);
         }
+        /** What other code does while the engine runs one action. */
+        Runnable during = () -> { };
         int stateId = 100;
         int cursor = 0;
         int applied;
@@ -134,6 +136,7 @@ class ShulkerDeskTest {
         @Override
         public ShulkerDesk.Outcome apply(Player p, Object binding, SaAction a) {
             cost();
+            during.run();
             assertTrue(binding instanceof String);
             if (a.stateId() != stateId || a.cursor() != cursor) {
                 return ShulkerDesk.Outcome.refuse(ShulkerStatus.STALE, 0, stateId);
@@ -147,6 +150,7 @@ class ShulkerDeskTest {
     }
 
     private final Game game = new Game();
+    private final List<Player> online = new ArrayList<>();
 
     private final CompanionEndpoint.Platform<Player> platform = new CompanionEndpoint.Platform<>() {
         @Override
@@ -162,6 +166,11 @@ class ShulkerDeskTest {
         @Override
         public TargetChecks checks(Player p) {
             return new PipelineTest.Checks();
+        }
+
+        @Override
+        public Player online(UUID id) {
+            return online.stream().filter(p -> p.id.equals(id)).findFirst().orElse(null);
         }
 
         @Override
@@ -234,6 +243,71 @@ class ShulkerDeskTest {
         p.allowed = false;
         send(p, extract(4, fresh));
         assertEquals(ShulkerStatus.DENIED, ((SaResult) p.last()).status());
+        assertEquals(1, game.applied);
+    }
+
+    /**
+     * TR1.1 (coverage): a listener that runs inside an operation and makes the same session send another frame. The
+     * inner frame is refused before anything is read: nothing is applied twice and its token stays unused.
+     */
+    @Test
+    void aFrameSentFromInsideAnOperationIsBusyAndKeepsItsToken() {
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        hello(p);
+        long outer = token(p, 1);
+        long inner = token(p, 2);
+        List<ShulkerStatus> nested = new ArrayList<>();
+        game.during = () -> {
+            game.during = () -> { };
+            send(p, extract(4, inner));
+            nested.add(((SaResult) p.last()).status());
+            send(p, new SaStateRequest(5, 3, game.stateId, 12));
+            nested.add(((SaState) p.last()).status());
+        };
+        send(p, extract(3, outer));
+        assertEquals(List.of(ShulkerStatus.BUSY, ShulkerStatus.BUSY), nested);
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status());
+        assertEquals(1, game.applied);
+        send(p, extract(4, inner));
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status(), "the refused frame spent nothing");
+        assertEquals(2, game.applied);
+    }
+
+    /**
+     * TR1.1 (coverage): the per-tick check of a dedicated server. A revision whose view changed, or whose player lost
+     * the permission, dies at that tick: the view or permission coming back later never revives it.
+     */
+    @Test
+    void aTickEndsRevisionsOfAChangedViewAndOfALostPermission() {
+        game.remote = true;
+        endpoint.attachShulkerAccess(game);
+        Player p = new Player();
+        online.add(p);
+        int index = hello(p).grants().indexOf(unified.protocol.negotiation.Extensions.OBSERVATION);
+        send(p, new Message.Schemas(List.of(new Message.SchemaSet(index, List.of(2)))));
+        endpoint.tick();
+        long kept = token(p, 1);
+        endpoint.tick();
+        send(p, extract(2, kept));
+        assertEquals(ShulkerStatus.OK, ((SaResult) p.last()).status(), "an unchanged view keeps its revision");
+
+        long changed = token(p, 3);
+        game.current = false;
+        endpoint.tick();
+        game.current = true;
+        send(p, extract(4, changed));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) p.last()).status());
+
+        long revoked = token(p, 5);
+        p.allowed = false;
+        endpoint.tick();
+        p.allowed = true;
+        endpoint.tick();
+        send(p, extract(6, revoked));
+        assertEquals(ShulkerStatus.STALE, ((SaResult) p.last()).status());
+        send(p, new SaStateRequest(5, 3, game.stateId, 12));
+        assertEquals(ShulkerDetail.REQUEST_ID, ((SaState) p.last()).detail(), "nor is it answered from memory");
         assertEquals(1, game.applied);
     }
 

@@ -119,7 +119,9 @@ For `config set` and `reload`, and a remote `SET` or `RELOAD` (§5.3):
      the same way: fix it by hand, then `reload`.
 5. **Apply** on the server thread (§2.3), before the next frame is handled.
 6. **Roll back** if step 5 throws: apply the previous configuration again,
-   restore the previous file text, log a warning and return `FAILED`.
+   restore the previous file text, log a warning and return `FAILED`. The
+   rejected file is never copied over `<file>.bak`, so the backup still holds
+   the previous text if restoring fails too (TR1.1, 2026-12-23).
 7. **Audit** (§4.3) and increase the revision.
 
 No key needs a restart on either platform, so `RESTART_REQUIRED` is not

@@ -253,15 +253,11 @@ public final class LiveConfig {
             return "";
         }
         try {
-            if (existed) {
-                file.write(before);
-            } else {
-                file.write(previous.toJson());
-            }
+            file.restore(existed ? before : previous.toJson());
             return "";
         } catch (IOException | RuntimeException e) {
-            return "; restoring " + file.path().getFileName() + " failed (" + e + "), its previous content is in "
-                    + file.backup().getFileName();
+            return "; restoring " + file.path().getFileName() + " failed (" + e + ")"
+                    + (existed ? ", its previous content is in " + file.backup().getFileName() : "");
         }
     }
 

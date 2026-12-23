@@ -78,6 +78,8 @@ released yet.
 
 ### Fixed
 
+- If a configuration change could not be applied and restoring the previous file then failed as well, the backup
+  (`.bak`) was overwritten with the rejected content. The backup now keeps the previous configuration (TR1.1).
 - A baby zombie villager being cured no longer gets a false "Grows up in" timer beside its cure time: Bukkit calls zombies
   ageable, vanilla does not. Fabric was never affected (REV-009).
 - The server console could not use `/unified config set` or `/unified reload` on a real server, although the console
