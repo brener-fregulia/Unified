@@ -35,8 +35,8 @@ class ComponentBoundariesTest {
 
     /** The production sources of one client package: shared ones and every Minecraft target's adapters. */
     private static List<Path> client(String pkg) {
-        return Stream.concat(Stream.of("fabric/src/main"), Stream.of("mc26_1", "mc26_2", "mc26_3", "mc26_4")
-                        .flatMap(t -> Stream.of("java", "common-java").map(k -> "../targets/" + t + "/client/" + k))
+        return Stream.concat(Stream.of("fabric/src/main", "common/src/main"), Stream.of("mc26_1", "mc26_2", "mc26_3", "mc26_4")
+                        .flatMap(t -> Stream.of("java", "common-java", "fabric-java").map(k -> "../targets/" + t + "/client/" + k))
                         .filter(dir -> Files.isDirectory(CLIENT.resolve(dir))))
                 .flatMap(dir -> sources(dir, pkg).stream()).toList();
     }
@@ -74,8 +74,8 @@ class ComponentBoundariesTest {
 
     @Test
     void sourcesAreFound() {
-        assertTrue(sources("fabric/src/main", "qol").size() > 100);
-        assertTrue(sources("fabric/src/main", "optimizations").size() > 10);
+        assertTrue(sources("common/src/main", "qol").size() > 100);
+        assertTrue(sources("common/src/main", "optimizations").size() > 10);
         assertTrue(sources("common/src/main", "settings").size() > 10);
         assertTrue(sources("common/src/main", "client").size() >= 3);
         for (String target : List.of("mc26_3", "mc26_4")) {
@@ -111,10 +111,13 @@ class ComponentBoundariesTest {
     }
 
     @Test
-    void componentsNeverImportTheAdapter() {
-        assertEquals(List.of(), offending(client("qol"), "unified.client.fabric"));
-        assertEquals(List.of(), offending(client("optimizations"), "unified.client.fabric"));
-        assertEquals(List.of(), offending(client("serversettings"), "unified.client.fabric"));
+    void componentsNeverImportTheAdapterOrALoader() {
+        // R4: nor any loader's own API; what they need of it is LoaderHooks.
+        String[] forbidden = {"unified.client.fabric", "unified.client.neoforge", "net.fabricmc", "net.neoforged",
+                "net.minecraftforge"};
+        for (String component : List.of("qol", "optimizations", "serversettings")) {
+            assertEquals(List.of(), offending(client(component), forbidden));
+        }
     }
 
     /**
@@ -139,8 +142,8 @@ class ComponentBoundariesTest {
                         sources("common/src/main", pkg).stream()))
                 .distinct().toList();
         assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java",
-                        "../targets/mc26_2/client/java/unified/client/fabric/EraJei.java", // called by it alone
-                        "../targets/mc26_3/client/java/unified/client/fabric/EraJei.java"),
+                        "../targets/mc26_2/client/fabric-java/unified/client/fabric/EraJei.java", // called by it alone
+                        "../targets/mc26_3/client/fabric-java/unified/client/fabric/EraJei.java"),
                 offending(all, "mezz.jei").stream().map(f -> f.replace('\\', '/')).toList());
         assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java"),
                 offending(all, "me.shedaniel").stream().map(f -> f.replace('\\', '/')).toList());

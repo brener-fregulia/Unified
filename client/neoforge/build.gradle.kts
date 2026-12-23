@@ -2,10 +2,9 @@ plugins {
     id("net.neoforged.moddev")
 }
 
-// Unified Client for NeoForge, interim (R1-R3): the NeoForge adapter plus the classes of ../common (bootstrap and
-// Settings), compiled once by Loom against vanilla Minecraft (Q-MDA3). Mod id unified_client, as on Fabric. It starts
-// Settings only (QoL and Optimizations still call Fabric API; R4), so it is NOT part of dist/ and not a player
-// download: it exists for the development runtime test (tests/settings-neoforge-runtime). Version: ../gradle.properties.
+// Unified Client for NeoForge (R4): the NeoForge adapter (unified.client.neoforge) plus the classes and resources of
+// ../common (bootstrap, Settings, QoL, Optimizations, Unified Server settings), compiled once by Loom against vanilla
+// Minecraft (Q-MDA3). Mod id unified_client, as on Fabric. Version: ../gradle.properties.
 version = property("mod_version") as String
 group = providers.gradleProperty("maven_group").get()
 
@@ -15,9 +14,10 @@ base {
 
 evaluationDependsOn(":client:common")
 val commonMain = project(":client:common").the<SourceSetContainer>()["main"]
-evaluationDependsOn(":libs:updates")
-/** UPD2: compiled into this interim JAR (nesting comes with R4's production NeoForge client). */
-val updatesMain = project(":libs:updates").the<SourceSetContainer>()["main"]
+/** Nested (jar-in-jar), as in the Fabric JAR, so FML loads one copy when a server companion carries them too. */
+val nested = listOf(":libs:protocol", ":libs:updates", ":server:common")
+nested.forEach { evaluationDependsOn(it) }
+val nestedMain = nested.map { project(it).the<SourceSetContainer>()["main"] }
 
 neoForge {
     version = providers.gradleProperty("neoforge_version").get()
@@ -27,14 +27,15 @@ neoForge {
         create("unified_client") {
             sourceSet(sourceSets.main.get())
             sourceSet(commonMain)
-            sourceSet(updatesMain)
+            nestedMain.forEach { sourceSet(it) }
         }
     }
 }
 
 dependencies {
     implementation(commonMain.output)
-    implementation(updatesMain.output)
+    nestedMain.forEach { implementation(it.output) }
+    nested.forEach { jarJar(project(it)) }
 
     // MV1: FML's (Maven artifact) reading of Unified versions (MavenVersionOrderTest). maven-artifact comes with
     // NeoForge's own dependencies; nothing is added to the mod.
@@ -43,8 +44,12 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+sourceSets.test { java.srcDir("../common/src/mixinTest/java") } // against NeoForge's patched Minecraft
+
 tasks.test {
     useJUnitPlatform()
+    systemProperty("unified.mixinConfigs", listOf("qol_unified", "unified_optimizations", "unified_client.neoforge")
+        .joinToString(",") { "$it.mixins.json" })
 }
 
 java {
@@ -70,7 +75,6 @@ tasks.withType<AbstractArchiveTask>().configureEach {
 }
 tasks.jar {
     from(commonMain.output)
-    from(updatesMain.output)
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

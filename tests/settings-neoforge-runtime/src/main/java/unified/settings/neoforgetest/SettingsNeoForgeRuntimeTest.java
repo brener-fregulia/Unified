@@ -228,7 +228,8 @@ public final class SettingsNeoForgeRuntimeTest {
     private void providers() {
         List<String> ids = ProviderRegistry.modules().stream().map(ModuleEntry::modId).toList();
         report.put("providers", String.join(",", ids));
-        check(ids.equals(List.of(MOD_ID)), "the explicitly registered provider, and only it");
+        check(ids.size() == 4 && ids.containsAll(List.of(MOD_ID, "qol_unified", "unified_optimizations", "unified_server")),
+                "the client's three components and the provider registered here, each once");
         check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::available), "no failed provider");
     }
 

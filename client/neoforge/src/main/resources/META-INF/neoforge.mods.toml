@@ -2,12 +2,20 @@ modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "Apache-2.0"
 
-# Interim NeoForge adapter of Unified Client (R1-R3): Settings only, development and test use, never distributed.
+[[mixins]]
+config = "qol_unified.mixins.json"
+
+[[mixins]]
+config = "unified_optimizations.mixins.json"
+
+[[mixins]]
+config = "unified_client.neoforge.mixins.json"
+
 [[mods]]
 modId = "unified_client"
 version = "${version}"
-displayName = "Unified (NeoForge Settings preview, development only)"
-description = "Interim NeoForge build of Unified: only the settings workspace. Not distributed; full NeoForge support comes with R4."
+displayName = "Unified"
+description = "Project Unified's client: quality-of-life features, optimizations and one settings workspace."
 authors = "Brener Fregulia"
 
 [[dependencies.unified_client]]

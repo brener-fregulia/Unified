@@ -59,7 +59,8 @@ public final class ArchiveVerifierTest {
             failures.add("baseline must pass: " + baseline);
         }
         List<Scenario> scenarios = switch (suite) {
-            case "dist" -> concat(dist(PAPER), universalServerProduct());
+            case "dist" -> concat(concat(dist(PAPER).stream().filter(x -> !x.name().startsWith("18 ")).toList(),
+                    universalClientProduct()), universalServerProduct());
             case "fabric-client" -> dist(CLIENT).stream()
                     .filter(s -> CLIENT.equals(s.jar()) || s.jar() == null).toList();
             // MV2.2: the 26.4 distribution holds the client and Unified Server Fabric (no Paper companion).
@@ -258,7 +259,7 @@ public final class ArchiveVerifierTest {
                         "unexpected distribution file unified-qol-26.3.0-alpha.1-SNAPSHOT.jar"),
                 Scenario.jar("23 Optimizations Mixin configuration dropped from the descriptor", CLIENT,
                         e -> e.replaceAll("fabric.mod.json", ",\\s*\"unified_optimizations.mixins.json\"", ""),
-                        "unified_optimizations.mixins.json is not declared by any descriptor"),
+                        "unified_optimizations.mixins.json is not declared by (any descriptor|fabric)"),
                 Scenario.jar("24L1 license text missing from the client", CLIENT, e -> e.remove("META-INF/LICENSE"),
                         "missing required META-INF/LICENSE"),
                 Scenario.jar("24L2 altered notice in the Fabric server", SERVER,
@@ -315,6 +316,32 @@ public final class ArchiveVerifierTest {
     static String manifestLine(Entries e, String library) {
         return new String(e.get(LIBRARIES), StandardCharsets.UTF_8).lines().filter(l -> l.contains(library))
                 .findFirst().orElseThrow();
+    }
+
+    /** R4: the universal Unified Client JAR (Fabric and NeoForge). */
+    private static List<Scenario> universalClientProduct() {
+        String adapter = "unified/client/neoforge/UnifiedClientNeoForge.class";
+        return List.of(
+                Scenario.jar("UC1 NeoForge descriptor missing", CLIENT, e -> e.remove("META-INF/neoforge.mods.toml"),
+                        "missing required META-INF/neoforge.mods.toml"),
+                Scenario.jar("UC2 NeoForge adapter missing", CLIENT, e -> e.remove(adapter),
+                        "missing NeoForge mod class unified.client.neoforge.UnifiedClientNeoForge"),
+                Scenario.jar("UC3 shared Mixins not declared for NeoForge", CLIENT,
+                        e -> e.replaceAll("META-INF/neoforge.mods.toml", "config\\s*=\\s*\"qol_unified.mixins.json\"",
+                                "config = \"absent.mixins.json\""),
+                        "qol_unified.mixins.json is not declared by neoforge"),
+                Scenario.jar("UC4 NeoForge Mixins declared for Fabric", CLIENT,
+                        e -> e.replaceAll("fabric.mod.json", "\"qol_unified.mixins.json\"",
+                                "\"qol_unified.mixins.json\", \"unified_client.neoforge.mixins.json\""),
+                        "unified_client.neoforge.mixins.json is neoforge-only but declared by fabric"),
+                Scenario.jar("UC5 a feature that calls Fabric API", CLIENT,
+                        e -> e.append("unified/qol/Features.class", "net/fabricmc/fabric/api/Any"),
+                        "unified/qol/Features.class references net/fabricmc/"),
+                Scenario.jar("UC6 the NeoForge adapter calls Fabric API", CLIENT,
+                        e -> e.append(adapter, "net/fabricmc/fabric/api/Any"), "references net/fabricmc/"),
+                Scenario.jar("UC7 jar-in-jar list names a missing library", CLIENT,
+                        e -> e.replaceAll("META-INF/jarjar/metadata.json", "META-INF/jars/unified-protocol-",
+                                "META-INF/jars/absent-"), "absent-"));
     }
 
     /** R4-S1: the universal Unified Server JAR (integrity manifest, adapter isolation, descriptors). */

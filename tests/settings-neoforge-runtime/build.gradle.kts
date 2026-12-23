@@ -2,17 +2,18 @@ plugins {
     id("net.neoforged.moddev")
 }
 
-// Development-only NeoForge runtime smoke test of the Unified Client Settings system (MDA1c; interim NeoForge adapter
-// since R1; never published, no version of its own). It runs next to the interim unified_client NeoForge mod
-// (:client:neoforge, not distributed) two ways: `runClient` (ModDevGradle development client) and as a packaged
-// install of the two JARs (tests/packaged/settings.sh). See SettingsNeoForgeRuntimeTest for the checks.
+// Development-only NeoForge runtime smoke test of the Unified Client Settings system (MDA1c; since R4 the
+// complete NeoForge client; never published, no version of its own). It runs next to the unified_client mod two ways:
+// `runClient` (ModDevGradle development client) and as a packaged install of the two JARs (tests/packaged/settings.sh).
+// See SettingsNeoForgeRuntimeTest for the checks.
 version = "0.0.0"
 
-evaluationDependsOn(":client:neoforge")
-evaluationDependsOn(":client:common")
+// The client as one mod: its adapter, the common classes and the nested libraries of its JAR.
+evaluationDependsOn(":tests:background-window")
+val clientParts = listOf(":client:neoforge", ":client:common", ":libs:protocol", ":libs:updates", ":server:common")
+clientParts.forEach { evaluationDependsOn(it) }
 val clientVersion = project(":client").property("mod_version") as String
-val clientMain = project(":client:neoforge").the<SourceSetContainer>()["main"]
-val commonMain = project(":client:common").the<SourceSetContainer>()["main"]
+val clientSets = clientParts.map { project(it).the<SourceSetContainer>()["main"] }
 
 neoForge {
     version = providers.gradleProperty("neoforge_version").get()
@@ -20,11 +21,7 @@ neoForge {
         create("unified_settings_neoforge_test") {
             sourceSet(sourceSets.main.get())
         }
-        // The interim client as one mod in the development client: its adapter and the common classes it packages.
-        create("unified_client") {
-            sourceSet(clientMain)
-            sourceSet(commonMain)
-        }
+        create("unified_client") { clientSets.forEach { sourceSet(it) } }
     }
     runs {
         create("client") {
@@ -36,11 +33,18 @@ neoForge {
     }
 }
 
+// AT4: the test window never takes focus; the Fabric tests load the same Mixin as a mod of its own.
+sourceSets.main {
+    resources.srcDir(tasks.register<Sync>("backgroundWindow") {
+        from(project(":tests:background-window").the<SourceSetContainer>()["main"].output) { exclude("fabric.mod.json") }
+        into(layout.buildDirectory.dir("background-window"))
+    })
+}
+
 dependencies {
-    // Development client: the interim client's class directories, grouped as one mod above. The packaged test
-    // installs the built unified-client-neoforge JAR next to this one instead.
-    implementation(clientMain.output)
-    implementation(commonMain.output)
+    // Development client: the client's class directories, grouped as one mod above. The packaged test installs the
+    // universal Unified Client JAR next to this one instead.
+    clientSets.forEach { implementation(it.output) }
 }
 
 java {
@@ -81,6 +85,8 @@ tasks.matching { it.name == "runClient" }.configureEach {
     """.trimIndent() + "\n"
     doFirst {
         runDir.resolve("config/unified_settings").mkdirs()
+        // The early loading window is not the game's: the focus rule above does not cover it.
+        runDir.resolve("config/fml.toml").writeText("earlyWindowControl = false\nversionCheck = false\n")
         runDir.resolve("options.txt").writeText("onboardAccessibility:false\n")
         runDir.resolve("config/unified_settings/config.json").writeText(seed)
         runDir.resolve("unified_settings_neoforge_test-report.txt").delete()

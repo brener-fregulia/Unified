@@ -552,6 +552,9 @@ fun Project.backgroundWindow(task: JavaExec) {
         val jar = rootProject.project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").tasks.named<Jar>("jar")
         task.dependsOn(jar)
         task.classpath(jar.flatMap { it.archiveFile })
+    } else if (path == ":tests:neoforge-gametest") { // its test mod carries the same window Mixin
+        task.environment("SDL_VIDEO_DRIVER", "x11")
+        task.environment("SDL_VIDEO_FORCE_EGL", "1")
     }
 }
 
@@ -586,9 +589,8 @@ subprojects {
         }
         if (!capture) doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
-            if (gameDir.isPresent) {
-                environment("ALSOFT_DRIVERS", "null")
-            }
+            // Not only when a game directory is known: ModDevGradle sets it after this block runs.
+            environment("ALSOFT_DRIVERS", "null")
             if (!testVisible) backgroundWindow(this)
             if (testExtraMods.isNotEmpty() && project.plugins.hasPlugin("net.fabricmc.fabric-loom")) {
                 // AT4 optimized environment: the runner's verified copies of tests/acceptance/optimization-mods.json.
@@ -680,13 +682,17 @@ val distServerJars: Configuration by configurations.creating { productionJars() 
 val distPortServerJars: Configuration by configurations.creating { productionJars() }
 
 dependencies {
-    // Unified Client (R1): the one client JAR. Fabric only for now; the interim NeoForge adapter is not distributed.
+    // Unified Client (R1): the one client JAR; since R4 collectJars takes the universal one (Fabric and NeoForge) where
+    // the NeoForge adapter exists, and this Fabric JAR for the other Minecraft targets.
     distJars(project(":client:fabric"))
     // Unified Server Fabric and Unified Server Paper; the protocol library travels inside each (no separate download).
     distServerJars(project(":mods:server"))
     distServerJars(project(":plugins:paper"))
     distPortServerJars(project(":mods:server"))
 }
+
+/** R4: the targets whose client JAR is universal; the others have no NeoForge adapter yet. */
+val universalClient = !port
 
 /**
  * Copies the JARs unchanged into dist/ (the client) and dist/server/ (server companions); Sync removes anything else in
@@ -695,7 +701,7 @@ dependencies {
 val collectJars by tasks.registering(Sync::class) {
     group = "build"
     description = "Collects the production JARs into dist/ (Unified Client) and dist/server/ (server companions)."
-    from(distJars)
+    if (universalClient) from(project(":client:universal").tasks.named("universalJar")) else from(distJars)
     from(if (port) distPortServerJars else distServerJars) {
         into("server")
         // Q-R4S1-2 [Approved 2026-12-14]: fallbacks use unified-server-<version>-<platform>.jar (build outputs keep
@@ -738,7 +744,8 @@ fun fromArgs(vararg paths: String): List<String> =
 val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.findByType<SourceSetContainer>() != null }
     .flatMap { p ->
         p.sourceSets().filter { it.name != "main" || p.path.startsWith(":tests:") }
-            .flatMap { s -> s.outputDirs().map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
+            // The NeoForge game tests' resources are the other scenario sets' outputs, checked under their own names.
+            .flatMap { s -> (if (p.path == ":tests:neoforge-gametest") s.output.classesDirs.files else s.outputDirs()).map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
     }.flatten()
 
 /**
@@ -806,7 +813,6 @@ val distContract: List<String> = buildList {
         "--require", "unified/qol/mixin/RecipeBookSearchMixin.class",
         "--require", "unified/qol/mixin/SessionSearchTreesMixin.class",
         "--require", "assets/qol_unified/search/aliases/pt_br.json", "--forbid-prefix", "mezz/",
-        "--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/",
         "--forbid-prefix", "unified/settings/platform/",
         "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
         "--forbid-reference", "kotlinx/", "--forbid-dependency", "fabric-language-kotlin",
@@ -858,12 +864,27 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
-        fromArgs(":client:fabric") + clientOnly
+        fromArgs(":client:common", ":client:fabric") + clientOnly +
+        // R4: features and Settings name no loader; each adapter names its own only.
+        listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
+            "unified/client/*").flatMap { scope -> listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/",
+            "unified/client/fabric/", "unified/client/neoforge/").flatMap { listOf("--isolate", "$scope=$it") } } +
+        listOf("--isolate", "unified/client/fabric/**=net/neoforged/")
+    val fabricOnly = listOf("--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/")
+    // R4: the universal client adds the NeoForge adapter, its descriptor and Mixin configuration, and one jar-in-jar
+    // list over the same nested libraries.
+    val loaders = if (!universalClient) fabricOnly else listOf(
+        "--neoforge-mod", "unified.client.neoforge.UnifiedClientNeoForge", "--require", "META-INF/neoforge.mods.toml",
+        "--require", "META-INF/jarjar/metadata.json", "--loader-only", "neoforge=unified_client.neoforge.mixins.json",
+        "--isolate", "unified/client/neoforge/**=net/fabricmc/",
+        "--from", project(":client:universal").layout.buildDirectory.dir("jarjar").get().asFile.path) +
+        fromArgs(":client:neoforge")
     // R3 (docs/development/build-profiles.md): the production profile marker, no preview class, class that names one,
     // entrypoint or resource. The provenance rule rejects the preview source set as well.
     val profile = { set: String -> listOf("--same", "assets/unified_client/build-profile.txt="
-        + project(":client:fabric").file("src/$set/resources/assets/unified_client/build-profile.txt").path) }
-    addAll(client + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
+        + project(if (set == "main") ":client:common" else ":client:fabric")
+            .file("src/$set/resources/assets/unified_client/build-profile.txt").path) }
+    addAll(client + loaders + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
         "--forbid-reference", "unified/qol/preview/", "--forbid-text", "qol_unified:preview_features",
         "--forbid-text", "+preview", "--forbid", "unified_client.preview.mixins.json",
         "--forbid-prefix", "assets/unified_preview/"))
@@ -871,7 +892,7 @@ val distContract: List<String> = buildList {
     previewArgs.addAll(listOf("--dir", layout.projectDirectory.dir("$targetBuild/preview").asFile.path,
         "--expect", "unified-client-*-preview.jar") +
         developmentOutputArgs.chunked(2).filterNot { it[1].startsWith(":client:fabric:preview=") }.flatten() +
-        client + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
+        client + fabricOnly + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
         previewSet.flatMap { listOf("--from", it.path) })
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
@@ -938,7 +959,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
+    inputs.files(mainOutputs(":client:common", ":client:fabric", ":client:neoforge", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
         ":libs:protocol", ":libs:updates", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)

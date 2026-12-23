@@ -218,7 +218,7 @@ class At4Test(unittest.TestCase):
         self.assertEqual(["shulker_preview"], names)
         self.assertEqual(["AT2-SHULKER", "AT1-SETTINGS"], cases, "feature cases, then the regressions")
         names, _ = at4.fast_selection(
-            manifest, changed=["client/fabric/src/main/java/unified/qol/feature/mousetweaks/X.java"])
+            manifest, changed=["client/common/src/main/java/unified/qol/feature/mousetweaks/X.java"])
         self.assertEqual(["mouse_tweaks"], names)
         names, _ = at4.fast_selection(manifest)
         self.assertEqual(set(manifest["fast"]["features"]), set(names), "no selection: every feature")

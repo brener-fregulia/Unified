@@ -1,0 +1,24 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Apache-2.0"
+
+[[mixins]]
+config = "fabric-client-gametest-api-v1.mixins.json"
+
+[[mixins]]
+config = "qol_unified_dev.mixins.json"
+
+[[mixins]]
+config = "unified_test_background.mixins.json"
+
+[[mods]]
+modId = "unified_neoforge_gametest"
+version = "0.0.0"
+displayName = "Unified game tests on NeoForge (development only)"
+
+[[dependencies.unified_neoforge_gametest]]
+modId = "unified_client"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "CLIENT"

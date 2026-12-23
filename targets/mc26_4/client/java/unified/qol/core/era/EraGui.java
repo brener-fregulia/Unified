@@ -35,10 +35,4 @@ public final class EraGui {
     public static void extract(Renderable renderable, GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         renderable.extractRenderState(g); // 26.4 renderables read mouse and timing from g
     }
-
-    /** Draws after the whole screen (26.3 passes the mouse and frame time too; 26.4 does not). Shulker Access, SA2. */
-    public static void afterScreen(net.minecraft.client.gui.screens.Screen screen,
-            java.util.function.BiConsumer<net.minecraft.client.gui.screens.Screen, GuiGraphicsExtractor> draw) {
-        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register(draw::accept);
-    }
 }

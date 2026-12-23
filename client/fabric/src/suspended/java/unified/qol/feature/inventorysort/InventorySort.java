@@ -3,9 +3,6 @@ package unified.qol.feature.inventorysort;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.screen.v1.*;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -13,6 +10,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import unified.qol.core.*;
+import unified.client.LoaderHooks;
+import unified.client.ScreenHooks;
+import unified.client.ScreenHooks.Order;
 import unified.qol.core.SettingDescriptor.BooleanSetting;
 import unified.qol.core.SettingDescriptor.EnumSetting;
 import unified.qol.core.era.EraWidgets;
@@ -65,32 +65,32 @@ public final class InventorySort implements Feature {
     }
 
     public static void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+        LoaderHooks.get().onTick(mc -> {
             if (consent != mc.getConnection() || !enabled("remote")) consent = null;
             if (operation != null && (!permitted(mc) || active == null || !operation.tick(mc, active.settings()))) {
                 operation = null;
             }
         });
-        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+        LoaderHooks.get().onScreenInit((mc, screen) -> {
             operation = null;
             controls = null;
             if (!(screen instanceof AbstractContainerScreen<?> container) || SortOperation.storage(container) < 0) return;
             Controls row = new Controls(mc, container);
             controls = row;
             row.place();
-            ScreenEvents.afterTick(screen).register(s -> row.place());
-            ScreenEvents.remove(screen).register(s -> {
+            ScreenHooks hooks = LoaderHooks.get().screen(screen);
+            hooks.afterTick(row::place);
+            hooks.onRemove(() -> {
                 if (controls == row) {
                     controls = null;
                     operation = null;
                 }
             });
-            ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> row.key(event));
-            ScreenKeyboardEvents.allowKeyRelease(screen).register((s, event) -> {
+            hooks.allowKey(Order.NORMAL, row::key);
+            hooks.beforeKeyRelease(event -> {
                 if (event.key() == row.held) row.held = -1;
-                return true;
             });
-            ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+            hooks.allowClick(Order.NORMAL, event -> {
                 boolean dragging = !row.down.isEmpty();
                 row.down.add(event.button());
                 if (operation != null) {
@@ -110,14 +110,13 @@ public final class InventorySort implements Feature {
                 }
                 return false;
             });
-            ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) ->
-                    !row.consumed.contains(event.button()));
-            ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
+            hooks.allowDrag(Order.NORMAL, event -> !row.consumed.contains(event.button()));
+            hooks.allowRelease(Order.NORMAL, event -> {
                 row.down.remove(event.button());
                 return !row.consumed.remove(event.button())
                         && (container.getMenu().getCarried().isEmpty() || row.at(event.x(), event.y()) == null);
             });
-            ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, dx, dy) -> {
+            hooks.allowScroll(Order.NORMAL, (x, y, dx, dy) -> {
                 if (operation == null) return true;
                 operation = null;
                 return false;
@@ -158,7 +157,7 @@ public final class InventorySort implements Feature {
             b.setTooltip(Tooltip.create(Component.translatable(PREFIX + label)));
             InventoryLayouts.own(b);
             EraWidgets.setVisible(b, false);
-            Screens.getWidgets(screen).add(b);
+            LoaderHooks.get().widgets(screen).add(b);
             buttons.add(b);
             return b;
         }
@@ -225,7 +224,7 @@ public final class InventorySort implements Feature {
             if (first == second || chord.equals("off")) return true;
             for (var mapping : mc.options.keyMappings) if (mapping.matches(event)) return true;
             if (List.of("jei", "rei", "roughlyenoughitems", "emi").stream()
-                    .anyMatch(FabricLoader.getInstance()::isModLoaded)) return true;
+                    .anyMatch(LoaderHooks.get()::isLoaded)) return true;
             if (!start(second)) return true;
             held = event.key();
             return false;

@@ -4,8 +4,8 @@ import java.nio.file.Path;
 import unified.release.Platform;
 
 /**
- * What the loader-independent client needs from the loader adapter (Fabric today; NeoForge's interim adapter runs
- * Settings only). One implementation per adapter, constructed by the adapter and passed to
+ * What the loader-independent client needs to know from the loader adapter; what it needs the loader to do is
+ * {@link LoaderHooks}. One implementation per adapter, constructed by the adapter and passed to
  * {@link ClientBootstrap#start}; nothing is looked up by name.
  */
 public interface ClientPlatform {
@@ -27,9 +27,6 @@ public interface ClientPlatform {
     /** The running Minecraft release, e.g. {@code 26.4.1}. */
     String minecraftVersion();
 
-    /**
-     * Wires the Settings entry points to the loader: the key mapping (default U), the Options-screen button and the
-     * title-screen key. Called once by the bootstrap, before any component starts.
-     */
-    void registerSettingsEntry();
+    /** The loader's events and registrations for the features; the bootstrap installs them first. */
+    LoaderHooks hooks();
 }

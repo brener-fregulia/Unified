@@ -15,7 +15,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import unified.qol.core.color.ColorSwatch;
 import unified.qol.core.era.EraWidgets;
@@ -66,7 +68,9 @@ abstract class DebugOptionsEntryEraMixin extends DebugOptionsScreen.AbstractOpti
                 - EnhancedDebugHooks.SWATCH_SIZE;
     }
 
-    @WrapOperation(method = "extractContent", at = @At(value = "INVOKE",
+    // One of the two applies: NeoForge draws the name as a string that scrolls when it does not fit.
+    @Group(name = "qolUnified$name", min = 1, max = 1)
+    @WrapOperation(method = "extractContent", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"))
     private void qolUnified$fitName(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color,
             Operation<Void> original) {
@@ -77,6 +81,13 @@ abstract class DebugOptionsEntryEraMixin extends DebugOptionsScreen.AbstractOpti
             }
         }
         original.call(graphics, font, text, x, y, color);
+    }
+
+    @Group(name = "qolUnified$name", min = 1, max = 1)
+    @ModifyArg(method = "extractContent", require = 0, index = 4, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;drawScrollingString(Lnet/minecraft/client/gui/ActiveTextCollector;Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
+    private int qolUnified$endName(int end) {
+        return qolUnified$swatch != null && EnhancedDebugHooks.active() ? qolUnified$swatchX() - qolUnified$GAP : end;
     }
 
     @Inject(method = "extractContent", at = @At("TAIL"))

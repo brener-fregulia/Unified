@@ -64,3 +64,233 @@
              int x = getX();
              int y = getY();
              int w = getWidth();
+--- a/unified/qol/core/color/ColorSwatch.java
++++ b/unified/qol/core/color/ColorSwatch.java
+@@ -56,7 +56,7 @@
+     }
+ 
+     @Override
+-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
++    protected void extractContents(GuiGraphicsExtractor g) {
+         int x = getX();
+         int y = getY();
+         int w = getWidth();
+--- a/unified/qol/feature/enhancedstats/EnhancedStatsScreen.java
++++ b/unified/qol/feature/enhancedstats/EnhancedStatsScreen.java
+@@ -448,8 +448,8 @@
+     // ---- Drawing ----
+ 
+     @Override
+-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+-        super.extractRenderState(graphics, mouseX, mouseY, a);
++    public void extractRenderState(GuiGraphicsExtractor graphics) {
++        super.extractRenderState(graphics);
+         int middle = (listTop + listBottom) / 2;
+         if (data == null) {
+             graphics.centeredText(font, Component.translatable("multiplayer.downloadingStats"), width / 2, middle,
+@@ -519,7 +519,7 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+             graphics.text(font, title, getContentX() + 2, textY(), HEADER_COLOR);
+         }
+ 
+@@ -552,7 +552,7 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+             int color = total ? HEADER_COLOR : color();
+             String fitted = font.plainSubstrByWidth(name, getContentWidth() - font.width(value) - 12);
+             graphics.text(font, fitted, getContentX() + 2, textY(), color);
+@@ -587,7 +587,9 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
++            int mouseX = graphics.mouseX();
++            int mouseY = graphics.mouseY();
+             TabView view = prefs.view(StatsTab.ITEMS);
+             if (nameWidth(this) > 0) {
+                 graphics.text(font, Component.translatable(KEY + "column.name"), getContentX() + 22, textY(),
+@@ -637,7 +639,7 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+             int nameWidth = nameWidth(this);
+             if (nameWidth > 0) {
+                 graphics.text(font, font.plainSubstrByWidth(name(), nameWidth), getContentX() + 22, textY(),
+@@ -674,7 +676,9 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
++            int mouseX = graphics.mouseX();
++            int mouseY = graphics.mouseY();
+             int x = getContentX();
+             int y = getContentY();
+             EraGui.sprite(graphics, Identifier.withDefaultNamespace("container/slot"), x, y,
+@@ -725,7 +729,7 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+             TabView view = prefs.view(StatsTab.MOBS);
+             header(graphics, Component.translatable(KEY + "column.name"), getContentX() + 2, false,
+                     view.sort() == SortKey.NAME, view.descending());
+@@ -782,7 +786,7 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+             int color = total ? HEADER_COLOR : color();
+             int right = getContentRight() - 4;
+             graphics.text(font, font.plainSubstrByWidth(name, getContentWidth() - 2 * MOB_COLUMN - 8),
+--- a/unified/qol/feature/inventorysearch/InventorySearchBox.java
++++ b/unified/qol/feature/inventorysearch/InventorySearchBox.java
+@@ -56,8 +56,10 @@
+     }
+ 
+     @Override
+-    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+-        super.extractWidgetRenderState(graphics, mouseX, mouseY, a);
++    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
++        super.extractWidgetRenderState(graphics);
++        int mouseX = graphics.mouseX();
++        int mouseY = graphics.mouseY();
+         if (isVisible() && !countText.isEmpty()) {
+             int x = getX() + getWidth() - 4 - font.width(countText);
+             int y = getY() + (getHeight() - 8) / 2;
+--- a/unified/qol/feature/inventorytabs/TabButton.java
++++ b/unified/qol/feature/inventorytabs/TabButton.java
+@@ -79,7 +79,7 @@
+     }
+ 
+     @Override
+-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
++    protected void extractContents(GuiGraphicsExtractor g) {
+         int x = getX();
+         int y = getY();
+         int w = getWidth();
+--- a/unified/qol/feature/keyboardmap/KeyboardMapScreen.java
++++ b/unified/qol/feature/keyboardmap/KeyboardMapScreen.java
+@@ -723,7 +723,9 @@
+     // ---- Drawing ----
+ 
+     @Override
+-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
++    public void extractRenderState(GuiGraphicsExtractor g) {
++        int mouseX = g.mouseX();
++        int mouseY = g.mouseY();
+         hovered = session.state() == RemapSession.State.IDLE && controlsVisible() && !filtersOpen
+                 ? inputAt(mouseX, mouseY) : null;
+         if (controlsVisible()) {
+@@ -746,7 +748,7 @@
+             g.fill(popupX(), geometry.toolbarY() + 22, popupX() + POPUP,
+                     geometry.toolbarY() + 146, 0xFF101010);
+         }
+-        super.extractRenderState(g, mouseX, mouseY, partialTick);
++        super.extractRenderState(g);
+         if (hovered != null) {
+             drawHoverLabel(g, hovered, mouseX, mouseY);
+         }
+--- a/unified/qol/feature/soundcontrol/SoundControlScreen.java
++++ b/unified/qol/feature/soundcontrol/SoundControlScreen.java
+@@ -458,8 +458,8 @@
+     // ---- Rendering ----
+ 
+     @Override
+-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+-        super.extractRenderState(g, mouseX, mouseY, partialTick);
++    public void extractRenderState(GuiGraphicsExtractor g) {
++        super.extractRenderState(g);
+         g.centeredText(font, title, width / 2, 8, TEXT);
+         g.text(font, fit(info.getString(), width - 2 * M), M, listTop - font.lineHeight - 2, GREY);
+         if (list.children().isEmpty()) {
+@@ -600,15 +600,16 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered,
+-                float partialTick) {
++        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
++            int mouseX = graphics.mouseX();
++            int mouseY = graphics.mouseY();
+             int right = getContentRight();
+             for (int i = widgets.size() - 1; i >= 0; i--) {
+                 AbstractWidget widget = widgets.get(i);
+                 right -= widget.getWidth();
+                 widget.setX(right);
+                 widget.setY(getContentY() + (getContentHeight() - widget.getHeight()) / 2);
+-                widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
++                widget.extractRenderState(graphics);
+                 right -= 2;
+             }
+             int textWidth = Math.max(20, right - getContentX() - 4);
+--- a/unified/qol/ui/screen/FeatureSwitch.java
++++ b/unified/qol/ui/screen/FeatureSwitch.java
+@@ -62,7 +62,7 @@
+     }
+ 
+     @Override
+-    protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
++    protected void extractContents(GuiGraphicsExtractor g) {
+         Font font = Minecraft.getInstance().font;
+         int x = getX();
+         int y = getY();
+--- a/unified/qol/ui/screen/PanelList.java
++++ b/unified/qol/ui/screen/PanelList.java
+@@ -72,7 +72,7 @@
+     static Row divider() {
+         return new Row(7) {
+             @Override
+-            public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
++            public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+                 int y = getContentY() + 3;
+                 g.fill(getContentX(), y, getContentRight(), y + 1, 0x30FFFFFF);
+             }
+@@ -106,7 +106,7 @@
+         List<FormattedCharSequence> lines = font.split(text, Math.max(40, width));
+         Row row = new Row(lines.size() * (font.lineHeight + 1) + 4) {
+             @Override
+-            public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
++            public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+                 int y = getContentY() + 1;
+                 for (FormattedCharSequence line : lines) {
+                     g.text(font, line, getContentX(), y, color, true);
+@@ -159,7 +159,7 @@
+         }
+ 
+         @Override
+-        public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
++        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+             if (System.currentTimeMillis() < highlightUntil) {
+                 g.fill(getContentX() - 2, getContentY() - 1, getContentRight() + 2, getContentBottom() + 1,
+                         HIGHLIGHT);
+@@ -170,7 +170,7 @@
+                 right -= widget.getWidth();
+                 widget.setX(right);
+                 widget.setY(getContentY() + (getContentHeight() - widget.getHeight()) / 2);
+-                widget.extractRenderState(g, mouseX, mouseY, delta);
++                widget.extractRenderState(g);
+                 right -= 4;
+             }
+             int lines = label.size() + detail.size();
+@@ -207,7 +207,7 @@
+         int height = comparison.available() ? (sideBySide ? one : 2 * one + GAP) + 4 : font.lineHeight + 8;
+         return new Row(height) {
+             @Override
+-            public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float delta) {
++            public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+                 int x = getContentX();
+                 int y = getContentY();
+                 // Both boxes share one width, capped so they do not stretch across a wide panel.

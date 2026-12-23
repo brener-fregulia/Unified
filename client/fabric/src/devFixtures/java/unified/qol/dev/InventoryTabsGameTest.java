@@ -2209,9 +2209,9 @@ final class InventoryTabsGameTest {
         static void install() {
             if (installed) return;
             installed = true;
-            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            unified.client.LoaderHooks.get().onScreenInit((mc, screen) -> {
                 if (screen instanceof ContainerScreen chest) {
-                    unified.qol.core.era.EraGui.afterScreen(screen, (sc, g) -> frame(chest));
+                    unified.client.LoaderHooks.get().screen(screen).afterExtract(g -> frame(chest));
                 }
             });
         }

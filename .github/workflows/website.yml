@@ -5,13 +5,13 @@ on:
     paths:
       - 'website/**'
       - 'docs/development/release-plan.md'
-      - 'client/fabric/src/main/resources/assets/*/lang/pt_br.json'
+      - 'client/common/src/main/resources/assets/*/lang/pt_br.json'
       - '.github/workflows/website.yml'
   pull_request:
     paths:
       - 'website/**'
       - 'docs/development/release-plan.md'
-      - 'client/fabric/src/main/resources/assets/*/lang/pt_br.json'
+      - 'client/common/src/main/resources/assets/*/lang/pt_br.json'
       - '.github/workflows/website.yml'
   workflow_dispatch:
 

@@ -28,7 +28,19 @@ class ClientBootstrapTest {
         ProviderRegistry.reset();
     }
 
+    /** No component of these tests uses the loader. */
+    private static final LoaderHooks HOOKS = (LoaderHooks) java.lang.reflect.Proxy.newProxyInstance(
+            LoaderHooks.class.getClassLoader(), new Class<?>[] {LoaderHooks.class}, (proxy, method, args) -> {
+                throw new UnsupportedOperationException(method.getName());
+            });
+
     private final ClientPlatform platform = new ClientPlatform() {
+        @Override
+        public LoaderHooks hooks() {
+            events.add("hooks");
+            return HOOKS;
+        }
+
         @Override
         public Path configDir() {
             events.add("configDir");
@@ -59,12 +71,11 @@ class ClientBootstrapTest {
         public String minecraftVersion() {
             return "26.3";
         }
-
-        @Override
-        public void registerSettingsEntry() {
-            events.add("settingsEntry");
-        }
     };
+
+    private ClientBootstrap start(ClientPlatform p, List<ClientComponent> components) {
+        return ClientBootstrap.run(p, components, () -> events.add("settingsEntry"));
+    }
 
     private ClientComponent component(String id, int order) {
         return new ClientComponent() {
@@ -119,8 +130,8 @@ class ClientBootstrapTest {
 
     @Test
     void settingsThenComponentsInOrderAndProvidersOnlyWhenTheWorkspaceOpens() {
-        ClientBootstrap.run(platform, List.of(component("unified_optimizations", 20), component("qol_unified", 10)));
-        assertEquals(List.of("configDir", "settingsEntry", "start unified_optimizations", "start qol_unified"), events);
+        start(platform, List.of(component("unified_optimizations", 20), component("qol_unified", 10)));
+        assertEquals(List.of("hooks", "configDir", "settingsEntry", "start unified_optimizations", "start qol_unified"), events);
 
         List<String> modules = ProviderRegistry.modules().stream().map(ModuleEntry::modId).toList();
         assertEquals(List.of("qol_unified", "unified_optimizations"), modules, "Settings order, not start order");
@@ -129,7 +140,7 @@ class ClientBootstrapTest {
 
     @Test
     void stopRunsInReverseOrderOnce() {
-        ClientBootstrap bootstrap = ClientBootstrap.run(platform,
+        ClientBootstrap bootstrap = start(platform,
                 List.of(component("unified_optimizations", 20), component("qol_unified", 10)));
         events.clear();
         bootstrap.stop();
@@ -139,7 +150,7 @@ class ClientBootstrapTest {
 
     @Test
     void aComponentListedTwiceIsRefusedBeforeAnythingStarts() {
-        assertThrows(IllegalArgumentException.class, () -> ClientBootstrap.run(platform,
+        assertThrows(IllegalArgumentException.class, () -> start(platform,
                 List.of(component("qol_unified", 10), component("qol_unified", 10))));
         assertEquals(List.of(), events);
     }
@@ -162,7 +173,7 @@ class ClientBootstrapTest {
                 return provider("broken", 0);
             }
         };
-        assertThrows(IllegalStateException.class, () -> ClientBootstrap.run(platform, List.of(failing)));
+        assertThrows(IllegalStateException.class, () -> start(platform, List.of(failing)));
     }
 
     @Test

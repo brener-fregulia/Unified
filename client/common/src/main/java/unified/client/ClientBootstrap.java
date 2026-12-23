@@ -14,6 +14,7 @@ import unified.settings.registry.ProviderRegistry;
 import unified.settings.transfer.ConfigPart;
 import unified.settings.transfer.ConfigTransfer;
 import unified.settings.transfer.ConfigTransfers;
+import unified.settings.ui.SettingsEntry;
 
 /**
  * The one start sequence of Unified Client (R1). The loader adapter calls {@link #start} once, on the client thread,
@@ -23,7 +24,7 @@ import unified.settings.transfer.ConfigTransfers;
  *   <li>the Settings system gets the configuration directory (before anything reads a preference, such as the
  *       experimental gate);</li>
  *   <li>a waiting settings import is applied ({@link ConfigTransfers}), before any file it replaces is read;</li>
- *   <li>the adapter wires the Settings key, Options button and title-screen key;</li>
+ *   <li>the Settings key, Options button and title-screen key are wired ({@link SettingsEntry});</li>
  *   <li>each component starts, in list order;</li>
  *   <li>each component's Settings provider is registered, to be created when the workspace first opens;</li>
  *   <li>the update check starts, only when the player turned it on ({@link ClientUpdates}).</li>
@@ -52,11 +53,11 @@ public final class ClientBootstrap {
         if (!STARTED.compareAndSet(false, true)) {
             throw new IllegalStateException("Unified Client is already started");
         }
-        return run(platform, components);
+        return run(platform, components, SettingsEntry::register);
     }
 
     /** The sequence itself, without the once-per-game guard; for unit tests. */
-    static ClientBootstrap run(ClientPlatform platform, List<ClientComponent> components) {
+    static ClientBootstrap run(ClientPlatform platform, List<ClientComponent> components, Runnable settingsEntry) {
         long started = System.nanoTime();
         List<ClientComponent> ordered = List.copyOf(components);
         List<String> ids = new ArrayList<>();
@@ -66,6 +67,7 @@ public final class ClientBootstrap {
             }
             ids.add(component.id());
         }
+        LoaderHooks.install(platform.hooks());
         Path configDir = platform.configDir();
         SettingsSystem.install(configDir);
         List<ConfigPart> parts = new ArrayList<>();
@@ -74,7 +76,7 @@ public final class ClientBootstrap {
         ConfigTransfers.start(new ConfigTransfer(configDir, parts, new ConfigTransfer.Environment(
                 platform.clientVersion(), platform.minecraftVersion(), platform.releasePlatform().id()),
                 Clock.systemUTC()));
-        platform.registerSettingsEntry();
+        settingsEntry.run();
         for (ClientComponent component : ordered) {
             component.start(platform);
         }

@@ -1,0 +1,118 @@
+plugins {
+    id("net.neoforged.moddev")
+}
+
+// Development-only client game tests of Unified Client on NeoForge (R4; never published, no version of its own). The
+// scenarios are the ones :client:fabric runs: the same compiled classes, not a copy. What drives them is Fabric API's
+// client game-test module, whose classes and Mixins touch Minecraft only; this project loads them on NeoForge and
+// replaces the few Fabric calls they make (src/main/java/net/fabricmc: a facade of my own over NeoForge).
+version = "0.0.0"
+
+val clientProjects = listOf(":client:neoforge", ":client:common", ":libs:protocol", ":libs:updates", ":server:common")
+(clientProjects + ":client:fabric" + ":tests:settings-runtime").forEach { evaluationDependsOn(it) }
+fun sources(path: String, set: String = "main") = project(path).the<SourceSetContainer>()[set]
+val clientSets = clientProjects.map { sources(it) }
+val scenarios = listOf("devFixtures", "gametest", "preview").map { sources(":client:fabric", it) } +
+    sources(":tests:settings-runtime")
+
+val dnsProbe = sources(":client:fabric", "dnsprobe")
+
+val gametestApi: Configuration by configurations.creating
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://maven.fabricmc.net/") { name = "Fabric" } }
+        filter { includeGroupByRegex("net\\.fabricmc.*") }
+    }
+}
+dependencies {
+    // The version Unified's Fabric build already uses; its other modules are not loaded.
+    gametestApi("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
+    clientSets.forEach { implementation(it.output) }
+    scenarios.forEach { compileOnly(it.output) }
+}
+val gametestJar = gametestApi.incoming.files.filter { it.name.startsWith("fabric-client-gametest-api-v1") }
+dependencies { compileOnly(gametestJar) }
+
+val contents by tasks.registering(Sync::class) {
+    inputs.property("adaptation", 1) // raise when a filter below changes: Gradle does not track filters
+    into(layout.buildDirectory.dir("contents"))
+    from({ gametestJar.map { zipTree(it) } }) {
+        exclude("fabric.mod.json", "META-INF/**")
+        // Fabric's own start-up registrations; GameTests does them with NeoForge's events.
+        exclude("net/fabricmc/fabric/impl/client/gametest/FabricClientGameTestImpl.class")
+        // NeoForge's KeyMapping already has the public getKey() that the module's accessor adds: same body.
+        filesMatching("fabric-client-gametest-api-v1.mixins.json") {
+            filter { it.replace("\"requireAnnotations\": true", "\"requireAnnotations\": false") }
+        }
+    }
+    for (set in scenarios) from(set.output) { exclude("fabric.mod.json") }
+    from(project(":tests:background-window").the<SourceSetContainer>()["main"].output) { exclude("fabric.mod.json") }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE // tests/acceptance/java is compiled into several scenario sets
+}
+sourceSets.main { resources.srcDir(contents) }
+
+/** Scenario name, entry class, the property that names the scenario (as in client/fabric/build.gradle.kts). */
+val core = "unified.qol.dev.CoreGameTest"
+val runsOf = listOf("main", "restart", "newer", "corrupt", "foodhud", "effecthud", "armorhud", "itemtooltip",
+    "chatheads", "keyboardmap", "targetinfo", "soundcontrol", "soundcontrolrestart", "shulkerpreview", "settings",
+    "settingsrestart", "zoom", "containeraccess", "lightoverlay", "mousetweaks", "inventorysort", "inventorysearch",
+    "inventorytabs", "enhancedstats", "enhanceddebug", "enhanceddebugrestart", "unifiedsearch")
+    .associateWith { core to "qol_unified.dev.scenario" } +
+    listOf("fastipping", "fastquit").associateWith {
+        "unified.optimizations.gametest.OptimizationsGameTest" to "unified_optimizations.test.scenario" }
+val restarts = mapOf("restart" to "main", "soundcontrolrestart" to "soundcontrol", "settingsrestart" to "settings",
+    "enhanceddebugrestart" to "enhanceddebug")
+
+neoForge {
+    version = providers.gradleProperty("neoforge_version").get()
+    mods {
+        create("unified_client") { clientSets.forEach { sourceSet(it) } }
+        create("unified_neoforge_gametest") { sourceSet(sourceSets.main.get()) }
+    }
+    runs {
+        for ((scenario, entry) in runsOf) {
+            create("gameTest" + scenario.replaceFirstChar { it.uppercase() }) {
+                client()
+                gameDirectory = file("build/run-gametest-" + (restarts[scenario] ?: scenario))
+                systemProperty("fabric.client.gametest", "true")
+                // NeoForge's development-only GPU checks: vanilla itself keeps a default skin's texture view across a
+                // resource reload (PlayerSkinRenderCache), which they reject. Fabric and players' games have no such
+                // check, and the heads still draw correctly there (Settings screenshot 21f).
+                systemProperty("neoforge.disableBlaze3DValidation", "true")
+                systemProperty("unified.test.entry", entry.first)
+                systemProperty(entry.second, scenario)
+                // A game that crashed ends; NeoForge would open an error window on the desktop and wait for a click.
+                environment("CI", "true")
+                // Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
+                if (scenario == "fastipping") {
+                    jvmArgument("-Xbootclasspath/a:" + (dnsProbe.output.classesDirs.files + dnsProbe.output.resourcesDir!!)
+                        .joinToString(File.pathSeparator))
+                }
+                ideName = ""
+            }
+        }
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 25
+    options.encoding = "UTF-8"
+}
+val toolchains = extensions.getByType<JavaToolchainService>()
+tasks.withType<net.neoforged.nfrtgradle.NeoFormRuntimeTask>().configureEach {
+    javaExecutable = toolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+        .map { it.executablePath.asFile.absolutePath }
+}
+
+// No early loading window: it is not the game's own window, so the test window rules (focus, placement) and the
+// game-test Mixins do not cover it. No version check: a test run needs no network.
+tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach {
+    dependsOn(dnsProbe.output)
+    val config = gameDirectory.map { it.file("config/fml.toml").asFile }
+    doFirst {
+        config.get().apply { parentFile.mkdirs() }.writeText("earlyWindowControl = false\nversionCheck = false\n")
+    }
+}

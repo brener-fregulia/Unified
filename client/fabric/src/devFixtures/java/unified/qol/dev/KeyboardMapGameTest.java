@@ -41,6 +41,9 @@ import net.minecraft.world.item.Items;
  * a real installation. Input is simulated through Fabric's test input (real mouse clicks and key presses).
  */
 final class KeyboardMapGameTest {
+    /** The mod that holds the scenarios: on NeoForge they are all in one. */
+    private static final String TEST_MOD =
+            FabricLoader.getInstance().isModLoaded("neoforge") ? "unified_neoforge_gametest" : "qol_unified_dev";
     private static final int SCANCODE_W = InputConstants.KEY_W;
     private static final int SCANCODE_Q = InputConstants.KEY_Q;
     private static final int SCANCODE_F7 = InputConstants.KEY_F7;
@@ -240,8 +243,9 @@ final class KeyboardMapGameTest {
             check(catalog.binding("key.drop").orElseThrow().owner().id().equals("minecraft"), "vanilla creator");
             check(catalog.binding(KeyboardMapTexts.KEY_OPEN).orElseThrow().owner().id().equals("unified_client"),
                     "Unified creator");
-            check(catalog.binding(DevKeyMappings.ON_Q).orElseThrow().owner().id().equals("qol_unified_dev"),
-                    "external Fabric fixture creator");
+            check(catalog.binding(DevKeyMappings.ON_Q).orElseThrow().owner().id().equals(
+                    TEST_MOD),
+                    "external fixture creator");
         });
         // Modified events go through the real handler, as in the inventory search scenario.
         ctx.runOnClient(mc -> {
@@ -262,7 +266,7 @@ final class KeyboardMapGameTest {
         pressButton(popup(screen, 4));
         pressButton(toolbar(screen, 1));
         int index = ctx.computeOnClient(mc -> screen.catalog().owners().stream().map(o -> o.id()).toList()
-                .indexOf("qol_unified_dev"));
+                .indexOf(TEST_MOD));
         for (int n = 0; n <= index; n++) pressButton(popup(screen, 2));
         pressButton(popup(screen, 1));
         check(ctx.computeOnClient(mc -> screen.visibleRowIds().equals(java.util.List.of(DevKeyMappings.ON_Q))),

@@ -208,7 +208,10 @@ final class ItemTooltipGameTest {
         // A hidden offer (no clue from the server) shows nothing, enhanced or not.
         ctx.runOnClient(mc -> ((net.minecraft.world.inventory.EnchantmentMenu) mc.player.containerMenu)
                 .enchantClue[1] = -1);
-        check(offer(1) == null, "a hidden offer stays hidden");
+        // NeoForge shows a tooltip there, without an enchantment: "limited enchantability".
+        List<Component> hidden = offer(1);
+        check(hidden == null || net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("neoforge")
+                && text(hidden).getFirst().strip().startsWith(". . . ?"), "a hidden offer stays hidden");
         setOffers();
 
         language("pt_br");

@@ -31,13 +31,6 @@ public final class TestEra {
         return true;
     }
 
-    /** SA1 prototype: draw after the screen (26.3 passes the mouse and frame time too; 26.4 does not). */
-    public static void afterExtract(net.minecraft.client.gui.screens.Screen screen,
-            java.util.function.BiConsumer<net.minecraft.client.gui.screens.Screen,
-                    net.minecraft.client.gui.GuiGraphicsExtractor> draw) {
-        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> draw.accept(s, g));
-    }
-
     /** Sets a vanilla F3 entry's mode (Enhanced Debug tests): "never", "inOverlay" or "alwaysOn". */
     public static void debugStatus(Minecraft mc, net.minecraft.resources.Identifier id, String status) {
         mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.valueOf(
@@ -98,5 +91,12 @@ public final class TestEra {
     /** The chat, for the reference run without Unified Client (EraClient is part of the client). */
     public static net.minecraft.client.gui.components.ChatComponent chat(Minecraft mc) {
         return mc.gui.getChat();
+    }
+
+    /** Registers an F3 entry once. */
+    public static void registerDebugEntry(net.minecraft.resources.Identifier id, net.minecraft.client.gui.components.debug.DebugScreenEntry entry) {
+        if (net.minecraft.client.gui.components.debug.DebugScreenEntries.getEntry(id) == null) {
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.register(id, entry);
+        }
     }
 }

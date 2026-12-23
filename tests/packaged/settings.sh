@@ -10,7 +10,7 @@
 # adds FLK / KFF, as another mod could, and Unified must still start (coexistence). old and legacy keep FLK / KFF
 # because the former Unified JARs they install required it, so their outcome stays a conflict, not a missing
 # dependency.
-# neoforge: the interim unified-client-neoforge JAR (Settings only, never distributed) and the NeoForge runtime test
+# neoforge: the universal unified-client JAR from dist/ (R4; the same file as on Fabric) and the NeoForge runtime test
 #   mod, which registers a synthetic provider; "legacy" adds the former standalone unified-settings-neoforge JAR from
 #   $LEGACY_DIR (NeoForge must refuse: incompatible). The test mod writes unified_settings_neoforge_test-report.txt
 #   (see SettingsNeoForgeRuntimeTest).
@@ -32,7 +32,7 @@
 # ~/.minecraft or a launcher. Installers run headless and accept no licence; clients run offline. On KDE Plasma
 # (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
 # output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
-# Build first: ./gradlew collectJars :client:neoforge:jar :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
+# Build first: ./gradlew collectJars :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -107,8 +107,10 @@ start() {
       version="neoforge-$NEOFORGE"
       seed "$dir" unified_settings_neoforge_test alpha
       printf 'onboardAccessibility:false\n' > "$dir/options.txt"
+      # The early loading window is not the game's own: the test window's focus rule does not cover it.
+      printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
       cp "$(one "$root/tests/settings-neoforge-runtime/build/libs/settings-neoforge-runtime-*.jar")" \
-        "$(one "$root/client/neoforge/build/libs/unified-client-neoforge-*.jar")" "$dir/mods/"
+        "$(one "$client_jar")" "$dir/mods/"
       [ "$scenario" = legacy ] && cp "$(one "$legacy_dir/unified-settings-neoforge-*.jar")" "$dir/mods/"
       case "$scenario" in with-kotlin|legacy) cp "$(get "$KFF")" "$dir/mods/" ;; esac
       ;;

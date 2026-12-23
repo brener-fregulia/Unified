@@ -40,7 +40,7 @@ public final class DevFixtures implements AdditionalFeatures {
                 .setting(new SettingDescriptor.EnumSetting("layout", "compact",
                         List.of("compact", "detailed", "hidden"), ApplyMode.LIVE)));
         // Fabric API is always installed in development, so this conflict is always detected.
-        add(SampleFeature.builder("dev_conflict", FeatureCategory.VISUALS).conflictsWith("fabric-api"));
+        add(SampleFeature.builder("dev_conflict", FeatureCategory.VISUALS).conflictsWith("unified_client"));
         add(SampleFeature.builder("dev_enable_fails", FeatureCategory.CONTROLS).failEnable(Integer.MAX_VALUE));
         add(SampleFeature.builder("dev_disable_fails", FeatureCategory.CONTROLS).failDisable(2));
         for (String suffix : List.of("a", "b", "c", "d", "e", "f", "g", "h")) {

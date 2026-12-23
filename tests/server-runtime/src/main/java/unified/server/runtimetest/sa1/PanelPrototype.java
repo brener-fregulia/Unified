@@ -63,7 +63,7 @@ public final class PanelPrototype {
     public static void install() {
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (screen instanceof AbstractContainerScreen<?> container) {
-                unified.test.era.TestEra.afterExtract(screen, (s, g) -> draw(container, g));
+                unified.client.LoaderHooks.get().screen(screen).afterExtract(g -> draw(container, g));
                 // Finding U2: Mouse Tweaks' wheel transfer (and Inventory Sort) listen on the same short-circuiting event
                 // and would move the hovered box first. Quick access must run in an earlier phase, and only when it
                 // consumes the wheel (hovering an accessible box); otherwise every other listener runs as before.
