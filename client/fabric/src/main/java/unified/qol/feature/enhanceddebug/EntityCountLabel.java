@@ -6,8 +6,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.Vec3;
+import unified.client.era.ClientEra;
 import unified.qol.core.color.Rgb;
 import unified.qol.core.debug.DebugMetrics;
+import unified.qol.core.era.EraClient;
 
 /**
  * One label above the targeted group (enhanced-debug-v1.md §7.4): the block's top center, above the tallest counted
@@ -29,7 +31,7 @@ final class EntityCountLabel {
     static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
         last = null;
         Minecraft mc = Minecraft.getInstance();
-        if (!EnhancedDebugHooks.active() || mc.gui.hud.isHidden() || mc.gui.screen() != null || mc.level == null
+        if (!EnhancedDebugHooks.active() || EraClient.hudHidden(mc) || ClientEra.screen(mc) != null || mc.level == null
                 || !EnhancedDebugHooks.metricShows(EntityCountMetric.INSTANCE)) {
             return;
         }
@@ -38,7 +40,7 @@ final class EntityCountLabel {
             return;
         }
         Vec3 anchor = new Vec3(result.pos().getX() + 0.5, result.top() + 0.3, result.pos().getZ() + 0.5);
-        Camera camera = mc.gameRenderer.mainCamera();
+        Camera camera = EraClient.camera(mc);
         Vec3 offset = anchor.subtract(camera.position());
         var forward = camera.forwardVector();
         if (offset.x * forward.x() + offset.y * forward.y() + offset.z * forward.z() <= 0.05) {

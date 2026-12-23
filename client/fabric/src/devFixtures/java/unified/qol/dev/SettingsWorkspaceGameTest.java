@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -78,7 +79,7 @@ final class SettingsWorkspaceGameTest {
         optionsButton();
         sidebarPersistence();
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             world.getServer().runCommand("gamemode survival @a");
             comparisonsInWorld();
             foodHudOffInWorld();
@@ -160,23 +161,23 @@ final class SettingsWorkspaceGameTest {
         byte[] before = configBytes();
         click(UiKeys.SWITCH_ON);
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().saveFailedNow()), "failure reported");
+        check(ctx.computeOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().saveFailedNow()), "failure reported");
         check(QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("ACTIVE"),
                 "nothing applied after a failed save");
         check(java.util.Arrays.equals(before, configBytes()), "file untouched");
         shot("09-save-failed");
         click(WorkspaceKeys.RETRY_SAVE);
-        check(ctx.computeOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().saveFailedNow()), "retry fails while blocked");
+        check(ctx.computeOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().saveFailedNow()), "retry fails while blocked");
         block(blocker, false);
         click(WorkspaceKeys.RETRY_SAVE);
-        check(!ctx.computeOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().saveFailedNow())
+        check(!ctx.computeOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().saveFailedNow())
                 && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("INACTIVE"),
                 "retry saves, then applies");
         // Undo: a failed change is dropped and the controls show what is stored.
         block(blocker, true);
         click(UiKeys.SWITCH_OFF);
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().saveFailedNow()), "second failure");
+        check(ctx.computeOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().saveFailedNow()), "second failure");
         click(WorkspaceKeys.UNDO_CHANGE);
         check(locate(UiKeys.SWITCH_OFF).isPresent() && !QolUnifiedClient.core().choices().get("chat_heads").enabled(),
                 "undo shows the stored OFF");
@@ -213,14 +214,14 @@ final class SettingsWorkspaceGameTest {
         for (String id : FEATURES) {
             selectFeature(id);
             check(selected().equals(id), "selected " + id);
-            check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof UnifiedSettingsScreen), "still one screen: " + id);
+            check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof UnifiedSettingsScreen), "still one screen: " + id);
             shot("02-" + id);
         }
         // Descriptor types on real features: booleans and an enum (Food HUD), a map summary (Sound Control).
         selectFeature("food_hud");
         check(locate("options.on").isPresent(), "boolean rows inline: " + ctx.computeOnClient(mc -> {
             var all = new ArrayList<String>();
-            visit(mc.gui.screen(), w -> all.add(w.getClass().getSimpleName() + ":" + w.getMessage().getContents()
+            visit(ClientEra.screen(mc), w -> all.add(w.getClass().getSimpleName() + ":" + w.getMessage().getContents()
                     + "@" + w.getY() + (EraWidgets.visible(w) ? "" : "(hidden)") + (w.isActive() ? "" : "(off)")));
             return all;
         }));
@@ -379,10 +380,10 @@ final class SettingsWorkspaceGameTest {
         dismissConfirmation();
         check("target_info".equals(selected()), "the feature stays selected after cancelling");
         // Keyboard: the button reacts to Enter like any vanilla button.
-        ctx.runOnClient(mc -> visit(mc.gui.screen(), w -> {
+        ctx.runOnClient(mc -> visit(ClientEra.screen(mc), w -> {
             if (w.getMessage().getContents() instanceof TranslatableContents t
                     && t.getKey().equals(WorkspaceKeys.DOCS_FEATURE)) {
-                mc.gui.screen().setFocused(w);
+                ClientEra.screen(mc).setFocused(w);
                 w.keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
             }
         }));
@@ -514,11 +515,11 @@ final class SettingsWorkspaceGameTest {
         } catch (IOException e) {
             throw new AssertionError(e);
         }
-        ctx.runOnClient(mc -> mc.gui.screen().onFilesDrop(List.of(wrong)));
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onFilesDrop(List.of(wrong)));
         waitForText("This is not a Unified settings file.");
         check(locate(WorkspaceKeys.TRANSFER_IMPORT).isEmpty(), "nothing to import");
         // The preview names what differs and changes nothing.
-        ctx.runOnClient(mc -> mc.gui.screen().onFilesDrop(bundles));
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onFilesDrop(bundles));
         waitForText("Different values: 1");
         check(texts().contains("Features: Chat Heads"), "the changed feature is named: " + texts());
         shot("37-transfer-preview");
@@ -531,7 +532,7 @@ final class SettingsWorkspaceGameTest {
         waitForText("Import cancelled. Nothing changed.");
         check(!ConfigTransfers.transfer().isPending(), "cancelled");
         language("pt_br");
-        ctx.runOnClient(mc -> mc.gui.screen().onFilesDrop(bundles));
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onFilesDrop(bundles));
         waitForText("Recursos: ");
         shot("39-transfer-preview-pt-br");
         click(WorkspaceKeys.TRANSFER_IMPORT);
@@ -591,7 +592,7 @@ final class SettingsWorkspaceGameTest {
     }
 
     private static unified.settings.ui.HomeList rows(Minecraft mc) {
-        return switch (mc.gui.screen()) {
+        return switch (ClientEra.screen(mc)) {
             case UnifiedSettingsScreen settings -> settings.homeList();
             case ConfigTransferScreen transfer -> transfer.list();
             case null, default -> null;
@@ -616,7 +617,7 @@ final class SettingsWorkspaceGameTest {
             try {
                 var field = net.minecraft.client.gui.screens.ConfirmLinkScreen.class.getDeclaredField("url");
                 field.setAccessible(true);
-                return field.get(mc.gui.screen()).toString();
+                return field.get(ClientEra.screen(mc)).toString();
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError(e);
             }
@@ -636,7 +637,7 @@ final class SettingsWorkspaceGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 
@@ -687,7 +688,7 @@ final class SettingsWorkspaceGameTest {
     }
 
     private static UnifiedSettingsScreen screen(Minecraft mc) {
-        return (UnifiedSettingsScreen) mc.gui.screen();
+        return (UnifiedSettingsScreen) ClientEra.screen(mc);
     }
 
     private static Path prefsFile() {
@@ -742,14 +743,14 @@ final class SettingsWorkspaceGameTest {
         open();
         selectFeature("chat_heads");
         boolean toggled = ctx.computeOnClient(mc -> {
-            FeatureSwitch toggle = find(mc.gui.screen(), FeatureSwitch.class).orElseThrow();
+            FeatureSwitch toggle = find(ClientEra.screen(mc), FeatureSwitch.class).orElseThrow();
             toggle.keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
             return !draft(mc).choice("chat_heads").enabled();
         });
         check(toggled && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("INACTIVE"),
                 "Enter toggles and applies");
         boolean space = ctx.computeOnClient(mc -> {
-            FeatureSwitch toggle = find(mc.gui.screen(), FeatureSwitch.class).orElseThrow();
+            FeatureSwitch toggle = find(ClientEra.screen(mc), FeatureSwitch.class).orElseThrow();
             toggle.keyPressed(TestEra.key(InputConstants.KEY_SPACE, 0, 0));
             return draft(mc).choice("chat_heads").enabled();
         });
@@ -763,10 +764,10 @@ final class SettingsWorkspaceGameTest {
         ctx.waitTicks(2);
         check(expanded(FeatureCategory.CHAT_SOCIAL), "Right expands");
         // Tab moves focus through the screen's widgets.
-        GuiEventListener before = ctx.computeOnClient(mc -> mc.gui.screen().getFocused());
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
+        GuiEventListener before = ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused());
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused()) != before, "Tab moves focus");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused()) != before, "Tab moves focus");
         shot("04-keyboard-focus");
         back();
     }
@@ -801,7 +802,7 @@ final class SettingsWorkspaceGameTest {
         selectFeature("keyboard_map");
         click(KeyboardMapTexts.OPEN_TOOL);
         ctx.waitForScreen(KeyboardMapScreen.class);
-        ctx.runOnClient(mc -> mc.gui.screen().onClose());
+        ctx.runOnClient(mc -> ClientEra.screen(mc).onClose());
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         check(selected().equals("keyboard_map") && expanded(FeatureCategory.CONTROLS),
                 "Keyboard Map returns to the same feature");
@@ -849,8 +850,8 @@ final class SettingsWorkspaceGameTest {
                 }
                 open();
                 selectFeatureSafely("food_hud");
-                int width = ctx.computeOnClient(mc -> mc.gui.screen().width);
-                boolean compact = ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).compact());
+                int width = ctx.computeOnClient(mc -> ClientEra.screen(mc).width);
+                boolean compact = ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).compact());
                 check(compact == (width < 400), "tier at " + width);
                 shot("10-" + window[0] + "x" + window[1] + "-gui" + s);
                 if (!compact) {
@@ -934,7 +935,7 @@ final class SettingsWorkspaceGameTest {
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         check(home(true) && !expanded(FeatureCategory.INVENTORY), "via Options: the saved categories");
         back();
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "back to Options");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof OptionsScreen), "back to Options");
         ctx.setScreen(TitleScreen::new);
     }
 
@@ -1040,7 +1041,7 @@ final class SettingsWorkspaceGameTest {
                 .findFirst().orElseThrow().keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0)));
         ctx.waitTicks(2);
         check("unified_server".equals(activeModule()), "Right: next module");
-        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused() instanceof ModuleTab t
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused() instanceof ModuleTab t
                 && t.moduleId().equals("unified_server")), "focus stays on the selector");
         ctx.runOnClient(mc -> screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_server"))
                 .findFirst().orElseThrow().keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0)));
@@ -1048,14 +1049,14 @@ final class SettingsWorkspaceGameTest {
         check("qol_unified".equals(activeModule()), "Right wraps to the first module");
         // An unsaved (invalid) QoL draft survives switching modules; switching never applies or discards it.
         selectFeature("food_hud");
-        ctx.runOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().pendingText("food_hud",
+        ctx.runOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().pendingText("food_hud",
                 "sc93_draft", "abc", net.minecraft.network.chat.Component.literal("invalid")));
         byte[] before = configBytes();
         clickTab("unified_server");
         clickTab("qol_unified");
-        check(ctx.computeOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow()
+        check(ctx.computeOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow()
                 .pendingText("food_hud", "sc93_draft").isPresent()), "the unsaved QoL draft is kept");
-        ctx.runOnClient(mc -> QolWorkspace.of(mc.gui.screen()).orElseThrow().pendingText("food_hud", "sc93_draft",
+        ctx.runOnClient(mc -> QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().pendingText("food_hud", "sc93_draft",
                 null, net.minecraft.network.chat.Component.empty()));
         check(java.util.Arrays.equals(before, configBytes()), "switching saved nothing");
         // The last page of each module is saved for the next session.
@@ -1082,7 +1083,7 @@ final class SettingsWorkspaceGameTest {
                 ctx.waitTicks(3);
                 boolean inside = ctx.computeOnClient(mc -> screen(mc).moduleTabs().size() == 3
                         && screen(mc).moduleTabs().stream().allMatch(t -> t.getX() >= 0
-                        && t.getX() + t.getWidth() <= mc.gui.screen().width && t.getWidth() >= 20));
+                        && t.getX() + t.getWidth() <= ClientEra.screen(mc).width && t.getWidth() >= 20));
                 check(inside, "tabs inside the window at " + window[0] + "x" + window[1] + " gui" + scale);
                 clickTab("unified_optimizations");
                 check("unified_optimizations".equals(activeModule()), "tab works at " + window[0] + " gui" + scale);
@@ -1152,29 +1153,29 @@ final class SettingsWorkspaceGameTest {
         checkOptionsButton("GUI scale changed to 3 while open");
         shot("51-options-after-resize");
         // Keyboard: Tab goes Online -> the button -> the first grid button; Enter opens the workspace.
-        ctx.runOnClient(mc -> mc.gui.screen().setFocused(widget(mc, "options.online")));
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
+        ctx.runOnClient(mc -> ClientEra.screen(mc).setFocused(widget(mc, "options.online")));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> unified.settings.ui.SettingsEntry.isOptionsButton(mc.gui.screen().getFocused())),
+        check(ctx.computeOnClient(mc -> unified.settings.ui.SettingsEntry.isOptionsButton(ClientEra.screen(mc).getFocused())),
                 "Tab after Online focuses the Unified button");
         shot("52-options-button-focused");
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_TAB));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen().getFocused() == widget(mc, "options.skinCustomisation")),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused() == widget(mc, "options.skinCustomisation")),
                 "then the first grid button");
         ctx.runOnClient(mc -> {
-            mc.gui.screen().setFocused(optionsButtonWidget(mc));
+            ClientEra.screen(mc).setFocused(optionsButtonWidget(mc));
             optionsButtonWidget(mc).keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
         });
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
         back();
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "Back returns to Options");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof OptionsScreen), "Back returns to Options");
         // The mouse opens it too, and Back again returns to the same Options screen.
         click(unified.settings.ui.SettingsEntry.OPTIONS_BUTTON);
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         back();
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof OptionsScreen), "Back returns to Options (mouse)");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof OptionsScreen), "Back returns to Options (mouse)");
         checkOptionsButton("after returning");
         // Portuguese label, same placement.
         language("pt_br");
@@ -1193,7 +1194,7 @@ final class SettingsWorkspaceGameTest {
     }
 
     private void openOptions() {
-        ctx.setScreen(() -> new OptionsScreen(new TitleScreen(), Minecraft.getInstance().options));
+        ctx.setScreen(() -> TestEra.options(new TitleScreen()));
         ctx.waitForScreen(OptionsScreen.class);
         ctx.waitTicks(2);
     }
@@ -1204,7 +1205,7 @@ final class SettingsWorkspaceGameTest {
      */
     private void checkOptionsButton(String where) {
         String problem = ctx.computeOnClient(mc -> {
-            Screen screen = mc.gui.screen();
+            Screen screen = ClientEra.screen(mc);
             List<AbstractWidget> buttons = new ArrayList<>();
             List<AbstractWidget> others = new ArrayList<>();
             visit(screen, w -> (unified.settings.ui.SettingsEntry.isOptionsButton(w) ? buttons : others).add(w));
@@ -1247,7 +1248,7 @@ final class SettingsWorkspaceGameTest {
 
     private static AbstractWidget optionsButtonWidget(Minecraft mc) {
         var found = new ArrayList<AbstractWidget>();
-        visit(mc.gui.screen(), w -> {
+        visit(ClientEra.screen(mc), w -> {
             if (unified.settings.ui.SettingsEntry.isOptionsButton(w)) {
                 found.add(w);
             }
@@ -1257,7 +1258,7 @@ final class SettingsWorkspaceGameTest {
 
     private static AbstractWidget widget(Minecraft mc, String key) {
         var found = new ArrayList<AbstractWidget>();
-        visit(mc.gui.screen(), w -> {
+        visit(ClientEra.screen(mc), w -> {
             if (w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
                 found.add(w);
             }
@@ -1271,7 +1272,7 @@ final class SettingsWorkspaceGameTest {
     /** Home is fixed above the scrolling sidebar: after scrolling to the end it is still on screen (§22.1). */
     private void homeStaysVisible(String where) {
         String problem = ctx.computeOnClient(mc -> {
-            var screen = mc.gui.screen();
+            var screen = ClientEra.screen(mc);
             unified.settings.ui.NavList list = null;
             unified.settings.ui.NavList.RowButton home = null;
             for (var child : screen.children()) {
@@ -1456,7 +1457,7 @@ final class SettingsWorkspaceGameTest {
     }
 
     private boolean switchActive() {
-        return ctx.computeOnClient(mc -> find(mc.gui.screen(), unified.qol.ui.screen.FeatureSwitch.class)
+        return ctx.computeOnClient(mc -> find(ClientEra.screen(mc), unified.qol.ui.screen.FeatureSwitch.class)
                 .map(w -> w.active).orElseThrow());
     }
 
@@ -1471,7 +1472,7 @@ final class SettingsWorkspaceGameTest {
     // ---- Helpers ----
 
     private void open() {
-        ctx.setScreen(() -> QolWorkspace.open(Minecraft.getInstance().gui.screen(), null));
+        ctx.setScreen(() -> QolWorkspace.open(ClientEra.screen(Minecraft.getInstance()), null));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
     }
@@ -1482,15 +1483,15 @@ final class SettingsWorkspaceGameTest {
     }
 
     private String selected() {
-        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation().selected());
+        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation().selected());
     }
 
     private boolean expanded(FeatureCategory category) {
-        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).navigation().isExpanded(category.name().toLowerCase(java.util.Locale.ROOT)));
+        return ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).navigation().isExpanded(category.name().toLowerCase(java.util.Locale.ROOT)));
     }
 
     private static unified.qol.ui.SettingsDraft draft(Minecraft mc) {
-        return QolWorkspace.of(mc.gui.screen()).orElseThrow().draft();
+        return QolWorkspace.of(ClientEra.screen(mc)).orElseThrow().draft();
     }
 
     /** Clicks the feature's row, expanding its category first when needed. */
@@ -1547,13 +1548,13 @@ final class SettingsWorkspaceGameTest {
     }
 
     private void selectFeatureSafely(String id) {
-        if (!ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) mc.gui.screen()).compact())) {
+        if (!ctx.computeOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).compact())) {
             selectFeature(id);
         }
     }
 
     private void categoryKey(Minecraft mc, FeatureCategory category, int key) {
-        visit(mc.gui.screen(), w -> {
+        visit(ClientEra.screen(mc), w -> {
             if (w.getMessage().getContents() instanceof TranslatableContents t
                     && t.getKey().equals(UiKeys.category(category))) {
                 w.keyPressed(TestEra.key(key, 0, 0));
@@ -1563,7 +1564,7 @@ final class SettingsWorkspaceGameTest {
 
     private void type(String text) {
         ctx.runOnClient(mc -> {
-            Screen screen = mc.gui.screen();
+            Screen screen = ClientEra.screen(mc);
             var box = (net.minecraft.client.gui.components.EditBox) screen.children().stream()
                     .filter(net.minecraft.client.gui.components.EditBox.class::isInstance).findFirst().orElseThrow();
             screen.setFocused(box);
@@ -1576,20 +1577,20 @@ final class SettingsWorkspaceGameTest {
         // Panel text rows are drawn, not widgets; the draft and navigation tell what the panel built. Here the
         // translated text is searched in the screen's narration-free text: widgets' messages and panel rows.
         var found = new boolean[1];
-        visit(mc.gui.screen(), w -> {
+        visit(ClientEra.screen(mc), w -> {
             if (w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) {
                 found[0] = true;
             }
         });
-        return found[0] || QolWorkspace.of(mc.gui.screen()).map(w -> w.panelShows(key)).orElse(false);
+        return found[0] || QolWorkspace.of(ClientEra.screen(mc)).map(w -> w.panelShows(key)).orElse(false);
     }
 
     private Optional<double[]> locate(String key) {
         return ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (EraWidgets.visible(w) && w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
-                        && t.getKey().equals(key) && w.getY() >= 0 && w.getY() < mc.gui.screen().height) {
+                        && t.getKey().equals(key) && w.getY() >= 0 && w.getY() < ClientEra.screen(mc).height) {
                     found.add(w);
                 }
             });
@@ -1611,7 +1612,7 @@ final class SettingsWorkspaceGameTest {
     private void clickLiteral(String text) {
         double[] position = ctx.computeOnClient(mc -> {
             var found = new ArrayList<Button>();
-            visit(mc.gui.screen(), w -> {
+            visit(ClientEra.screen(mc), w -> {
                 if (w instanceof Button b && b.getMessage().getString().equals(text)) {
                     found.add(b);
                 }

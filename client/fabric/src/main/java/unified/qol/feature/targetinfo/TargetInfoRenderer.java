@@ -1,6 +1,8 @@
 package unified.qol.feature.targetinfo;
 
+import unified.client.era.ClientEra;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import unified.qol.mixin.BossHealthOverlayAccessor;
 import unified.qol.mixin.PlayerTabOverlayAccessor;
 import unified.qol.mixin.MultiPlayerGameModeAccessor;
@@ -66,14 +68,14 @@ public final class TargetInfoRenderer {
             view = null;
             return; // no work at all while disabled
         }
-        boolean screenOpen = mc.gui.screen() != null;
+        boolean screenOpen = ClientEra.screen(mc) != null;
         boolean visibleAtAll = OverlayRules.visible(true, OverlayRules.Target.BLOCK, true, true,
-                mc.gui.hud.isHidden(), screenOpen, mc.gui.hud.getDebugOverlay().showDebugScreen());
+                EraClient.hudHidden(mc), screenOpen, EraClient.debugOverlay(mc).showDebugScreen());
         if (!visibleAtAll || mc.level == null) {
             view = null;
             return;
         }
-        if (((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible()) {
+        if (((PlayerTabOverlayAccessor) EraClient.tabList(mc)).qolUnified$visible()) {
             // BUG-TI-01 (§8): vanilla's Player List occupies the same upper-center region. Draw nothing while vanilla
             // shows it, keep the cached view, settings and providers, and draw again on the first frame after it
             // closes. Vanilla sets the flag later in the frame, so the answer is the previous frame's.
@@ -104,7 +106,7 @@ public final class TargetInfoRenderer {
                         gameMode.getPlayerMode().isCreative(), view.instant(), accessor.qolUnified$destroyProgress());
             }
         }
-        int bossBars = ((BossHealthOverlayAccessor) mc.gui.hud.getBossOverlay()).qolUnified$events().size();
+        int bossBars = ((BossHealthOverlayAccessor) EraClient.bossOverlay(mc)).qolUnified$events().size();
         draw(graphics, mc.font, view, progress, OverlayRules.top(bossBars, graphics.guiHeight()),
                 graphics.guiWidth() / 2, true);
     }

@@ -1,6 +1,8 @@
 package unified.qol.feature.shulkerpreview;
 
+import net.minecraft.world.item.DyeColor;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
 import unified.qol.ui.FeatureComparisons;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,14 +36,14 @@ public final class ShulkerComparison implements FeatureComparisons.Comparison {
 
     private List<ItemStack> boxes() {
         if (boxes.isEmpty()) {
-            boxes.add(box(Items.DYED_SHULKER_BOX.purple(), Collections.nCopies(27, new ItemStack(Items.COBBLESTONE, 64))));
-            boxes.add(box(Items.DYED_SHULKER_BOX.blue(), List.of(new ItemStack(Items.DIAMOND, 24),
+            boxes.add(box(EraClient.shulkerBox(DyeColor.PURPLE), Collections.nCopies(27, new ItemStack(Items.COBBLESTONE, 64))));
+            boxes.add(box(EraClient.shulkerBox(DyeColor.BLUE), List.of(new ItemStack(Items.DIAMOND, 24),
                     new ItemStack(Items.EMERALD, 64), new ItemStack(Items.EMERALD, 64))));
-            boxes.add(box(Items.DYED_SHULKER_BOX.orange(), List.of(new ItemStack(Items.OAK_LOG, 64),
+            boxes.add(box(EraClient.shulkerBox(DyeColor.ORANGE), List.of(new ItemStack(Items.OAK_LOG, 64),
                     new ItemStack(Items.TORCH, 32), new ItemStack(Items.BREAD, 16), new ItemStack(Items.OAK_LOG, 64),
                     new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.TORCH, 64),
                     new ItemStack(Items.OAK_LOG, 64), new ItemStack(Items.OAK_LOG, 64))));
-            boxes.add(box(Items.DYED_SHULKER_BOX.lime(), Collections.nCopies(27, new ItemStack(Items.COBBLESTONE, 16))));
+            boxes.add(box(EraClient.shulkerBox(DyeColor.LIME), Collections.nCopies(27, new ItemStack(Items.COBBLESTONE, 16))));
         }
         return boxes;
     }

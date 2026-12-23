@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.KeyMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
+import unified.qol.core.era.EraClient;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
 import unified.qol.feature.targetinfo.TargetView;
 import unified.qol.mixin.PlayerTabOverlayAccessor;
@@ -48,7 +50,7 @@ final class PlayerListScenario {
         setUp.run();
         check(ctx.computeOnClient(mc -> !mc.isLocalServer()), "a remote server: vanilla shows the list for one player");
         // Join toasts (chat verification, social interactions) cover the top right, over the panel's right edge.
-        ctx.runOnClient(mc -> mc.gui.toastManager().clear());
+        ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.waitTicks(5);
         String target = waitForPanel("before");
         panel = ctx.computeOnClient(mc -> TargetInfoRenderer.lastBounds());
@@ -111,7 +113,7 @@ final class PlayerListScenario {
     }
 
     private boolean listShown() {
-        return ctx.computeOnClient(mc -> ((PlayerTabOverlayAccessor) mc.gui.hud.getTabList()).qolUnified$visible());
+        return ctx.computeOnClient(mc -> ((PlayerTabOverlayAccessor) EraClient.tabList(mc)).qolUnified$visible());
     }
 
     private String drawnName() {

@@ -6,11 +6,42 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 
 /** Test-only bridge to the existing Fabric client GameTest entry points. */
 public final class AcceptanceEvidence {
     private AcceptanceEvidence() {}
+
+    /**
+     * The context for a scenario's own use: work handed to the client while already on the client thread runs at once, as
+     * Fabric API does since 26.3. Before that a condition of {@code waitFor} could not call a helper that uses the client.
+     */
+    public static ClientGameTestContext nested(ClientGameTestContext context) {
+        return (ClientGameTestContext) java.lang.reflect.Proxy.newProxyInstance(
+                AcceptanceEvidence.class.getClassLoader(), new Class<?>[] {ClientGameTestContext.class},
+                (proxy, method, args) -> {
+                    boolean run = method.getName().equals("runOnClient");
+                    if ((run || method.getName().equals("computeOnClient")) && Thread.currentThread().getName().equals("Render thread")) {
+                        return onClient(run, args[0]);
+                    }
+                    try {
+                        return method.invoke(context, args);
+                    } catch (java.lang.reflect.InvocationTargetException failure) {
+                        throw failure.getCause();
+                    }
+                });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object onClient(boolean run, Object work) throws Throwable {
+        Minecraft mc = Minecraft.getInstance();
+        if (run) {
+            ((org.apache.commons.lang3.function.FailableConsumer<Minecraft, Throwable>) work).accept(mc);
+            return null;
+        }
+        return ((org.apache.commons.lang3.function.FailableFunction<Minecraft, Object, Throwable>) work).apply(mc);
+    }
 
     public static void run(ClientGameTestContext context, Runnable scenario) {
         String id = System.getProperty("unified.acceptance.case");

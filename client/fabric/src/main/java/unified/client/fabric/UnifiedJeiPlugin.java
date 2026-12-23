@@ -106,7 +106,7 @@ public final class UnifiedJeiPlugin implements IModPlugin, RecipeViewers.Viewer,
 
     @Override
     public boolean searchShown() {
-        return runtime != null && runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed();
+        return runtime != null && EraJei.list(runtime).isListDisplayed();
     }
 
     /** JEI answers its own Ctrl+F. */
@@ -139,13 +139,13 @@ public final class UnifiedJeiPlugin implements IModPlugin, RecipeViewers.Viewer,
 
     @Override
     public boolean searching() {
-        return !runtime.getGuiRuntime().getIngredientFilter().getFilterText().isBlank();
+        return !EraJei.filter(runtime).getFilterText().isBlank();
     }
 
     /** JEI keeps the result of the last text and has no public "search again": empty the text and restore it. */
     @Override
     public void searchAgain() {
-        var filter = runtime.getGuiRuntime().getIngredientFilter();
+        var filter = EraJei.filter(runtime);
         String text = filter.getFilterText();
         filter.setFilterText("");
         filter.setFilterText(text);

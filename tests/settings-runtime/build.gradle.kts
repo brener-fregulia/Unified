@@ -7,7 +7,10 @@ plugins {
 // copy that runs is the one Fabric loads from that JAR.
 version = "0.0.0"
 
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
 sourceSets.main {
+    addAdapters(java, "client/test-java")
     java.srcDir(rootProject.file("tests/acceptance/java"))
 }
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
@@ -68,7 +71,8 @@ scenarios.forEach { name ->
         }
         // Seed a fresh options.txt in which the former QoL settings key is bound to K, to test its migration. The data
         // version matches the target so vanilla will load the binding without a legacy options conversion.
-        val dataVersion = (project.extra["clientMinecraft"] as String).let { mapOf("26.3" to 5023, "26.4" to 5136, "26.4.1" to 5141).getValue(it) }
+        val dataVersion = (project.extra["clientMinecraft"] as String).let { mapOf("26.1" to 4786, "26.1.1" to 4788, "26.1.2" to 4790,
+            "26.2" to 4903, "26.3" to 5023, "26.4" to 5136, "26.4.1" to 5141).getValue(it) }
         val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")
         doFirst {
             runDir.mkdirs()

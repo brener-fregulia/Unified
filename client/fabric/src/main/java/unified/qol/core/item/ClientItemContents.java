@@ -10,6 +10,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.jspecify.annotations.Nullable;
+import unified.qol.core.era.EraClient;
 
 /**
  * What the client knows about the items inside a container item, read only from the stack's own data components
@@ -32,7 +33,7 @@ public final class ClientItemContents {
     public static boolean unknown(ItemStack stack) {
         if (isShulkerBox(stack)) {
             var contents = stack.get(DataComponents.CONTAINER);
-            return stack.has(DataComponents.CONTAINER_LOOT) || contents == null || contents.size() > BOX_SLOTS
+            return stack.has(DataComponents.CONTAINER_LOOT) || contents == null || EraClient.slots(contents) > BOX_SLOTS
                     || !shows(stack, DataComponents.CONTAINER);
         }
         return (stack.getItem() instanceof BundleItem || stack.has(DataComponents.BUNDLE_CONTENTS))
@@ -70,11 +71,11 @@ public final class ClientItemContents {
     public static List<ItemStack> children(ItemStack stack) {
         if (isShulkerBox(stack)) {
             ItemContainerContents box = shulkerBox(stack);
-            return box == null ? List.of() : box.itemCopies().limit(BOX_SLOTS).filter(s -> !s.isEmpty()).toList();
+            return box == null ? List.of() : EraClient.copies(box).limit(BOX_SLOTS).filter(s -> !s.isEmpty()).toList();
         }
         BundleContents bundle = bundle(stack);
         if (bundle != null) {
-            return bundle.itemCopies().filter(s -> !s.isEmpty()).toList();
+            return EraClient.copies(bundle).filter(s -> !s.isEmpty()).toList();
         }
         return List.of();
     }

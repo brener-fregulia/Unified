@@ -35,7 +35,9 @@ class ComponentBoundariesTest {
 
     /** The production sources of one client package: shared ones and every Minecraft target's adapters. */
     private static List<Path> client(String pkg) {
-        return Stream.of("fabric/src/main", "../targets/mc26_3/client/java", "../targets/mc26_4/client/java")
+        return Stream.concat(Stream.of("fabric/src/main"), Stream.of("mc26_1", "mc26_2", "mc26_3", "mc26_4")
+                        .flatMap(t -> Stream.of("java", "common-java").map(k -> "../targets/" + t + "/client/" + k))
+                        .filter(dir -> Files.isDirectory(CLIENT.resolve(dir))))
                 .flatMap(dir -> sources(dir, pkg).stream()).toList();
     }
 
@@ -136,7 +138,9 @@ class ComponentBoundariesTest {
                 .flatMap(pkg -> Stream.concat(client(pkg).stream(),
                         sources("common/src/main", pkg).stream()))
                 .distinct().toList();
-        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java"),
+        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java",
+                        "../targets/mc26_2/client/java/unified/client/fabric/EraJei.java", // called by it alone
+                        "../targets/mc26_3/client/java/unified/client/fabric/EraJei.java"),
                 offending(all, "mezz.jei").stream().map(f -> f.replace('\\', '/')).toList());
         assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java"),
                 offending(all, "me.shedaniel").stream().map(f -> f.replace('\\', '/')).toList());

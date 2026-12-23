@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.core.item.ContainerSearch;
@@ -317,7 +318,7 @@ public final class ContainerViews {
     private static void relayout(AbstractContainerScreen<?> screen) {
         Minecraft mc = Minecraft.getInstance();
         mc.schedule(() -> {
-            if (mc.gui.screen() == screen) {
+            if (ClientEra.screen(mc) == screen) {
                 screen.init(screen.width, screen.height);
             }
         });
@@ -374,7 +375,7 @@ public final class ContainerViews {
         }
         Minecraft mc = Minecraft.getInstance();
         var menu = v.screen().getMenu();
-        if (mc.gui.screen() != v.screen() || mc.player == null || mc.player.containerMenu != menu) {
+        if (ClientEra.screen(mc) != v.screen() || mc.player == null || mc.player.containerMenu != menu) {
             clear(v.screen());
             return;
         }

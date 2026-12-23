@@ -13,6 +13,10 @@ base {
     archivesName = property("archives_base_name") as String
 }
 
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
+sourceSets.main { addAdapters(java, "server/common-java") } // MV2.3: unified.server.common.era
+
 loom {
     serverOnlyMinecraftJar()
 }

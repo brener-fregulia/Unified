@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.Items;
+import unified.client.era.ClientEra;
 import unified.protocol.message.Message;
 import unified.protocol.shulker.ShulkerAmount;
 import unified.protocol.shulker.ShulkerOp;
@@ -222,7 +223,7 @@ final class Sa3TcpScenario {
             test.side.command("item replace entity Sa3Host " + name + " with " + Sa1FabricScenario.RICH_BOX);
             ctx.waitTicks(6);
             ctx.getInput().pressKey(options -> options.keyInventory);
-            ctx.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, 100);
+            ctx.waitFor(mc -> ClientEra.screen(mc) instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, 100);
             roundTrip(name, index, "data get entity Sa3Host Inventory");
             closeParent();
             test.side.command("item replace entity Sa3Host " + name + " with minecraft:air");
@@ -234,12 +235,12 @@ final class Sa3TcpScenario {
     /** A shown cell's centre (SA3.2: hidden parent slots are out of the screen, cells are drawn at their place). */
     private int[] cellCenter(int cell) {
         return ctx.computeOnClient(mc -> unified.qol.core.gui.ContainerViews.cellCenter(
-                (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen(), cell));
+                (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) ClientEra.screen(mc), cell));
     }
 
     private int[] slotCenter(int menuSlot) {
         return ctx.computeOnClient(mc -> {
-            var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
             var slot = screen.getMenu().getSlot(menuSlot);
             return new int[] {acc.qolUnified$layoutLeft() + slot.x + 8, acc.qolUnified$layoutTop() + slot.y + 8};
@@ -311,15 +312,15 @@ final class Sa3TcpScenario {
     }
 
     private boolean viewShown() {
-        return ctx.computeOnClient(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof net.minecraft.client.gui.screens.inventory
                 .AbstractContainerScreen<?> screen && unified.qol.core.gui.ContainerViews.active(screen) != null);
     }
 
     private void selectBoxTab() {
-        ctx.waitFor(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen()) != null
-                && unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen()).shown(), 100);
+        ctx.waitFor(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc)) != null
+                && unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc)).shown(), 100);
         int[] tab = ctx.computeOnClient(mc -> {
-            var b = unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen()).visibleButtons()
+            var b = unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc)).visibleButtons()
                     .getFirst();
             return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
         });
@@ -685,7 +686,7 @@ final class Sa3TcpScenario {
     }
 
     private static boolean tabsShownOn(net.minecraft.client.Minecraft mc) {
-        var session = unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen());
+        var session = unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc));
         return session != null && session.shown();
     }
 
@@ -1713,7 +1714,7 @@ final class Sa3TcpScenario {
             ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
             induce(null);
             sentAtHold = sentActions();
-            ctx.runOnClient(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen())
+            ctx.runOnClient(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc))
                     .visibleButtons().stream().filter(b -> b.slot() == 1).findFirst().orElseThrow().onPress(null));
             ctx.waitTicks(4);
             ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
@@ -1953,7 +1954,7 @@ final class Sa3TcpScenario {
 
     private int[] searchField() {
         return ctx.computeOnClient(mc -> {
-            var field = ((unified.qol.feature.inventorysearch.InventorySearchHolder) mc.gui.screen())
+            var field = ((unified.qol.feature.inventorysearch.InventorySearchHolder) ClientEra.screen(mc))
                     .qolUnified$searchSession().fieldWidget();
             return new int[] {field.getX() + 7, field.getY() + 6};
         });
@@ -2175,7 +2176,7 @@ final class Sa3TcpScenario {
         fixture("event close");
         check(extract() == ShulkerStatus.STALE && before.equals(parent()), "a listener closing the menu: STALE");
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "the menu was closed");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "the menu was closed");
         open();
         fixture("event tamper");
         check(extract() == ShulkerStatus.OK && carried().is(Items.DIAMOND_SWORD), "tampered event copies change nothing");

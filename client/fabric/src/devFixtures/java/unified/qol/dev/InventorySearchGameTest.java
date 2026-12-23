@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
 import unified.qol.core.era.SlotLookup;
 import unified.test.era.TestEra;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -74,7 +75,7 @@ final class InventorySearchGameTest {
         on(core -> check(core.lifecycle().state(ID) == FeatureState.ACTIVE, "enabled by default"));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("gamerule randomTickSpeed 0");
@@ -142,7 +143,7 @@ final class InventorySearchGameTest {
         ctrlF();
         type("x");
         typeKey(InputConstants.KEY_E, 'e');
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen), "E types, the screen stays");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof InventoryScreen), "E types, the screen stays");
         typeKey(InputConstants.KEY_Q, 'q');
         typeKey(InputConstants.KEY_F, 'f');
         typeKey(InputConstants.KEY_1, '1');
@@ -180,16 +181,16 @@ final class InventorySearchGameTest {
     private void escapeAndReset() {
         ctrlF();
         key(InputConstants.KEY_ESCAPE, 0);
-        check(!focused() && ctx.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen),
+        check(!focused() && ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof InventoryScreen),
                 "first Escape only unfocuses");
         key(InputConstants.KEY_ESCAPE, 0);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "second Escape closes the inventory");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "second Escape closes the inventory");
         openInventory();
         check(text().isEmpty() && !matches().active(), "the query resets when the screen closes");
         // E with the field not focused closes the inventory as in vanilla.
         key(InputConstants.KEY_E, 0);
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "unfocused E closes the inventory");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "unfocused E closes the inventory");
     }
 
     /** The recipe book moves the container; the field follows it and never covers the book. */
@@ -197,7 +198,7 @@ final class InventorySearchGameTest {
         openInventory();
         int leftBefore = leftPos();
         int[] button = ctx.computeOnClient(mc -> {
-            for (var child : mc.gui.screen().children()) {
+            for (var child : ClientEra.screen(mc).children()) {
                 if (child instanceof ImageButton b) {
                     return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
                 }
@@ -222,7 +223,7 @@ final class InventorySearchGameTest {
         clear();
         openBlock("chest", "{Items:[{Slot:0b,id:\"stone\",count:10},{Slot:1b,id:\"dirt\",count:5},"
                 + "{Slot:4b,id:\"diamond_sword\",count:1},{Slot:13b,id:\"stone\",count:3}]}");
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "chest screen");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ContainerScreen), "chest screen");
         aboveRow("single chest");
         clickField();
         check(focused(), "a click on the field focuses it");
@@ -344,7 +345,7 @@ final class InventorySearchGameTest {
         for (Case c : cases) {
             clear();
             openBlock(c.block(), c.nbt());
-            check(ctx.computeOnClient(mc -> c.screen().isInstance(mc.gui.screen())), c.block() + " screen");
+            check(ctx.computeOnClient(mc -> c.screen().isInstance(ClientEra.screen(mc))), c.block() + " screen");
             aboveRow(c.block());
             ctrlF();
             type(c.query());
@@ -436,7 +437,7 @@ final class InventorySearchGameTest {
         check(!visible() && !iconVisible(), "off: no field on a new screen");
         key(InputConstants.KEY_E, 0);
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "off: E closes as vanilla");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "off: E closes as vanilla");
         setEnabled(true);
         openBlock("chest", "{Items:[{Slot:0b,id:\"stone\",count:1}]}");
         check(visible(), "on again without a restart");
@@ -486,8 +487,8 @@ final class InventorySearchGameTest {
                 + ", slot 37 " + matches().isMatch(37) + ", text '" + text() + "', visible " + visible() + ", focused "
                 + focused() + ", placement " + placement() + ", window " + ctx.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth()
                 + "x" + mc.getWindow().getGuiScaledHeight() + " @" + mc.getWindow().getGuiScale()) + ", screen focus "
-                + ctx.computeOnClient(mc -> String.valueOf(mc.gui.screen().getFocused())) + ", widgets "
-                + ctx.computeOnClient(mc -> mc.gui.screen().children().stream()
+                + ctx.computeOnClient(mc -> String.valueOf(ClientEra.screen(mc).getFocused())) + ", widgets "
+                + ctx.computeOnClient(mc -> ClientEra.screen(mc).children().stream()
                         .filter(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget)
                         .map(c -> (net.minecraft.client.gui.components.AbstractWidget) c)
                         .map(w -> w.getClass().getSimpleName() + "@" + w.getX() + "," + w.getY() + " " + w.getWidth()
@@ -527,7 +528,7 @@ final class InventorySearchGameTest {
         openBlock("chest", "{Items:[{Slot:0b,id:\"stone\",count:1}]}");
         aboveRow("chest before the obstacle");
         int[] r = ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var h = (InventorySearchHolder) screen;
             var b = net.minecraft.client.gui.components.Button.builder(
                     net.minecraft.network.chat.Component.literal("x"), x -> { })
@@ -631,7 +632,7 @@ final class InventorySearchGameTest {
 
         // A resource reload (F3+T) with the query active: the slots are prepared again, nothing stale.
         var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(3);
         check(matches().count() == 1 && matches().isMatch(19), "after a resource reload");
         close();
@@ -673,15 +674,15 @@ final class InventorySearchGameTest {
             return new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
         });
         ctx.waitForScreen(CreativeModeInventoryScreen.class);
-        ctx.runOnClient(mc -> ((CreativeScreenAccess) mc.gui.screen()).qolDev$selectTab(CreativeModeTabs.searchTab()));
+        ctx.runOnClient(mc -> ((CreativeScreenAccess) ClientEra.screen(mc)).qolDev$selectTab(CreativeModeTabs.searchTab()));
         ctx.waitTicks(2);
         ctx.runOnClient(mc -> {
-            CreativeScreenAccess screen = (CreativeScreenAccess) mc.gui.screen();
+            CreativeScreenAccess screen = (CreativeScreenAccess) ClientEra.screen(mc);
             screen.qolDev$searchBox().setValue("isqueiro");
             screen.qolDev$refreshSearchResults();
         });
         ctx.waitTicks(1);
-        check(ctx.computeOnClient(mc -> ((CreativeModeInventoryScreen) mc.gui.screen()).getMenu().items.stream()
+        check(ctx.computeOnClient(mc -> ((CreativeModeInventoryScreen) ClientEra.screen(mc)).getMenu().items.stream()
                 .anyMatch(stack -> stack.is(Items.FLINT_AND_STEEL))), "Inventory Search off: creative still Unified");
         close();
         server.runCommand("gamemode survival @a");
@@ -736,8 +737,8 @@ final class InventorySearchGameTest {
         ctrlF();
         type("minecraft:diamond_pickaxe");
         int titleEnd = ctx.computeOnClient(mc -> {
-            var holder = (InventorySearchHolder) mc.gui.screen();
-            return holder.qolUnified$leftPos() + holder.qolUnified$titleLabelX() + mc.font.width(mc.gui.screen().getTitle());
+            var holder = (InventorySearchHolder) ClientEra.screen(mc);
+            return holder.qolUnified$leftPos() + holder.qolUnified$titleLabelX() + mc.font.width(ClientEra.screen(mc).getTitle());
         });
         check(visible() && fieldX() >= titleEnd && fieldWidth() > 88,
                 "beside the title and wider than before: x " + fieldX() + " width " + fieldWidth());
@@ -1000,12 +1001,12 @@ final class InventorySearchGameTest {
 
 
     private InventorySearchSession session() {
-        return ctx.computeOnClient(mc -> mc.gui.screen() instanceof InventorySearchHolder h
+        return ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof InventorySearchHolder h
                 ? h.qolUnified$searchSession() : null);
     }
 
     private SlotMatches matches() {
-        return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession()
+        return ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession()
                 .matches());
     }
 
@@ -1034,7 +1035,7 @@ final class InventorySearchGameTest {
     }
 
     private int leftPos() {
-        return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$leftPos());
+        return ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$leftPos());
     }
 
     private SearchFieldLayout.Placement placement() {
@@ -1046,7 +1047,7 @@ final class InventorySearchGameTest {
     }
 
     private int topPos() {
-        return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$topPos());
+        return ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$topPos());
     }
 
     /** MG2: the field sits in the coordinator's row directly above the container, right-aligned with the slots. */
@@ -1056,7 +1057,7 @@ final class InventorySearchGameTest {
         check(visible(), what + ": field shown");
         check(placement() == SearchFieldLayout.Placement.ROW, what + ": in the coordinator's row");
         check(y + 12 + 2 == top, what + ": directly above the container, y " + y + " top " + top);
-        int left = ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$leftPos());
+        int left = ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$leftPos());
         check(fieldX() + fieldWidth() == left + 176 - 7, what + ": right-aligned with the slot columns");
         // US2.1: the row's whole free width; without obstacles, the slot columns.
         check(fieldX() == left + 7 && fieldWidth() == 162, what + ": spans the slot columns, width " + fieldWidth());
@@ -1135,7 +1136,7 @@ final class InventorySearchGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
         check(ctx.computeOnClient(mc -> mc.getLanguageManager().getSelected()).equals(code), "language " + code);
     }
@@ -1162,8 +1163,8 @@ final class InventorySearchGameTest {
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() != null) {
-                mc.gui.screen().onClose();
+            if (ClientEra.screen(mc) != null) {
+                ClientEra.screen(mc).onClose();
             }
         });
         ctx.waitTicks(2);
@@ -1182,7 +1183,7 @@ final class InventorySearchGameTest {
         server.runCommand("tp @a 0.5 100 0.5 0 35");
         ctx.waitTicks(3);
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?>);
         ctx.waitTicks(3);
         locateSlots();
     }
@@ -1190,7 +1191,7 @@ final class InventorySearchGameTest {
     private void locateSlots() {
         centers.clear();
         ctx.runOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var accessor = (ContainerScreenSlotsAccessor) screen;
             Map<Integer, int[]> bounds = new HashMap<>();
             for (int x = 0; x < screen.width; x++) {

@@ -13,7 +13,8 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
-import net.minecraft.server.MinecraftServer;
+import unified.client.era.ClientEra;
+import unified.test.era.TestEra;
 
 /**
  * AT3 SC8-03: two Unified Client processes. The host opens a new world to LAN on a loopback port; the guest joins it
@@ -54,14 +55,13 @@ final class LanScenario {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             test.server = world.getServer();
             test.side = ServerSide.inProcess(test.server, test.companion);
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             int port = ServerRuntimeGameTest.freePort();
             test.server.runOnServer(s -> {
                 // Development accounts are offline: the LAN guest cannot be verified with Mojang, and the test
                 // reaches no external service.
                 s.setUsesAuthentication(false);
-                check(((net.minecraft.client.server.IntegratedServer) s).publishServer(
-                        MinecraftServer.MultiplayerScope.LAN, port), "opened to LAN");
+                check(TestEra.openToLan(s, port), "opened to LAN");
             });
             signal("port", String.valueOf(port));
             await("joined");
@@ -103,7 +103,7 @@ final class LanScenario {
         String address = "127.0.0.1:" + read(await("port"));
         ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                 new ServerData("Unified AT3 LAN", address, ServerData.Type.LAN), false, null));
-        ctx.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null, 20 * 120);
+        ctx.waitFor(mc -> mc.player != null && mc.level != null && ClientEra.screen(mc) == null, 20 * 120);
         signal("joined", ctx.computeOnClient(mc -> mc.getUser().getName()));
 
         await("box");

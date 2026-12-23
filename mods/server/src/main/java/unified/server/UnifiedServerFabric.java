@@ -195,7 +195,7 @@ public final class UnifiedServerFabric implements ModInitializer {
 
     /** The Shulker Access permission on a dedicated server: {@code unified:shulker_access}, or operator level 2. */
     static java.util.function.Predicate<net.minecraft.commands.CommandSourceStack> shulkerPermission() {
-        return net.fabricmc.fabric.api.permission.v1.PermissionPredicates.require(
+        return EraPermissions.require(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("unified", "shulker_access"),
                 net.minecraft.server.permissions.PermissionLevel.GAMEMASTERS);
     }

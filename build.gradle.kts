@@ -14,16 +14,34 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
 /**
- * The version adapters a target compiles with, under targets/. A patch release that needs no code of its own shares its
- * line's (MV2.3); it is still built, versioned and validated separately.
+ * The version adapters a target compiles with: directories under targets/, from the most general to the most specific
+ * (MV2.3). A class or patch in a later directory replaces the one with the same path before it, so a target holds only
+ * what differs. A patch release that needs no code of its own shares its line's; it is still built, versioned and
+ * validated separately.
  */
-val targetAdapters = providers.gradleProperty("adapters$targetSuffix").getOrElse("mc" + clientTarget.replace('.', '_'))
+val targetAdapters: List<String> = providers.gradleProperty("adapters$targetSuffix").get().split(',')
 val targetBuild = if (port) "build/$clientTarget" else "build"
+extra["glfw"] = "mc26_2" in targetAdapters // before 26.3 Minecraft opens its window through GLFW, not SDL
+/** Adds a target's adapter classes of one kind (`client/java`, `server/common-java`, ...) to a source set. */
+val addAdapters = { sources: SourceDirectorySet, kind: String ->
+    val winners = mutableMapOf<String, File>()
+    val replaced = mutableSetOf<File>()
+    for (dir in targetAdapters.map { file("targets/$it/$kind") }.filter { it.isDirectory }) {
+        sources.srcDir(dir)
+        dir.walkTopDown().filter { it.isFile }.forEach { source ->
+            winners.put(source.relativeTo(dir).invariantSeparatorsPath, source)?.let { replaced += it }
+        }
+    }
+    if (replaced.isNotEmpty()) sources.exclude { it.file in replaced }
+    Unit
+}
+extra["addAdapters"] = addAdapters
+extra["targetAdapters"] = targetAdapters
 val distribution = layout.projectDirectory.dir(if (port) "$targetBuild/dist" else "dist")
 subprojects {
     // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4 or 26.4.1).
@@ -531,7 +549,7 @@ fun Project.backgroundWindow(task: JavaExec) {
     if (plugins.hasPlugin("net.fabricmc.fabric-loom")) {
         task.environment("SDL_VIDEO_DRIVER", "x11")
         task.environment("SDL_VIDEO_FORCE_EGL", "1")
-        val jar = rootProject.project(":tests:background-window").tasks.named<Jar>("jar")
+        val jar = rootProject.project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").tasks.named<Jar>("jar")
         task.dependsOn(jar)
         task.classpath(jar.flatMap { it.archiveFile })
     }

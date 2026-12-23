@@ -13,6 +13,8 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import unified.client.era.ClientEra;
+import unified.qol.core.era.EraClient;
 
 /**
  * A small color picker (enhanced-debug-v1.md §5.3): a preview, a hexadecimal field, red/green/blue sliders, a preset
@@ -172,13 +174,13 @@ public final class ColorPickerScreen extends Screen {
     }
 
     private void confirmRestoreAll() {
-        minecraft.gui.setScreen(new ConfirmScreen(yes -> {
+        ClientEra.open(minecraft, new ConfirmScreen(yes -> {
             if (yes) {
                 finished = true;
                 restoreAll.run();
                 close();
             } else {
-                minecraft.gui.setScreen(this);
+                ClientEra.open(minecraft, this);
             }
         }, Component.translatable(RESTORE_ALL_CONFIRM),
                 Component.translatable(RESTORE_ALL_MESSAGE).withStyle(ChatFormatting.GRAY)));
@@ -226,7 +228,7 @@ public final class ColorPickerScreen extends Screen {
     @Override
     public void extractBlurredBackground(GuiGraphicsExtractor graphics) {
         if (debugBackground) {
-            minecraft.gui.hud.extractDebugOverlay(graphics);
+            EraClient.extractDebugOverlay(minecraft, graphics);
         }
         super.extractBlurredBackground(graphics);
     }
@@ -241,7 +243,7 @@ public final class ColorPickerScreen extends Screen {
     }
 
     private void close() {
-        minecraft.gui.setScreen(parent);
+        ClientEra.open(minecraft, parent);
         afterReturn.run();
     }
 

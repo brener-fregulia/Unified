@@ -1,5 +1,6 @@
 package unified.qol.feature.soundcontrol;
 
+import unified.client.era.ClientEra;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.platform.ModNames;
 import unified.qol.search.SearchQuery;
@@ -370,12 +371,12 @@ final class SoundControlScreen extends Screen implements DraftScreen {
     }
 
     private void confirmResetAll() {
-        minecraft.gui.setScreen(new ResetAllConfirm(yes -> {
+        ClientEra.open(minecraft, new ResetAllConfirm(yes -> {
             if (yes) {
                 working.clear();
                 SoundControlHooks.preview(draft, working);
             }
-            minecraft.gui.setScreen(this);
+            ClientEra.open(minecraft, this);
         }, Component.translatable(SoundControlTexts.RESET_ALL_TITLE),
                 Component.translatable(SoundControlTexts.RESET_ALL_MESSAGE, working.size()), draft));
     }
@@ -412,7 +413,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
                 // Saved and applied: publish the committed rules now, so ending the preview changes nothing audible.
                 SoundControlHooks.syncNow();
                 SoundControlHooks.endPreview();
-                minecraft.gui.setScreen(parent);
+                ClientEra.open(minecraft, parent);
             }
             case INVALID -> setStatus(Component.translatable(UiKeys.MESSAGE_INVALID), true);
             case READ_ONLY -> setStatus(Component.translatable(UiKeys.MESSAGE_READ_ONLY), true);
@@ -433,7 +434,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         } else {
             SoundControlHooks.previewDraft(draft);
         }
-        minecraft.gui.setScreen(parent);
+        ClientEra.open(minecraft, parent);
     }
 
     private void setStatus(Component text, boolean error) {

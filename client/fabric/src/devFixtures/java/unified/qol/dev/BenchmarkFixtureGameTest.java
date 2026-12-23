@@ -15,6 +15,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.test.era.TestEra;
 
 /**
  * Development-only: creates the disposable world of the client benchmark workload {@code world-v1}
@@ -68,7 +69,7 @@ final class BenchmarkFixtureGameTest {
                 player.getAbilities().flying = true; // saved with the player; creative keeps it
                 player.onUpdateAbilities();
             }));
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
         } // closing saves every chunk and returns to the title screen
         Path out = FabricLoader.getInstance().getGameDir().resolve("unified-bench-fixture");
         try {

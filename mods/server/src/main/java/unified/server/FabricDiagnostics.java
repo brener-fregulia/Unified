@@ -20,8 +20,9 @@ import unified.server.common.CompanionServer;
  */
 final class FabricDiagnostics implements CompanionDiagnostics.Source {
     /** Fabric API modules the companion uses at run time. */
-    static final List<String> DEPENDENCIES = List.of("fabric-networking-api-v1", "fabric-lifecycle-events-v1",
-            "fabric-command-api-v2", "fabric-permission-api-v1");
+    static final List<String> DEPENDENCIES = java.util.stream.Stream.concat(EraPermissions.MODULES.stream(),
+            java.util.stream.Stream.of("fabric-networking-api-v1", "fabric-lifecycle-events-v1", "fabric-command-api-v2"))
+            .toList();
 
     private final MinecraftServer server;
 

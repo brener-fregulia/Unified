@@ -1,5 +1,7 @@
 package unified.qol.dev;
 
+import unified.client.era.ClientEra;
+import unified.qol.core.era.EraInputs;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.qol.QolUnifiedClient;
@@ -14,6 +16,7 @@ import unified.qol.feature.keyboardmap.KeyboardMapTexts;
 import unified.qol.feature.keyboardmap.RemapSession;
 import unified.qol.feature.keyboardmap.Selection;
 import unified.qol.ui.FeatureActions;
+import unified.test.era.TestEra;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,7 +57,7 @@ final class KeyboardMapGameTest {
         on(core -> check(core.lifecycle().state("keyboard_map") == FeatureState.ACTIVE, "enabled by default"));
         resetAllMappings();
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             world.getServer().runCommand("time set noon");
             world.getServer().runCommand("gamemode survival @a");
             // Main flow at 1600×900, GUI scale 2 (800×450): whole keyboard with the mouse beside it.
@@ -172,7 +175,7 @@ final class KeyboardMapGameTest {
                 screen.selection().highlightedInput(screen.catalog()))), "row selects its key");
         pressKey(InputConstants.KEY_ESCAPE);
         check(ctx.computeOnClient(mc -> screen.selection().mode() == Selection.Mode.EXPLORE
-                && mc.gui.screen() == screen), "Escape returns to Explore without closing");
+                && ClientEra.screen(mc) == screen), "Escape returns to Explore without closing");
     }
 
     // Search, filters, search highlighting and search leaving a card (KMUX-AC-11; KM-AC-5, KM-AC-6).
@@ -219,7 +222,7 @@ final class KeyboardMapGameTest {
         });
         shot("09-search-highlight-key-q");
         pressKey(InputConstants.KEY_ESCAPE);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == screen && screen.visibleRowIds().size()
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == screen && screen.visibleRowIds().size()
                 == screen.catalog().bindings().size()), "first Escape clears the search");
     }
 
@@ -320,7 +323,7 @@ final class KeyboardMapGameTest {
         pressButton(row(screen, DevKeyMappings.ON_Q, KeyboardMapTexts.CHANGE));
         pressKey(InputConstants.KEY_ESCAPE);
         check(state(screen) == RemapSession.State.IDLE, "Escape cancels capture");
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == screen
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == screen
                 && screen.selection().mode() == Selection.Mode.INPUT), "Escape during capture keeps the card");
         check(mappingKey(DevKeyMappings.ON_Q).equals("key.keyboard.f7"), "unchanged after cancel");
 
@@ -362,19 +365,19 @@ final class KeyboardMapGameTest {
         ctx.waitTicks(5);
         var before = ctx.computeOnClient(mc -> new Object[] {mc.player.position(), mc.player.getInventory()
                 .getSelectedSlot(), mc.player.getInventory().getSelectedItem().getCount()});
-        ctx.getInput().holdKey(InputConstants.Type.KEYBOARD.getOrCreate(SCANCODE_W));
+        ctx.getInput().holdKey(ClientEra.KEYBOARD.getOrCreate(SCANCODE_W));
         ctx.waitTicks(20);
-        ctx.getInput().releaseKey(InputConstants.Type.KEYBOARD.getOrCreate(SCANCODE_W));
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(SCANCODE_Q));
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_3));
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_SPACE));
+        ctx.getInput().releaseKey(ClientEra.KEYBOARD.getOrCreate(SCANCODE_W));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(SCANCODE_Q));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_3));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_SPACE));
         ctx.waitTicks(10);
         ctx.computeOnClient(mc -> {
             check(mc.player.position().distanceTo((net.minecraft.world.phys.Vec3) before[0]) < 0.01, "did not move");
             check(mc.player.getInventory().getSelectedSlot() == (int) before[1], "hotbar slot unchanged");
             ItemStack held = mc.player.getInventory().getSelectedItem();
             check(held.getCount() == (int) before[2], "nothing dropped");
-            check(mc.gui.screen() instanceof KeyboardMapScreen, "screen still open");
+            check(ClientEra.screen(mc) instanceof KeyboardMapScreen, "screen still open");
             return null;
         });
     }
@@ -386,7 +389,7 @@ final class KeyboardMapGameTest {
             mc.getLanguageManager().setSelected(code);
         });
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
         check(ctx.computeOnClient(mc -> mc.getLanguageManager().getSelected()).equals(code), "language " + code);
     }
@@ -452,10 +455,10 @@ final class KeyboardMapGameTest {
         shot("13-controls-entry");
         ctx.runOnClient(mc -> controlsButton(mc).onPress(null));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof KeyboardMapScreen), "button opens it");
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof KeyboardMapScreen), "button opens it");
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ControlsScreen), "Escape returns to Controls");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ControlsScreen), "Escape returns to Controls");
         check(FeatureActions.find("keyboard_map").isPresent(), "settings action registered");
         if (FabricLoader.getInstance().isModLoaded("controlling")) {
             // With Controlling: its Key Binds screen opens from ours, and ours still opens from Controls.
@@ -469,13 +472,13 @@ final class KeyboardMapGameTest {
             ctx.waitTicks(3);
             shot("14-controlling-key-binds");
             // Controlling focuses its search box; its first Escape closes the suggestions.
-            for (int i = 0; i < 3 && !ctx.computeOnClient(mc -> mc.gui.screen() instanceof KeyboardMapScreen); i++) {
-                ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+            for (int i = 0; i < 3 && !ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof KeyboardMapScreen); i++) {
+                ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
                 ctx.waitTicks(3);
             }
-            check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof KeyboardMapScreen),
+            check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof KeyboardMapScreen),
                     "Escape from Key Binds returns to the keyboard map");
-            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+            ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
             ctx.waitTicks(2);
         }
 
@@ -485,22 +488,22 @@ final class KeyboardMapGameTest {
         check(ctx.computeOnClient(mc -> controlsButton(mc) == null), "no Controls button while disabled");
         ctx.setScreen(() -> null);
         ctx.runOnClient(mc -> KeyMapping.get(KeyboardMapTexts.KEY_OPEN).setKey(
-                InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F8)));
+                ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8)));
         ctx.runOnClient(mc -> KeyMapping.resetMapping());
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "open key does nothing while disabled");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "open key does nothing while disabled");
         setEnabled(true);
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof KeyboardMapScreen), "open key works when enabled");
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof KeyboardMapScreen), "open key works when enabled");
+        ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
         ctx.waitTicks(2);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null), "Escape returns to the game");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null), "Escape returns to the game");
     }
 
     private static Button controlsButton(Minecraft mc) {
-        return findButton(mc.gui.screen(), Component.translatable(KeyboardMapTexts.OPEN));
+        return findButton(ClientEra.screen(mc), Component.translatable(KeyboardMapTexts.OPEN));
     }
 
     /** Depth-first search through containers (the options list and its rows). */
@@ -529,7 +532,7 @@ final class KeyboardMapGameTest {
     }
 
     private KeyboardMapScreen current() {
-        return ctx.computeOnClient(mc -> (KeyboardMapScreen) mc.gui.screen());
+        return ctx.computeOnClient(mc -> (KeyboardMapScreen) ClientEra.screen(mc));
     }
 
     private RemapSession.State state(KeyboardMapScreen screen) {
@@ -589,7 +592,7 @@ final class KeyboardMapGameTest {
     }
 
     private void pressKey(int scancode) {
-        ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(scancode));
+        ctx.getInput().pressKey(EraInputs.key(scancode));
         ctx.waitTicks(2);
     }
 

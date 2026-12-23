@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import unified.test.era.TestEra;
 
 /**
  * SA5: why dropping from a shown Shulker Box stays at its safety gate, as executable counterexamples on a real Fabric
@@ -60,7 +60,7 @@ final class DropBoundary {
         int[] during = new int[1];
         p.containerMenu.setCarried(new ItemStack(Items.HEART_OF_THE_SEA, COUNT));
         listener = item -> during[0] = total(p) + (contains(p, item) ? 0 : item.getItem().getCount());
-        ItemEntity early = p.drop(p.containerMenu.getCarried().copy(), true, Prediction.SERVER_ONLY);
+        ItemEntity early = TestEra.drop(p, p.containerMenu.getCarried().copy());
         listener = null;
         log.accept("SA5 spawn first: a listener observed " + during[0] + " of " + COUNT);
         if (during[0] != 2 * COUNT) failed.add("spawn first shows the items twice: " + during[0]);
@@ -94,7 +94,7 @@ final class DropBoundary {
     private static Seen drop(ServerPlayer p, Consumer<ItemEntity> on) {
         ItemStack stack = new ItemStack(Items.HEART_OF_THE_SEA, COUNT); // already removed from its cell
         listener = on;
-        ItemEntity entity = p.drop(stack, true, Prediction.SERVER_ONLY);
+        ItemEntity entity = TestEra.drop(p, stack);
         listener = null;
         Seen seen = new Seen(entity == null ? "null" : "entity removed=" + entity.isRemoved() + " item="
                 + entity.getItem(), total(p));

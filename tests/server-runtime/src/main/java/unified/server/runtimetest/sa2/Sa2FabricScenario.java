@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import unified.client.era.ClientEra;
 import unified.protocol.message.Message;
 import unified.protocol.shulker.ShulkerAmount;
 import unified.protocol.shulker.ShulkerOp;
@@ -45,6 +46,7 @@ import unified.protocol.server.ShulkerDesk;
 import unified.server.common.shulker.CursorDigest;
 import unified.server.common.shulker.ShulkerEngine;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
+import unified.test.era.TestEra;
 
 /**
  * SA2 Shulker Access acceptance on the integrated host (shulker-access-v1.md §12, §17), against the production Unified
@@ -71,7 +73,7 @@ public final class Sa2FabricScenario {
     public void storage() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             cmd("gamemode survival @a");
             cmd("item replace entity @p hotbar.0 with " + Sa1FabricScenario.RICH_BOX);
             ctx.waitTicks(3);
@@ -404,7 +406,7 @@ public final class Sa2FabricScenario {
     public void run() {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             cmd("gamemode survival @a");
             cmd("tp @a 0.5 100 0.5 0 0");
             cmd("setblock 0 99 0 stone");
@@ -485,7 +487,7 @@ public final class Sa2FabricScenario {
             MenuProvider provider = p.level().getBlockState(pos).getMenuProvider(p.level(), pos);
             p.openMenu(provider);
         });
-        ctx.waitFor(m -> m.gui.screen() instanceof AbstractContainerScreen<?> c
+        ctx.waitFor(m -> ClientEra.screen(m) instanceof AbstractContainerScreen<?> c
                 && c.getMenu() == m.player.containerMenu && c.getMenu().containerId != 0);
         ctx.waitTicks(3);
     }
@@ -507,7 +509,7 @@ public final class Sa2FabricScenario {
     /** Window pixel of the centre of menu slot {@code index}. */
     int[] slotPixel(int index) {
         return ctx.computeOnClient(m -> {
-            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(m);
             var acc = (ContainerScreenLayoutAccessor) screen;
             var slot = screen.getMenu().getSlot(index);
             double scale = m.getWindow().getGuiScale();
@@ -683,12 +685,12 @@ public final class Sa2FabricScenario {
     // ---------------------------------------------------------------- P. panel operations (physical input)
 
     private long matchingUnits() {
-        return ctx.computeOnClient(m -> ((InventorySearchHolder) m.gui.screen()).qolUnified$searchSession()
+        return ctx.computeOnClient(m -> ((InventorySearchHolder) ClientEra.screen(m)).qolUnified$searchSession()
                 .matches().totals().units());
     }
 
     void panelOperations() {
-        var field = ctx.computeOnClient(m -> ((InventorySearchHolder) m.gui.screen()).qolUnified$searchSession().fieldWidget());
+        var field = ctx.computeOnClient(m -> ((InventorySearchHolder) ClientEra.screen(m)).qolUnified$searchSession().fieldWidget());
         double scale = ctx.computeOnClient(m -> m.getWindow().getGuiScale());
         click(new int[] {(int) ((field.getX() + 7) * scale), (int) ((field.getY() + 6) * scale)}, LEFT);
         ctx.getInput().typeChars("cobblestone");
@@ -908,7 +910,7 @@ public final class Sa2FabricScenario {
         click(slotPixel(0), MIDDLE);
         GuiRect panel = rect();
         boolean clear = ctx.computeOnClient(m -> {
-            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(m);
             var snap = InventoryLayouts.snapshot(screen, PROBE);
             for (GuiAllocation a : snap.layout().allocations()) {
                 if (a.rect() != null && a.rect().intersects(panel)) {
@@ -917,16 +919,16 @@ public final class Sa2FabricScenario {
             }
             return true;
         });
-        boolean search = ctx.computeOnClient(m -> m.gui.screen().children().stream()
+        boolean search = ctx.computeOnClient(m -> ClientEra.screen(m).children().stream()
                 .anyMatch(c -> c instanceof EditBox));
         record("K1 search-not-covered", panel != null && clear && search,
                 "the side panel avoids every coordinator row; the Inventory Search field is still there");
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(3);
-        boolean parentOpen = ctx.computeOnClient(m -> m.gui.screen() instanceof AbstractContainerScreen<?>);
+        boolean parentOpen = ctx.computeOnClient(m -> ClientEra.screen(m) instanceof AbstractContainerScreen<?>);
         record("K2 escape-closes-panel-first", panel() == null && parentOpen,
                 "Escape closed the panel; the chest stayed open");
-        var field = ctx.computeOnClient(m -> ((InventorySearchHolder) m.gui.screen()).qolUnified$searchSession().fieldWidget());
+        var field = ctx.computeOnClient(m -> ((InventorySearchHolder) ClientEra.screen(m)).qolUnified$searchSession().fieldWidget());
         double scale = ctx.computeOnClient(m -> m.getWindow().getGuiScale());
         click(new int[] {(int) ((field.getX() + field.getWidth() - 8) * scale), (int) ((field.getY() + 6) * scale)}, LEFT);
         for (int i = 0; i < "cobblestone".length(); i++) ctx.getInput().pressKey(InputConstants.getKey("key.keyboard.backspace"));
@@ -1103,7 +1105,7 @@ public final class Sa2FabricScenario {
             }
         }
         ctx.waitFor(m -> m.player.containerMenu.containerId == oldId
-                && m.gui.screen() instanceof AbstractContainerScreen<?> c && c.getMenu() == m.player.containerMenu);
+                && ClientEra.screen(m) instanceof AbstractContainerScreen<?> c && c.getMenu() == m.player.containerMenu);
         ctx.waitTicks(3);
         int[] now = ctx.computeOnClient(m -> new int[] {m.player.containerMenu.containerId,
                 m.player.containerMenu.getStateId()});
@@ -1129,7 +1131,7 @@ public final class Sa2FabricScenario {
         shot("chest-854x480-guiauto-popover");
         // A point inside the popover's title strip that lies over a parent slot: the parent must not see the click.
         int covered = ctx.computeOnClient(m -> {
-            var screen = (AbstractContainerScreen<?>) m.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(m);
             var acc = (ContainerScreenLayoutAccessor) screen;
             int[] r = ShulkerAccessHooks.panelRectForDevelopment();
             for (var slot : screen.getMenu().slots) {
@@ -1178,7 +1180,7 @@ public final class Sa2FabricScenario {
         cmd("item replace entity @p hotbar.0 with " + Sa1FabricScenario.RICH_BOX);
         ctx.waitTicks(3);
         ctx.getInput().pressKey(m -> m.keyInventory);
-        ctx.waitFor(m -> m.gui.screen() instanceof InventoryScreen);
+        ctx.waitFor(m -> ClientEra.screen(m) instanceof InventoryScreen);
         ctx.waitTicks(3);
         parent("inventory", 36);
         ctx.runOnClient(m -> m.player.closeContainer());

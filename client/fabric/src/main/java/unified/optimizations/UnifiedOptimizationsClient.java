@@ -1,12 +1,12 @@
 package unified.optimizations;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.optimizations.core.Optimizations;
 import unified.optimizations.core.OptimizationsConfig;
 import unified.optimizations.fastquit.PendingSaves;
+import unified.optimizations.era.SaveFrames;
 import unified.optimizations.mixin.MinecraftAccessor;
 import unified.client.ClientComponent;
 import unified.client.ClientPlatform;
@@ -42,7 +42,7 @@ public final class UnifiedOptimizationsClient implements ClientComponent {
     public void start(ClientPlatform platform) {
         Optimizations.start(OptimizationsPaths.configFile(platform.configDir()), platform::isModLoaded);
         PendingSaves.Rendering.setRenderer(minecraft -> {
-            RenderSystem.pumpEvents(((MinecraftAccessor) minecraft).unifiedOptimizations$sdlEventHandler());
+            SaveFrames.pumpEvents(minecraft);
             ((MinecraftAccessor) minecraft).unifiedOptimizations$renderFrame(false);
         });
         ClientTickEvents.END_CLIENT_TICK.register(PendingSaves::tick);

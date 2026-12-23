@@ -31,21 +31,22 @@ import governor  # noqa: E402  (AT4 resource governor, shared with tests/package
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OPENAL_VERSION = "3.4.3"
+# The OpenAL natives each target's Mojang version JSON lists (downloads.libraries): version, then per platform the
+# classifier, SHA-1 and file name. 26.3 and 26.4: 2026-12-12; the others (MV2.3): 2026-12-23.
 OPENAL_NATIVES = {
-    "linux": ("linux", "7daa62f9f7b38b30e8a3d3bc7069e9b2e3cd52f0", "libopenal.so"),
-    "win32": ("windows", "097c14cc0c264d64e4200fc319d86f559f8a6931", "OpenAL.dll"),
+    "3.4.1": {"linux": ("linux", "dbff577119266cd4312e4eb9cc2b171407c56360", "libopenal.so"),
+              "win32": ("windows", "08e83fdfdf65c80c9877c6fb6cb645d239ed7638", "OpenAL.dll")},
+    "3.4.3": {"linux": ("linux", "7daa62f9f7b38b30e8a3d3bc7069e9b2e3cd52f0", "libopenal.so"),
+              "win32": ("windows", "097c14cc0c264d64e4200fc319d86f559f8a6931", "OpenAL.dll")},
+    "3.4.3-mojang": {"linux": ("linux", "e70db4a54ee98b5f7b4435f864edcfe42e730750", "libopenal.so"),
+                     "win32": ("windows", "28cc07fec82a4a9e54d93fb250c3b1eae1746e72", "OpenAL.dll")},
 }
-# Mojang 26.4 version JSON, downloads.libraries (2026-12-12).
-OPENAL_26_4 = {
-    "linux": ("linux", "e70db4a54ee98b5f7b4435f864edcfe42e730750", "libopenal.so"),
-    "win32": ("windows", "28cc07fec82a4a9e54d93fb250c3b1eae1746e72", "OpenAL.dll"),
-}
+OPENAL_VERSIONS = {"26.1": "3.4.1", "26.1.1": "3.4.1", "26.1.2": "3.4.1", "26.2": "3.4.1", "26.3": "3.4.3",
+                   "26.4": "3.4.3-mojang", "26.4.1": "3.4.3-mojang"}
 # MV2.3: the Fabric client targets and the data version of each (world_version in the client JAR's version.json).
 DEFAULT_TARGET = "26.3"
-DATA_VERSIONS = {"26.3": 5023, "26.4": 5136, "26.4.1": 5141}
-# Targets whose Mojang version JSON lists the 3.4.3-mojang OpenAL natives above (26.4.1 checked 2026-12-23).
-MOJANG_OPENAL = ("26.4", "26.4.1")
+DATA_VERSIONS = {"26.1": 4786, "26.1.1": 4788, "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
+                 "26.4.1": 5141}
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
 # AT3: runner-owned bookkeeping outside every fixture (interrupted-run recovery) and the fixture locks.
 FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
@@ -567,9 +568,8 @@ def launch(command, log, timeout, env, cwd=ROOT, tracked=False):
 
 
 def prepare_audio(profile, evidence, env, online=False):
-    modern = env.get("UNIFIED_ACCEPTANCE_MC") in MOJANG_OPENAL
-    classifier, checksum, filename = (OPENAL_26_4 if modern else OPENAL_NATIVES)[sys.platform]
-    version = "3.4.3-mojang" if modern else OPENAL_VERSION
+    version = OPENAL_VERSIONS[env.get("UNIFIED_ACCEPTANCE_MC") or DEFAULT_TARGET]
+    classifier, checksum, filename = OPENAL_NATIVES[version][sys.platform]
     gradle_home = Path(env.get("GRADLE_USER_HOME", Path.home() / ".gradle"))
     name = f"lwjgl-openal-{version}-natives-{classifier}.jar"
     cache = gradle_home / "caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal"
@@ -623,7 +623,8 @@ def resolve_game_result(case, code, timed_out, cleaned, evidence):
     log = (evidence / "launch.log").read_text(encoding="utf-8", errors="replace")
     verdict = evidence / "verdict.txt"
     if not verdict.is_file():
-        if any(message in log for message in ("Failed to initialize SDL", "Failed to create window",
+        if any(message in log for message in ("Failed to initialize SDL", "Failed to initialize GLFW",
+                                              "Failed to create window",
                                               "No available video device", "No suitable graphics device")):
             return "BLOCKED", "Minecraft could not initialize the configured graphical session"
         if (sys.platform == "win32" and "Using graphics backend" not in log
@@ -654,7 +655,7 @@ def resolve_game_result(case, code, timed_out, cleaned, evidence):
 
 
 def graphical_blocker():
-    if sys.platform not in OPENAL_NATIVES or platform.machine().lower() not in ("x86_64", "amd64"):
+    if sys.platform not in OPENAL_NATIVES[OPENAL_VERSIONS[DEFAULT_TARGET]] or platform.machine().lower() not in ("x86_64", "amd64"):
         return "verified audio target requires Linux or Windows x64"
     if sys.platform == "linux":
         if not Path("/proc/self/stat").is_file():

@@ -19,7 +19,9 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.test.acceptance.AcceptanceEvidence;
+import unified.test.era.TestEra;
 
 /**
  * Runtime checks for SC2 with the real production JARs (docs/architecture/unified-server-companion.md §8). Scenario
@@ -57,7 +59,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        ctx = context;
+        ctx = AcceptanceEvidence.nested(context);
         if (AcceptanceInputs.acceptance()) {
             AcceptanceEvidence.run(context, this::scenario);
         } else {
@@ -230,7 +232,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
             server = world.getServer();
             side = ServerSide.inProcess(server, companion);
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             run("singleplayer");
             if (AcceptanceInputs.acceptance() && companion) {
                 new FabricTcpScenario(this).integratedDiagnostics();
@@ -412,7 +414,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         String address = "127.0.0.1:" + port;
         ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                 new ServerData("Unified AT3.1", address, ServerData.Type.OTHER), false, null));
-        ctx.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null, 20 * 120);
+        ctx.waitFor(mc -> mc.player != null && mc.level != null && ClientEra.screen(mc) == null, 20 * 120);
         ctx.waitTicks(40);
     }
 
@@ -429,7 +431,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal(
                 "Unified acceptance: leaving")));
         ctx.waitFor(mc -> mc.level == null && mc.getConnection() == null, 20 * 30);
-        ctx.runOnClient(mc -> mc.gui.setScreen(new TitleScreen()));
+        ctx.runOnClient(mc -> ClientEra.open(mc, new TitleScreen()));
         ctx.waitForScreen(TitleScreen.class);
         ctx.waitTicks(10);
     }

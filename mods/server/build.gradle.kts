@@ -12,12 +12,15 @@ base {
 }
 
 // MV2.2: version-specific adapter classes (same names, one directory per Minecraft target), as in the client.
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
 sourceSets.main {
-    java.srcDir(rootProject.file("targets/${project.extra["targetAdapters"]}/server/java"))
+    addAdapters(java, "server/java")
 }
 
 // Development-only server game tests (headless dedicated server); never part of the distributable JAR.
 val gametest: SourceSet by sourceSets.creating {
+    addAdapters(java, "server/test-java")
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }
@@ -109,9 +112,13 @@ tasks.processResources {
         "minecraft_version" to project.extra["clientMinecraft"] as String,
         "loader_version" to providers.gradleProperty("loader_version").get(),
     )
+    // MV2.3: the Fabric API of 26.1 and 26.1.1 has no permission module (EraPermissions uses operator levels there).
+    val permissions = "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>
     inputs.properties(props)
+    inputs.property("permissions", permissions)
     filesMatching("fabric.mod.json") {
         expand(props)
+        if (!permissions) filter { line -> if ("\"fabric-permission-api-v1\"" in line) null else line }
     }
 }
 

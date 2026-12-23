@@ -5,7 +5,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.SignApplicator;
@@ -19,7 +18,6 @@ import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -28,6 +26,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import unified.qol.core.FeatureContext;
+import unified.qol.core.era.EraClient;
 
 /**
  * Decides whether a right-click on a decoration means the container it is attached to (container-access-v1.md §2, §3).
@@ -72,7 +71,7 @@ public final class ContainerAccess {
         // Dyes, ink and honeycomb act on the sign; a sign with commands is a button.
         if (player.getMainHandItem().getItem() instanceof SignApplicator
                 || player.getOffhandItem().getItem() instanceof SignApplicator
-                || !(level.getBlockEntity(pos) instanceof SignBlockEntity sign) || hasCommands(sign)) {
+                || !(level.getBlockEntity(pos) instanceof SignBlockEntity sign) || EraClient.signHasCommands(sign)) {
             return null;
         }
         // A wall sign needs the block behind it, a ceiling hanging sign the block above it: vanilla's own support
@@ -82,18 +81,9 @@ public final class ContainerAccess {
         return visible(player, level, container, through, pos);
     }
 
-    private static boolean hasCommands(SignBlockEntity sign) {
-        for (SignTextSlot slot : SignTextSlot.values()) {
-            if (sign.getText(slot).hasAnyClickCommands(false)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static BlockHitResult frame(Player player, Level level, EntityHitResult hit) {
         if (!(hit.getEntity() instanceof ItemFrame frame)
-                || frame.getType() != EntityTypes.ITEM_FRAME && frame.getType() != EntityTypes.GLOW_ITEM_FRAME) {
+                || !EraClient.vanillaFrame(frame)) {
             return null;
         }
         // An empty frame takes the item in either hand.

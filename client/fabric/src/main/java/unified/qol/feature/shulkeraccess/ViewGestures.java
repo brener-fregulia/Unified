@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.era.ClientEra;
 import unified.protocol.shulker.ShulkerAccessLimits;
 import unified.protocol.shulker.ShulkerAmount;
 import unified.protocol.shulker.ShulkerOp;
@@ -1136,7 +1137,7 @@ final class ViewGestures {
     /** The same parent menu on the current screen, the same box in its slot, and interactive access. */
     private static boolean ready() {
         Minecraft mc = Minecraft.getInstance();
-        return screen != null && mc.gui.screen() == screen && mc.player != null && mc.player.containerMenu == menu
+        return screen != null && ClientEra.screen(mc) == screen && mc.player != null && mc.player.containerMenu == menu
                 && ShulkerAccessHooks.access(boxSlot) == ContainerViews.Access.WRITABLE
                 && sameBox(menu.getSlot(boxSlot).getItem())
                 && (!panelClick || ShulkerAccessHooks.panelShows(screen, boxSlot));
@@ -1145,7 +1146,7 @@ final class ViewGestures {
     /** The gesture's screen or menu is gone (closed by the player): stopping needs no message. */
     private static boolean closed() {
         Minecraft mc = Minecraft.getInstance();
-        return screen == null || mc.gui.screen() != screen || mc.player == null || mc.player.containerMenu != menu;
+        return screen == null || ClientEra.screen(mc) != screen || mc.player == null || mc.player.containerMenu != menu;
     }
 
     private static boolean sameBox(ItemStack now) {

@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.GuiRect;
@@ -61,7 +62,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        ctx = context;
+        ctx = AcceptanceEvidence.nested(context);
         AcceptanceEvidence.run(context, this::run);
     }
 
@@ -84,7 +85,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         language("pt_br");
         try (TestSingleplayerContext opened = ctx.worldBuilder().create()) {
             world = opened;
-            world.getConnection().waitForChunksRender();
+            TestEra.waitForChunks(world);
             build();
             window(1920, 1080, 2);
             try {
@@ -377,7 +378,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
     private void clear(String where) {
         ctx.runOnClient(mc -> {
             GuiRect panel = viewer.panel();
-            Map<String, GuiRect> own = unifiedAreas(mc.gui.screen());
+            Map<String, GuiRect> own = unifiedAreas(ClientEra.screen(mc));
             List<String> overlaps = new ArrayList<>();
             own.forEach((name, r) -> {
                 if (panel != null && panel.intersects(r)) {
@@ -441,7 +442,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
             return;
         }
         ctx.runOnClient(mc -> {
-            var tabs = InventoryTabsHooks.session(mc.gui.screen());
+            var tabs = InventoryTabsHooks.session(ClientEra.screen(mc));
             check(tabs.shown() && tabs.placement().side() == TabLayout.Side.LEFT, name + ": the tabs use the left column: "
                     + tabs.placement());
             check(tabs.nextButton().active, "more boxes than the column holds");
@@ -449,14 +450,14 @@ public final class ViewersGameTest implements FabricClientGameTest {
         if (viewer != null) {
             clear("side column");
         }
-        int page = ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()).page());
-        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).nextButton()));
-        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()).page()) == page + 1, "next page");
-        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst()));
+        int page = ctx.computeOnClient(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).page());
+        click(centre(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).nextButton()));
+        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).page()) == page + 1, "next page");
+        click(centre(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).visibleButtons().getFirst()));
         ctx.waitTicks(5);
         check(viewShown(), "a tab in the column shows its box");
         shot("side-column-box");
-        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).parentButton()));
+        click(centre(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).parentButton()));
         ctx.waitTicks(5);
         check(!viewShown(), "and the first tab returns");
         close();
@@ -476,7 +477,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
             check(tabsShown() != box, stand + ": tabs " + tabsShown());
             shot("screen-" + stand);
             if (!box) {
-                click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst()));
+                click(centre(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).visibleButtons().getFirst()));
                 ctx.waitTicks(5);
                 check(viewShown(), stand + ": the compact box view opens");
                 clear(stand + " box view");
@@ -507,7 +508,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void openInventory(Class<? extends Screen> type) {
         ctx.getInput().pressKey(o -> o.keyInventory);
-        ctx.waitFor(mc -> type.isInstance(mc.gui.screen()), 100);
+        ctx.waitFor(mc -> type.isInstance(ClientEra.screen(mc)), 100);
         ctx.waitTicks(10);
     }
 
@@ -516,10 +517,10 @@ public final class ViewersGameTest implements FabricClientGameTest {
     private void keys() {
         search("");
         // Typing in Inventory Search must not reach the viewer's shortcuts (R, U, A) or Unified's own keys.
-        click(centre(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().fieldWidget()));
+        click(centre(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession().fieldWidget()));
         type("rua");
-        String typed = ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen s
-                ? ((InventorySearchHolder) s).qolUnified$searchSession().text() : String.valueOf(mc.gui.screen()));
+        String typed = ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ContainerScreen s
+                ? ((InventorySearchHolder) s).qolUnified$searchSession().text() : String.valueOf(ClientEra.screen(mc)));
         check(typed.equals("rua"), "r, u and a are typed into Inventory Search: " + typed);
         ctx.runOnClient(mc -> check(!viewer.searchFocused() && !viewer.recipesOpen(), "the viewer stays out of it"));
         close();
@@ -535,7 +536,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         settle();
         String text = ctx.computeOnClient(mc -> answers.searchText());
         check(text.equals("uma"), "typed into the viewer: " + text);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "nothing else opened");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ContainerScreen), "nothing else opened");
         shot("ctrl-f");
         ctx.runOnClient(mc -> answers.search(""));
         close();
@@ -586,7 +587,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private boolean inventorySearchFocused() {
-        return ctx.computeOnClient(mc -> ((InventorySearchHolder) mc.gui.screen()).qolUnified$searchSession().focused());
+        return ctx.computeOnClient(mc -> ((InventorySearchHolder) ClientEra.screen(mc)).qolUnified$searchSession().focused());
     }
 
     private void offhandKept() {
@@ -621,11 +622,11 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private void leaveRecipes() {
-        for (int i = 0; i < 3 && !ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen); i++) {
+        for (int i = 0; i < 3 && !ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ContainerScreen); i++) {
             ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
             ctx.waitTicks(5);
         }
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof ContainerScreen), "Escape returns to the chest");
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof ContainerScreen), "Escape returns to the chest");
     }
 
     /** Unified's tooltips, wheel transfer and tabs beside the open panel. */
@@ -646,12 +647,12 @@ public final class ViewersGameTest implements FabricClientGameTest {
         hover(slot(9));
         ctx.getInput().scroll(-1);
         ctx.waitTicks(10);
-        int stone = ctx.computeOnClient(mc -> ((AbstractContainerScreen<?>) mc.gui.screen()).getMenu().getSlot(9)
+        int stone = ctx.computeOnClient(mc -> ((AbstractContainerScreen<?>) ClientEra.screen(mc)).getMenu().getSlot(9)
                 .getItem().getCount());
         check(stone == 31, "the wheel over a slot is Mouse Tweaks': " + stone);
         ctx.getInput().scroll(1);
         ctx.waitTicks(10);
-        click(centre(mc -> InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst()));
+        click(centre(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)).visibleButtons().getFirst()));
         ctx.waitTicks(5);
         check(viewShown(), "a tab shows its box with the panel open");
         shot("tab-selected");
@@ -678,7 +679,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         close();
         ctx.runOnClient(mc -> {
             var settings = new UnifiedSettingsScreen(null);
-            mc.gui.setScreen(settings);
+            ClientEra.open(mc, settings);
             settings.select(QolUnifiedClient.MOD_ID, "unified_search");
         });
         ctx.waitTicks(5);
@@ -723,19 +724,19 @@ public final class ViewersGameTest implements FabricClientGameTest {
         Predicate<Screen> open = stand.equals("shulker") ? s -> s instanceof ShulkerBoxScreen
                 : s -> s instanceof ContainerScreen;
         ctx.getInput().pressKey(o -> o.keyUse);
-        ctx.waitFor(mc -> open.test(mc.gui.screen()), 100);
+        ctx.waitFor(mc -> open.test(ClientEra.screen(mc)), 100);
         ctx.waitTicks(10);
     }
 
     private boolean tabsShown() {
         return ctx.computeOnClient(mc -> {
-            var tabs = InventoryTabsHooks.session(mc.gui.screen());
+            var tabs = InventoryTabsHooks.session(ClientEra.screen(mc));
             return tabs != null && tabs.shown();
         });
     }
 
     private boolean viewShown() {
-        return ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) mc.gui.screen()) != null);
+        return ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) ClientEra.screen(mc)) != null);
     }
 
     private int[] centre(java.util.function.Function<Minecraft, net.minecraft.client.gui.components.AbstractWidget> widget) {
@@ -753,8 +754,8 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void close() {
         ctx.runOnClient(mc -> {
-            if (mc.gui.screen() != null) {
-                mc.gui.screen().onClose();
+            if (ClientEra.screen(mc) != null) {
+                ClientEra.screen(mc).onClose();
             }
         });
         ctx.waitTicks(5);
@@ -762,7 +763,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void type(String text) {
         for (char c : text.toCharArray()) {
-            ctx.getInput().pressKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_A + (c - 'a')));
+            ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_A + (c - 'a')));
             ctx.getInput().typeChar(c); // a real keystroke is the key and its character
             ctx.waitTick();
         }
@@ -770,7 +771,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private int[] slot(int menuSlot) {
         return ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var layout = (ContainerScreenLayoutAccessor) screen;
             Slot s = screen.getMenu().getSlot(menuSlot);
             return new int[] {layout.qolUnified$layoutLeft() + s.x + 8, layout.qolUnified$layoutTop() + s.y + 8};
@@ -807,7 +808,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void reload() {
         CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
-        ctx.waitFor(mc -> reload.isDone() && mc.gui.overlay() == null, 1200);
+        ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
     }
 

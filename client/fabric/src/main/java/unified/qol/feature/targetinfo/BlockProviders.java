@@ -33,7 +33,6 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
-import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.SpawnerBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
@@ -47,6 +46,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ComparatorMode;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import unified.qol.core.era.EraClient;
 import unified.qol.mixin.BaseSpawnerAccessor;
 import unified.qol.mixin.TrialSpawnerStateDataAccessor;
 import unified.qol.mixin.VaultSharedDataAccessor;
@@ -71,7 +72,7 @@ final class BlockProviders {
     private static final List<Entry> ENTRIES = List.of(
             new Entry(BeehiveBlock.class, c -> BlockDetails.honey(c.state().getValue(BeehiveBlock.HONEY_LEVEL),
                     BeehiveBlock.MAX_HONEY_LEVELS)),
-            new Entry(RedstoneWireBlock.class, c -> BlockDetails.wire(c.state().getValue(RedstoneWireBlock.POWER))),
+            new Entry(EraClient.REDSTONE_WIRE, c -> BlockDetails.wire(c.state().getValue(BlockStateProperties.POWER))),
             new Entry(LeverBlock.class, c -> BlockDetails.lever(c.state().getValue(LeverBlock.POWERED))),
             new Entry(ButtonBlock.class, c -> BlockDetails.button(c.state().getValue(ButtonBlock.POWERED))),
             new Entry(RedstoneLampBlock.class, c -> BlockDetails.lamp(c.state().getValue(RedstoneLampBlock.LIT))),

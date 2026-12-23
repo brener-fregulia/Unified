@@ -15,6 +15,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import unified.client.era.ClientEra;
 
 /**
  * SA1 Paper runtime feasibility (docs/qol/specifications/shulker-access-v1.md §3): a real Paper 26.3 server, in its own
@@ -70,7 +71,7 @@ final class Sa1PaperScenario {
         String address = "127.0.0.1:" + paper.port;
         ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                 new ServerData("Unified SA1 Paper", address, ServerData.Type.OTHER), false, null));
-        ctx.waitFor(mc -> mc.player != null && mc.level != null && mc.gui.screen() == null, 20 * 120);
+        ctx.waitFor(mc -> mc.player != null && mc.level != null && ClientEra.screen(mc) == null, 20 * 120);
         paper.command("gamemode survival @a");
         paper.command("fill -3 99 -3 9 99 5 stone");
         paper.command("fill -3 100 -3 9 103 5 air");
@@ -110,7 +111,7 @@ final class Sa1PaperScenario {
 
     private void steps() {
         step("setup");
-        ctx.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 200);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?>, 200);
         ctx.waitTicks(5);
         ItemStack before = clientSlot(0);
         step("roundtrip");
@@ -132,7 +133,7 @@ final class Sa1PaperScenario {
         record("E-sync after cancel, revalidation and rollback", ItemStack.matches(clientSlot(0), before),
                 "client box unchanged");
         step("stale");
-        ctx.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>, 200);
+        ctx.waitFor(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?>, 200);
         ctx.waitTicks(5);
         record("V4 other-viewer-sync", inner(clientSlot(0)).get(20).is(Items.GOLD_INGOT),
                 "the change made through the block inventory reached this viewer");

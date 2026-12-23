@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
+import unified.client.era.ClientEra;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.feature.inventorytabs.InventoryTabsHooks;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
@@ -61,10 +62,10 @@ final class PaperTabsScenario {
         // SA3.3: Paper has no Shulker Access before SA4, so Inventory Tabs offers nothing there: no tab, no quick
         // button. Shulker Preview stays available.
         ctx.waitTicks(20);
-        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(mc.gui.screen()) == null
-                || !InventoryTabsHooks.session(mc.gui.screen()).shown()), "paper without SA4: no tab");
+        check(ctx.computeOnClient(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)) == null
+                || !InventoryTabsHooks.session(ClientEra.screen(mc)).shown()), "paper without SA4: no tab");
         check(!ctx.computeOnClient(mc -> InventoryTabsHooks.quickButtonForDevelopment(
-                (AbstractContainerScreen<?>) mc.gui.screen(), 0)), "paper without SA4: no quick button");
+                (AbstractContainerScreen<?>) ClientEra.screen(mc), 0)), "paper without SA4: no quick button");
         check(ctx.computeOnClient(mc -> unified.qol.QolUnifiedClient.core().lifecycle().state("shulker_preview")
                 == unified.qol.core.FeatureState.ACTIVE), "paper without SA4: Shulker Preview stays available");
         hover(slotCenter(0));
@@ -82,9 +83,9 @@ final class PaperTabsScenario {
         click(slotCenter(9), false);
         check(carried().isEmpty() && before.equals(parent()), "paper: and puts it back");
         selectTab();
-        check(ctx.computeOnClient(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(mc.gui.screen())
+        check(ctx.computeOnClient(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc))
                 != null), "paper: tabs shown");
-        check(ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) mc.gui.screen()) != null),
+        check(ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) ClientEra.screen(mc)) != null),
                 "paper: the box is shown in place of the chest grid");
         check(!ctx.computeOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.access(0)
                 == ContainerViews.Access.WRITABLE), "paper: read-only before SA4");
@@ -124,7 +125,7 @@ final class PaperTabsScenario {
         check(before.equals(parent()), "paper: keys, double-click and the wheel left the parent unchanged");
         // The inventory mod's swipe over menu.slots, and inputs addressed straight at hidden slots.
         int hiddenUnderPath = ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
             int found = 0;
             for (Slot s : screen.getMenu().slots) {
@@ -170,14 +171,14 @@ final class PaperTabsScenario {
         List<String> after = parent();
         check(before.equals(after), "paper: the parent chest is exactly unchanged on the server: " + before + " / "
                 + after);
-        check(ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) mc.gui.screen()) != null),
+        check(ctx.computeOnClient(mc -> ContainerViews.active((AbstractContainerScreen<?>) ClientEra.screen(mc)) != null),
                 "paper: the box stays shown");
         hover(cell(0));
         ctx.takeScreenshot("sa32-paper-read-only-after");
         // Two-stage Escape, then the parent grid is vanilla's again.
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?> s
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof AbstractContainerScreen<?> s
                 && ContainerViews.active(s) == null && InventoryTabsHooks.session(s).parentButton().isSelected()),
                 "paper: the first Escape returns to the parent and selects its tab");
         click(slotCenter(13), false);
@@ -185,7 +186,7 @@ final class PaperTabsScenario {
         click(slotCenter(13), false);
         ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
         ctx.waitTicks(5);
-        check(ctx.computeOnClient(mc -> mc.gui.screen() == null) && before.equals(parent()),
+        check(ctx.computeOnClient(mc -> ClientEra.screen(mc) == null) && before.equals(parent()),
                 "paper: the second Escape closes; the parent is exactly what it was");
         ctx.runOnClient(mc -> ContainerViews.presentWithoutAccessForDevelopment(false));
         LOGGER.info("[server-runtime] SA3.2 paper read-only input path verified");
@@ -219,10 +220,10 @@ final class PaperTabsScenario {
 
     private void selectTab() {
         var ctx = base.ctx;
-        ctx.waitFor(mc -> InventoryTabsHooks.session(mc.gui.screen()) != null
-                && InventoryTabsHooks.session(mc.gui.screen()).shown(), 200);
+        ctx.waitFor(mc -> InventoryTabsHooks.session(ClientEra.screen(mc)) != null
+                && InventoryTabsHooks.session(ClientEra.screen(mc)).shown(), 200);
         int[] tab = ctx.computeOnClient(mc -> {
-            var b = InventoryTabsHooks.session(mc.gui.screen()).visibleButtons().getFirst();
+            var b = InventoryTabsHooks.session(ClientEra.screen(mc)).visibleButtons().getFirst();
             return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2};
         });
         click(tab, false);
@@ -234,7 +235,7 @@ final class PaperTabsScenario {
     }
 
     private int[] cell(int i) {
-        return base.ctx.computeOnClient(mc -> ContainerViews.cellCenter((AbstractContainerScreen<?>) mc.gui.screen(), i));
+        return base.ctx.computeOnClient(mc -> ContainerViews.cellCenter((AbstractContainerScreen<?>) ClientEra.screen(mc), i));
     }
 
     private List<int[]> cells() {
@@ -247,7 +248,7 @@ final class PaperTabsScenario {
 
     private int[] slotCenter(int menuSlot) {
         return base.ctx.computeOnClient(mc -> {
-            var screen = (AbstractContainerScreen<?>) mc.gui.screen();
+            var screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
             var acc = (unified.qol.mixin.ContainerScreenLayoutAccessor) screen;
             Slot s = screen.getMenu().getSlot(menuSlot);
             return new int[] {acc.qolUnified$layoutLeft() + s.x + 8, acc.qolUnified$layoutTop() + s.y + 8};
