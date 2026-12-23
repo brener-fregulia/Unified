@@ -92,6 +92,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Shulker Access:** with the floating panel open, the number and drop keys acted on the slot hidden under the panel;
+  now they belong to the panel, and the number and offhand keys swap its cells. A digit typed in the search field no
+  longer swaps the box cell under the pointer. Alt + click, Alt + Shift + click and the swap keys now wait and try
+  again when the server is briefly busy, like the other clicks (SA5).
 - **FastQuit:** if a Realms world finished downloading at the same moment as you left another world, the game could
   forget that the second world was still being saved, and closing it might not have waited. Found by review; no report
   of it happening (REV-001).

@@ -629,6 +629,15 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
     - Any other Paper build is reported, not installed, until [qualified](sa4.md#qualifying-another-paper-build).
   - Observations / evidence:
 
+- [ ] **SA-10 — SA5: keys over the panel and while typing** · Medium · Status: Pending
+  - Preconditions: singleplayer, the floating panel on, a chest with a filled Shulker Box and other items.
+  - Steps:
+    1. Open the box's panel in a small window so that it covers chest slots. Press number keys and the drop key over it.
+    2. Type digits in Inventory Search (then in JEI's or REI's search, if you use one) with the pointer over a shown cell.
+    3. Alt + click boxes quickly, taking and putting back stacks.
+  - Expected: nothing under the panel ever moves; number keys swap the panel's cell; typing moves nothing; every Alt + click moves exactly one stack or none.
+  - Observations / evidence:
+
 ### Inventory Mouse Tweaks (`mouse_tweaks`) — Medium priority
 
 Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earlier checks were covered by IS-05 and the game test. Disposable worlds only.

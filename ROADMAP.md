@@ -233,9 +233,11 @@ new specification. Revised order, each step still needing its own brief:
       §11–§12.
    4. Consolidated PO manual QA (deferred while the PO has no time for
       it; nothing in it is approved or completed).
-   5. SA5 — hardening and remaining qualification (remaining storage
-      qualification including the drop boundary, consolidation),
-      temporarily deferred.
+   5. SA5 — hardening and remaining qualification: done 2026-12-23
+      ([record](docs/qa/sa5.md)). Dropping stays at its safety gate
+      (Q-SA5-1, PO) and Lithium storage stays refused, both with running
+      counterexamples; two input defects fixed. The layout matrix
+      (SA-AC-12) remains partial.
    6. The existing release milestones; their gates are unchanged.
 
    Each step still needs its own brief.

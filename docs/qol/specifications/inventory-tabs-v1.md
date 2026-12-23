@@ -1384,7 +1384,7 @@ The table of SA3.4 with its last four rows replaced:
 | Left drag over several slots (even split) | vanilla | vanilla's split, cells and player slots in one gesture | the same, starting on a player slot; player slots only stay vanilla's own clicks | `SA_SPREAD`, one atomic operation | **implemented (SA3.5)** where negotiated; refused with the lock notice otherwise |
 | Number keys (hotbar swap) | vanilla | the cell ↔ that hotbar slot, whole stacks | vanilla | `SWAP_PLAYER` 0–8 | **implemented (SA3.5)** where negotiated; refused with the lock notice otherwise |
 | Offhand swap key | vanilla | the cell ↔ the offhand | vanilla | `SWAP_PLAYER` 40 | **implemented (SA3.5)** where negotiated; refused with the lock notice otherwise |
-| Drop key (one, or a stack with the modifier) | vanilla | refused with the lock notice | vanilla | none | **blocked**: no safe transaction boundary; deferred to SA5 |
+| Drop key (one, or a stack with the modifier) | vanilla | refused with the lock notice | vanilla | none | **blocked**: no safe transaction boundary ([SA5](../../qa/sa5.md#dropping), Q-SA5-1) |
 
 - **Swaps** need an empty cursor, as in vanilla. A Shulker Box never
   enters the box and the shown box's own hotbar slot is never swapped

@@ -595,7 +595,7 @@ else is `BAD_VALUE`.
   outcome and a fault stop the gesture. Nothing is retried, replayed or
   re-aimed.
 
-### Dropping: blocked, deferred to SA5
+### Dropping: blocked (confirmed by SA5, 2026-12-23)
 
 Investigated in the 26.3 bytecode (26.4 has the same path):
 
@@ -621,6 +621,11 @@ The drop key over a shown cell stays refused with the lock notice. No
 capability is defined or offered for it. Its qualification (for example a
 transaction boundary through a vanilla-compatible escrow, or proof that a
 specific spawn path is callback-free) belongs to SA5.
+
+**SA5 result.** Confirmed by running it on Fabric and Paper: a listener that
+loses the stack and one that moves it look the same to the caller, so no
+repair is right for both ([evidence](../qa/sa5.md#dropping)). No capability is
+defined. Q-SA5-1 asks the PO about a key with vanilla's own guarantee.
 
 ### Vectors
 

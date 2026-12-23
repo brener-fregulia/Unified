@@ -827,6 +827,14 @@ Protocol V1 is not bumped.
   the cell's removal and the item entity: vanilla ignores
   `addFreshEntity`'s result and entity-load listeners run inside it.
   Deferred to SA5 with the counterexample.
+  *SA5 (2026-12-23): confirmed on Fabric and Paper; the gate stays
+  ([record](../../qa/sa5.md#dropping), Q-SA5-1 [Open]).*
+- **SA5 input rules (2026-12-23).** The floating panel owns the number,
+  offhand and drop keys over it, so they never reach the parent slot it
+  covers: swap keys act on its cell where negotiated, the drop key does
+  nothing. While a text field has focus these keys are text. Alt + click,
+  Alt + Shift + click and the swap keys recover from `BUSY` under the SA4.1
+  contract ([record](../../qa/sa5.md#interactions)).
 - **Gestures.** Rebuilt steps keep their intended item (Q-SA34-1).
   Interaction matrix and scheduling: [Inventory Tabs SA3.5](inventory-tabs-v1.md#sa35-transactional-interaction-completion-2026-12-18).
   Protocol, engine, drop investigation and compatibility:

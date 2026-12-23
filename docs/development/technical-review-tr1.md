@@ -276,7 +276,8 @@ Apache-2.0 is preferred, subject to the
 | Q-TR1-3 | Deferred until after REL1; nothing changed |
 | Q-TR1-4 | `./gradlew coverageReport`, no threshold ([coverage](coverage.md)). Looking at uncovered failure paths found **one defect, now fixed**: a failed configuration rollback overwrote its own backup |
 
-`AT2-FASTQUIT` passes on 26.3 and 26.4 (plan `tr11-sa5`).
+`AT2-FASTQUIT` passes on 26.3 (`run-xvataha0`) and 26.4 (`run-dw8stgcm`), plan
+`tr11-sa5`.
 
 ## Protocol for every item
 
