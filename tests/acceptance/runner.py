@@ -41,6 +41,11 @@ OPENAL_26_4 = {
     "linux": ("linux", "e70db4a54ee98b5f7b4435f864edcfe42e730750", "libopenal.so"),
     "win32": ("windows", "28cc07fec82a4a9e54d93fb250c3b1eae1746e72", "OpenAL.dll"),
 }
+# MV2.3: the Fabric client targets and the data version of each (world_version in the client JAR's version.json).
+DEFAULT_TARGET = "26.3"
+DATA_VERSIONS = {"26.3": 5023, "26.4": 5136, "26.4.1": 5141}
+# Targets whose Mojang version JSON lists the 3.4.3-mojang OpenAL natives above (26.4.1 checked 2026-12-23).
+MOJANG_OPENAL = ("26.4", "26.4.1")
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
 # AT3: runner-owned bookkeeping outside every fixture (interrupted-run recovery) and the fixture locks.
 FIXTURE_STATE = ROOT / "build/acceptance-fixtures"
@@ -562,7 +567,7 @@ def launch(command, log, timeout, env, cwd=ROOT, tracked=False):
 
 
 def prepare_audio(profile, evidence, env, online=False):
-    modern = env.get("UNIFIED_ACCEPTANCE_MC") == "26.4"
+    modern = env.get("UNIFIED_ACCEPTANCE_MC") in MOJANG_OPENAL
     classifier, checksum, filename = (OPENAL_26_4 if modern else OPENAL_NATIVES)[sys.platform]
     version = "3.4.3-mojang" if modern else OPENAL_VERSION
     gradle_home = Path(env.get("GRADLE_USER_HOME", Path.home() / ".gradle"))
@@ -702,7 +707,7 @@ def run_in_profile(case, evidence, profile, timeout, output, online, extra_env=N
             return "BLOCKED", problem
     except (OSError, zipfile.BadZipFile, KeyError) as error:
         return "BLOCKED", f"OpenAL preflight unavailable: {error}"
-    data_version = 5136 if env["UNIFIED_ACCEPTANCE_MC"] == "26.4" else 5023
+    data_version = DATA_VERSIONS[env["UNIFIED_ACCEPTANCE_MC"]]
     # AT4 Fast profile: lightweight view options unless the case needs its own (cases.json "fast_options").
     fast = None if RUN["fast_options"] is None else {**RUN["fast_options"], **case.get("fast_options", {})}
     (profile / "options.txt").write_text(at4.options_text(data_version, fast), encoding="utf-8")
@@ -812,16 +817,19 @@ def run_portability(case, evidence, timeout, output, online):
         "unified_optimizations": {"features": {**foreign, "fast_ip_ping": {"enabled": False}}},
         "unified_settings": {"last_module": "qol_unified", "last_feature": "zoom"},
     }
-    data = {key: (json.dumps({"schemaVersion": 1, **unknown, **values}) + "\n").encode()
+    # The QoL file starts at its current schema (2 since ED2.1): migrating an older one keeps a backup, which is
+    # AT2-CONFIG's subject, and a migration is no longer an unchanged file.
+    schema = {"qol_unified": 2}
+    data = {key: (json.dumps({"schemaVersion": schema.get(key, 1), **unknown, **values}) + "\n").encode()
             for key, values in seeds.items()}
     (ROOT / case["module"] / "build").mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + timeout
-    steps = [("26.3", "write"), ("26.4", "read"), ("26.4", "write"), ("26.3", "read"),
-             ("26.4", "newer"), ("26.3", "newer")]
+    base, port = case["targets"]
+    steps = [(base, "write"), (port, "read"), (port, "write"), (base, "read"), (port, "newer"), (base, "newer")]
     for index, (version, mode) in enumerate(steps, 1):
         phase = evidence / f"{index}-{version}-{mode}"
         phase.mkdir()
-        if mode == "newer" and version == "26.4":
+        if mode == "newer" and version == port:
             data = {key: json.dumps({**json.loads(raw), "schemaVersion": 99}).encode() for key, raw in data.items()}
         with tempfile.TemporaryDirectory(prefix="run-gametest-portability-", dir=ROOT / case["module"] / "build") as tmp:
             profile = Path(tmp)
@@ -834,7 +842,7 @@ def run_portability(case, evidence, timeout, output, online):
             jar = freeze_client(evidence.parent, version)["path"]
             target = dict(case, minecraft=version,
                           gradle_args=[f"-Punified.mc={version}", f"-Punified.acceptance.clientJar={jar}"],
-                          env={"UNIFIED_CONFIG_STEP": mode})
+                          env={"UNIFIED_CONFIG_STEP": mode, "UNIFIED_CONFIG_PORT": port})
             status, detail = run_in_profile(target, phase, profile, deadline - time.monotonic(), output, online)
             if status != "PASS":
                 return status, f"{phase.name}: {detail}"
@@ -856,6 +864,8 @@ def run_portability(case, evidence, timeout, output, online):
                         # Documented Settings behaviour: a write stores the current opening behaviour when the key
                         # is missing (unified-settings-integration.md, file format); nothing else may change.
                         expected.setdefault("opening_behavior", "home")
+                        # The page memory per module (same document, §31.2) follows the selection.
+                        expected.setdefault("last_feature_by_module", {})["qol_unified"] = expected["last_feature"]
                 else:
                     feature = "zoom" if key == "qol_unified" else "fast_ip_ping"
                     expected["features"][feature]["enabled"] = enabled
@@ -1065,10 +1075,11 @@ def run_phases(case, evidence, profile, timeout, env, online, phases=None):
                   f"{', '.join(rebuilt[:4])}", flush=True)
         if status != "PASS":
             return status, detail if len(phases) == 1 else f"{task}: {detail}"
-        if case.get("minecraft") == "26.4" and case.get("client_mod", True) and not any(
-                item["dist_match"] and item["file"].startswith("unified-client-26.4.")
+        target = case.get("minecraft", DEFAULT_TARGET)
+        if target != DEFAULT_TARGET and case.get("client_mod", True) and not any(
+                item["dist_match"] and artifact_target(item["file"]) == target
                 for item in read_inputs(phase)):
-            return "FAIL", f"{task}: 26.4 production archive missing or different from build/26.4/dist"
+            return "FAIL", f"{task}: {target} production archive missing or different from build/{target}/dist"
         if mismatched := frozen_mismatches(read_inputs(phase)):
             return "FAIL", f"{task}: loaded bytes differ from this run's frozen copy: {', '.join(mismatched)}"
         if index < len(phases):
@@ -1097,15 +1108,21 @@ def rebuilt_tasks(log):
     return [match.group(1) for line in lines if (match := pattern.match(line.strip()))]
 
 
-def port_case(case):
-    """A 26.3 case run on the 26.4 port: its target property and the 26.4 fixture, server adapter and inputs."""
-    ported = dict(case, minecraft="26.4", gradle_args=[*case.get("gradle_args", []), "-Punified.mc=26.4"])
+def artifact_target(name):
+    """The Minecraft target of a distributed JAR: its version is <minecraft>.<revision>[-prerelease] (versioning.md)."""
+    match = re.search(r"-(\d+(?:\.\d+)+)\.\d+(?:-|\.jar$)", name)
+    return match.group(1) if match else None
+
+
+def port_case(case, target):
+    """A 26.3 case run on another target: its target property and that target's fixture, server adapter and inputs."""
+    ported = dict(case, minecraft=target, gradle_args=[*case.get("gradle_args", []), f"-Punified.mc={target}"])
     for key in ("fixture", "server"):
         if case.get(key):
-            ported[key] = case[key].replace("26.3", "26.4")
+            ported[key] = case[key].replace("26.3", target)
     if case.get("offline_inputs"):
         ported["offline_inputs"] = [
-            path.replace("/build/fabric-server/26.3-0.20.1/", "/build/26.4/fabric-server/26.4-0.20.1/")
+            path.replace("/build/fabric-server/26.3-0.20.1/", f"/build/{target}/fabric-server/{target}-0.20.1/")
             for path in case["offline_inputs"]
         ]
     return ported
@@ -1145,7 +1162,7 @@ def fixture_status(fixture_id):
 
 def distribution(minecraft):
     """The verified distribution directory of a Fabric client target."""
-    return ROOT / ("build/26.4/dist" if minecraft == "26.4" else "dist")
+    return ROOT / ("dist" if minecraft == DEFAULT_TARGET else f"build/{minecraft}/dist")
 
 
 def verified_inputs(directory, minecraft, online, source, client_only=False):
@@ -1269,7 +1286,8 @@ def read_inputs(evidence):
             # The run's frozen copy is the reference: the bytes verified when the run started.
             item["dist_match"] = frozen[item["file"]] == item["sha256"]
             continue
-        root = distribution("26.4" if re.search(r"-26\.4\.", item["file"]) else "26.3")
+        target = artifact_target(item["file"])
+        root = distribution(target if target in DATA_VERSIONS else DEFAULT_TARGET)
         dist = next(iter(sorted(root.rglob(item["file"]))), None)
         item["dist_match"] = (hashlib.sha256(dist.read_bytes()).hexdigest() == item["sha256"]) if dist else None
     return inputs
@@ -1366,7 +1384,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", metavar="CASE")
     parser.add_argument("--suite", choices=("at1", "at2", "at3", "at3-ci", "ci", "r4-s0", "r4-s1", "mv1", "sa1", "sa2", "ch2", "rv3"), help="select a manifest suite")
-    parser.add_argument("--minecraft", choices=("26.3", "26.4"), help="Fabric client acceptance target")
+    parser.add_argument("--minecraft", choices=tuple(DATA_VERSIONS), help="Fabric client acceptance target")
     parser.add_argument("--profile", choices=tuple(PROFILES),
                         help="validation profile: fast (AT4: feature scenarios and regressions, optimized and "
                              "baseline environments; not release qualification), acceptance (every AT2 and AT3 "
@@ -1435,21 +1453,21 @@ def main():
         RUN["fast_options"] = dict(fast.get("options", {}))
     if args.minecraft == "26.3" and any(c["kind"] in ("portability", "client-probe") for c in selected):
         parser.error("multi-version cases select their own targets")
-    if args.minecraft == "26.4":
-        # MV2.2: client, integrated, LAN and Fabric dedicated cases; Paper waits for a stable Paper 26.4 build.
+    if args.minecraft not in (None, DEFAULT_TARGET):
+        # MV2.2: client, integrated, LAN and Fabric dedicated cases; Paper waits for a stable Paper 26.4 or 26.4.1 build.
         if args.profile not in (None, "fast") or args.suite not in (None, "at1", "at2", "at3", "rv3"):
-            parser.error("26.4 runs the at1, at2, at3 and rv3 suites or listed cases")
+            parser.error(f"{args.minecraft} runs the at1, at2, at3 and rv3 suites or listed cases")
         if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
-        # Any case served by a Paper process (AT3-PAPER*, SA32-PAPER, ...) is outside the 26.4 port.
+        # Any case served by a Paper process (AT3-PAPER*, SA32-PAPER, ...) is outside a port.
         def paper(c):
             return c["id"].startswith("AT3-PAPER") or str(c.get("server", "")).startswith("paper-")
         selected = [c for c in selected if args.cases or not paper(c)]
         if any(c["kind"] not in ("game", "lan") or paper(c) for c in selected):
-            parser.error("case outside the 26.4 port (Paper 26.4 has no stable build; multi-version cases select "
+            parser.error(f"case outside the {args.minecraft} port (Paper {args.minecraft} has no stable build; multi-version cases select "
                          "their own targets)")
-        source["minecraft"] = "26.4"
-        selected = [port_case(c) for c in selected]
+        source["minecraft"] = args.minecraft
+        selected = [port_case(c, args.minecraft) for c in selected]
     games = any(c["kind"] in ("game", "lan") for c in selected)
     portability = any(c["kind"] == "portability" for c in selected)
     minecraft = args.minecraft or "26.3"
@@ -1482,7 +1500,7 @@ def main():
             if games:
                 frozen_args = verified_inputs(directory, minecraft, args.online, source)
             if portability:
-                for version in ("26.3", "26.4"):
+                for version in sorted({t for c in selected for t in c.get("targets", ())}):
                     if version not in FROZEN:
                         verified_inputs(directory, version, args.online, source, client_only=True)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
@@ -1797,7 +1815,8 @@ def execution_plan(selected, args, suites, features, jobs, reason, direct, games
         steps.append(f"distribution build and verifyDist for {args.minecraft or '26.3'}")
         phases.append("distribution")
     if portability:
-        steps.append("client distributions for 26.3 and 26.4")
+        steps.append("client distributions for " + " and ".join(
+            sorted({t for c in selected for t in c.get("targets", ())})))
         if "distribution" not in phases:
             phases.append("distribution")
     if any(c.get("environment") == "optimized" for c in selected):

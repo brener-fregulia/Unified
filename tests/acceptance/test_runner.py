@@ -158,7 +158,7 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("production archive", detail)
 
     def test_portability_detects_a_read_only_rewrite_even_when_json_is_equal(self):
-        case = {"id": "MV2-CONFIG", "module": "tests/settings-runtime"}
+        case = {"targets": ["26.3", "26.4"], "id": "MV2-CONFIG", "module": "tests/settings-runtime"}
         def launch(target, phase, profile, *args):
             for path in (profile / "config").glob("*/config.json"):
                 data = runner.json.loads(path.read_bytes())
@@ -166,6 +166,7 @@ class RunnerTest(unittest.TestCase):
                     if path.parent.name == "unified_settings":
                         data["last_feature"] = "food_hud"
                         data.setdefault("opening_behavior", "home")
+                        data["last_feature_by_module"] = {"qol_unified": "food_hud"}
                     else:
                         feature = "zoom" if path.parent.name == "qol_unified" else "fast_ip_ping"
                         data["features"][feature]["enabled"] = True
@@ -234,12 +235,27 @@ class RunnerTest(unittest.TestCase):
     def test_a_26_3_case_ported_to_26_4_uses_the_26_4_fixture_and_server(self):
         case = {"id": "AT3-FABRIC-TCP", "kind": "game", "fixture": "fabric-26.3", "server": "fabric-process-26.3",
                 "offline_inputs": ["tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"]}
-        ported = runner.port_case(case)
+        ported = runner.port_case(case, "26.4")
         self.assertEqual(("fabric-26.4", "fabric-process-26.4", "26.4"),
                          (ported["fixture"], ported["server"], ported["minecraft"]))
         self.assertEqual(["tests/server-runtime/build/26.4/fabric-server/26.4-0.20.1/server.jar"], ported["offline_inputs"])
         self.assertIn("-Punified.mc=26.4", ported["gradle_args"])
         self.assertEqual("fabric-26.3", case["fixture"], "the manifest case is unchanged")
+
+    def test_a_patch_release_is_its_own_target(self):
+        """MV2.3: 26.4.1 never reads the 26.4 distribution, fixture or server."""
+        case = {"id": "X", "kind": "game", "fixture": "fabric-26.3",
+                "offline_inputs": ["tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"]}
+        ported = runner.port_case(case, "26.4.1")
+        self.assertEqual("fabric-26.4.1", ported["fixture"])
+        self.assertEqual(["tests/server-runtime/build/26.4.1/fabric-server/26.4.1-0.20.1/server.jar"],
+                         ported["offline_inputs"])
+        self.assertEqual(runner.ROOT / "build/26.4.1/dist", runner.distribution("26.4.1"))
+        for name, target in (("unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar", "26.4.1"),
+                             ("unified-client-26.4.1.0.jar", "26.4.1"), ("unified-client-26.4.0.jar", "26.4"),
+                             ("unified-client-26.4.1-alpha.1.jar", "26.4"), ("unified-server-26.3.0-paper.jar", "26.3"),
+                             ("sodium.jar", None)):
+            self.assertEqual(target, runner.artifact_target(name), name)
 
     def test_games_load_a_read_only_per_run_copy_and_a_rebuild_cannot_match_it(self):
         """MV2.1: the verified JAR is frozen once per run; later dist/ changes never pass as the tested bytes."""

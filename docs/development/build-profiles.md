@@ -57,7 +57,7 @@ descriptor when the file exists) and its texts and images under
 | Command | Result |
 | --- | --- |
 | `./gradlew build` or `collectJars` | Production JARs in `dist/`, verified |
-| `./gradlew assemblePreview` | `build/preview/unified-client-<version>-preview.jar`, verified |
+| `./gradlew assemblePreview` | `build/preview/unified-client-<version>-preview.jar` (`build/<target>/preview` for another Minecraft target), verified |
 
 - The preview client is the production JAR, unchanged, plus the preview
   source set. Its version ends in `+preview` and its name is "Unified

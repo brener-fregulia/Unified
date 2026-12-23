@@ -112,7 +112,7 @@ public final class CoreGameTest implements FabricClientGameTest {
     private void main() {
         shot("01-title");
         on(core -> {
-            check(core.configurationStatus() == LoadStatus.LOADED, "seeded config loads");
+            check(core.configurationStatus() == LoadStatus.MIGRATED, "seeded schema 1 config migrates");
             check(core.lifecycle().state("dev_live_toggle") == FeatureState.ACTIVE, "live toggle active");
             check(core.lifecycle().state("dev_conflict") == FeatureState.INACTIVE, "conflict default disables");
             check(core.compatibility("dev_conflict").defaultSuppressed(), "conflict default suppressed");
@@ -296,7 +296,7 @@ public final class CoreGameTest implements FabricClientGameTest {
         shot("01-recovered-defaults");
         click(UiKeys.SWITCH_ON);
         closeIfOpen();
-        check(config().contains("\"schemaVersion\": 1") && config().contains("\"enabled\": false"),
+        check(config().contains("\"schemaVersion\": 2") && config().contains("\"enabled\": false"),
                 "file replaced with valid configuration on save");
     }
 

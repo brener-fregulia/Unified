@@ -163,7 +163,7 @@ def import_results(directories, history):
                     continue
                 launchers = set((result.get("diagnostics") or {}).get("launchers") or [])
                 added.append({"kind": "scenario", "case": progress.base_id(result["id"]), "id": result["id"],
-                              "minecraft": minecraft if result["id"] != "MV21-PORTABILITY" else "26.3+26.4",
+                              "minecraft": minecraft,
                               "environment": result.get("environment"),
                               "instances": progress.instances_code(instances),
                               "profile_class": progress.profile_class(data.get("profile")),

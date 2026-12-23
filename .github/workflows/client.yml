@@ -17,6 +17,7 @@ on:
       - 'client/**'
       - 'targets/mc26_3/client/**'
       - 'targets/mc26_4/client/**'
+      - 'targets/adapters.gradle.kts'
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'libs/release/**'
@@ -43,6 +44,7 @@ on:
       - 'client/**'
       - 'targets/mc26_3/client/**'
       - 'targets/mc26_4/client/**'
+      - 'targets/adapters.gradle.kts'
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'libs/release/**'
@@ -90,6 +92,11 @@ jobs:
           ./gradlew --no-configuration-cache -Punified.mc=26.4
           :client:common:check :client:fabric:check :tests:settings-runtime:classes
           :tests:server-runtime:classes collectJars verifyDistNegative
+      - name: Check the Fabric 26.4.1 client and its isolated distribution (MV2.3, Quick)
+        run: >-
+          ./gradlew --no-configuration-cache -Punified.mc=26.4.1
+          :client:common:check :client:fabric:check :tests:settings-runtime:classes
+          :tests:server-runtime:classes :tests:recipe-viewers:classes collectJars verifyDist assemblePreview
       - name: Test acceptance runner result handling (Quick)
         run: python3 -m unittest discover -s tests/acceptance
       - name: Test the AT4 resource governor and the instance gate (Quick)

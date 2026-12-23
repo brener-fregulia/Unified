@@ -22,7 +22,7 @@ version = "0.0.0"
 sourceSets.main {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     // MV2.2: the client's test-only version adapters (unified.test.era).
-    java.srcDir(rootProject.file("targets/mc" + (project.extra["clientMinecraft"] as String).replace('.', '_') +
+    java.srcDir(rootProject.file("targets/" + project.extra["targetAdapters"] +
         "/client/test-java"))
 }
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
@@ -97,7 +97,7 @@ val scenarios = mapOf(
     "Sa3Guest" to listOf(qolJar),
     // SA3.4: Unified Client on Mojang's own dedicated server (the Fabric install's server.jar, no loader, no mod).
     "VanillaDedicatedTabs" to listOf(qolJar),
-).filterKeys { minecraft != "26.4" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
+).filterKeys { minecraft == "26.3" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {
     jar == qolJar && frozenClientJar != null -> frozenClientJar
@@ -128,7 +128,9 @@ val serverMods = mapOf(
 // MV2.2: 26.4 uses the same installer and Loader (0.20.1 is the stable Loader on meta.fabricmc.net/v2/versions/loader/26.4,
 // checked 2026-12-12); Mojang's 26.4 version manifest gives the server.jar SHA-1 61082a6d523bb729ae1e775a0c3c74bdee576c27.
 val serverSha1 = mapOf("26.3" to "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
-    "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27").getValue(minecraft)
+    "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27",
+    // MV2.3: Mojang's 26.4.1 version manifest, checked 2026-12-23.
+    "26.4.1" to "20079a472e74225dc17f924ae69eb7710b372f58").getValue(minecraft)
 val fabricInstaller = layout.buildDirectory.file("fabric/fabric-installer-1.1.2.jar")
 val fabricServerInstall = layout.buildDirectory.dir("fabric-server/$minecraft-0.20.1")
 val installFabricServer by tasks.registering {

@@ -1,13 +1,13 @@
 # Project Unified
 
-Mods for Minecraft Java Edition **26.3 and 26.4**, developed in one repository: one
+Mods for Minecraft Java Edition **26.3, 26.4 and 26.4.1**, developed in one repository: one
 client mod, **Unified** (Unified Client: quality-of-life features,
 optimizations and one settings workspace), and two **optional** server
 companions (one for Fabric servers, one for Paper servers). No client ever
 requires a server companion.
 
 > **Status:** pre-release. The client and both companions are
-> `26.3.0-alpha.1-SNAPSHOT`, or `26.4.0-alpha.1-SNAPSHOT` for Minecraft 26.4 (the protocol library `0.1.0-SNAPSHOT`).
+> `26.3.0-alpha.1-SNAPSHOT`, `26.4.0-alpha.1-SNAPSHOT` for Minecraft 26.4 or `26.4.1.0-alpha.1-SNAPSHOT` for 26.4.1 (the protocol library `0.1.0-SNAPSHOT`).
 > **Nothing has been released**, and several features still have pending
 > manual QA ([backlog](docs/qa/pending-manual-tests.md)). The path to the
 > first official release is in the **[roadmap](ROADMAP.md)** and the
@@ -62,7 +62,7 @@ shows only its client-side lines (for a Trial Spawner in cooldown:
 
 ### Players (client)
 
-Install in the client's `mods/` folder, for Minecraft 26.3 (or the 26.4 build for 26.4) with Fabric
+Install in the client's `mods/` folder, the build for your exact Minecraft version (26.3, 26.4 or 26.4.1), with Fabric
 Loader `0.20.1` or newer:
 
 | JAR | Required? |

@@ -23,8 +23,9 @@ public final class AcceptanceEvidence {
             if (id.equals("AT1-FAILURE")) {
                 throw new AssertionError("AT1 controlled assertion");
             }
-            if ("26.4".equals(System.getenv("UNIFIED_ACCEPTANCE_MC"))) {
-                verifyClientArchive();
+            String target = System.getenv("UNIFIED_ACCEPTANCE_MC");
+            if (target != null && !target.equals("26.3")) {
+                verifyClientArchive(target);
             }
             scenario.run();
             context.takeScreenshot("acceptance-complete");
@@ -40,21 +41,21 @@ public final class AcceptanceEvidence {
         }
     }
 
-    private static void verifyClientArchive() {
+    private static void verifyClientArchive(String target) {
         var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
         if (loader.getModContainer("unified_client").isEmpty()) {
             // MV2.2: a vanilla-client case carries no Unified mod; only the Minecraft version is checked.
             if (!loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion()
-                    .getFriendlyString().equals("26.4")) {
-                throw new AssertionError("Expected Minecraft 26.4");
+                    .getFriendlyString().equals(target)) {
+                throw new AssertionError("Expected Minecraft " + target);
             }
             return;
         }
         var paths = loader.getModContainer("unified_client").orElseThrow().getOrigin().getPaths();
         if (paths.size() != 1 || !Files.isRegularFile(paths.getFirst())
                 || !loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion()
-                        .getFriendlyString().equals("26.4")) {
-            throw new AssertionError("Expected packaged 26.4 client, got " + paths);
+                        .getFriendlyString().equals(target)) {
+            throw new AssertionError("Expected packaged " + target + " client, got " + paths);
         }
         Path jar = paths.getFirst();
         try {

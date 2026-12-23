@@ -67,7 +67,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         optimizations = true;
         ctx.waitForScreen(TitleScreen.class);
         loadedMods();
-        if ("MV2-CONFIG".equals(System.getProperty("unified.acceptance.case"))) {
+        if (System.getenv("UNIFIED_CONFIG_STEP") != null) {
             ctx.runOnClient(mc -> checkPortability());
             return;
         }
@@ -88,7 +88,7 @@ public final class SettingsRuntimeGameTest implements FabricClientGameTest {
         String mode = System.getenv("UNIFIED_CONFIG_STEP");
         boolean write = "write".equals(mode);
         boolean newer = "newer".equals(mode);
-        boolean modern = "26.4".equals(System.getenv("UNIFIED_ACCEPTANCE_MC"));
+        boolean modern = System.getenv("UNIFIED_ACCEPTANCE_MC").equals(System.getenv("UNIFIED_CONFIG_PORT"));
         boolean previous = modern && !newer;
         var core = unified.qol.QolUnifiedClient.core();
         var zoom = core.choices().get("zoom");

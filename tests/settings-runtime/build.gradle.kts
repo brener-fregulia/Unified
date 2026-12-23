@@ -68,7 +68,7 @@ scenarios.forEach { name ->
         }
         // Seed a fresh options.txt in which the former QoL settings key is bound to K, to test its migration. The data
         // version matches the target so vanilla will load the binding without a legacy options conversion.
-        val dataVersion = if (project.extra["clientMinecraft"] == "26.4") 5136 else 5023
+        val dataVersion = (project.extra["clientMinecraft"] as String).let { mapOf("26.3" to 5023, "26.4" to 5136, "26.4.1" to 5141).getValue(it) }
         val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")
         doFirst {
             runDir.mkdirs()

@@ -13,6 +13,8 @@ released yet.
 
 ### Added
 
+- Build for Minecraft 26.4.1. Each build now starts only on the exact Minecraft version in its file name. Not yet
+  tested on a dedicated 26.4.1 server.
 - `updates.check` (default `false`, live): the dedicated server checks at most once a day whether a newer Unified
   Server exists for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is
   downloaded. Development builds cannot verify releases yet and say so (UPD2).

@@ -8,7 +8,7 @@
   "license": "Apache-2.0",
   "environment": "*",
   "depends": {
-    "minecraft": "~${minecraft_version}",
+    "minecraft": "${minecraft_version}",
     "java": ">=25"
   }
 }

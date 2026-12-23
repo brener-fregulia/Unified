@@ -14,15 +14,25 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("26.3", "26.4"))
-val port = clientTarget == "26.4"
-val distribution = layout.projectDirectory.dir(if (port) "build/26.4/dist" else "dist")
+require(clientTarget in setOf("26.3", "26.4", "26.4.1"))
+val port = clientTarget != "26.3"
+/** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
+val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
+/**
+ * The version adapters a target compiles with, under targets/. A patch release that needs no code of its own shares its
+ * line's (MV2.3); it is still built, versioned and validated separately.
+ */
+val targetAdapters = providers.gradleProperty("adapters$targetSuffix").getOrElse("mc" + clientTarget.replace('.', '_'))
+val targetBuild = if (port) "build/$clientTarget" else "build"
+val distribution = layout.projectDirectory.dir(if (port) "$targetBuild/dist" else "dist")
 subprojects {
-    // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4).
+    // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4 or 26.4.1).
     if (path in setOf(":client:common", ":client:fabric", ":server:common", ":mods:server", ":server:universal",
             ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
-        if (port) layout.buildDirectory.set(layout.projectDirectory.dir("build/26.4"))
-        val suffix = if (port) "_26_4" else ""
+        if (port) layout.buildDirectory.set(layout.projectDirectory.dir(targetBuild))
+        val suffix = targetSuffix
+        extra["targetSuffix"] = targetSuffix
+        extra["targetAdapters"] = targetAdapters
         extra["clientMinecraft"] = clientTarget
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
         extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
@@ -587,7 +597,7 @@ val coverageModules = listOf(":libs:protocol", ":libs:core", ":libs:updates", ":
     ":client:common", ":client:fabric",
     ":mods:server", ":plugins:paper", ":plugins:paper-shulker").filter { !port || !it.startsWith(":plugins:") }
 val coverageCsv = coverageModules.associateWith { path ->
-    project(path).layout.projectDirectory.file("build/${if (port) "26.4/" else ""}reports/coverage/coverage.csv").asFile
+    project(path).layout.projectDirectory.file("$targetBuild/reports/coverage/coverage.csv").asFile
 }
 for ((path, csvFile) in coverageCsv) {
     project(path) {
@@ -648,7 +658,7 @@ val distJars: Configuration by configurations.creating { productionJars() }
 
 /** Server-side companions: collected apart, in dist/server/, so they are never mistaken for the client. */
 val distServerJars: Configuration by configurations.creating { productionJars() }
-/** MV2.2: the 26.4 target ships Unified Server Fabric only. */
+/** MV2.2: a port ships Unified Server Fabric only. */
 val distPortServerJars: Configuration by configurations.creating { productionJars() }
 
 dependencies {
@@ -688,7 +698,7 @@ val collectJars by tasks.registering(Sync::class) {
 
 // The contracts below read the subprojects' source sets, so evaluate them first.
 subprojects.forEach { evaluationDependsOn(it.path) }
-if (port) apply(from = "targets/mc26_4/client/adapters.gradle.kts")
+if (port) apply(from = "targets/adapters.gradle.kts")
 
 fun Project.sourceSets() = extensions.getByType<SourceSetContainer>()
 
@@ -840,14 +850,14 @@ val distContract: List<String> = buildList {
         "--forbid-text", "+preview", "--forbid", "unified_client.preview.mixins.json",
         "--forbid-prefix", "assets/unified_preview/"))
     val previewSet = project(":client:fabric").sourceSets()["preview"].outputDirs()
-    previewArgs.addAll(listOf("--dir", layout.buildDirectory.dir("preview").get().asFile.path,
+    previewArgs.addAll(listOf("--dir", layout.projectDirectory.dir("$targetBuild/preview").asFile.path,
         "--expect", "unified-client-*-preview.jar") +
         developmentOutputArgs.chunked(2).filterNot { it[1].startsWith(":client:fabric:preview=") }.flatten() +
         client + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
         previewSet.flatMap { listOf("--from", it.path) })
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
-    // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
+    // protocol unpacked and never the Minecraft-based core. MV2.2: a port has the Fabric companion only.
     addAll(listOf("--jar", "server/unified-server-*-fabric.jar", "--mod-id", "unified_server",
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
         "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +

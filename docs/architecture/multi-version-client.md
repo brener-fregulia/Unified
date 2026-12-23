@@ -448,6 +448,22 @@ fails the 26.4 build when a shared edit conflicts with it.
 **Unified Server 26.4.** See
 [server companion §16](unified-server-companion.md#16-mv22-unified-server-fabric-for-minecraft-264-2026-12-12).
 
+## MV2.3 the other 26.x targets [Approved 2026-12-23, PO brief, package 8]
+
+**26.4.1** compiles with the 26.4 adapters. `gradle.properties` names them in
+`adapters_26_4_1`; a target without that key uses the directory of its own
+name. Versions, outputs (`build/26.4.1`), distribution checks and acceptance
+stay separate, so a patch release is never supported only because its line is.
+
+- `fabric.mod.json` accepts exactly the Minecraft release of the build. The
+  former `~26.4` also accepted 26.4.1, which contradicts the
+  [version scheme](../development/versioning.md) of one build per release.
+- The acceptance runner takes its targets from one table (`DATA_VERSIONS`)
+  and finds an artifact's target from its version.
+- `targets/adapters.gradle.kts` applies the residual patches for any target.
+
+Evidence: [MV2.3 acceptance](../qa/mv2-3-modern-client.md).
+
 ### KM2 · Fabric input inspection [Approved 2026-12-15]
 
 Inspection of the pinned Mojang client JARs and Fabric Key Mapping API

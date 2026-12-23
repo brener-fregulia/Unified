@@ -95,7 +95,7 @@ these packages in sequence, without a review between them:
 | 5 | UPD2 update notification, moved before REL1 | Done 2026-12-23 ([specification §8.2](docs/specifications/unified-server-administration-v1.md#82-the-check-upd2)); works once a release ships a production key |
 | 6 | Configuration import and export | Done 2026-12-23 ([specification](docs/specifications/unified-config-bundle-v1.md)) |
 | 7 | R3 build profiles | Done 2026-12-23 ([profiles](docs/development/build-profiles.md)) |
-| 8 | Modern versions: 26.4.1 first, then the other 26.x targets | Authorized |
+| 8 | Modern versions: 26.4.1 first, then the other 26.x targets | **In progress**: 26.4.1 on Fabric 2026-12-23 ([evidence](docs/qa/mv2-3-modern-client.md)); dedicated TCP waits for the PO's EULA fixture, Paper for a stable build. 26.2 and 26.1.x next |
 | 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | Authorized if resources remain |
 
 RV4, release qualification and publication are not part of it. Manual QA waits
@@ -121,6 +121,7 @@ are unchanged. Product versions are `<minecraft_version>.<unified_revision>[-pre
 | AT2 | Migrate existing 26.3 Fabric functional, graphical and production-JAR cases. Add Windows supervision and hosted acceptance lanes | **Implemented for the migrated cases**, [coverage and residual QA](docs/qa/at2-acceptance-coverage.md) |
 | MV2.1 | Minecraft 26.4 Fabric client, shared features with 26.3, packaged configuration round trips and local acceptance | **[Approved 2026-12-12]** — [implementation and validation](docs/qa/mv2-1-fabric.md) |
 | MV2.2 | Client version adapters replace most 26.4 source patches (Q-MV21-1); Unified Server Fabric for 26.4; mandatory immutable acceptance artifacts. Paper 26.4 blocked until a STABLE build | **[Approved 2026-12-12]**; technically accepted; 26.4 dedicated TCP PASS 2026-12-13 — [implementation and validation](docs/qa/mv2-2-modern-server.md) |
+| MV2.3 | The other 26.x Fabric targets | **[Approved 2026-12-23]**, in progress: [design](docs/architecture/multi-version-client.md#mv23-the-other-26x-targets-approved-2026-12-23-po-brief-package-8), [evidence](docs/qa/mv2-3-modern-client.md) |
 | MV2 | Port approved behavior to the 26.x targets after the anchor proof and keep them under continuous acceptance, preserving R3 packaging | **[Proposed]** |
 | RV1–RV4 | Pin viewers, resolve Q-USR13 and equivalent lifecycle behavior, prove supported coexistence | **RV1–RV3 done for Fabric 26.3 and 26.4, 2026-12-22** ([record](docs/discovery/rm3-recipe-viewers.md#rv3-implementation-2026-12-22)): optional JEI and REI adapters follow the live switch through public APIs; EMI is `NOT_APPLICABLE` until an official 26.x build exists. **RV4** (release qualification) needs its own brief |
 | R4-S1 | [Universal Unified Server JAR](docs/architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14) `unified-server-<version>.jar`: identical bytes on Fabric and Paper 26.3, Fabric-verified 26.4, Q-U6 Paper library loader; loader-specific fallback JARs kept | **Accepted 2026-12-14** (PO); Q-R4S1-1–3 decided; Paper 26.4 **Blocked** (no stable build); NeoForge and Forge adapters not ported |

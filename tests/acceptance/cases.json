@@ -1088,6 +1088,20 @@
     {
       "id": "MV2-CONFIG",
       "kind": "portability",
+      "targets": ["26.3", "26.4"],
+      "module": "tests/settings-runtime",
+      "task": ":tests:settings-runtime:runGameTestClient",
+      "expected": "PASS",
+      "references": [
+        "docs/architecture/unified-config-portability.md#31-rules-approved-2026-12-12-mv1-addendum",
+        "C1-C12"
+      ],
+      "suites": []
+    },
+    {
+      "id": "MV23-CONFIG",
+      "kind": "portability",
+      "targets": ["26.4", "26.4.1"],
       "module": "tests/settings-runtime",
       "task": ":tests:settings-runtime:runGameTestClient",
       "expected": "PASS",

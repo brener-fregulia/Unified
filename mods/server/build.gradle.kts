@@ -4,7 +4,7 @@ plugins {
 
 // Unified Server Fabric (docs/architecture/unified-server-companion.md). Java only: no Kotlin, so a server needs no
 // Fabric Language Kotlin.
-version = property(if (extra["clientMinecraft"] == "26.4") "mod_version_26_4" else "mod_version") as String
+version = property("mod_version${extra["targetSuffix"]}") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
@@ -13,7 +13,7 @@ base {
 
 // MV2.2: version-specific adapter classes (same names, one directory per Minecraft target), as in the client.
 sourceSets.main {
-    java.srcDir(rootProject.file("targets/mc" + (project.extra["clientMinecraft"] as String).replace('.', '_') + "/server/java"))
+    java.srcDir(rootProject.file("targets/${project.extra["targetAdapters"]}/server/java"))
 }
 
 // Development-only server game tests (headless dedicated server); never part of the distributable JAR.

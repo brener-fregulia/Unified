@@ -232,7 +232,7 @@ def scenario_launches(case):
 
 
 def scenario_minecraft(case):
-    return "26.3+26.4" if case["kind"] == "portability" else case.get("minecraft", "26.3")
+    return "+".join(case["targets"]) if case["kind"] == "portability" else case.get("minecraft", "26.3")
 
 
 def instance_label(counts):

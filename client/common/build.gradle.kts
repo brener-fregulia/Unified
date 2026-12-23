@@ -8,7 +8,7 @@ plugins {
 // ../fabric compiles these sources into the client JAR; ../neoforge (interim, not distributed) packages these classes.
 // QoL and Optimizations still call Fabric API directly and live in ../fabric until R4 puts their hooks behind
 // ClientPlatform. Version and name: ../gradle.properties.
-version = property(if (extra["clientMinecraft"] == "26.4") "mod_version_26_4" else "mod_version") as String
+version = property("mod_version${extra["targetSuffix"]}") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {

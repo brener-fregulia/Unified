@@ -7,12 +7,13 @@ companion and Paper plugin. Forge client work starts from discovery.
 
 ## Minecraft 26.4.1 [Approved 2026-12-23, PO: additional target]
 
-Released 2026-12-17, after the census. Subject to qualification; no support is
-claimed yet. Upstream on 2026-12-23:
+Released 2026-12-17, after the census. The Fabric client passes local
+acceptance ([MV2.3](../qa/mv2-3-modern-client.md)); dedicated servers are not
+qualified yet. Upstream on 2026-12-23:
 
 | Fabric API | NeoForge | Paper | Forge, viewers |
 | --- | --- | --- | --- |
-| `0.170.1+26.4.1` | `26.4.1.5-beta` (beta) | 14 builds, latest 85, all **ALPHA**: companion blocked | Checked when the target is qualified |
+| `0.170.1+26.4.1` | `26.4.1.5-beta` (beta) | 14 builds, latest 85, all **ALPHA**: companion blocked | Forge not checked. JEI `32.5.0.18` and REI `26.4.827` run on it; EMI has no 26.x build |
 
 Paper 26.4 still has no stable build. For 26.3, 273, 276 and 277 are stable;
 Shulker Access is qualified on 273 and 277 only.

@@ -10,7 +10,7 @@ plugins {
 //   - Unified: QoL (unified.qol) and Unified: Optimizations (unified.optimizations), which still call Fabric API
 //     directly and move to ../common when R4 puts their hooks behind ClientPlatform.
 // Version and name: ../gradle.properties.
-version = property(if (extra["clientMinecraft"] == "26.4") "mod_version_26_4" else "mod_version") as String
+version = property("mod_version${extra["targetSuffix"]}") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
@@ -19,7 +19,7 @@ base {
 
 // MV2.2: version-specific adapter classes (same names, one directory per Minecraft target) isolate the API
 // differences between 26.3 and 26.4; feature logic stays in the shared sources (docs/architecture/multi-version-client.md).
-val eraDir = rootProject.file("targets/mc" + (extra["clientMinecraft"] as String).replace('.', '_') + "/client")
+val eraDir = rootProject.file("targets/${extra["targetAdapters"]}/client")
 sourceSets.main {
     java.srcDir(eraDir.resolve("java"))
     java.srcDir("../common/src/main/java")
@@ -374,7 +374,8 @@ val previewJar by tasks.registering(Zip::class) {
     archiveVersion = project.version.toString()
     archiveClassifier = "preview"
     archiveExtension = "jar"
-    destinationDirectory = rootProject.layout.buildDirectory.dir("preview")
+    destinationDirectory = rootProject.layout.projectDirectory.dir(
+        layout.buildDirectory.get().asFile.relativeTo(projectDir).path + "/preview")
     from(zipTree(tasks.jar.flatMap { it.archiveFile })) {
         exclude("fabric.mod.json", "assets/unified_client/build-profile.txt")
     }

@@ -6,7 +6,7 @@ pluginManagement {
     }
     plugins {
         id("net.fabricmc.fabric-loom") version
-            (if (providers.gradleProperty("unified.mc").orNull == "26.4") "1.20.2"
+            (if (providers.gradleProperty("unified.mc").orNull?.startsWith("26.4") == true) "1.20.2"
              else providers.gradleProperty("loom_version").get())
         id("net.neoforged.moddev") version providers.gradleProperty("moddev_version").get()
         // SA4 (A2, PO 2026-12-19): Paper's official userdev tooling for the Shulker Access NMS adapter only

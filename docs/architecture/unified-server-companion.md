@@ -1543,6 +1543,13 @@ recorded in [MV2.2 acceptance](../qa/mv2-2-modern-server.md). The 26.4
 dedicated cases need the PO's `fabric-26.4` fixture
 ([setup](../../tests/acceptance/README.md#one-time-eula-setup-for-the-po)).
 
+### 16.4 Minecraft 26.4.1 (MV2.3, 2026-12-23)
+
+`-Punified.mc=26.4.1` builds `unified-server-26.4.1.0-alpha.1-SNAPSHOT.jar`
+with the 26.4 adapters. The integrated host and LAN pass; dedicated TCP cases
+wait for the PO's `fabric-26.4.1` fixture. Paper 26.4.1 has ALPHA builds only
+and stays **[Blocked]**. Evidence: [MV2.3](../qa/mv2-3-modern-client.md).
+
 ## 17. TI-O1: entity owners (2026-12-13)
 
 `unified:entity_owner` ([Protocol V1 §16](../specifications/unified-server-protocol-v1.md#16-capability-unifiedentity_owner-schema-1-ti-o1))

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "AT4 test-only optimization mods for the Fast Acceptance profile's optimized environment. Never in a distributed artifact, never in a personal installation. Files are fetched only with --online from the official Modrinth CDN into ~/.cache/unified/test-mods/ (outside the repository; nothing is redistributed) and verified by SHA-256 and SHA-512 before every run.",
-  "verified": "2026-12-14, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed build per target",
+  "verified": "2026-12-14, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed build per target; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; lithium mc26.4-0.27.1-fabric is a separate build for 26.4.1",
   "mods": [
     {
       "id": "sodium",
@@ -34,6 +34,24 @@
       "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391",
       "game_versions": [
         "26.4"
+      ],
+      "requires": []
+    },
+    {
+      "id": "sodium",
+      "minecraft": "26.4.1",
+      "title": "Sodium",
+      "version": "mc26.4-0.9.4-fabric",
+      "version_type": "release",
+      "license": "LicenseRef-Polyform-Shield-1.0.0",
+      "source": "https://github.com/CaffeineMC/sodium",
+      "file": "sodium-fabric-0.9.4+mc26.4.jar",
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+      "sha256": "bc0ba7ee823b83b141064d7cc6a6c4ad1c364675ca9004d0bfa39dcb3e1004ce",
+      "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391",
+      "game_versions": [
+        "26.4",
+        "26.4.1"
       ],
       "requires": []
     },
@@ -72,6 +90,24 @@
       "requires": []
     },
     {
+      "id": "lithium",
+      "minecraft": "26.4.1",
+      "title": "Lithium",
+      "version": "mc26.4-0.27.1-fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/caffeinemc/lithium-fabric",
+      "file": "lithium-fabric-0.27.1+mc26.4.jar",
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar",
+      "sha256": "bacc39d892276ee41d9936f1eb6b192a7c47bb430ff35eefa1cc6b05d270e927",
+      "sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a",
+      "game_versions": [
+        "26.4",
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
       "id": "ferrite-core",
       "minecraft": "26.3",
       "title": "FerriteCore",
@@ -112,6 +148,29 @@
         "26.2",
         "26.3",
         "26.4"
+      ],
+      "requires": []
+    },
+    {
+      "id": "ferrite-core",
+      "minecraft": "26.4.1",
+      "title": "FerriteCore",
+      "version": "9.0.0-fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/malte0811/FerriteCore",
+      "file": "ferritecore-9.0.0-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar",
+      "sha256": "213966c72ed967acc7392beb28a866fba301ff56b9976c2e7801c2db7de6bf22",
+      "sha512": "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584",
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
       ],
       "requires": []
     },
@@ -150,6 +209,24 @@
       "requires": []
     },
     {
+      "id": "immediatelyfast",
+      "minecraft": "26.4.1",
+      "title": "ImmediatelyFast",
+      "version": "1.18.0+26.4-fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-or-later",
+      "source": "https://github.com/RaphiMC/ImmediatelyFast",
+      "file": "ImmediatelyFast-Fabric-1.18.0+26.4.jar",
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/VMPIPJjH/ImmediatelyFast-Fabric-1.18.0%2B26.4.jar",
+      "sha256": "bdfe21f1d48af0ae51b2fe07ffd935883062e004009c4fb197193fb3fcfd65df",
+      "sha512": "b17df2327e6053c9568cbee7bcd0f283b93f9520ebc70b5cfcd1499261ef8253d6216d932b1a288b561b2809c35804688df7f6948dae16f55a733d0b8be9895f",
+      "game_versions": [
+        "26.4",
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
       "id": "entityculling",
       "minecraft": "26.3",
       "title": "Entity Culling",
@@ -182,6 +259,26 @@
       "sha512": "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f",
       "game_versions": [
         "26.4"
+      ],
+      "requires": [
+        "P7dR8mSH"
+      ]
+    },
+    {
+      "id": "entityculling",
+      "minecraft": "26.4.1",
+      "title": "Entity Culling",
+      "version": "1.12.3",
+      "version_type": "release",
+      "license": "LicenseRef-tr7zw-Protective-License",
+      "source": "https://github.com/tr7zw/EntityCulling",
+      "file": "entityculling-fabric-1.12.3-mc26.4.jar",
+      "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar",
+      "sha256": "ce40ab8cf4142025e9fcfcb37e3e1f1d6610173c9ad8a2fa12e9ca71467c09b4",
+      "sha512": "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f",
+      "game_versions": [
+        "26.4",
+        "26.4.1"
       ],
       "requires": [
         "P7dR8mSH"

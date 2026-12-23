@@ -207,7 +207,7 @@ class At4Test(unittest.TestCase):
             self.assertEqual(64, len(entry["sha256"]))
             self.assertTrue(entry["url"].startswith("https://cdn.modrinth.com/"))
             self.assertIn(entry["minecraft"], entry["game_versions"])
-        self.assertEqual({"26.3", "26.4"}, {m["minecraft"] for m in manifest["mods"]})
+        self.assertEqual(set(runner.DATA_VERSIONS), {m["minecraft"] for m in manifest["mods"]})
 
     def test_fast_selection_by_feature_and_changed_paths(self):
         manifest = json.loads((at4.HERE / "cases.json").read_text(encoding="utf-8"))

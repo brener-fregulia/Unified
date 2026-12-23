@@ -17,7 +17,7 @@ val frozenClientJar = project.extra["frozenClientJar"] as File?
 sourceSets.main {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     // The target's test-only constructors (key events), as :client:fabric's game tests use them.
-    java.srcDir(rootProject.file("targets/mc${target.replace('.', '_')}/client/test-java"))
+    java.srcDir(rootProject.file("targets/${project.extra["targetAdapters"]}/client/test-java"))
 }
 
 repositories {
