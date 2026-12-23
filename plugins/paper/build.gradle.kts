@@ -114,7 +114,7 @@ val benchmarkJar by tasks.registering(Jar::class) {
     from(sourceSets.main.get().output.classesDirs)
     from(benchmark.output)
     from(bundled.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {
-        exclude("META-INF/MANIFEST.MF")
+        exclude("META-INF/MANIFEST.MF", "META-INF/LICENSE*", "META-INF/NOTICE*")
     }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
