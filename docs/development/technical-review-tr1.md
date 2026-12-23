@@ -16,7 +16,7 @@ ones and must be kept.
 | REV-003 | P3 | Investigation of cohesion and responsibilities in large UI and model classes | [**DISMISSED**](#rev-003) | None |
 | REV-004 | P2 | Three-state `Optional`/`null` contract in `FastIpPing.java` | [**DISMISSED**](#rev-004) | None |
 | REV-005 | P3 | Concentration of responsibilities in the root Gradle build | **DEFERRED** (Q-TR1-3), [evidence](#rev-005) | [Packaging guard](packaging-guard.md) |
-| REV-006 | P2 | Line and branch coverage, initially evaluating JaCoCo on pure Java modules | **CONFIRMED**, remedy **DEFERRED** (Q-TR1-4), [evidence](#rev-006) | A new Gradle plugin needs approval; `libs/protocol`, `libs/core` and `libs/release` are the pure Java modules |
+| REV-006 | P2 | Line and branch coverage, initially evaluating JaCoCo on pure Java modules | **CONFIRMED**, remedy **DONE** in TR1.1 (Q-TR1-4), [evidence](#rev-006) | [Coverage reports](coverage.md) |
 | REV-007 | P3 | Feasibility of targeted PIT mutation testing | **DEFERRED** (Q-TR1-4), [evidence](#rev-007) | After REV-006; a new plugin needs approval |
 | REV-008 | P3 | Benchmark sampling, warmup and statistical methodology | **CONFIRMED**, remedy **DEFERRED** (campaigns suspended), [evidence](#rev-008) | Document review only: [campaigns stay suspended](../benchmarks/README.md#benchmark-policy-campaigns-suspended-approved-2026-12-10) |
 | REV-009 | P2 | Remaining Fabric/Paper interoperability coverage | **FIXED** (one parity defect); remaining gaps listed, [evidence](#rev-009) | **Partly covered by current work**, see below |
@@ -49,7 +49,7 @@ ones and must be kept.
   backstop); overlapping completion; interrupts; a server crash (vanilla
   relays it).
 - **Left:** if `stopServer` throws, vanilla only logs it and FastQuit still
-  says "World saved" (Q-TR1-1).
+  says "World saved" (Q-TR1-1). *TR1.1: it says "World closed" now.*
 
 ### REV-002
 
@@ -261,6 +261,22 @@ scenarios pass. Plan `tr1`:
 | **Q-TR1-2 [Open]** | A bytecode boundary check with `jdeps`, and moving the two cross-feature uses to the Core | Yes to the check; the move only when those features change next |
 | **Q-TR1-3 [Open]** | Split the root build into two script files | Not before REL1 |
 | **Q-TR1-4 [Open]** | Add JaCoCo reports (no threshold) and on-demand PIT for `libs/protocol` to the build | JaCoCo yes, report only; PIT stays an occasional trial as done here |
+
+**PO decisions, 2026-12-23 (TR1.1 brief):** Q-TR1-1 to Q-TR1-4
+**[Approved]** as recommended; mutation testing stays deferred. Q-REL2:
+Apache-2.0 is preferred, subject to the
+[licensing recommendation](licensing.md) [Proposed].
+
+## TR1.1 closure (2026-12-23)
+
+| Decision | Result |
+| --- | --- |
+| Q-TR1-1 | FastQuit says "World closed" / "Mundo fechado". The server's own errors are still logged and shown as before |
+| Q-TR1-2 | `CompiledBoundariesTest` runs the JDK's `jdeps` on the compiled client in every unit-test run. The recorded cross-feature uses are listed one by one; a new one fails. The Core move waits until those features change |
+| Q-TR1-3 | Deferred until after REL1; nothing changed |
+| Q-TR1-4 | `./gradlew coverageReport`, no threshold ([coverage](coverage.md)). Looking at uncovered failure paths found **one defect, now fixed**: a failed configuration rollback overwrote its own backup |
+
+`AT2-FASTQUIT` passes on 26.3 and 26.4 (plan `tr11-sa5`).
 
 ## Protocol for every item
 

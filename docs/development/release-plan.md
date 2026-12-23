@@ -517,7 +517,8 @@ PO decisions:
 
 - **Q-REL1 [Open]** Release version and maturity classification of the
   first official release.
-- **Q-REL2 [Open]** Project license (AC-18; same as Q-V1 and Q-MDA25).
+- **Q-REL2 [Open]** Project license (AC-18; same as Q-V1 and Q-MDA25):
+  [recommendation](licensing.md) [Proposed], Q-LIC1 to Q-LIC5.
 - **Q-REL3 [Open]** Distribution channels besides GitHub (Q-V2: Modrinth,
   CurseForge, GitHub Releases).
   SC9-D (2026-12-11) recorded the channels' API facts relevant to update
