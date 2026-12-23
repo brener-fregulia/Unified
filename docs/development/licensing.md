@@ -12,7 +12,7 @@ part: distributed as a whole under GPL-3.0-only, with its source.**
 
 | Module | Source license | Why |
 | --- | --- | --- |
-| `libs/protocol`, `libs/core`, `libs/release` | Apache-2.0 | Plain Java, no GPL dependency |
+| `libs/protocol`, `libs/core`, `libs/updates`, `libs/release` | Apache-2.0 | Plain Java, no GPL dependency |
 | `server/common` (transaction engine) | Apache-2.0 | Uses only Minecraft and `libs/protocol`; no Bukkit or Paper type |
 | `client/common`, `client/fabric`, `client/neoforge`, `targets/` | Apache-2.0 | Loaders and APIs are Apache-2.0, MIT or LGPL-2.1, provided at run time |
 | `mods/server` (Fabric companion) | Apache-2.0 | Same |

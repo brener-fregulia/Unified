@@ -251,11 +251,21 @@ def stat_key(path):
     return (st.st_ino, st.st_mtime_ns, st.st_size)
 
 
-def protocol_entry(jar):
+def paper_libraries(jar):
+    """The libraries the integrity manifest lists for Paper: name -> (SHA-256, length)."""
     with zipfile.ZipFile(jar) as archive:
-        line = next(l for l in archive.read(LIBRARIES).decode().splitlines() if "unified-protocol-" in l)
-    digest, length, name, _ = line.split()
-    return digest, int(length), name
+        lines = [l.split() for l in archive.read(LIBRARIES).decode().splitlines() if l.strip() and l[0] != "#"]
+    return {name: (digest, int(length)) for digest, length, name, platforms in lines
+            if "paper" in platforms.split(",")}
+
+
+def cache_problems(label, directory, libraries):
+    """The cache holds exactly one verified copy of each library listed for Paper, and nothing else."""
+    held = sorted((sha256(p), p.stat().st_size) for p in cache_files(directory))
+    if held != sorted(libraries.values()):
+        return [f"{label}: cache holds {[p.name for p in cache_files(directory)]}, "
+                f"expected one verified copy of each of {sorted(libraries)}"]
+    return []
 
 
 def enabled(run):
@@ -293,35 +303,39 @@ def paper(directory, evidence, timeout, report):
     jar = freeze(universal_jar("26.3"), evidence)
     report["jar"] = jar.name
     report["jar.sha256"] = sha256(jar)
-    digest, length, name = protocol_entry(jar)
-    report["protocol.manifest"] = f"{digest} {length} {name}"
+    libraries = paper_libraries(jar)
+    report["paper.libraries"] = " ".join(sorted(libraries))
+    name = next(n for n in libraries if n.startswith("unified-protocol-"))
+    digest = libraries[name][0]
     problems = []
 
-    # 1. Cold start: one verified extraction of the protocol library only.
+    # 1. Cold start: one verified extraction of each library listed for Paper, and of no other.
     run = paper_start("cold", jar, directory, evidence, timeout, report)
     files = cache_files(directory)
     report["cold.cache"] = " ".join(f"{p.name}:{sha256(p)}" for p in files)
     if not enabled(run):
         problems.append("cold: companion not enabled")
-    if not any("extracted and verified" in l and name in l for l in run["lines"]):
-        problems.append("cold: no verified extraction logged")
-    if len(files) != 1 or sha256(files[0]) != digest or files[0].stat().st_size != length:
-        problems.append(f"cold: cache holds {[p.name for p in files]}, expected one verified {name}")
-    cached = files[0] if len(files) == 1 else None
+    for library in libraries:
+        if not any("extracted and verified" in l and library in l for l in run["lines"]):
+            problems.append(f"cold: no verified extraction of {library} logged")
+    wrong = cache_problems("cold", directory, libraries)
+    problems += wrong
+    cached = None if wrong else next(p for p in files if p.name.startswith("unified-protocol-"))
     check_isolation("cold", run, cached, problems, report)
     check_clean("cold", run, problems, report)
     if cached is None:
         return problems
 
     # 2. Warm start: reused, never rewritten.
-    before = stat_key(cached)
+    before = {p.name: stat_key(p) for p in cache_files(directory)}
     run = paper_start("warm", jar, directory, evidence, timeout, report)
-    report["warm.unchanged"] = str(stat_key(cached) == before).lower()
+    after = {p.name: stat_key(p) for p in cache_files(directory)}
+    report["warm.unchanged"] = str(after == before).lower()
     if not enabled(run):
         problems.append("warm: companion not enabled")
     if not any("reused from the verified cache" in l for l in run["lines"]):
         problems.append("warm: reuse not logged")
-    if any("extracted and verified" in l for l in run["lines"]) or stat_key(cached) != before:
+    if any("extracted and verified" in l for l in run["lines"]) or after != before:
         problems.append("warm: the cache was written")
     check_isolation("warm", run, cached, problems, report)
     check_clean("warm", run, problems, report)
@@ -334,8 +348,7 @@ def paper(directory, evidence, timeout, report):
         report[f"{label}.repaired_sha256"] = sha256(cached)
         if not any("cached copy is corrupt" in l for l in run["lines"]):
             problems.append(f"{label}: corruption not detected")
-        if sha256(cached) != digest or len(cache_files(directory)) != 1:
-            problems.append(f"{label}: cache not repaired")
+        problems += cache_problems(label, directory, libraries)
         if not enabled(run):
             problems.append(f"{label}: companion not enabled after repair")
         check_isolation(label, run, cached, problems, report)

@@ -1875,6 +1875,18 @@
           "client/fabric/src/devFixtures/java/unified/qol/dev/LightOverlayGameTest.java"
         ]
       },
+      "updates": {
+        "cases": [
+          "AT2-SETTINGS",
+          "AT3-FABRIC-TCP",
+          "AT3-PAPER-TCP-277"
+        ],
+        "paths": [
+          "libs/updates/",
+          "client/common/src/main/java/unified/client/ClientUpdates.java",
+          "client/fabric/src/devFixtures/java/unified/qol/dev/UpdateFixture.java"
+        ]
+      },
       "container_access": {
         "cases": [
           "CA-ACCESS",

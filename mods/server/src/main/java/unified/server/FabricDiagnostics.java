@@ -69,6 +69,11 @@ final class FabricDiagnostics implements CompanionDiagnostics.Source {
     }
 
     @Override
+    public String updateStatus() {
+        return UnifiedServerFabric.updateStatus();
+    }
+
+    @Override
     public LiveConfig liveConfig() {
         return UnifiedServerFabric.live();
     }

@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- `updates.check` (default `false`, live): the dedicated server checks at most once a day whether a newer Unified
+  Server exists for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is
+  downloaded. Development builds cannot verify releases yet and say so (UPD2).
 - Shulker Access has its own time budget per server tick, `limits.shulker_access_tick_micros` (default **1500 µs**,
   50–5000, live; PO decision 2026-12-20, SA4.1). About two typical Shulker Access requests fit in one tick, so two
   players' gestures no longer alternate ticks. `limits.max_tick_micros` (default 500 µs) now governs every other

@@ -2,6 +2,8 @@ package unified.release;
 
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
@@ -33,6 +35,11 @@ public final class TrustedKeys {
     private final Set<String> revoked = new HashSet<>();
 
     private TrustedKeys() {
+    }
+
+    /** Trusts nothing: every verification fails. */
+    public static TrustedKeys none() {
+        return new TrustedKeys();
     }
 
     public static TrustedKeys parse(String text) throws ReleaseException {
@@ -93,7 +100,15 @@ public final class TrustedKeys {
     }
 
     static String keyId(byte[] raw) {
-        return Artifacts.sha256(raw).substring(0, 16);
+        return sha256(raw).substring(0, 16);
+    }
+
+    static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static PublicKey publicKey(byte[] raw) throws ReleaseException {

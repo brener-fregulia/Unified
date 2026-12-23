@@ -3,8 +3,10 @@
 Status labels follow [AGENTS.md](../../AGENTS.md#decision-status-labels).
 Implemented 2026-12-22 (PO brief "Pre-release Technical Preparation") in
 [`libs/release`](../../libs/release): a maintainer tool and library, in no
-product JAR. Direction Q-UPD1–Q-UPD5 [Approved 2026-12-11]; the details
-marked below are **[Proposed]** until the PO approves them. **No production
+product JAR; since UPD2 (2026-12-23) the reading half is in
+[`libs/updates`](../../libs/updates), which the products ship. Direction
+Q-UPD1–Q-UPD5 [Approved 2026-12-11]; format 1 and Q-UPD7–Q-UPD10
+[Approved 2026-12-23, PO]. **No production
 key exists, nothing was published, and nothing here downloads, uploads or
 tags anything.**
 
@@ -14,8 +16,8 @@ tags anything.**
 - [4. Keys](#4-keys)
 - [5. Verifying a download by hand](#5-verifying-a-download-by-hand)
 - [6. Evidence](#6-evidence)
-- [7. UPD2 and UPD3 proposal](#7-upd2-and-upd3-proposal)
-- [8. Decisions required](#8-decisions-required)
+- [7. UPD2 and UPD3](#7-upd2-and-upd3)
+- [8. Decisions](#8-decisions)
 
 ## 1. Files
 
@@ -122,6 +124,11 @@ replace an existing file.
 7. Publish by hand: the draft GitHub Release gets the JARs, descriptors,
    manifests and `.sig` files, and is published only when complete. Then
    download everything and repeat step 6 on the downloaded files.
+8. Commit each manifest and its `.sig` to `updates/` on `main`. This is the
+   file installed products read
+   ([§8.2](../specifications/unified-server-administration-v1.md#82-the-check-upd2)),
+   so it goes last, after its release is public. A renewal without a release
+   (every 180 days at the latest, Q-UPD8) is steps 4 to 6 and this one.
 
 GitHub's immutable releases (a repository setting, for the PO to enable) lock
 the tag and assets after publication. They and artifact attestations are
@@ -209,32 +216,25 @@ key the tool wrote.
 Not covered: NeoForge and Forge JARs (`describe` refuses them until those
 targets exist), and a real GitHub Release.
 
-## 7. UPD2 and UPD3 proposal
-
-**[Proposed]**, not implemented; each needs its own PO brief. Q-UPD1 (opt-in),
-Q-UPD5 (download deferred) and "no automatic installation" stand.
+## 7. UPD2 and UPD3
 
 ### UPD2: discovery
 
-- **Off until asked.** The Updates page in Unified Settings says what a check
-  sends (a plain request to GitHub with the Unified version) and has a switch
-  and "Check now". No first-start prompt, no pop-up during play.
-- **One quiet result.** "Up to date", "Unified X for Minecraft Y is
-  available" or "Status unknown", with the time of the last check. A new
-  release adds one marker on the Settings entry, not a toast in a world.
-- **Only same-target offers.** The installed version is compared only within
-  its own Minecraft release and platform. A release for another Minecraft is
-  listed separately as information, never as an update.
-- **The button opens the release page** after a click. Nothing is downloaded.
-- **Architecture:** compile the reading half of `libs/release` (manifest,
-  trusted keys, signed manifest) into the client, as `libs/core` is, and add
-  one background fetcher in the client. Signing, `describe` and the tool stay
-  out. The highest accepted sequence is stored per product and channel.
-- **Server companions:** the same check with `updates.check` (default off),
-  reported in the log and `/unified status` to administrators only. A server
-  never tells a client what to install.
+**[Approved 2026-12-23, PO]** for REL1 and implemented the same day. The
+rules are in the
+[specification §8.2](../specifications/unified-server-administration-v1.md#82-the-check-upd2).
+
+- `libs/updates` holds the reading half (manifest, trusted keys, signed
+  manifest) and the check. Signing, `describe` and the tool stay here;
+  `verifyDist` rejects any product JAR that contains or names them.
+- Every build made today has no trusted key, so it says that it cannot
+  verify releases and never makes a request. Checks start to work with the
+  first release commit that lists a production key (Q-UPD9).
+- Tests use keys generated for one run, or derived from a public sentence.
 
 ### UPD3: optional download
+
+**[Deferred]**; needs its own PO brief.
 
 - **Launcher coexistence first.** Prism Launcher, the Modrinth App and the
   CurseForge app own the `mods/` folder and may undo or duplicate a file put
@@ -251,16 +251,15 @@ Q-UPD5 (download deferred) and "no automatic installation" stand.
   and drop.
 - **Servers:** no download. Administrators use their own deployment.
 
-**Recommendation:** approve UPD2 for the first update after REL1, and decide
-UPD3 only after UPD2 has been used. Distribution through Modrinth
+**Recommendation:** decide UPD3 only after UPD2 has been used. Distribution through Modrinth
 (Q-REL3) would give most players updates in their launcher and may make UPD3
 unnecessary.
 
-## 8. Decisions required
+## 8. Decisions
 
-| Id | Question | Recommendation |
-| --- | --- | --- |
-| Q-UPD7 **[Open]** | Approve the format 1 details (§1, §2) | Approve |
-| Q-UPD8 **[Open]** | Manifest validity. Shorter limits an attacker more but needs offline signing more often | 180 days, renewed with each release; the tool allows up to 366 |
-| Q-UPD9 **[Open]** | When the PO creates the two production keys | When REL1 is scheduled, before its release commit, because their public halves ship in it once UPD2 exists |
-| Q-UPD10 **[Open]** | Enable GitHub immutable releases | Yes, before REL1 |
+| Id | Decision |
+| --- | --- |
+| Q-UPD7 **[Approved 2026-12-23]** | Manifest format 1 as described in §1 and §2 |
+| Q-UPD8 **[Approved 2026-12-23]** | Manifests are valid for 180 days and renewed with each release; the tool allows up to 366 |
+| Q-UPD9 **[Approved 2026-12-23]** | Production keys are created only during release preparation, before the release commit: their public halves ship in it |
+| Q-UPD10 **[Approved 2026-12-23]** | GitHub immutable releases are required before REL1. The repository setting is not enabled yet; the PO enables it |

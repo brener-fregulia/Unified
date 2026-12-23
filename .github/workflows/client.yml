@@ -20,6 +20,7 @@ on:
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'libs/release/**'
+      - 'libs/updates/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
@@ -45,6 +46,7 @@ on:
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'libs/release/**'
+      - 'libs/updates/**'
       - 'server/common/**'
       - 'tests/settings-runtime/**'
       - 'tests/acceptance/**'
@@ -79,9 +81,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and unit-test Unified Core and Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
         run: >-
-          ./gradlew :libs:core:build :libs:release:build :client:common:build :client:fabric:build :client:neoforge:build
+          ./gradlew :libs:core:build :libs:updates:build :libs:release:build :client:common:build :client:fabric:build :client:neoforge:build
           :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
-          :libs:core:jacocoTestReport :libs:release:jacocoTestReport :client:common:jacocoTestReport
+          :libs:core:jacocoTestReport :libs:updates:jacocoTestReport :libs:release:jacocoTestReport :client:common:jacocoTestReport
           :client:fabric:jacocoTestReport
       - name: Check the Fabric 26.4 client and its isolated distribution (Quick)
         run: >-
@@ -110,6 +112,7 @@ jobs:
             client/*/build/test-results/
             client/*/build/reports/coverage/
             libs/core/build/reports/coverage/
+            libs/updates/build/reports/coverage/
             libs/release/build/reports/coverage/
           if-no-files-found: ignore
 

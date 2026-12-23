@@ -11,6 +11,8 @@ on:
     paths:
       - 'mods/server/**'
       - 'libs/protocol/**'
+      - 'libs/updates/**'
+      - 'libs/core/**'
       - 'server/common/**'
       - 'tests/server-runtime/**'
       - 'targets/mc26_3/server/**'
@@ -28,6 +30,8 @@ on:
     paths:
       - 'mods/server/**'
       - 'libs/protocol/**'
+      - 'libs/updates/**'
+      - 'libs/core/**'
       - 'server/common/**'
       - 'tests/server-runtime/**'
       - 'targets/mc26_3/server/**'

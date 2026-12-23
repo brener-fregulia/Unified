@@ -57,7 +57,10 @@ Unified/
 ├── server/
 │   └── common/           Unified Server Common (SC8): vanilla-only companion core shared by the client's integrated-server host and Unified Server Fabric
 ├── libs/
-│   └── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
+│   ├── core/             Unified Core: configuration, versions and shared rules, compiled into the client
+│   ├── protocol/         Unified Protocol (Library), plain Java; optional server companion wire contract
+│   ├── updates/          Unified Updates (Library), UPD2: signed manifest verification and the opt-in update check
+│   └── release/          release metadata signing and the maintainer's tool (UPD1), never distributed
 ├── tests/
 │   ├── settings-runtime/ development-only Settings game test with the real client JAR
 │   ├── recipe-viewers/   development-only JEI and REI acceptance cases (RV3)
@@ -237,10 +240,10 @@ Every module workflow runs on `push` to `main`, on `pull_request` and on
 
 | Workflow | Own paths | Library and runtime-test paths |
 | --- | --- | --- |
-| `client.yml` | `client/**` | `libs/protocol/**`, `libs/core/**`, `libs/release/**`, `server/common/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
+| `client.yml` | `client/**` | `libs/protocol/**`, `libs/core/**`, `libs/updates/**`, `libs/release/**`, `server/common/**`, `tests/settings-runtime/**`, `tests/settings-neoforge-runtime/**`, `tests/server-runtime/**` |
 | `protocol.yml` | `libs/protocol/**` | none |
-| `server.yml` | `mods/server/**`, `server/common/**` | `libs/protocol/**`, `tests/server-runtime/**` |
-| `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `tests/server-runtime/**` |
+| `server.yml` | `mods/server/**`, `server/common/**` | `libs/protocol/**`, `libs/updates/**`, `libs/core/**`, `tests/server-runtime/**` |
+| `paper.yml` | `plugins/paper/**` | `libs/protocol/**`, `libs/updates/**`, `libs/core/**`, `tests/server-runtime/**` |
 
 Each list also contains the shared build files (`settings.gradle.kts`, root
 `build.gradle.kts`, root `gradle.properties`, `gradle/**`, `gradlew`,
@@ -251,7 +254,8 @@ own file. The list ends with `'!**/*.md'`.
 verifies `dist/` with the [packaging guard](../development/packaging-guard.md)
 and runs its negative tests. It watches every module that ships in `dist/`
 (`client` except `client/neoforge`, `mods/server`, `plugins/paper`,
-`libs/protocol`, `server/common`), the
+`libs/protocol`, `libs/core`, `libs/updates` with the trusted release keys,
+`server/common`), the
 shared build files (including the guard in `gradle/verification/`) and its
 own file, and ends with `'!**/*.md'`. `spike-multiloader.yml` also watches
 `gradle/verification/**`, because the universal spike reuses the guard.

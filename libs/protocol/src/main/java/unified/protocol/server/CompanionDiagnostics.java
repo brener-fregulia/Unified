@@ -98,6 +98,11 @@ public final class CompanionDiagnostics {
             return null;
         }
 
+        /** UPD2: what the server's own update check knows, or null while {@code updates.check} is off. */
+        default String updateStatus() {
+            return null;
+        }
+
         /** The live configuration (SC9.1), or {@code null} where changes are not supported (tests, the client host). */
         default LiveConfig liveConfig() {
             return null;
@@ -181,6 +186,8 @@ public final class CompanionDiagnostics {
                 + config.requestsPerTick() + " per tick, " + config.maxTickMicros() + " µs per tick, Shulker Access "
                 + config.shulkerAccessTickMicros() + " µs per tick, "
                 + ProtocolLimits.MAX_QUERY_ITEMS + " items per query");
+        String updates = source.updateStatus();
+        out.add("Updates: " + (updates == null ? "not checked (updates.check is off)" : updates));
         LiveConfig live = source.liveConfig();
         if (live != null) {
             out.add("Configuration: revision " + live.revision() + " (" + source.config().file().getFileName()

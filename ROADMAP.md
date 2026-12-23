@@ -92,7 +92,7 @@ these packages in sequence, without a review between them:
 | 2 | Licensing direction and verification | **Done** 2026-12-23 ([record](docs/development/licensing.md)); BL-LIC1 and BL-LIC2 block publication only |
 | 3 | Light Overlay (Light1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/light-overlay-v1.md)); manual QA waits |
 | 4 | Container Access (CA1–3) | **Done** 2026-12-23 on Fabric 26.3 and 26.4 ([spec](docs/qol/specifications/container-access-v1.md)); manual QA waits |
-| 5 | UPD2 update notification, moved before REL1 | Authorized |
+| 5 | UPD2 update notification, moved before REL1 | Done 2026-12-23 ([specification §8.2](docs/specifications/unified-server-administration-v1.md#82-the-check-upd2)); works once a release ships a production key |
 | 6 | Configuration import and export | Authorized |
 | 7 | R3 build profiles | Authorized |
 | 8 | Modern versions: 26.4.1 first, then the other 26.x targets | Authorized |
@@ -450,7 +450,7 @@ release-critical need arises.
 | **SC9.3** Remote administration in Unified Settings | Unified Server module (Overview, Configuration; Updates with UPD2) and horizontal module navigation | **Implemented 2026-12-14** (PO brief, before REL1; [spec §7](docs/specifications/unified-server-administration-v1.md#7-unified-server-settings-module-sc93), [navigation §31](docs/architecture/unified-settings-integration.md#31-module-selector-and-contextual-sidebar-sc93-implemented-2026-12-14)); manual QA pending | same |
 | **SC9.3.1** Administration and acceptance stabilization | The seven SC9.3 details approved, the remote-disable confirmation rule corrected, sensitive entries verified over TCP, the 26.4 concurrent-build race fixed, full validation | **Done 2026-12-14** (PO brief) | same |
 | **SC9.4** NeoForge server adapter | The administration features on NeoForge | With **R4** | same |
-| **UPD2, UPD3** Update notification, user-authorized download | UPD2 after the first release (client opt-in, server off by default); UPD3 (download and installation) deferred; automatic installation not planned ([UX and architecture proposal](docs/development/release-metadata.md#7-upd2-and-upd3-proposal), 2026-12-22) | **Proposed** / **Deferred** | same |
+| **UPD2, UPD3** Update notification, user-authorized download | UPD2 implemented 2026-12-23, before REL1 (client opt-in, server off by default); UPD3 (download and installation) deferred; automatic installation not planned | **Proposed** / **Deferred** | same |
 | **SC5, SC6** Further server companion work | As recorded in the companion architecture | **Proposed** | [server companion](docs/architecture/unified-server-companion.md) |
 | Inventory Tabs development | BL-IT1–BL-IT4 and its QA | REL1 candidate since 2026-12-23; experimental | [Inventory Tabs spec](docs/qol/specifications/inventory-tabs-v1.md) |
 | Further Unified Search integrations | Other searchable interfaces and expanded viewer search semantics beyond RM3 | **[Proposed]** | [Viewer plan](docs/discovery/rm3-recipe-viewers.md) |

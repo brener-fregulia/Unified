@@ -44,6 +44,9 @@ public final class WorkspacePreferences {
     private static final String SIDEBAR_CATEGORIES = "categories";
     /** SC9.3: the last page of each module, so switching modules returns where the player left (additive field). */
     private static final String LAST_BY_MODULE = "last_feature_by_module";
+    /** UPD2: additive fields; an absent or invalid value means off, and the installed version's own channel. */
+    private static final String UPDATE_CHECKS = "update_checks";
+    private static final String UPDATE_CHANNEL = "update_channel";
     private static final Pattern ID = Pattern.compile("^[a-z0-9][a-z0-9_.-]{0,63}$");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Logger LOGGER = LoggerFactory.getLogger("unified_settings");
@@ -62,6 +65,8 @@ public final class WorkspacePreferences {
     private @Nullable String lastModule;
     private @Nullable String lastFeature;
     private boolean experimentalFeaturesEnabled;
+    private boolean updateChecks;
+    private @Nullable String updateChannel;
     private final Map<String, Boolean> moduleExpansion = new LinkedHashMap<>();
     private final Map<String, Boolean> categoryExpansion = new LinkedHashMap<>();
     private final Map<String, String> lastByModule = new LinkedHashMap<>();
@@ -118,6 +123,16 @@ public final class WorkspacePreferences {
         return experimentalFeaturesEnabled;
     }
 
+    /** Whether the player turned on automatic update checks; false unless the file holds the boolean {@code true}. */
+    public boolean isUpdateChecks() {
+        return updateChecks;
+    }
+
+    /** The id of the release channel the player chose, or null for the default. */
+    public @Nullable String getUpdateChannel() {
+        return updateChannel;
+    }
+
     /**
      * Expanded (true) or collapsed (false) module groups the player chose, by module id (§29.3). A module not listed
      * has no saved choice. Read-only.
@@ -165,9 +180,9 @@ public final class WorkspacePreferences {
         status = schema != null && schema > SCHEMA_VERSION ? LoadStatus.NEWER : LoadStatus.LOADED;
         OpeningBehavior behavior = OpeningBehavior.fromId(string(root.get(OPENING)));
         openingBehavior = behavior != null ? behavior : OpeningBehavior.HOME;
-        JsonElement experimental = root.get(EXPERIMENTAL);
-        experimentalFeaturesEnabled = experimental != null && experimental.isJsonPrimitive()
-                && experimental.getAsJsonPrimitive().isBoolean() && experimental.getAsBoolean();
+        experimentalFeaturesEnabled = isTrue(root.get(EXPERIMENTAL));
+        updateChecks = isTrue(root.get(UPDATE_CHECKS));
+        updateChannel = validOrNull(string(root.get(UPDATE_CHANNEL)));
         String module = validOrNull(string(root.get(LAST_MODULE)));
         String feature = validOrNull(string(root.get(LAST_FEATURE)));
         // Only a complete pair is a selection: a feature id alone could name a feature of another module.
@@ -246,6 +261,32 @@ public final class WorkspacePreferences {
         }
         write(json -> json.addProperty(EXPERIMENTAL, enabled));
         experimentalFeaturesEnabled = enabled;
+    }
+
+    /**
+     * Stores whether update checks run automatically; nothing changes when the write fails.
+     *
+     * @throws IOException when the file cannot be written (including a file from a newer schema)
+     */
+    public void setUpdateChecks(boolean enabled) throws IOException {
+        if (enabled == updateChecks) {
+            return;
+        }
+        write(json -> json.addProperty(UPDATE_CHECKS, enabled));
+        updateChecks = enabled;
+    }
+
+    /**
+     * Stores the release channel; nothing changes when the write fails.
+     *
+     * @throws IOException when the file cannot be written (including a file from a newer schema)
+     */
+    public void setUpdateChannel(String channel) throws IOException {
+        if (!validId(channel) || channel.equals(updateChannel)) {
+            return;
+        }
+        write(json -> json.addProperty(UPDATE_CHANNEL, channel));
+        updateChannel = channel;
     }
 
     /**
@@ -349,6 +390,10 @@ public final class WorkspacePreferences {
         }
         root = next;
         status = LoadStatus.LOADED;
+    }
+
+    private static boolean isTrue(@Nullable JsonElement e) {
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isBoolean() && e.getAsBoolean();
     }
 
     private static boolean validId(String id) {

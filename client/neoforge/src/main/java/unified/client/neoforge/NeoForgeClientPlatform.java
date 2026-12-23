@@ -2,6 +2,7 @@ package unified.client.neoforge;
 
 import java.nio.file.Path;
 import java.util.List;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -17,7 +18,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import unified.client.ClientBootstrap;
 import unified.client.ClientPlatform;
+import unified.release.Platform;
 import unified.settings.ui.SettingsEntry;
 
 /**
@@ -49,6 +52,22 @@ final class NeoForgeClientPlatform implements ClientPlatform {
     @Override
     public boolean isDevelopmentEnvironment() {
         return !FMLLoader.getCurrent().isProduction();
+    }
+
+    @Override
+    public Platform releasePlatform() {
+        return Platform.NEOFORGE;
+    }
+
+    @Override
+    public String clientVersion() {
+        return ModList.get().getModContainerById(ClientBootstrap.MOD_ID)
+                .map(mod -> mod.getModInfo().getVersion().toString()).orElse("unknown");
+    }
+
+    @Override
+    public String minecraftVersion() {
+        return SharedConstants.getCurrentVersion().name();
     }
 
     @Override

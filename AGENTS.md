@@ -67,7 +67,7 @@ commit message or the document.
 | `docs/qa/pending-manual-tests.md` | Pending manual QA backlog for every module |
 | `docs/development/technical-backlog.md` | Pending work that is not yet specified or implemented (bugs, UX, architecture, research) |
 | `docs/development/versioning.md` | Per-module versioning, tags and changelog policy |
-| `docs/development/release-metadata.md` | Release descriptors, signed update manifests, key rotation and revocation, offline procedure (UPD1, `libs/release`; details [Proposed]) |
+| `docs/development/release-metadata.md` | Release descriptors, signed update manifests, key rotation and revocation, offline procedure (UPD1, `libs/release`, approved 2026-12-23); the opt-in update check (UPD2) is `libs/updates`, [specification §8.2](docs/specifications/unified-server-administration-v1.md#82-the-check-upd2) |
 | `docs/development/technical-review-tr1.md` | TR1 findings REV-001 to REV-011 with evidence, dispositions and PO decisions (reviewed 2026-12-22) |
 | `docs/development/licensing.md` | Licensing per module and artifact (Q-REL2, [Approved 2026-12-23]) and the publication blockers BL-LIC1 and BL-LIC2 |
 | `docs/development/coverage.md` | Unit-test coverage reports, no thresholds (Q-TR1-4) |

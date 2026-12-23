@@ -30,6 +30,8 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
     private final Supplier<Check> shulkerAccess;
     /** SA4.1: why Shulker Access is requested but not attached, else null. */
     private final Supplier<String> shulkerProblem;
+    /** UPD2: the update check's status line, or null while it is off. */
+    private final Supplier<String> updates;
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion) {
         this(owner, config, companion, () -> null);
@@ -47,6 +49,13 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
 
     PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
             Supplier<LiveConfig> live, Supplier<Check> shulkerAccess, Supplier<String> shulkerProblem) {
+        this(owner, config, companion, live, shulkerAccess, shulkerProblem, () -> null);
+    }
+
+    PaperDiagnostics(Plugin owner, Supplier<CompanionConfig.Loaded> config, Supplier<PaperCompanion> companion,
+            Supplier<LiveConfig> live, Supplier<Check> shulkerAccess, Supplier<String> shulkerProblem,
+            Supplier<String> updates) {
+        this.updates = updates;
         this.shulkerProblem = shulkerProblem;
         this.owner = owner;
         this.config = config;
@@ -66,6 +75,11 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
     @Override
     public String shulkerAccessProblem() {
         return shulkerProblem.get();
+    }
+
+    @Override
+    public String updateStatus() {
+        return updates.get();
     }
 
     @Override

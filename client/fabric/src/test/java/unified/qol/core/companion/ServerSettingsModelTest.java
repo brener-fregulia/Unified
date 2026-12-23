@@ -342,7 +342,7 @@ class ServerSettingsModelTest {
         loaded();
         runUntil(() -> model.counters() != null, 100);
         assertEquals(Access.READ, model.access());
-        assertEquals(14, model.entries().size()); // SA4.1 added limits.shulker_access_tick_micros
+        assertEquals(15, model.entries().size()); // UPD2 added updates.check
         assertFalse(model.editable("limits.burst"), "read-only without the config permission");
         assertTrue(model.revision() > 0);
         assertEquals(2, model.checks().size());

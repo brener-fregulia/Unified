@@ -18,7 +18,7 @@ itself, in its changelog entry and in the feature catalog.
 | Rules for contributors and coding agents | [AGENTS.md](../AGENTS.md) |
 | Linux / WSL development environment | [linux-setup.md](development/linux-setup.md) ([CachyOS audit](development/cachyos-environment-audit.md)) |
 | Versions, tags, changelog policy | [versioning.md](development/versioning.md) ([public changelog](../CHANGELOG.md)) |
-| Release metadata, signing, key rotation and revocation (UPD1) | [release-metadata.md](development/release-metadata.md) |
+| Release metadata, signing, key rotation and revocation (UPD1); update check (UPD2) | [release-metadata.md](development/release-metadata.md); [specification §8](specifications/unified-server-administration-v1.md#8-update-discovery-upd1-upd2) |
 | Technical review findings REV-001 to REV-011 (TR1, TR1.1) | [technical-review-tr1.md](development/technical-review-tr1.md) |
 | Licensing per module and artifact (Q-REL2) | [licensing.md](development/licensing.md) |
 | Shulker Access completion (SA5): drop gate, Lithium, input fixes | [sa5.md](qa/sa5.md) |

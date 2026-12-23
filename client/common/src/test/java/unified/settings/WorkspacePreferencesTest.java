@@ -63,6 +63,26 @@ class WorkspacePreferencesTest {
         assertFalse(Files.exists(file()), "loading writes nothing");
     }
 
+    /** UPD2: checks are off unless the player turned them on; anything odd in the file means off. */
+    @Test
+    void updateChecksAreOptInAndKeepTheChosenChannel() throws IOException {
+        WorkspacePreferences prefs = new WorkspacePreferences(file());
+        assertFalse(prefs.isUpdateChecks());
+        assertNull(prefs.getUpdateChannel());
+        prefs.setUpdateChecks(false);
+        assertFalse(Files.exists(file()), "nothing changed, nothing written");
+        prefs.setUpdateChecks(true);
+        prefs.setUpdateChannel("beta");
+        prefs.setUpdateChannel("../x");
+        WorkspacePreferences next = new WorkspacePreferences(file());
+        assertTrue(next.isUpdateChecks());
+        assertEquals("beta", next.getUpdateChannel());
+        write("{\"schemaVersion\": 1, \"update_checks\": \"true\", \"update_channel\": 3}");
+        WorkspacePreferences odd = new WorkspacePreferences(file());
+        assertFalse(odd.isUpdateChecks());
+        assertNull(odd.getUpdateChannel());
+    }
+
     @Test
     void choicesPersistAcrossSessionsByStableIds() throws IOException {
         WorkspacePreferences prefs = new WorkspacePreferences(file());

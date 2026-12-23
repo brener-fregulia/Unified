@@ -46,6 +46,21 @@ public final class WorkspaceKeys {
     public static final String CHANGELOG_HINT = "unified_settings.docs.changelog.hint";
     public static final String CHANGELOG_NARRATION = "unified_settings.docs.changelog.narration";
     public static final String MODULE_TAB_NARRATION = "unified_settings.module_tab.narration";
+    public static final String UPDATES = "unified_settings.home.updates";
+    public static final String UPDATES_INSTALLED = "unified_settings.updates.installed";
+    public static final String UPDATES_HINT = "unified_settings.updates.hint";
+    public static final String UPDATES_CHECK = "unified_settings.updates.check";
+    public static final String UPDATES_CHECKING = "unified_settings.updates.checking";
+    public static final String UPDATES_OPEN = "unified_settings.updates.open";
+    public static final String UPDATES_OPEN_NARRATION = "unified_settings.updates.open.narration";
+    public static final String UPDATES_LAST = "unified_settings.updates.last_check";
+    public static final String UPDATES_AUTO = "unified_settings.updates.automatic";
+    public static final String UPDATES_AUTO_HINT = "unified_settings.updates.automatic.hint";
+    public static final String UPDATES_AUTO_OFF = "unified_settings.updates.automatic.off";
+    public static final String UPDATES_AUTO_ON = "unified_settings.updates.automatic.on";
+    public static final String UPDATES_CHANNEL = "unified_settings.updates.channel";
+    public static final String UPDATES_CHANNEL_HINT = "unified_settings.updates.channel.hint";
+    public static final String NAV_HOME_UPDATE = "unified_settings.nav.home_update";
 
     private WorkspaceKeys() {
     }
@@ -53,5 +68,15 @@ public final class WorkspaceKeys {
     /** A module's description, under the Mod Menu key convention every Unified mod already provides. */
     public static String moduleDescription(String moduleId) {
         return "modmenu.descriptionTranslation." + moduleId;
+    }
+
+    /** The text of an update state (UPD2); {@code id} is the state's lower-case name. */
+    public static String updateState(String id) {
+        return "unified_settings.updates.state." + id;
+    }
+
+    /** The name of a release channel. */
+    public static String updateChannel(String id) {
+        return "unified_settings.updates.channel." + id;
     }
 }

@@ -6,10 +6,15 @@ import java.util.function.Function;
 import org.bukkit.plugin.Plugin;
 import org.slf4j.Logger;
 import unified.protocol.MonotonicClock;
+import unified.protocol.ProtocolLimits;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.ConfigFile;
 import unified.protocol.server.LiveConfig;
+import unified.release.Platform;
+import unified.release.Product;
+import unified.update.ServerUpdates;
+import unified.update.UpdateChecker;
 
 /**
  * The companion's lifecycle on Paper, including live configuration changes (SC9.1): kept apart from the
@@ -37,11 +42,17 @@ final class PaperRuntime {
     private unified.server.paper.shulker.PaperShulkerAccess access;
     /** SA4: why Shulker Access is requested but not attached, or null. */
     private String accessProblem;
+    /** UPD2: the server's own opt-in update check. */
+    private final ServerUpdates updates;
 
     PaperRuntime(Plugin owner, Logger logger, CompanionConfig.Loaded loaded, ConfigFile.Io io, MonotonicClock clock) {
         this.owner = owner;
         this.logger = logger;
         this.clock = clock;
+        this.updates = new ServerUpdates(() -> UpdateChecker.create(Product.SERVER, Platform.PAPER,
+                owner.getPluginMeta().getVersion(), owner.getServer().getMinecraftVersion(),
+                ProtocolLimits.PROTOCOL_VERSION, ProtocolLimits.PROTOCOL_VERSION,
+                owner.getDataFolder().toPath().resolve("updates"), logger::debug), logger::info);
         this.live = new LiveConfig(loaded, new ConfigFile(loaded.file(), PARSER, io), this::apply, new LiveConfig.Log() {
             @Override
             public void info(String line) {
@@ -60,6 +71,12 @@ final class PaperRuntime {
         if (live.config().enabled()) {
             enable(live.config());
         }
+        updates.configure(live.config().updatesCheck());
+    }
+
+    /** UPD2: the {@code /unified status} line of the update check, or null while it is off. */
+    String updateStatus() {
+        return updates.status();
     }
 
     LiveConfig live() {
@@ -85,6 +102,7 @@ final class PaperRuntime {
                 shulkerAccess(next);
             }
         }
+        updates.configure(next.updatesCheck());
         if (!previous.shulkerSummary() || !previous.enabled()) {
             String notice = CompanionDiagnostics.shulkerNotice(PaperDiagnostics.NAME, next);
             if (notice != null) {
@@ -102,7 +120,7 @@ final class PaperRuntime {
         // SC9.2: typed administration with the same permissions and LiveConfig as /unified.
         created.endpoint().attachAdmin(new unified.protocol.server.SourceAdmin<>(
                 () -> new PaperDiagnostics(owner, () -> live().loaded(), this::companion, this::live,
-                        this::shulkerAccessCheck, this::shulkerAccessProblem),
+                        this::shulkerAccessCheck, this::shulkerAccessProblem, this::updateStatus),
                 unified.protocol.NamespacedId.of("unified", "paper"),
                 player -> player.hasPermission(PaperAdminCommand.PERMISSION),
                 player -> player.hasPermission(PaperAdminCommand.CONFIG_PERMISSION)));
@@ -122,6 +140,7 @@ final class PaperRuntime {
 
     /** Plugin disable: the running companion, which the plugin reports and clears, and nothing kept here. */
     PaperCompanion stop() {
+        updates.close();
         // The plugin is already disabled: Paper refuses plugin messages now, so no offer change is sent (the sessions
         // end with the plugin anyway). The adapter still removes its menu listeners.
         if (access != null) {

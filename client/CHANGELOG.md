@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- **Update checks**, off by default: Unified Settings Home shows the installed version, the newest version for your
+  Minecraft and loader, and when it was last checked. "Check now" asks once; automatic checks run at most once a day
+  when the game starts. Only answers signed by the project count. Unified never downloads or installs an update, and
+  shows nothing during play. Development builds cannot verify releases yet and say so (UPD2).
 - **Container Access**: right-click a sign or item frame attached to a chest, barrel, Ender Chest or Shulker Box to open
   the container behind it; sneak to use the sign or frame itself. On servers with sign shops, sneak or turn off wall
   signs in its settings. The idea comes from the ClickThrough mod.

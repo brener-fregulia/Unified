@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- `updates.check` (default `false`, live): the server checks at most once a day whether a newer Unified Server exists
+  for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is downloaded.
+  Development builds cannot verify releases yet and say so (UPD2).
 - Shulker Access is also qualified for Paper 26.3 build **277**, the recommended build; build 273 stays qualified.
   Every other build, 276 included, is still refused
   ([qualification](../../docs/qa/sa4.md#build-277-qualification-2026-12-22)).

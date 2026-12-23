@@ -578,7 +578,7 @@ kept in the third column.
 | Q-UPD4 | Who holds the offline signing key and where signing runs (local, not CI) | PO | **[Approved]** offline private keys controlled by the maintainer; explicit key rotation and revocation. No production key generated yet |
 | Q-UPD5 | Download and staging (UPD3) ever, and for which products | Defer | **[Deferred]** download and installation |
 | Q-UPD6 | Detect launcher-managed instances only to adjust wording | Approve for UPD2 | [Open] (UPD2, after the release) |
-| Q-UPD7–Q-UPD10 | Manifest format details, validity, key creation date, GitHub immutable releases (2026-12-22) | [Release metadata §8](../development/release-metadata.md#8-decisions-required) | [Open] |
+| Q-UPD7–Q-UPD10 | Manifest format details, validity, key creation date, GitHub immutable releases (2026-12-22) | [Release metadata §8](../development/release-metadata.md#8-decisions) | **[Approved 2026-12-23]** |
 
 Related open questions unchanged: Q-REL3, Q-REL5, Q-REL7. SC9.4 (NeoForge)
 belongs to R4. The next milestone after SC9.1 is LA1, pending explicit

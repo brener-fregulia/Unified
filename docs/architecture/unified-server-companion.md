@@ -1400,7 +1400,7 @@ feature freeze, which the PO revoked later the same day.
 
 | Where | What |
 | --- | --- |
-| `libs/protocol` `ConfigKey` | The eight keys: type, bounds, default, strict parsing, completion values |
+| `libs/protocol` `ConfigKey` | The keys ([registry](../specifications/unified-server-administration-v1.md#1-configuration-keys)): type, bounds, default, strict parsing, completion values |
 | `libs/protocol` `ConfigFile` | Tree editing that keeps unknown keys, order and number text; temporary file, `force`, `.bak`, atomic move; an `Io` seam for failure tests |
 | `libs/protocol` `LiveConfig` | `set` and `reload`: validation, persistence, apply on the caller's (server) thread, rollback, revision, audit, effect lines |
 | `libs/protocol` `CompanionConfig.parseStrict` | Strict reading for `reload` (problems versus unknown keys) |

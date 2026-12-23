@@ -227,6 +227,15 @@ final class FabricTcpScenario {
         ctx.waitFor(mc -> QolProbe.hasShulkerGrant(), 200);
         check(ctx.computeOnClient(mc -> QolProbe.offerChanges()) >= 1, "renegotiated after OFFER_CHANGED");
 
+        // UPD2: off by default; without a production key the running server says so and asks nothing.
+        has(console("unified status"), "Updates: not checked (updates.check is off)", "update check off by default");
+        int checkLog = test.process.mark();
+        console("unified config set updates.check true");
+        check(test.process.since(checkLog).stream().anyMatch(l -> l.contains(
+                "Update check: this build cannot verify releases")), "update check: one log line");
+        has(console("unified status"), "Updates: this build cannot verify releases", "update check status");
+        console("unified config set updates.check false");
+
         String burst = config("limits.burst");
         List<String> refused = console("unified config set limits.burst 99");
         check(refused.stream().anyMatch(l -> l.contains("1") && l.contains("64")), "refused with range: " + refused);

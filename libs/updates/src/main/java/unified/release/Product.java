@@ -33,7 +33,8 @@ public enum Product {
         return tagPrefix + "/v" + version;
     }
 
-    String notesUrl(String version) {
+    /** The release page, in the compiled-in repository. */
+    public String notesUrl(String version) {
         return REPOSITORY + "releases/tag/" + tag(version);
     }
 

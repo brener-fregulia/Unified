@@ -39,13 +39,22 @@ final class PaperAdminScenario {
                 + "unified.admin)")), "paper: command labels");
         check(server.console("unified help", "unified reload").stream().anyMatch(l -> l.contains("/unified status")),
                 "paper: help");
-        List<String> status = server.console("unified status", "Request limits:");
+        List<String> status = server.console("unified status", "Updates:");
         check(status.contains("Companion: enabled and running") && status.contains("Active sessions: 1"),
                 "paper: status " + status);
         check(status.stream().anyMatch(l -> l.startsWith("Platform: Paper") && l.contains("Minecraft 26.3")),
                 "paper: platform " + status);
         check(server.console("unified validate", "Local checks only").stream()
                 .anyMatch(l -> SUMMARY.matcher(l).matches()), "paper: validate 0 FAIL");
+        // UPD2: off by default; without a production key the running server says so and asks nothing.
+        check(status.contains("Updates: not checked (updates.check is off)"), "paper: update check off " + status);
+        int updateLog = server.mark();
+        server.console("unified config set updates.check true", "updates.check");
+        check(server.since(updateLog).stream().anyMatch(l -> l.contains(
+                "Update check: this build cannot verify releases")), "paper: update check log line");
+        status = server.console("unified status", "Updates:");
+        check(status.contains("Updates: this build cannot verify releases"), "paper: update status " + status);
+        server.console("unified config set updates.check false", "updates.check");
         String name = ctx.computeOnClient(mc -> mc.getUser().getName());
         String uuid = ctx.computeOnClient(mc -> mc.player.getUUID().toString());
         List<String> player = server.console("unified player " + name, "Client channel:");

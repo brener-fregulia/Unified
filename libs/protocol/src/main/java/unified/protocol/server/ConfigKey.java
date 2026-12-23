@@ -25,7 +25,9 @@ public enum ConfigKey {
     /** SA4.1 [Approved 2026-12-20, PO]: Shulker Access's own per-tick time budget, default 1500 µs. */
     SHULKER_ACCESS_TICK_MICROS("limits.shulker_access_tick_micros", true, CompanionConfig.MIN_MICROS,
             CompanionConfig.MAX_MICROS),
-    LOG_REJECTIONS("diagnostics.log_rejections", false, 0, 0);
+    LOG_REJECTIONS("diagnostics.log_rejections", false, 0, 0),
+    /** UPD2: the server's own opt-in update check; its result goes to the log and {@code /unified status} only. */
+    UPDATES_CHECK("updates.check", false, 0, 0);
 
     private static final ConfigKey[] VALUES = values();
 
@@ -115,6 +117,7 @@ public enum ConfigKey {
             case MAX_TICK_MICROS -> config.maxTickMicros();
             case SHULKER_ACCESS_TICK_MICROS -> config.shulkerAccessTickMicros();
             case LOG_REJECTIONS -> config.logRejections();
+            case UPDATES_CHECK -> config.updatesCheck();
         };
     }
 
@@ -136,7 +139,7 @@ public enum ConfigKey {
         int shulkerMicros = this == SHULKER_ACCESS_TICK_MICROS ? i : c.shulkerAccessTickMicros();
         boolean log = this == LOG_REJECTIONS ? b : c.logRejections();
         return new CompanionConfig(enabled, cooldown, shulker, rps, burst, perTick, micros, log, owner, names, progress, timers,
-                this == SHULKER_ACCESS ? b : c.shulkerAccess(), shulkerMicros);
+                this == SHULKER_ACCESS ? b : c.shulkerAccess(), shulkerMicros, this == UPDATES_CHECK ? b : c.updatesCheck());
     }
 
     /**

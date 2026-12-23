@@ -1,10 +1,15 @@
 package unified.settings.ui;
 
 import java.net.URI;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -29,6 +34,8 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.ClientUpdates;
+import unified.release.Channel;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.api.PanelArea;
 import unified.settings.api.SettingsWorkspace;
@@ -40,6 +47,7 @@ import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.registry.ModuleEntry;
 import unified.settings.registry.ProviderRegistry;
+import unified.update.UpdateStatus;
 
 /**
  * The shared settings workspace (docs/architecture/unified-settings-integration.md §20, §31). Its frame is the
@@ -80,6 +88,9 @@ public final class UnifiedSettingsScreen extends Screen {
     private @Nullable NavList nav;
     private boolean building;
     private @Nullable HomeList home;
+    /** Kept while a finished update check rebuilds Home, so the rows stay where the player was reading. */
+    private double homeScroll;
+    private @Nullable UpdateStatus shownUpdates;
     /** The Home row, fixed above the scrolling sidebar so it stays reachable (§22.1). */
     private NavList.@Nullable RowButton homeButton;
     private @Nullable WorkspacePreferences preferences;
@@ -352,6 +363,9 @@ public final class UnifiedSettingsScreen extends Screen {
         for (Session session : live()) {
             SettingsWorkspace workspace = Objects.requireNonNull(session.workspace);
             safeRun(session.entry.modId(), "opened", workspace::opened);
+        }
+        if (home != null) {
+            homeScroll = home.scrollAmount();
         }
         home = null;
         rememberSelection(navigation);
@@ -765,6 +779,7 @@ public final class UnifiedSettingsScreen extends Screen {
                 new HomeList.Part(Component.translatable(WorkspaceKeys.EXPERIMENTAL), HomeList.TEXT),
                 new HomeList.Part(Component.translatable(WorkspaceKeys.EXPERIMENTAL_HINT), HomeList.MUTED)),
                 List.of(experimental), 0));
+        updateRows(rows, rowWidth);
         // RM2: the global Changelog entry, opened only through the vanilla link confirmation.
         rows.add(HomeList.row(font, rowWidth, List.of(
                 new HomeList.Part(Component.translatable(WorkspaceKeys.HOME_DOCUMENTATION), HomeList.HEADING)),
@@ -781,8 +796,110 @@ public final class UnifiedSettingsScreen extends Screen {
         HomeList list = new HomeList(minecraft, panelWidth, bodyHeight, top(), rowWidth);
         list.setX(left);
         list.setRows(rows);
+        list.setScrollAmount(homeScroll);
         addRenderableWidget(list);
         home = list;
+    }
+
+    /** UPD2: what the last update check found, "Check now", the release page and the two preferences. */
+    private void updateRows(List<HomeList.Row> rows, int rowWidth) {
+        UpdateStatus status = ClientUpdates.checker().status();
+        shownUpdates = status;
+        rows.add(HomeList.row(font, rowWidth, List.of(
+                new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES), HomeList.HEADING)), List.of(), 4));
+        String version = status.latest().orElse("");
+        ClientUpdates.Installed installed = ClientUpdates.installed();
+        boolean supported = status.state() != UpdateStatus.State.UNSUPPORTED;
+        List<HomeList.Part> parts = new ArrayList<>();
+        parts.add(new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_INSTALLED, installed.version(),
+                installed.minecraft()), HomeList.TEXT));
+        if (!status.available()) {
+            parts.add(new HomeList.Part(updateState(status, version), HomeList.TEXT));
+        }
+        status.lastCheck().ifPresent(time -> parts.add(new HomeList.Part(
+                Component.translatable(WorkspaceKeys.UPDATES_LAST, localTime(time)), HomeList.MUTED)));
+        List<AbstractWidget> widgets = List.of();
+        if (supported) {
+            Button check = Button.builder(Component.translatable(status.checking() ? WorkspaceKeys.UPDATES_CHECKING
+                    : WorkspaceKeys.UPDATES_CHECK), button -> {
+                        ClientUpdates.checker().checkNow(ClientUpdates.channel());
+                        rebuildRequested = true;
+                    }).bounds(0, 0, 110, 20).build();
+            check.active = !status.checking();
+            widgets = List.of(check);
+        }
+        rows.add(HomeList.row(font, rowWidth, parts, widgets, 0));
+        if (status.available() && status.page().isPresent()) {
+            URI page = status.page().get();
+            Button open = Button.builder(Component.translatable(WorkspaceKeys.UPDATES_OPEN), button -> openLink(page))
+                    .bounds(0, 0, 110, 20)
+                    .createNarration(narration -> Component.translatable(WorkspaceKeys.UPDATES_OPEN_NARRATION, version))
+                    .build();
+            rows.add(HomeList.row(font, rowWidth, List.of(new HomeList.Part(updateState(status, version),
+                    HomeList.HEADING)), List.of(open), 0));
+        }
+        if (!supported) {
+            return;
+        }
+        rows.add(HomeList.row(font, rowWidth, List.of(new HomeList.Part(
+                Component.translatable(WorkspaceKeys.UPDATES_HINT), HomeList.MUTED)), List.of(), 0));
+        CycleButton<Boolean> automatic = CycleButton.builder((Boolean on) -> Component.translatable(on
+                        ? WorkspaceKeys.UPDATES_AUTO_ON : WorkspaceKeys.UPDATES_AUTO_OFF),
+                        preferences().isUpdateChecks())
+                .withValues(List.of(false, true)).displayOnlyValue()
+                .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.UPDATES_AUTO), (button, value) -> {
+                    if (saveUpdatePreference(() -> preferences().setUpdateChecks(value))) {
+                        ClientUpdates.preferencesChanged();
+                    } else {
+                        button.setValue(preferences().isUpdateChecks());
+                    }
+                });
+        rows.add(HomeList.row(font, rowWidth, List.of(
+                new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_AUTO), HomeList.TEXT),
+                new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_AUTO_HINT), HomeList.MUTED)),
+                List.of(automatic), 0));
+        CycleButton<Channel> channel = CycleButton.builder(
+                        (Channel c) -> Component.translatable(WorkspaceKeys.updateChannel(c.id())),
+                        ClientUpdates.channel())
+                .withValues(List.of(Channel.values())).displayOnlyValue()
+                .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.UPDATES_CHANNEL), (button, value) -> {
+                    if (saveUpdatePreference(() -> preferences().setUpdateChannel(value.id()))) {
+                        ClientUpdates.preferencesChanged();
+                    } else {
+                        button.setValue(ClientUpdates.channel());
+                    }
+                });
+        rows.add(HomeList.row(font, rowWidth, List.of(
+                new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_CHANNEL), HomeList.TEXT),
+                new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_CHANNEL_HINT), HomeList.MUTED)),
+                List.of(channel), 0));
+    }
+
+    private static Component updateState(UpdateStatus status, String version) {
+        return Component.translatable(WorkspaceKeys.updateState(status.state().name().toLowerCase(Locale.ROOT)),
+                version);
+    }
+
+    private interface PreferenceWrite {
+        void run() throws Exception;
+    }
+
+    private boolean saveUpdatePreference(PreferenceWrite write) {
+        try {
+            write.run();
+            if (messageIsError) {
+                setMessage(Component.empty(), false);
+            }
+            return true;
+        } catch (Exception e) {
+            LOGGER.warn("Unified Settings could not save an update preference", e);
+            setMessage(Component.translatable(WorkspaceKeys.PREFERENCES_SAVE_FAILED), true);
+            return false;
+        }
+    }
+
+    private static String localTime(Instant time) {
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(time);
     }
 
     private static String openingKey(OpeningBehavior behavior) {
@@ -796,7 +913,10 @@ public final class UnifiedSettingsScreen extends Screen {
 
     private Component navLabel(WorkspaceNavigation.Row row) {
         if (row.kind() == WorkspaceNavigation.Kind.HOME) {
-            return Component.translatable(WorkspaceKeys.HOME);
+            Component name = Component.translatable(WorkspaceKeys.HOME);
+            // UPD2: the one quiet sign of a verified newer version; nothing is ever shown during play.
+            return ClientUpdates.checker().status().available()
+                    ? Component.translatable(WorkspaceKeys.NAV_HOME_UPDATE, name) : name;
         }
         WorkspaceNavigation.Module module = module(row.moduleId());
         return switch (row.kind()) {
@@ -943,6 +1063,9 @@ public final class UnifiedSettingsScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        if (home != null && !ClientUpdates.checker().status().equals(shownUpdates)) {
+            rebuildRequested = true; // a check started or finished while Home is on screen
+        }
         if (rebuildRequested) {
             rebuildRequested = false;
             rebuildWidgets();

@@ -78,6 +78,9 @@ dependencies {
     // Unified Protocol (Library): plain Java, nested (jar-in-jar). Fabric loads one copy for every Unified mod.
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
+    // Unified Updates (Library), UPD2: signed manifest verification and the opt-in check.
+    implementation(project(":libs:updates"))
+    include(project(":libs:updates"))
     // The vanilla-only companion core (SC8), shared with Unified Client's integrated-server host.
     implementation(project(":server:common"))
     include(project(":server:common"))

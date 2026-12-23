@@ -42,7 +42,8 @@ subprojects {
 }
 
 // Q-REL2: Apache-2.0 for every distributed JAR except those that contain the Paper part (GPL-3.0-only as a whole).
-for ((module, license) in listOf(":libs:protocol" to "apache", ":server:common" to "apache", ":client:fabric" to "apache",
+for ((module, license) in listOf(":libs:protocol" to "apache", ":libs:updates" to "apache",
+        ":server:common" to "apache", ":client:fabric" to "apache",
         ":mods:server" to "apache", ":plugins:paper" to "gpl")) {
     val texts = layout.projectDirectory.dir("gradle/licensing/$license")
     project(module) { tasks.withType<Jar>().matching { it.name == "jar" }.configureEach { from(texts) } }
@@ -582,7 +583,8 @@ subprojects {
 // Gradle's own jacoco plugin on the modules that have unit tests. A report only: no threshold, no verification rule,
 // and no build, check or acceptance task depends on it. Game and network scenarios are not measured, so a class only
 // they exercise shows 0 %; and it has nothing to do with the (suspended) performance benchmarks.
-val coverageModules = listOf(":libs:protocol", ":libs:core", ":libs:release", ":client:common", ":client:fabric",
+val coverageModules = listOf(":libs:protocol", ":libs:core", ":libs:updates", ":libs:release",
+    ":client:common", ":client:fabric",
     ":mods:server", ":plugins:paper", ":plugins:paper-shulker").filter { !port || !it.startsWith(":plugins:") }
 val coverageCsv = coverageModules.associateWith { path ->
     project(path).layout.projectDirectory.file("build/${if (port) "26.4/" else ""}reports/coverage/coverage.csv").asFile
@@ -733,6 +735,12 @@ val distContract: List<String> = buildList {
     val serverOnly = listOf("--forbid-reference", "net/minecraft/client/", "--forbid-reference", "com/mojang/blaze3d/",
         "--forbid-prefix", "unified/qol/", "--forbid-prefix", "unified/optimizations/", "--forbid-prefix", "unified/settings/")
     val protocolDirs = project(":libs:protocol").sourceSets()["main"].outputDirs()
+    // UPD2: the update check, nested the same way. The signing half of the release metadata (:libs:release) is a
+    // maintainer tool: neither its classes nor a private key may be in any product, however they got there.
+    val updates = listOf("--nested", "unified-updates-*.jar") + project(":libs:updates").sourceSets()["main"].outputDirs()
+        .flatMap { listOf("--nested-from", "unified-updates-*.jar=${it.path}") } + nestedLicense("unified-updates-*.jar")
+    val noSigning = listOf("PrivateKeys", "ReleaseTool", "Artifacts")
+        .flatMap { listOf("--forbid", "unified/release/$it.class", "--forbid-reference", "unified/release/$it") }
     // SC8: the vanilla-only companion core, nested (never flattened) so Fabric keeps one copy with both JARs installed.
     val serverCommonDirs = project(":server:common").sourceSets()["main"].outputDirs()
     val serverCommon = listOf("--nested", "unified-server-common-*.jar") +
@@ -774,8 +782,8 @@ val distContract: List<String> = buildList {
         "--forbid-dependency", "kotlinforforge",
         // MV1: Unified Core's shared plain Java (libs/core, Java 21 floor) is compiled into the client, not nested.
         "--require", "unified/qol/core/config/ConfigurationService.class",
-        "--require", "unified/core/version/UnifiedVersion.class",
-        "--require", "unified/core/version/minecraft-releases.txt",
+        // UPD2: the version rules are in the nested update library, once.
+        "--forbid-prefix", "unified/core/version/", "--require", "unified/client/ClientUpdates.class",
         // SA3.1: Inventory Tabs hides a parent's storage slots behind a shown Shulker Box; without this Mixin hidden
         // slots would stay clickable, so its absence must fail packaging.
         "--require", "unified/qol/mixin/SlotHiddenMixin.class",
@@ -818,7 +826,8 @@ val distContract: List<String> = buildList {
         "--require", "assets/unified_client/lang/pt_br.json",
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
-        nestedLicense("unified-protocol-*.jar") + licenseArgs("apache") + fromArgs(":client:fabric") + clientOnly)
+        nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
+        fromArgs(":client:fabric") + clientOnly)
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
     // protocol unpacked and never the Minecraft-based core. MV2.2: the 26.4 target has the Fabric companion only.
@@ -826,7 +835,8 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar", "--forbid-prefix", "unified/server/paper/", "--forbid", "paper-plugin.yml",
         "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
-        nestedLicense("unified-protocol-*.jar") + licenseArgs("apache") + fromArgs(":mods:server") + serverOnly)
+        nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
+        fromArgs(":mods:server") + serverOnly)
     // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
     // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
     // covering every nested library; no NeoForge or Forge part yet; each adapter isolated from the other platform.
@@ -853,7 +863,7 @@ val distContract: List<String> = buildList {
         "--require", "unified/server/paper/shulker/PaperShulkerAccess.class") + paperAdapter + paperApiOnly +
         listOf("org/bukkit/", "io/papermc/", "unified/server/paper/").flatMap { listOf("--isolate", "unified/server/*=$it") } +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
-        nestedLicense("unified-protocol-*.jar") + licenseArgs("gpl") +
+        nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("gpl") +
         fromArgs(":mods:server", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
     if (port) return@buildList
     // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
@@ -864,8 +874,10 @@ val distContract: List<String> = buildList {
         "--confine", "unified/server/common/=unified/server/common/shulker/",
         "--forbid", "META-INF/neoforge.mods.toml") + paperAdapter + paperApiOnly +
         listOf("org/bukkit/", "io/papermc/", "net/fabricmc/").flatMap { listOf("--isolate", "unified/server/common/**=$it") } +
-        licenseArgs("gpl") +
-        fromArgs(":plugins:paper", ":plugins:paper-shulker", ":server:common", ":libs:protocol") + serverOnly)
+        listOf("--require", "unified/update/UpdateChecker.class", "--require", "unified/release/trusted-keys.txt") +
+        noSigning + licenseArgs("gpl") +
+        fromArgs(":plugins:paper", ":plugins:paper-shulker", ":server:common", ":libs:protocol", ":libs:updates") +
+        serverOnly)
 }
 
 val verifierDir = layout.projectDirectory.dir("gradle/verification")
@@ -882,7 +894,7 @@ val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
     inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
-        ":libs:protocol", ":server:common"))
+        ":libs:protocol", ":libs:updates", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)
     outputs.upToDateWhen { false }

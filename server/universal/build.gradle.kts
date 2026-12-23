@@ -38,10 +38,11 @@ evaluationDependsOn(paperShulkerProject.path)
 val paperShulkerMain = paperShulkerProject.the<SourceSetContainer>()["main"]
 
 /**
- * Platforms that load each nested library: the protocol everywhere; the Minecraft-based core on Fabric and (SA4) on
+ * Platforms that load each nested library: the protocol and the update check (UPD2) everywhere; the Minecraft-based core on Fabric and (SA4) on
  * Paper, whose Shulker Access adapter attaches its engine. Paper loads it only into the plugin's own class loader.
  */
-val libraryPlatforms = mapOf("unified-protocol-" to "fabric,paper", "unified-server-common-" to "fabric,paper")
+val libraryPlatforms = mapOf("unified-protocol-" to "fabric,paper", "unified-updates-" to "fabric,paper",
+    "unified-server-common-" to "fabric,paper")
 
 val universalMetadata by tasks.registering {
     description = "Writes the nested-library integrity manifest, the validated platforms and paper-plugin.yml."

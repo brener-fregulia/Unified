@@ -18,7 +18,7 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/") { name = "PaperMC" }
 }
 
-/** The protocol library's JAR, unpacked into the plugin JAR (no transitive dependencies: it has none). */
+/** The protocol and update libraries, unpacked into the plugin JAR (no transitive dependencies: they have none). */
 val bundled: Configuration by configurations.creating {
     isTransitive = false
 }
@@ -36,6 +36,8 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:${property("paper_api_version")}")
     implementation(project(":libs:protocol"))
     bundled(project(":libs:protocol"))
+    implementation(project(":libs:updates")) // UPD2: signed manifest verification and the opt-in check
+    bundled(project(":libs:updates"))
     // Referenced only after the running build is qualified (PaperRuntime); its own classes use Paper's internals.
     compileOnly(project(":plugins:paper-shulker", "apiElements"))
     // Explicit: paperweight also publishes a "reobf" variant, which 26.x never uses.

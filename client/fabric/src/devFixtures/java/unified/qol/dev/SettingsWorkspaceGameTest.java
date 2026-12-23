@@ -15,6 +15,7 @@ import unified.settings.api.ExperimentalFeatures;
 import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
 import unified.settings.ui.ModuleTab;
+import unified.client.ClientUpdates;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.settings.ui.WorkspaceKeys;
 import java.io.IOException;
@@ -61,6 +62,7 @@ final class SettingsWorkspaceGameTest {
         });
         home();
         documentation();
+        updates();
         experimentalGate();
         navigation();
         moduleNavigation();
@@ -407,6 +409,77 @@ final class SettingsWorkspaceGameTest {
         language("en_us");
     }
 
+    // ---- UPD2: update checks, with a controlled source and a throwaway key; the network is never used ----
+
+    private void updates() {
+        // The production build: opt-in, nothing asked, and without a production key it says that it cannot verify.
+        check(!WorkspacePreferences.shared().isUpdateChecks(), "automatic update checks are off by default");
+        check(ctx.computeOnClient(mc -> ClientUpdates.checker().status().state())
+                == unified.update.UpdateStatus.State.UNSUPPORTED, "no trusted key: unsupported");
+        ClientUpdates.Installed installed = ClientUpdates.installed();
+        unified.core.version.UnifiedVersion version = unified.core.version.UnifiedVersion.parse(installed.version());
+        String newer = version.minecraft() + ".9";
+        UpdateFixture fixture = new UpdateFixture(version, installed.minecraft(), newer);
+        ctx.runOnClient(mc -> ClientUpdates.install(fixture::checker));
+        open();
+        check(texts().contains("Not checked yet."), "never checked: " + texts());
+        check(locate(WorkspaceKeys.NAV_HOME_UPDATE).isEmpty(), "no mark before a check");
+        check(fixture.requests() == 0, "opening the settings asks nothing");
+        // An answer that is not signed by the trusted key is never shown as an update.
+        fixture.forge(true);
+        scrollHomeTo(WorkspaceKeys.UPDATES_CHECK);
+        click(WorkspaceKeys.UPDATES_CHECK);
+        waitForText("Status unknown");
+        check(!texts().contains(newer) && locate(WorkspaceKeys.UPDATES_OPEN).isEmpty(), "a forged answer offers nothing");
+        // A verified newer version: the text, the Home mark and the release page, opened only after confirming.
+        fixture.forge(false);
+        scrollHomeTo(WorkspaceKeys.UPDATES_CHECK);
+        click(WorkspaceKeys.UPDATES_CHECK);
+        waitForText("Unified " + newer + " is available.");
+        check(texts().contains("Last check:"), "the time of the last check is shown");
+        check(locate(WorkspaceKeys.NAV_HOME_UPDATE).isPresent(), "the Home row carries the quiet mark");
+        scrollHomeTo(WorkspaceKeys.UPDATES_OPEN);
+        shot("34-update-available");
+        click(WorkspaceKeys.UPDATES_OPEN);
+        check(confirmedLink().equals("https://github.com/brener-fregulia/Unified/releases/tag/client/v" + newer),
+                "the release page asks for confirmation");
+        dismissConfirmation();
+        int asked = fixture.requests();
+        // The preferences are saved at once; a check in the last 24 hours means none is started now.
+        scrollHomeTo(WorkspaceKeys.UPDATES_AUTO_OFF);
+        click(WorkspaceKeys.UPDATES_AUTO_OFF);
+        check(WorkspacePreferences.shared().isUpdateChecks(), "automatic checks turned on");
+        ctx.waitTicks(20);
+        check(fixture.requests() == asked, "not due: nothing asked");
+        scrollHomeTo(WorkspaceKeys.UPDATES_AUTO_ON);
+        click(WorkspaceKeys.UPDATES_AUTO_ON);
+        check(!WorkspacePreferences.shared().isUpdateChecks(), "and off again");
+        back();
+        // Portuguese fits too.
+        language("pt_br");
+        open();
+        scrollHomeTo(WorkspaceKeys.UPDATES_OPEN);
+        shot("35-update-available-pt-br");
+        back();
+        language("en_us");
+        // Leave the production checker behind.
+        ctx.runOnClient(mc -> ClientUpdates.install(() -> unified.update.UpdateChecker.create(
+                unified.release.Product.CLIENT, unified.release.Platform.FABRIC, installed.version(),
+                installed.minecraft(), 0, 0, fixture.directory(), (message, error) -> { })));
+    }
+
+    /** Every text on Home and the Home row's label. */
+    private String texts() {
+        return ctx.computeOnClient(mc -> screen(mc).homeList().texts().stream()
+                .map(net.minecraft.network.chat.Component::getString).collect(java.util.stream.Collectors.joining("\n")));
+    }
+
+    private void waitForText(String text) {
+        ctx.waitFor(mc -> mc.gui.screen() instanceof UnifiedSettingsScreen s && s.homeList() != null
+                && s.homeList().texts().stream().anyMatch(t -> t.getString().contains(text)), 200);
+        ctx.waitTicks(2);
+    }
+
     /** The URL the vanilla confirmation screen on display would open; nothing is opened. */
     private String confirmedLink() {
         ctx.waitForScreen(net.minecraft.client.gui.screens.ConfirmLinkScreen.class);
@@ -451,15 +524,14 @@ final class SettingsWorkspaceGameTest {
         java.util.Set<String> wanted = java.util.Set.of(keys);
         for (int step = 0; step < 60; step++) {
             int amount = step * 10;
-            ctx.runOnClient(mc -> screen(mc).homeList().setScrollAmount(amount));
-            ctx.waitTicks(1);
-            boolean visible = ctx.computeOnClient(mc -> {
+            ctx.runOnClient(mc -> {
                 var list = screen(mc).homeList();
-                return list.widgets().stream().anyMatch(w -> w.getMessage().getContents() instanceof TranslatableContents t
-                        && wanted.contains(t.getKey())
-                        && w.getY() >= list.getY() && w.getY() + w.getHeight() <= list.getBottom());
+                list.setScrollAmount(amount);
+                // Only visible rows are drawn, and a row places its widgets when drawn: forget earlier positions.
+                list.widgets().forEach(w -> w.setY(-1000));
             });
-            if (visible) {
+            ctx.waitTicks(2);
+            if (homeShows(wanted)) {
                 return;
             }
         }
@@ -468,6 +540,15 @@ final class SettingsWorkspaceGameTest {
             return "list " + list.getY() + "-" + list.getBottom() + " max " + list.maxScrollAmount() + " widgets "
                     + list.widgets().stream().map(w -> w.getMessage().getString() + "@" + w.getY()).toList();
         }));
+    }
+
+    private boolean homeShows(java.util.Set<String> wanted) {
+        return ctx.computeOnClient(mc -> {
+            var list = screen(mc).homeList();
+            return list.widgets().stream().anyMatch(w -> w.getMessage().getContents() instanceof TranslatableContents t
+                    && wanted.contains(t.getKey())
+                    && w.getY() >= list.getY() && w.getY() + w.getHeight() <= list.getBottom());
+        });
     }
 
     /** Whether Home is shown (and its panel built) is {@code expected}. */

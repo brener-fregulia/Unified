@@ -29,7 +29,8 @@ public enum Channel {
         };
     }
 
-    boolean lists(UnifiedVersion version) {
+    /** Whether a manifest of this channel may list {@code version}: its channel or a more stable one. */
+    public boolean lists(UnifiedVersion version) {
         return of(version).ordinal() <= ordinal();
     }
 }

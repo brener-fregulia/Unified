@@ -278,11 +278,11 @@ class PaperRuntimeTest {
         lines.clear();
         command.run(operator, new String[] {"config"});
         assertEquals("Unified Server config (revision 1)", lines.getFirst());
-        assertEquals(List.of("General", "Providers", "Limits", "Diagnostics"),
-                List.of(lines.get(1), lines.get(3), lines.get(11), lines.get(18)));
+        assertEquals(List.of("General", "Providers", "Limits", "Diagnostics", "Updates"),
+                List.of(lines.get(1), lines.get(3), lines.get(11), lines.get(18), lines.get(20)));
         // SA4.1 added limits.shulker_access_tick_micros to the Limits section (two lines: it continues on a second).
         // SA3 added providers.shulker_access to the Providers section (one more line).
-        assertEquals(20, lines.size());
+        assertEquals(22, lines.size());
         assertTrue(lines.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")), lines::toString);
 
         lines.clear();

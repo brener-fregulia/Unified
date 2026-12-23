@@ -15,6 +15,9 @@ base {
 
 evaluationDependsOn(":client:common")
 val commonMain = project(":client:common").the<SourceSetContainer>()["main"]
+evaluationDependsOn(":libs:updates")
+/** UPD2: compiled into this interim JAR (nesting comes with R4's production NeoForge client). */
+val updatesMain = project(":libs:updates").the<SourceSetContainer>()["main"]
 
 neoForge {
     version = providers.gradleProperty("neoforge_version").get()
@@ -24,16 +27,17 @@ neoForge {
         create("unified_client") {
             sourceSet(sourceSets.main.get())
             sourceSet(commonMain)
+            sourceSet(updatesMain)
         }
     }
 }
 
 dependencies {
     implementation(commonMain.output)
+    implementation(updatesMain.output)
 
     // MV1: FML's (Maven artifact) reading of Unified versions (MavenVersionOrderTest). maven-artifact comes with
     // NeoForge's own dependencies; nothing is added to the mod.
-    testImplementation(project(":libs:core"))
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -66,6 +70,7 @@ tasks.withType<AbstractArchiveTask>().configureEach {
 }
 tasks.jar {
     from(commonMain.output)
+    from(updatesMain.output)
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

@@ -40,7 +40,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
         int requestsPerSecond, int burst,
         int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
         boolean entityOwnerNames, boolean blockProgress, boolean entityTimers, boolean shulkerAccess,
-        int shulkerAccessTickMicros) {
+        int shulkerAccessTickMicros, boolean updatesCheck) {
     public static final int MIN_RPS = 1, MAX_RPS = 20;
     public static final int MIN_BURST = 1, MAX_BURST = 64;
     public static final int MIN_PER_TICK = 1, MAX_PER_TICK = 256;
@@ -51,6 +51,16 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
      */
     public static final int DEFAULT_SHULKER_ACCESS_MICROS =
             (int) (ProtocolLimits.DEFAULT_SHULKER_ACCESS_NANOS_PER_TICK / 1_000);
+
+    /** A configuration without the update check (off, its default), as before UPD2. */
+    public CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary, int requestsPerSecond,
+            int burst, int requestsPerTick, int maxTickMicros, boolean logRejections, boolean entityOwner,
+            boolean entityOwnerNames, boolean blockProgress, boolean entityTimers, boolean shulkerAccess,
+            int shulkerAccessTickMicros) {
+        this(enabled, trialSpawnerCooldown, shulkerSummary, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
+                logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers, shulkerAccess,
+                shulkerAccessTickMicros, false);
+    }
 
     /** A configuration with Shulker Access's own time budget at its default (SA4.1), as before it existed. */
     public CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boolean shulkerSummary, int requestsPerSecond,
@@ -193,16 +203,18 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
             throw new IllegalStateException("not a JSON object");
         }
         CompanionConfig d = defaults();
-        unknown(o, Set.of("enabled", "providers", "limits", "diagnostics"), "", warnings);
+        unknown(o, Set.of("enabled", "providers", "limits", "diagnostics", "updates"), "", warnings);
         Map<?, ?> providers = section(o, "providers", warnings);
         Map<?, ?> limits = section(o, "limits", warnings);
         Map<?, ?> diagnostics = section(o, "diagnostics", warnings);
+        Map<?, ?> updates = section(o, "updates", warnings);
         unknown(providers, Set.of("trial_spawner_cooldown", "shulker_summary", "entity_owner", "entity_owner_names",
                 "block_progress", "entity_timers", "shulker_access"),
                 "providers.", warnings);
         unknown(limits, Set.of("requests_per_second", "burst", "requests_per_tick", "max_tick_micros",
                 "shulker_access_tick_micros"), "limits.", warnings);
         unknown(diagnostics, Set.of("log_rejections"), "diagnostics.", warnings);
+        unknown(updates, Set.of("check"), "updates.", warnings);
         return new CompanionConfig(
                 bool(o, "enabled", d.enabled(), warnings),
                 bool(providers, "trial_spawner_cooldown", d.trialSpawnerCooldown(), warnings),
@@ -218,7 +230,8 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                 bool(providers, "entity_timers", d.entityTimers(), warnings),
                 bool(providers, "shulker_access", d.shulkerAccess(), warnings),
                 integer(limits, "shulker_access_tick_micros", d.shulkerAccessTickMicros(), MIN_MICROS, MAX_MICROS,
-                        warnings));
+                        warnings),
+                bool(updates, "check", d.updatesCheck(), warnings));
     }
 
     private static Map<?, ?> section(Map<?, ?> o, String key, List<String> warnings) {
@@ -279,7 +292,7 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
     public CompanionConfig withShulkerSummary(boolean on) {
         return new CompanionConfig(enabled, trialSpawnerCooldown, on, requestsPerSecond, burst, requestsPerTick,
                 maxTickMicros, logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers, shulkerAccess,
-                shulkerAccessTickMicros);
+                shulkerAccessTickMicros, updatesCheck);
     }
 
     public String toJson() {
@@ -304,9 +317,12 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                   },
                   "diagnostics": {
                     "log_rejections": %s
+                  },
+                  "updates": {
+                    "check": %s
                   }
                 }
                 """.formatted(enabled, trialSpawnerCooldown, shulkerSummary, entityOwner, entityOwnerNames, blockProgress, entityTimers, shulkerAccess, requestsPerSecond, burst, requestsPerTick, maxTickMicros,
-                shulkerAccessTickMicros, logRejections);
+                shulkerAccessTickMicros, logRejections, updatesCheck);
     }
 }

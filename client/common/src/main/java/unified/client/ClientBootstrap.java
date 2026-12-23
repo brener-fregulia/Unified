@@ -17,7 +17,8 @@ import unified.settings.registry.ProviderRegistry;
  *       experimental gate);</li>
  *   <li>the adapter wires the Settings key, Options button and title-screen key;</li>
  *   <li>each component starts, in list order;</li>
- *   <li>each component's Settings provider is registered, to be created when the workspace first opens.</li>
+ *   <li>each component's Settings provider is registered, to be created when the workspace first opens;</li>
+ *   <li>the update check starts, only when the player turned it on ({@link ClientUpdates}).</li>
  * </ol>
  *
  * <p>{@link #stop} runs the components' stop steps in reverse order. A second {@code start} in the same game is
@@ -65,6 +66,7 @@ public final class ClientBootstrap {
         for (ClientComponent component : ordered) {
             ProviderRegistry.register(component.id(), component::createSettingsProvider);
         }
+        ClientUpdates.start(platform);
         LOGGER.info("Unified initialized: components {} in {} ms", ids, (System.nanoTime() - started) / 1_000_000);
         return new ClientBootstrap(ordered);
     }
@@ -81,6 +83,7 @@ public final class ClientBootstrap {
                 LOGGER.error("Unified: component {} failed to stop", component.id(), e);
             }
         }
+        ClientUpdates.stop();
         LOGGER.info("Unified stopped");
     }
 }

@@ -23,6 +23,7 @@ loom {
 
 dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
+    implementation(project(":libs:updates")) // UPD2: provided by each loader's client JAR
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")

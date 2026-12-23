@@ -16,7 +16,7 @@ final class Fixtures {
     }
 
     static Artifact artifact(String file, Map<Platform, List<String>> platforms) {
-        return new Artifact(file, 834677, Artifacts.sha256(file.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+        return new Artifact(file, 834677, TrustedKeys.sha256(file.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
                 new TreeMap<>(platforms));
     }
 

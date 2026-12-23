@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,11 @@ import unified.protocol.server.ConfigFile;
 import unified.protocol.server.LiveConfig;
 import unified.protocol.server.SourceAdmin;
 import unified.protocol.NamespacedId;
+import unified.protocol.ProtocolLimits;
+import unified.release.Platform;
+import unified.release.Product;
+import unified.update.ServerUpdates;
+import unified.update.UpdateChecker;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import unified.protocol.wire.FrameCarrier;
 import unified.server.common.CompanionServer;
@@ -54,6 +60,8 @@ public final class UnifiedServerFabric implements ModInitializer {
     private static volatile CompanionServer current;
     private static volatile LiveConfig live;
     private static volatile MinecraftServer running;
+    /** UPD2: a dedicated server's own opt-in update check; null without one. */
+    private static volatile ServerUpdates updates;
     /** Set once both play directions of the channel are registered (by this mod or another Unified mod). */
     private static volatile boolean channelRegistered;
 
@@ -71,6 +79,13 @@ public final class UnifiedServerFabric implements ModInitializer {
     /** The live configuration (SC9.1); {@code null} before initialization. */
     static LiveConfig live() {
         return live;
+    }
+
+    /** UPD2: the {@code /unified status} line of the update check, or null while it is off. */
+    static String updateStatus() {
+        ServerUpdates check = updates;
+        return check != null ? check.status() : running != null && live.config().updatesCheck()
+                ? "not checked on an integrated server; Unified Client has its own check" : null;
     }
 
     static boolean channelRegistered() {
@@ -107,6 +122,13 @@ public final class UnifiedServerFabric implements ModInitializer {
         channelRegistered = true;
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             running = server;
+            if (server.isDedicatedServer()) {
+                updates = new ServerUpdates(() -> UpdateChecker.create(Product.SERVER, Platform.FABRIC, version(),
+                        SharedConstants.getCurrentVersion().name(), ProtocolLimits.PROTOCOL_VERSION,
+                        ProtocolLimits.PROTOCOL_VERSION, FabricLoader.getInstance().getConfigDir()
+                                .resolve("unified-server-updates"), LOGGER::debug), LOGGER::info);
+                updates.configure(live.config().updatesCheck());
+            }
             if (live.config().enabled()) {
                 start(server, live.config());
             }
@@ -114,6 +136,10 @@ public final class UnifiedServerFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             stop(false);
             running = null;
+            if (updates != null) {
+                updates.close();
+                updates = null;
+            }
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             CompanionServer companion = current;
@@ -221,6 +247,9 @@ public final class UnifiedServerFabric implements ModInitializer {
                     else companion.attachShulkerAccess(null);
                 }
             }
+        }
+        if (updates != null) {
+            updates.configure(next.updatesCheck());
         }
         if (!previous.shulkerSummary() || !previous.enabled()) {
             String notice = CompanionDiagnostics.shulkerNotice(NAME, next);

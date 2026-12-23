@@ -27,6 +27,9 @@ sourceSets.main {
     // floor, so they stay usable by the 1.21.x targets.
     java.srcDir("../../libs/core/src/main/java")
     resources.srcDir("../../libs/core/src/main/resources")
+    // The version rules come with the nested :libs:updates, which the server companions share.
+    java.exclude("unified/core/version/**")
+    resources.exclude("unified/core/version/**")
 }
 
 // Development-only source sets; never in the distributable JAR (the jar task packages only main, and verifyDist
@@ -275,6 +278,9 @@ dependencies {
     // answers (Target Info).
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
+    // Unified Updates (Library), UPD2: signed manifest verification and the opt-in check; nested like the protocol.
+    implementation(project(":libs:updates"))
+    include(project(":libs:updates"))
     // Unified Server Common (SC8): the companion core the integrated-server host runs (IntegratedHost), the same nested
     // library Unified Server Fabric carries; Fabric loads one copy when both are installed.
     implementation(project(":server:common"))

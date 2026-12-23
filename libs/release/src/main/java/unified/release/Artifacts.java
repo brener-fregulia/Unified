@@ -9,10 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -75,7 +72,7 @@ public final class Artifacts {
             Release.check(entry.getValue().equals(version.toString()), file + ": its " + entry.getKey().id()
                     + " descriptor says version " + entry.getValue());
         }
-        return new Artifact(file, bytes.length, sha256(bytes), platforms);
+        return new Artifact(file, bytes.length, TrustedKeys.sha256(bytes), platforms);
     }
 
     /** Every problem with the release's files in {@code directory}; empty when each one is there and intact. */
@@ -87,19 +84,11 @@ public final class Artifacts {
                 problems.add(artifact.file() + ": missing");
             } else if (Files.size(file) != artifact.size()) {
                 problems.add(artifact.file() + ": size " + Files.size(file) + ", expected " + artifact.size());
-            } else if (!sha256(Files.readAllBytes(file)).equals(artifact.sha256())) {
+            } else if (!TrustedKeys.sha256(Files.readAllBytes(file)).equals(artifact.sha256())) {
                 problems.add(artifact.file() + ": SHA-256 does not match");
             }
         }
         return problems;
-    }
-
-    static String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static String text(ZipFile zip, String name) throws IOException {

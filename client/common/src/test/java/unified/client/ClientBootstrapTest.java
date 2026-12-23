@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import unified.release.Platform;
 import unified.settings.SettingsSystem;
 import unified.settings.api.UnifiedSettingsProvider;
 import unified.settings.registry.ModuleEntry;
@@ -42,6 +43,21 @@ class ClientBootstrapTest {
         @Override
         public boolean isDevelopmentEnvironment() {
             return false;
+        }
+
+        @Override
+        public Platform releasePlatform() {
+            return Platform.FABRIC;
+        }
+
+        @Override
+        public String clientVersion() {
+            return "26.3.0";
+        }
+
+        @Override
+        public String minecraftVersion() {
+            return "26.3";
         }
 
         @Override

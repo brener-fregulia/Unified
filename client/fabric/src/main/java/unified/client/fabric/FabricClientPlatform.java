@@ -8,12 +8,15 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import unified.client.ClientBootstrap;
 import unified.client.ClientPlatform;
+import unified.release.Platform;
 import unified.settings.ui.SettingsEntry;
 
 /**
@@ -36,6 +39,22 @@ final class FabricClientPlatform implements ClientPlatform {
     @Override
     public boolean isDevelopmentEnvironment() {
         return loader.isDevelopmentEnvironment();
+    }
+
+    @Override
+    public Platform releasePlatform() {
+        return Platform.FABRIC;
+    }
+
+    @Override
+    public String clientVersion() {
+        return loader.getModContainer(ClientBootstrap.MOD_ID)
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
+    }
+
+    @Override
+    public String minecraftVersion() {
+        return SharedConstants.getCurrentVersion().name();
     }
 
     @Override

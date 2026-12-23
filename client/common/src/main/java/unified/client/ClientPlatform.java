@@ -1,6 +1,7 @@
 package unified.client;
 
 import java.nio.file.Path;
+import unified.release.Platform;
 
 /**
  * What the loader-independent client needs from the loader adapter (Fabric today; NeoForge's interim adapter runs
@@ -16,6 +17,15 @@ public interface ClientPlatform {
 
     /** Whether the game runs from a development environment (never true for a player install). */
     boolean isDevelopmentEnvironment();
+
+    /** The loader this build is for, as release manifests name it (UPD2). */
+    Platform releasePlatform();
+
+    /** Unified Client's own version, as its loader descriptor states it. */
+    String clientVersion();
+
+    /** The running Minecraft release, e.g. {@code 26.4.1}. */
+    String minecraftVersion();
 
     /**
      * Wires the Settings entry points to the loader: the key mapping (default U), the Options-screen button and the

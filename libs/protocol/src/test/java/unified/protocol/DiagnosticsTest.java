@@ -163,6 +163,7 @@ class DiagnosticsTest {
         assertTrue(has(status, "Platform: Test server; Minecraft 26.3"), status::toString);
         assertTrue(has(status, "Companion: enabled and running"), status::toString);
         assertTrue(has(status, "Protocol versions: 1"), status::toString);
+        assertTrue(has(status, "Updates: not checked (updates.check is off)"), status::toString);
         assertTrue(has(status, "Channel unified:companion: incoming registered, outgoing registered"),
                 status::toString);
         assertTrue(has(status, "Capabilities: unified:trial_spawner_cooldown (schema 1)"), status::toString);
@@ -423,8 +424,9 @@ class DiagnosticsTest {
                 "  requests_per_second = 4 | integer | default 4", "  burst = 8 | integer | default 8",
                 "  requests_per_tick = 64 | integer | default 64", "  max_tick_micros = 500 | integer | default 500",
                 "  shulker_access_tick_micros = 1500", "      integer | default 1500",
-                "Diagnostics", "  log_rejections = false | boolean | default false"), listing.lines());
-        assertEquals(Set.of(0, 1, 3, 11, 18), listing.headings());
+                "Diagnostics", "  log_rejections = false | boolean | default false",
+                "Updates", "  check = false | boolean | default false"), listing.lines());
+        assertEquals(Set.of(0, 1, 3, 11, 18, 20), listing.headings());
         assertTrue(listing.lines().stream().allMatch(line -> line.length() <= 56), listing.lines().toString());
         assertEquals(List.of("enabled", "  Current: true", "  Type: boolean", "  Default: true",
                 "  Accepted: true or false"), AdminCommand.run(s, steve, "unified", "config", "get", "enabled").lines());

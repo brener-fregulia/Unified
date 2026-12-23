@@ -13,7 +13,7 @@ Status, by section:
   the same day).
 - §7 (Settings module): **[Approved 2026-12-14]** by the PO brief SC9.3
   and its navigation addendum, and implemented (Overview and
-  Configuration; Updates waits for UPD2).
+  Configuration; updates are on Unified Settings Home since UPD2).
 - §8 (updates): **[Proposed]**; the update-discovery direction
   (Q-UPD1–Q-UPD5, D§15) is approved, the details are not.
 
@@ -29,7 +29,7 @@ feature freeze, which the pre-release development policy replaced later on
 2026-12-11. Under that policy the PO approved SC9.2 (2026-12-13) and SC9.3
 (2026-12-14) **before REL1**; all three are pre-release scope and ship in
 the first release, under Protocol V1 (§6). UPD1 is release infrastructure;
-UPD2 and UPD3 still need their own PO briefs. (D§12's original placement
+UPD3 still needs its own PO brief. (D§12's original placement
 "after the first release" is superseded.)
 
 ## Contents
@@ -66,6 +66,7 @@ file format is unchanged (Fabric `config/unified-server.json`, Paper
 | `limits.max_tick_micros` | INT | 500 | 50–5,000 | `unified:limits` | yes; every frame but Shulker Access (SA4.1) |
 | `limits.shulker_access_tick_micros` | INT | 1500 | 50–5,000 | `unified:limits` | yes; Shulker Access frames only ([Approved 2026-12-20, PO, SA4.1]) |
 | `diagnostics.log_rejections` | BOOL | `false` | — | `unified:diagnostics` | yes |
+| `updates.check` | BOOL | `false` | — | `unified:updates` | yes; §8.2 (UPD2, 2026-12-23) |
 
 Key syntax: `[a-z0-9_]+(\.[a-z0-9_]+)*`, at most 64 bytes. A new key is added
 to the registry with its translation entries (`en_us`, `pt_br`) in the
@@ -541,7 +542,8 @@ executable instructions from the server.
 
 Implemented 2026-12-22 in [`libs/release`](../../libs/release) as release
 infrastructure (PO brief "Pre-release Technical Preparation"); the details
-below revise the 2026-12-11 draft and are **[Proposed]** (Q-UPD7).
+below revise the 2026-12-11 draft and are **[Approved 2026-12-23, PO]**
+(Q-UPD7).
 Procedure, keys, evidence and the list of changes:
 [release metadata](../development/release-metadata.md).
 
@@ -632,35 +634,64 @@ release (the same release object, on its own).
   are explicit, published steps (approved direction, 2026-12-11). No
   production signing key exists.
 
-### 8.2 Client check (UPD2)
+### 8.2 The check (UPD2)
 
-1. Only if the user enabled checks (Q-UPD1), at most once per start and
-   per 24 h, on a background thread.
-2. GET the manifest and signature: HTTPS only, 5 s connect timeout, 10 s
-   total, 64 KiB maximum each, `User-Agent: Unified/<version>`, no other
-   data.
-3. Verify the signature against a trusted key. Then:
+**[Approved 2026-12-23, PO]**, implemented the same day in
+[`libs/updates`](../../libs/updates), one library for the client and both
+server companions. Points marked **(default)** are engineering choices the
+PO may change.
+
+1. **Off until asked.** Automatic checks run only when the player turned
+   them on (Q-UPD1): at most one per start and one per 24 h, counted over
+   all channels, a failed one included. "Check now" is one explicit check,
+   also while automatic checks are off. All work is on one background
+   thread, created for the check.
+2. **Request.** GET the manifest, then its signature: HTTPS only, no
+   redirect, 5 s to connect, 10 s for both files together, 64 KiB maximum
+   each, `User-Agent: Unified/<version>`, no other data. As with any
+   request, GitHub sees the sender's IP address.
+3. **Address (default).** `updates/<product>-<channel>.json` on the `main`
+   branch of the project's repository, read from
+   `raw.githubusercontent.com`; compiled in. A release asset cannot be this
+   address: published releases become immutable (Q-UPD10), and a manifest is
+   renewed without a release (Q-UPD8).
+4. **Verify** the signature against a compiled-in trusted key. Then:
    - `format` must be 1;
    - `product` and `channel` must be the requested ones;
    - `expires` must be in the future;
    - `sequence` must be ≥ the stored highest;
    - the document must be in the canonical form of §8.1.
 
-   On any failure: status "unknown", debug log line only.
-4. Store the highest sequence and the cached files in the client's
-   configuration directory.
-5. Offer only a release that matches every field: product, platform, the
-   running Minecraft release in that platform's list, Java ≤ the running one, the channel the
-   user chose or a more stable one, and a version greater than the
-   installed one in the versioning order. Server companions also need a
-   protocol range that overlaps the running client range they serve.
-6. Show it on the Updates page with a button that opens the `notes` URL
-   only after the person clicks it. No download in UPD2.
+   On any failure: status "unknown", a debug log line, and no offer, not
+   even an earlier one.
+5. **Store** the highest sequence, the time and result of the last check and
+   the last accepted files, in `config/unified_settings/updates/` (client),
+   `config/unified-server-updates/` (Fabric) or the plugin's `updates/`
+   folder (Paper). Stored files are verified again whenever they are read.
+   They are a cache: never part of a configuration export.
+6. **Offer** only a release that matches every field: product, build target
+   equal to the installed version's (versions of different Minecraft targets
+   have no order), platform, the running Minecraft release in that
+   platform's list, Java ≤ the running one, the chosen channel or a more
+   stable one, and a version greater than the installed one. Server
+   companions also need a protocol range that includes the one they speak.
+   Without a choice, the channel is the installed version's own (default).
+7. **Client display.** Unified Settings Home has an "Updates" section: the
+   installed version, the status, the latest applicable version, the time of
+   the last check, "Check now", the automatic switch and the channel. While
+   a newer version is known, the Home row in the sidebar carries a short
+   mark; nothing is shown during play. The release page (`notes`) opens only
+   through vanilla's link confirmation.
+8. **Servers.** The key `updates.check` (BOOL, default `false`) runs the same
+   check when a dedicated server starts, or when the key is turned on. The
+   result is one log line and the `Updates:` line of `/unified status`, for
+   administrators only. There is no command that starts a check (default). A
+   client's integrated server never checks: the client has its own.
+9. **A build without a trusted key**, as today, reports that it cannot
+   verify releases and never makes a request.
 
-Server companions run the same check only with the key `updates.check`
-(BOOL, default `false`), added with UPD2. The result is reported by a log
-line and in `/unified status`. Nothing from a Minecraft server ever
-reaches a client's update logic.
+Nothing from a Minecraft server ever reaches a client's update logic. No
+file is downloaded, installed or replaced.
 
 ### 8.3 Deferred (UPD3, not specified)
 
@@ -685,7 +716,17 @@ The previous JAR is kept. It needs its own approval (Q-UPD5).
 | AC-SC9-10 | No server field is rendered as anything but client-translated or raw literal text |
 | AC-UPD-1 | A tampered manifest, a foreign key, an expired manifest or a lower sequence never produces an offer |
 | AC-UPD-2 | An incompatible release (Minecraft, platform, product, Java, channel) is never offered, even when newer |
-| AC-UPD-3 | With checks off, no network request is made |
+| AC-UPD-3 | With checks off, no network request is made; opening the settings makes none either |
+| AC-UPD-4 | A slow, oversized, redirected or missing answer fails within the limits of §8.2 and offers nothing |
+| AC-UPD-5 | No product JAR contains signing code or a private key |
+
+**Result (2026-12-23).** Unit tests cover signatures, expiry, sequence and
+rollback, targets, channels, sizes and redirects. In the game, with
+disposable keys: the settings screen on 26.3 and 26.4 (AT2-SETTINGS), the
+server switch over TCP on Fabric (both versions) and Paper 26.3
+(AT3-FABRIC-TCP, AT3-PAPER-TCP-277), and the universal JAR on Fabric and
+Paper (R4S1). Not tested: a real manifest on GitHub, which needs the
+production key and a release.
 
 AC-SC9-1 to AC-SC9-7 belong to SC9.1; their results are in
 [architecture §15](../architecture/unified-server-companion.md#15-sc91-live-server-configuration-2026-12-11).

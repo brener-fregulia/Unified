@@ -4,8 +4,8 @@ plugins {
 }
 
 // UPD1 (docs/development/release-metadata.md): release metadata format, Ed25519 signing and verification, and the
-// maintainer's command-line tool. The Java floor is Unified Core's (Java 21), so a client could compile the reading
-// half later (UPD2, separate decision). Gson is the version libs/core already uses; no other library.
+// maintainer's command-line tool. The reading half (manifests, trusted keys, verification) is in :libs:updates, which the
+// products ship (UPD2, 2026-12-23); this module holds everything they must never contain. Gson is the version libs/core already uses; no other library.
 group = providers.gradleProperty("maven_group").get()
 version = "0.0.0" // never published
 
@@ -18,7 +18,7 @@ repositories {
 }
 
 dependencies {
-    implementation(project(":libs:core"))
+    implementation(project(":libs:updates"))
     implementation("com.google.code.gson:gson:2.13.2")
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
