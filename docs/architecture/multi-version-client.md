@@ -536,3 +536,25 @@ dispatch changes. See [KM2 evidence](../qa/km2.md).
   [packaging guard](../development/packaging-guard.md) to it, and hosted CI runs
   that check for 26.3. Evidence and limits:
   [record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence).
+
+### Distance to 1.21.11 (2026-12-24)
+
+A static comparison only: nothing was ported or compiled against 1.21.11. The
+imports of our sources were looked up in Mojang's official 1.21.11 mappings.
+
+| Sources | Minecraft classes imported | Absent in 1.21.11 | Files affected |
+| --- | --- | --- | --- |
+| `client/common` | 278 | 4 | 48 of 391 |
+| `server/common` | 80 | 0 | 0 of 14 |
+| `client/fabric` | 27 | 1 | 1 of 7 |
+| `client/neoforge` | 32 | 1 | 2 of 12 |
+| `targets/mc26_3` | 77 | 8 | 14 of 35 |
+
+- `GuiGraphicsExtractor` accounts for 42 of the 48 files in `client/common`. The
+  others are `ContainerInput`, `GuiMessage` and `GuiMessageTag`.
+- `javac --release 21` finds no syntax newer than Java 21, and `libs/protocol`
+  compiles as Java 21 unchanged. Use of newer JDK classes elsewhere was not
+  checked.
+- **Not measured:** changed methods and fields, Mixin targets, resource formats,
+  and the remapping that an obfuscated release needs. The table is a lower
+  bound.

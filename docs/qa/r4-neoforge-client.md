@@ -5,11 +5,14 @@ not a release qualification or a support claim: RV4 still needs the full
 applicable matrix. No benchmarks were run. Manual QA waits for the consolidated
 PO regression.
 
-The hashes in sections 1 to 3 are of the client before SC9.4 moved the shared
+The hashes in sections 1 and 2, and of Forge 26.3, are of the client before SC9.4 moved the shared
 server core, which the client nests. The 26.3 client after that change
 (SHA-256 `2cbc15b78bdaf9ea1b5cb17898e1c5a16344d8b3dcdda0bc8348e5b88330c5d6`)
 passed its packaged start again on NeoForge and Fabric. The NeoForge game
-scenarios, the other Minecraft versions and Forge were not repeated with it.
+scenarios on the other Minecraft versions were not repeated with it.
+
+On 26.3 these NeoForge scenarios passed again with it: core, restart, newer and
+corrupt configuration, Food HUD, Effect HUD, Armor HUD and item tooltip.
 
 ## 1. Minecraft 26.3, NeoForge 26.3.0.119
 
@@ -130,10 +133,13 @@ compiled client. The packaged start in an official Forge install passed on
 
 | Minecraft | Forge | Packaged start | Client SHA-256 |
 | --- | --- | --- | --- |
-| 26.4.1 | 68.0.2 | PASS | `2a333875a71f4fffb133c9a48f4115a6c70d1172483810c29d99e70f8b272442` |
+| 26.4.1 | 68.0.2 | PASS | `861745326971a1fc4a47994e3cee4400404f2151dd3acbe0258e7f0239e42145` |
+| 26.4 | 67.0.8 | PASS | `d36199779fbbe1f3c84ae82e7dddadb04702e0ae32da0d3ec883f2f34de2013c` |
 | 26.3 | 66.1.13 | PASS | `4e98bca6c1302fc0713e2e823a3eac0352addab72785a869571749cdba81572e` |
-| 26.1.2 | 64.1.8 | Compiles only | — |
-| 26.4, 26.2, 26.1.1, 26.1 | — | Not built | — |
+| 26.2 | 65.1.10 | PASS | `13f500944efe4f03601e42b62eb578065f6da233db2db585e25ee334ca51916d` |
+| 26.1.2 | 64.1.8 | PASS | `5cdacc17b8c05458cdb9276abbddc0fb12d8f7739d815bf4badd0b2d68e4093d` |
+| 26.1.1 | 63.0.2 | Not run: its build was disturbed by a parallel build; to repeat | — |
+| 26.1 | 62.0.9 | PASS | `5b9e57c590489a16b20994683b2f5190ee045ed5da655965d54712e87e860f92` |
 
 Each start shows that:
 
