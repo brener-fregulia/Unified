@@ -15,7 +15,7 @@ import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
 import unified.protocol.message.Message;
 import unified.server.common.CompanionServer;
-import unified.server.UnifiedServerFabric;
+import unified.server.common.CompanionHost;
 
 /**
  * {@code /unified} (SC7) through the real command dispatcher of a headless dedicated server: registration and the
@@ -88,15 +88,15 @@ public class CompanionAdminGameTest {
         Capture denied = new Capture();
         server.getCommands().performPrefixedCommand(source(server, denied, LevelBasedPermissionSet.GAMEMASTER),
                 "unified status");
-        h.assertFalse(has(denied.lines, "Unified Server Fabric"), "no report without permission: " + denied.lines);
+        h.assertFalse(has(denied.lines, "Unified Server "), "no report without permission: " + denied.lines);
         h.succeed();
     }
 
     @GameTest
     public void consoleStatusAndValidate(GameTestHelper h) {
         List<String> status = console(h, "unified status");
-        h.assertTrue(status.getFirst().startsWith("Unified Server Fabric "), "version line: " + status);
-        h.assertTrue(has(status, "Platform: Fabric dedicated server"), "platform: " + status);
+        h.assertTrue(status.getFirst().startsWith(CompanionHost.instance().name() + " "), "version line: " + status);
+        h.assertTrue(has(status, "Platform: " + CompanionHost.instance().name().substring("Unified Server ".length()) + " dedicated server"), "platform: " + status);
         h.assertTrue(has(status, "Companion: enabled and running"), "enabled: " + status);
         h.assertTrue(has(status, "Protocol versions: 1"), "protocol: " + status);
         h.assertTrue(has(status, "Channel unified:companion: incoming registered, outgoing registered"),
@@ -115,7 +115,7 @@ public class CompanionAdminGameTest {
 
     @GameTest
     public void statsAndPlayerReadTheRunningCompanion(GameTestHelper h) {
-        CompanionServer running = UnifiedServerFabric.current();
+        CompanionServer running = CompanionHost.current();
         FakePlayer player = CompanionServerGameTest.player(h, "admin-stats", h.absolutePos(CompanionServerGameTest.SPAWNER), 2);
         int before = running.sessionCount();
         running.receive(player, Codec.encode(new Message.Hello(1, 1), Direction.SERVERBOUND), bytes -> { });

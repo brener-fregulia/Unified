@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Apache-2.0"
+
+[[mixins]]
+config = "unified_server.mixins.json"
+
+[[mods]]
+modId = "unified_server"
+version = "${version}"
+displayName = "Unified Server"
+description = "Optional server companion for Unified Client. Answers Target Info questions that ordinary clients cannot see. Never required by players, worlds or servers."
+authors = "Brener Fregulia"
+
+[[dependencies.unified_server]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_version},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.unified_server]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version}]"
+ordering = "NONE"
+side = "BOTH"

@@ -42,7 +42,7 @@ public final class IntegratedHost {
 
     /** Called once from the client initializer, after the payload types are registered. */
     public static void register() {
-        if (LoaderHooks.get().isLoaded(SERVER_COMPANION)) {
+        if (LoaderHooks.get().isLoaded(SERVER_COMPANION) && LoaderHooks.get().companion().serverCompanionServes()) {
             LOGGER.debug("Unified Server is installed: it serves the integrated server; no local host");
             return;
         }

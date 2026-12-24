@@ -36,7 +36,7 @@ import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.ValidationStep;
 import unified.server.common.CompanionServer;
-import unified.server.UnifiedServerFabric;
+import unified.server.common.CompanionHost;
 import unified.server.gametest.mixin.TrialSpawnerCooldownSetter;
 
 /**
@@ -117,7 +117,7 @@ public class CompanionServerGameTest {
 
     @GameTest
     public void companionStartsOnTheDedicatedServer(GameTestHelper h) {
-        CompanionServer running = UnifiedServerFabric.current();
+        CompanionServer running = CompanionHost.current();
         h.assertTrue(running != null, "the registered companion runs on this dedicated server");
         h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, unified.protocol.capability.EntityOwner.GRANT, unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS, Extensions.ADMIN), running.offer().enabled(), "advertised capabilities (SC9.2 extensions last)");
         h.succeed();

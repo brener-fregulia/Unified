@@ -4,7 +4,8 @@ import java.util.zip.ZipFile
 
 // R4-S1: the universal Unified Server JAR, unified-server-<version>.jar (docs/architecture/unified-server-companion.md
 // §22). Assembly only, no sources of its own: the production Unified Server Fabric JAR (its classes, fabric.mod.json,
-// Loom manifest and the nested protocol and companion-core libraries, unchanged), the Unified Server Paper classes,
+// Loom manifest and the nested protocol and companion-core libraries, unchanged), the NeoForge adapter with its
+// descriptor and jar-in-jar list over the same libraries, the Unified Server Paper classes,
 // the GPL-3.0 texts and descriptor license of a JAR with a Paper part (Q-REL2), a paper-plugin.yml with the Q-U6 library loader, the nested-library integrity manifest and the validated-platform
 // list. The separate Fabric and Paper JARs stay as fallback artifacts. Duplicates fail; the archive is reproducible.
 plugins {
@@ -30,6 +31,11 @@ if (minecraft == "26.3") {
 /** Minecraft releases each platform of this artifact is validated on (Q-VER2). Paper 26.4 has no stable build. */
 val validatedPaper = if (minecraft == "26.3") "26.3" else ""
 
+val neoforgeProject = project(":server:neoforge")
+evaluationDependsOn(neoforgeProject.path)
+val neoforgeMain = neoforgeProject.the<SourceSetContainer>()["main"]
+val owner = group.toString()
+
 val fabricJar = fabricProject.tasks.named<Jar>("jar")
 val paperMain = paperProject.the<SourceSetContainer>()["main"]
 /** SA4: the Paper Shulker Access adapter (Paper internals); the engine it attaches is the nested companion core. */
@@ -41,8 +47,8 @@ val paperShulkerMain = paperShulkerProject.the<SourceSetContainer>()["main"]
  * Platforms that load each nested library: the protocol and the update check (UPD2) everywhere; the Minecraft-based core on Fabric and (SA4) on
  * Paper, whose Shulker Access adapter attaches its engine. Paper loads it only into the plugin's own class loader.
  */
-val libraryPlatforms = mapOf("unified-protocol-" to "fabric,paper", "unified-updates-" to "fabric,paper",
-    "unified-server-common-" to "fabric,paper")
+val libraryPlatforms = mapOf("unified-protocol-" to "fabric,neoforge,paper", "unified-updates-" to "fabric,neoforge,paper",
+    "unified-server-common-" to "fabric,neoforge,paper")
 
 val universalMetadata by tasks.registering {
     description = "Writes the nested-library integrity manifest, the validated platforms and paper-plugin.yml."
@@ -53,8 +59,12 @@ val universalMetadata by tasks.registering {
     val target = minecraft
     val paper = validatedPaper
     val rules = libraryPlatforms.toMap()
+    val group = owner
+    val neoDescriptor = neoforgeProject.layout.buildDirectory.file("resources/main/META-INF/neoforge.mods.toml").get()
+    dependsOn(neoforgeProject.tasks.named("processResources"))
     inputs.file(input)
     inputs.file(template)
+    inputs.file(neoDescriptor)
     inputs.property("version", ver)
     inputs.property("minecraft", target)
     inputs.property("paper", paper)
@@ -62,6 +72,7 @@ val universalMetadata by tasks.registering {
     doLast {
         val dir = out.get().asFile
         dir.deleteRecursively()
+        val jarJar = mutableListOf<Map<String, Any>>()
         val lines = mutableListOf("# Unified Server nested libraries (R4-S1, Q-U6): sha256 length name platforms")
         ZipFile(input.get().asFile).use { zip ->
             zip.entries().asSequence().filter { it.name.startsWith("META-INF/jars/") && !it.isDirectory }
@@ -72,13 +83,26 @@ val universalMetadata by tasks.registering {
                     val bytes = zip.getInputStream(entry).use { it.readAllBytes() }
                     val sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
                     lines += "$sha ${bytes.size} $name $platforms"
+                    val (artifact, number) = Regex("""([a-z-]+)-(\d.*)\.jar""").matchEntire(name)?.destructured
+                        ?: throw GradleException("unexpected nested library name $name")
+                    jarJar += mapOf("identifier" to mapOf("group" to group, "artifact" to artifact),
+                        "version" to mapOf("range" to "[$number,)", "artifactVersion" to number),
+                        "path" to entry.name, "isObfuscated" to false)
                 }
         }
         val meta = dir.resolve("META-INF/unified").apply { mkdirs() }
+        // NeoForge's jar-in-jar list over the same nested libraries.
+        dir.resolve("META-INF/jarjar").apply { mkdirs() }.resolve("metadata.json")
+            .writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mapOf("jars" to jarJar))) + "\n")
+        // Q-REL2: as for the Fabric descriptor below.
+        val neo = neoDescriptor.asFile.readText()
+        val neoLicense = "license = \"Apache-2.0\""
+        require(neo.split(neoLicense).size == 2) { "neoforge.mods.toml must declare its license exactly once" }
+        dir.resolve("META-INF/neoforge.mods.toml").writeText(neo.replace(neoLicense, "license = \"GPL-3.0-only\""))
         meta.resolve("server-libraries.txt").writeText(lines.joinToString("\n", postfix = "\n"))
         meta.resolve("server-platforms.properties").writeText(
             "# Minecraft releases each platform of this artifact is validated on (R4-S1, Q-VER2)\n" +
-                "fabric.minecraft=$target\npaper.minecraft=$paper\n")
+                "fabric.minecraft=$target\nneoforge.minecraft=\npaper.minecraft=$paper\n")
         // Q-REL2: this JAR as a whole is GPL-3.0-only, so its Fabric descriptor says so.
         ZipFile(input.get().asFile).use { zip ->
             val descriptor = zip.getInputStream(zip.getEntry("fabric.mod.json")).use { it.readAllBytes().decodeToString() }
@@ -98,7 +122,7 @@ val fabricManifest by tasks.registering(Copy::class) {
 
 val universalJar by tasks.registering(Jar::class) {
     group = "build"
-    description = "The universal Unified Server JAR (Fabric and Paper; NeoForge and Forge adapters join later)."
+    description = "The universal Unified Server JAR (Fabric, NeoForge and Paper)."
     archiveBaseName = "unified-server"
     destinationDirectory = layout.buildDirectory.dir("libs")
     dependsOn(fabricManifest)
@@ -106,6 +130,7 @@ val universalJar by tasks.registering(Jar::class) {
         exclude("META-INF/MANIFEST.MF", "META-INF/LICENSE", "META-INF/NOTICE", "fabric.mod.json")
     }
     from(rootProject.layout.projectDirectory.dir("gradle/licensing/gpl"))
+    from(neoforgeMain.output.classesDirs)
     from(paperMain.output.classesDirs)
     from(paperShulkerMain.output.classesDirs)
     from(universalMetadata)

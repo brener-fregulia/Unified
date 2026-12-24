@@ -46,7 +46,7 @@ val distribution = layout.projectDirectory.dir(if (port) "$targetBuild/dist" els
 subprojects {
     // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4 or 26.4.1).
     if (path in setOf(":client:common", ":client:fabric", ":client:neoforge", ":client:universal", ":server:common",
-            ":mods:server", ":server:universal", ":tests:neoforge-gametest", ":tests:settings-neoforge-runtime", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
+            ":mods:server", ":server:neoforge", ":server:universal", ":tests:neoforge-gametest", ":tests:settings-neoforge-runtime", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir(targetBuild))
         val suffix = targetSuffix
         extra["targetSuffix"] = targetSuffix
@@ -743,7 +743,8 @@ fun fromArgs(vararg paths: String): List<String> =
  */
 val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.findByType<SourceSetContainer>() != null }
     .flatMap { p ->
-        p.sourceSets().filter { it.name != "main" || p.path.startsWith(":tests:") }
+        // :server:neoforge's "shared" set is production content: the menu Mixins of :mods:server.
+        p.sourceSets().filter { it.name != "main" && it.name != "shared" || p.path.startsWith(":tests:") }
             // The NeoForge game tests' resources are the other scenario sets' outputs, checked under their own names.
             .flatMap { s -> (if (p.path == ":tests:neoforge-gametest") s.output.classesDirs.files else s.outputDirs()).map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
     }.flatten()
@@ -905,7 +906,7 @@ val distContract: List<String> = buildList {
         fromArgs(":mods:server") + serverOnly)
     // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
     // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
-    // covering every nested library; no NeoForge or Forge part yet; each adapter isolated from the other platform.
+    // covering every nested library; the NeoForge adapter over the same libraries; each adapter isolated from the other platform.
     val universalMetadata = project(":server:universal").layout.buildDirectory.dir("universal-metadata").get().asFile
     // SA4 (A2, PO 2026-12-19): Paper's internals (Minecraft, CraftBukkit) and the companion core may be referenced only
     // by the Shulker Access adapter, unified/server/paper/shulker/; the API-only Paper classes and the library loader
@@ -923,14 +924,19 @@ val distContract: List<String> = buildList {
         "--require", "META-INF/unified/server-libraries.txt", "--require", "META-INF/unified/server-platforms.properties",
         "--library-manifest", "META-INF/unified/server-libraries.txt",
         "--nested", "unified-protocol-*.jar",
-        "--forbid", "plugin.yml", "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "META-INF/mods.toml",
+        "--forbid", "plugin.yml", "--forbid", "META-INF/mods.toml",
+        "--neoforge-mod", "unified.server.neoforge.UnifiedServerNeoForge", "--require", "META-INF/neoforge.mods.toml",
+        "--require", "META-INF/jarjar/metadata.json", "--isolate", "unified/server/neoforge/**=net/fabricmc/",
+        "--isolate", "unified/server/neoforge/**=org/bukkit/", "--isolate", "unified/server/neoforge/**=io/papermc/",
+        "--isolate", "unified/server/*=net/neoforged/", "--isolate", "unified/server/mixin/**=net/fabricmc/",
+        "--isolate", "unified/server/mixin/**=net/neoforged/",
         "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/",
         "--from", universalMetadata.path,
         "--require", "unified/server/paper/shulker/PaperShulkerAccess.class") + paperAdapter + paperApiOnly +
         listOf("org/bukkit/", "io/papermc/", "unified/server/paper/").flatMap { listOf("--isolate", "unified/server/*=$it") } +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("gpl") +
-        fromArgs(":mods:server", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
+        fromArgs(":mods:server", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
     if (port) return@buildList
     // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
     addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
@@ -959,7 +965,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:common", ":client:fabric", ":client:neoforge", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
+    inputs.files(mainOutputs(":client:common", ":client:fabric", ":client:neoforge", ":mods:server", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker",
         ":libs:protocol", ":libs:updates", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)

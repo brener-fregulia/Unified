@@ -3,18 +3,15 @@ package unified.server.gametest;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionSet;
 import unified.protocol.negotiation.Extensions;
-import unified.protocol.ProtocolLimits;
 import unified.protocol.message.Answer;
 import unified.protocol.message.Status;
-import unified.server.UnifiedServerFabric;
+import unified.server.common.CompanionHost;
 import unified.server.common.CompanionServer;
 
 /**
@@ -26,7 +23,6 @@ import unified.server.common.CompanionServer;
  * game-test framework runs test functions one at a time on the server thread, so no other test sees the change.
  */
 public class CompanionLiveConfigGameTest {
-    private static final Identifier CHANNEL = Identifier.parse(ProtocolLimits.CHANNEL);
 
     private static List<String> console(GameTestHelper h, String command) {
         return CompanionAdminGameTest.console(h, command);
@@ -59,7 +55,7 @@ public class CompanionLiveConfigGameTest {
 
         CompanionAdminGameTest.Capture denied = new CompanionAdminGameTest.Capture();
         server.getCommands().performPrefixedCommand(admin.withSource(denied), "unified config set limits.burst 2");
-        h.assertValueEqual(8, UnifiedServerFabric.current().offer().limits().burst(), "unchanged by level 3");
+        h.assertValueEqual(8, CompanionHost.current().offer().limits().burst(), "unchanged by level 3");
         h.succeed();
     }
 
@@ -85,7 +81,7 @@ public class CompanionLiveConfigGameTest {
 
     @GameTest
     public void aProviderDisabledLiveIsUnsupportedForAnOpenSession(GameTestHelper h) {
-        CompanionServer running = UnifiedServerFabric.current();
+        CompanionServer running = CompanionHost.current();
         BlockPos pos = CompanionServerGameTest.coolingSpawner(h, false, 1200);
         FakePlayer player = CompanionServerGameTest.player(h, "live-provider", pos, 2);
         try {
@@ -101,7 +97,7 @@ public class CompanionLiveConfigGameTest {
             h.assertValueEqual(List.of(off.getFirst().replace("Config updated", "Reloaded config"), "No changes"),
                     reload, "reload keeps the revision when unchanged");
             h.assertTrue(has(off, "answer UNSUPPORTED on the next query"), "effect stated: " + off);
-            h.assertTrue(UnifiedServerFabric.current() == running, "same companion, session kept");
+            h.assertTrue(CompanionHost.current() == running, "same companion, session kept");
             Answer after = CompanionServerGameTest.answer(h, CompanionServerGameTest.send(running, player,
                     CompanionServerGameTest.query(2, h.getLevel(), pos)));
             h.assertValueEqual(Status.UNSUPPORTED, after.status(), "never answered from the old grant");
@@ -119,25 +115,25 @@ public class CompanionLiveConfigGameTest {
 
     @GameTest
     public void enabledRegistersAndUnregistersTheReceiverLive(GameTestHelper h) {
-        CompanionServer before = UnifiedServerFabric.current();
+        CompanionServer before = CompanionHost.current();
         BlockPos pos = CompanionServerGameTest.coolingSpawner(h, false, 1200);
         FakePlayer player = CompanionServerGameTest.player(h, "live-enabled", pos, 2);
         CompanionServerGameTest.hello(h, before, player);
         try {
             List<String> off = console(h, "unified config set enabled false");
             h.assertTrue(has(off, "Companion disabled. All sessions ended (BYE)."), "disabled: " + off);
-            h.assertTrue(UnifiedServerFabric.current() == null, "no companion while disabled");
+            h.assertTrue(CompanionHost.current() == null, "no companion while disabled");
             h.assertFalse(before.hasSession(player.getUUID()), "the open session was ended");
-            h.assertFalse(ServerPlayNetworking.getGlobalReceivers().contains(CHANNEL), "receiver unregistered");
+            h.assertFalse(CompanionHost.instance().receiving(), "receiver unregistered");
             h.assertTrue(has(console(h, "unified status"), "Companion: disabled by unified-server.json"), "status");
             h.assertTrue(has(console(h, "unified validate"), "[WARN] Companion: disabled"), "validate still works");
         } finally {
             List<String> on = console(h, "unified config set enabled true");
             h.assertTrue(has(on, "Connected players must reconnect"), "no live-discovery claim: " + on);
         }
-        CompanionServer after = UnifiedServerFabric.current();
+        CompanionServer after = CompanionHost.current();
         h.assertTrue(after != null && after != before, "a new companion runs");
-        h.assertTrue(ServerPlayNetworking.getGlobalReceivers().contains(CHANNEL), "receiver registered again");
+        h.assertTrue(CompanionHost.instance().receiving(), "receiver registered again");
         h.assertTrue(has(console(h, "unified status"), "Companion: enabled and running"), "running again");
         h.assertTrue(has(console(h, "unified validate"), " 0 FAIL"), "healthy again");
         h.succeed();

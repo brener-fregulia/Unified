@@ -43,6 +43,7 @@ MODULE_OWNERS = {
     "server/common/": "server",
     # R4-S1: assembly-only project of the universal Unified Server JAR, built and verified by the dist workflow.
     "server/universal/": "dist",
+    "server/neoforge/": "server",
 }
 
 # R1: one client workflow replaces the former qol, optimizations and settings workflows.
@@ -113,11 +114,11 @@ MATRIX = [
     ("port adapter tasks and 26.4 client patches", ["targets/adapters.gradle.kts",
      "targets/mc26_4/client/client-common-src-main-java.patch"], {"client"}),
     ("26.3 client adapter class", ["targets/mc26_3/client/java/unified/qol/core/era/EraGui.java"], {"client", "dist"}),
-    ("26.3 server adapter class", ["targets/mc26_3/server/java/unified/server/EraCommands.java"], {"server", "dist"}),
+    ("26.3 server adapter class", ["targets/mc26_3/server/java/unified/server/EraPermissions.java"], {"server", "dist"}),
     ("26.1 client adapter class", ["targets/mc26_1/client/java/unified/qol/core/era/EraTabs.java"], {"client"}),
     ("26.2 companion core adapter, nested in both products",
      ["targets/mc26_2/server/common-java/unified/server/common/era/ContainerSlots.java"], {"client", "server"}),
-    ("26.4 server adapter class", ["targets/mc26_4/server/java/unified/server/EraCommands.java"], {"server"}),
+    ("26.4 companion core adapter", ["targets/mc26_4/server/common-java/unified/server/common/era/EraCommands.java"], {"client", "server"}),
     ("client version", ["client/gradle.properties"], {"client", "dist"}),
     ("client Fabric build script", ["client/fabric/build.gradle.kts"], {"client", "dist"}),
     ("Optimizations source", ["client/common/src/main/java/unified/optimizations/OptimizationsPaths.java"], {"client", "dist"}),
@@ -153,7 +154,7 @@ MATRIX = [
      {"protocol", "client", "server", "paper", "dist"}),
     ("Protocol test vectors (.txt resource)", ["libs/protocol/src/test/resources/unified/protocol/vectors-v1.txt"],
      {"protocol", "client", "server", "paper", "dist"}),
-    ("Fabric Server source", ["mods/server/src/main/java/unified/server/CompanionPayload.java"], {"server", "dist"}),
+    ("Fabric Server source", ["mods/server/src/main/java/unified/server/UnifiedServerFabric.java"], {"server", "dist"}),
     # SA4: the Paper plugin bundles server/common's Shulker engine, so paper.yml builds on its changes too.
     ("Server common source (SC8)", ["server/common/src/main/java/unified/server/common/CompanionServer.java"],
      {"server", "client", "dist", "paper"}),
@@ -161,6 +162,8 @@ MATRIX = [
     # SA4: the Paper Shulker Access adapter is built and tested by paper.yml and bundled into dist/.
     ("Paper Shulker Access adapter (SA4)", ["plugins/paper-shulker/src/main/java/unified/server/paper/shulker/PaperMenus.java"],
      {"paper", "dist"}),
+    ("NeoForge server adapter, in the universal server JAR",
+     ["server/neoforge/src/main/java/unified/server/neoforge/UnifiedServerNeoForge.java"], {"server", "dist"}),
     ("Universal server assembly (R4-S1)", ["server/universal/build.gradle.kts",
                                            "server/universal/src/main/resources/paper-plugin.yml"], {"dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),
@@ -180,7 +183,7 @@ MATRIX = [
     ("Server runtime tests", ["tests/server-runtime/src/main/java/unified/server/runtimetest/PaperScenario.java"],
      {"server", "paper", "client"}),
     ("Server runtime tests build script", ["tests/server-runtime/build.gradle.kts"], {"server", "paper", "client"}),
-    ("server-only change does not build the client", ["mods/server/src/main/java/unified/server/CompanionPayload.java"],
+    ("server-only change does not build the client", ["mods/server/src/main/java/unified/server/UnifiedServerFabric.java"],
      {"server", "dist"}),
     ("root build.gradle.kts", ["build.gradle.kts"], BUILD | DIST),
     ("settings.gradle.kts", ["settings.gradle.kts"], BUILD | DIST),

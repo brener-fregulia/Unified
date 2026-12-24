@@ -1833,6 +1833,9 @@ not needed by the brief's evidence (Q-R4S1-1: kept, nested adapters deferred).
 
 ### 22.5 NeoForge and Forge: how they join later [Proposed]
 
+> **2026-12-24:** the NeoForge part now exists ([§26](#26-sc94-unified-server-neoforge-adapter-2026-12-24)).
+> The Forge part below still describes the plan.
+
 No runtime support is claimed and no descriptor ships (`verifyDist`
 forbids `META-INF/neoforge.mods.toml` and `META-INF/mods.toml` in the
 universal JAR until an adapter is validated).
@@ -2086,3 +2089,72 @@ The provider is off by default (`providers.shulker_access`). The
 independent permission `unified.shulker_access` has default `false`, and
 operator status does not grant it. Qualifying another build follows
 [SA4 qualification](../qa/sa4.md#qualifying-another-paper-build).
+
+## 26. SC9.4: Unified Server NeoForge adapter (2026-12-24)
+
+`:server:neoforge` runs the companion on a NeoForge dedicated server. It is an
+adapter only: configuration, live changes, `/unified`, permissions, limits,
+providers, Shulker Access and the update check are the Fabric companion's own
+code, moved to `:server:common`.
+
+### 26.1 Shape
+
+| Piece | Where |
+| --- | --- |
+| Life of the companion, live configuration, update check | `unified.server.common.CompanionHost` |
+| What the companion asks of its loader | `CompanionHost.Loader` |
+| `/unified` commands and diagnostics | `unified.server.common.AdminCommands`, `HostDiagnostics` |
+| Fabric adapter | `unified.server.UnifiedServerFabric` |
+| NeoForge adapter | `unified.server.neoforge.UnifiedServerNeoForge` |
+
+There is one Shulker Access engine and one planner for every platform. The
+safety gates are unchanged, direct Shulker dropping stays disabled, and
+unsupported storage stays unsupported. The menu Mixins of `:mods:server` name
+no loader; the NeoForge JAR carries the same classes.
+
+### 26.2 Differences on NeoForge
+
+- **Dedicated servers only.** NeoForge lets one mod register a payload once per
+  process. In a client process Unified Client owns `unified:companion` and hosts
+  the integrated server itself, so Unified Server is inert there. This is a
+  reversible default; Q-MDA20 / Q-R7 stay **[Open]**.
+- **The channel stays announced while the companion is disabled.** NeoForge
+  collects payloads once, before the server starts. Frames are then dropped, and
+  a client continues without a companion.
+- **Any client may join.** The payload is optional.
+- **Permissions** are NeoForge `PermissionAPI` nodes with the Fabric names
+  (`unified:admin`, `unified:admin.config`, `unified:shulker_access`). Without a
+  permissions mod the operator level decides, as on Fabric.
+
+### 26.3 Universal JAR
+
+`unified-server-<version>.jar` also carries the NeoForge classes, its descriptor
+and a jar-in-jar list over the same nested libraries.
+`neoforge.minecraft` in the platform list stays empty until a dedicated run with
+an accepted EULA validates it.
+
+### 26.4 Validation (2026-12-24, laptop)
+
+| Check | Result |
+| --- | --- |
+| Unit tests of `:mods:server` and `:server:common` | PASS |
+| Server game tests on Fabric after the move (26.3) | PASS, 52 of 52 |
+| The same server game-test classes on NeoForge 26.3.0.119 | PASS, 52 of 52 |
+| `collectJars`, `verifyDist`, `verifyDistNegative` (87 scenarios, U11–U11d for NeoForge) | PASS |
+| Adapter, unit tests and universal JAR assembly on 26.4.1, 26.2, 26.1.2 and 26.1 | Build PASS; no game tests there |
+| Unified Client after the shared code moved: packaged Fabric and NeoForge 26.3 starts | PASS |
+| `AT3-INTEGRATED-COMPANION`, `AT3-INTEGRATED-HOST`, `SA2-FABRIC`, `SA3-STORAGE` on Fabric 26.3 | PASS |
+| Real Fabric 26.3 dedicated server, one client over TCP: `AT3-FABRIC-TCP`, `CA-TCP`, `AT3-FABRIC-NO-COMPANION` | PASS |
+| `R4S1-FABRIC`: the universal JAR (SHA-256 `747a4f921b31815889d54f58639df9b27756bc335f399c745adb6987d51602aa`) on a real Fabric 26.3 server | PASS |
+| `SA3-TCP` | **Deferred**: needs three JVMs; this laptop session allowed two |
+| Official NeoForge 26.3.0.119 server install with the universal JAR | **Partial**: NeoForge finds Unified Server and its three nested libraries, then stops at the EULA gate before it starts any mod |
+| Dedicated server with real clients (loopback or network) | **BLOCKED**: no accepted EULA in a NeoForge fixture |
+
+The first NeoForge run failed 20 tests: NeoForge's game-test server does not
+report itself as dedicated, so the companion applied the integrated-server
+policy. Fabric's test module overrides that answer; the NeoForge test mod now
+does the same. No product code changed for it.
+
+Still open for NeoForge: a real start, `/unified` on a live console, a permissions
+mod, real clients over TCP and a Shulker Access transfer, and game tests on the
+other Minecraft versions.

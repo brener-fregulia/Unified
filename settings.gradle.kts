@@ -34,6 +34,9 @@ include(":mods:server")
 // (its integrated-server host); the first piece of R4's server/common.
 include(":server:common")
 
+// Unified Server for NeoForge: the loader adapter of the same companion core (SC9.4).
+include(":server:neoforge")
+
 // R4-S1: the universal Unified Server JAR (unified-server-<version>.jar): assembly of the Fabric and Paper companions.
 include(":server:universal")
 

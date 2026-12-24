@@ -40,10 +40,10 @@ class ConfigFileTest {
     @Test
     void missingFileIsWrittenOnceAndAnInvalidFileIsLeftUntouched(@TempDir Path dir) throws Exception {
         List<String> warnings = new ArrayList<>();
-        Path file = dir.resolve("config").resolve(UnifiedServerFabric.CONFIG_FILE);
+        Path file = dir.resolve("config").resolve(unified.server.common.CompanionHost.CONFIG_FILE);
         assertEquals(CompanionConfig.defaults(), CompanionConfig.load(file, ConfigFileTest::gson, warnings::add));
         assertTrue(Files.exists(file));
-        assertTrue(Files.notExists(file.resolveSibling(UnifiedServerFabric.CONFIG_FILE + ".tmp")));
+        assertTrue(Files.notExists(file.resolveSibling(unified.server.common.CompanionHost.CONFIG_FILE + ".tmp")));
         assertEquals(List.of(), warnings);
 
         Files.writeString(file, "{ broken");

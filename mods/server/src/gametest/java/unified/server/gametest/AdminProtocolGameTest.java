@@ -13,7 +13,7 @@ import unified.protocol.admin.AdminPayload;
 import unified.protocol.admin.AdminStatus;
 import unified.protocol.admin.AdminValue;
 import unified.protocol.message.Message;
-import unified.server.UnifiedServerFabric;
+import unified.server.common.CompanionHost;
 import unified.server.common.CompanionServer;
 
 /**
@@ -62,7 +62,7 @@ public class AdminProtocolGameTest {
         CompanionServer companion = CompanionServerGameTest.companion(h, clock);
         // Fabric's FakePlayer ignores the ops list, so the test states the player's permission level; the production
         // predicates (unified:admin at level 3, unified:admin.config at level 4) decide.
-        companion.attachAdmin(UnifiedServerFabric.adminBackend(h.getLevel().getServer(),
+        companion.attachAdmin(CompanionHost.instance().adminBackend(h.getLevel().getServer(),
                 player -> player.createCommandSourceStack().withPermission(permissions)));
         return companion;
     }
@@ -77,7 +77,7 @@ public class AdminProtocolGameTest {
             h.assertValueEqual(AdminStatus.OK, info.status(), "INFO is open");
             h.assertValueEqual(0L, info.revision(), "no revision without the read permission");
             AdminPayload.Info payload = (AdminPayload.Info) info.payload();
-            h.assertValueEqual("unified:fabric", payload.platform().toString(), "platform");
+            h.assertValueEqual(CompanionHost.instance().platform(), payload.platform().toString(), "platform");
             h.assertValueEqual(AdminStatus.DENIED, admin(h, companion, player, 2, new AdminOp.Schema(0)).status(), "SCHEMA");
             h.assertValueEqual(AdminStatus.DENIED, admin(h, companion, player, 3, new AdminOp.Diagnostics(2)).status(),
                     "DIAGNOSTICS");
@@ -113,7 +113,7 @@ public class AdminProtocolGameTest {
     public void anOperatorChangesTheLiveConfiguration(GameTestHelper h) {
         ManualClock clock = new ManualClock();
         CompanionServer companion = companion(h, LevelBasedPermissionSet.OWNER, clock);
-        CompanionServer running = UnifiedServerFabric.current();
+        CompanionServer running = CompanionHost.current();
         var server = h.getLevel().getServer();
         FakePlayer player = CompanionServerGameTest.player(h, "admin-operator", h.absolutePos(CompanionServerGameTest.SPAWNER), 2);
         int burst = running.endpoint().offer().limits().burst();

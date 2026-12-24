@@ -83,6 +83,12 @@ final class NeoForgeCompanionChannel implements CompanionChannel {
         client = receiver;
     }
 
+    /** Unified Server for NeoForge runs on dedicated servers only. */
+    @Override
+    public boolean serverCompanionServes() {
+        return false;
+    }
+
     @Override
     public void host(Host host) {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {

@@ -1,0 +1,14 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "Apache-2.0"
+
+[[mixins]]
+config = "unified_server_gametest.mixins.json"
+
+[[mixins]]
+config = "unified_server_neoforge_gametest.mixins.json"
+
+[[mods]]
+modId = "unified_server_gametest"
+version = "0.0.0"
+displayName = "Unified Server game tests (development only)"

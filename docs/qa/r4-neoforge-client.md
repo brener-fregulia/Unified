@@ -5,6 +5,12 @@ not a release qualification or a support claim: RV4 still needs the full
 applicable matrix. No benchmarks were run. Manual QA waits for the consolidated
 PO regression.
 
+The hashes in sections 1 to 3 are of the client before SC9.4 moved the shared
+server core, which the client nests. The 26.3 client after that change
+(SHA-256 `2cbc15b78bdaf9ea1b5cb17898e1c5a16344d8b3dcdda0bc8348e5b88330c5d6`)
+passed its packaged start again on NeoForge and Fabric. The NeoForge game
+scenarios, the other Minecraft versions and Forge were not repeated with it.
+
 ## 1. Minecraft 26.3, NeoForge 26.3.0.119
 
 One JAR serves Fabric and NeoForge. The shared features are the same classes on

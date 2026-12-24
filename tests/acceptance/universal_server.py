@@ -275,8 +275,8 @@ def enabled(run):
 def check_isolation(label, run, cached, problems, report):
     classes = run["classes"]
     for forbidden in ("net.fabricmc.", "net.neoforged.", "net.minecraftforge.", "org.spongepowered.asm.",
-                      "unified.server.common.", "unified.server.UnifiedServerFabric", "unified.server.FabricDiagnostics",
-                      "unified.server.CompanionPayload", "unified.server.FabricAdminCommand", "unified.server.EraCommands"):
+                      "unified.server.common.", "unified.server.UnifiedServerFabric", "unified.server.EraPermissions",
+                      "unified.server.mixin."):
         hits = sorted(c for c in classes if c.startswith(forbidden))
         if hits:
             problems.append(f"{label}: {forbidden}* loaded on Paper: {hits[:3]}")

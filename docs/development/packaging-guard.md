@@ -131,6 +131,15 @@ descriptor without a validated adapter, missing manifest, missing universal
 JAR. Two new verifier options: `--library-manifest ENTRY` and
 `--isolate GLOB=PREFIX` (`**` crosses directories).
 
+**NeoForge in the universal server JAR (SC9.4, 2026-12-24).** The JAR must
+carry `META-INF/neoforge.mods.toml`, `META-INF/jarjar/metadata.json` over the
+same nested libraries and the `@Mod` class `UnifiedServerNeoForge`. That class
+may not reference Fabric, Bukkit or Paper, and the shared menu Mixins may name
+no loader. Forge's `META-INF/mods.toml` stays forbidden. U11 therefore changed
+from "NeoForge descriptor without a validated adapter" to "descriptor missing",
+with U11b (entry point missing), U11c (adapter referencing Fabric) and U11d
+(jar-in-jar path to a missing entry).
+
 **SA4 negative scenarios (14d–14h, U14–U17, 2026-12-19).** In the Paper
 fallback:
 

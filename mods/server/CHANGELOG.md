@@ -13,6 +13,9 @@ released yet.
 
 ### Added
 
+- Unified Server for NeoForge dedicated servers, in the same `unified-server-<version>.jar`: the same configuration,
+  commands, permissions, limits and providers. Not yet tested on a real dedicated server. In a client's own process it
+  does nothing, because Unified Client already serves singleplayer and LAN worlds.
 - Builds for Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1. Each build now starts only on the exact Minecraft version
   in its file name. Not yet tested on dedicated servers of these versions. On 26.1 and 26.1.1 permissions follow the
   operator level only: their Fabric API has no permission module.

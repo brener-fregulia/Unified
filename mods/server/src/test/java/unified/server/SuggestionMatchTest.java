@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test;
 class SuggestionMatchTest {
     @Test
     void matchesAtTheStartOrAfterASeparator() {
-        assertTrue(FabricAdminCommand.matches("", "trial_spawner.cooldown"));
-        assertTrue(FabricAdminCommand.matches("tri", "trial_spawner.cooldown"));
-        assertTrue(FabricAdminCommand.matches("spa", "trial_spawner.cooldown"));
-        assertTrue(FabricAdminCommand.matches("cool", "trial_spawner.cooldown"));
-        assertTrue(FabricAdminCommand.matches("b", "a/b"));
-        assertFalse(FabricAdminCommand.matches("rial", "trial_spawner.cooldown"));
-        assertFalse(FabricAdminCommand.matches("x", "trial_spawner.cooldown"));
+        assertTrue(unified.server.common.AdminCommands.matches("", "trial_spawner.cooldown"));
+        assertTrue(unified.server.common.AdminCommands.matches("tri", "trial_spawner.cooldown"));
+        assertTrue(unified.server.common.AdminCommands.matches("spa", "trial_spawner.cooldown"));
+        assertTrue(unified.server.common.AdminCommands.matches("cool", "trial_spawner.cooldown"));
+        assertTrue(unified.server.common.AdminCommands.matches("b", "a/b"));
+        assertFalse(unified.server.common.AdminCommands.matches("rial", "trial_spawner.cooldown"));
+        assertFalse(unified.server.common.AdminCommands.matches("x", "trial_spawner.cooldown"));
     }
 }

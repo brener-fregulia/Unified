@@ -1,6 +1,6 @@
 name: server
 
-# Builds and tests Unified Server Fabric (mods/server): unit tests and the headless server game tests on a dedicated
+# Builds and tests Unified Server Fabric (mods/server) and its NeoForge adapter (server/neoforge): unit tests and the headless server game tests on a dedicated
 # game-test server (no client, no EULA prompt). The client-side runtime scenarios (tests/server-runtime) need a
 # display and are run locally. Runs for changes in mods/server, the nested Unified Protocol library, tests/server-runtime,
 # the resource governor that admits its game launches (BL-SC9), the shared build files or this file; Markdown files never trigger it on their own. Trigger matrix:
@@ -14,6 +14,7 @@ on:
       - 'libs/updates/**'
       - 'libs/core/**'
       - 'server/common/**'
+      - 'server/neoforge/**'
       - 'tests/server-runtime/**'
       - 'targets/mc26_*/server/**'
       - 'tests/packaged/governor.py'
@@ -32,6 +33,7 @@ on:
       - 'libs/updates/**'
       - 'libs/core/**'
       - 'server/common/**'
+      - 'server/neoforge/**'
       - 'tests/server-runtime/**'
       - 'targets/mc26_*/server/**'
       - 'tests/packaged/governor.py'
@@ -62,6 +64,8 @@ jobs:
         run: ./gradlew :server:common:build :mods:server:build
       - name: Server game tests
         run: ./gradlew :mods:server:runGameTestServer
+      - name: Build the NeoForge companion and run the same server game tests on NeoForge
+        run: ./gradlew :server:neoforge:build :server:neoforge:runGameTestServer
       - name: Build, unit-test and game-test the 26.4 Fabric companion (MV2.2)
         run: >-
           ./gradlew --no-configuration-cache -Punified.mc=26.4

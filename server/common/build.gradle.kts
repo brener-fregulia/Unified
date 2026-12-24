@@ -25,6 +25,7 @@ dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     // Provided by each consumer, which nests the protocol itself.
     compileOnly(project(":libs:protocol"))
+    compileOnly(project(":libs:updates"))
 }
 
 java {

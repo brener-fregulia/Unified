@@ -22,7 +22,15 @@ public interface CompanionChannel {
     /** Receives the server's frames on the client thread, from now on. Called at most once. */
     void onClientFrame(Consumer<byte[]> receiver);
 
-    /** The integrated server's side; called at most once, and never when a server companion is installed. */
+    /**
+     * Whether an installed Unified Server serves this process's integrated server. On NeoForge it does not: one mod can
+     * register the payload, and in a client that is Unified Client.
+     */
+    default boolean serverCompanionServes() {
+        return true;
+    }
+
+    /** The integrated server's side; called at most once, and never when a server companion serves it. */
     void host(Host host);
 
     /** Sends a frame from the integrated server when the player's client accepts it. */
