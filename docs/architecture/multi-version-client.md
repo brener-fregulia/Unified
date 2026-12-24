@@ -532,5 +532,7 @@ dispatch changes. See [KM2 evidence](../qa/km2.md).
   the manifest and needs a `pack.mcmeta`. Its Mixin 0.8.7 knows no `JAVA_25`
   level, so the packed configurations declare `JAVA_21`.
 - Forge 26.3-66.1.13 ships MixinExtras 0.5.4, which the shared Mixins need.
-- The JAR is not in `dist/` or `verifyDist` yet. Evidence and limits:
+- The JAR is not in `dist/`. `./gradlew -p client/forge verifyForge` applies the
+  [packaging guard](../development/packaging-guard.md) to it, and hosted CI runs
+  that check for 26.3. Evidence and limits:
   [record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence).

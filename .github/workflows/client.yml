@@ -123,6 +123,21 @@ jobs:
             libs/release/build/reports/coverage/
           if-no-files-found: ignore
 
+  # Forge has its own build (docs/architecture/multi-version-client.md): compile it and check its JAR.
+  forge:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Compile the shared classes
+        run: ./gradlew :client:common:classes :server:common:classes :tests:background-window:classes
+      - name: Build the Forge client and verify its JAR
+        run: ./gradlew -p client/forge runtimeTestJar verifyForge
+
   # MV2.3: every other Fabric target compiles, passes the unit tests and packages (Quick).
   targets:
     runs-on: ubuntu-24.04

@@ -51,6 +51,8 @@ import java.util.zip.ZipInputStream;
  * {@code [[dependencies.*]]} entry), e.g. a language runtime the JAR no longer needs (R2.4).</li>
  * <li>{@code --mod-id ID}: every mod descriptor present declares this id.</li>
  * <li>{@code --neoforge-mod CLASS}: the class exists and carries {@code @Mod}.</li>
+ * <li>{@code --forge-mod CLASS}: the same for Forge, whose descriptor is {@code META-INF/mods.toml} and whose Mixin
+ * configurations are the manifest's {@code MixinConfigs}.</li>
  * <li>{@code --paper-main CLASS}, {@code --paper-loader CLASS}: {@code paper-plugin.yml} names these and they exist.</li>
  * <li>{@code --loader-only LOADER=CONFIG}: that Mixin configuration is declared by that loader's descriptor only.
  * Every other configuration must be declared by each mod loader's descriptor in the JAR.</li>
@@ -101,6 +103,7 @@ public final class ArchiveVerifier {
         final List<String> nested = new ArrayList<>();
         final List<Map.Entry<String, Path>> nestedFrom = new ArrayList<>();
         final List<String> neoforgeMods = new ArrayList<>();
+        final List<String> forgeMods = new ArrayList<>();
         final Map<String, String> loaderOnly = new LinkedHashMap<>();
         String modId;
         String paperMain;
@@ -157,6 +160,7 @@ public final class ArchiveVerifier {
                 }
                 case "--mod-id" -> current(jar, option).modId = value;
                 case "--neoforge-mod" -> current(jar, option).neoforgeMods.add(value);
+                case "--forge-mod" -> current(jar, option).forgeMods.add(value);
                 case "--paper-main" -> current(jar, option).paperMain = value;
                 case "--paper-loader" -> current(jar, option).paperLoader = value;
                 case "--library-manifest" -> current(jar, option).libraryManifest = value;
@@ -433,6 +437,9 @@ public final class ArchiveVerifier {
         if (content.containsKey("META-INF/neoforge.mods.toml")) {
             checkNeoForge(name, text(content, "META-INF/neoforge.mods.toml"), files, modIds, mixinsByLoader, problems);
         }
+        if (!c.forgeMods.isEmpty()) {
+            checkForge(name, content, modIds, mixinsByLoader, problems);
+        }
         if (!c.forbidDependency.isEmpty()) {
             checkForbiddenDependencies(name, content, c.forbidDependency, problems);
         }
@@ -450,14 +457,8 @@ public final class ArchiveVerifier {
             }
             if (modIds.isEmpty()) problems.add(name + ": no mod descriptor declares " + c.modId);
         }
-        for (String mod : c.neoforgeMods) {
-            byte[] bytes = content.get(classEntry(mod));
-            if (bytes == null) {
-                problems.add(name + ": missing NeoForge mod class " + mod);
-            } else if (!new String(bytes, StandardCharsets.ISO_8859_1).contains("Lnet/neoforged/fml/common/Mod;")) {
-                problems.add(name + ": " + mod + " has no @Mod annotation");
-            }
-        }
+        checkModClasses(name, content, c.neoforgeMods, "NeoForge", "Lnet/neoforged/fml/common/Mod;", problems);
+        checkModClasses(name, content, c.forgeMods, "Forge", "Lnet/minecraftforge/fml/common/Mod;", problems);
 
         // Mixins: declared once per loader, all present, every packaged configuration declared.
         Set<String> declared = new HashSet<>();
@@ -580,6 +581,37 @@ public final class ArchiveVerifier {
 
     private static final Pattern TOML_TABLE = Pattern.compile("^\\s*\\[\\[\\s*([A-Za-z0-9_.]+)\\s*]]\\s*$");
     private static final Pattern TOML_STRING = Pattern.compile("^\\s*([A-Za-z0-9_]+)\\s*=\\s*\"([^\"]*)\"\\s*(#.*)?$");
+
+    private static void checkModClasses(String jar, Map<String, byte[]> content, List<String> mods, String loader,
+            String annotation, List<String> problems) {
+        for (String mod : mods) {
+            byte[] bytes = content.get(classEntry(mod));
+            if (bytes == null) {
+                problems.add(jar + ": missing " + loader + " mod class " + mod);
+            } else if (!new String(bytes, StandardCharsets.ISO_8859_1).contains(annotation)) {
+                problems.add(jar + ": " + mod + " has no @Mod annotation");
+            }
+        }
+    }
+
+    /** Forge: the mod ids of {@code META-INF/mods.toml} and the Mixin configurations of the manifest. */
+    private static void checkForge(String jar, Map<String, byte[]> content, Set<String> modIds,
+            Map<String, List<String>> mixinsByLoader, List<String> problems) {
+        if (!content.containsKey("META-INF/mods.toml") || !content.containsKey("META-INF/MANIFEST.MF")) {
+            problems.add(jar + ": missing META-INF/mods.toml or its manifest");
+            return;
+        }
+        Matcher id = Pattern.compile("(?m)^\\[\\[mods]]\\s*(?:(?!\\[).*\\n)*?modId\\s*=\\s*\"([^\"]+)\"")
+                .matcher(text(content, "META-INF/mods.toml"));
+        while (id.find()) modIds.add(id.group(1));
+        try {
+            String configs = new java.util.jar.Manifest(new ByteArrayInputStream(content.get("META-INF/MANIFEST.MF")))
+                    .getMainAttributes().getValue("MixinConfigs");
+            mixinsByLoader.put("forge", configs == null ? List.of() : List.of(configs.split(",")));
+        } catch (IOException e) {
+            problems.add(jar + ": its manifest does not parse: " + e.getMessage());
+        }
+    }
 
     private static void checkNeoForge(String jar, String toml, Set<String> files, Set<String> modIds,
             Map<String, List<String>> mixins, List<String> problems) {

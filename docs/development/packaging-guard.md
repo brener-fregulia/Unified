@@ -131,6 +131,15 @@ descriptor without a validated adapter, missing manifest, missing universal
 JAR. Two new verifier options: `--library-manifest ENTRY` and
 `--isolate GLOB=PREFIX` (`**` crosses directories).
 
+**Forge client (R4, 2026-12-24).** `verifyForge` in `client/forge` runs the
+same verifier over `unified-client-forge-*.jar`, outside `dist/`: `mods.toml`,
+`pack.mcmeta` and the `@Mod` class are required (`--forge-mod`), Mixin
+configurations are read from the manifest, only the adapter may name Forge, and
+no Fabric, NeoForge, test, preview, Inventory Sort or signing code may ship. Seven
+broken copies were checked by hand and rejected (missing pack file, entry
+class, Mixin class or declaration; a feature naming Forge; a foreign class;
+a wrong mod id). They are not part of `verifyDistNegative` yet.
+
 **NeoForge in the universal server JAR (SC9.4, 2026-12-24).** The JAR must
 carry `META-INF/neoforge.mods.toml`, `META-INF/jarjar/metadata.json` over the
 same nested libraries and the `@Mod` class `UnifiedServerNeoForge`. That class
