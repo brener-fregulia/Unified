@@ -27,7 +27,7 @@ a support claim.
 | NeoForge client on 26.4.1, 26.4, 26.2, 26.1.2, 26.1.1, 26.1 | Packaged start and focused game scenarios pass; not the full set | [Record](../qa/r4-neoforge-client.md#2-other-minecraft-26x-targets) |
 | NeoForge server, universal server with NeoForge | 26.4.1, 26.4 and 26.3 pass the server game tests; a real dedicated run needs an accepted EULA. 26.2 and older build only | [Record](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24) |
 | Forge client | All seven 26.x versions pass a packaged start; not in `dist/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
-| Shared game scenarios on Forge 26.3 | Container Access, Item tooltip, Light Overlay and Food HUD pass on the production JAR; the others not run | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
+| Shared game scenarios on Forge 26.3 | Five scenarios pass on the production JAR; **Inventory Search and Chat Heads fail**; the others not run | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
 | Forge server | Not started | — |
 | 1.21.x | Not started; static distance to 1.21.11 measured | [Table](../architecture/multi-version-client.md#distance-to-12111-2026-12-24) |
 
@@ -46,7 +46,7 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` (NeoForge server).
 
 ### Next steps
 
-1. Run the remaining scenarios on Forge: build `:tests:neoforge-gametest:contents`, then
+1. Investigate the two Forge failures, then run the remaining scenarios: build `:tests:neoforge-gametest:contents`, then
    `./gradlew -p client/forge jar gameTestJar`, then
    `tests/packaged/settings.sh start forge game-<scenario>` after `install forge`.
    A development launch is needed for `main` and the restart scenarios.

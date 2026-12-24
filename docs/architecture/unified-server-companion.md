@@ -2151,6 +2151,7 @@ an accepted EULA validates it.
 | Adapter, unit tests and universal JAR assembly on 26.2, 26.1.2 and 26.1 | Build PASS |
 | Unified Client after the shared code moved: packaged Fabric and NeoForge 26.3 starts | PASS |
 | `AT3-INTEGRATED-COMPANION`, `AT3-INTEGRATED-HOST`, `SA2-FABRIC`, `SA3-STORAGE` on Fabric 26.3 | PASS |
+| After the 26.4 correction: `AT3-FABRIC-TCP`, `AT3-INTEGRATED-HOST` and `R4S1-FABRIC` with the universal JAR `51a30ea3daec2b27596cfe93ff495e0550cb03fce2c1d6ea9170ca6d0e049ddd` | PASS. `AT3-FABRIC-TCP` first failed with `BUSY` while builds ran beside it and passed alone |
 | Real Fabric 26.3 dedicated server, one client over TCP: `AT3-FABRIC-TCP`, `CA-TCP`, `AT3-FABRIC-NO-COMPANION` | PASS |
 | `R4S1-FABRIC`: the universal JAR (SHA-256 `747a4f921b31815889d54f58639df9b27756bc335f399c745adb6987d51602aa`) on a real Fabric 26.3 server | PASS |
 | `SA3-TCP` | **Deferred**: needs three JVMs; this laptop session allowed two |

@@ -11,8 +11,14 @@ server core, which the client nests. The 26.3 client after that change
 passed its packaged start again on NeoForge and Fabric. The NeoForge game
 scenarios on the other Minecraft versions were not repeated with it.
 
+The 26.4 server correction changed the nested core once more. The final 26.3
+client of 2026-12-24 (SHA-256
+`bcbc06dffeb05af93046966692b46fe63a9a94965d15e7502f443cda5ee290f9`) passed the
+packaged start on NeoForge and Fabric; the scenarios below ran before it.
+
 On 26.3 these NeoForge scenarios passed again with it: core, restart, newer and
-corrupt configuration, Food HUD, Effect HUD, Armor HUD and item tooltip.
+corrupt configuration, Food HUD, Effect HUD, Armor HUD, item tooltip, Chat
+Heads, Keyboard Map and Target Info.
 
 ## 1. Minecraft 26.3, NeoForge 26.3.0.119
 
@@ -161,6 +167,14 @@ Forge install, beside the unmodified production JAR.
 | Item tooltip | PASS, after a corrected expectation: Forge, like NeoForge, shows "limited enchantability" for an enchanting offer without a clue |
 | Light Overlay | PASS |
 | Food HUD | PASS |
+| Shulker Preview | PASS |
+| Inventory Search | **FAIL, open**: in Portuguese "tronco" finds its items, the bundled alias "isqueiro" finds nothing |
+| Chat Heads | **FAIL, open**: a player's own message gets no head ("one head") |
+
+Neither failure was investigated further. Both scenarios pass on Fabric, and
+Chat Heads passes on NeoForge. First things to check: whether the alias file
+(`assets/qol_unified/search/aliases/pt_br.json`, present in the JAR) loads on
+Forge, and Forge's chat event inside `ChatListener.showMessageToPlayer`.
 
 The core scenario (`main`) cannot run this way: it needs development features,
 which a production client refuses.
