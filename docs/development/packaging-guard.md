@@ -30,8 +30,9 @@ CI: the new [`dist.yml`](../../.github/workflows/dist.yml) runs
 `collectJars` (with `verifyDist`) and `verifyDistNegative`, prints the
 SHA-256 of every distributed file and uploads `dist/`. It is path-aware like
 the module workflows: it runs for the modules that ship in `dist/`, the
-shared build files and the guard itself, never for Markdown, and not for the
-NeoForge Settings adapter (not in `dist/`). `spike-multiloader.yml` runs the
+shared build files and the guard itself, never for Markdown. Since the
+universal client (2026-12-24) that includes `client/neoforge` and
+`client/universal`. `spike-multiloader.yml` runs the
 spike contracts, their negative tests and the byte-identical rebuild. No
 game is started.
 
@@ -213,7 +214,7 @@ Numbers follow the R1a brief.
 | 15 | Nested-library reference to a missing entry | Client (`jars`), universal client and server (JarJar `path`) | `fabric.mod.json references missing nested JAR …`, `JarJar metadata references missing nested JAR …` |
 | 16 | Wrong Paper main class | Paper | `paper-plugin.yml main class unified.server.paper.Missing is missing` |
 | 17 | Obsolete nested Settings mod; the removed reflective platform class (R1) | Client | `unexpected nested JAR META-INF/jars/unified-settings-1.3.0.jar`; `contains forbidden unified/settings/platform/LoaderSettingsPlatform.class` |
-| 18 | NeoForge descriptor in the Fabric-only client (R1) | Client | `contains forbidden META-INF/neoforge.mods.toml` |
+| 18 | NeoForge descriptor in a Fabric-only client (R1; only while a distribution has one) | Client | `contains forbidden META-INF/neoforge.mods.toml` |
 | 19 | Wrong client mod id (R1) | Client | `mod id qol_unified, expected unified_client` |
 | 20 | Missing client entry point (R1) | Client | `Fabric entrypoint client class unified.client.fabric.UnifiedClientFabric is missing` |
 | 21 | Foreign class or platform class inside the nested Protocol (R1) | Client; Fabric server | `nested … contains unified/protocol/Injected.class, not produced by its production source sets`; `nested … bundles platform or runtime class net/minecraft/server/MinecraftServer.class` |
@@ -300,10 +301,8 @@ forbids `fabric-language-kotlin` and `kotlinforforge`, so Unified neither
 requires nor rejects them; negative scenarios 17e and 17f. Every R2 rule of
 this section is now enforced. Limits: the reference check is the byte
 search of §9 (it sees constant-pool names such as `kotlin/Unit` or
-`Lkotlin/Metadata;`, not a class loaded by a computed name), and the
-interim NeoForge JAR is not in `dist/`, so its descriptor is checked by the
-NeoForge smoke test (`unified_client` declares no `kotlinforforge`), not by
-`verifyDist`.
+`Lkotlin/Metadata;`, not a class loaded by a computed name). Since the
+universal client (2026-12-24) `verifyDist` checks the NeoForge descriptor too.
 
 ## 8. For R3 (build profiles), not implemented
 
@@ -331,7 +330,8 @@ Mixin configurations and entry points.
   cannot see a class loaded by a name built at run time (reflection,
   `Class.forName` with a computed string). It never parses bytecode, so it
   proves no absence of client behaviour, only of direct references.
-- No production artifact has NeoForge metadata yet; the NeoForge and
-  universal rules are exercised only by the spike until R1/R4.
+- Since 2026-12-24 the client in `dist/` is one JAR for Fabric and NeoForge
+  and the universal client rules apply to it. No server artifact has NeoForge
+  metadata.
 - The universal server stays **unverified on dedicated servers**
   (Minecraft EULA, Q-U4); the guard is static evidence only.

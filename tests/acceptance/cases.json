@@ -1673,8 +1673,12 @@
         ],
         "paths": [
           "client/fabric/src/main/java/unified/client/",
-          "client/fabric/src/main/java/unified/qol/ui/",
-          "client/common/",
+          "client/common/build.gradle.kts",
+          "client/common/src/main/java/unified/client/",
+          "client/common/src/main/java/unified/settings/",
+          "client/common/src/main/java/unified/qol/ui/",
+          "client/common/src/main/resources/assets/unified_settings/",
+          "client/common/src/test/",
           "libs/core/",
           "tests/settings-runtime/"
         ]
@@ -1687,7 +1691,7 @@
           "AT2-SETTINGS"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/chatheads/",
+          "client/common/src/main/java/unified/qol/feature/chatheads/",
           "client/fabric/src/devFixtures/java/unified/qol/dev/ChatHeadsGameTest.java",
           "client/fabric/src/chatReference/"
         ]
@@ -1698,7 +1702,7 @@
           "AT2-SETTINGS"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/effecthud/",
+          "client/common/src/main/java/unified/qol/feature/effecthud/",
           "client/fabric/src/devFixtures/java/unified/qol/dev/EffectHudGameTest.java"
         ]
       },
@@ -1707,8 +1711,8 @@
           "AT2-ZOOM"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/zoom/",
-          "client/fabric/src/main/java/unified/qol/mixin/Zoom",
+          "client/common/src/main/java/unified/qol/feature/zoom/",
+          "client/common/src/main/java/unified/qol/mixin/Zoom",
           "client/fabric/src/devFixtures/java/unified/qol/dev/ZoomGameTest.java"
         ]
       },
@@ -1717,8 +1721,8 @@
           "AT2-KEYBOARD"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/keyboardmap/",
-          "client/fabric/src/main/java/unified/qol/mixin/KeyMappingOriginMixin.java",
+          "client/common/src/main/java/unified/qol/feature/keyboardmap/",
+          "client/common/src/main/java/unified/qol/mixin/KeyMappingOriginMixin.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/KeyboardMapGameTest.java"
         ]
       },
@@ -1727,8 +1731,8 @@
           "AT2-INVENTORY-SEARCH"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/inventorysearch/",
-          "client/fabric/src/main/java/unified/qol/search/"
+          "client/common/src/main/java/unified/qol/feature/inventorysearch/",
+          "client/common/src/main/java/unified/qol/search/"
         ]
       },
       "enhanced_statistics": {
@@ -1736,7 +1740,7 @@
           "AT2-STATS"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/enhancedstats/",
+          "client/common/src/main/java/unified/qol/feature/enhancedstats/",
           "targets/mc26_3/client/java/unified/qol/mixin/GuiStatsScreenMixin.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/EnhancedStatsGameTest.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/DevStats.java"
@@ -1750,12 +1754,12 @@
           "AT2-FOOD"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/enhanceddebug/",
-          "client/fabric/src/main/java/unified/qol/core/color/",
-          "client/fabric/src/main/java/unified/qol/core/debug/",
-          "client/fabric/src/main/java/unified/qol/ui/screen/DebugMetricRows.java",
-          "client/fabric/src/main/java/unified/qol/feature/foodhud/FoodDebugMetric.java",
-          "client/fabric/src/main/java/unified/qol/mixin/DebugOptionsScreenAccessor.java",
+          "client/common/src/main/java/unified/qol/feature/enhanceddebug/",
+          "client/common/src/main/java/unified/qol/core/color/",
+          "client/common/src/main/java/unified/qol/core/debug/",
+          "client/common/src/main/java/unified/qol/ui/screen/DebugMetricRows.java",
+          "client/common/src/main/java/unified/qol/feature/foodhud/FoodDebugMetric.java",
+          "client/common/src/main/java/unified/qol/mixin/DebugOptionsScreenAccessor.java",
           "targets/mc26_3/client/java/unified/qol/mixin/DebugOptionsEntryEraMixin.java",
           "targets/mc26_3/client/java/unified/qol/mixin/DebugOverlayEraMixin.java",
           "targets/mc26_3/client/java/unified/qol/mixin/DebugTextEraMixin.java",
@@ -1772,8 +1776,8 @@
           "AT2-MOUSE"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/mousetweaks/",
-          "client/fabric/src/main/java/unified/qol/core/gui/WheelAccumulator.java"
+          "client/common/src/main/java/unified/qol/feature/mousetweaks/",
+          "client/common/src/main/java/unified/qol/core/gui/WheelAccumulator.java"
         ]
       },
       "shulker_preview": {
@@ -1781,7 +1785,7 @@
           "AT2-SHULKER"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/shulkerpreview/"
+          "client/common/src/main/java/unified/qol/feature/shulkerpreview/"
         ]
       },
       "inventory_tabs": {
@@ -1796,25 +1800,25 @@
           "SA32-PAPER"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/inventorytabs/",
+          "client/common/src/main/java/unified/qol/feature/inventorytabs/",
           "client/fabric/src/suspended/java/unified/qol/feature/inventorysort/",
-          "client/fabric/src/main/java/unified/qol/core/gui/ContainerViews.java",
-          "client/fabric/src/main/java/unified/qol/mixin/SlotHiddenMixin.java",
-          "client/fabric/src/main/java/unified/qol/mixin/SlotPositionAccessor.java",
-          "client/fabric/src/main/java/unified/qol/mixin/ContainerInputGuardMixin.java",
-          "client/fabric/src/main/java/unified/qol/mixin/ContainerClickPacketGuardMixin.java",
-          "client/fabric/src/main/java/unified/qol/mixin/ContainerViewGeometryAccessor.java",
-          "client/fabric/src/main/java/unified/qol/mixin/ChestScreenRowsAccessor.java",
+          "client/common/src/main/java/unified/qol/core/gui/ContainerViews.java",
+          "client/common/src/main/java/unified/qol/mixin/SlotHiddenMixin.java",
+          "client/common/src/main/java/unified/qol/mixin/SlotPositionAccessor.java",
+          "client/common/src/main/java/unified/qol/mixin/ContainerInputGuardMixin.java",
+          "client/common/src/main/java/unified/qol/mixin/ContainerClickPacketGuardMixin.java",
+          "client/common/src/main/java/unified/qol/mixin/ContainerViewGeometryAccessor.java",
+          "client/common/src/main/java/unified/qol/mixin/ChestScreenRowsAccessor.java",
           "tests/server-runtime/src/main/java/unified/server/runtimetest/PaperTabsScenario.java",
           "client/fabric/src/devFixtures/java/unified/qol/dev/InventoryTabsGameTest.java",
-          "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/ViewGestures.java",
-          "client/fabric/src/main/java/unified/qol/core/gui/InventoryGestureSettings.java",
-          "client/fabric/src/main/java/unified/qol/mixin/ScreenTitleAccessor.java",
+          "client/common/src/main/java/unified/qol/feature/shulkeraccess/ViewGestures.java",
+          "client/common/src/main/java/unified/qol/core/gui/InventoryGestureSettings.java",
+          "client/common/src/main/java/unified/qol/mixin/ScreenTitleAccessor.java",
           "tests/acceptance/compatibility-mods.json",
-          "client/fabric/src/main/java/unified/qol/core/text/",
-          "client/fabric/src/main/java/unified/qol/core/gui/WheelAccumulator.java",
-          "client/fabric/src/main/java/unified/qol/core/gui/RecipeViewers.java",
-          "client/fabric/src/main/java/unified/qol/core/companion/"
+          "client/common/src/main/java/unified/qol/core/text/",
+          "client/common/src/main/java/unified/qol/core/gui/WheelAccumulator.java",
+          "client/common/src/main/java/unified/qol/core/gui/RecipeViewers.java",
+          "client/common/src/main/java/unified/qol/core/companion/"
         ]
       },
       "shulker_access": {
@@ -1828,8 +1832,8 @@
           "SA4-PAPER-UNQUALIFIED"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/shulkeraccess/",
-          "client/fabric/src/main/java/unified/qol/core/item/ShulkerSelection.java",
+          "client/common/src/main/java/unified/qol/feature/shulkeraccess/",
+          "client/common/src/main/java/unified/qol/core/item/ShulkerSelection.java",
           "libs/protocol/src/main/java/unified/protocol/server/ShulkerDesk.java",
           "server/common/src/main/java/unified/server/common/shulker/",
           "libs/protocol/src/main/java/unified/protocol/shulker/",
@@ -1844,9 +1848,9 @@
           "TI-PLAYERLIST-TCP"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/targetinfo/",
+          "client/common/src/main/java/unified/qol/feature/targetinfo/",
           "tests/server-runtime/src/main/java/unified/server/runtimetest/PlayerListScenario.java",
-          "client/fabric/src/main/java/unified/qol/core/text/"
+          "client/common/src/main/java/unified/qol/core/text/"
         ]
       },
       "server": {
@@ -1858,8 +1862,8 @@
           "server/",
           "mods/server/",
           "libs/protocol/",
-          "client/fabric/src/main/java/unified/qol/core/companion/",
-          "client/fabric/src/main/java/unified/serversettings/",
+          "client/common/src/main/java/unified/qol/core/companion/",
+          "client/common/src/main/java/unified/serversettings/",
           "tests/server-runtime/"
         ]
       },
@@ -1874,8 +1878,8 @@
         "paths": [
           "client/fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java",
           "client/fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java",
-          "client/fabric/src/main/java/unified/qol/core/gui/RecipeViewers.java",
-          "client/fabric/src/main/java/unified/qol/feature/unifiedsearch/",
+          "client/common/src/main/java/unified/qol/core/gui/RecipeViewers.java",
+          "client/common/src/main/java/unified/qol/feature/unifiedsearch/",
           "tests/recipe-viewers/"
         ]
       },
@@ -1885,10 +1889,10 @@
           "AT2-INVENTORY-SEARCH"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/unifiedsearch/",
-          "client/fabric/src/main/java/unified/qol/search/",
-          "client/fabric/src/main/java/unified/qol/mixin/CreativeSearchMixin.java",
-          "client/fabric/src/main/java/unified/qol/mixin/RecipeBookSearchMixin.java"
+          "client/common/src/main/java/unified/qol/feature/unifiedsearch/",
+          "client/common/src/main/java/unified/qol/search/",
+          "client/common/src/main/java/unified/qol/mixin/CreativeSearchMixin.java",
+          "client/common/src/main/java/unified/qol/mixin/RecipeBookSearchMixin.java"
         ]
       },
       "light_overlay": {
@@ -1897,8 +1901,8 @@
           "AT2-SETTINGS"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/lightoverlay/",
-          "client/fabric/src/main/java/unified/qol/mixin/LightOverlay",
+          "client/common/src/main/java/unified/qol/feature/lightoverlay/",
+          "client/common/src/main/java/unified/qol/mixin/LightOverlay",
           "client/fabric/src/devFixtures/java/unified/qol/dev/LightOverlayGameTest.java"
         ]
       },
@@ -1930,8 +1934,8 @@
           "AT2-SETTINGS"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/qol/feature/containeraccess/",
-          "client/fabric/src/main/java/unified/qol/mixin/ContainerAccess",
+          "client/common/src/main/java/unified/qol/feature/containeraccess/",
+          "client/common/src/main/java/unified/qol/mixin/ContainerAccess",
           "client/fabric/src/devFixtures/java/unified/qol/dev/ContainerAccessGameTest.java",
           "tests/server-runtime/src/main/java/unified/server/runtimetest/ContainerAccessScenario.java"
         ]

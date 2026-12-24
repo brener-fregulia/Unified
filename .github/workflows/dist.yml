@@ -3,14 +3,13 @@ name: dist
 # R1a packaging guard: builds every production JAR (no tests), collects them into dist/ and dist/server/ exactly as a
 # local `./gradlew collectJars` does, verifies them against the explicit contracts of the root build.gradle.kts
 # (gradle/verification/ArchiveVerifier.java) and runs the guard's negative tests on disposable copies. Runs when a
-# module that ships in dist/, the shared build files or the guard itself change; the interim NeoForge client adapter
-# (client/neoforge) is not in dist/ and Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
+# module that ships in dist/ (the universal client JAR carries client/fabric and client/neoforge), the shared build
+# files or the guard itself change; Markdown never triggers it. Trigger matrix: .github/scripts/check_workflow_triggers.py. Never publishes or tags.
 on:
   push:
     branches: [main]
     paths:
       - 'client/**'
-      - '!client/neoforge/**'
       - 'mods/server/**'
       - 'plugins/paper/**'
       - 'plugins/paper-shulker/**'
@@ -32,7 +31,6 @@ on:
   pull_request:
     paths:
       - 'client/**'
-      - '!client/neoforge/**'
       - 'mods/server/**'
       - 'plugins/paper/**'
       - 'plugins/paper-shulker/**'

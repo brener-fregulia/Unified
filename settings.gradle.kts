@@ -19,11 +19,13 @@ pluginManagement {
 rootProject.name = "Unified"
 
 // Unified Client (R1): one client product, mod id unified_client (client/README.md). :common is loader-independent
-// (bootstrap, Settings); :fabric is the production client JAR (QoL, Optimizations, Fabric adapter); :neoforge is the
-// interim NeoForge adapter (Settings only, not distributed, until R4). Version: client/gradle.properties.
+// (bootstrap, Settings, QoL, Optimizations); :fabric and :neoforge are the loader adapters. Version:
+// client/gradle.properties.
 include(":client:common")
 include(":client:fabric")
 include(":client:neoforge")
+// R4: the universal Unified Client JAR (unified-client-<version>.jar): assembly of the two adapters.
+include(":client:universal")
 
 // Unified Server Fabric: the optional server companion for Fabric (unchanged until server consolidation).
 include(":mods:server")
@@ -51,6 +53,8 @@ include(":libs:release")
 // interim NeoForge adapter; never published.
 include(":tests:settings-runtime")
 include(":tests:settings-neoforge-runtime")
+// The shared client game-test scenarios on NeoForge (R4); never published.
+include(":tests:neoforge-gametest")
 // Development-only runtime tests for the optional server companion (SC2); never published.
 include(":tests:server-runtime")
 // RV2: development-only recipe viewer prototype (JEI, REI); never published, nothing of it is in a product JAR.

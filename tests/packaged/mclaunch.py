@@ -50,6 +50,7 @@ import sys
 import threading
 import time
 import urllib.request
+import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import governor  # noqa: E402  (AT4 resource governor, shared with the acceptance runner)
@@ -505,6 +506,22 @@ def desktop_session(env):
         env.get("WAYLAND_DISPLAY") or env.get("DISPLAY"))
 
 
+def carries_background_window(instance):
+    """NeoForge has no way to add a mod from the command line: true if a JAR in mods/ declares and contains the
+    background-window Mixin (its injections are required, so the game stops at start-up if they do not apply)."""
+    config = "unified_test_background.mixins.json"
+    for jar in sorted((instance / "mods").glob("*.jar")):
+        with zipfile.ZipFile(jar) as z:
+            names = set(z.namelist())
+            if (config in names and "META-INF/neoforge.mods.toml" in names
+                    and config in z.read("META-INF/neoforge.mods.toml").decode("utf-8")
+                    and "unified/test/background/BackgroundWindow.class" in names
+                    and all("unified/test/background/mixin/" + mixin + ".class" in names
+                            for mixin in json.loads(z.read(config))["client"])):
+                return True
+    return False
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--instance", required=True)
@@ -560,20 +577,23 @@ def main():
         # AT4 background execution (the Gradle runs' rules, root build.gradle.kts backgroundWindow).
         fabric = "fabricmc" in version["mainClass"]
         mod = pathlib.Path(a.background_mod)
-        if fabric and mod.is_file():
+        isolated = mod.is_file() if fabric else carries_background_window(instance)
+        if isolated:
             env.update(SDL_WINDOW_ACTIVATE_WHEN_SHOWN="0", SDL_WINDOW_ACTIVATE_WHEN_RAISED="0",
                        SDL_VIDEO_DRIVER="x11", SDL_VIDEO_FORCE_EGL="1")
             env.pop("XDG_ACTIVATION_TOKEN", None)
             env.pop("DESKTOP_STARTUP_ID", None)
             add = [arg for arg in command if arg.startswith("-Dfabric.addMods=")]
-            if add:
+            if not fabric:
+                pass  # already among the instance's mods
+            elif add:
                 command[command.index(add[0])] = add[0] + os.pathsep + str(mod)
             else:
                 command.insert(2, f"-Dfabric.addMods={mod}")
         elif desktop_session(env):
-            print("mclaunch: background focus isolation is available for Fabric with the background-window mod "
-                  f"only ({'missing ' + str(mod) if fabric else 'not a Fabric launch'}); refusing to open a "
-                  "window that could take focus. Use --visible to debug.", flush=True)
+            print("mclaunch: no background focus isolation ("
+                  f"{'missing ' + str(mod) if fabric else 'no mod in mods/ carries the background-window Mixin'}); "
+                  "refusing to open a window that could take focus. Use --visible to debug.", flush=True)
             return 3
     if shutil.which("nice"):
         command = ["nice", "-n", "10"] + command

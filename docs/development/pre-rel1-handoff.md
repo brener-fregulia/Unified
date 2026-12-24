@@ -1,7 +1,7 @@
 # Handoff: continuous pre-REL1 brief of 2026-12-23
 
-State on 2026-12-23. The PO asked for a **pause after package 8**; package 9
-continues only when the PO says so. Starting HEAD: `ecb0159`.
+State on 2026-12-24. The PO resumed package 9 on the laptop. Starting HEAD of
+the brief: `ecb0159`; of the laptop session: `357fdde`.
 
 | # | Package | State | Commit |
 | --- | --- | --- | --- |
@@ -13,25 +13,22 @@ continues only when the PO says so. Starting HEAD: `ecb0159`.
 | 6 | Configuration import and export | Done | `84bc81c` |
 | 7 | R3 build profiles | Done | `14755e6` |
 | 8 | Minecraft 26.x on Fabric | Done ([evidence](../qa/mv2-3-modern-client.md)) | `bc15e7f` (26.4.1) and the commit that adds this file (26.2, 26.1.2, 26.1.1, 26.1) |
-| 9 | NeoForge, universal client, Forge, 1.21.x | Started, **not in `main`** | Local reference `refs/wip/package9-neoforge` on the PO's desktop |
+| 9 | NeoForge, universal client, Forge, 1.21.x | In progress | See below |
 
-## Package 9: where it stopped
+## Package 9: state
 
-The local reference holds the complete NeoForge client for 26.3, one universal
-client JAR for Fabric and NeoForge, and a test module that runs the Fabric game
-scenarios on NeoForge. Nothing of it is a support claim.
+The desktop's work in progress (`origin/wip/package9-neoforge`, `c15240e`) was
+merged with package 8. That branch keeps the original history. Nothing here is
+a support claim.
 
-- **Pass on NeoForge 26.3:** 21 scenarios, among them the core, restart, newer
-  and corrupt configuration, Target Info, Unified Search, Light Overlay,
-  Container Access, Inventory Tabs and Fast Quit.
-- **Corrected, not run again:** item tooltip (NeoForge writes the damage line
-  itself), the Options button after a window resize, creative search, Keyboard
-  Map, Enhanced Debug and Fast IP Ping (test harness).
-- `verifyDist` and its negative tests passed with the universal JAR before the
-  last two product corrections; the packaged NeoForge start was not run.
-- **Next:** rerun those scenarios, the packaged start, port onto `main` with
-  Fabric regressions; then other 26.x targets, the NeoForge server, Forge and
-  1.21.11.
+| Part | State | Evidence |
+| --- | --- | --- |
+| NeoForge client 26.3 and universal client JAR | Done in development tests | [Record](../qa/r4-neoforge-client.md) |
+| NeoForge client on 26.4 | Builds, packaged start passes; no game scenarios yet | [Record](../qa/r4-neoforge-client.md) |
+| NeoForge client on 26.4.1, 26.2, 26.1.2, 26.1.1, 26.1 | Adapters written, not yet compiled | — |
+| NeoForge server, universal server with NeoForge | Not started in the repository | — |
+| Forge | Not started | — |
+| 1.21.x | Not started | — |
 
 ## Waiting for the PO
 

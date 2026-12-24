@@ -1,7 +1,7 @@
 name: client
 
 # Unified Client (R1): builds and unit-tests the consolidated client (client/common, client/fabric with QoL,
-# Optimizations and Settings, the interim client/neoforge Settings adapter) and compiles the runtime-test projects that
+# Optimizations and Settings, the client/neoforge adapter and the client/universal JAR) and compiles the runtime-test projects that
 # load the client JAR. Replaces the former qol, optimizations and settings workflows with the same coverage: QoL 429,
 # Optimizations and Settings unit tests, the development source sets (fixtures, game tests, DNS probe) and both
 # Settings runtime-test mods. Pushes and pull requests run the Quick profile (build, unit tests, runner unit tests).
@@ -31,6 +31,7 @@ on:
       - 'tests/background-window/**'
       - 'tests/launch-capture/**'
       - 'tests/settings-neoforge-runtime/**'
+      - 'tests/neoforge-gametest/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -59,6 +60,7 @@ on:
       - 'tests/background-window/**'
       - 'tests/launch-capture/**'
       - 'tests/settings-neoforge-runtime/**'
+      - 'tests/neoforge-gametest/**'
       - 'tests/server-runtime/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -83,10 +85,10 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Build and unit-test Unified Core and Unified Client (common, Fabric, interim NeoForge) and compile its runtime tests
+      - name: Build and unit-test Unified Core and Unified Client (common, Fabric, NeoForge, universal JAR) and compile its runtime tests
         run: >-
-          ./gradlew :libs:core:build :libs:updates:build :libs:release:build :client:common:build :client:fabric:build :client:neoforge:build
-          :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar
+          ./gradlew :libs:core:build :libs:updates:build :libs:release:build :client:common:build :client:fabric:build :client:neoforge:build :client:universal:assemble
+          :tests:settings-runtime:compileJava :tests:server-runtime:compileJava :tests:settings-neoforge-runtime:jar :tests:neoforge-gametest:classes
           :libs:core:jacocoTestReport :libs:updates:jacocoTestReport :libs:release:jacocoTestReport :client:common:jacocoTestReport
           :client:fabric:jacocoTestReport
       - name: Check the Fabric 26.4 client and its isolated distribution (Quick)
@@ -105,6 +107,7 @@ jobs:
           path: |
             client/fabric/build/libs/*.jar
             client/neoforge/build/libs/*.jar
+            client/universal/build/libs/*.jar
           if-no-files-found: error
       - name: Upload client test reports
         if: always()

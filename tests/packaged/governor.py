@@ -148,15 +148,22 @@ def _swap_is_compressed_ram():
 
 
 def _gpu():
-    """(busy %, vram used, vram total) from the first DRM device that reports them (amdgpu); None when unknown."""
+    """(busy %, vram used, vram total, shared) from the first DRM device that reports them (amdgpu); None when unknown.
+    An integrated GPU has a small carve-out of its own (often 512 MiB) and takes the rest from system RAM (GTT): when
+    the carve-out is below one client's cost the two are one pool, and `shared` makes that memory count as RAM too."""
     for card in sorted(pathlib.Path("/sys/class/drm").glob("card[0-9]")):
         device = card / "device"
         busy = _read(device / "gpu_busy_percent")
         used = _read(device / "mem_info_vram_used")
         total = _read(device / "mem_info_vram_total")
         if busy is not None and total is not None:
-            return float(busy), (int(used) if used else None), int(total)
-    return None, None, None
+            used, total = (int(used) if used else None), int(total)
+            gtt_used, gtt_total = _read(device / "mem_info_gtt_used"), _read(device / "mem_info_gtt_total")
+            shared = total < COST_FLOORS["client"]["vram"] and None not in (used, gtt_used, gtt_total)
+            if shared:
+                used, total = used + int(gtt_used), total + int(gtt_total)
+            return float(busy), used, total, shared
+    return None, None, None, False
 
 
 def sample(interval=0.5):
@@ -169,7 +176,7 @@ def sample(interval=0.5):
         total, idle = second[0] - first[0], second[1] - first[1]
         cpu_busy = (1.0 - idle / total) * (os.cpu_count() or 1)
     total_ram, available_ram = _meminfo()
-    busy, vram_used, vram_total = _gpu()
+    busy, vram_used, vram_total, vram_shared = _gpu()
     swap = None if swap_first is None or swap_second is None else (swap_second - swap_first) / interval
     if swap is not None and _swap_is_compressed_ram():
         swap = None
@@ -177,7 +184,7 @@ def sample(interval=0.5):
         "time": time.time(), "cpus": os.cpu_count(), "cpu_busy": cpu_busy,
         "ram_total": total_ram, "ram_available": available_ram, "swap_pages_per_s": swap,
         "psi_cpu": _psi("cpu"), "psi_memory": _psi("memory"), "psi_io": _psi("io"),
-        "gpu_busy": busy, "vram_used": vram_used, "vram_total": vram_total,
+        "gpu_busy": busy, "vram_used": vram_used, "vram_total": vram_total, "vram_shared": vram_shared,
     }
 
 
@@ -381,10 +388,11 @@ def decide(snapshot, pressure_state, instances, reserved, costs, policy, running
     else:
         reserve = max(share["ram_min"], total * share["ram_fraction"])
         # Reserved instances still starting have not allocated yet: subtract what their reservation exceeds.
-        starting = sum(r["demand"]["ram"] for r in reserved if not r.get("measured"))
-        free = available - reserve - starting
-        if free < need["ram"]:
-            return False, f"RAM: {free / GIB:.1f} GiB free after the PO's reserve, {need['ram'] / GIB:.1f} needed"
+        kinds = ("ram", "vram") if snapshot.get("vram_shared") else ("ram",)  # an integrated GPU's memory is RAM
+        starting = sum(r["demand"][k] for r in reserved if not r.get("measured") for k in kinds)
+        free, wanted = available - reserve - starting, sum(need[k] for k in kinds)
+        if free < wanted:
+            return False, f"RAM: {free / GIB:.1f} GiB free after the PO's reserve, {wanted / GIB:.1f} needed"
     if need["gpu"] or need["vram"]:
         gpu, vram_used, vram_total = snapshot.get("gpu_busy"), snapshot.get("vram_used"), snapshot.get("vram_total")
         clients_held = sum(r["instances"].get("client", 0) for r in reserved)

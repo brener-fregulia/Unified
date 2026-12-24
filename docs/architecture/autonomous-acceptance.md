@@ -1251,3 +1251,17 @@ new test shows injected JVMs still count against the ceiling.
   was not run for AT4.2.
 - **The live block** needs an ANSI terminal; `--progress lines` is the
   fallback.
+
+## Laptop and NeoForge additions (2026-12-24)
+
+- **Integrated GPUs.** The governor read only the small memory carve-out of an
+  integrated GPU and so refused every client on the PO's laptop. When the
+  carve-out is below one client's cost, the governor now counts it together
+  with the system memory the GPU can take, and charges that demand as RAM
+  too. The desktop's policy and limits are unchanged.
+- **Failed games.** A Gradle game launch releases its slot and its reservation
+  when its task ends; after a failed game, when the next one of that build starts.
+- **Packaged NeoForge.** NeoForge cannot add a mod from the command line, so
+  `tests/packaged/mclaunch.py` accepts a NeoForge instance only when a JAR in
+  its `mods/` folder declares and contains the background-window Mixin.
+  Otherwise it still refuses to open a window.

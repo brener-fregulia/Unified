@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "unified.client.neoforge.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AttackDamageLineMixin",
+    "LevelGizmosMixin",
+    "SearchTreesMixin",
+    "ScreenAccessor",
+    "ScreenRepositionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -7,6 +7,7 @@ import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -208,7 +209,10 @@ final class ItemTooltipGameTest {
         // A hidden offer (no clue from the server) shows nothing, enhanced or not.
         ctx.runOnClient(mc -> ((net.minecraft.world.inventory.EnchantmentMenu) mc.player.containerMenu)
                 .enchantClue[1] = -1);
-        check(offer(1) == null, "a hidden offer stays hidden");
+        // NeoForge shows a tooltip there, without an enchantment: "limited enchantability".
+        List<Component> hidden = offer(1);
+        check(hidden == null || net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("neoforge")
+                && text(hidden).getFirst().strip().startsWith(". . . ?"), "a hidden offer stays hidden");
         setOffers();
 
         language("pt_br");
@@ -373,8 +377,10 @@ final class ItemTooltipGameTest {
                 + "attack damage: " + lines(8, false));
         // Every other line exactly as vanilla's: the enhanced line replaces vanilla's in place.
         List<String> enhanced = lines(0, false);
+        // With F3+H NeoForge ends every attribute line with its own base and modifier; the enhanced line keeps them.
+        String loaderDetail = FabricLoader.getInstance().isModLoaded("neoforge") ? " [1 + 7]" : "";
         check(lines(0, true).stream().filter(l -> l.contains("Attack Damage")).toList()
-                .equals(List.of(" Attack Damage: 8 + 2.5 = 10.5")), "F3+H: one line, the same: " + lines(0, true));
+                .equals(List.of(" Attack Damage: 8 + 2.5 = 10.5" + loaderDetail)), "F3+H: one line, the same: " + lines(0, true));
         check(ctx.computeOnClient(mc -> {
             var stack = mc.player.getInventory().getItem(0);
             var before = stack.copy();

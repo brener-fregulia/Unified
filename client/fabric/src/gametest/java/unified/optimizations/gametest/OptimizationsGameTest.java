@@ -1,5 +1,6 @@
 package unified.optimizations.gametest;
 
+import unified.client.LoaderHooks;
 import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import java.nio.file.Files;
@@ -9,7 +10,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
@@ -407,6 +407,6 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
 
     @SuppressWarnings("unused")
     private static int widgets(Minecraft mc) {
-        return Screens.getWidgets(ClientEra.screen(mc)).size();
+        return LoaderHooks.get().widgets(ClientEra.screen(mc)).size();
     }
 }

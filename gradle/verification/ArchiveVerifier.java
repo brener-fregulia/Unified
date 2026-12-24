@@ -52,7 +52,8 @@ import java.util.zip.ZipInputStream;
  * <li>{@code --mod-id ID}: every mod descriptor present declares this id.</li>
  * <li>{@code --neoforge-mod CLASS}: the class exists and carries {@code @Mod}.</li>
  * <li>{@code --paper-main CLASS}, {@code --paper-loader CLASS}: {@code paper-plugin.yml} names these and they exist.</li>
- * <li>{@code --loader-only LOADER=CONFIG}: that Mixin configuration is declared by that loader's descriptor only.</li>
+ * <li>{@code --loader-only LOADER=CONFIG}: that Mixin configuration is declared by that loader's descriptor only.
+ * Every other configuration must be declared by each mod loader's descriptor in the JAR.</li>
  * <li>{@code --no-client-mixins}: no Mixin configuration has client Mixins.</li>
  * <li>{@code --library-manifest ENTRY} (R4-S1, Q-U6): ENTRY lists every nested JAR ({@code <sha256> <length> <name>
  * <platforms>}); each digest and length is recomputed, and duplicates, omissions, extra libraries and unsafe names
@@ -471,6 +472,14 @@ public final class ArchiveVerifier {
                 }
             }
         });
+        // A shared configuration must reach every loader the archive serves.
+        for (String config : declared) {
+            if (!c.loaderOnly.containsKey(config)) {
+                mixinsByLoader.forEach((loader, configs) -> {
+                    if (!configs.contains(config)) problems.add(name + ": " + config + " is not declared by " + loader);
+                });
+            }
+        }
         for (String entry : files) {
             if (entry.endsWith(".mixins.json") && !declared.contains(entry)) {
                 problems.add(name + ": Mixin configuration " + entry + " is not declared by any descriptor");

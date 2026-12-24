@@ -37,6 +37,13 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:all,-classfile", "-Werror"))
 }
 
+// NeoForge: a nested library that uses Minecraft's classes belongs to the game layer. Fabric Loader ignores both.
+tasks.jar {
+    manifest {
+        attributes("Automatic-Module-Name" to "unified.server.common", "FMLModType" to "GAMELIBRARY")
+    }
+}
+
 tasks.processResources {
     val props = mapOf(
         "version" to project.version,

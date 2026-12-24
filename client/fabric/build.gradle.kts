@@ -5,10 +5,9 @@ plugins {
 }
 
 // Unified Client for Fabric (R1): the one production client JAR, mod id unified_client. One Loom compilation of
-//   - ../common (bootstrap and Settings, loader-independent; compiled again alone there to prove it needs no loader),
-//   - the Fabric adapter (unified.client.fabric),
-//   - Unified: QoL (unified.qol) and Unified: Optimizations (unified.optimizations), which still call Fabric API
-//     directly and move to ../common when R4 puts their hooks behind ClientPlatform.
+//   - ../common (bootstrap, Settings, QoL, Optimizations and Unified Server settings, loader-independent; compiled
+//     again alone there to prove they need no loader),
+//   - the Fabric adapter (unified.client.fabric): ClientPlatform and LoaderHooks over Fabric Loader and Fabric API.
 // Version and name: ../gradle.properties.
 version = property("mod_version${extra["targetSuffix"]}") as String
 group = providers.gradleProperty("maven_group").get()
@@ -23,6 +22,7 @@ base {
 val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
 sourceSets.main {
     addAdapters(java, "client/java")
+    addAdapters(java, "client/fabric-java")
     addAdapters(java, "client/common-java")
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")
@@ -74,7 +74,7 @@ val gametest: SourceSet by sourceSets.creating {
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
-sourceSets.test { addAdapters(java, "client/test-java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
+sourceSets.test { addAdapters(java, "client/test-java"); java.srcDir("../common/src/mixinTest/java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
 
 // MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
 // acceptance games always load the runner's frozen copy of the verified JAR.
@@ -318,6 +318,7 @@ tasks.test {
     val testRunDir = layout.buildDirectory.dir("test-run")
     workingDir(testRunDir)
     doFirst { testRunDir.get().asFile.mkdirs() }
+    systemProperty("unified.mixinConfigs", "qol_unified.mixins.json,unified_optimizations.mixins.json")
     // ComponentBoundariesTest reads the client sources (import direction between packages).
     systemProperty("unified.clientDir", rootProject.projectDir.resolve("client").path)
     inputs.dir("../common/src/main").withPathSensitivity(PathSensitivity.RELATIVE)

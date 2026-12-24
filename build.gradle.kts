@@ -45,14 +45,15 @@ extra["targetAdapters"] = targetAdapters
 val distribution = layout.projectDirectory.dir(if (port) "$targetBuild/dist" else "dist")
 subprojects {
     // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4 or 26.4.1).
-    if (path in setOf(":client:common", ":client:fabric", ":server:common", ":mods:server", ":server:universal",
-            ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
+    if (path in setOf(":client:common", ":client:fabric", ":client:neoforge", ":client:universal", ":server:common",
+            ":mods:server", ":server:universal", ":tests:neoforge-gametest", ":tests:settings-neoforge-runtime", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir(targetBuild))
         val suffix = targetSuffix
         extra["targetSuffix"] = targetSuffix
         extra["targetAdapters"] = targetAdapters
         extra["clientMinecraft"] = clientTarget
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
+        extra["neoforge"] = providers.gradleProperty("neoforge_version$suffix").get()
         extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
         extra["jeiApi"] = providers.gradleProperty("jei_api$suffix").get()
         extra["reiApi"] = providers.gradleProperty("rei_api$suffix").get()
@@ -207,6 +208,9 @@ abstract class TestInstanceSlots : BuildService<BuildServiceParameters.None>, Au
             return null
         }
     }
+
+    @Synchronized
+    fun releaseAll() = (byTask.keys + holds.keys).forEach(::release)
 
     @Synchronized
     fun release(task: String) {
@@ -376,9 +380,13 @@ class BeforeTestLaunch(
     private val placer: File? = null,
     private val governor: File? = null,
     private val ceiling: Int = 3,
+    private val alone: Boolean = false,
 ) : Action<Task> {
     override fun execute(task: Task) {
         TestLimits.MAX_INSTANCES = ceiling // also after a configuration-cache hit, which skips the script
+        // Gradle skips the last action of a failed or timed-out game. With one game at a time in this build, whatever
+        // it still holds when the next one starts is such a leftover; waiting for it would never end.
+        if (alone) slots.get().releaseAll()
         if (Path.of("/proc").toFile().isDirectory) {
             // A benchmark reserves every slot instead; otherwise admission first, then the instance gate.
             if (governor != null && needed < TestLimits.MAX_INSTANCES) {
@@ -552,6 +560,9 @@ fun Project.backgroundWindow(task: JavaExec) {
         val jar = rootProject.project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").tasks.named<Jar>("jar")
         task.dependsOn(jar)
         task.classpath(jar.flatMap { it.archiveFile })
+    } else if (path == ":tests:neoforge-gametest") { // its test mod carries the same window Mixin
+        task.environment("SDL_VIDEO_DRIVER", "x11")
+        task.environment("SDL_VIDEO_FORCE_EGL", "1")
     }
 }
 
@@ -577,7 +588,7 @@ subprojects {
                 File(captureDir!!, path.removePrefix(":").replace(':', '_') + ".json").absolutePath))
         } else {
             doFirst(BeforeTestLaunch(slots, gameDir, gameFps, needed, windowOutput, windowPlacer, governorScript,
-                instanceCeiling))
+                instanceCeiling, requested <= 1))
         }
         // Added last, so it runs first (doFirst prepends): the build lock is released before waiting for a slot.
         acceptanceBuildLock?.let { service ->
@@ -586,9 +597,8 @@ subprojects {
         }
         if (!capture) doLast(AfterTestLaunch(slots, gameDir, gameFps))
         if (name !in interactive || project.path == ":tests:settings-neoforge-runtime") {
-            if (gameDir.isPresent) {
-                environment("ALSOFT_DRIVERS", "null")
-            }
+            // Not only when a game directory is known: ModDevGradle sets it after this block runs.
+            environment("ALSOFT_DRIVERS", "null")
             if (!testVisible) backgroundWindow(this)
             if (testExtraMods.isNotEmpty() && project.plugins.hasPlugin("net.fabricmc.fabric-loom")) {
                 // AT4 optimized environment: the runner's verified copies of tests/acceptance/optimization-mods.json.
@@ -601,7 +611,7 @@ subprojects {
         usesService(slots)
         val noGameDir = providers.provider<File> { null }
         doFirst(BeforeTestLaunch(slots, noGameDir, gameFps, if (benchmarkFps != null) instanceCeiling else 1,
-            ceiling = instanceCeiling))
+            ceiling = instanceCeiling, alone = requested <= 1))
         doLast(AfterTestLaunch(slots, noGameDir, gameFps))
     }
 }
@@ -672,16 +682,12 @@ fun Configuration.productionJars() {
     }
 }
 
-val distJars: Configuration by configurations.creating { productionJars() }
-
 /** Server-side companions: collected apart, in dist/server/, so they are never mistaken for the client. */
 val distServerJars: Configuration by configurations.creating { productionJars() }
 /** MV2.2: a port ships Unified Server Fabric only. */
 val distPortServerJars: Configuration by configurations.creating { productionJars() }
 
 dependencies {
-    // Unified Client (R1): the one client JAR. Fabric only for now; the interim NeoForge adapter is not distributed.
-    distJars(project(":client:fabric"))
     // Unified Server Fabric and Unified Server Paper; the protocol library travels inside each (no separate download).
     distServerJars(project(":mods:server"))
     distServerJars(project(":plugins:paper"))
@@ -695,7 +701,7 @@ dependencies {
 val collectJars by tasks.registering(Sync::class) {
     group = "build"
     description = "Collects the production JARs into dist/ (Unified Client) and dist/server/ (server companions)."
-    from(distJars)
+    from(project(":client:universal").tasks.named("universalJar")) // R4: Fabric and NeoForge
     from(if (port) distPortServerJars else distServerJars) {
         into("server")
         // Q-R4S1-2 [Approved 2026-12-14]: fallbacks use unified-server-<version>-<platform>.jar (build outputs keep
@@ -738,7 +744,8 @@ fun fromArgs(vararg paths: String): List<String> =
 val developmentOutputArgs: List<String> = subprojects.filter { it.extensions.findByType<SourceSetContainer>() != null }
     .flatMap { p ->
         p.sourceSets().filter { it.name != "main" || p.path.startsWith(":tests:") }
-            .flatMap { s -> s.outputDirs().map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
+            // The NeoForge game tests' resources are the other scenario sets' outputs, checked under their own names.
+            .flatMap { s -> (if (p.path == ":tests:neoforge-gametest") s.output.classesDirs.files else s.outputDirs()).map { listOf("--forbid-from", "${p.path}:${s.name}=${it.path}") } }
     }.flatten()
 
 /**
@@ -806,7 +813,6 @@ val distContract: List<String> = buildList {
         "--require", "unified/qol/mixin/RecipeBookSearchMixin.class",
         "--require", "unified/qol/mixin/SessionSearchTreesMixin.class",
         "--require", "assets/qol_unified/search/aliases/pt_br.json", "--forbid-prefix", "mezz/",
-        "--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/",
         "--forbid-prefix", "unified/settings/platform/",
         "--forbid", "META-INF/unified_client.kotlin_module", "--forbid-reference", "kotlin/",
         "--forbid-reference", "kotlinx/", "--forbid-dependency", "fabric-language-kotlin",
@@ -858,12 +864,27 @@ val distContract: List<String> = buildList {
         "--nested", "unified-protocol-*.jar") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
-        fromArgs(":client:fabric") + clientOnly
+        fromArgs(":client:common", ":client:fabric") + clientOnly +
+        // R4: features and Settings name no loader; each adapter names its own only.
+        listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
+            "unified/client/*").flatMap { scope -> listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/",
+            "unified/client/fabric/", "unified/client/neoforge/").flatMap { listOf("--isolate", "$scope=$it") } } +
+        listOf("--isolate", "unified/client/fabric/**=net/neoforged/")
+    val fabricOnly = listOf("--forbid", "META-INF/neoforge.mods.toml", "--forbid-prefix", "unified/client/neoforge/")
+    // R4: the universal client adds the NeoForge adapter, its descriptor and Mixin configuration, and one jar-in-jar
+    // list over the same nested libraries.
+    val loaders = listOf(
+        "--neoforge-mod", "unified.client.neoforge.UnifiedClientNeoForge", "--require", "META-INF/neoforge.mods.toml",
+        "--require", "META-INF/jarjar/metadata.json", "--loader-only", "neoforge=unified_client.neoforge.mixins.json",
+        "--isolate", "unified/client/neoforge/**=net/fabricmc/",
+        "--from", project(":client:universal").layout.buildDirectory.dir("jarjar").get().asFile.path) +
+        fromArgs(":client:neoforge")
     // R3 (docs/development/build-profiles.md): the production profile marker, no preview class, class that names one,
     // entrypoint or resource. The provenance rule rejects the preview source set as well.
     val profile = { set: String -> listOf("--same", "assets/unified_client/build-profile.txt="
-        + project(":client:fabric").file("src/$set/resources/assets/unified_client/build-profile.txt").path) }
-    addAll(client + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
+        + project(if (set == "main") ":client:common" else ":client:fabric")
+            .file("src/$set/resources/assets/unified_client/build-profile.txt").path) }
+    addAll(client + loaders + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
         "--forbid-reference", "unified/qol/preview/", "--forbid-text", "qol_unified:preview_features",
         "--forbid-text", "+preview", "--forbid", "unified_client.preview.mixins.json",
         "--forbid-prefix", "assets/unified_preview/"))
@@ -871,7 +892,7 @@ val distContract: List<String> = buildList {
     previewArgs.addAll(listOf("--dir", layout.projectDirectory.dir("$targetBuild/preview").asFile.path,
         "--expect", "unified-client-*-preview.jar") +
         developmentOutputArgs.chunked(2).filterNot { it[1].startsWith(":client:fabric:preview=") }.flatten() +
-        client + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
+        client + fabricOnly + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
         previewSet.flatMap { listOf("--from", it.path) })
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
@@ -938,7 +959,7 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:fabric", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
+    inputs.files(mainOutputs(":client:common", ":client:fabric", ":client:neoforge", ":mods:server", ":plugins:paper", ":plugins:paper-shulker",
         ":libs:protocol", ":libs:updates", ":server:common"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)

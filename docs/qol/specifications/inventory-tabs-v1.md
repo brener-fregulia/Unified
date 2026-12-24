@@ -467,7 +467,7 @@ no tabs (Q-IT6).
 
 ### 20.2 Mechanism (Verified by the game test)
 
-Code: `client/fabric/src/main/java/unified/qol/feature/inventorytabs/`.
+Code: `client/common/src/main/java/unified/qol/feature/inventorytabs/`.
 
 - **Discovery** (`TabDiscovery`): block entities of the loaded chunks that
   cover the player's reach, kept when `isWithinBlockInteractionRange(pos, 0)`

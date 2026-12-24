@@ -486,6 +486,20 @@ separate, so a patch release is never supported only because its line is.
 
 Evidence: [MV2.3 acceptance](../qa/mv2-3-modern-client.md).
 
+### NeoForge client and universal client JAR (2026-12-24)
+
+Development state, not a support claim. Evidence:
+[NeoForge client](../qa/r4-neoforge-client.md).
+
+- Features and Settings name no loader. `client/fabric` and `client/neoforge`
+  implement the same `LoaderHooks`; `client/universal` assembles one JAR with
+  both adapters and one copy of each nested library. `verifyDist` enforces the
+  separation.
+- NeoForge calls that differ between Minecraft versions are in
+  `targets/<adapter>/client/neoforge-java`, layered like the other adapters.
+- **Payload ownership (Q-MDA20, Q-R7) stays [Open].** As a reversible default
+  Unified Client owns `unified:companion` in a client's process.
+
 ### KM2 · Fabric input inspection [Approved 2026-12-15]
 
 Inspection of the pinned Mojang client JARs and Fabric Key Mapping API

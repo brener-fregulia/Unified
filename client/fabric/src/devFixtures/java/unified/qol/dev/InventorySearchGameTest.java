@@ -533,7 +533,7 @@ final class InventorySearchGameTest {
             var b = net.minecraft.client.gui.components.Button.builder(
                     net.minecraft.network.chat.Component.literal("x"), x -> { })
                     .bounds(h.qolUnified$leftPos() + 176 - 30, h.qolUnified$topPos() - 14, 20, 12).build();
-            net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(screen).add(b);
+            unified.client.LoaderHooks.get().widgets(screen).add(b);
             return new int[] {b.getX(), b.getY()};
         });
         ctx.waitTicks(2);

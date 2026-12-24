@@ -50,7 +50,7 @@ test('every internal link and asset resolves at the configured base', () => {
 });
 
 test('Portuguese feature names match the names shown in the game', () => {
-  const lang = '../client/fabric/src/main/resources/assets/';
+  const lang = '../client/common/src/main/resources/assets/';
   const game = Object.assign({}, ...['qol_unified', 'unified_optimizations']
     .map(namespace => JSON.parse(readFileSync(`${lang}${namespace}/lang/pt_br.json`, 'utf8'))));
   for (const [file, html] of output) {

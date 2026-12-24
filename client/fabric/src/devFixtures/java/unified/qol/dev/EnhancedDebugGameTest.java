@@ -79,7 +79,7 @@ final class EnhancedDebugGameTest {
 
     /** A debug entry of another mod: its own namespace, no palette color; registered by {@link DevFixtures}. */
     static void registerThirdPartyEntry() {
-        EraClient.registerDebugEntry(THIRD_PARTY, new DebugScreenEntry() {
+        unified.test.era.TestEra.registerDebugEntry(THIRD_PARTY, new DebugScreenEntry() {
             @Override
             public void display(DebugScreenDisplayer displayer, Level level, LevelChunk clientChunk,
                     LevelChunk serverChunk) {

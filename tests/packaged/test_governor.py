@@ -65,6 +65,14 @@ class DecideTest(unittest.TestCase):
 
     HOSTED = {"GITHUB_ACTIONS": "true", "CI": "true", "RUNNER_ENVIRONMENT": "github-hosted"}
 
+    def test_an_integrated_gpu_counts_its_memory_as_ram(self):
+        laptop = dict(ram_total=23 * GIB, vram_total=12 * GIB, vram_used=1 * GIB, vram_shared=True)
+        ok, why = self.decide(snapshot(ram_available=13 * GIB, **laptop))
+        self.assertTrue(ok, why)
+        ok, why = self.decide(snapshot(ram_available=11.5 * GIB, **laptop))  # 3 GiB heap fits, its textures do not
+        self.assertFalse(ok)
+        self.assertIn("RAM", why)
+
     def test_a_github_hosted_runner_admits_one_scenario_at_a_time(self):
         """BL-SC9: 4 cores minus the PO's 4-core reserve left nothing, so no server game test ever started."""
         policy = governor.host_policy(self.HOSTED, "runnervm", "linux", False)

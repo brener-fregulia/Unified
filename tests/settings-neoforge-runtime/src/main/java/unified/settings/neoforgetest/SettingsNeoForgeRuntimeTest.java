@@ -118,7 +118,7 @@ public final class SettingsNeoForgeRuntimeTest {
                 screen.resize(screen.width, screen.height); // re-init: the button is replaced, not duplicated
                 optionsButton(screen, "after resize");
                 // Press it as the keyboard does (Enter on the focused button).
-                ((Button) buttons(screen).getFirst()).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                ((Button) buttons(screen).getFirst()).onPress(key(InputConstants.KEY_RETURN, 0, 0));
                 next(2);
             }
             case 2 -> {
@@ -148,7 +148,7 @@ public final class SettingsNeoForgeRuntimeTest {
                 check(screen instanceof TitleScreen, "back on the title screen");
                 KeyMapping key = SettingsEntry.getOpenKey();
                 InputConstants.Key bound = InputConstants.getKey(key.saveString());
-                NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(screen, new KeyEvent(bound.getValue(), 0, 0)));
+                NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(screen, key(bound.getValue(), 0, 0)));
                 next(2);
             }
             case 5 -> {
@@ -163,6 +163,17 @@ public final class SettingsNeoForgeRuntimeTest {
                 finish(mc);
             }
             default -> throw new IllegalStateException("step " + step);
+        }
+    }
+
+    /** A key press without modifiers; since 26.4 the event also says whether it is a repeat. */
+    private static KeyEvent key(int key, int scancode, int modifiers) {
+        try {
+            var constructor = KeyEvent.class.getConstructors()[0];
+            return (KeyEvent) (constructor.getParameterCount() == 3 ? constructor.newInstance(key, scancode, modifiers)
+                    : constructor.newInstance(key, scancode, modifiers, false));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -228,7 +239,8 @@ public final class SettingsNeoForgeRuntimeTest {
     private void providers() {
         List<String> ids = ProviderRegistry.modules().stream().map(ModuleEntry::modId).toList();
         report.put("providers", String.join(",", ids));
-        check(ids.equals(List.of(MOD_ID)), "the explicitly registered provider, and only it");
+        check(ids.size() == 4 && ids.containsAll(List.of(MOD_ID, "qol_unified", "unified_optimizations", "unified_server")),
+                "the client's three components and the provider registered here, each once");
         check(ProviderRegistry.modules().stream().allMatch(ModuleEntry::available), "no failed provider");
     }
 

@@ -5,8 +5,8 @@
 val adapterDirs = (project(":client:fabric").extra["targetAdapters"] as List<String>).asReversed()
     .map { rootProject.file("targets/$it/client") }
 val repository = rootProject.projectDir
-for (module in listOf(":client:common", ":client:fabric", ":mods:server", ":tests:settings-runtime",
-        ":tests:server-runtime")) {
+for (module in listOf(":client:common", ":client:fabric", ":client:neoforge", ":mods:server", ":tests:settings-runtime",
+        ":tests:server-runtime", ":tests:neoforge-gametest", ":tests:settings-neoforge-runtime")) {
     val owner = project(module)
     owner.extensions.getByType<SourceSetContainer>().forEach { source ->
         val patches = source.java.srcDirs.mapNotNull { dir ->
