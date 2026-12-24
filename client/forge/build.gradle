@@ -40,6 +40,16 @@ def shared = ['client/common', 'libs/protocol', 'libs/updates', 'server/common']
 def sharedClasses = files(shared.collect { new File(root, "$it/build${it.startsWith('libs') ? '' : port}/classes/java/main") })
 def sharedResources = shared.collect { new File(root, "$it/build${it.startsWith('libs') ? '' : port}/resources/main") }
 
+/** What :tests:neoforge-gametest:contents assembled: Fabric's game-test module, the scenarios, their fixtures. */
+def scenarios = new File(root, 'tests/neoforge-gametest/build/contents')
+def facade = new File(root, 'tests/neoforge-gametest/src/main/java')
+def ownFacade = file('src/gameTest/java')
+def sharedFacade = layout.buildDirectory.dir('shared-facade')
+tasks.register('sharedFacade', Sync) {
+    from(facade) { exclude { !it.directory && (it.path.startsWith('unified/') || new File(ownFacade, it.path).exists()) } }
+    into sharedFacade
+}
+
 /** The packaged start test: a second mod that drives the title screen and carries the background-window Mixin. */
 sourceSets {
     // What differs between Minecraft releases (EraForge, the gizmo Mixin): 26.1.x or later.
@@ -49,12 +59,22 @@ sourceSets {
         // Forge's own form of the background-window Mixin; the GLFW one applies to Forge as it is.
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
     }
+    // The shared client game tests (26.3): the NeoForge project's facade, with Forge's form of the files that name it.
+    gameTest {
+        java.srcDir('src/runtimeTestSdl/java')
+        java.srcDir(sharedFacade)
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
 }
 
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:$mc-$target.forge")
     compileOnly sharedClasses
     runtimeTestCompileOnly files(new File(root, "tests/background-window$glfw/build/classes/java/main"))
+}
+
+dependencies {
+    gameTestCompileOnly files(scenarios, new File(root, 'tests/background-window/build/classes/java/main'))
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -83,6 +103,17 @@ tasks.register('runtimeTestJar', Jar) {
     from(new File(root, "tests/background-window$glfw/build/resources/main")) { exclude 'fabric.mod.json' }
     filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
     manifest.attributes('MixinConfigs': 'unified_test_background.mixins.json')
+}
+
+tasks.named('compileGameTestJava') { dependsOn 'sharedFacade' }
+tasks.register('gameTestJar', Jar) {
+    archiveBaseName = 'forge-gametest'
+    archiveVersion = '0.0.0'
+    destinationDirectory = layout.buildDirectory.dir('test-libs')
+    from sourceSets.gameTest.output
+    from(scenarios) { exclude 'unified/test/background/mixin/**' }
+    filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
+    manifest.attributes('MixinConfigs': 'fabric-client-gametest-api-v1.mixins.json,qol_unified_dev.mixins.json,unified_test_background.mixins.json')
 }
 
 tasks.withType(ProcessResources).configureEach {

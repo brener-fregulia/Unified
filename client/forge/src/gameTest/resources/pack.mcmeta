@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Unified test mod (development only)",
+    "min_format": ${pack},
+    "max_format": ${pack}
+  }
+}

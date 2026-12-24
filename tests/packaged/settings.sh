@@ -130,8 +130,33 @@ seed() { # seed <dir>: fresh options and an existing Settings configuration
     "$2" "$3" > "$dir/config/unified_settings/config.json"
 }
 
+# forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest) on the packaged Forge 26.3 game,
+# from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
+forge_game() {
+  local scenario="$1" base dir code=0; base="$(instance forge)"
+  [ "$mc" = 26.3 ] || { echo "the Forge game scenarios are 26.3 only" >&2; exit 2; }
+  [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
+  dir="$here/run/run-gametest-forge/run-gametest-${scenario%restart}"
+  case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac
+  rm -rf "$dir/evidence"; mkdir -p "$dir/mods" "$dir/config" "$dir/evidence"
+  for d in versions libraries; do ln -sfn "$base/$d" "$dir/$d"; done
+  printf 'onboardAccessibility:false\nshowSubtitles:true\n' > "$dir/options.txt"
+  printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
+  rm -f "$dir"/mods/*.jar
+  cp "$(one "$root/client/forge/build/test-libs/forge-gametest-*.jar")" \
+    "$(one "$root/client/forge/build/libs/unified-client-forge-*.jar")" "$dir/mods/"
+  python3 -I "$here/mclaunch.py" --instance "$dir" --version "$mc-forge-$FORGE" --java "$java" --username UnifiedTest \
+    --asset-cache "$asset_cache" --timeout 240 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
+    --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
+    --jvm-arg=-Dfabric.client.gametest=true --jvm-arg=-Dunified.test.entry=unified.qol.dev.CoreGameTest \
+    "--jvm-arg=-Dqol_unified.dev.scenario=$scenario" "--jvm-arg=-Dunified.acceptance.case=FORGE-$scenario" || code=$?
+  cat "$dir/evidence/verdict.txt" 2>/dev/null || echo "(no verdict)"
+  [ "$code" = 0 ] && grep -qx "FORGE-$scenario PASS" "$dir/evidence/verdict.txt"
+}
+
 start() {
   local loader="$1" scenario="$2" dir version timeout=300; dir="$(instance "$loader")"
+  case "$loader/$scenario" in forge/game-*) forge_game "${scenario#game-}"; return ;; esac
   [ -d "$dir/versions" ] || { echo "run 'install $loader' first" >&2; exit 2; }
   local client_jar="$dist/unified-client-*.jar" expected="$client_version"
   if [ "$scenario" = preview ]; then client_jar="$root/build/preview/unified-client-*-preview.jar"; expected+="+preview"; fi

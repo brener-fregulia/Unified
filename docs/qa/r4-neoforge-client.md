@@ -138,7 +138,7 @@ compiled client. The packaged start in an official Forge install passed on
 | 26.3 | 66.1.13 | PASS | `4e98bca6c1302fc0713e2e823a3eac0352addab72785a869571749cdba81572e` |
 | 26.2 | 65.1.10 | PASS | `13f500944efe4f03601e42b62eb578065f6da233db2db585e25ee334ca51916d` |
 | 26.1.2 | 64.1.8 | PASS | `5cdacc17b8c05458cdb9276abbddc0fb12d8f7739d815bf4badd0b2d68e4093d` |
-| 26.1.1 | 63.0.2 | Not run: its build was disturbed by a parallel build; to repeat | — |
+| 26.1.1 | 63.0.2 | PASS | `812c487021f1407fc4770500c9f91560301bcf7cdcdf30edbbdc2e9be7b812ff` |
 | 26.1 | 62.0.9 | PASS | `5b9e57c590489a16b20994683b2f5190ee045ed5da655965d54712e87e860f92` |
 
 Each start shows that:
@@ -149,8 +149,24 @@ Each start shows that:
 - the existing configuration is kept, with its unknown key;
 - the game shuts down cleanly.
 
-**Not covered:** no world was opened. No game scenario, companion connection
-or packaging contract has been checked on Forge. This
+### Game scenarios on Forge 26.3
+
+`client/forge/src/gameTest` packs the shared scenarios as a test mod.
+`tests/packaged/settings.sh start forge game-<scenario>` runs one in the official
+Forge install, beside the unmodified production JAR.
+
+| Scenario | Result |
+| --- | --- |
+| Container Access | PASS |
+| Item tooltip | PASS, after a corrected expectation: Forge, like NeoForge, shows "limited enchantability" for an enchanting offer without a clue |
+| Light Overlay | PASS |
+| Food HUD | PASS |
+
+The core scenario (`main`) cannot run this way: it needs development features,
+which a production client refuses.
+
+**Not covered:** the other scenarios, a companion connection, and any game
+scenario outside 26.3. This
 is not a support claim. Known differences:
 
 - Forge has no event for a client that finished starting, so the first client

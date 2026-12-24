@@ -96,7 +96,7 @@ these packages in sequence, without a review between them:
 | 6 | Configuration import and export | Done 2026-12-23 ([specification](docs/specifications/unified-config-bundle-v1.md)) |
 | 7 | R3 build profiles | Done 2026-12-23 ([profiles](docs/development/build-profiles.md)) |
 | 8 | Modern versions: 26.4.1 first, then the other 26.x targets | **Done** on Fabric 2026-12-23 for 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1 ([evidence](docs/qa/mv2-3-modern-client.md)). Dedicated TCP waits for the PO's EULA fixtures; Paper 26.4 and 26.4.1 for a stable build |
-| 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | **In progress** since 2026-12-24: the universal Fabric and NeoForge client JAR works in development tests on 26.1 to 26.4.1, and first Forge clients start on six 26.x versions ([evidence](docs/qa/r4-neoforge-client.md)); the rest is in the [handoff](docs/development/pre-rel1-handoff.md) |
+| 9 | NeoForge, universal client, Forge, 1.21.11 and later 1.21.x | **In progress** since 2026-12-24: the universal Fabric and NeoForge client JAR works in development tests on 26.1 to 26.4.1, and Forge clients start on the same versions ([evidence](docs/qa/r4-neoforge-client.md)); the rest is in the [handoff](docs/development/pre-rel1-handoff.md) |
 
 RV4, release qualification and publication are not part of it. Manual QA waits
 for the consolidated PO regression.

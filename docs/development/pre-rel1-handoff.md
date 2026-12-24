@@ -26,8 +26,8 @@ a support claim.
 | NeoForge client 26.3 and universal client JAR | Done in development tests | [Record](../qa/r4-neoforge-client.md) |
 | NeoForge client on 26.4.1, 26.4, 26.2, 26.1.2, 26.1.1, 26.1 | Packaged start and focused game scenarios pass; not the full set | [Record](../qa/r4-neoforge-client.md#2-other-minecraft-26x-targets) |
 | NeoForge server, universal server with NeoForge | 26.4.1, 26.4 and 26.3 pass the server game tests; a real dedicated run needs an accepted EULA. 26.2 and older build only | [Record](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24) |
-| Forge client | 26.4.1, 26.4, 26.3, 26.2, 26.1.2 and 26.1 pass one packaged start each; no game scenarios, not in `dist/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
-| Shared game scenarios on Forge 26.3 | Test mod builds and starts; no scenario has passed yet | Branch `wip/forge-gametest` |
+| Forge client | All seven 26.x versions pass a packaged start; not in `dist/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
+| Shared game scenarios on Forge 26.3 | Container Access, Item tooltip, Light Overlay and Food HUD pass on the production JAR; the others not run | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
 | Forge server | Not started | — |
 | 1.21.x | Not started; static distance to 1.21.11 measured | [Table](../architecture/multi-version-client.md#distance-to-12111-2026-12-24) |
 
@@ -46,9 +46,10 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` (NeoForge server).
 
 ### Next steps
 
-1. Finish `wip/forge-gametest`: build `:tests:neoforge-gametest:contents`, then
+1. Run the remaining scenarios on Forge: build `:tests:neoforge-gametest:contents`, then
    `./gradlew -p client/forge jar gameTestJar`, then
-   `tests/packaged/settings.sh start forge game-main` after `install forge`.
+   `tests/packaged/settings.sh start forge game-<scenario>` after `install forge`.
+   A development launch is needed for `main` and the restart scenarios.
 2. Accept the EULA in a NeoForge 26.3 fixture (PO only), then run the companion
    over TCP.
 3. Run `SA3-TCP` on the desktop.

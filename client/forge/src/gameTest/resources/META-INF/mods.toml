@@ -1,0 +1,17 @@
+modLoader = "javafml"
+loaderVersion = "[${major},${next})"
+license = "Not distributed (development-only test mod)"
+clientSideOnly = true
+
+[[mods]]
+modId = "unified_forge_gametest"
+version = "0.0.0"
+displayName = "Unified game tests on Forge (development only)"
+description = "The shared client game tests on Forge. Never distributed."
+
+[[dependencies.unified_forge_gametest]]
+modId = "unified_client"
+mandatory = true
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "CLIENT"
