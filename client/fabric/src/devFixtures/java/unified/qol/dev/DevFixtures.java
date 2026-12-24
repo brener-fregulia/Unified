@@ -22,14 +22,18 @@ public final class DevFixtures implements AdditionalFeatures {
     static final String SCENARIO_PROPERTY = "qol_unified.dev.scenario";
     private static final Map<String, SampleFeature> FEATURES = new LinkedHashMap<>();
 
+    /** Like another mod's entry: registered once at client start, before 26.4 freezes the debug entry registry. */
+    public static void registerDebugEntry() {
+        String scenario = System.getProperty(SCENARIO_PROPERTY);
+        if (scenario != null && scenario.startsWith("enhanceddebug")) {
+            EnhancedDebugGameTest.registerThirdPartyEntry();
+        }
+    }
+
     @Override
     public List<Feature> features() {
         seedScenario();
-        String scenario = System.getProperty(SCENARIO_PROPERTY);
-        if (scenario != null && scenario.startsWith("enhanceddebug")) {
-            // Like another mod's entry: registered at client start, before 26.4 freezes the debug entry registry.
-            EnhancedDebugGameTest.registerThirdPartyEntry();
-        }
+        registerDebugEntry();
         FEATURES.clear();
         add(SampleFeature.builder("dev_live_toggle", FeatureCategory.HUD_INFORMATION)
                 .setting(new SettingDescriptor.BooleanSetting("show_details", false, ApplyMode.LIVE)));

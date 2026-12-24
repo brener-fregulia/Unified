@@ -109,7 +109,7 @@ public final class SettingsNeoForgeRuntimeTest {
                     keyMapping(mc);
                     configurationRead();
                     providers();
-                    ClientEra.open(mc, new OptionsScreen(t, mc.options));
+                    ClientEra.open(mc, options(t, mc));
                     next(2);
                 }
             }
@@ -163,6 +163,17 @@ public final class SettingsNeoForgeRuntimeTest {
                 finish(mc);
             }
             default -> throw new IllegalStateException("step " + step);
+        }
+    }
+
+    /** Vanilla's options screen; before 26.3 its constructor also says whether a world is open. */
+    private static OptionsScreen options(net.minecraft.client.gui.screens.Screen parent, Minecraft mc) {
+        try {
+            var constructor = OptionsScreen.class.getConstructors()[0];
+            return (OptionsScreen) (constructor.getParameterCount() == 2 ? constructor.newInstance(parent, mc.options)
+                    : constructor.newInstance(parent, mc.options, false));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 

@@ -19,6 +19,8 @@ public interface FabricLoader {
 
     boolean isModLoaded(String id);
 
+    String[] getLaunchArguments(boolean sanitize);
+
     Optional<ModContainer> getModContainer(String id);
 
     <T> List<EntrypointContainer<T>> getEntrypointContainers(String key, Class<T> type);
@@ -39,6 +41,12 @@ public interface FabricLoader {
         @Override
         public boolean isModLoaded(String id) {
             return ModList.get().isLoaded(id);
+        }
+
+        /** The game's program arguments as the JVM started with them (since Fabric's 26.4 game tests). */
+        @Override
+        public String[] getLaunchArguments(boolean sanitize) {
+            return ProcessHandle.current().info().arguments().orElse(new String[0]);
         }
 
         @Override

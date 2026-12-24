@@ -49,7 +49,12 @@ val contents by tasks.registering(Sync::class) {
     from(project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").the<SourceSetContainer>()["main"].output) { exclude("fabric.mod.json") }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE // tests/acceptance/java is compiled into several scenario sets
 }
-sourceSets.main { resources.srcDir(contents) }
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
+sourceSets.main {
+    resources.srcDir(contents)
+    addAdapters(java, "client/neoforge-gametest") // GameTestSync
+}
 
 /** Scenario name, entry class, the property that names the scenario (as in client/fabric/build.gradle.kts). */
 val core = "unified.qol.dev.CoreGameTest"
@@ -78,7 +83,9 @@ neoForge {
                 // NeoForge's development-only GPU checks: vanilla itself keeps a default skin's texture view across a
                 // resource reload (PlayerSkinRenderCache), which they reject. Fabric and players' games have no such
                 // check, and the heads still draw correctly there (Settings screenshot 21f).
-                systemProperty("neoforge.disableBlaze3DValidation", "true")
+                for (name in listOf("Gl", "Blaze3D", "RenderPearl")) { // up to 26.2, 26.3, since 26.4
+                    systemProperty("neoforge.disable${name}Validation", "true")
+                }
                 systemProperty("unified.test.entry", entry.first)
                 systemProperty(entry.second, scenario)
                 // A game that crashed ends; NeoForge would open an error window on the desktop and wait for a click.

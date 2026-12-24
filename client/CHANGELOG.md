@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
-- **NeoForge** (Minecraft 26.3): the same Unified Client JAR now also starts on NeoForge, with the same features and
+- **NeoForge** (each supported Minecraft 26.x version): the same Unified Client JAR now also starts on NeoForge, with the same features and
   configuration files as on Fabric. JEI and REI work beside it but do not use Unified Search there yet.
 - **Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1** have their own builds. Each build now starts only on the exact
   Minecraft version in its file name. On 26.1 and 26.1.1 the JEI search integration is absent, because no JEI release
