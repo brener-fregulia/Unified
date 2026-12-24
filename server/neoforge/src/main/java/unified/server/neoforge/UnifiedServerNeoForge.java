@@ -176,6 +176,11 @@ public final class UnifiedServerNeoForge {
         }
 
         @Override
+        public Predicate<CommandSourceStack> commandPermission(Identifier permission, PermissionLevel fallback) {
+            return EraCommandPermissions.of(permission(permission, fallback), new Permission.HasCommandLevel(fallback));
+        }
+
+        @Override
         public List<Check> checks() {
             // The core is a library in this mod's JAR and runs this very check.
             return List.of(Check.pass("Companion core", "inside this mod's JAR"),

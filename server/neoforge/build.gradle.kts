@@ -29,6 +29,7 @@ val shared by sourceSets.creating {
 // Development-only: the server game tests of :mods:server, the same sources, on NeoForge's game-test server.
 @Suppress("UNCHECKED_CAST")
 val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
+sourceSets.main { addAdapters(java, "server/neoforge-java") } // EraCommandPermissions
 val gametest by sourceSets.creating {
     java.srcDir(fabricServer.file("src/gametest/java"))
     addAdapters(java, "server/test-java")

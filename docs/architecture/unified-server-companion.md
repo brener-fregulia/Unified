@@ -2125,6 +2125,12 @@ no loader; the NeoForge JAR carries the same classes.
 - **Permissions** are NeoForge `PermissionAPI` nodes with the Fabric names
   (`unified:admin`, `unified:admin.config`, `unified:shulker_access`). Without a
   permissions mod the operator level decides, as on Fabric.
+- **Command permissions on Minecraft 26.4.** Its command tree refuses predicates
+  that are not its own type. NeoForge 26.4.1 offers a type for any check, so
+  nothing changes there. NeoForge 26.4.0 offers none: there the operator level
+  alone decides who may use `/unified`, whatever a permissions mod says. Typed
+  administration and Shulker Access still ask the permissions mod
+  (`EraCommandPermissions` in `targets/mc26_*/server/neoforge-java`).
 
 ### 26.3 Universal JAR
 
@@ -2141,7 +2147,8 @@ an accepted EULA validates it.
 | Server game tests on Fabric after the move (26.3) | PASS, 52 of 52 |
 | The same server game-test classes on NeoForge 26.3.0.119 | PASS, 52 of 52 |
 | `collectJars`, `verifyDist`, `verifyDistNegative` (87 scenarios, U11–U11d for NeoForge) | PASS |
-| Adapter, unit tests and universal JAR assembly on 26.4.1, 26.2, 26.1.2 and 26.1 | Build PASS; no game tests there |
+| Server game tests on 26.4.1 and 26.4, NeoForge and Fabric | PASS, 52 of 52 each, after the correction below |
+| Adapter, unit tests and universal JAR assembly on 26.2, 26.1.2 and 26.1 | Build PASS |
 | Unified Client after the shared code moved: packaged Fabric and NeoForge 26.3 starts | PASS |
 | `AT3-INTEGRATED-COMPANION`, `AT3-INTEGRATED-HOST`, `SA2-FABRIC`, `SA3-STORAGE` on Fabric 26.3 | PASS |
 | Real Fabric 26.3 dedicated server, one client over TCP: `AT3-FABRIC-TCP`, `CA-TCP`, `AT3-FABRIC-NO-COMPANION` | PASS |
@@ -2154,6 +2161,12 @@ The first NeoForge run failed 20 tests: NeoForge's game-test server does not
 report itself as dedicated, so the companion applied the integrated-server
 policy. Fabric's test module overrides that answer; the NeoForge test mod now
 does the same. No product code changed for it.
+
+The first 26.4.1 run could not start: the command tree rejected the permission
+predicate. Building the adapter had not shown it; the command permissions above
+are the correction. In that first run Fabric 26.4.1 also failed one test of 52
+with `BUSY`, the per-tick time budget, while another game loaded the laptop. It
+passed in two later runs.
 
 Still open for NeoForge: a real start, `/unified` on a live console, a permissions
 mod, real clients over TCP and a Shulker Access transfer, and game tests on the

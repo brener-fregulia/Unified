@@ -89,6 +89,11 @@ public final class CompanionHost {
         /** A named permission, or an operator level without a permissions mod. */
         Predicate<CommandSourceStack> permission(Identifier permission, PermissionLevel fallback);
 
+        /** The same for a node of the command tree, where a loader may need a predicate type of its own (NeoForge 26.4). */
+        default Predicate<CommandSourceStack> commandPermission(Identifier permission, PermissionLevel fallback) {
+            return permission(permission, fallback);
+        }
+
         /** Loader checks of {@code /unified doctor}. */
         List<CompanionDiagnostics.Check> checks();
     }

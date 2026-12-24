@@ -36,13 +36,15 @@ public final class AdminCommands {
     static final String NAMESPACED = CompanionHost.MOD_ID + ":" + AdminCommand.LABEL;
 
     private final CompanionHost host;
-    private final Predicate<CommandSourceStack> permission;
+    private final Predicate<CommandSourceStack> command;
     private final Predicate<CommandSourceStack> configPermission;
+    private final Predicate<CommandSourceStack> configCommand;
 
     private AdminCommands(CompanionHost host) {
         this.host = host;
-        permission = permission(host.loader());
+        command = host.loader().commandPermission(PERMISSION, FALLBACK_LEVEL);
         configPermission = configPermission(host.loader());
+        configCommand = host.loader().commandPermission(CONFIG_PERMISSION, CONFIG_FALLBACK_LEVEL);
     }
 
     /**
@@ -69,13 +71,13 @@ public final class AdminCommands {
     }
 
     private LiteralArgumentBuilder<CommandSourceStack> node(String label) {
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(label).requires(permission)
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(label).requires(command)
                 .executes(c -> run(c, label));
         for (String sub : AdminCommand.SUBCOMMANDS) {
             if (sub.equals("config")) {
                 root.then(config(label));
             } else if (sub.equals("reload")) {
-                root.then(Commands.literal(sub).requires(configPermission).executes(c -> run(c, label, sub)));
+                root.then(Commands.literal(sub).requires(configCommand).executes(c -> run(c, label, sub)));
             } else if (sub.equals("player")) {
                 root.then(Commands.literal(sub).executes(c -> run(c, label, sub))
                         .then(Commands.argument("name", EraCommands.word())
@@ -94,7 +96,7 @@ public final class AdminCommands {
                         .then(Commands.argument("key", EraCommands.word())
                                 .suggests(EraCommands.suggest((server, c) -> ConfigKey.keys()))
                                 .executes(c -> run(c, label, "config", "get", EraCommands.string(c, "key")))))
-                .then(Commands.literal("set").requires(configPermission)
+                .then(Commands.literal("set").requires(configCommand)
                         .then(Commands.argument("key", EraCommands.word())
                                 .suggests(EraCommands.suggest((server, c) -> ConfigKey.keys()))
                                 .then(Commands.argument("value", EraCommands.word())
