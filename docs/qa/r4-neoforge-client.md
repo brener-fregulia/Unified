@@ -81,11 +81,71 @@ release's Minecraft. "Packaged start" is the `client` scenario of §1.
 
 | Minecraft | NeoForge | Mixins, `verifyDist` and negative suite | Packaged start | Client SHA-256 |
 | --- | --- | --- | --- | --- |
+| 26.4.1 | 26.4.1.5-beta | PASS | PASS | `ceb9ddb31a558b28cbff6cce8bcc2ab1890fa633dd3d4988181277a806099acc` |
 | 26.4 | 26.4.0.34-beta | PASS | PASS | `3b7aa81057198f530afa4d90585c7ee6fc29796c5d2681c5ebc94bc2ada38201` |
+| 26.2 | 26.2.0.95 | PASS | PASS | `50a32162284ffb622056e94f1ca83f4f09fa3354cadcf84a012aa783cd6a12df` |
+| 26.1.2 | 26.1.2.130 | PASS | PASS | `9c92394b30b50fa6a6259baf176d28d7d74d966c332758200b1a84a66d18bb81` |
+| 26.1.1 | 26.1.1.15-beta | PASS | PASS | `d13647f76b51988c5a20b712ed824a4f73b15a8347ffd446d4f0184cd8d385a6` |
+| 26.1 | 26.1.0.19-beta | PASS | PASS | `ff4a514fb16c968a9dded41e073477691bc7614a597db10015f9d41d8447c260` |
 
 On 26.4 NeoForge draws the names in the F3 + F6 list with its own scrolling
 text, as on 26.3. The 26.4 Mixin lacked that alternative; the Mixin check found
 it before any launch.
+
+The first 26.4.1 start ended before the game ran: a download from Mojang timed
+out. The retry with the same JAR passed.
+
+Game scenarios on NeoForge (the same classes as on Fabric, one game at a time):
+
+| Scenario | 26.4.1 | 26.4 | 26.2 | 26.1.2 | 26.1.1 | 26.1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Main | PASS | PASS | PASS | PASS | PASS | PASS |
+| Item Tooltip | PASS | PASS | PASS | PASS | PASS | PASS |
+| Enhanced Debug | PASS | PASS | PASS | PASS | PASS | PASS |
+| Light Overlay | PASS | — | PASS | PASS | — | — |
+| Unified Search | PASS | — | PASS | PASS | — | — |
+| Keyboard Map | PASS | — | PASS | PASS | — | — |
+| Settings | PASS | — | PASS | PASS | — | — |
+
+"—" was not run. The first failures of two scenarios were in the test setup, not in Unified:
+
+- **Settings** stopped on NeoForge's development-only GPU check, as on 26.3
+  (vanilla keeps a default skin's texture view across a resource reload). Its
+  switch has another name in each Minecraft line; the tests now set all three.
+- **Enhanced Debug** on 26.4 and 26.4.1 registered its sample line too late.
+  NeoForge opens client registries in a round of their own; the test now
+  registers there.
+
+## 3. Forge client (first evidence)
+
+`client/forge` is a separate Forge build with its own adapter over the same
+compiled client. The packaged start in an official Forge install passed on
+2026-12-24 for:
+
+| Minecraft | Forge | Packaged start | Client SHA-256 |
+| --- | --- | --- | --- |
+| 26.4.1 | 68.0.2 | PASS | `2a333875a71f4fffb133c9a48f4115a6c70d1172483810c29d99e70f8b272442` |
+| 26.3 | 66.1.13 | PASS | `4e98bca6c1302fc0713e2e823a3eac0352addab72785a869571749cdba81572e` |
+| 26.1.2 | 64.1.8 | Compiles only | — |
+| 26.4, 26.2, 26.1.1, 26.1 | — | Not built | — |
+
+Each start shows that:
+
+- both components and the server settings start, with 19 of 19 features active;
+- the Options button opens the workspace, also after a resize;
+- the key opens it from the title screen, and Escape returns;
+- the existing configuration is kept, with its unknown key;
+- the game shuts down cleanly.
+
+**Not covered:** no world was opened. No game scenario, companion connection
+or packaging contract has been checked on Forge. This
+is not a support claim. Known differences:
+
+- Forge has no event for a client that finished starting, so the first client
+  tick stands in for it.
+- Forge's drag and release events carry only the button. The adapter adds the
+  modifier keys held at that moment.
+- Forge does not say which file carries a nested mod, so Unified shows none.
 
 ## Test display on the laptop
 
@@ -93,3 +153,7 @@ From about 08:58 the PO's session was locked with its display off, and a new
 window never opened there. Later graphical runs used a private headless
 KWin with Xwayland, on its own D-Bus session and configuration folder, with
 hardware rendering (Radeon, Mesa 26.3.3). Nothing of the PO's session was changed.
+
+The desktop's idle timer suspended the laptop from 09:15 to 09:40 during a
+build, which then completed. A temporary systemd "idle" inhibitor, held by a
+session process, kept it awake afterwards; no power setting was changed.

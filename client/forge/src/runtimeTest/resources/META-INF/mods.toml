@@ -1,0 +1,17 @@
+modLoader = "javafml"
+loaderVersion = "[${major},${next})"
+license = "Not distributed (development-only test mod)"
+clientSideOnly = true
+
+[[mods]]
+modId = "unified_settings_forge_test"
+version = "0.0.0"
+displayName = "Unified Settings Forge runtime test (development only)"
+description = "Automated smoke test of Unified Settings on Forge. Never distributed."
+
+[[dependencies.unified_settings_forge_test]]
+modId = "unified_client"
+mandatory = true
+versionRange = "[0,)"
+ordering = "NONE"
+side = "CLIENT"

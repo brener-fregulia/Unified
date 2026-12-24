@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[${major},${next})"
+license = "Apache-2.0"
+clientSideOnly = true
+
+[[mods]]
+modId = "unified_client"
+version = "${version}"
+displayName = "Unified"
+description = "Project Unified's client: quality-of-life features, optimizations and one settings workspace."
+authors = "Brener Fregulia"
+
+[[dependencies.unified_client]]
+modId = "forge"
+mandatory = true
+versionRange = "[${forge},${next})"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.unified_client]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "CLIENT"

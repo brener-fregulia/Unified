@@ -507,14 +507,17 @@ def desktop_session(env):
 
 
 def carries_background_window(instance):
-    """NeoForge has no way to add a mod from the command line: true if a JAR in mods/ declares and contains the
-    background-window Mixin (its injections are required, so the game stops at start-up if they do not apply)."""
+    """NeoForge and Forge cannot add a mod from the command line: true if a JAR in mods/ declares (NeoForge in its
+    descriptor, Forge in its manifest) and contains the background-window Mixin (its injections are required, so the
+    game stops at start-up if they do not apply)."""
     config = "unified_test_background.mixins.json"
     for jar in sorted((instance / "mods").glob("*.jar")):
         with zipfile.ZipFile(jar) as z:
             names = set(z.namelist())
-            if (config in names and "META-INF/neoforge.mods.toml" in names
-                    and config in z.read("META-INF/neoforge.mods.toml").decode("utf-8")
+            declared = "".join(z.read(name).decode("utf-8") for name, marker in (
+                ("META-INF/neoforge.mods.toml", "META-INF/neoforge.mods.toml"),
+                ("META-INF/MANIFEST.MF", "META-INF/mods.toml")) if name in names and marker in names)
+            if (config in names and config in declared.replace("\r\n ", "")
                     and "unified/test/background/BackgroundWindow.class" in names
                     and all("unified/test/background/mixin/" + mixin + ".class" in names
                             for mixin in json.loads(z.read(config))["client"])):

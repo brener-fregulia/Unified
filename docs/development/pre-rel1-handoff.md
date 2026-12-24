@@ -24,10 +24,10 @@ a support claim.
 | Part | State | Evidence |
 | --- | --- | --- |
 | NeoForge client 26.3 and universal client JAR | Done in development tests | [Record](../qa/r4-neoforge-client.md) |
-| NeoForge client on 26.4 | Builds, packaged start passes; no game scenarios yet | [Record](../qa/r4-neoforge-client.md) |
-| NeoForge client on 26.4.1, 26.2, 26.1.2, 26.1.1, 26.1 | Adapters written, not yet compiled | — |
+| NeoForge client on 26.4.1, 26.4, 26.2, 26.1.2, 26.1.1, 26.1 | Packaged start and focused game scenarios pass; not the full set | [Record](../qa/r4-neoforge-client.md#2-other-minecraft-26x-targets) |
 | NeoForge server, universal server with NeoForge | Not started in the repository | — |
-| Forge | Not started | — |
+| Forge client | 26.4.1 and 26.3 pass one packaged start each, 26.1.2 compiles; no game scenarios, not in `dist/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
+| Forge server | Not started | — |
 | 1.21.x | Not started | — |
 
 ## Waiting for the PO

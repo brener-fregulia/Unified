@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Packaged-install runtime tests of Unified Settings (MDA1c; development only, never in CI).
 #
-#   tests/packaged/settings.sh install neoforge|fabric     official installer into tests/packaged/run/settings-<loader>/
+#   tests/packaged/settings.sh install neoforge|fabric|forge     official installer into tests/packaged/run/settings-<loader>/
 #   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin|with-kotlin]
+#   tests/packaged/settings.sh start forge
 #   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api|with-modmenu|preview]
 #
 # Since R2.4 Unified needs no Kotlin runtime: client, upgrade and no-fabric-api run without Fabric Language Kotlin or
@@ -71,6 +72,17 @@ case "$mc" in
 esac
 NEOFORGE_INSTALLER="https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEOFORGE/neoforge-$NEOFORGE-installer.jar|$installer_sha1"
 KFF="https://cdn.modrinth.com/data/ordsPcFz/versions/sGsRJU5e/kotlinforforge-6.5.0-all.jar|8867046d743652ffa9511af1476628b11727e440"
+# Forge: official installers 2026-12-24 (SHA-1 from maven.minecraftforge.net).
+case "$mc" in
+  26.4.1) FORGE=68.0.2; forge_sha1=1e1a6a7159dced5e46e30978bef68146f879f7c2 ;;
+  26.4) FORGE=67.0.8; forge_sha1=a294978a627da62d5bc939ec24c8943c71003ca2 ;;
+  26.3) FORGE=66.1.13; forge_sha1=c388121002abbcef5603ff505f298af04082e484 ;;
+  26.2) FORGE=65.1.10; forge_sha1=c2cc966ee031a135d66815a6dbcd57ac1620fcdf ;;
+  26.1.2) FORGE=64.1.8; forge_sha1=22f324eda3c0252fc322ec1c04ee152a6705ccbe ;;
+  26.1.1) FORGE=63.0.2; forge_sha1=e62ae992c27bb98989fbabc70eb627b840bcd168 ;;
+  26.1) FORGE=62.0.9; forge_sha1=c056b14c0f11226a0b6a03ed5e27452310353404 ;;
+esac
+FORGE_INSTALLER="https://maven.minecraftforge.net/net/minecraftforge/forge/$mc-$FORGE/forge-$mc-$FORGE-installer.jar|$forge_sha1"
 FABRIC_INSTALLER="https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar|74685b5a0178c4dabd4be741a276d35c59b5ec96"
 FABRIC_LOADER=0.20.1
 FABRIC_API="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.166.2+26.3/fabric-api-0.166.2+26.3.jar|65636253571429971f25f5619692e6c1a6362028"
@@ -104,6 +116,7 @@ install() {
   [ -f "$dir/launcher_profiles.json" ] || echo '{"profiles":{}}' > "$dir/launcher_profiles.json"
   case "$loader" in
     neoforge) (cd "$downloads" && "$java" -jar "$(get "$NEOFORGE_INSTALLER")" --install-client "$dir") ;;
+    forge) (cd "$downloads" && "$java" -jar "$(get "$FORGE_INSTALLER")" --installClient "$dir") ;;
     fabric) "$java" -jar "$(get "$FABRIC_INSTALLER")" client -dir "$dir" -mcversion 26.3 -loader "$FABRIC_LOADER" -noprofile ;;
     *) echo "unknown loader $loader" >&2; exit 2 ;;
   esac
@@ -135,6 +148,15 @@ start() {
         "$(one "$client_jar")" "$dir/mods/"
       [ "$scenario" = legacy ] && cp "$(one "$legacy_dir/unified-settings-neoforge-*.jar")" "$dir/mods/"
       case "$scenario" in with-kotlin|legacy) cp "$(get "$KFF")" "$dir/mods/" ;; esac
+      ;;
+    forge) # the separate Forge JAR of client/forge (ForgeGradle build of its own)
+      version="$mc-forge-$FORGE"
+      rm -f "$dir/unified_settings_forge_test-report.txt"
+      seed "$dir" unified_settings_forge_test alpha
+      printf 'onboardAccessibility:false\n' > "$dir/options.txt"
+      printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
+      cp "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/settings-forge-runtime-*.jar")" \
+        "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/unified-client-forge-*.jar")" "$dir/mods/"
       ;;
     fabric)
       version="fabric-loader-$FABRIC_LOADER-26.3"
@@ -207,6 +229,10 @@ start() {
       [ "$scenario" = with-kotlin ] && kff=true
       [ "$code" = 0 ] && grep -qx 'verdict=PASS' "$report" && grep -qx 'shutdown=clean' "$report" \
         && grep -qx "kff.loaded=$kff" "$report" && grep -qx "kotlin.present=$kff" "$report" ;;
+    forge/*)
+      local report="$dir/unified_settings_forge_test-report.txt"
+      cat "$report" 2>/dev/null || echo "(no report)"
+      [ "$code" = 0 ] && grep -qx 'verdict=PASS' "$report" && grep -qx 'shutdown=clean' "$report" ;;
     fabric/*)
       grep -h 'settings-runtime\]' "$dir/logs/latest.log" || true
       local kotlin_mods; kotlin_mods="$(grep -cE '^\s+(- |\|-- )(fabric-language-kotlin|org_jetbrains_kotlin)' "$dir/logs/latest.log" || true)"

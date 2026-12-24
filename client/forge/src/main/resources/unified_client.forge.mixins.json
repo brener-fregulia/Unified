@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "unified.client.forge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LevelGizmosMixin",
+    "ScreenAccessor",
+    "ScreenRepositionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

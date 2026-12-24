@@ -519,3 +519,18 @@ the containing mod. Missing or ambiguous evidence stays unknown.
 This identifies creation provenance, not necessarily the consumer of
 a shared action. No scan of mod fields, registration hooks or input
 dispatch changes. See [KM2 evidence](../qa/km2.md).
+
+### Forge client (2026-12-24)
+
+- `client/forge` is its own Gradle build, so ForgeGradle never shares a class
+  path with Loom and ModDevGradle. Build the main project first, then
+  `./gradlew -p client/forge -Pmc=26.4.1 jar runtimeTestJar` (26.3 without
+  `-Pmc`). It packs the classes that
+  `:client:common` compiled.
+- The JAR stays separate (`unified-client-forge-<version>.jar`), as R4-S0
+  expected. Forge reads `META-INF/mods.toml`, takes Mixin configurations from
+  the manifest and needs a `pack.mcmeta`. Its Mixin 0.8.7 knows no `JAVA_25`
+  level, so the packed configurations declare `JAVA_21`.
+- Forge 26.3-66.1.13 ships MixinExtras 0.5.4, which the shared Mixins need.
+- The JAR is not in `dist/` or `verifyDist` yet. Evidence and limits:
+  [record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence).

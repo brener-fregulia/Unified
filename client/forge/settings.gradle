@@ -1,0 +1,9 @@
+// Unified Client for Forge: its own build (docs/architecture/multi-version-client.md), so ForgeGradle never shares a
+// class path with Loom and ModDevGradle. Run it after the main build's :client:neoforge:jar, with -p client/forge.
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'unified-client-forge'

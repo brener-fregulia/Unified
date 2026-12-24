@@ -1,0 +1,93 @@
+// Unified Client for Forge (R4): the Forge adapter (unified.client.forge) over the compiled classes and resources of
+// ../common, as in ../neoforge. A separate JAR: Forge's metadata and Mixin 0.8.7 differ (R4-S0). Not validated, not in
+// verifyDist and never published yet.
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+def root = file('../..')
+def props = new Properties()
+file('../gradle.properties').withInputStream { props.load(it) }
+/** Minecraft release: -Pmc=26.4.1; the default is 26.3, as in the main build. Its shared classes must be built first. */
+def mc = findProperty('mc') ?: '26.3'
+def suffix = mc == '26.3' ? '' : '_' + mc.replace('.', '_')
+/** Forge (official Maven, 2026-12-24) and the pack format of that Forge's own pack. */
+def targets = [
+    '26.4.1': [forge: '68.0.2', pack: 129], '26.4': [forge: '67.0.8', pack: 129], '26.3': [forge: '66.1.13', pack: 121],
+    '26.2': [forge: '65.1.10', pack: 107], '26.1.2': [forge: '64.1.8', pack: 101],
+    '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
+]
+def target = targets[mc]
+version = props.getProperty('mod_version' + suffix)
+if (mc != '26.3') layout.buildDirectory = file("build/$mc")
+base.archivesName = 'unified-client-forge'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+/** Before 26.3 Minecraft opens its window through GLFW, not SDL. */
+def glfw = mc.startsWith('26.1') || mc == '26.2' ? '-glfw' : ''
+
+/** The classes the main build compiled: :client:common and the three nested libraries. */
+def port = mc == '26.3' ? '' : '/' + mc
+def shared = ['client/common', 'libs/protocol', 'libs/updates', 'server/common']
+def sharedClasses = files(shared.collect { new File(root, "$it/build${it.startsWith('libs') ? '' : port}/classes/java/main") })
+def sharedResources = shared.collect { new File(root, "$it/build${it.startsWith('libs') ? '' : port}/resources/main") }
+
+/** The packaged start test: a second mod that drives the title screen and carries the background-window Mixin. */
+sourceSets {
+    // What differs between Minecraft releases (EraForge, the gizmo Mixin): 26.1.x or later.
+    main.java.srcDir(mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')
+    runtimeTest {
+        compileClasspath += sourceSets.main.compileClasspath
+        // Forge's own form of the background-window Mixin; the GLFW one applies to Forge as it is.
+        if (!glfw) java.srcDir('src/runtimeTestSdl/java')
+    }
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:$mc-$target.forge")
+    compileOnly sharedClasses
+    runtimeTestCompileOnly files(new File(root, "tests/background-window$glfw/build/classes/java/main"))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+def notForForge = ['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF']
+jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from(sharedClasses)
+    from(sharedResources) { exclude notForForge }
+    from(new File(root, 'gradle/licensing/apache'))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    // Forge's Mixin 0.8.7 knows levels up to JAVA_21; the level only gates language features, which it supports.
+    filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
+    manifest.attributes('MixinConfigs': 'qol_unified.mixins.json,unified_optimizations.mixins.json,unified_client.forge.mixins.json')
+}
+
+tasks.register('runtimeTestJar', Jar) {
+    archiveBaseName = 'settings-forge-runtime'
+    archiveVersion = '0.0.0'
+    from sourceSets.runtimeTest.output
+    from(new File(root, "tests/background-window$glfw/build/classes/java/main")) { if (!glfw) exclude '**/mixin/**' }
+    from(new File(root, "tests/background-window$glfw/build/resources/main")) { exclude 'fabric.mod.json' }
+    filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
+    manifest.attributes('MixinConfigs': 'unified_test_background.mixins.json')
+}
+
+tasks.withType(ProcessResources).configureEach {
+    def major = target.forge.tokenize('.')[0].toInteger()
+    def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, pack: target.pack]
+    inputs.properties(values)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(values) }
+}
