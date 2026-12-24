@@ -178,6 +178,10 @@ Chat Heads passes on NeoForge. First things to check: whether the alias file
 (`assets/qol_unified/search/aliases/pt_br.json`, present in the JAR) loads on
 Forge, and Forge's chat event inside `ChatListener.showMessageToPlayer`.
 
+The JAR was rebuilt during the session as the shared code changed. Container
+Access ran on an earlier build than the others; the last build is
+`5202c8e55215b6fa08169ea7552a7c0e01254f83d6219393c6f38f52ee83a381`.
+
 The core scenario (`main`) cannot run this way: it needs development features,
 which a production client refuses.
 
