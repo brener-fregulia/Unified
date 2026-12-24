@@ -13,7 +13,7 @@ the brief: `ecb0159`; of the laptop session: `357fdde`.
 | 6 | Configuration import and export | Done | `84bc81c` |
 | 7 | R3 build profiles | Done | `14755e6` |
 | 8 | Minecraft 26.x on Fabric | Done ([evidence](../qa/mv2-3-modern-client.md)) | `bc15e7f` (26.4.1) and the commit that adds this file (26.2, 26.1.2, 26.1.1, 26.1) |
-| 9 | NeoForge, universal client, Forge, 1.21.x | In progress | See below |
+| 9 | NeoForge, universal client, Forge, 1.21.x | In progress: NeoForge done in development tests, Forge client started, 1.21.x not started | See below |
 
 ## Package 9: state
 
@@ -25,14 +25,15 @@ a support claim.
 | --- | --- | --- |
 | NeoForge client 26.3 and universal client JAR | Done in development tests | [Record](../qa/r4-neoforge-client.md) |
 | NeoForge client on 26.4.1, 26.4, 26.2, 26.1.2, 26.1.1, 26.1 | Packaged start and focused game scenarios pass; not the full set | [Record](../qa/r4-neoforge-client.md#2-other-minecraft-26x-targets) |
-| NeoForge server, universal server with NeoForge | 26.4.1, 26.4 and 26.3 pass the server game tests; a real dedicated run needs an accepted EULA. 26.2 and older build only | [Record](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24) |
+| NeoForge server, universal server with NeoForge | All seven 26.x versions pass the server game tests; a real dedicated run needs an accepted EULA | [Record](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24) |
 | Forge client | All seven 26.x versions pass a packaged start; not in `dist/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
-| Shared game scenarios on Forge 26.3 | Five scenarios pass on the production JAR; **Inventory Search and Chat Heads fail**; the others not run | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
+| Shared game scenarios on Forge 26.3 | Seven scenarios pass on the production JAR; **Inventory Search and Chat Heads fail**; the others not run | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
 | Forge server | Not started | — |
 | 1.21.x | Not started; static distance to 1.21.11 measured | [Table](../architecture/multi-version-client.md#distance-to-12111-2026-12-24) |
 
 Package 9 commits on `main`: `9d30ccb` (universal client), `789f6d3` (NeoForge
-ports), `3323bad` and `0ad93c0` (Forge), `d741633` (NeoForge server).
+ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
+(NeoForge server), `e3c7cd5` (Forge scenarios).
 
 ### Laptop session of 2026-12-24
 
@@ -40,13 +41,17 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` (NeoForge server).
   **deferred** with its criteria unchanged.
 - The PO's locked session does not show new windows, so graphical runs used a
   private headless KWin ([record](../qa/r4-neoforge-client.md)).
+- `BUSY` failures in server tests were load, not regressions: the per-tick time
+  budget uses real time. Repeat them with nothing else running.
+- Enhanced Debug passes on Fabric 26.4 after its Mixin change (`ED-DEBUG`).
 - Do not build two Minecraft targets, or the default one beside a `-Punified.mc`
   one, in one checkout at the same time. Gradle then deletes the other target's
   classes and still reports success.
 
 ### Next steps
 
-1. Investigate the two Forge failures, then run the remaining scenarios: build `:tests:neoforge-gametest:contents`, then
+1. Investigate the two Forge failures, then run the remaining scenarios: build
+   `:tests:neoforge-gametest:contents`, then
    `./gradlew -p client/forge jar gameTestJar`, then
    `tests/packaged/settings.sh start forge game-<scenario>` after `install forge`.
    A development launch is needed for `main` and the restart scenarios.

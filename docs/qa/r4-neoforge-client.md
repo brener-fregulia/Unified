@@ -168,6 +168,8 @@ Forge install, beside the unmodified production JAR.
 | Light Overlay | PASS |
 | Food HUD | PASS |
 | Shulker Preview | PASS |
+| Zoom | PASS |
+| Effect HUD | PASS |
 | Inventory Search | **FAIL, open**: in Portuguese "tronco" finds its items, the bundled alias "isqueiro" finds nothing |
 | Chat Heads | **FAIL, open**: a player's own message gets no head ("one head") |
 

@@ -2147,8 +2147,7 @@ an accepted EULA validates it.
 | Server game tests on Fabric after the move (26.3) | PASS, 52 of 52 |
 | The same server game-test classes on NeoForge 26.3.0.119 | PASS, 52 of 52 |
 | `collectJars`, `verifyDist`, `verifyDistNegative` (87 scenarios, U11–U11d for NeoForge) | PASS |
-| Server game tests on 26.4.1 and 26.4, NeoForge and Fabric | PASS, 52 of 52 each, after the correction below |
-| Adapter, unit tests and universal JAR assembly on 26.2, 26.1.2 and 26.1 | Build PASS |
+| Server game tests on 26.4.1, 26.4, 26.2, 26.1.2, 26.1.1 and 26.1, NeoForge and Fabric | PASS, 52 of 52 each, 26.4.x after the correction below |
 | Unified Client after the shared code moved: packaged Fabric and NeoForge 26.3 starts | PASS |
 | `AT3-INTEGRATED-COMPANION`, `AT3-INTEGRATED-HOST`, `SA2-FABRIC`, `SA3-STORAGE` on Fabric 26.3 | PASS |
 | After the 26.4 correction: `AT3-FABRIC-TCP`, `AT3-INTEGRATED-HOST` and `R4S1-FABRIC` with the universal JAR `51a30ea3daec2b27596cfe93ff495e0550cb03fce2c1d6ea9170ca6d0e049ddd` | PASS. `AT3-FABRIC-TCP` first failed with `BUSY` while builds ran beside it and passed alone |
@@ -2170,5 +2169,4 @@ with `BUSY`, the per-tick time budget, while another game loaded the laptop. It
 passed in two later runs.
 
 Still open for NeoForge: a real start, `/unified` on a live console, a permissions
-mod, real clients over TCP and a Shulker Access transfer, and game tests on the
-other Minecraft versions.
+mod, real clients over TCP and a Shulker Access transfer.
