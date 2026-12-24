@@ -27,8 +27,33 @@ a support claim.
 | NeoForge client on 26.4.1, 26.4, 26.2, 26.1.2, 26.1.1, 26.1 | Packaged start and focused game scenarios pass; not the full set | [Record](../qa/r4-neoforge-client.md#2-other-minecraft-26x-targets) |
 | NeoForge server, universal server with NeoForge | 26.3 passes the server game tests; a real dedicated run needs an accepted EULA. Other 26.x versions only build | [Record](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24) |
 | Forge client | 26.4.1, 26.4, 26.3, 26.2, 26.1.2 and 26.1 pass one packaged start each; no game scenarios, not in `dist/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
+| Shared game scenarios on Forge 26.3 | Test mod builds and starts; no scenario has passed yet | Branch `wip/forge-gametest` |
 | Forge server | Not started | — |
-| 1.21.x | Not started | — |
+| 1.21.x | Not started; static distance to 1.21.11 measured | [Table](../architecture/multi-version-client.md#distance-to-12111-2026-12-24) |
+
+Package 9 commits on `main`: `9d30ccb` (universal client), `789f6d3` (NeoForge
+ports), `3323bad` and `0ad93c0` (Forge), `d741633` (NeoForge server).
+
+### Laptop session of 2026-12-24
+
+- The session allowed two Minecraft JVMs. `SA3-TCP` needs three and is
+  **deferred** with its criteria unchanged.
+- The PO's locked session does not show new windows, so graphical runs used a
+  private headless KWin ([record](../qa/r4-neoforge-client.md)).
+- Do not build two Minecraft targets, or the default one beside a `-Punified.mc`
+  one, in one checkout at the same time. Gradle then deletes the other target's
+  classes and still reports success.
+
+### Next steps
+
+1. Finish `wip/forge-gametest`: build `:tests:neoforge-gametest:contents`, then
+   `./gradlew -p client/forge jar gameTestJar`, then
+   `tests/packaged/settings.sh start forge game-main` after `install forge`.
+2. Accept the EULA in a NeoForge 26.3 fixture (PO only), then run the companion
+   over TCP.
+3. Run `SA3-TCP` on the desktop.
+4. Decide where the Forge JAR belongs in `dist/` and `verifyDist`.
+5. Forge server, then 1.21.11.
 
 ## Waiting for the PO
 
