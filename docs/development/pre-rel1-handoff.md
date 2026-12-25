@@ -71,7 +71,9 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
    `AT3-PAPER-TCP` there with `--server-artifact fallback`. After a PASS, add the
    release to `validatedPaper` in `server/universal` and run the universal JAR.
 2. On the desktop, three JVMs: `SA3-TCP`, then Paper 278 with `SA4-PAPER-TCP`.
-3. 1.21.11, then the other 1.21.x versions; then the recipe viewers (RV4).
+3. Decide how 1.21.11 applies the renamed drawing API
+   ([measurement](../architecture/multi-version-client.md#distance-to-12111-2026-12-24)),
+   then port it, then the other 1.21.x versions; then the recipe viewers (RV4).
 
 ## Waiting for the PO
 

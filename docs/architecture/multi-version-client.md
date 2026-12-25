@@ -556,6 +556,29 @@ imports of our sources were looked up in Mojang's official 1.21.11 mappings.
 - `javac --release 21` finds no syntax newer than Java 21, and `libs/protocol`
   compiles as Java 21 unchanged. Use of newer JDK classes elsewhere was not
   checked.
-- **Not measured:** changed methods and fields, Mixin targets, resource formats,
-  and the remapping that an obfuscated release needs. The table is a lower
-  bound.
+- **Not measured then:** changed methods and fields, Mixin targets, resource
+  formats, and the remapping that an obfuscated release needs. The table is a
+  lower bound.
+
+**Compiled on 2026-12-25.** The sources of the 26.1 target, adapters included,
+were compiled with `javac --release 21` against 1.21.11 in Mojang's names. This
+is a measurement on temporary copies; no port exists.
+
+| Sources | Errors as they are | Errors after renaming | Files left |
+| --- | --- | --- | --- |
+| `server/common` | 4 | not needed | 3 of 17 |
+| `client/common` | 265 in 65 files | 27 | 16 of 452 |
+
+- The renaming is mechanical: `GuiGraphicsExtractor` is `GuiGraphics`,
+  `ContainerInput` is `ClickType`, `extract…` methods are `render…`, and drawing
+  calls such as `text` and `item` are `drawString` and `renderItem`. It touches 56
+  files.
+- One of the 27 is not about Minecraft: `InetAddress.ofLiteral` is newer than
+  Java 21.
+- **Still not measured:** Mixin targets, which only fail when the game starts,
+  resource formats, remapping, the loader modules, and any run.
+
+**How to apply the renames [Open]:** a small name table that the build applies to
+the shared sources for this target, or patches in the existing adapter
+mechanism. Patches would copy context from 56 files and drift with each change to
+them; the table is new build machinery.
