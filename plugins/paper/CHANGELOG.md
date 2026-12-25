@@ -13,6 +13,8 @@ released yet.
 
 ### Added
 
+- Builds for Minecraft 26.2 and 26.1.2, each with its own version. They have not run on a real server yet, so the
+  universal JAR still refuses to load on those Paper releases. Shulker Access stays refused there.
 - `updates.check` (default `false`, live): the server checks at most once a day whether a newer Unified Server exists
   for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is downloaded.
   Development builds cannot verify releases yet and say so (UPD2).

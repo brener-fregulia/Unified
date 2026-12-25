@@ -21,14 +21,16 @@ val minecraft = project.extra["clientMinecraft"] as String
 version = fabricProject.version
 group = providers.gradleProperty("maven_group").get()
 
-// One server product version: on 26.3 both companions must carry it (the Paper fallback is 26.3 only).
-if (minecraft == "26.3") {
+// One server product version: both companions must carry it wherever a Paper JAR is built.
+val paperPort = rootProject.extra["paperTarget"] as Boolean
+if (paperPort) {
     require(paperProject.version == fabricProject.version) {
         "Unified Server Fabric (${fabricProject.version}) and Paper (${paperProject.version}) versions differ"
     }
 }
 
-/** Minecraft releases each platform of this artifact is validated on (Q-VER2). Paper 26.4 has no stable build. */
+/** Minecraft releases each platform of this artifact is validated on (Q-VER2). 26.2 and 26.1.2 are built but have not run on a
+ * real Paper server yet, so the loader refuses them. */
 val validatedPaper = if (minecraft == "26.3") "26.3" else ""
 
 val neoforgeProject = project(":server:neoforge")
@@ -58,6 +60,7 @@ val universalMetadata by tasks.registering {
     val ver = version.toString()
     val target = minecraft
     val paper = validatedPaper
+    val api = rootProject.extra["paperMinecraft"] as String
     val rules = libraryPlatforms.toMap()
     val group = owner
     val neoDescriptor = neoforgeProject.layout.buildDirectory.file("resources/main/META-INF/neoforge.mods.toml").get()
@@ -68,6 +71,7 @@ val universalMetadata by tasks.registering {
     inputs.property("version", ver)
     inputs.property("minecraft", target)
     inputs.property("paper", paper)
+    inputs.property("api", api)
     outputs.dir(out)
     doLast {
         val dir = out.get().asFile
@@ -110,7 +114,7 @@ val universalMetadata by tasks.registering {
             require(apache.findAll(descriptor).count() == 1) { "fabric.mod.json must declare its license exactly once" }
             dir.resolve("fabric.mod.json").writeText(descriptor.replace(apache, "\"license\": \"GPL-3.0-only\""))
         }
-        dir.resolve("paper-plugin.yml").writeText(template.asFile.readText().replace("\${version}", ver))
+        dir.resolve("paper-plugin.yml").writeText(template.asFile.readText().replace("\${version}", ver).replace("\${api}", api))
     }
 }
 

@@ -6,7 +6,11 @@ plugins {
     java
 }
 
-version = property("mod_version") as String
+// A port whose Minecraft release has a stable Paper build has its own version and Paper API (gradle.properties). The
+// others still compile this module for the universal JAR, whose loader refuses every Paper release not listed there.
+val paperMinecraft = rootProject.extra["paperMinecraft"] as String
+val targetSuffix = if (paperMinecraft == "26.3") "" else "_" + paperMinecraft.replace('.', '_')
+version = property("mod_version$targetSuffix") as String
 group = providers.gradleProperty("maven_group").get()
 
 base {
@@ -33,7 +37,7 @@ val shulkerBundled: Configuration by configurations.creating {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:${property("paper_api_version")}")
+    compileOnly("io.papermc.paper:paper-api:${property("paper_api_version$targetSuffix")}")
     implementation(project(":libs:protocol"))
     bundled(project(":libs:protocol"))
     implementation(project(":libs:updates")) // UPD2: signed manifest verification and the opt-in check
@@ -44,7 +48,7 @@ dependencies {
     shulkerBundled(project(":plugins:paper-shulker", "runtimeElements"))
     shulkerBundled(project(":server:common"))
 
-    testImplementation("io.papermc.paper:paper-api:${property("paper_api_version")}")
+    testImplementation("io.papermc.paper:paper-api:${property("paper_api_version$targetSuffix")}")
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -62,9 +66,11 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.processResources {
     val version = project.version.toString()
+    val api = paperMinecraft
     inputs.property("version", version)
+    inputs.property("api", api)
     filesMatching("paper-plugin.yml") {
-        expand("version" to version)
+        expand("version" to version, "api" to api)
     }
 }
 
@@ -94,14 +100,16 @@ val benchmark: SourceSet by sourceSets.creating {
 }
 
 dependencies {
-    "benchmarkCompileOnly"("io.papermc.paper:paper-api:${property("paper_api_version")}")
+    "benchmarkCompileOnly"("io.papermc.paper:paper-api:${property("paper_api_version$targetSuffix")}")
 }
 
 tasks.named<ProcessResources>("processBenchmarkResources") {
     val version = project.version.toString()
+    val api = paperMinecraft
     inputs.property("version", version)
+    inputs.property("api", api)
     filesMatching("paper-plugin.yml") {
-        expand("version" to version)
+        expand("version" to version, "api" to api)
     }
 }
 
@@ -127,11 +135,11 @@ val adapterBenchmark: SourceSet by sourceSets.creating {
 }
 
 dependencies {
-    "adapterBenchmarkImplementation"("io.papermc.paper:paper-api:${property("paper_api_version")}")
+    "adapterBenchmarkImplementation"("io.papermc.paper:paper-api:${property("paper_api_version$targetSuffix")}")
     "adapterBenchmarkImplementation"(project(":libs:protocol"))
 }
 
-val paperApiVersion = property("paper_api_version").toString()
+val paperApiVersion = property("paper_api_version$targetSuffix").toString()
 tasks.register<JavaExec>("runAdapterBenchmark") {
     group = "verification"
     description = "Runs the SC4.1 offline benchmark of the Paper adapter (fake world, no server)."

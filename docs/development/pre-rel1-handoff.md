@@ -29,7 +29,7 @@ a support claim.
 | Forge client | All seven 26.x versions pass a packaged start from `dist/forge/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
 | Shared game scenarios on Forge 26.3 | Every applicable scenario passes on the production JAR | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
 | Forge server | All seven 26.x versions pass the server game tests; a real 26.3 server passes over TCP | [Record](../architecture/unified-server-companion.md#27-unified-server-forge-adapter-2026-12-25) |
-| Paper | 26.3 builds 273 and 277 qualified. 278 (26.3), 135 (26.2) and 74 (26.1.2) are stable and not qualified | [Survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25) |
+| Paper | 26.3 builds 273 and 277 qualified. 26.2 (build 135) and 26.1.2 (build 74) are ported and wait for a real run. 278 (26.3) is not qualified | [Survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25) |
 | 1.21.x | Not started; static distance to 1.21.11 measured | [Table](../architecture/multi-version-client.md#distance-to-12111-2026-12-24) |
 
 Package 9 commits on `main`: `9d30ccb` (universal client), `789f6d3` (NeoForge
@@ -67,14 +67,16 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
 
 ### Next steps
 
-1. Port Unified Server Paper to 26.2 build 135 and 26.1.2 build 74, with Shulker
-   Access refused until each build is qualified.
+1. When the PO creates the `paper-26.2` and `paper-26.1.2` fixtures, run
+   `AT3-PAPER-TCP` there with `--server-artifact fallback`. After a PASS, add the
+   release to `validatedPaper` in `server/universal` and run the universal JAR.
 2. On the desktop, three JVMs: `SA3-TCP`, then Paper 278 with `SA4-PAPER-TCP`.
 3. 1.21.11, then the other 1.21.x versions; then the recipe viewers (RV4).
 
 ## Waiting for the PO
 
-- EULA fixtures for dedicated servers outside 26.3 (NeoForge and Forge).
+- EULA fixtures for dedicated servers outside 26.3 (`paper-26.2` and
+  `paper-26.1.2` first, then NeoForge and Forge).
 - BL-LIC1 and BL-LIC2 before any publication ([licensing](licensing.md)).
 - At release preparation: production signing keys and immutable GitHub releases.
 - Q-UPD6 [Open].

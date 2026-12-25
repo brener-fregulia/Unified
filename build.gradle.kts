@@ -41,10 +41,14 @@ val addAdapters = { sources: SourceDirectorySet, kind: String ->
     Unit
 }
 extra["addAdapters"] = addAdapters
+// The targets with a stable Paper build (plugins/paper/gradle.properties); the others have no Paper JAR in dist/.
+val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2")
+extra["paperTarget"] = paperTarget
+extra["paperMinecraft"] = if (paperTarget) clientTarget else "26.3" // what the Paper module compiles against
 extra["targetAdapters"] = targetAdapters
 val distribution = layout.projectDirectory.dir(if (port) "$targetBuild/dist" else "dist")
 subprojects {
-    // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper stays 26.3 only (no stable Paper 26.4 or 26.4.1).
+    // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper: see paperTarget above.
     if (path in setOf(":client:common", ":client:fabric", ":client:neoforge", ":client:universal", ":server:common",
             ":mods:server", ":server:neoforge", ":server:universal", ":tests:neoforge-gametest", ":tests:settings-neoforge-runtime", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir(targetBuild))
@@ -684,7 +688,7 @@ fun Configuration.productionJars() {
 
 /** Server-side companions: collected apart, in dist/server/, so they are never mistaken for the client. */
 val distServerJars: Configuration by configurations.creating { productionJars() }
-/** MV2.2: a port ships Unified Server Fabric only. */
+/** Targets without a stable Paper build: Unified Server Fabric only. */
 val distPortServerJars: Configuration by configurations.creating { productionJars() }
 
 dependencies {
@@ -718,7 +722,7 @@ val collectJars by tasks.registering(Sync::class) {
     group = "build"
     description = "Collects the production JARs into dist/ (Unified Client), dist/server/ (companions) and dist/forge/."
     from(project(":client:universal").tasks.named("universalJar")) // R4: Fabric and NeoForge
-    from(if (port) distPortServerJars else distServerJars) {
+    from(if (paperTarget) distServerJars else distPortServerJars) {
         into("server")
         // Q-R4S1-2 [Approved 2026-12-14]: fallbacks use unified-server-<version>-<platform>.jar (build outputs keep
         // their module names; only the distributed copies are renamed).
@@ -789,7 +793,7 @@ val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
-    if (port) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
+    if (!paperTarget) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
     else listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", "server/unified-server-*-paper.jar", universal)
         .forEach { addAll(listOf("--expect", it)) }
     if (withForge) listOf("forge/unified-client-*-forge.jar", "forge/unified-server-*-forge.jar")
@@ -993,7 +997,7 @@ val distContract: List<String> = buildList {
             "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
             forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
     }
-    if (port) return@buildList
+    if (!paperTarget) return@buildList
     // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
     addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
         "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
@@ -1060,7 +1064,7 @@ val verifyDistNegative by tasks.registering(Exec::class) {
     inputs.dir(verifierDir)
     outputs.upToDateWhen { false }
     executable = verifierJava.get()
-    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (port) "fabric" else "dist",
+    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (paperTarget) "dist" else "fabric",
         layout.buildDirectory.dir("tmp/verifyDistNegative").get().asFile.path) + distContract)
 }
 

@@ -2,7 +2,7 @@ name: UnifiedServer
 version: '${version}'
 main: unified.server.paper.UnifiedServerPaper
 loader: unified.server.paper.boot.UnifiedServerPaperLoader
-api-version: '26.3'
+api-version: '${api}'
 description: Optional server companion for Unified Client (universal Unified Server JAR). Clients without it are never contacted.
 load: POSTWORLD
 permissions:

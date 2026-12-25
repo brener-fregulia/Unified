@@ -1,7 +1,7 @@
 name: UnifiedServer
 version: '${version}'
 main: unified.server.paper.UnifiedServerPaper
-api-version: '26.3'
+api-version: '${api}'
 description: Optional server companion for Unified QoL (exact Trial Spawner cooldowns). Clients without it are never contacted.
 load: POSTWORLD
 permissions:
