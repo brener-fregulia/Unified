@@ -61,7 +61,8 @@ val core = "unified.qol.dev.CoreGameTest"
 val runsOf = listOf("main", "restart", "newer", "corrupt", "foodhud", "effecthud", "armorhud", "itemtooltip",
     "chatheads", "keyboardmap", "targetinfo", "soundcontrol", "soundcontrolrestart", "shulkerpreview", "settings",
     "settingsrestart", "zoom", "containeraccess", "lightoverlay", "mousetweaks", "inventorysort", "inventorysearch",
-    "inventorytabs", "enhancedstats", "enhanceddebug", "enhanceddebugrestart", "unifiedsearch")
+    "inventorytabs", "enhancedstats", "enhanceddebug", "enhanceddebugrestart", "unifiedsearch",
+    "companiontcp")
     .associateWith { core to "qol_unified.dev.scenario" } +
     listOf("fastipping", "fastquit").associateWith {
         "unified.optimizations.gametest.OptimizationsGameTest" to "unified_optimizations.test.scenario" }
@@ -90,6 +91,9 @@ neoForge {
                 systemProperty(entry.second, scenario)
                 // A game that crashed ends; NeoForge would open an error window on the desktop and wait for a click.
                 environment("CI", "true")
+                // Named here, so the configuration cache follows it (tests/packaged/dedicated.py picks a free port).
+                providers.environmentVariable("UNIFIED_TEST_SERVER_PORT").orNull
+                    ?.let { environment("UNIFIED_TEST_SERVER_PORT", it) }
                 // Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
                 if (scenario == "fastipping") {
                     jvmArgument("-Xbootclasspath/a:" + (dnsProbe.output.classesDirs.files + dnsProbe.output.resourcesDir!!)

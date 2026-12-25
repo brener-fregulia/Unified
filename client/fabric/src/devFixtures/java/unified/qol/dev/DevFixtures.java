@@ -98,7 +98,7 @@ public final class DevFixtures implements AdditionalFeatures {
                 case "foodhud", "effecthud", "armorhud", "itemtooltip", "appleskin", "chatheads", "chatheads_reference", "keyboardmap", "targetinfo",
                         "targetinfo_jade", "soundcontrol", "shulkerpreview", "settings", "zoom", "lightoverlay", "containeraccess", "mousetweaks", "inventorysort",
                         "inventorysearch", "inventorytabs", "inventorytabsipn", "enhancedstats", "enhanceddebug", "unifiedsearch", "benchfixture",
-                        "settingsbench", "modmenu", "chatheadscoexist" -> deleteTree(dir);
+                        "settingsbench", "modmenu", "chatheadscoexist", "companiontcp" -> deleteTree(dir);
                 case "restart", "soundcontrolrestart", "settingsrestart", "chatheadssaved", "chatheadsrestore",
                         "enhanceddebugrestart" -> {
                     // Reuse the configuration written by the "main" (or "soundcontrol") scenario.

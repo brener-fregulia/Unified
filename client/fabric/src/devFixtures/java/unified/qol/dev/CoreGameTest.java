@@ -73,6 +73,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             case "targetinfo_jade" -> new TargetInfoGameTest(ctx).compareWithJade();
             case "soundcontrol" -> new SoundControlGameTest(ctx).run();
             case "soundcontrolrestart" -> new SoundControlGameTest(ctx).restart();
+            case "companiontcp" -> new CompanionTcpGameTest(ctx).run();
             case "zoom" -> new ZoomGameTest(ctx).run();
             case "containeraccess" -> new ContainerAccessGameTest(ctx).run();
             case "lightoverlay" -> new LightOverlayGameTest(ctx).run();
