@@ -23,6 +23,7 @@ import unittest
 HERE = pathlib.Path(__file__).resolve().parent
 JAVA = shutil.which("java")
 TAG = "gate-selftest"
+OFFLINE_UNIFIED_TEST = "937baa501a1632cb84d8198a638dce7a"
 
 
 def child_env(gate_root):
@@ -211,6 +212,10 @@ class GateTest(unittest.TestCase):
         for bad in ("0", "261", "abc"):
             with self.assertRaises((ValueError, Exception)):
                 self.m.benchmark_fps(bad)
+
+    def test_offline_uuid(self):
+        # Java: UUID.nameUUIDFromBytes("OfflinePlayer:UnifiedTest"), what an integrated server also derives.
+        self.assertEqual(self.m.offline_uuid("UnifiedTest"), OFFLINE_UNIFIED_TEST)
 
     @staticmethod
     def wait_until(condition, limit_s=30):

@@ -50,6 +50,7 @@ import sys
 import threading
 import time
 import urllib.request
+import uuid
 import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -525,6 +526,12 @@ def carries_background_window(instance):
     return False
 
 
+def offline_uuid(name):
+    """The id an offline server gives ``name``. Never the nil UUID: vanilla sends a nil sender's chat as system chat."""
+    digest = hashlib.md5(b"OfflinePlayer:" + name.encode(), usedforsecurity=False).digest()
+    return uuid.UUID(bytes=digest, version=3).hex
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--instance", required=True)
@@ -562,7 +569,7 @@ def main():
     values = {
         "auth_player_name": a.username, "version_name": a.version, "game_directory": str(instance),
         "assets_root": str(instance / "assets"), "assets_index_name": asset_index,
-        "auth_uuid": "00000000000000000000000000000000", "auth_access_token": "0", "clientid": "0",
+        "auth_uuid": offline_uuid(a.username), "auth_access_token": "0", "clientid": "0",
         "auth_xuid": "0", "user_type": "msa", "version_type": version.get("type", "release"),
         "natives_directory": str(natives), "launcher_name": "unified-mlspike", "launcher_version": "1",
         "classpath": os.pathsep.join(classpath), "classpath_separator": os.pathsep,
