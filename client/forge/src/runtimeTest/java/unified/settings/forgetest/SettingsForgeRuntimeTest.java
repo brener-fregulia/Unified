@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -30,6 +31,7 @@ import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.forgespi.language.IModInfo;
 import unified.client.era.ClientEra;
+import unified.qol.search.item.ItemSearchResources;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.config.OpeningBehavior;
 import unified.settings.config.WorkspacePreferences;
@@ -64,6 +66,8 @@ public final class SettingsForgeRuntimeTest {
     private int ticks;
     private int wait;
     private TitleScreen title;
+    private long searchGeneration;
+    private CompletableFuture<Void> reload;
     private boolean done;
 
     public SettingsForgeRuntimeTest() {
@@ -158,7 +162,16 @@ public final class SettingsForgeRuntimeTest {
                 check(screen instanceof TitleScreen, "Escape returns to the title screen");
                 report.put("world.loaded", String.valueOf(mc.level != null));
                 check(mc.level == null, "no world opened");
-                finish(mc);
+                searchGeneration = ItemSearchResources.generation();
+                reload = mc.reloadResourcePacks();
+                next(2);
+            }
+            case 7 -> {
+                if (reload.isDone()) {
+                    // Forge collects reload listeners before the components start; the adapter must still reach them.
+                    check(ItemSearchResources.generation() > searchGeneration, "a resource reload reaches the client");
+                    finish(mc);
+                }
             }
             default -> throw new IllegalStateException("step " + step);
         }

@@ -60,6 +60,7 @@ final class ForgeHooks implements LoaderHooks {
     private final List<Consumer<Minecraft>> started = new CopyOnWriteArrayList<>();
     private final List<Consumer<Minecraft>> ticks = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<GuiGraphicsExtractor, DeltaTracker>> hud = new CopyOnWriteArrayList<>();
+    private final List<Consumer<ResourceManager>> reloads = new CopyOnWriteArrayList<>();
     private final Map<Class<?>, Function<? super TooltipComponent, ClientTooltipComponent>> tooltips = new IdentityHashMap<>();
     /** Set only while Forge collects key mappings, which is when the client starts. */
     private @Nullable RegisterKeyMappingsEvent keys;
@@ -78,6 +79,10 @@ final class ForgeHooks implements LoaderHooks {
             event.register(ShulkerTooltip.class, this::component);
             event.register(ShulkerSelection.Indicator.class, this::component);
         });
+        // Forge collects reload listeners once, before the key mappings with which the components start. Appended, so
+        // it runs after vanilla's own listeners, the languages among them.
+        RegisterClientReloadListenersEvent.BUS.addListener(event -> event.registerReloadListener(
+                (ResourceManagerReloadListener) manager -> reloads.forEach(listener -> listener.accept(manager))));
     }
 
     /** Runs {@code start} while Forge collects key mappings. */
@@ -247,9 +252,7 @@ final class ForgeHooks implements LoaderHooks {
 
     @Override
     public void onReload(Identifier id, Consumer<ResourceManager> listener) {
-        // Appended, so it runs after vanilla's own listeners, the languages among them.
-        RegisterClientReloadListenersEvent.BUS.addListener(event ->
-                event.registerReloadListener((ResourceManagerReloadListener) listener::accept));
+        reloads.add(listener);
     }
 
     @Override
