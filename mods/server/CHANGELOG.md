@@ -14,10 +14,10 @@ released yet.
 ### Added
 
 - Unified Server for NeoForge dedicated servers, in the same `unified-server-<version>.jar`: the same configuration,
-  commands, permissions, limits and providers. Not yet tested on a real dedicated server. In a client's own process it
+  commands, permissions, limits and providers. Tested on a real dedicated server on 26.3 only. In a client's own process it
   does nothing, because Unified Client already serves singleplayer and LAN worlds.
 - Unified Server for Forge dedicated servers, in a separate file (`unified-server-<version>-forge.jar`): the same
-  configuration, commands, permissions, limits and providers. Not yet tested on a real dedicated server. On Minecraft
+  configuration, commands, permissions, limits and providers. Tested on a real dedicated server on 26.3 only. On Minecraft
   26.4 and 26.4.1 the operator level alone decides who may use `/unified`; Shulker Access still asks a permissions mod.
 - Builds for Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1. Each build now starts only on the exact Minecraft version
   in its file name. Not yet tested on dedicated servers of these versions. On 26.1 and 26.1.1 permissions follow the

@@ -2136,8 +2136,8 @@ no loader; the NeoForge JAR carries the same classes.
 
 `unified-server-<version>.jar` also carries the NeoForge classes, its descriptor
 and a jar-in-jar list over the same nested libraries.
-`neoforge.minecraft` in the platform list stays empty until a dedicated run with
-an accepted EULA validates it.
+`neoforge.minecraft` in the platform list is still empty. A dedicated run now
+exists for 26.3 (§26.4); filling the list is a support decision.
 
 ### 26.4 Validation (2026-12-24, laptop)
 
@@ -2155,7 +2155,7 @@ an accepted EULA validates it.
 | `R4S1-FABRIC`: the universal JAR (SHA-256 `747a4f921b31815889d54f58639df9b27756bc335f399c745adb6987d51602aa`) on a real Fabric 26.3 server | PASS |
 | `SA3-TCP` | **Deferred**: needs three JVMs; this laptop session allowed two |
 | Official NeoForge 26.3.0.119 server install with the universal JAR | **Partial**: NeoForge finds Unified Server and its three nested libraries, then stops at the EULA gate before it starts any mod |
-| Dedicated server with real clients (loopback or network) | **BLOCKED**: no accepted EULA in a NeoForge fixture |
+| `AT3-NEOFORGE-TCP` (2026-12-25): the universal JAR `51a30ea3daec2b27596cfe93ff495e0550cb03fce2c1d6ea9170ca6d0e049ddd` on a real NeoForge 26.3.0.119 server, one Fabric client over loopback TCP | PASS. The scenario of `AT3-FABRIC-TCP`: providers, limits, live configuration, `/unified`, operator levels, reconnection and a real restart |
 
 The first NeoForge run failed 20 tests: NeoForge's game-test server does not
 report itself as dedicated, so the companion applied the integrated-server
@@ -2168,8 +2168,9 @@ are the correction. In that first run Fabric 26.4.1 also failed one test of 52
 with `BUSY`, the per-tick time budget, while another game loaded the laptop. It
 passed in two later runs.
 
-Still open for NeoForge: a real start, `/unified` on a live console, a permissions
-mod, real clients over TCP and a Shulker Access transfer.
+Still open for NeoForge: a dedicated start on the other versions, a permissions
+mod, a NeoForge client over TCP and a Shulker Access transfer on a dedicated
+server (`SA3-TCP` needs three JVMs).
 
 ## 27. Unified Server Forge adapter (2026-12-25)
 
@@ -2197,6 +2198,10 @@ safety gates, the configuration and `/unified` are the same code.
   permission type of its own for the command tree. There the operator level alone
   decides who may use `/unified`, whatever a permissions mod says. Typed
   administration and Shulker Access still ask the permissions mod.
+- **Announcing the channel.** Forge announces its channels to Forge clients only.
+  Unified Client speaks only after the announcement, so the adapter announces
+  `unified:companion` to every other client when the player joins. The first real
+  run showed this; the server game tests cannot.
 - `displayTest = "IGNORE_SERVER_VERSION"`: a player without the mod sees a
   compatible server in the list.
 
@@ -2218,6 +2223,12 @@ unmodified production JAR, one server at a time:
 `collectJars` and `verifyDist` pass on all seven versions; `verifyDistNegative`
 passes on 26.3 (101 scenarios, F1–F14 for Forge).
 
-**Not covered:** a real start, a permissions mod, `/unified` on a live console,
-clients over TCP and a Shulker Access transfer. A dedicated Forge server needs
-the PO's EULA fixture, and none exists yet: **BLOCKED**.
+**Real dedicated server, 26.3 (`AT3-FORGE-TCP`): PASS.** The scenario of
+`AT3-FABRIC-TCP` on an official Forge 66.1.13 server, one Fabric client over
+loopback TCP: providers, limits, live configuration, `/unified`, operator levels,
+reconnection and a real restart. It first failed because of the announcement
+above. Server JAR
+`7de83d9ce63c8d72dbd7d7b4fb7f0d9ca5e17e62d47be0c728b53e388fe48585`.
+
+**Not covered:** a dedicated start on the other versions, a Forge client over TCP,
+a permissions mod and a Shulker Access transfer on a dedicated server.

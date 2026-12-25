@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -24,6 +25,9 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.ChannelListManager;
+import net.minecraftforge.network.ConnectionType;
+import net.minecraftforge.network.NetworkContext;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.permission.PermissionAPI;
 import net.minecraftforge.server.permission.events.PermissionGatherEvent;
@@ -47,8 +51,9 @@ import unified.server.common.CompanionPayload;
  * <p>Dedicated servers only. In a client's process Unified Client owns the {@code unified:companion} channel and its own
  * integrated-server host answers; there this mod is inert.
  *
- * <p>Forge collects channels once, before a server starts, and announces them on every connection: as on NeoForge the
- * channel stays announced while the companion is disabled. Its frames are then dropped, and a client stays client-only
+ * <p>Forge collects channels once, before a server starts, and announces them to Forge clients only, so this class
+ * announces its channel to every other client when the player joins. As on NeoForge the channel stays announced while
+ * the companion is disabled. Its frames are then dropped, and a client stays client-only
  * after its handshake gets no answer. The channel is optional: any client may join.
  */
 @Mod(CompanionHost.MOD_ID)
@@ -75,6 +80,14 @@ public final class UnifiedServerForge {
         ServerAboutToStartEvent.BUS.addListener(event -> host.starting(event.getServer()));
         ServerStoppedEvent.BUS.addListener(event -> host.stopped());
         TickEvent.ServerTickEvent.Post.BUS.addListener(event -> host.ticked());
+        PlayerEvent.PlayerLoggedInEvent.BUS.addListener(event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                Connection connection = player.connection.getConnection();
+                if (NetworkContext.get(connection).getType() == ConnectionType.VANILLA) {
+                    ChannelListManager.addChannels(connection, CompanionPayload.TYPE.id());
+                }
+            }
+        });
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 host.disconnected(player);
