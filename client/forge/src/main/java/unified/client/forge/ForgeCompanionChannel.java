@@ -1,11 +1,14 @@
 package unified.client.forge;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +18,7 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.ChannelListManager;
 import net.minecraftforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 import unified.client.CompanionChannel;
@@ -30,6 +34,8 @@ final class ForgeCompanionChannel implements CompanionChannel {
     private final Channel<CustomPacketPayload> channel;
 
     private volatile @Nullable Consumer<byte[]> client;
+    /** Client thread: the connection this channel was last announced on during play. */
+    private WeakReference<Connection> announced = new WeakReference<>(null);
     /** The accepted players' receivers: changed on the server thread, read by {@link #canSend} too. */
     private final Map<UUID, BiConsumer<ServerPlayer, byte[]>> players = new ConcurrentHashMap<>();
 
@@ -73,8 +79,18 @@ final class ForgeCompanionChannel implements CompanionChannel {
         return connection != null && channel.isRemotePresent(connection.getConnection());
     }
 
+    /**
+     * Forge announces its channels once per connection, usually while it is being configured. Fabric keeps the channels
+     * of that phase apart from those of play and would never answer, so the first frame announces this one again.
+     */
     @Override
     public void send(byte[] frame) {
+        Connection connection = Objects.requireNonNull(Minecraft.getInstance().getConnection()).getConnection();
+        if (announced.get() != connection) {
+            announced = new WeakReference<>(connection);
+            ChannelListManager.removeChannels(connection, CompanionPayload.TYPE.id());
+            ChannelListManager.addChannels(connection, CompanionPayload.TYPE.id());
+        }
         channel.send(new CompanionPayload(frame), PacketDistributor.SERVER.noArg());
     }
 

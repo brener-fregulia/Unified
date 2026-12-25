@@ -56,6 +56,9 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
   `UNIFIED_TEST_MAX_INSTANCES=2`, because the repository's own ceiling is three.
 - The first real Forge server showed a defect that the server game tests cannot:
   Forge announces channels to Forge clients only (`a9eb95b`).
+- NeoForge and Forge clients negotiate with real Fabric, NeoForge, Forge and Paper
+  277 servers (`tests/packaged/dedicated.py`). The Forge client needed a fix: it
+  now announces its channel again during play.
 - A LAN guest is never offered the companion, on any loader. This is the approved
   design, not a defect.
 - Run `./gradlew --stop` before a game launch: idle daemons hold the memory that
@@ -64,12 +67,10 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
 
 ### Next steps
 
-1. A Forge and a NeoForge **client** on a real server. Every real-server run so far
-   used a Fabric client.
-2. Port Unified Server Paper to 26.2 build 135 and 26.1.2 build 74, with Shulker
+1. Port Unified Server Paper to 26.2 build 135 and 26.1.2 build 74, with Shulker
    Access refused until each build is qualified.
-3. On the desktop, three JVMs: `SA3-TCP`, then Paper 278 with `SA4-PAPER-TCP`.
-4. 1.21.11, then the other 1.21.x versions; then the recipe viewers (RV4).
+2. On the desktop, three JVMs: `SA3-TCP`, then Paper 278 with `SA4-PAPER-TCP`.
+3. 1.21.11, then the other 1.21.x versions; then the recipe viewers (RV4).
 
 ## Waiting for the PO
 

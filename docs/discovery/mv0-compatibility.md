@@ -33,9 +33,9 @@ start is not a support claim.
 
 | Platform | Evidence | Missing |
 | --- | --- | --- |
-| Client, NeoForge | Packaged start on all seven versions; focused scenarios ([record](../qa/r4-neoforge-client.md)) | Full scenario set outside 26.3, a real server |
-| Client, Forge | Packaged start on all seven versions; scenarios on 26.3 ([record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence)) | Scenarios outside 26.3, a real server |
-| Server, NeoForge and Forge | Server game tests ([NeoForge](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24), [Forge](../architecture/unified-server-companion.md#27-unified-server-forge-adapter-2026-12-25)) | A real start outside 26.3. On 26.3 both pass over TCP with a Fabric client |
+| Client, NeoForge | Packaged start on all seven versions; focused scenarios ([record](../qa/r4-neoforge-client.md)) | Full scenario set and a real server outside 26.3 |
+| Client, Forge | Packaged start on all seven versions; scenarios on 26.3 ([record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence)) | Scenarios and a real server outside 26.3 |
+| Server, NeoForge and Forge | Server game tests ([NeoForge](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24), [Forge](../architecture/unified-server-companion.md#27-unified-server-forge-adapter-2026-12-25)) | A real start outside 26.3. On 26.3 both pass over TCP with a Fabric client, and negotiate with NeoForge and Forge clients |
 | Server, Paper | 26.3 builds 273 and 277 only | Stable builds exist for 26.2 and 26.1.2, not ported; 26.4.1 has BETA and ALPHA builds, 26.4 and 26.1.1 ALPHA only, 26.1 none ([survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25)) |
 
 ## MV2.2 runtime update [Approved 2026-12-12]

@@ -2168,9 +2168,12 @@ are the correction. In that first run Fabric 26.4.1 also failed one test of 52
 with `BUSY`, the per-tick time budget, while another game loaded the laptop. It
 passed in two later runs.
 
+NeoForge and Forge clients also negotiate with it over TCP
+([record](../qa/r4-neoforge-client.md#4-neoforge-and-forge-clients-on-real-servers-2026-12-25)).
+
 Still open for NeoForge: a dedicated start on the other versions, a permissions
-mod, a NeoForge client over TCP and a Shulker Access transfer on a dedicated
-server (`SA3-TCP` needs three JVMs).
+mod and a Shulker Access transfer on a dedicated server (`SA3-TCP` needs three
+JVMs).
 
 ## 27. Unified Server Forge adapter (2026-12-25)
 
@@ -2230,5 +2233,8 @@ reconnection and a real restart. It first failed because of the announcement
 above. Server JAR
 `7de83d9ce63c8d72dbd7d7b4fb7f0d9ca5e17e62d47be0c728b53e388fe48585`.
 
-**Not covered:** a dedicated start on the other versions, a Forge client over TCP,
-a permissions mod and a Shulker Access transfer on a dedicated server.
+NeoForge and Forge clients also negotiate with it over TCP
+([record](../qa/r4-neoforge-client.md#4-neoforge-and-forge-clients-on-real-servers-2026-12-25)).
+
+**Not covered:** a dedicated start on the other versions, a permissions mod and a
+Shulker Access transfer on a dedicated server.

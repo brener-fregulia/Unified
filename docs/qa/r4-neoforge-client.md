@@ -77,12 +77,11 @@ companion). The other two:
 
 ### Packaging
 
-`verifyDist` passes and its negative suite rejects all 84 broken copies.
+`verifyDist` and its negative suite pass on every version (2026-12-25).
 Inventory Sort is absent.
 
 ### Not covered
 
-- A NeoForge client on a real dedicated server.
 - **JEI and REI integration is not implemented on NeoForge.** The JAR contains
   the Fabric plugin classes, but NeoForge's viewers find plugins by annotation
   and these have none, so nothing loads them. No run had a viewer installed.
@@ -135,17 +134,18 @@ Game scenarios on NeoForge (the same classes as on Fabric, one game at a time):
 
 `client/forge` is a separate Forge build with its own adapter over the same
 compiled client. The packaged start in an official Forge install passed on
-2026-12-24, and again on 2026-12-25 with the JARs from `dist/forge/`:
+2026-12-24, and again on 2026-12-25 with the JARs from `dist/forge/`, last with
+the channel fix of [section 4](#4-neoforge-and-forge-clients-on-real-servers-2026-12-25):
 
 | Minecraft | Forge | Packaged start | Client SHA-256 |
 | --- | --- | --- | --- |
-| 26.4.1 | 68.0.2 | PASS | `8252963d31dacd63f32d6931755dc85685ed365bc4dd4fb452427f4898321153` |
-| 26.4 | 67.0.8 | PASS | `2e1da1fd34b153001cca080133e4f2e547a9a52abd4f0cb43af27f38e5bbb965` |
-| 26.3 | 66.1.13 | PASS | `6b32633493acf2b9b6bbd1f4ae2cc9c3a5549ffffbd8f3209c74a9409461259b` |
-| 26.2 | 65.1.10 | PASS | `8216ee578082159b5c7bcc7bbfb5f2a7d5cccd5210d685f024115c87d42d50c0` |
-| 26.1.2 | 64.1.8 | PASS | `bc677cdc3f2eabf52436932d9bb28152f4f9a754dfd32ec4bacaadd055dca56b` |
-| 26.1.1 | 63.0.2 | PASS | `7680ea332a6cd9dc218df434058050eeca404aa408904be0b8fb0b276120bf04` |
-| 26.1 | 62.0.9 | PASS | `d7b018bd52db8005e9b4febdf7274008cb05dd98776ea2a2628a23da33600c99` |
+| 26.4.1 | 68.0.2 | PASS | `29b823c8bb1587a7bc19c9fac57ccad116ef3fd586aafad893d33bf0fd6cd659` |
+| 26.4 | 67.0.8 | PASS | `d3fe2ac89e07cc6bb46126a039d1feacf1f33aa032bc3fea6fc8d3d6a709b100` |
+| 26.3 | 66.1.13 | PASS | `2215825e1353b1d98ad0d368346048bc9647bdf2f42c1d173a691a05ccc793f8` |
+| 26.2 | 65.1.10 | PASS | `050a3589e63c7226849fb7a6400404caceec8f4c7058efbc7b569f67f6817e02` |
+| 26.1.2 | 64.1.8 | PASS | `d38ffb92b42a66b786c5d80fcc54bee808253444dff413372366d97edc838b0e` |
+| 26.1.1 | 63.0.2 | PASS | `e476785ac80b1707bd2152137c3cf78d3762d28c78942e70e5fbb292c40b0ac2` |
+| 26.1 | 62.0.9 | PASS | `8d51e77aff6c4833720da165cd7a355f07df24a26c234ebe643650846ffcfb72` |
 
 Each start shows that:
 
@@ -192,7 +192,7 @@ test mod's items and statistics register there. Forge calls a world with a mod's
 data experimental, here the test enchantments, and asks once when it is opened
 again. The keyboard map names the test mod.
 
-**Not covered:** a companion connection, and any game scenario outside 26.3.
+**Not covered:** any game scenario outside 26.3.
 This is not a support claim. Known differences:
 
 - Forge has no event for a client that finished starting, so the first client
@@ -200,6 +200,27 @@ This is not a support claim. Known differences:
 - Forge's drag and release events carry only the button. The adapter adds the
   modifier keys held at that moment.
 - Forge does not say which file carries a nested mod, so Unified shows none.
+
+## 4. NeoForge and Forge clients on real servers (2026-12-25)
+
+`tests/packaged/dedicated.py` starts an official 26.3 server in the PO's EULA
+fixture with the server JAR from `dist/`, and one client on loopback TCP. The
+client joins twice. Each time it must negotiate a Unified session with the Trial
+Spawner provider, and the server's `/unified player` must confirm it.
+
+| Client | Fabric | NeoForge 26.3.0.119 | Forge 66.1.13 | Paper 277 |
+| --- | --- | --- | --- | --- |
+| Forge, production JAR `2215825e1353b1d98ad0d368346048bc9647bdf2f42c1d173a691a05ccc793f8` | PASS after a product fix | PASS | PASS | PASS, only run with the fix |
+| NeoForge, development launch of the same classes | PASS | PASS | PASS | PASS |
+
+**Product fix.** Forge announces its channels once per connection, usually while
+it is being configured. Fabric keeps the channels of that phase apart from those
+of play, so its server accepted the Forge client and never answered. The first
+frame of a connection now announces the channel again.
+
+**Not covered:** the contents of the other providers, the settings tab and Shulker
+Access with these clients, and every other Minecraft version. The Fabric client
+covers those contents on 26.3 (`AT3-*-TCP`).
 
 ## Test display on the laptop
 
