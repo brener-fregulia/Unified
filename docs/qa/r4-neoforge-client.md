@@ -135,17 +135,17 @@ Game scenarios on NeoForge (the same classes as on Fabric, one game at a time):
 
 `client/forge` is a separate Forge build with its own adapter over the same
 compiled client. The packaged start in an official Forge install passed on
-2026-12-24 for:
+2026-12-24, and again on 2026-12-25 with the JARs from `dist/forge/`:
 
 | Minecraft | Forge | Packaged start | Client SHA-256 |
 | --- | --- | --- | --- |
-| 26.4.1 | 68.0.2 | PASS | `861745326971a1fc4a47994e3cee4400404f2151dd3acbe0258e7f0239e42145` |
-| 26.4 | 67.0.8 | PASS | `d36199779fbbe1f3c84ae82e7dddadb04702e0ae32da0d3ec883f2f34de2013c` |
-| 26.3 | 66.1.13 | PASS | `4e98bca6c1302fc0713e2e823a3eac0352addab72785a869571749cdba81572e` |
-| 26.2 | 65.1.10 | PASS | `13f500944efe4f03601e42b62eb578065f6da233db2db585e25ee334ca51916d` |
-| 26.1.2 | 64.1.8 | PASS | `5cdacc17b8c05458cdb9276abbddc0fb12d8f7739d815bf4badd0b2d68e4093d` |
-| 26.1.1 | 63.0.2 | PASS | `812c487021f1407fc4770500c9f91560301bcf7cdcdf30edbbdc2e9be7b812ff` |
-| 26.1 | 62.0.9 | PASS | `5b9e57c590489a16b20994683b2f5190ee045ed5da655965d54712e87e860f92` |
+| 26.4.1 | 68.0.2 | PASS | `8252963d31dacd63f32d6931755dc85685ed365bc4dd4fb452427f4898321153` |
+| 26.4 | 67.0.8 | PASS | `2e1da1fd34b153001cca080133e4f2e547a9a52abd4f0cb43af27f38e5bbb965` |
+| 26.3 | 66.1.13 | PASS | `6b32633493acf2b9b6bbd1f4ae2cc9c3a5549ffffbd8f3209c74a9409461259b` |
+| 26.2 | 65.1.10 | PASS | `8216ee578082159b5c7bcc7bbfb5f2a7d5cccd5210d685f024115c87d42d50c0` |
+| 26.1.2 | 64.1.8 | PASS | `bc677cdc3f2eabf52436932d9bb28152f4f9a754dfd32ec4bacaadd055dca56b` |
+| 26.1.1 | 63.0.2 | PASS | `7680ea332a6cd9dc218df434058050eeca404aa408904be0b8fb0b276120bf04` |
+| 26.1 | 62.0.9 | PASS | `d7b018bd52db8005e9b4febdf7274008cb05dd98776ea2a2628a23da33600c99` |
 
 Each start shows that:
 
@@ -153,6 +153,7 @@ Each start shows that:
 - the Options button opens the workspace, also after a resize;
 - the key opens it from the title screen, and Escape returns;
 - the existing configuration is kept, with its unknown key;
+- a resource reload reaches Unified's search data (2026-12-25, FORGE-001);
 - the game shuts down cleanly.
 
 ### Game scenarios on Forge 26.3
@@ -170,24 +171,29 @@ Forge install, beside the unmodified production JAR.
 | Shulker Preview | PASS |
 | Zoom | PASS |
 | Effect HUD | PASS |
-| Inventory Search | **FAIL, open**: in Portuguese "tronco" finds its items, the bundled alias "isqueiro" finds nothing |
-| Chat Heads | **FAIL, open**: a player's own message gets no head ("one head") |
 
-Neither failure was investigated further. Both scenarios pass on Fabric, and
-Chat Heads passes on NeoForge. First things to check: whether the alias file
-(`assets/qol_unified/search/aliases/pt_br.json`, present in the JAR) loads on
-Forge, and Forge's chat event inside `ChatListener.showMessageToPlayer`.
+2026-12-25, client JAR
+`6b32633493acf2b9b6bbd1f4ae2cc9c3a5549ffffbd8f3209c74a9409461259b`:
 
-The JAR was rebuilt during the session as the shared code changed. Container
-Access ran on an earlier build than the others; the last build is
-`5202c8e55215b6fa08169ea7552a7c0e01254f83d6219393c6f38f52ee83a381`.
+| Scenario | Result |
+| --- | --- |
+| Packaged start, now with a resource reload | PASS |
+| Inventory Search | PASS after a **product fix** (FORGE-001): the search data was registered after Forge's only reload event, so it never loaded |
+| Chat Heads | PASS after a **launcher fix** (FORGE-002): the test launcher gave the player an empty id, and the game then sends the chat as a system message. The product was right |
+| Unified Search, Enhanced Statistics, Keyboard Map, Fast Quit | PASS after corrected fixtures (below) |
+| Fast IP Ping, Armor HUD, Target Info, Mouse Tweaks | PASS |
+| Sound Control, and after a restart | PASS |
+| Inventory Tabs | FAIL once beside another game (an even drag split did not happen), then PASS twice on the same bytes, once with nothing else running. Load is the likely cause, not a proven one |
+| Enhanced Debug, and after a restart | PASS after the test mod registered its sample F3 line |
+| `main`, `restart`, `newer`, `corrupt`, `settings`, `settingsrestart` | Not applicable: they need development features, which a production client refuses |
 
-The core scenario (`main`) cannot run this way: it needs development features,
-which a production client refuses.
+Corrected fixtures: Forge opens each registry only during its own event, so the
+test mod's items and statistics register there. Forge calls a world with a mod's
+data experimental, here the test enchantments, and asks once when it is opened
+again. The keyboard map names the test mod.
 
-**Not covered:** the other scenarios, a companion connection, and any game
-scenario outside 26.3. This
-is not a support claim. Known differences:
+**Not covered:** a companion connection, and any game scenario outside 26.3.
+This is not a support claim. Known differences:
 
 - Forge has no event for a client that finished starting, so the first client
   tick stands in for it.

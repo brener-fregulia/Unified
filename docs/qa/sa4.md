@@ -1445,11 +1445,17 @@ list differs. Read so far:
   the server stores.
 - `HopperBlockEntity`: one method became public.
 - `ServerPlayer`: no instruction differs.
+- `ClientboundSetCursorItemPacket` and `OversizedItemComponentSanitizer`: the same
+  fallback for the cursor. It works on a copy of the item.
+- `DropperBlock` and `CrafterBlock`: they build the event's inventory view
+  through that hopper method.
+- `Connection`, `ServerPacketListener`, `BlockGetter`: log text and limits on
+  distances.
 - `ServerGamePacketListenerImpl`, `ServerCommonPacketListenerImpl` and `Level`:
   movement checks, disconnection and unloaded chunks in the parts read; the
   listing was cut, so the review of these is not complete.
 
-**278 is not qualified** and Shulker Access stays refused on it. The rest of the
-patch review, the linkage audit, the comparison with its development bundle and
-the TCP acceptance are missing; the last needs a `paper-26.3` fixture, which the
-laptop does not have.
+**278 is not qualified** and Shulker Access stays refused on it. Still missing:
+the rest of that review, the linkage audit, the comparison with its development
+bundle and the TCP acceptance. `SA4-PAPER-TCP` runs two clients and a server,
+three JVMs; the laptop session allows two, so it is **deferred** to the desktop.
