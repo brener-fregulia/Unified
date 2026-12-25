@@ -1460,12 +1460,12 @@ def main():
             parser.error(f"{args.minecraft} runs the at1, at2, at3 and rv3 suites or listed cases")
         if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
-        # Any case served by a Paper process (AT3-PAPER*, SA32-PAPER, ...) is outside a port.
-        def paper(c):
-            return c["id"].startswith("AT3-PAPER") or str(c.get("server", "")).startswith("paper-")
-        selected = [c for c in selected if args.cases or not paper(c)]
-        if any(c["kind"] not in ("game", "lan") or paper(c) for c in selected):
-            parser.error(f"case outside the {args.minecraft} port (Paper {args.minecraft} has no stable build; multi-version cases select "
+        # Any case served by a Paper (AT3-PAPER*, SA32-PAPER, ...), NeoForge or Forge process is outside a port.
+        def default_only(c):
+            return c["id"].startswith("AT3-PAPER") or str(c.get("server", "")).startswith(("paper-", "neoforge-", "forge-"))
+        selected = [c for c in selected if args.cases or not default_only(c)]
+        if any(c["kind"] not in ("game", "lan") or default_only(c) for c in selected):
+            parser.error(f"case outside the {args.minecraft} port (Paper, NeoForge and Forge servers run on {DEFAULT_TARGET} only; multi-version cases select "
                          "their own targets)")
         source["minecraft"] = args.minecraft
         selected = [port_case(c, args.minecraft) for c in selected]

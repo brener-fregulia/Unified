@@ -704,7 +704,9 @@
         "AT3-FABRIC-TCP, the same scenario on a NeoForge server with a Fabric client",
         "SC9.4"
       ],
-      "suites": [],
+      "suites": [
+        "at3"
+      ],
       "fixture": "neoforge-26.3",
       "fixture_role": "server",
       "server": "neoforge-process-26.3",
@@ -723,7 +725,9 @@
         "AT3-FABRIC-TCP, the same scenario on a Forge server with a Fabric client",
         "docs/architecture/unified-server-companion.md §27"
       ],
-      "suites": [],
+      "suites": [
+        "at3"
+      ],
       "fixture": "forge-26.3",
       "fixture_role": "server",
       "server": "forge-process-26.3",
