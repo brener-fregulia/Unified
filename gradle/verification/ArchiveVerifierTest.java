@@ -70,6 +70,10 @@ public final class ArchiveVerifierTest {
             case "universal-server" -> universalServer();
             default -> throw new IllegalArgumentException("unknown suite " + suite);
         };
+        // R4: dist/forge/, unless the build left Forge out (-Punified.forge=false).
+        if (suite.matches("dist|fabric") && Arrays.asList(contract).contains(FORGE_CLIENT)) {
+            scenarios = concat(scenarios, forge());
+        }
         deleteTree(work);
         int n = 0;
         for (Scenario s : scenarios) {
@@ -111,6 +115,8 @@ public final class ArchiveVerifierTest {
     static final String CLIENT = "unified-client-*.jar";
     static final String SERVER = "server/unified-server-*-fabric.jar";
     static final String PAPER = "server/unified-server-*-paper.jar";
+    static final String FORGE_CLIENT = "forge/unified-client-*-forge.jar";
+    static final String FORGE_SERVER = "forge/unified-server-*-forge.jar";
     static final String NOT_PRODUCED = "is not produced by the production source sets";
 
     /**
@@ -342,6 +348,48 @@ public final class ArchiveVerifierTest {
                 Scenario.jar("UC7 jar-in-jar list names a missing library", CLIENT,
                         e -> e.replaceAll("META-INF/jarjar/metadata.json", "META-INF/jars/unified-protocol-",
                                 "META-INF/jars/absent-"), "absent-"));
+    }
+
+    /** R4: the Forge client and server JARs. */
+    private static List<Scenario> forge() {
+        return List.of(
+                Scenario.jar("F1 client descriptor missing", FORGE_CLIENT, e -> e.remove("META-INF/mods.toml"),
+                        "-forge.jar: missing META-INF/mods.toml"),
+                Scenario.jar("F2 client pack.mcmeta missing", FORGE_CLIENT, e -> e.remove("pack.mcmeta"),
+                        "missing required pack.mcmeta"),
+                Scenario.jar("F3 client entry class missing", FORGE_CLIENT,
+                        e -> e.remove("unified/client/forge/UnifiedClientForge.class"),
+                        "missing Forge mod class unified.client.forge.UnifiedClientForge"),
+                Scenario.jar("F4 undeclared Mixin configuration", FORGE_CLIENT,
+                        e -> e.add("stray.mixins.json", "{\"package\": \"unified.qol.mixin\", \"mixins\": []}"),
+                        "stray.mixins.json"),
+                Scenario.jar("F5 a feature that names Forge", FORGE_CLIENT,
+                        e -> e.append("unified/qol/Features.class", "net/minecraftforge/event/Any"),
+                        "unified/qol/Features.class references net/minecraftforge/"),
+                Scenario.jar("F6 a class that names Fabric", FORGE_CLIENT,
+                        e -> e.append("unified/client/forge/ForgeHooks.class", "net/fabricmc/api/Any"),
+                        "references net/fabricmc/"),
+                Scenario.jar("F7 wrong client mod id", FORGE_CLIENT,
+                        e -> e.replaceAll("META-INF/mods.toml", "modId = \"unified_client\"", "modId = \"other\""),
+                        "mod id other, expected unified_client"),
+                Scenario.jar("F8 Inventory Sort in the client", FORGE_CLIENT,
+                        e -> e.add("unified/qol/feature/inventorysort/InventorySort.class", "x"),
+                        "unified/qol/feature/inventorysort/"),
+                Scenario.jar("F9 server references a client class", FORGE_SERVER,
+                        e -> e.append("unified/server/forge/UnifiedServerForge.class", "net/minecraft/client/Minecraft"),
+                        "references net/minecraft/client/"),
+                Scenario.jar("F10 server menu Mixin missing", FORGE_SERVER,
+                        e -> e.remove("unified/server/mixin/ServerMenuMixin.class"), "ServerMenuMixin"),
+                Scenario.jar("F11 server entry class missing", FORGE_SERVER,
+                        e -> e.remove("unified/server/forge/UnifiedServerForge.class"),
+                        "missing Forge mod class unified.server.forge.UnifiedServerForge"),
+                Scenario.jar("F12 the companion core names Forge", FORGE_SERVER,
+                        e -> e.append("unified/server/common/CompanionHost.class", "net/minecraftforge/event/Any"),
+                        "unified/server/common/CompanionHost.class references net/minecraftforge/"),
+                Scenario.jar("F13 server game tests in the server", FORGE_SERVER,
+                        e -> e.add("unified/server/forgetest/GameTests.class", "x"), NOT_PRODUCED),
+                Scenario.dir("F14 missing Forge client", d -> delete(single(d, FORGE_CLIENT)),
+                        "exactly one forge/unified-client-"));
     }
 
     /** R4-S1: the universal Unified Server JAR (integrity manifest, adapter isolation, descriptors). */

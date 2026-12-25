@@ -15,6 +15,7 @@ on:
       - 'libs/core/**'
       - 'server/common/**'
       - 'server/neoforge/**'
+      - 'server/forge/**'
       - 'tests/server-runtime/**'
       - 'targets/mc26_*/server/**'
       - 'tests/packaged/governor.py'
@@ -34,6 +35,7 @@ on:
       - 'libs/core/**'
       - 'server/common/**'
       - 'server/neoforge/**'
+      - 'server/forge/**'
       - 'tests/server-runtime/**'
       - 'targets/mc26_*/server/**'
       - 'tests/packaged/governor.py'
@@ -66,6 +68,10 @@ jobs:
         run: ./gradlew :mods:server:runGameTestServer
       - name: Build the NeoForge companion and run the same server game tests on NeoForge
         run: ./gradlew :server:neoforge:build :server:neoforge:runGameTestServer
+      - name: Build the Forge companion and run the same server game tests on Forge
+        run: |
+          ./gradlew :mods:server:gametestClasses :server:common:classes
+          ./gradlew -p server/forge jar runGameTestServer
       - name: Build, unit-test and game-test the 26.4 Fabric companion (MV2.2)
         run: >-
           ./gradlew --no-configuration-cache -Punified.mc=26.4

@@ -44,6 +44,7 @@ MODULE_OWNERS = {
     # R4-S1: assembly-only project of the universal Unified Server JAR, built and verified by the dist workflow.
     "server/universal/": "dist",
     "server/neoforge/": "server",
+    "server/forge/": "server",
 }
 
 # R1: one client workflow replaces the former qol, optimizations and settings workflows.
@@ -164,6 +165,8 @@ MATRIX = [
      {"paper", "dist"}),
     ("NeoForge server adapter, in the universal server JAR",
      ["server/neoforge/src/main/java/unified/server/neoforge/UnifiedServerNeoForge.java"], {"server", "dist"}),
+    ("Forge server adapter",
+     ["server/forge/src/main/java/unified/server/forge/UnifiedServerForge.java"], {"server", "dist"}),
     ("Universal server assembly (R4-S1)", ["server/universal/build.gradle.kts",
                                            "server/universal/src/main/resources/paper-plugin.yml"], {"dist"}),
     ("Paper paper-plugin.yml", ["plugins/paper/src/main/resources/paper-plugin.yml"], {"paper", "dist"}),

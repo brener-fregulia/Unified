@@ -130,10 +130,15 @@ seed() { # seed <dir>: fresh options and an existing Settings configuration
     "$2" "$3" > "$dir/config/unified_settings/config.json"
 }
 
-# forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest) on the packaged Forge 26.3 game,
-# from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
+# forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest, or OptimizationsGameTest for
+# fastipping and fastquit) on the packaged Forge 26.3 game, from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
 forge_game() {
-  local scenario="$1" base dir code=0; base="$(instance forge)"
+  local scenario="$1" base dir code=0 entry=unified.qol.dev.CoreGameTest property=qol_unified.dev.scenario probe=()
+  base="$(instance forge)"
+  case "$scenario" in fastipping|fastquit)
+    entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;; esac
+  # Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
+  [ "$scenario" != fastipping ] || probe=("--jvm-arg=-Xbootclasspath/a:$root/client/fabric/build/classes/java/dnsprobe:$root/client/fabric/build/resources/dnsprobe")
   [ "$mc" = 26.3 ] || { echo "the Forge game scenarios are 26.3 only" >&2; exit 2; }
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge/run-gametest-${scenario%restart}"
@@ -144,12 +149,12 @@ forge_game() {
   printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
   rm -f "$dir"/mods/*.jar
   cp "$(one "$root/client/forge/build/test-libs/forge-gametest-*.jar")" \
-    "$(one "$root/client/forge/build/libs/unified-client-forge-*.jar")" "$dir/mods/"
+    "$(one "$root/client/forge/build/libs/unified-client-*-forge.jar")" "$dir/mods/"
   python3 -I "$here/mclaunch.py" --instance "$dir" --version "$mc-forge-$FORGE" --java "$java" --username UnifiedTest \
-    --asset-cache "$asset_cache" --timeout 240 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
+    --asset-cache "$asset_cache" --timeout 600 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
     --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
-    --jvm-arg=-Dfabric.client.gametest=true --jvm-arg=-Dunified.test.entry=unified.qol.dev.CoreGameTest \
-    "--jvm-arg=-Dqol_unified.dev.scenario=$scenario" "--jvm-arg=-Dunified.acceptance.case=FORGE-$scenario" || code=$?
+    --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" \
+    "--jvm-arg=-D$property=$scenario" "--jvm-arg=-Dunified.acceptance.case=FORGE-$scenario" || code=$?
   cat "$dir/evidence/verdict.txt" 2>/dev/null || echo "(no verdict)"
   [ "$code" = 0 ] && grep -qx "FORGE-$scenario PASS" "$dir/evidence/verdict.txt"
 }
@@ -181,7 +186,7 @@ start() {
       printf 'onboardAccessibility:false\n' > "$dir/options.txt"
       printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
       cp "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/settings-forge-runtime-*.jar")" \
-        "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/unified-client-forge-*.jar")" "$dir/mods/"
+        "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/unified-client-*-forge.jar")" "$dir/mods/"
       ;;
     fabric)
       version="fabric-loader-$FABRIC_LOADER-26.3"

@@ -123,7 +123,8 @@ jobs:
             libs/release/build/reports/coverage/
           if-no-files-found: ignore
 
-  # Forge has its own build (docs/architecture/multi-version-client.md): compile it and check its JAR.
+  # Forge has its own build (docs/architecture/multi-version-client.md): compile it with its runtime tests. The
+  # packaging guard checks its JAR with the rest of dist/ (dist.yml).
   forge:
     runs-on: ubuntu-24.04
     steps:
@@ -134,9 +135,9 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
       - name: Compile the shared classes
-        run: ./gradlew :client:common:classes :server:common:classes :tests:background-window:classes
-      - name: Build the Forge client and verify its JAR
-        run: ./gradlew -p client/forge runtimeTestJar verifyForge
+        run: ./gradlew :client:common:classes :server:common:classes :tests:neoforge-gametest:contents
+      - name: Build the Forge client and its runtime tests
+        run: ./gradlew -p client/forge jar runtimeTestJar gameTestJar
 
   # MV2.3: every other Fabric target compiles, passes the unit tests and packages (Quick).
   targets:

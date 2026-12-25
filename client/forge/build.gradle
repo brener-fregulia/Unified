@@ -1,6 +1,6 @@
 // Unified Client for Forge (R4): the Forge adapter (unified.client.forge) over the compiled classes and resources of
-// ../common, as in ../neoforge. A separate JAR: Forge's metadata and Mixin 0.8.7 differ (R4-S0). Not validated, not in
-// verifyDist and never published yet.
+// ../common, as in ../neoforge. A separate JAR: Forge's metadata and Mixin 0.8.7 differ (R4-S0).
+// Checked with dist/ by the root build's verifyDist.
 plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '7.0.42'
@@ -21,7 +21,7 @@ def targets = [
 def target = targets[mc]
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
-base.archivesName = 'unified-client-forge'
+base.archivesName = 'unified-client'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 repositories {
@@ -84,6 +84,7 @@ tasks.withType(JavaCompile).configureEach {
 
 def notForForge = ['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF']
 jar {
+    archiveClassifier = 'forge'
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     from(sharedClasses)
@@ -121,29 +122,4 @@ tasks.withType(ProcessResources).configureEach {
     def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, pack: target.pack]
     inputs.properties(values)
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(values) }
-}
-
-/**
- * The packaging guard over this JAR (gradle/verification/ArchiveVerifier.java): only production classes, Forge named
- * by the adapter alone, no other loader, no deferred Inventory Sort, preview, test or signing code.
- */
-tasks.register('verifyForge', Exec) {
-    dependsOn 'jar'
-    def features = ['unified/qol/**', 'unified/optimizations/**', 'unified/serversettings/**', 'unified/settings/**', 'unified/client/*']
-    def arguments = ['--dir', layout.buildDirectory.dir('libs').get().asFile.path, '--expect', 'unified-client-forge-*.jar',
-        '--expect', 'settings-forge-runtime-*.jar', '--jar', 'unified-client-forge-*.jar', '--mod-id', 'unified_client',
-        '--forge-mod', 'unified.client.forge.UnifiedClientForge', '--require', 'META-INF/mods.toml', '--require', 'pack.mcmeta',
-        '--require', 'unified/protocol/ProtocolLimits.class', '--require', 'unified/server/common/shulker/ShulkerEngine.class',
-        '--require', 'assets/unified_client/lang/en_us.json', '--require', 'assets/unified_client/lang/pt_br.json',
-        '--forbid', 'fabric.mod.json', '--forbid', 'META-INF/neoforge.mods.toml', '--forbid', 'paper-plugin.yml',
-        '--forbid-reference', 'net/fabricmc/', '--forbid-reference', 'net/neoforged/', '--forbid-reference', 'org/bukkit/',
-        '--forbid-reference', 'unified/client/fabric/', '--forbid-reference', 'unified/client/neoforge/',
-        '--forbid-prefix', 'unified/qol/preview/', '--forbid-prefix', 'unified/test/', '--forbid-text', 'inventorysort',
-        '--forbid-prefix', 'unified/qol/feature/inventorysort/', '--forbid-text', 'qol_unified.feature.inventory_sort.']
-    features.each { arguments += ['--isolate', "$it=net/minecraftforge/", '--isolate', "$it=unified/client/forge/"] }
-    ['PrivateKeys', 'ReleaseTool', 'Artifacts'].each { arguments += ['--forbid', "unified/release/${it}.class".toString()] }
-    (sourceSets.main.output.files + sharedClasses.files + sharedResources + [new File(root, 'gradle/licensing/apache')])
-        .each { arguments += ['--from', it.path] }
-    commandLine([new File(System.getProperty('java.home'), 'bin/java').path,
-        new File(root, 'gradle/verification/ArchiveVerifier.java').path] + arguments*.toString())
 }

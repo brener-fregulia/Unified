@@ -694,13 +694,29 @@ dependencies {
     distPortServerJars(project(":mods:server"))
 }
 
+// R4: the Forge client and server, dist/forge/. Each is a build of its own (client/forge, server/forge), so ForgeGradle
+// never shares a class path with Loom and ModDevGradle; they pack the classes compiled here. -Punified.forge=false
+// leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
+val withForge = providers.gradleProperty("unified.forge").orNull != "false"
+fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
+    description = "Builds the Forge JAR of $module in its own build."
+    dependsOn(compiled.map { "$it:classes" })
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    commandLine((if (windows) listOf("cmd", "/c", "gradlew.bat") else listOf("./gradlew")) +
+        listOf("-p", "$module/forge", "-Pmc=$clientTarget", "--quiet", "jar"))
+    workingDir = layout.projectDirectory.asFile
+}
+val forgeClientJar by forgeJar("client", ":client:common", ":libs:protocol", ":libs:updates", ":server:common")
+val forgeServerJar by forgeJar("server", ":mods:server", ":libs:protocol", ":libs:updates", ":server:common")
+forgeServerJar.configure { mustRunAfter(forgeClientJar) } // both use ForgeGradle's machine-wide cache
+
 /**
- * Copies the JARs unchanged into dist/ (the client) and dist/server/ (server companions); Sync removes anything else in
- * both, e.g. JARs of older versions or the former per-mod client JARs.
+ * Copies the JARs unchanged into dist/ (the client), dist/server/ (server companions) and dist/forge/ (both for Forge);
+ * Sync removes anything else in them, e.g. JARs of older versions or the former per-mod client JARs.
  */
 val collectJars by tasks.registering(Sync::class) {
     group = "build"
-    description = "Collects the production JARs into dist/ (Unified Client) and dist/server/ (server companions)."
+    description = "Collects the production JARs into dist/ (Unified Client), dist/server/ (companions) and dist/forge/."
     from(project(":client:universal").tasks.named("universalJar")) // R4: Fabric and NeoForge
     from(if (port) distPortServerJars else distServerJars) {
         into("server")
@@ -711,6 +727,13 @@ val collectJars by tasks.registering(Sync::class) {
     // R4-S1: the universal Unified Server JAR, next to the loader-specific fallbacks.
     from(project(":server:universal").tasks.named("universalJar")) {
         into("server")
+    }
+    if (withForge) {
+        dependsOn(forgeClientJar, forgeServerJar)
+        for ((module, name) in listOf("client" to "unified-client", "server" to "unified-server")) {
+            val product = project(if (module == "client") ":client:universal" else ":server:universal").version
+            from(layout.projectDirectory.file("$module/forge/$targetBuild/libs/$name-$product-forge.jar")) { into("forge") }
+        }
     }
     into(distribution)
     // Always sync: Gradle's up-to-date check does not notice files added to dist/ by hand, and the copy is small.
@@ -768,6 +791,8 @@ val distContract: List<String> = buildList {
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
     if (port) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
     else listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", "server/unified-server-*-paper.jar", universal)
+        .forEach { addAll(listOf("--expect", it)) }
+    if (withForge) listOf("forge/unified-client-*-forge.jar", "forge/unified-server-*-forge.jar")
         .forEach { addAll(listOf("--expect", it)) }
     addAll(developmentOutputArgs)
     val clientOnly = listOf("--forbid-prefix", "unified/server/", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml")
@@ -937,6 +962,37 @@ val distContract: List<String> = buildList {
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("gpl") +
         fromArgs(":mods:server", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
+    // R4: the Forge JARs. Forge gets the libraries and the companion core unpacked (one mod file, no jar-in-jar), its
+    // descriptor, a pack.mcmeta and Mixin configurations declared in the manifest; only its adapter names Forge.
+    if (withForge) {
+        fun forgeOutputs(module: String) = listOf("classes/java/main", "resources/main")
+            .flatMap { listOf("--from", layout.projectDirectory.file("$module/forge/$targetBuild/$it").asFile.path) }
+        val forgeOnly = listOf("--require", "META-INF/mods.toml", "--require", "pack.mcmeta", "--forbid", "fabric.mod.json",
+            "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml",
+            "--forbid-prefix", "META-INF/jars/", "--forbid-prefix", "META-INF/jarjar/", "--forbid-reference", "kotlin/") +
+            listOf("net/fabricmc/", "net/neoforged/", "org/bukkit/", "io/papermc/").flatMap { listOf("--forbid-reference", it) } +
+            listOf("unified/protocol/ProtocolLimits", "unified/release/Platform", "unified/update/UpdateChecker",
+                "unified/server/common/shulker/ShulkerEngine").flatMap { listOf("--require", "$it.class") } +
+            listOf("--isolate", "unified/server/common/**=net/minecraftforge/") + noSigning + licenseArgs("apache") +
+            fromArgs(":libs:protocol", ":libs:updates", ":server:common")
+        addAll(listOf("--jar", "forge/unified-client-*-forge.jar", "--mod-id", "unified_client",
+            "--forge-mod", "unified.client.forge.UnifiedClientForge",
+            "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
+            "--require", "assets/qol_unified/search/aliases/pt_br.json", "--require", "qol_unified.mixins.json",
+            "--require", "unified_optimizations.mixins.json", "--require", "unified_client.forge.mixins.json",
+            "--forbid-prefix", "unified/client/fabric/", "--forbid-prefix", "unified/client/neoforge/",
+            "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
+            "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
+            "--forbid-prefix", "unified/test/") + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
+            listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
+                "unified/client/*").flatMap { listOf("--isolate", "$it=net/minecraftforge/", "--isolate", "$it=unified/client/forge/") })
+        addAll(listOf("--jar", "forge/unified-server-*-forge.jar", "--mod-id", "unified_server",
+            "--forge-mod", "unified.server.forge.UnifiedServerForge", "--require", "unified_server.mixins.json",
+            "--require", "unified/server/mixin/ServerMenuMixin.class", "--forbid", "unified/server/UnifiedServerFabric.class",
+            "--forbid-prefix", "unified/server/neoforge/", "--forbid-prefix", "unified/server/paper/",
+            "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
+            forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
+    }
     if (port) return@buildList
     // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
     addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",

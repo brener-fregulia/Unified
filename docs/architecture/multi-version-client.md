@@ -527,14 +527,15 @@ dispatch changes. See [KM2 evidence](../qa/km2.md).
   `./gradlew -p client/forge -Pmc=26.4.1 jar runtimeTestJar` (26.3 without
   `-Pmc`). It packs the classes that
   `:client:common` compiled.
-- The JAR stays separate (`unified-client-forge-<version>.jar`), as R4-S0
+- The JAR stays separate (`unified-client-<version>-forge.jar`), as R4-S0
   expected. Forge reads `META-INF/mods.toml`, takes Mixin configurations from
   the manifest and needs a `pack.mcmeta`. Its Mixin 0.8.7 knows no `JAVA_25`
   level, so the packed configurations declare `JAVA_21`.
 - Forge 26.3-66.1.13 ships MixinExtras 0.5.4, which the shared Mixins need.
-- The JAR is not in `dist/`. `./gradlew -p client/forge verifyForge` applies the
-  [packaging guard](../development/packaging-guard.md) to it, and hosted CI runs
-  that check for 26.3. Evidence and limits:
+- `collectJars` builds it and puts it in `dist/forge/` beside the
+  [Forge server](unified-server-companion.md#27-unified-server-forge-adapter-2026-12-25),
+  under the [packaging guard](../development/packaging-guard.md) (2026-12-25).
+  Evidence and limits:
   [record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence).
 
 ### Distance to 1.21.11 (2026-12-24)

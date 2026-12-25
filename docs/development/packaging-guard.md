@@ -19,7 +19,7 @@ stronger. Decisions behind it: Q-U5 (assembly conventions) and Q-R5
 
 | Command | What it does |
 | --- | --- |
-| `./gradlew collectJars` (or root `build`) | Syncs the five production JARs into `dist/` and `dist/server/`, then `verifyDist` |
+| `./gradlew collectJars` (or root `build`) | Syncs the production JARs into `dist/`, `dist/server/` and `dist/forge/`, then `verifyDist` |
 | `./gradlew verifyDist` | Checks `dist/` against the contract in the root [`build.gradle.kts`](../../build.gradle.kts) |
 | `./gradlew verifyDistNegative` | Breaks copies of the real JARs one rule at a time; each must be rejected (§5) |
 | `./gradlew -p spikes/multiloader :universal:client:verifyUniversalJar :universal:server:verifyUniversalJar` | The universal contracts on the R0.1 spike JARs (§4) |
@@ -131,14 +131,16 @@ descriptor without a validated adapter, missing manifest, missing universal
 JAR. Two new verifier options: `--library-manifest ENTRY` and
 `--isolate GLOB=PREFIX` (`**` crosses directories).
 
-**Forge client (R4, 2026-12-24).** `verifyForge` in `client/forge` runs the
-same verifier over `unified-client-forge-*.jar`, outside `dist/`: `mods.toml`,
-`pack.mcmeta` and the `@Mod` class are required (`--forge-mod`), Mixin
-configurations are read from the manifest, only the adapter may name Forge, and
-no Fabric, NeoForge, test, preview, Inventory Sort or signing code may ship. Seven
-broken copies were checked by hand and rejected (missing pack file, entry
-class, Mixin class or declaration; a feature naming Forge; a foreign class;
-a wrong mod id). They are not part of `verifyDistNegative` yet.
+**Forge (R4, 2026-12-25).** `collectJars` also builds `client/forge` and
+`server/forge`, each in its own Gradle build, and collects
+`unified-client-<version>-forge.jar` and `unified-server-<version>-forge.jar` in
+`dist/forge/`. The same contract checks both: `mods.toml`, `pack.mcmeta` and the
+`@Mod` class are required (`--forge-mod`), Mixin configurations are read from the
+manifest, only the adapter may name Forge, and no Fabric, NeoForge, Paper, test,
+preview, Inventory Sort, signing or (in the server) client code may ship.
+`verifyDistNegative` breaks them in F1–F14 (101 scenarios on 26.3).
+`-Punified.forge=false` leaves Forge out of `dist/` and its contract for work that
+does not touch it; never use it for a release.
 
 **NeoForge in the universal server JAR (SC9.4, 2026-12-24).** The JAR must
 carry `META-INF/neoforge.mods.toml`, `META-INF/jarjar/metadata.json` over the
