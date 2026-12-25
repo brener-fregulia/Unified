@@ -2212,13 +2212,13 @@ unmodified production JAR, one server at a time:
 
 | Minecraft | Forge | Server game tests | Server JAR SHA-256 |
 | --- | --- | --- | --- |
-| 26.4.1 | 68.0.2 | PASS, 52 of 52 | `36809d078cc9eb79bd536ffc78bf50870d62bcd3003426f5abf3f08aae004729` |
-| 26.4 | 67.0.8 | PASS, 52 of 52 | `75ccd281b1d7342825f5f553f3542508ecb7943c9d637b6c9ebe0e1f4c34463f` |
-| 26.3 | 66.1.13 | PASS, 52 of 52 | `56a7bac645b3d9ee7b541168a1830423d0f56a756a5227203de00c5e96a229a6` |
-| 26.2 | 65.1.10 | PASS, 52 of 52 | `1f511d80dadd43afd958b30b601638966707db3bdb8ed15f6a917a720c27d561` |
-| 26.1.2 | 64.1.8 | PASS, 52 of 52 | `baec64bd7734325cab8ab4f2bf865c0b498217c4ebf83c3c1f3e41ff1cdadcf6` |
-| 26.1.1 | 63.0.2 | PASS, 52 of 52 | `70cfc6815a1c4d0d26247766f6508c9453cb1c16c0b637e86407b42ffa96eb77` |
-| 26.1 | 62.0.9 | PASS, 52 of 52 | `d1e17c01e539917bb466a71acb37c5e06ca69f61e5ece660b2c70d182ee82405` |
+| 26.4.1 | 68.0.2 | PASS, 52 of 52 | `6499a4ba8dd813ca256d28363bb6c78d42853e283aa6cfe1ae25fff7c20bcfa9` |
+| 26.4 | 67.0.8 | PASS, 52 of 52 | `6c2163d312987651a2fb7bf1f19181f80a3d9d44e9d03bec1b1ccc78c738c2ab` |
+| 26.3 | 66.1.13 | PASS, 52 of 52 | `7de83d9ce63c8d72dbd7d7b4fb7f0d9ca5e17e62d47be0c728b53e388fe48585` |
+| 26.2 | 65.1.10 | PASS, 52 of 52 | `68abb28e3b18013fe64cc268f673de8c79fa04694b00c50548f904b0980cba49` |
+| 26.1.2 | 64.1.8 | PASS, 52 of 52 | `ac6b730754aedcb23a2e059e5e69b98ff6453114f29d4ad71e2fbd37611d9639` |
+| 26.1.1 | 63.0.2 | PASS, 52 of 52 | `6b904ee92c0d906ae534a38a43d61c3f49715ab38df3794a3be093c1286d3659` |
+| 26.1 | 62.0.9 | PASS, 52 of 52 | `3f871b2dcb1f2f138105e1e51292e73b7d6175e59989ab68b4f6de9b54b8211a` |
 
 `collectJars` and `verifyDist` pass on all seven versions; `verifyDistNegative`
 passes on 26.3 (101 scenarios, F1–F14 for Forge).

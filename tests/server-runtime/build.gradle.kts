@@ -124,13 +124,13 @@ val serverMods = mapOf(
     "VanillaDedicatedTabs" to false, // only the install and fixture properties: the vanilla server loads no mod
 )
 
-/** The distributed server JAR of [loader]: the universal one on NeoForge, Forge's own; collectJars builds both. */
-fun loaderServerJar(loader: String): File = when {
-    loader == "neoforge" && frozenServerJar != null -> frozenServerJar
-    else -> rootProject.file("dist").walk().maxDepth(2).filter {
-        it.name.startsWith("unified-server-") && it.name.endsWith("-forge.jar") == (loader == "forge")
-                && !it.name.contains("-paper") && !it.name.contains("-fabric")
-    }.single()
+/** The distributed server JAR of [loader] in dist/, built by collectJars: named here, looked up only by the game. */
+fun loaderServerJar(loader: String): File {
+    val version = project(":mods:server").version
+    return when {
+        loader == "forge" -> rootProject.file("dist/forge/unified-server-$version-forge.jar")
+        else -> frozenServerJar ?: rootProject.file("dist/server/unified-server-$version.jar")
+    }
 }
 
 // AT3.1: a production Fabric server install for 26.3 and Loader 0.20.1, made by the official Fabric installer 1.1.2
