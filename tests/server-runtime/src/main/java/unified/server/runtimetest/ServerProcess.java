@@ -23,8 +23,8 @@ import java.util.regex.Pattern;
  * flag. Commands go through the console (stdin), results come from its output.
  */
 final class ServerProcess implements AutoCloseable {
-    /** Vanilla and Paper log prefixes: "[12:00:00 INFO]: " (Paper), "[12:00:00] [Server thread/INFO]: " (vanilla). */
-    private static final Pattern PREFIX = Pattern.compile("^\\[[^\\]]*\\]( \\[[^\\]]*\\])?: ");
+    /** Log prefixes: "[12:00:00 INFO]: " (Paper), "[12:00:00] [Server thread/INFO]: " (vanilla), a logger (Forge). */
+    private static final Pattern PREFIX = Pattern.compile("^\\[[^\\]]*\\]( \\[[^\\]]*\\]){0,2}: ");
     private static int markers;
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[0-9;?]*[A-Za-z]");
 
@@ -119,6 +119,10 @@ final class ServerProcess implements AutoCloseable {
     /** As above with vanilla's spawn protection radius (it applies once the server has an operator). */
     static ServerProcess startFabric(Path install, Path dir, List<Path> mods, int port, int spawnProtection)
             throws IOException {
+        String loader = System.getProperty("unified_server.test.loader", "fabric");
+        if (!loader.equals("fabric")) {
+            return startForgeFamily(loader, install, dir, mods, port, spawnProtection);
+        }
         Files.writeString(dir.resolve("server.properties"), String.join("\n",
                 "online-mode=false", "server-ip=127.0.0.1", "server-port=" + port, "level-type=minecraft\\:flat",
                 "generate-structures=false", "spawn-protection=" + spawnProtection, "spawn-monsters=false", "view-distance=4",
@@ -138,6 +142,46 @@ final class ServerProcess implements AutoCloseable {
         command.addAll(List.of("-jar", install.resolve("fabric-server-launch.jar").toAbsolutePath().toString(),
                 "nogui"));
         return launch(command, dir, port, "fabric");
+    }
+
+    /**
+     * A NeoForge or Forge dedicated server as its official installer leaves it: the installer's own argument file, with
+     * its paths made absolute because the working directory is the fixture and the libraries stay outside it. The mod
+     * JARs are copied, unchanged, into the fixture's {@code mods} folder, the only place these loaders look.
+     */
+    private static ServerProcess startForgeFamily(String loader, Path install, Path dir, List<Path> mods, int port,
+            int spawnProtection) throws IOException {
+        Files.writeString(dir.resolve("server.properties"), String.join("\n",
+                "online-mode=false", "server-ip=127.0.0.1", "server-port=" + port, "level-type=minecraft\\:flat",
+                "generate-structures=false", "spawn-protection=" + spawnProtection, "spawn-monsters=false", "view-distance=4",
+                "simulation-distance=4", "max-players=4", "motd=Unified " + loader, "enable-rcon=false",
+                "enable-query=false", "op-permission-level=4", "white-list=false", ""));
+        Path modsDir = Files.createDirectories(dir.resolve("mods"));
+        try (var old = Files.list(modsDir)) {
+            for (Path p : old.filter(p -> p.getFileName().toString().startsWith("unified-server-")).toList()) {
+                Files.delete(p);
+            }
+        }
+        for (Path mod : mods) {
+            Files.copy(mod, modsDir.resolve(mod.getFileName()));
+        }
+        Path root = install.toAbsolutePath();
+        if (loader.equals("forge") && !Files.exists(dir.resolve("libraries"))) {
+            // Forge's shim JAR reads "libraries/" from the working directory and offers no other way.
+            Files.createSymbolicLink(dir.resolve("libraries"), root.resolve("libraries"));
+        }
+        Path arguments;
+        try (var files = Files.walk(root.resolve("libraries"))) {
+            arguments = files.filter(p -> p.getFileName().toString().equals("unix_args.txt")).findFirst().orElseThrow();
+        }
+        // Separators and "=" come before a relative path; the shim JAR is Forge's only path outside libraries/.
+        String text = Files.readString(arguments).replaceAll("(?m)(^|[\\s:=])libraries(?=[/\\s])", "$1" + root + "/libraries")
+                .replaceAll("-jar (?=forge-)", "-jar " + root + "/");
+        Path absolute = dir.resolve("unified-test-args.txt");
+        Files.writeString(absolute, text);
+        String java = ProcessHandle.current().info().command().orElse("java");
+        return launch(new ArrayList<>(List.of(java, "-Xms1G", "-Xmx1G", "-Dunified.test.instance=" + loader + "-server",
+                "-Duser.language=en", "-Duser.country=US", "@" + absolute, "nogui")), dir, port, loader);
     }
 
     /**
@@ -294,7 +338,7 @@ final class ServerProcess implements AutoCloseable {
         }
         // Vanilla logs command feedback as "System chat: ..."; anything else (a mod's own log lines, such as the
         // companion's audit line) is not part of the reply. Paper's console replies have no such prefix.
-        boolean vanilla = label.equals("fabric");
+        boolean vanilla = !label.equals("paper");
         List<String> reply = new ArrayList<>();
         for (List<String> entry : entries) {
             String first = entry.getFirst();

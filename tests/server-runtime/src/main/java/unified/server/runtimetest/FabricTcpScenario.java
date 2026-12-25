@@ -39,6 +39,13 @@ final class FabricTcpScenario {
     /** The burst value written to the file while the server was stopped. */
     private static final String STOPPED_BURST = "7";
 
+    /** The product's name on the server's loader; the client is always Fabric. */
+    private static final String PRODUCT = "Unified Server " + switch (System.getProperty("unified_server.test.loader", "")) {
+        case "neoforge" -> "NeoForge";
+        case "forge" -> "Forge";
+        default -> "Fabric";
+    };
+
     FabricTcpScenario(ServerRuntimeGameTest test) {
         this.test = test;
         this.ctx = test.ctx;
@@ -61,7 +68,7 @@ final class FabricTcpScenario {
                     "integrated client without Unified: " + player);
         }
         List<String> namespaced = console("unified_server:unified stats");
-        check(!namespaced.isEmpty() && namespaced.getFirst().startsWith("Unified Server Fabric statistics"),
+        check(!namespaced.isEmpty() && namespaced.getFirst().startsWith(PRODUCT + " statistics"),
                 "namespaced label works: " + namespaced);
         long startup = LogCapture.lines().stream().filter(l -> l.contains("Unified Server Fabric")
                 && l.contains("enabled")).count();
@@ -191,7 +198,7 @@ final class FabricTcpScenario {
 
     private void consoleDiagnostics() {
         List<String> status = console("unified status");
-        check(status.getFirst().startsWith("Unified Server Fabric "), "status heading: " + status);
+        check(status.getFirst().startsWith(PRODUCT + " "), "status heading: " + status);
         has(status, "Companion: enabled and running", "status");
         has(status, "Active sessions: 1", "status");
         has(status, "Providers: trial_spawner_cooldown on, shulker_summary off (default; opt-in), entity_owner on"
@@ -207,7 +214,7 @@ final class FabricTcpScenario {
                 && l.contains("unified:trial_spawner_cooldown")), "granted capabilities: " + player);
         check(player.stream().noneMatch(l -> l.contains(uuid)), "no UUID in the player view");
         has(console("unified player Nobody"), "No online player named Nobody", "absent player");
-        check(console("unified_server:unified stats").getFirst().startsWith("Unified Server Fabric statistics"),
+        check(console("unified_server:unified stats").getFirst().startsWith(PRODUCT + " statistics"),
                 "namespaced label");
         check(console("unified config").getFirst().startsWith("Unified Server config (revision "), "config listing");
     }

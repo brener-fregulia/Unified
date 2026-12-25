@@ -231,16 +231,16 @@ verified cache, clean exit. The suite is part of the release profile only
    | `fabric-26.3` | `~/.local/share/unified/acceptance/eula/fabric-26.3/` | AT1-EULA, AT3-FABRIC-*, R4S0-FABRIC |
    | `paper-26.3` | `~/.local/share/unified/acceptance/eula/paper-26.3/` | AT3-PAPER-*, R4S0-PAPER |
    | `fabric-26.4` | `~/.local/share/unified/acceptance/eula/fabric-26.4/` | AT3-FABRIC-* with `--minecraft 26.4` (MV2.2: Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4) |
-   | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | R4S0-NEOFORGE, and the first real start of Unified Server on NeoForge |
-   | `forge-26.3` | `~/.local/share/unified/acceptance/eula/forge-26.3/` | The first real start of Unified Server on Forge; its runner cases do not exist yet |
+   | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | AT3-NEOFORGE-TCP, R4S0-NEOFORGE |
+   | `forge-26.3` | `~/.local/share/unified/acceptance/eula/forge-26.3/` | AT3-FORGE-TCP |
 
    For example, after reading the EULA, run
    `mkdir -p ~/.local/share/unified/acceptance/eula/fabric-26.3 && printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-26.3/eula.txt`
    yourself, and the same for `paper-26.3`. For the 26.4 dedicated cases
    (MV2.2), the same with `fabric-26.4`:
    `mkdir -p ~/.local/share/unified/acceptance/eula/fabric-26.4 && printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-26.4/eula.txt`.
-   Fixtures belong to one computer. To authorize the three missing on the
-   laptop (2026-12-25), after reading the EULA:
+   Fixtures belong to one computer. To authorize several at once, after reading
+   the EULA (the PO did this on the laptop on 2026-12-25):
 
    ```sh
    for id in neoforge-26.3 forge-26.3 paper-26.3; do
@@ -248,6 +248,8 @@ verified cache, clean exit. The suite is part of the release profile only
      printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/$id/eula.txt
    done
    ```
+   AT3-NEOFORGE-TCP and AT3-FORGE-TCP also need the official server install,
+   made once by `tests/packaged/settings.sh server neoforge` (or `forge`).
 3. Run `python3 tests/acceptance/runner.py AT1-EULA` to check discovery.
    A valid Fabric fixture gives NOT_APPLICABLE because AT1 only checks the
    prerequisite. Any AT3 command prints `Fixture <id>: AUTHORIZED` or

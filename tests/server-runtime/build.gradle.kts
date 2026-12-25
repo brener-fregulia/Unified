@@ -79,6 +79,9 @@ val scenarios = mapOf(
     "FabricDedicated" to listOf(qolJar),
     "FabricDedicatedNoCompanion" to listOf(qolJar),
     "FabricDedicatedVanilla" to listOf(),
+    // The same scenario against the NeoForge and Forge companions, installed by the official installers (26.3).
+    "NeoForgeDedicated" to listOf(qolJar),
+    "ForgeDedicated" to listOf(qolJar),
     // BUG-TI-01: Target Info and the vanilla Player List on a real multiplayer connection (Unified Client, a Fabric
     // dedicated server without the companion).
     "FabricDedicatedPlayerList" to listOf(qolJar),
@@ -99,7 +102,7 @@ val scenarios = mapOf(
     "Sa3Guest" to listOf(qolJar),
     // SA3.4: Unified Client on Mojang's own dedicated server (the Fabric install's server.jar, no loader, no mod).
     "VanillaDedicatedTabs" to listOf(qolJar),
-).filterKeys { minecraft == "26.3" || !(it.startsWith("Paper") || it == "Sa1Paper") } // MV2.2: no stable Paper 26.4 build
+).filterKeys { minecraft == "26.3" || !(it.startsWith("Paper") || it == "Sa1Paper" || it.endsWith("ForgeDedicated")) } // MV2.2: no stable Paper 26.4 build
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {
     jar == qolJar && frozenClientJar != null -> frozenClientJar
@@ -120,6 +123,15 @@ val serverMods = mapOf(
     "FabricDedicatedContainerAccess" to false,
     "VanillaDedicatedTabs" to false, // only the install and fixture properties: the vanilla server loads no mod
 )
+
+/** The distributed server JAR of [loader]: the universal one on NeoForge, Forge's own; collectJars builds both. */
+fun loaderServerJar(loader: String): File = when {
+    loader == "neoforge" && frozenServerJar != null -> frozenServerJar
+    else -> rootProject.file("dist").walk().maxDepth(2).filter {
+        it.name.startsWith("unified-server-") && it.name.endsWith("-forge.jar") == (loader == "forge")
+                && !it.name.contains("-paper") && !it.name.contains("-fabric")
+    }.single()
+}
 
 // AT3.1: a production Fabric server install for 26.3 and Loader 0.20.1, made by the official Fabric installer 1.1.2
 // (the latest stable on meta.fabricmc.net/v2/versions/installer, checked 2026-12-12; maven.fabricmc.net SHA-1
@@ -319,6 +331,15 @@ loom {
                 property("unified_server.test.scenario", name)
                 if (jars.isNotEmpty()) {
                     property("fabric.addMods", jars.joinToString(File.pathSeparator) { jarFile(it).absolutePath })
+                }
+                if (name.endsWith("ForgeDedicated")) {
+                    val loader = name.removeSuffix("Dedicated").lowercase()
+                    property("unified_server.test.loader", loader)
+                    property("unified_server.test.fabric.install",
+                        rootProject.file("tests/packaged/run/server-$loader").absolutePath)
+                    property("unified_server.test.fabric.dir",
+                        acceptanceServerDir ?: layout.buildDirectory.dir("run-$loader-server").get().asFile.absolutePath)
+                    property("unified_server.test.fabric.mods", loaderServerJar(loader).absolutePath)
                 }
                 serverMods[name]?.let { withCompanion ->
                     property("unified_server.test.fabric.install", fabricServerInstall.get().asFile.absolutePath)

@@ -172,7 +172,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             Path dir = Path.of(System.getProperty("unified_server.test.fabric.dir"));
             if (!ServerProcess.eulaAccepted(dir)) {
                 if (AcceptanceInputs.acceptance()) {
-                    AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Fabric 26.3 fixture");
+                    AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated server fixture");
                 }
                 LOGGER.warn("[server-runtime] vanilla dedicated part SKIPPED: {} has no eula=true written by a person", dir);
                 return;
@@ -195,7 +195,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             LOGGER.info("[server-runtime] {} passed", scenario);
             return;
         }
-        if (scenario.startsWith("FabricDedicated")) {
+        if (scenario.startsWith("FabricDedicated") || scenario.endsWith("ForgeDedicated")) {
             check(!companion, "dedicated: no server companion inside the client");
             check(qol == !scenario.equals("FabricDedicatedVanilla"), "Unified Client installed: " + qol);
             companion = !scenario.equals("FabricDedicatedNoCompanion") && !scenario.equals("FabricDedicatedPlayerList")
@@ -254,7 +254,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         Path dir = Path.of(System.getProperty("unified_server.test.fabric.dir"));
         if (!ServerProcess.eulaAccepted(dir)) {
             if (AcceptanceInputs.acceptance()) {
-                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated Fabric 26.3 fixture");
+                AcceptanceEvidence.blocked("missing PO-accepted eula.txt in the isolated server fixture");
             }
             LOGGER.warn("[server-runtime] dedicated part SKIPPED: {} has no eula=true written by a person", dir);
             return;
@@ -267,10 +267,12 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
                 == companion, "server mods match the scenario: " + mods);
         if (AcceptanceInputs.acceptance()) {
             for (Path mod : mods) {
-                AcceptanceInputs.record("fabric-server-mod", mod);
+                AcceptanceInputs.record("server-mod", mod);
             }
-            AcceptanceInputs.record("fabric-server-launcher", install.resolve("fabric-server-launch.jar"));
-            AcceptanceInputs.record("minecraft-server", install.resolve("server.jar"));
+            if (System.getProperty("unified_server.test.loader") == null) {
+                AcceptanceInputs.record("fabric-server-launcher", install.resolve("fabric-server-launch.jar"));
+                AcceptanceInputs.record("minecraft-server", install.resolve("server.jar"));
+            }
         }
         int port = freePort();
         if ("FabricDedicatedSa3".equals(System.getProperty("unified_server.test.scenario"))) {

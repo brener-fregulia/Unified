@@ -2,6 +2,7 @@
 # Packaged-install runtime tests of Unified Settings (MDA1c; development only, never in CI).
 #
 #   tests/packaged/settings.sh install neoforge|fabric|forge     official installer into tests/packaged/run/settings-<loader>/
+#   tests/packaged/settings.sh server neoforge|forge             official server install into tests/packaged/run/server-<loader>/
 #   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin|with-kotlin]
 #   tests/packaged/settings.sh start forge
 #   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api|with-modmenu|preview]
@@ -119,6 +120,16 @@ install() {
     forge) (cd "$downloads" && "$java" -jar "$(get "$FORGE_INSTALLER")" --installClient "$dir") ;;
     fabric) "$java" -jar "$(get "$FABRIC_INSTALLER")" client -dir "$dir" -mcversion 26.3 -loader "$FABRIC_LOADER" -noprofile ;;
     *) echo "unknown loader $loader" >&2; exit 2 ;;
+  esac
+}
+
+install_server() { # for :tests:server-runtime's NeoForgeDedicated and ForgeDedicated; never starts a server
+  local dir="$here/run/server-$1"
+  mkdir -p "$dir"; cd "$dir"
+  case "$1" in
+    neoforge) "$java" -jar "$(get "$NEOFORGE_INSTALLER")" --install-server . ;;
+    forge) "$java" -jar "$(get "$FORGE_INSTALLER")" --installServer . ;;
+    *) echo "unknown loader $1" >&2; exit 2 ;;
   esac
 }
 
@@ -286,6 +297,7 @@ start() {
 [ "$mc" = 26.3 ] || [ "${2:-}" != fabric ] || { echo "the Fabric scenarios are 26.3 only" >&2; exit 2; }
 case "${1:-}" in
   install) install "${2:?loader}" ;;
+  server) install_server "${2:?loader}" ;;
   start)
     if start "${2:?loader}" "${3:-client}"; then echo "RESULT PASS"; else echo "RESULT FAIL"; exit 1; fi ;;
   *) sed -n '2,30p' "$0"; exit 2 ;;

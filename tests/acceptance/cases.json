@@ -694,6 +694,44 @@
       ]
     },
     {
+      "id": "AT3-NEOFORGE-TCP",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestNeoForgeDedicated",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "AT3-FABRIC-TCP, the same scenario on a NeoForge server with a Fabric client",
+        "SC9.4"
+      ],
+      "suites": [],
+      "fixture": "neoforge-26.3",
+      "fixture_role": "server",
+      "server": "neoforge-process-26.3",
+      "offline_inputs": [
+        "tests/packaged/run/server-neoforge/libraries"
+      ]
+    },
+    {
+      "id": "AT3-FORGE-TCP",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestForgeDedicated",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "AT3-FABRIC-TCP, the same scenario on a Forge server with a Fabric client",
+        "docs/architecture/unified-server-companion.md §27"
+      ],
+      "suites": [],
+      "fixture": "forge-26.3",
+      "fixture_role": "server",
+      "server": "forge-process-26.3",
+      "offline_inputs": [
+        "tests/packaged/run/server-forge/libraries"
+      ]
+    },
+    {
       "id": "TI-PLAYERLIST-TCP",
       "kind": "game",
       "task": ":tests:server-runtime:runGameTestFabricDedicatedPlayerList",
@@ -1552,11 +1590,29 @@
     "neoforge-26.3": {
       "platform": "NeoForge 26.3.0.119 dedicated server (separate process)",
       "minecraft": "26.3",
-      "role": "server working directory (R4-S0 universal server spike only); not created: the PO has not authorized it",
+      "role": "server working directory (AT3-NEOFORGE-TCP, R4-S0 spike)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.3": {
+      "platform": "Forge 66.1.13 dedicated server (separate process)",
+      "minecraft": "26.3",
+      "role": "server working directory (AT3-FORGE-TCP)",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     }
   },
   "server_adapters": {
+    "neoforge-process-26.3": {
+      "status": "implemented",
+      "fixture": "neoforge-26.3",
+      "launcher": "NeoForge 26.3.0.119 server install outside the fixture (tests/packaged/settings.sh server neoforge), its unix_args.txt with absolute paths, fixture as game directory; real stop and restart",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.3": {
+      "status": "implemented",
+      "fixture": "forge-26.3",
+      "launcher": "Forge 66.1.13 server install outside the fixture (tests/packaged/settings.sh server forge), its unix_args.txt with absolute paths, fixture as game directory; real stop and restart",
+      "companion": "unified-server-<v>-forge production JAR from dist/forge copied unchanged into mods/"
+    },
     "fabric-process-26.3": {
       "status": "implemented",
       "fixture": "fabric-26.3",

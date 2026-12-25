@@ -1657,7 +1657,7 @@ def main():
                 (at4_blocked["compat:" + g] for g in case.get("compat_mods", ()) if "compat:" + g in at4_blocked),
                 None) or (at4_blocked.get("graphical") if at4.instances(case).get("client") else None)
             if not blocked and not args.visible and RUN["guard"] and (
-                    case.get("loader") == "neoforge" or "NEOFORGE" in case["id"]):
+                    case.get("loader") == "neoforge" or "NEOFORGE" in case["id"]) and case.get("network") != "dedicated-tcp":
                 blocked = "background focus isolation is implemented for Fabric only (AT4); --visible to debug"
             if not blocked and RUN["guard"] and at4.instances(case).get("client"):
                 # SA4.1: no graphical case starts unless the focus monitor demonstrably works right now.
