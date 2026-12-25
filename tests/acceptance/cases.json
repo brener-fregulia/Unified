@@ -1591,6 +1591,18 @@
       "role": "Paper working directory (AT3 Paper cases, R4-S0)",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     },
+    "paper-26.2": {
+      "platform": "Paper 26.2 build 135 (separate process)",
+      "minecraft": "26.2",
+      "role": "Paper working directory (AT3-PAPER-TCP on 26.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-26.1.2": {
+      "platform": "Paper 26.1.2 build 74 (separate process)",
+      "minecraft": "26.1.2",
+      "role": "Paper working directory (AT3-PAPER-TCP on 26.1.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
     "neoforge-26.3": {
       "platform": "NeoForge 26.3.0.119 dedicated server (separate process)",
       "minecraft": "26.3",
@@ -1629,6 +1641,18 @@
       "launcher": "fabric-client-gametest-api-v1 TestWorldBuilder.createServer(Properties), loopback free port",
       "companion": "universal unified-server production JAR (or the unified-server-<v>-fabric fallback) via fabric.addMods",
       "note": "AT3-FABRIC-MULTIPLAYER only: a controlled endpoint for client features; companion cases use fabric-process-26.3 since AT3.1"
+    },
+    "paper-process-26.2-135": {
+      "status": "implemented",
+      "fixture": "paper-26.2",
+      "launcher": "java -jar paper-26.2-135.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/"
+    },
+    "paper-process-26.1.2-74": {
+      "status": "implemented",
+      "fixture": "paper-26.1.2",
+      "launcher": "java -jar paper-26.1.2-74.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/"
     },
     "paper-process-26.3-273": {
       "status": "implemented",

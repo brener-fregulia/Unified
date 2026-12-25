@@ -45,6 +45,8 @@ OPENAL_VERSIONS = {"26.1": "3.4.1", "26.1.1": "3.4.1", "26.1.2": "3.4.1", "26.2"
                    "26.4": "3.4.3-mojang", "26.4.1": "3.4.3-mojang"}
 # MV2.3: the Fabric client targets and the data version of each (world_version in the client JAR's version.json).
 DEFAULT_TARGET = "26.3"
+# Ports with a stable Paper build, the one tests/server-runtime pins; only AT3-PAPER-TCP runs there.
+PAPER_PORTS = {"26.2": "135", "26.1.2": "74"}
 DATA_VERSIONS = {"26.1": 4786, "26.1.1": 4788, "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
                  "26.4.1": 5141}
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
@@ -1120,10 +1122,11 @@ def port_case(case, target):
     ported = dict(case, minecraft=target, gradle_args=[*case.get("gradle_args", []), f"-Punified.mc={target}"])
     for key in ("fixture", "server"):
         if case.get(key):
-            ported[key] = case[key].replace("26.3", target)
+            ported[key] = case[key].replace("26.3-273", f"{target}-{PAPER_PORTS.get(target)}").replace("26.3", target)
     if case.get("offline_inputs"):
         ported["offline_inputs"] = [
             path.replace("/build/fabric-server/26.3-0.20.1/", f"/build/{target}/fabric-server/{target}-0.20.1/")
+            .replace("/build/paper", f"/build/{target}/paper").replace("26.3-273", f"{target}-{PAPER_PORTS.get(target)}")
             for path in case["offline_inputs"]
         ]
     return ported
@@ -1189,8 +1192,8 @@ def verified_inputs(directory, minecraft, online, source, client_only=False):
         args = freeze_artifacts(directory, minecraft)
         if not any(arg.startswith("-Punified.acceptance.serverJar=") for arg in args):
             raise RuntimeError(f"missing verified server for {minecraft}")
-        if minecraft == "26.3" and not any(arg.startswith("-Punified.acceptance.paperJar=") for arg in args):
-            raise RuntimeError("missing verified Paper artifact for 26.3")
+        if (minecraft == DEFAULT_TARGET or minecraft in PAPER_PORTS) and not any(arg.startswith("-Punified.acceptance.paperJar=") for arg in args):
+            raise RuntimeError(f"missing verified Paper artifact for {minecraft}")
     for key, entry in FROZEN.items():
         if key != minecraft and not key.startswith(minecraft + ":"):
             continue
@@ -1455,17 +1458,19 @@ def main():
     if args.minecraft == "26.3" and any(c["kind"] in ("portability", "client-probe") for c in selected):
         parser.error("multi-version cases select their own targets")
     if args.minecraft not in (None, DEFAULT_TARGET):
-        # MV2.2: client, integrated, LAN and Fabric dedicated cases; Paper waits for a stable Paper 26.4 or 26.4.1 build.
+        # MV2.2: client, integrated, LAN and Fabric dedicated cases, and one Paper case where Paper has a stable build.
         if args.profile not in (None, "fast") or args.suite not in (None, "at1", "at2", "at3", "rv3"):
             parser.error(f"{args.minecraft} runs the at1, at2, at3 and rv3 suites or listed cases")
         if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
         # Any case served by a Paper (AT3-PAPER*, SA32-PAPER, ...), NeoForge or Forge process is outside a port.
         def default_only(c):
+            if c["id"] == "AT3-PAPER-TCP" and args.minecraft in PAPER_PORTS:
+                return False
             return c["id"].startswith("AT3-PAPER") or str(c.get("server", "")).startswith(("paper-", "neoforge-", "forge-"))
         selected = [c for c in selected if args.cases or not default_only(c)]
         if any(c["kind"] not in ("game", "lan") or default_only(c) for c in selected):
-            parser.error(f"case outside the {args.minecraft} port (Paper, NeoForge and Forge servers run on {DEFAULT_TARGET} only; multi-version cases select "
+            parser.error(f"case outside the {args.minecraft} port (NeoForge and Forge servers run on {DEFAULT_TARGET} only, Paper also in AT3-PAPER-TCP on {', '.join(PAPER_PORTS)}; multi-version cases select "
                          "their own targets)")
         source["minecraft"] = args.minecraft
         selected = [port_case(c, args.minecraft) for c in selected]

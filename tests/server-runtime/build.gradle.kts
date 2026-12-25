@@ -102,7 +102,11 @@ val scenarios = mapOf(
     "Sa3Guest" to listOf(qolJar),
     // SA3.4: Unified Client on Mojang's own dedicated server (the Fabric install's server.jar, no loader, no mod).
     "VanillaDedicatedTabs" to listOf(qolJar),
-).filterKeys { minecraft == "26.3" || !(it.startsWith("Paper") || it == "Sa1Paper" || it.endsWith("ForgeDedicated")) } // MV2.2: no stable Paper 26.4 build
+).filterKeys {
+    // A port has the plain Paper scenarios where Paper has a stable build; Shulker Access is qualified on 26.3 only.
+    minecraft == "26.3" || it in setOf("Paper", "PaperNoQol") && rootProject.extra["paperTarget"] as Boolean ||
+        !(it.startsWith("Paper") || it == "Sa1Paper" || it.endsWith("ForgeDedicated"))
+}
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<Jar>): File = when {
     jar == qolJar && frozenClientJar != null -> frozenClientJar
@@ -227,29 +231,34 @@ val sa1PaperJar by tasks.registering(Jar::class) {
 // SC4, SA4: the Paper 26.3 servers the Paper scenarios start in their own process, each pinned by its SHA-256 from
 // fill.papermc.io/v3/projects/paper/versions/26.3/builds (all STABLE; 273 checked 2026-12-03, 276 and 277 2026-12-22).
 // Shulker Access is qualified for 273 and 277 (PaperShulkerAccess.QUALIFIED_BUILDS). 276 lies between them and is not:
-// SA4-PAPER-UNQUALIFIED checks its refusal.
-val paperBuilds = mapOf(
-    "273" to "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364",
-    "276" to "f2602d5cf0786b3a09a7b45a9ea00f91fe4589a8e807fb1e5fdf07341d237e70",
-    "277" to "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425",
-)
-val unqualifiedPaperBuild = "276"
-/** The build the Paper scenarios run on: -Punified.test.paperBuild=277 (acceptance cases set it); default 273. */
-val paperBuild = providers.gradleProperty("unified.test.paperBuild").getOrElse("273")
+// SA4-PAPER-UNQUALIFIED checks its refusal. Ports: the latest STABLE build of their release (checked 2026-12-25).
+val paperMinecraft = rootProject.extra["paperMinecraft"] as String
+val paperBuilds = when (paperMinecraft) {
+    "26.2" -> mapOf("135" to "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1")
+    "26.1.2" -> mapOf("74" to "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7")
+    else -> mapOf(
+        "273" to "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364",
+        "276" to "f2602d5cf0786b3a09a7b45a9ea00f91fe4589a8e807fb1e5fdf07341d237e70",
+        "277" to "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425",
+    )
+}
+val unqualifiedPaperBuild = if ("276" in paperBuilds) "276" else paperBuilds.keys.first() // 26.3 cases only
+/** The build the Paper scenarios run on: -Punified.test.paperBuild=277 (acceptance cases set it); default 273, or a port's build. */
+val paperBuild = providers.gradleProperty("unified.test.paperBuild").getOrElse(paperBuilds.keys.first())
 require(paperBuild in paperBuilds) { "unified.test.paperBuild must be one of ${paperBuilds.keys}, not '$paperBuild'" }
 
-fun paperServerJar(build: String) = layout.buildDirectory.file("paper/paper-26.3-$build.jar")
+fun paperServerJar(build: String) = layout.buildDirectory.file("paper/paper-$paperMinecraft-$build.jar")
 // AT3: Paperclip's Mojang server, patched JAR and libraries, one directory per build, outside every EULA fixture.
-fun paperCacheDir(build: String) = layout.buildDirectory.dir("paper-cache/26.3-$build")
+fun paperCacheDir(build: String) = layout.buildDirectory.dir("paper-cache/$paperMinecraft-$build")
 val paperCache = paperCacheDir(paperBuild)
 val paperServer = paperServerJar(paperBuild)
 val unqualifiedPaperServer = paperServerJar(unqualifiedPaperBuild)
 
 val paperDownloads = paperBuilds.mapValues { (build, sha256) ->
     tasks.register("downloadPaper$build") {
-        description = "Downloads the pinned Paper 26.3 build $build server JAR (checksum verified)."
+        description = "Downloads the pinned Paper $paperMinecraft build $build server JAR (checksum verified)."
         val target = paperServerJar(build)
-        val name = "paper-26.3-$build.jar"
+        val name = "paper-$paperMinecraft-$build.jar"
         outputs.file(target)
         doLast {
             val file = target.get().asFile

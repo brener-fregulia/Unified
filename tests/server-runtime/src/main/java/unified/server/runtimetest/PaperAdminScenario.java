@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.SharedConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.network.chat.Component;
 import unified.test.acceptance.AcceptanceEvidence;
@@ -42,7 +43,7 @@ final class PaperAdminScenario {
         List<String> status = server.console("unified status", "Updates:");
         check(status.contains("Companion: enabled and running") && status.contains("Active sessions: 1"),
                 "paper: status " + status);
-        check(status.stream().anyMatch(l -> l.startsWith("Platform: Paper") && l.contains("Minecraft 26.3")),
+        check(status.stream().anyMatch(l -> l.startsWith("Platform: Paper") && l.endsWith("Minecraft " + SharedConstants.getCurrentVersion().name())),
                 "paper: platform " + status);
         check(server.console("unified validate", "Local checks only").stream()
                 .anyMatch(l -> SUMMARY.matcher(l).matches()), "paper: validate 0 FAIL");

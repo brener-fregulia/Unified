@@ -242,6 +242,17 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("-Punified.mc=26.4", ported["gradle_args"])
         self.assertEqual("fabric-26.3", case["fixture"], "the manifest case is unchanged")
 
+    def test_paper_runs_on_the_ports_with_a_stable_build(self):
+        manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
+        case = next(c for c in manifest["cases"] if c["id"] == "AT3-PAPER-TCP")
+        for target, build in runner.PAPER_PORTS.items():
+            ported = runner.port_case(case, target)
+            self.assertIn(ported["fixture"], manifest["fixtures"])
+            self.assertIn(ported["server"], manifest["server_adapters"])
+            self.assertEqual([f"tests/server-runtime/build/{target}/paper/paper-{target}-{build}.jar",
+                              f"tests/server-runtime/build/{target}/paper-cache/{target}-{build}/versions"],
+                             ported["offline_inputs"])
+
     def test_a_patch_release_is_its_own_target(self):
         """MV2.3: 26.4.1 never reads the 26.4 distribution, fixture or server."""
         case = {"id": "X", "kind": "game", "fixture": "fabric-26.3",

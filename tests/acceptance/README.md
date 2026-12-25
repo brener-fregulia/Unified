@@ -230,6 +230,7 @@ verified cache, clean exit. The suite is part of the release profile only
    | --- | --- | --- |
    | `fabric-26.3` | `~/.local/share/unified/acceptance/eula/fabric-26.3/` | AT1-EULA, AT3-FABRIC-*, R4S0-FABRIC |
    | `paper-26.3` | `~/.local/share/unified/acceptance/eula/paper-26.3/` | AT3-PAPER-*, R4S0-PAPER |
+   | `paper-26.2`, `paper-26.1.2` | the same folder, by that name | AT3-PAPER-TCP with `--minecraft 26.2` or `26.1.2` |
    | `fabric-26.4` | `~/.local/share/unified/acceptance/eula/fabric-26.4/` | AT3-FABRIC-* with `--minecraft 26.4` (MV2.2: Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4) |
    | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | AT3-NEOFORGE-TCP, R4S0-NEOFORGE |
    | `forge-26.3` | `~/.local/share/unified/acceptance/eula/forge-26.3/` | AT3-FORGE-TCP |
