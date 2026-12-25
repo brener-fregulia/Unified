@@ -46,6 +46,7 @@ runs passed on the final frozen artifacts, with focus verified in each
 - [SA4.1 Paper Stabilization (2026-12-19)](#sa41-paper-stabilization-2026-12-19)
 - [SA4.1 Final Qualification (2026-12-20)](#sa41-final-qualification-2026-12-20)
 - [Build 277 qualification (2026-12-22)](#build-277-qualification-2026-12-22)
+- [Paper builds for the other targets (2026-12-25)](#paper-builds-for-the-other-targets-2026-12-25)
 
 Evidence labels follow the [engineering knowledge base](../engineering/README.md):
 **Verified** means observed at run time and **Static** means bytecode or
@@ -1420,3 +1421,35 @@ that qualification is a list of exact builds and not a range.
 **Recommendation for the PO's later installation: Paper 26.3 build 277**,
 with a Unified Server JAR built from `66dd815` or later, first on a disposable
 server ([installation](#installation-for-the-po), SA-05 to SA-09).
+
+## Paper builds for the other targets (2026-12-25)
+
+**Official builds** (`fill.papermc.io/v3/projects/paper`, 2026-12-25):
+
+| Minecraft | Latest `STABLE` build | SHA-256 | Consequence |
+| --- | --- | --- | --- |
+| 26.4.1 | none (latest 90, `BETA`) | – | Not a target yet |
+| 26.4 | none (`ALPHA` only) | – | Not a target |
+| 26.3 | 278 (2026-12-23) | `4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80` | Candidate; 273 and 277 stay the qualified builds |
+| 26.2 | 135 (2026-10-25) | `ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1` | Candidate for a port |
+| 26.1.2 | 74 (2026-07-06) | `1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7` | Candidate for a port |
+| 26.1.1 | none (`ALPHA` only) | – | Not a target |
+| 26.1 | no Paper release | – | Not applicable |
+
+**Build 278 against 277 (Static).** 39 entries of the patched runtime JAR
+differ and none is new. No class of [step 5](#qualifying-another-paper-build)'s
+list differs. Read so far:
+
+- `ClientboundContainerSetSlotPacket`: a slot packet that is too large is sent
+  again without the item's contents. This changes what a client sees, not what
+  the server stores.
+- `HopperBlockEntity`: one method became public.
+- `ServerPlayer`: no instruction differs.
+- `ServerGamePacketListenerImpl`, `ServerCommonPacketListenerImpl` and `Level`:
+  movement checks, disconnection and unloaded chunks in the parts read; the
+  listing was cut, so the review of these is not complete.
+
+**278 is not qualified** and Shulker Access stays refused on it. The rest of the
+patch review, the linkage audit, the comparison with its development bundle and
+the TCP acceptance are missing; the last needs a `paper-26.3` fixture, which the
+laptop does not have.
