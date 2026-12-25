@@ -1,0 +1,15 @@
+modLoader = "javafml"
+loaderVersion = "[${major},${next})"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "unified_server_gametest"
+version = "0.0.0"
+displayName = "Unified Server game tests (development only)"
+
+[[dependencies.unified_server_gametest]]
+modId = "unified_server"
+mandatory = true
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

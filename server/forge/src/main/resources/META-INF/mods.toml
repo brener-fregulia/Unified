@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[${major},${next})"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "unified_server"
+version = "${version}"
+displayName = "Unified Server"
+description = "Optional server companion for Unified Client. Answers Target Info questions that ordinary clients cannot see. Never required by players, worlds or servers."
+authors = "Brener Fregulia"
+# Players without this mod see a compatible server in the server list.
+displayTest = "IGNORE_SERVER_VERSION"
+
+[[dependencies.unified_server]]
+modId = "forge"
+mandatory = true
+versionRange = "[${forge},${next})"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.unified_server]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "SERVER"

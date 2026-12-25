@@ -2170,3 +2170,54 @@ passed in two later runs.
 
 Still open for NeoForge: a real start, `/unified` on a live console, a permissions
 mod, real clients over TCP and a Shulker Access transfer.
+
+## 27. Unified Server Forge adapter (2026-12-25)
+
+`server/forge` runs the companion on a Forge dedicated server. Like §26 it is an
+adapter only; `unified.server.common` decides everything, so the engine, the
+safety gates, the configuration and `/unified` are the same code.
+
+### 27.1 Shape
+
+- `server/forge` is its own Gradle build, like `client/forge`, so ForgeGradle
+  never shares a class path with Loom. It packs the classes that the main build
+  compiled: the libraries, the companion core and the two menu Mixins of
+  `:mods:server`, which name no loader.
+- The JAR is separate: `unified-server-<version>-forge.jar` in `dist/forge/`.
+  Forge reads another descriptor (`META-INF/mods.toml`), needs a `pack.mcmeta` and
+  takes Mixin configurations from the manifest, which in the universal JAR is
+  Loom's. Adding Forge to the universal JAR was not tried.
+
+### 27.2 Differences on Forge
+
+- As on NeoForge (§26.2): dedicated servers only, the channel stays announced
+  while the companion is disabled, any client may join, and permissions are
+  Forge `PermissionAPI` nodes with the same names.
+- **Command permissions on Minecraft 26.4 and 26.4.1.** Forge offers no
+  permission type of its own for the command tree. There the operator level alone
+  decides who may use `/unified`, whatever a permissions mod says. Typed
+  administration and Shulker Access still ask the permissions mod.
+- `displayTest = "IGNORE_SERVER_VERSION"`: a player without the mod sees a
+  compatible server in the list.
+
+### 27.3 Validation (2026-12-25, laptop)
+
+Forge's own game-test server ran the shared server game-test classes beside the
+unmodified production JAR, one server at a time:
+
+| Minecraft | Forge | Server game tests | Server JAR SHA-256 |
+| --- | --- | --- | --- |
+| 26.4.1 | 68.0.2 | PASS, 52 of 52 | `36809d078cc9eb79bd536ffc78bf50870d62bcd3003426f5abf3f08aae004729` |
+| 26.4 | 67.0.8 | PASS, 52 of 52 | `75ccd281b1d7342825f5f553f3542508ecb7943c9d637b6c9ebe0e1f4c34463f` |
+| 26.3 | 66.1.13 | PASS, 52 of 52 | `56a7bac645b3d9ee7b541168a1830423d0f56a756a5227203de00c5e96a229a6` |
+| 26.2 | 65.1.10 | PASS, 52 of 52 | `1f511d80dadd43afd958b30b601638966707db3bdb8ed15f6a917a720c27d561` |
+| 26.1.2 | 64.1.8 | PASS, 52 of 52 | `baec64bd7734325cab8ab4f2bf865c0b498217c4ebf83c3c1f3e41ff1cdadcf6` |
+| 26.1.1 | 63.0.2 | PASS, 52 of 52 | `70cfc6815a1c4d0d26247766f6508c9453cb1c16c0b637e86407b42ffa96eb77` |
+| 26.1 | 62.0.9 | PASS, 52 of 52 | `d1e17c01e539917bb466a71acb37c5e06ca69f61e5ece660b2c70d182ee82405` |
+
+`collectJars` and `verifyDist` pass on all seven versions; `verifyDistNegative`
+passes on 26.3 (101 scenarios, F1–F14 for Forge).
+
+**Not covered:** a real start, a permissions mod, `/unified` on a live console,
+clients over TCP and a Shulker Access transfer. A dedicated Forge server needs
+the PO's EULA fixture, and none exists yet: **BLOCKED**.

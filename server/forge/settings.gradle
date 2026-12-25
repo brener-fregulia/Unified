@@ -1,0 +1,9 @@
+// Unified Server for Forge: its own build, like ../../client/forge, so ForgeGradle never shares a class path with Loom
+// and ModDevGradle. Run it after the main build's :mods:server:jar (and gametestClasses), with -p server/forge.
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'unified-server-forge'

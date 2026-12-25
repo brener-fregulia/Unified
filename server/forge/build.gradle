@@ -1,0 +1,134 @@
+// Unified Server for Forge (R4): the Forge adapter (unified.server.forge) over the compiled classes of the companion
+// core (:server:common), the libraries and the menu Mixins of :mods:server. A separate JAR, as ../../client/forge.
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+def root = file('../..')
+def props = new Properties()
+file('../../mods/server/gradle.properties').withInputStream { props.load(it) }
+/** Minecraft release: -Pmc=26.4.1; the default is 26.3, as in the main build. Its shared classes must be built first. */
+def mc = findProperty('mc') ?: '26.3'
+def suffix = mc == '26.3' ? '' : '_' + mc.replace('.', '_')
+/** Forge (official Maven, 2026-12-24) and the pack format of that Forge's own pack: the same as client/forge. */
+def targets = [
+    '26.4.1': [forge: '68.0.2', pack: 129], '26.4': [forge: '67.0.8', pack: 129], '26.3': [forge: '66.1.13', pack: 121],
+    '26.2': [forge: '65.1.10', pack: 107], '26.1.2': [forge: '64.1.8', pack: 101],
+    '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
+]
+def target = targets[mc]
+version = props.getProperty('mod_version' + suffix)
+if (mc != '26.3') layout.buildDirectory = file("build/$mc")
+base.archivesName = 'unified-server'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+/** What the main build compiled: the libraries, the companion core and the loader-neutral menu Mixins. */
+def port = mc == '26.3' ? '' : '/' + mc
+def shared = ['libs/protocol', 'libs/updates', 'server/common']
+def built = { String project -> new File(root, "$project/build${project.startsWith('libs') ? '' : port}") }
+def sharedClasses = files(shared.collect { new File(built(it), 'classes/java/main') })
+def sharedResources = shared.collect { new File(built(it), 'resources/main') }
+def mixins = new File(built('mods/server'), 'classes/java/main')
+def mixinConfig = new File(root, 'mods/server/src/main/resources/unified_server.mixins.json')
+/** The server game tests, compiled by :mods:server:gametestClasses. */
+def tests = new File(built('mods/server'), 'classes/java/gametest')
+
+sourceSets {
+    // 26.4 accepts only its own permission checks in the command tree.
+    main.java.srcDir(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java')
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:$mc-$target.forge")
+    compileOnly sharedClasses
+    gametestCompileOnly files(tests)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveClassifier = 'forge'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from(sharedClasses)
+    from(sharedResources) { exclude 'fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF' }
+    from(mixins) { include 'unified/server/mixin/**' }
+    from(mixinConfig)
+    from(new File(root, 'gradle/licensing/apache'))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    manifest.attributes('MixinConfigs': 'unified_server.mixins.json')
+}
+
+/** Forge has no event for game tests: they are data, one file per test method. */
+def testData = tasks.register('gameTestData', JavaExec) {
+    def out = layout.buildDirectory.dir('gametest-data')
+    dependsOn 'gametestClasses'
+    inputs.dir tests
+    outputs.dir out
+    classpath = sourceSets.gametest.compileClasspath + sourceSets.gametest.output
+    mainClass = 'unified.server.forgetest.GameTestData'
+    args out.get().asFile.path
+}
+
+tasks.register('gameTestJar', Jar) {
+    archiveBaseName = 'server-forge-gametest'
+    archiveVersion = '0.0.0'
+    destinationDirectory = layout.buildDirectory.dir('test-libs')
+    from sourceSets.gametest.output
+    from(tests) { exclude 'net/fabricmc/**' }
+    from testData
+    from(new File(root, 'mods/server/src/gametest/resources/unified_server_gametest.mixins.json'))
+    from(new File(root, 'server/neoforge/src/gametest/resources')) { include 'data/**' }
+    // Forge's Mixin 0.8.7 knows levels up to JAVA_21; the level only gates language features, which it supports.
+    filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    manifest.attributes('MixinConfigs': 'unified_server_gametest.mixins.json,unified_server_forge_gametest.mixins.json')
+}
+
+/**
+ * Forge's development game-test server with the two JARs in mods/, so the tests run the production bytes. Started as
+ * Forge's own run metadata says (launcher/runs.json, gameTestServer): ForgeGradle's launcher task needs a Java 8.
+ * Start it through tests/packaged/gated.py, which reserves the machine's test slot first.
+ */
+def gameTestDir = layout.buildDirectory.dir('run-gametest-server')
+def gameTestMods = tasks.register('gameTestMods', Sync) {
+    from tasks.named('jar'), tasks.named('gameTestJar')
+    into gameTestDir.map { it.dir('mods') }
+}
+tasks.register('runGameTestServer', JavaExec) {
+    dependsOn gameTestMods
+    classpath = sourceSets.main.runtimeClasspath - sourceSets.main.output
+    mainClass = 'net.minecraftforge.bootstrap.ForgeBootstrap'
+    workingDir = gameTestDir
+    environment 'MCP_MAPPINGS', 'official'
+    args '--gameDir', '.', '--launchTarget', 'forge_userdev_server_gametest'
+    jvmArgs '-Dunified.test.instance=forgeGameTestServer', '-Xmx2G'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        if (!System.getenv('UNIFIED_GOVERNOR_RESERVED') && !System.getenv('CI')) {
+            throw new GradleException('start it through tests/packaged/gated.py: it reserves the test slot')
+        }
+    }
+}
+
+tasks.withType(ProcessResources).configureEach {
+    def major = target.forge.tokenize('.')[0].toInteger()
+    def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, pack: target.pack]
+    inputs.properties(values)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(values) }
+}
