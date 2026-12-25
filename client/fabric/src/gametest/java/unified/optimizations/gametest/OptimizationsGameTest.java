@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -357,13 +358,21 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
 
     private void open(String levelId) {
         ctx.runOnClient(mc -> mc.execute(() -> mc.createWorldOpenFlows().openWorld(levelId, () -> { })));
+        ctx.waitFor(mc -> inWorld(mc) || ClientEra.screen(mc) instanceof BackupConfirmScreen, 2400);
+        // Forge calls a world with a mod's data (here the test fixtures' enchantments) experimental and asks once.
+        if (ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof BackupConfirmScreen)) {
+            ctx.clickScreenButton("selectWorld.backupJoinSkipButton");
+        }
         waitInWorld();
     }
 
     private void waitInWorld() {
-        ctx.waitFor(mc -> mc.level != null && mc.player != null && mc.getSingleplayerServer() != null
-                && ClientEra.screen(mc) == null, 2400);
+        ctx.waitFor(OptimizationsGameTest::inWorld, 2400);
         ctx.waitTicks(20);
+    }
+
+    private static boolean inWorld(Minecraft mc) {
+        return mc.level != null && mc.player != null && mc.getSingleplayerServer() != null && ClientEra.screen(mc) == null;
     }
 
     /** What Save and Quit does: disconnect the level, then {@code Minecraft.disconnect}. */

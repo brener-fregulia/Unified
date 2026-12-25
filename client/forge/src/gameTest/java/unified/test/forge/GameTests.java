@@ -1,12 +1,11 @@
 package unified.test.forge;
 
-import java.util.List;
-import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.fabric.impl.client.gametest.util.GameTestSyncPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,28 +36,31 @@ public final class GameTests {
 
     private static RegisterKeyMappingsEvent keys;
 
-    private boolean registered;
-
     public GameTests(FMLJavaModLoadingContext context) {
         if (System.getProperty("qol_unified.dev.scenario") != null) {
             DevelopmentAdditions.add("qol_unified:dev_features", new DevFixtures());
             DevelopmentAdditions.add("qol_unified:preview_features", new PreviewFeatures());
         }
         RegisterKeyMappingsEvent.BUS.addListener(event -> {
+            // A failed test ends the render thread with its exception. Idle pool threads would keep the process alive.
+            Thread.currentThread().setUncaughtExceptionHandler((thread, failure) -> {
+                failure.printStackTrace();
+                Runtime.getRuntime().halt(1);
+            });
             ThreadingImpl.unsafeClientInstance = Minecraft.getInstance();
             if (System.getProperty("qol_unified.dev.scenario") != null) {
                 keys = event;
                 new DevKeyMappings().onInitializeClient();
+                DevFixtures.registerDebugEntry(); // a production client never asks DevFixtures for its features
                 keys = null;
             }
         });
-        // Every registry is open while Forge asks for the first one, as in a Fabric initializer.
+        // Forge opens each registry it wraps only while it asks for that registry's entries.
         RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
-            if (!registered) {
-                registered = true;
-                for (ModInitializer initializer : List.of(new DevStats(), new DevSearchItems())) {
-                    initializer.onInitialize();
-                }
+            if (event.getRegistryKey().equals(Registries.STAT_TYPE)) {
+                new DevStats().onInitialize(); // its custom statistic goes to a registry Forge leaves open
+            } else if (event.getRegistryKey().equals(Registries.ITEM)) {
+                new DevSearchItems().onInitialize();
             }
         });
         CreativeModeTabEvents.install();

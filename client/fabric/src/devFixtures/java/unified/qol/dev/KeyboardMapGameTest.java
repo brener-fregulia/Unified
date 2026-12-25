@@ -40,9 +40,10 @@ import net.minecraft.world.item.Items;
  * a real installation. Input is simulated through Fabric's test input (real mouse clicks and key presses).
  */
 final class KeyboardMapGameTest {
-    /** The mod that holds the scenarios: on NeoForge they are all in one. */
+    /** The mod that holds the scenarios: on NeoForge and Forge they are all in one. */
     private static final String TEST_MOD =
-            FabricLoader.getInstance().isModLoaded("neoforge") ? "unified_neoforge_gametest" : "qol_unified_dev";
+            FabricLoader.getInstance().isModLoaded("neoforge") ? "unified_neoforge_gametest"
+                    : FabricLoader.getInstance().isModLoaded("forge") ? "unified_forge_gametest" : "qol_unified_dev";
 
     private final ClientGameTestContext ctx;
 
