@@ -562,7 +562,7 @@ imports of our sources were looked up in Mojang's official 1.21.11 mappings.
 
 **Compiled on 2026-12-25.** The sources of the 26.1 target, adapters included,
 were compiled with `javac --release 21` against 1.21.11 in Mojang's names. This
-is a measurement on temporary copies; no port exists.
+is a measurement on temporary copies, made before the port below.
 
 | Sources | Errors as they are | Errors after renaming | Files left |
 | --- | --- | --- | --- |
@@ -578,7 +578,57 @@ is a measurement on temporary copies; no port exists.
 - **Still not measured:** Mixin targets, which only fail when the game starts,
   resource formats, remapping, the loader modules, and any run.
 
-**How to apply the renames [Open]:** a small name table that the build applies to
-the shared sources for this target, or patches in the existing adapter
-mechanism. Patches would copy context from 56 files and drift with each change to
-them; the table is new build machinery.
+**How to apply the renames: [Approved 2026-12-26, PO]** a name table that the
+build applies, described next.
+
+### Name table (2026-12-26)
+
+[`targets/mc1_21_11/names.txt`](../../targets/mc1_21_11/names.txt) lists names
+that differ and nothing else. A difference in a signature, a lifecycle or
+behaviour is a version adapter in `targets/`, as on every other target.
+
+| Rule | Renames |
+| --- | --- |
+| `type A B` | Class A, where a source imports it, names it in full or uses its simple name |
+| `call A.m n` | Calls of `m` on a variable declared as A, or on A itself |
+| `override A.m n` | Methods `m` that take a parameter of a mapped class, and calls that pass one |
+| `name A.m n` | Every call of `m`; refused when a shared source declares its own `m` |
+
+- [`gradle/names/NameTable.java`](../../gradle/names/NameTable.java) reads the
+  sources with the JDK's own parser. Text, comments and other identifiers never
+  change.
+- The build stops, and writes nothing, when a rule is unused, ambiguous or
+  collides, when the target still has the old name or lacks the new one
+  (checked in Minecraft's and Fabric API's classes), or when a string names
+  something mapped. Mixin targets are strings, so a Mixin always needs an
+  adapter.
+- The result goes to `build/<target>/names/`. Shared sources are never written,
+  nothing generated is committed, and the 26.x builds do not run the tool.
+- `./gradlew verifyNameTable` tests correctness, reproducibility and isolation.
+  Every use of the table runs it first.
+
+### What an obfuscated target changes in the build
+
+- Loom remaps, so the distributed archive is `remapJar`. Fabric runs mods in
+  intermediary names and NeoForge in Mojang's: one JAR cannot serve both, and
+  each has its loader suffix (`unified-client-1.21.11.0-…-fabric.jar`).
+- `verifyDist` has its own contract. The rule against client classes in a server
+  JAR reads Mojang's names, so `verifyNamedJars` checks the JARs before
+  remapping.
+- Everything is compiled by JDK 25 for Java 21, and games run on Java 21.
+- Fabric Loader maps a remapped JAR back only from `fabric.addMods`, so
+  acceptance adds the frozen JAR there and not to the class path.
+
+### Differences found in 1.21.11
+
+| Difference | Kind | Handled by |
+| --- | --- | --- |
+| Drawing, `ClickType`, chat classes, Fabric API's Yarn-style names | Name | Name table |
+| Chat, HUD, F3, container and enchantment screens; food, hearts; world field of view; item decorations; clicks on entities | Mixin target or descriptor | Adapters in `client/java/unified/qol/mixin` |
+| Overlay messages, tags, chunk positions, block entity timers, age lock | Signature | `EraCalls`, `Cooking`, `AgeLock` |
+| Object glyphs have no fallback text | Behaviour | `EraCalls.head` keeps the plain text empty |
+| Text boxes report cursor moves as changes | Behaviour | `TextBoxes` |
+| The game's classes have no local variable table | Mixin | The creative search captures no local |
+| `InetAddress.ofLiteral`, `java.lang.foreign` | Java 21 | `Ipv6Literal`; the test window helper uses LWJGL |
+
+No exceptional patch was needed.
