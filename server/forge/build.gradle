@@ -38,7 +38,8 @@ repositories {
 /** What the main build compiled: the libraries, the companion core and the loader-neutral menu Mixins. */
 def port = mc == '26.3' ? '' : '/' + mc
 def shared = ['libs/protocol', 'libs/updates', 'server/common']
-def built = { String project -> new File(root, "$project/build${project.startsWith('libs') ? '' : port}") }
+// The libraries are shared by all targets, except that a legacy target has its own Java 21 build of the protocol.
+def built = { String project -> new File(root, "$project/build${project.startsWith('libs') && !(legacy && project == 'libs/protocol') ? '' : port}") }
 def sharedClasses = files(shared.collect { new File(built(it), 'classes/java/main') })
 def sharedResources = shared.collect { new File(built(it), 'resources/main') }
 def mixins = new File(built('mods/server'), 'classes/java/main')

@@ -64,6 +64,8 @@ import java.util.zip.ZipInputStream;
  * {@code **} across directories) references a class name starting with PREFIX, e.g. the Paper adapter and Fabric.</li>
  * <li>{@code --confine PREFIX=ALLOWED} (SA4): every entry under PREFIX lies under ALLOWED, e.g. only the Shulker Access
  * engine of the companion core in the Paper plugin.</li>
+ * <li>{@code --java N} (before the first {@code --jar}, MV-Legacy): no class of any JAR or nested JAR needs a Java newer
+ * than N.</li>
  * <li>{@code --same ENTRY=FILE}: ENTRY is present with exactly FILE's bytes, e.g. the license texts and notices. A nested
  * JAR must equal the LICENSE and NOTICE of its {@code --nested-from} directories.</li>
  * </ul>
@@ -126,6 +128,7 @@ public final class ArchiveVerifier {
         List<Map.Entry<String, Path>> forbidFrom = new ArrayList<>();
         List<JarContract> jars = new ArrayList<>();
         JarContract jar = null;
+        int javaRelease = Integer.MAX_VALUE;
         for (int i = 0; i < args.length; i++) {
             String option = args[i];
             if (option.equals("--no-client-mixins")) {
@@ -139,6 +142,7 @@ public final class ArchiveVerifier {
             switch (option) {
                 case "--dir" -> dir = Path.of(value);
                 case "--expect" -> expect.add(value);
+                case "--java" -> javaRelease = Integer.parseInt(value);
                 case "--forbid-from" -> {
                     int eq = value.indexOf('=');
                     forbidFrom.add(Map.entry(value.substring(0, eq), Path.of(value.substring(eq + 1))));
@@ -196,7 +200,7 @@ public final class ArchiveVerifier {
                 problems.add(contract.glob + ": expected exactly one JAR, found " + matches.size());
                 continue;
             }
-            checkJar(matches.get(0), contract, forbiddenEntries, problems);
+            checkJar(matches.get(0), contract, forbiddenEntries, javaRelease, problems);
         }
         return problems;
     }
@@ -206,6 +210,15 @@ public final class ArchiveVerifier {
             throw new IllegalArgumentException(option + " must follow --jar");
         }
         return jar;
+    }
+
+    /** A class built for a newer Java fails only when the game first loads it, so it is checked here. */
+    private static void checkJava(String jar, Map<String, byte[]> content, int javaRelease, List<String> problems) {
+        List<String> newer = content.entrySet().stream().filter(e -> e.getKey().endsWith(".class") && e.getValue().length > 7
+                && e.getValue()[0] == (byte) 0xCA && ((e.getValue()[6] & 0xFF) << 8 | e.getValue()[7] & 0xFF) - 44L > javaRelease).map(Map.Entry::getKey).sorted().toList();
+        if (!newer.isEmpty()) {
+            problems.add(jar + ": " + newer.size() + " classes need a Java newer than " + javaRelease + ", e.g. " + newer.get(0));
+        }
     }
 
     // ---- distribution layout ----
@@ -256,7 +269,7 @@ public final class ArchiveVerifier {
 
     // ---- one JAR ----
 
-    private static void checkJar(Path path, JarContract c, Map<String, String> forbiddenEntries,
+    private static void checkJar(Path path, JarContract c, Map<String, String> forbiddenEntries, int javaRelease,
             List<String> problems) {
         String name = path.getFileName().toString();
         List<String> names;
@@ -279,6 +292,8 @@ public final class ArchiveVerifier {
         for (String entry : names) {
             if (!entry.endsWith("/")) files.add(entry);
         }
+
+        checkJava(name, content, javaRelease, problems);
 
         // Nested JARs: exactly the expected ones, each a different library, none also flattened.
         List<String> nested = files.stream()
@@ -305,6 +320,7 @@ public final class ArchiveVerifier {
             try {
                 Map<String, byte[]> innerContent = read(content.get(n));
                 Set<String> innerFiles = innerContent.keySet();
+                checkJava(name + ": nested " + n, innerContent, javaRelease, problems);
                 for (String inner : innerFiles) {
                     if (inner.endsWith(".class") && files.contains(inner)) {
                         problems.add(name + ": " + inner + " is both flattened and nested in " + n);

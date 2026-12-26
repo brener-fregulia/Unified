@@ -843,7 +843,7 @@ val previewArgs = mutableListOf<String>()
 val namedArgs = mutableListOf<String>()
 
 val distContract: List<String> = buildList {
-    addAll(listOf("--dir", distribution.asFile.path))
+    addAll(listOf("--dir", distribution.asFile.path, "--java", "${rootProject.extra["javaRelease"]}"))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
     if (legacy) listOf("unified-client-*-fabric.jar", "server/unified-server-*-fabric.jar",
@@ -991,6 +991,37 @@ val distContract: List<String> = buildList {
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
         fromArgs(":mods:server") + remapped + serverOnly)
+    // R4: the Forge JARs. Forge gets the libraries and the companion core unpacked (one mod file, no jar-in-jar), its
+    // descriptor, a pack.mcmeta and Mixin configurations declared in the manifest; only its adapter names Forge.
+    if (withForge) {
+        fun forgeOutputs(module: String) = listOf("classes/java/main", "resources/main")
+            .flatMap { listOf("--from", layout.projectDirectory.file("$module/forge/$targetBuild/$it").asFile.path) }
+        val forgeOnly = listOf("--require", "META-INF/mods.toml", "--require", "pack.mcmeta", "--forbid", "fabric.mod.json",
+            "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml",
+            "--forbid-prefix", "META-INF/jars/", "--forbid-prefix", "META-INF/jarjar/", "--forbid-reference", "kotlin/") +
+            listOf("net/fabricmc/", "net/neoforged/", "org/bukkit/", "io/papermc/").flatMap { listOf("--forbid-reference", it) } +
+            listOf("unified/protocol/ProtocolLimits", "unified/release/Platform", "unified/update/UpdateChecker",
+                "unified/server/common/shulker/ShulkerEngine").flatMap { listOf("--require", "$it.class") } +
+            listOf("--isolate", "unified/server/common/**=net/minecraftforge/") + noSigning + licenseArgs("apache") +
+            fromArgs(":libs:protocol", ":libs:updates", ":server:common")
+        addAll(listOf("--jar", "forge/unified-client-*-forge.jar", "--mod-id", "unified_client",
+            "--forge-mod", "unified.client.forge.UnifiedClientForge",
+            "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
+            "--require", "assets/qol_unified/search/aliases/pt_br.json", "--require", "qol_unified.mixins.json",
+            "--require", "unified_optimizations.mixins.json", "--require", "unified_client.forge.mixins.json",
+            "--forbid-prefix", "unified/client/fabric/", "--forbid-prefix", "unified/client/neoforge/",
+            "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
+            "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
+            "--forbid-prefix", "unified/test/") + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
+            listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
+                "unified/client/*").flatMap { listOf("--isolate", "$it=net/minecraftforge/", "--isolate", "$it=unified/client/forge/") })
+        addAll(listOf("--jar", "forge/unified-server-*-forge.jar", "--mod-id", "unified_server",
+            "--forge-mod", "unified.server.forge.UnifiedServerForge", "--require", "unified_server.mixins.json",
+            "--require", "unified/server/mixin/ServerMenuMixin.class", "--forbid", "unified/server/UnifiedServerFabric.class",
+            "--forbid-prefix", "unified/server/neoforge/", "--forbid-prefix", "unified/server/paper/",
+            "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
+            forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
+    }
     if (legacy) {
         // NeoForge: the same classes under Mojang's names, its adapter, and its own jar-in-jar copies of the libraries.
         val jarJar = listOf("protocol" to protocolDirs, "server-common" to serverCommonDirs,
@@ -1061,37 +1092,6 @@ val distContract: List<String> = buildList {
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("gpl") +
         fromArgs(":mods:server", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
-    // R4: the Forge JARs. Forge gets the libraries and the companion core unpacked (one mod file, no jar-in-jar), its
-    // descriptor, a pack.mcmeta and Mixin configurations declared in the manifest; only its adapter names Forge.
-    if (withForge) {
-        fun forgeOutputs(module: String) = listOf("classes/java/main", "resources/main")
-            .flatMap { listOf("--from", layout.projectDirectory.file("$module/forge/$targetBuild/$it").asFile.path) }
-        val forgeOnly = listOf("--require", "META-INF/mods.toml", "--require", "pack.mcmeta", "--forbid", "fabric.mod.json",
-            "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml",
-            "--forbid-prefix", "META-INF/jars/", "--forbid-prefix", "META-INF/jarjar/", "--forbid-reference", "kotlin/") +
-            listOf("net/fabricmc/", "net/neoforged/", "org/bukkit/", "io/papermc/").flatMap { listOf("--forbid-reference", it) } +
-            listOf("unified/protocol/ProtocolLimits", "unified/release/Platform", "unified/update/UpdateChecker",
-                "unified/server/common/shulker/ShulkerEngine").flatMap { listOf("--require", "$it.class") } +
-            listOf("--isolate", "unified/server/common/**=net/minecraftforge/") + noSigning + licenseArgs("apache") +
-            fromArgs(":libs:protocol", ":libs:updates", ":server:common")
-        addAll(listOf("--jar", "forge/unified-client-*-forge.jar", "--mod-id", "unified_client",
-            "--forge-mod", "unified.client.forge.UnifiedClientForge",
-            "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
-            "--require", "assets/qol_unified/search/aliases/pt_br.json", "--require", "qol_unified.mixins.json",
-            "--require", "unified_optimizations.mixins.json", "--require", "unified_client.forge.mixins.json",
-            "--forbid-prefix", "unified/client/fabric/", "--forbid-prefix", "unified/client/neoforge/",
-            "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
-            "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
-            "--forbid-prefix", "unified/test/") + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
-            listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
-                "unified/client/*").flatMap { listOf("--isolate", "$it=net/minecraftforge/", "--isolate", "$it=unified/client/forge/") })
-        addAll(listOf("--jar", "forge/unified-server-*-forge.jar", "--mod-id", "unified_server",
-            "--forge-mod", "unified.server.forge.UnifiedServerForge", "--require", "unified_server.mixins.json",
-            "--require", "unified/server/mixin/ServerMenuMixin.class", "--forbid", "unified/server/UnifiedServerFabric.class",
-            "--forbid-prefix", "unified/server/neoforge/", "--forbid-prefix", "unified/server/paper/",
-            "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
-            forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
-    }
     if (!paperTarget) return@buildList
     // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
     addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",

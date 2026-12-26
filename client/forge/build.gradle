@@ -42,8 +42,10 @@ def glfw = legacy || mc.startsWith('26.1') || mc == '26.2' ? '-glfw' : ''
 /** The classes the main build compiled: :client:common and the three nested libraries. */
 def port = mc == '26.3' ? '' : '/' + mc
 def shared = ['client/common', 'libs/protocol', 'libs/updates', 'server/common']
-def sharedClasses = files(shared.collect { new File(root, "$it/build${it.startsWith('libs') ? '' : port}/classes/java/main") })
-def sharedResources = shared.collect { new File(root, "$it/build${it.startsWith('libs') ? '' : port}/resources/main") }
+// The libraries are shared by all targets, except that a legacy target has its own Java 21 build of the protocol.
+def built = { String project -> new File(root, "$project/build${project.startsWith('libs') && !(legacy && project == 'libs/protocol') ? '' : port}") }
+def sharedClasses = files(shared.collect { new File(built(it), 'classes/java/main') })
+def sharedResources = shared.collect { new File(built(it), 'resources/main') }
 
 /** What :tests:neoforge-gametest:contents assembled: Fabric's game-test module, the scenarios, their fixtures. */
 def scenarios = new File(root, 'tests/neoforge-gametest/build/contents')

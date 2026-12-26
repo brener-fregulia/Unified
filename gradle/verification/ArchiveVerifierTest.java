@@ -78,8 +78,9 @@ public final class ArchiveVerifierTest {
             default -> throw new IllegalArgumentException("unknown suite " + suite);
         };
         // R4: dist/forge/, unless the build left Forge out (-Punified.forge=false).
-        if (suite.matches("dist|fabric") && Arrays.asList(contract).contains(FORGE_CLIENT)) {
-            scenarios = concat(scenarios, forge());
+        if (suite.matches("dist|fabric|legacy")) {
+            scenarios = concat(scenarios, java());
+            if (Arrays.asList(contract).contains(FORGE_CLIENT)) scenarios = concat(scenarios, forge());
         }
         deleteTree(work);
         int n = 0;
@@ -355,6 +356,21 @@ public final class ArchiveVerifierTest {
                 Scenario.jar("UC7 jar-in-jar list names a missing library", CLIENT,
                         e -> e.replaceAll("META-INF/jarjar/metadata.json", "META-INF/jars/unified-protocol-",
                                 "META-INF/jars/absent-"), "absent-"));
+    }
+
+    /** MV-Legacy: classes the target's Java cannot load, in a JAR and in one it nests. */
+    private static List<Scenario> java() {
+        String protocol = "unified/protocol/ProtocolLimits.class";
+        return List.of(
+                Scenario.jar("J1 class for a newer Java", CLIENT, e -> newer(e, "unified/client/ClientBootstrap.class"),
+                        "1 classes need a Java newer than \\d+, e.g. unified/client/ClientBootstrap.class"),
+                Scenario.jar("J2 nested library for a newer Java", CLIENT,
+                        e -> e.edit(e.first("META-INF/jars/unified-protocol-"), inner -> newer(inner, protocol)),
+                        "unified-protocol-.*1 classes need a Java newer than"));
+    }
+
+    private static void newer(Entries e, String name) {
+        e.get(name)[7] = 99;
     }
 
     /** R4: the Forge client and server JARs. */
