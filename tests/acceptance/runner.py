@@ -1210,7 +1210,9 @@ def freeze_client(directory, minecraft):
     """Copies the target's verified client JAR into this run, read-only, once; games load only that copy."""
     if minecraft in FROZEN:
         return FROZEN[minecraft]
-    jars = sorted(distribution(minecraft).glob(f"unified-client-{minecraft}.*.jar"))
+    # MV-Legacy: an obfuscated target has one client JAR per loader; these cases run on Fabric.
+    loader = "-fabric" if minecraft.startswith("1.") else ""
+    jars = sorted(distribution(minecraft).glob(f"unified-client-{minecraft}.*{loader}.jar"))
     if len(jars) != 1:
         raise FileNotFoundError(f"expected one verified unified-client-{minecraft} JAR in {distribution(minecraft)}; "
                                 f"build and verify it first (collectJars)")
