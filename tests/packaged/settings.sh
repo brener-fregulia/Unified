@@ -34,7 +34,7 @@
 # ~/.minecraft or a launcher. Installers run headless and accept no licence; clients run offline. On KDE Plasma
 # (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
 # output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
-# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1) runs the NeoForge scenarios on a port target, in an instance of its own;
+# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11) runs the NeoForge scenarios on a port target, in an instance of its own;
 #   build with -Punified.mc=$MC --no-configuration-cache. The Fabric scenarios are 26.3 only.
 # Build first: ./gradlew collectJars :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 #   :tests:background-window:jar
@@ -42,6 +42,9 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+mc="${MC:-26.3}"
+# Minecraft 1.21.x runs on Java 21 (UNIFIED_JDK_21, by default the verified copy in run/jdk-21).
+case "$mc" in 1.*) JAVA_HOME="${UNIFIED_JDK_21:-$here/run/jdk-21}" ;; esac
 java_home="${JAVA_HOME:-/usr/lib/jvm/java-25-openjdk}"
 java="$java_home/bin/java"
 downloads="$here/run/downloads"
@@ -50,7 +53,6 @@ mkdir -p "$downloads"
 client_version="$(sed -n 's/^mod_version=//p' "$root/client/gradle.properties")"
 legacy_dir="${LEGACY_DIR:-}"
 
-mc="${MC:-26.3}"
 dist="$root/dist"
 module_build() { echo "$root/tests/$1/build"; }
 if [ "$mc" != 26.3 ]; then
@@ -68,6 +70,7 @@ case "$mc" in
   26.2) NEOFORGE=26.2.0.95; installer_sha1=70f09ae3a331bea6f247a20f08219eda00c15e4b ;;
   26.1.2) NEOFORGE=26.1.2.130; installer_sha1=ed78b45171441ef57036b4dea5b218fcc9dfa8fb ;;
   26.1.1) NEOFORGE=26.1.1.15-beta; installer_sha1=2c1372a6ec59f93937796ac54ac97000d91e272c ;;
+  1.21.11) NEOFORGE=21.11.48; installer_sha1=cbee85d1bfd39bec102e8ce181a9d1b27319eb54 ;;  # 2026-12-26
   26.1) NEOFORGE=26.1.0.19-beta; installer_sha1=7d9f928b8d34fcbb1ea7bad30f6c4849bab4aef7 ;;
   *) echo "unknown target $mc" >&2; exit 2 ;;
 esac
@@ -81,6 +84,7 @@ case "$mc" in
   26.2) FORGE=65.1.10; forge_sha1=c2cc966ee031a135d66815a6dbcd57ac1620fcdf ;;
   26.1.2) FORGE=64.1.8; forge_sha1=22f324eda3c0252fc322ec1c04ee152a6705ccbe ;;
   26.1.1) FORGE=63.0.2; forge_sha1=e62ae992c27bb98989fbabc70eb627b840bcd168 ;;
+  1.21.11) FORGE=61.2.6; forge_sha1=fb64edda26b4bb58b6d2aac5c874c23f78db17e3 ;;  # 2026-12-26
   26.1) FORGE=62.0.9; forge_sha1=c056b14c0f11226a0b6a03ed5e27452310353404 ;;
 esac
 FORGE_INSTALLER="https://maven.minecraftforge.net/net/minecraftforge/forge/$mc-$FORGE/forge-$mc-$FORGE-installer.jar|$forge_sha1"
@@ -174,7 +178,8 @@ start() {
   local loader="$1" scenario="$2" dir version timeout=300; dir="$(instance "$loader")"
   case "$loader/$scenario" in forge/game-*) forge_game "${scenario#game-}"; return ;; esac
   [ -d "$dir/versions" ] || { echo "run 'install $loader' first" >&2; exit 2; }
-  local client_jar="$dist/unified-client-*.jar" expected="$client_version"
+  local suffix=; case "$mc" in 1.*) suffix="-$loader" ;; esac  # no universal JAR where Minecraft is obfuscated
+  local client_jar="$dist/unified-client-*$suffix.jar" expected="$client_version"
   if [ "$scenario" = preview ]; then client_jar="$root/build/preview/unified-client-*-preview.jar"; expected+="+preview"; fi
   local jvm=("-Dunified_client.test.version=$expected")
   case "$scenario" in old|legacy) [ -d "$legacy_dir" ] || { echo "set LEGACY_DIR to the former JARs" >&2; exit 2; } ;; esac

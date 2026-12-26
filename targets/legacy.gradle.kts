@@ -21,7 +21,11 @@ for (module in modules) {
 
 // The target's own adapters are written in its names already; everything else goes through its name table.
 val sourceSets = modules.flatMap { module -> module.extensions.getByType<SourceSetContainer>().map { module to it } }
-val shared = sourceSets.flatMap { (_, set) -> set.java.files }.toSortedSet().filterNot { it.startsWith(own) }
+// client/forge and server/forge are builds of their own, which compile these copies of their sources. Forge's client
+// game tests are 26.3 only; their facade declares Fabric API's own names.
+val forge = listOf("client/forge/src/main", "client/forge/src/era26_1/java/unified/client/forge/mixin", "client/forge/src/runtimeTest", "server/forge/src/main",
+    "server/forge/src/era26_1", "server/forge/src/gametest").flatMap { fileTree(rootProject.file(it)) { include("**/*.java") }.files }
+val shared = (sourceSets.flatMap { (_, set) -> set.java.files } + forge).toSortedSet().filterNot { it.startsWith(own) }
 val renamed = layout.projectDirectory.dir("build/$target/names")
 val applyNames by tasks.registering(Exec::class) {
     group = "build"

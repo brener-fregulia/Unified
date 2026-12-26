@@ -17,7 +17,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -140,13 +140,14 @@ final class ModMenuGameTest {
         ctx.setScreen(TitleScreen::new);
     }
 
-    /** Clicks Mod Menu's Configure button for the selected mod: the active sprite button in the details pane. */
+    /** Clicks Mod Menu's Configure button for the selected mod: the active icon button in the details pane. */
     private void clickConfigure() {
         clickAt(ctx.computeOnClient(mc -> {
             List<AbstractWidget> found = new ArrayList<>();
             visit(ClientEra.screen(mc), w -> {
-                // The search row's filter toggle is a sprite button too; Configure is in the details pane (right).
-                if (w instanceof SpriteIconButton && EraWidgets.visible(w) && w.active && w.getX() >= ClientEra.screen(mc).width / 2) {
+                // The filter toggle is an icon button too; Configure is in the details pane (right). Its class differs between
+                // Mod Menu versions; the pane's other buttons are wide.
+                if (w instanceof Button && w.getWidth() == w.getHeight() && EraWidgets.visible(w) && w.active && w.getX() >= ClientEra.screen(mc).width / 2) {
                     found.add(w);
                 }
             });

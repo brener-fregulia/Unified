@@ -43,6 +43,7 @@ import getpass
 import os
 import pathlib
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -591,6 +592,10 @@ def main():
         if isolated:
             env.update(SDL_WINDOW_ACTIVATE_WHEN_SHOWN="0", SDL_WINDOW_ACTIVATE_WHEN_RAISED="0",
                        SDL_VIDEO_DRIVER="x11", SDL_VIDEO_FORCE_EGL="1")
+            if re.match(r"(neoforge-21\.|1\.21|fabric-loader-.*-1\.21)", a.version):
+                # Before 26.1 Minecraft opens its window through GLFW, which follows the session type.
+                env["XDG_SESSION_TYPE"] = "x11"
+                env.pop("WAYLAND_DISPLAY", None)
             env.pop("XDG_ACTIVATION_TOKEN", None)
             env.pop("DESKTOP_STARTUP_ID", None)
             add = [arg for arg in command if arg.startswith("-Dfabric.addMods=")]

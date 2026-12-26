@@ -7,6 +7,9 @@ import net.minecraft.network.QueryProperties;
 
 /** 26.4 test-only constructors: key events carry a repeat flag, addresses query properties (MV2.2 adapter). */
 public final class TestEra {
+    /** What vanilla sends for one right-click on an entity: one interaction. */
+    public static final int ENTITY_INTERACTIONS = 1;
+
     private TestEra() {}
 
     public static KeyEvent key(int key, int scancode, int modifiers) {

@@ -644,19 +644,48 @@ public final class Sa2FabricScenario {
         return ItemStack.matches(a, b);
     }
 
-    /** The client shows the server's stacks for these menu slots and the cursor. */
+    /** The client shows the server's stacks for these menu slots and the cursor; a difference is logged by component. */
     boolean synced(int... slots) {
         ctx.waitTicks(2);
         for (int s : slots) {
             ItemStack serverStack = serverSlot(s);
-            boolean same = ctx.computeOnClient(m -> ItemStack.matches(m.player.containerMenu.getSlot(s).getItem(),
-                    serverStack));
-            if (!same) {
+            String different = ctx.computeOnClient(m -> difference(m.player.containerMenu.getSlot(s).getItem(), serverStack));
+            if (!different.isEmpty()) {
+                Log.info("SA2 " + mc + " slot " + s + " differs, client | server: " + different);
                 return false;
             }
         }
         ItemStack serverCarried = serverCursor();
-        return ctx.computeOnClient(m -> ItemStack.matches(m.player.containerMenu.getCarried(), serverCarried));
+        String different = ctx.computeOnClient(m -> difference(m.player.containerMenu.getCarried(), serverCarried));
+        if (!different.isEmpty()) {
+            Log.info("SA2 " + mc + " cursor differs, client | server: " + different);
+        }
+        return different.isEmpty();
+    }
+
+    /** Empty when the stacks match; otherwise the count, components or contents that do not. */
+    static String difference(ItemStack a, ItemStack b) {
+        if (ItemStack.matches(a, b)) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(a + " | " + b);
+        for (var type : b.getComponents().keySet()) {
+            if (type != DataComponents.CONTAINER && !java.util.Objects.equals(a.get(type), b.get(type))) {
+                out.append("; ").append(type).append(' ').append(a.get(type)).append(" | ").append(b.get(type));
+            }
+        }
+        if (isBox(a) && isBox(b)) {
+            List<ItemStack> inA = contents(a);
+            List<ItemStack> inB = contents(b);
+            out.append("; contents ").append(inA.size()).append(" | ").append(inB.size());
+            for (int i = 0; i < Math.min(inA.size(), inB.size()); i++) {
+                String inner = difference(inA.get(i), inB.get(i));
+                if (!inner.isEmpty()) {
+                    out.append("; [").append(i).append("] ").append(inner);
+                }
+            }
+        }
+        return out.toString();
     }
 
     ShulkerAccessClient.Last last() {

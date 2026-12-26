@@ -182,7 +182,7 @@ final class ContainerAccessGameTest {
         ctx.getInput().releaseKey(o -> o.keyShift);
         ctx.waitTicks(5);
         check(rotation() == 1 && !containerOpen(), "sneaking turns the framed item: " + rotation());
-        check(uses.equals(List.of("entity MAIN_HAND")), "sneaking on a frame: " + uses);
+        check(uses.equals(Collections.nCopies(TestEra.ENTITY_INTERACTIONS, "entity MAIN_HAND")), "sneaking on a frame: " + uses);
     }
 
     private void heldItems() {

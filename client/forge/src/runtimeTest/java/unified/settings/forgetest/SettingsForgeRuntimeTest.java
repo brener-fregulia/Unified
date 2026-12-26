@@ -23,7 +23,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -205,22 +204,22 @@ public final class SettingsForgeRuntimeTest {
     }
 
     private void loading() {
-        IModInfo client = ModList.getModContainerById("unified_client").orElseThrow().getModInfo();
+        IModInfo client = TestMods.mod("unified_client").orElseThrow().getModInfo();
         String expected = System.getProperty("unified_client.test.version", "?");
         report.put("client.version", client.getVersion().toString());
         report.put("client.file", client.getOwningFile().getFile().getFileName());
         check(client.getVersion().toString().equals(expected), "client version " + expected);
-        long copies = ModList.getMods().stream().filter(m -> m.getModId().equals("unified_client")).count();
+        long copies = TestMods.all().stream().filter(m -> m.getModId().equals("unified_client")).count();
         check(copies == 1, "one unified_client, found " + copies);
         for (String legacy : List.of("qol_unified", "unified_optimizations", "unified_settings")) {
-            check(!ModList.isLoaded(legacy), "no legacy " + legacy);
+            check(!TestMods.isLoaded(legacy), "no legacy " + legacy);
         }
         // R2.4: the client needs no Kotlin runtime. Kotlin for Forge may still be installed for another mod
         // (coexistence); the packaged script checks the reported values against the scenario.
         List<String> clientDependencies = client.getDependencies().stream().map(d -> d.getModId()).toList();
         report.put("client.dependencies", String.join(",", clientDependencies));
         check(!clientDependencies.contains("kotlinforforge"), "unified_client does not depend on Kotlin for Forge");
-        report.put("kff.loaded", String.valueOf(ModList.isLoaded("kotlinforforge")));
+        report.put("kff.loaded", String.valueOf(TestMods.isLoaded("kotlinforforge")));
         report.put("kotlin.present", String.valueOf(classPresent("kotlin.Unit")));
         report.put("settings.module", String.valueOf(SettingsEntry.class.getModule().getName()));
         report.put("settings.classloader", SettingsEntry.class.getClassLoader().getName());

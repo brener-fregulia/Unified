@@ -16,8 +16,13 @@ def targets = [
     '26.4.1': [forge: '68.0.2', pack: 129], '26.4': [forge: '67.0.8', pack: 129], '26.3': [forge: '66.1.13', pack: 121],
     '26.2': [forge: '65.1.10', pack: 107], '26.1.2': [forge: '64.1.8', pack: 101],
     '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
+    '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
 ]
 def target = targets[mc]
+/** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */
+def legacy = mc.startsWith('1.')
+def release = legacy ? 21 : 25
+def source = { String path -> legacy ? new File(root, "build/$mc/names/server/forge/$path") : file(path) }
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
 base.archivesName = 'unified-server'
@@ -43,8 +48,10 @@ def tests = new File(built('mods/server'), 'classes/java/gametest')
 
 sourceSets {
     // 26.4 accepts only its own permission checks in the command tree.
-    main.java.srcDir(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java')
+    main.java.srcDirs = [source('src/main/java'), source(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java'),
+        legacy ? new File(root, "targets/mc${mc.replace('.', '_')}/server/forge-java") : file('src/mods26/java')]
     gametest {
+        java.srcDirs = [source('src/gametest/java')]
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
@@ -57,7 +64,7 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = release
     options.encoding = 'UTF-8'
 }
 

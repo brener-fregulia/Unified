@@ -14,8 +14,9 @@ repositories {
 }
 
 dependencies {
-    // The Mixin build Fabric Loader 0.20.1 itself ships (no new runtime dependency).
-    compileOnly("net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7")
+    // The Mixin build NeoForge 21.11.48 ships (no new runtime dependency). Since 0.17 @Redirect has a list of points,
+    // which that NeoForge's MixinExtras cannot read; every later Mixin reads the single one written here.
+    compileOnly("net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7")
     // The LWJGL build Minecraft 26.1 and 26.2 ship (1.21.11: 3.3.3, with the same calls); compile-only, the game provides it at run time.
     compileOnly("org.lwjgl:lwjgl:3.4.1")
     compileOnly("org.lwjgl:lwjgl-glfw:3.4.1")

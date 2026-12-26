@@ -6,6 +6,9 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 
 /** 1.21.11 test-only access (version adapter; never in the distributed JAR). */
 public final class TestEra {
+    /** What vanilla sends for one right-click on an entity: interactAt, then interact. */
+    public static final int ENTITY_INTERACTIONS = 2;
+
     private TestEra() {}
 
     public static KeyEvent key(int key, int scancode, int modifiers) {

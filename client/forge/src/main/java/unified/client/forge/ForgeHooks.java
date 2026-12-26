@@ -37,7 +37,6 @@ import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.jspecify.annotations.Nullable;
 import unified.client.ClientBootstrap;
@@ -81,7 +80,7 @@ final class ForgeHooks implements LoaderHooks {
         });
         // Forge collects reload listeners once, before the key mappings with which the components start. Appended, so
         // it runs after vanilla's own listeners, the languages among them.
-        RegisterClientReloadListenersEvent.BUS.addListener(event -> event.registerReloadListener(
+        RegisterClientReloadListenersEvent.BUS.addListener(event -> EraForge.addReloadListener(event,
                 (ResourceManagerReloadListener) manager -> reloads.forEach(listener -> listener.accept(manager))));
     }
 
@@ -117,23 +116,23 @@ final class ForgeHooks implements LoaderHooks {
 
     @Override
     public String clientVersion() {
-        return ModList.getModContainerById(ClientBootstrap.MOD_ID)
+        return EraForge.mod(ClientBootstrap.MOD_ID)
                 .map(mod -> mod.getModInfo().getVersion().toString()).orElse("unknown");
     }
 
     @Override
     public boolean isLoaded(String modId) {
-        return ModList.isLoaded(modId);
+        return EraForge.isLoaded(modId);
     }
 
     @Override
     public Optional<String> modName(String modId) {
-        return ModList.getModContainerById(modId).map(mod -> mod.getModInfo().getDisplayName());
+        return EraForge.mod(modId).map(mod -> mod.getModInfo().getDisplayName());
     }
 
     @Override
     public List<Mod> modsWithFile(String path) {
-        return ModList.getMods().stream()
+        return EraForge.mods().stream()
                 .filter(mod -> Files.exists(mod.getOwningFile().getFile().findResource(path)))
                 .map(mod -> new Mod(mod.getModId(), mod.getDisplayName())).toList();
     }

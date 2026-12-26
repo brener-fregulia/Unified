@@ -17,8 +17,13 @@ def targets = [
     '26.4.1': [forge: '68.0.2', pack: 129], '26.4': [forge: '67.0.8', pack: 129], '26.3': [forge: '66.1.13', pack: 121],
     '26.2': [forge: '65.1.10', pack: 107], '26.1.2': [forge: '64.1.8', pack: 101],
     '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
+    '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
 ]
 def target = targets[mc]
+/** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */
+def legacy = mc.startsWith('1.')
+def release = legacy ? 21 : 25
+def source = { String path -> legacy ? new File(root, "build/$mc/names/client/forge/$path") : file(path) }
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
 base.archivesName = 'unified-client'
@@ -32,7 +37,7 @@ repositories {
 }
 
 /** Before 26.3 Minecraft opens its window through GLFW, not SDL. */
-def glfw = mc.startsWith('26.1') || mc == '26.2' ? '-glfw' : ''
+def glfw = legacy || mc.startsWith('26.1') || mc == '26.2' ? '-glfw' : ''
 
 /** The classes the main build compiled: :client:common and the three nested libraries. */
 def port = mc == '26.3' ? '' : '/' + mc
@@ -52,9 +57,12 @@ tasks.register('sharedFacade', Sync) {
 
 /** The packaged start test: a second mod that drives the title screen and carries the background-window Mixin. */
 sourceSets {
-    // What differs between Minecraft releases (EraForge, the gizmo Mixin): 26.1.x or later.
-    main.java.srcDir(mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')
+    // What differs between Minecraft releases (EraForge, the gizmo Mixin): up to 26.1.x, or later.
+    main.java.srcDirs = [source('src/main/java'), source(legacy || mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')]
+    if (legacy) main.java.srcDir(new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-java"))
     runtimeTest {
+        java.srcDirs = [source('src/runtimeTest/java'), legacy
+            ? new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-test-java") : file('src/runtimeTestMods26/java')]
         compileClasspath += sourceSets.main.compileClasspath
         // Forge's own form of the background-window Mixin; the GLFW one applies to Forge as it is.
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
@@ -78,7 +86,7 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = release
     options.encoding = 'UTF-8'
 }
 

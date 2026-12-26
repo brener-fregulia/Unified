@@ -730,7 +730,7 @@ dependencies {
 // R4: the Forge client and server, dist/forge/. Each is a build of its own (client/forge, server/forge), so ForgeGradle
 // never shares a class path with Loom and ModDevGradle; they pack the classes compiled here. -Punified.forge=false
 // leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
-val withForge = !legacy && providers.gradleProperty("unified.forge").orNull != "false" // MV-Legacy: Fabric first
+val withForge = providers.gradleProperty("unified.forge").orNull != "false"
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."
     dependsOn(compiled.map { "$it:classes" })

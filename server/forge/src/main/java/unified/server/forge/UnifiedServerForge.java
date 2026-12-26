@@ -19,7 +19,6 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -204,7 +203,7 @@ public final class UnifiedServerForge {
         }
 
         private static String modVersion(String id) {
-            return ModList.getModContainerById(id).map(mod -> mod.getModInfo().getVersion().toString())
+            return EraMods.mod(id).map(mod -> mod.getModInfo().getVersion().toString())
                     .orElse("not loaded");
         }
     }
