@@ -103,9 +103,10 @@ public final class TestEra {
         }
     }
 
-    /** 1.21.11 does not record where a chat message came from; callers also check its text. */
+    /** 1.21.11 does not record where a chat message came from, but it tags the system's own messages. */
     public static boolean fromPlayer(net.minecraft.client.GuiMessage message) {
-        return true;
+        return message.tag() != net.minecraft.client.GuiMessageTag.system()
+                && message.tag() != net.minecraft.client.GuiMessageTag.systemSinglePlayer();
     }
 
     /** A player's chat message as vanilla keeps it. */

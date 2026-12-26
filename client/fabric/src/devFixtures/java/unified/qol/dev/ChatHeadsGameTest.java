@@ -109,9 +109,19 @@ final class ChatHeadsGameTest {
     private static int matches(java.awt.image.BufferedImage image, int scale, int y, int[] expected) {
         int count = 0;
         for (int x = 0; x <= image.getWidth() / scale - 8; x++) {
-            if (java.util.Arrays.equals(expected, face(image, scale, x, y))) count++;
+            if (sameFace(expected, face(image, scale, x, y))) count++;
         }
         return count;
+    }
+
+    /** Equal but for the blending of a glyph: on 1.21.11 the Chat Heads mod's popup face differs by up to 3 of 255. */
+    private static boolean sameFace(int[] a, int[] b) {
+        for (int i = 0; i < a.length; i++) {
+            for (int shift = 0; shift <= 16; shift += 8) {
+                if (Math.abs((a[i] >> shift & 0xFF) - (b[i] >> shift & 0xFF)) > 4) return false;
+            }
+        }
+        return true;
     }
 
     private static int[] face(java.awt.image.BufferedImage image, int scale, int left, int fromBottom) {

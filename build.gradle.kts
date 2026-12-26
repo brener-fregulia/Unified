@@ -604,6 +604,9 @@ subprojects {
         if (legacy) javaLauncher.set(project.extensions.getByType<JavaToolchainService>() // the target's own Java
             .launcherFor { languageVersion = JavaLanguageVersion.of(21) })
         jvmArgumentProviders.add(TestInstanceMarker(path))
+        // Fabric's client game tests for 1.21.x can lose a wake-up between network threads and then stop the game after
+        // 10 seconds; the 26.x versions no longer have that synchronizer. This is Fabric's own switch for it.
+        if (legacy) systemProperty("fabric.client.gametest.disableNetworkSynchronizer", "true")
         if (port && name.startsWith("runGameTest")) systemProperty("java.awt.headless", "true")
         // A Paper or Fabric dedicated scenario's client starts a server process: two instances. A benchmark takes
         // every slot.
