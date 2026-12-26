@@ -1431,7 +1431,7 @@ server ([installation](#installation-for-the-po), SA-05 to SA-09).
 | 26.4.1 | none (latest 90, `BETA`) | – | Not a target yet |
 | 26.4 | none (`ALPHA` only) | – | Not a target |
 | 26.3 | 278 (2026-12-23) | `4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80` | Candidate; 273 and 277 stay the qualified builds |
-| 26.2 | 135 (2026-10-25) | `ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1` | Ported, not run on a real server |
+| 26.2 | 135 (2026-10-25) | `ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1` | Passes `AT3-PAPER-TCP` with the Paper and universal JARs (2026-12-26); Shulker Access stays refused |
 | 26.1.2 | 74 (2026-07-06) | `1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7` | Ported, not run on a real server |
 | 26.1.1 | none (`ALPHA` only) | – | Not a target |
 | 26.1 | no Paper release | – | Not applicable |

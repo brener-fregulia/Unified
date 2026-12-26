@@ -1,6 +1,6 @@
 # Handoff: continuous pre-REL1 brief of 2026-12-23
 
-State on 2026-12-25. The PO resumed package 9 on the laptop. Starting HEAD of
+State on 2026-12-26. The PO resumed package 9 on the laptop. Starting HEAD of
 the brief: `ecb0159`; of the laptop sessions: `357fdde` and `7fec617`.
 
 | # | Package | State | Commit |
@@ -13,7 +13,7 @@ the brief: `ecb0159`; of the laptop sessions: `357fdde` and `7fec617`.
 | 6 | Configuration import and export | Done | `84bc81c` |
 | 7 | R3 build profiles | Done | `14755e6` |
 | 8 | Minecraft 26.x on Fabric | Done ([evidence](../qa/mv2-3-modern-client.md)) | `bc15e7f` (26.4.1) and the commit that adds this file (26.2, 26.1.2, 26.1.1, 26.1) |
-| 9 | NeoForge, universal client, Forge, 1.21.x | In progress: NeoForge and Forge, client and server, run on every 26.x version; 1.21.x not started | See below |
+| 9 | NeoForge, universal client, Forge, 1.21.x | In progress: NeoForge and Forge, client and server, run on every 26.x version; 1.21.11 in progress on a branch | See below |
 
 ## Package 9: state
 
@@ -29,8 +29,8 @@ a support claim.
 | Forge client | All seven 26.x versions pass a packaged start from `dist/forge/` | [Record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence) |
 | Shared game scenarios on Forge 26.3 | Every applicable scenario passes on the production JAR | [Record](../qa/r4-neoforge-client.md#game-scenarios-on-forge-263) |
 | Forge server | All seven 26.x versions pass the server game tests; a real 26.3 server passes over TCP | [Record](../architecture/unified-server-companion.md#27-unified-server-forge-adapter-2026-12-25) |
-| Paper | 26.3 builds 273 and 277 qualified. 26.2 (build 135) and 26.1.2 (build 74) are ported and wait for a real run. 278 (26.3) is not qualified | [Survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25) |
-| 1.21.x | Not started; static distance to 1.21.11 measured | [Table](../architecture/multi-version-client.md#distance-to-12111-2026-12-24) |
+| Paper | 26.3 builds 273 and 277 qualified. 26.2 build 135 passes on a real server, without Shulker Access. 26.1.2 (build 74) is ported and waits for a real run. 278 (26.3) is not qualified | [Survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25) |
+| 1.21.x | 1.21.11 in progress on `wip/legacy-1.21.11`; the others not started | [Session](#laptop-session-of-2026-12-26) |
 
 Package 9 commits on `main`: `9d30ccb` (universal client), `789f6d3` (NeoForge
 ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
@@ -65,20 +65,66 @@ ports), `3323bad` and `0ad93c0` (Forge), `d741633` and `118c6d2`
   admission needs. Never edit `tests/packaged/settings.sh` in place while it runs.
 - The laptop needs a private headless KWin for graphical runs, as before.
 
+### Laptop session of 2026-12-26
+
+Branch `wip/legacy-1.21.11`, from `67f313d`; **not merged to `main`**. The PO
+stopped the session with checks still open. Nothing here is a support claim.
+
+**Minecraft 1.21.11** (name table, adapters and one JAR per loader:
+[architecture](../architecture/multi-version-client.md),
+[packaging](packaging-guard.md)):
+
+| Part | State |
+| --- | --- |
+| JARs | Client and server for Fabric, NeoForge and Forge; `verifyDist` and its 68 negative scenarios pass (at `2a387d9`) |
+| Packaged start | Passes on Fabric, NeoForge 21.11.48 and Forge 61.2.6 |
+| Fabric acceptance | 35 of 43 cases have a PASS, on commits up to `78fad94`; there is no run of the whole set on one commit |
+| NeoForge, Forge | No game scenario, server game test or real server run |
+| Paper | Not started; build 133 is stable. 1.21.5 and 1.21.9 have ALPHA builds only |
+
+The eight Fabric cases without a PASS (`9f8b639` and `295af71` compile and pass
+the unit tests, but no game run has confirmed them):
+
+| Case | Cause | State |
+| --- | --- | --- |
+| `RV3-REI`, `RV3-JEI-REI` | Product defect: REI creates its plugins before Unified Client starts, and the game stopped at startup | Fixed in `9f8b639` |
+| `AT2-TARGET`, `AT2-INVENTORY-SEARCH`, `IS1-SORT` | Fabric's old network synchronizer can lose a wake-up and stops the game after 10 seconds | Switched off in `295af71`. `AT2-TARGET` also failed once with no overlay drawn; that cause is not confirmed |
+| `AT2-CHAT` | The test took a system line for a player line | Test changed in `295af71` |
+| `CH2-COEXIST` | The other mod's popup face differs by up to 3 of 255; the screenshot is right | Tolerance of 4 in `295af71` |
+| `AT3-LAN` | Not started: not enough memory | Run it |
+
+**Paper 26.2 build 135** passes `AT3-PAPER-TCP` on a real server with the Paper JAR
+(`0e47250`, `run-vqr9uc66`) and with the universal JAR (`7771abc`,
+`run-zso_h_zw`), which now accepts 26.2. **Paper 26.1.2** has not run: its first
+attempt found no memory and the second was stopped. Both fixtures exist.
+
+Practical notes:
+
+- `/tmp` is memory on the laptop. A worktree with builds there took 3.5 GB and
+  kept Paper from being admitted.
+- Idle Gradle daemons do the same, those the runner starts included.
+- Never build while a game waits or runs. Use one checkout per run.
+
 ### Next steps
 
-1. When the PO creates the `paper-26.2` and `paper-26.1.2` fixtures, run
-   `AT3-PAPER-TCP` there with `--server-artifact fallback`. After a PASS, add the
-   release to `validatedPaper` in `server/universal` and run the universal JAR.
-2. On the desktop, three JVMs: `SA3-TCP`, then Paper 278 with `SA4-PAPER-TCP`.
-3. Decide how 1.21.11 applies the renamed drawing API
-   ([measurement](../architecture/multi-version-client.md#distance-to-12111-2026-12-24)),
-   then port it, then the other 1.21.x versions; then the recipe viewers (RV4).
+1. On 1.21.11 run `RV3-REI RV3-JEI-REI AT2-TARGET AT2-INVENTORY-SEARCH AT2-CHAT
+   CH2-COEXIST IS1-SORT AT3-LAN`; then the whole set on one commit.
+2. Run `AT3-PAPER-TCP` on 26.1.2 with `--server-artifact fallback`. After a PASS,
+   add it to `validatedPaper` in `server/universal` and run the universal JAR.
+3. Before merging to `main`: build and verify every 26.x target with this code,
+   Forge included, and start Forge on one of them. The Forge adapters, the
+   packaging guard and the search integration changed for them too.
+4. 1.21.11 on NeoForge and Forge: Mixin audit, server game tests, game scenarios.
+   Then Unified Server Paper for 1.21.11.
+5. The other 1.21.x versions, 1.21.10 first. The local branch
+   `wip/legacy-1.21.10` holds an experiment, not pushed.
+6. On the desktop, three JVMs: `SA3-TCP`, then Paper 278 with `SA4-PAPER-TCP`.
+7. The recipe viewers (RV4).
 
 ## Waiting for the PO
 
-- EULA fixtures for dedicated servers outside 26.3 (`paper-26.2` and
-  `paper-26.1.2` first, then NeoForge and Forge).
+- EULA fixtures for NeoForge and Forge dedicated servers outside 26.3, and for
+  1.21.11.
 - BL-LIC1 and BL-LIC2 before any publication ([licensing](licensing.md)).
 - At release preparation: production signing keys and immutable GitHub releases.
 - Q-UPD6 [Open].
