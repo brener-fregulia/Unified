@@ -59,11 +59,13 @@ public final class ViewerSearch {
         this.host = host;
     }
 
-    /** Once per viewer, from its entry point. */
+    /** Called once at client start. A viewer may attach before it (REI on 1.21.11) or after it. */
+    static void registerHooks() {
+        LoaderHooks.get().onTick(minecraft -> ALL.forEach(ViewerSearch::tick));
+    }
+
+    /** Once per viewer, from its entry point; needs nothing of Unified Client to be started. */
     public static ViewerSearch attach(String name, Host host) {
-        if (ALL.isEmpty()) {
-            LoaderHooks.get().onTick(minecraft -> ALL.forEach(ViewerSearch::tick));
-        }
         ViewerSearch search = new ViewerSearch(name, host);
         ALL.add(search);
         return search;

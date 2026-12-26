@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import unified.qol.core.Feature;
 import unified.qol.core.FeatureContext;
 import unified.qol.core.FeatureDescriptor;
+import unified.qol.core.gui.RecipeViewers;
 import unified.qol.search.item.ItemSearchResources;
 
 /**
@@ -20,8 +21,11 @@ public final class UnifiedSearchFeature implements Feature {
     // Set by registerHooks(), in the game only: drops the current connection's creative and recipe-book snapshots.
     private static @Nullable Runnable dropSnapshots;
 
-    /** Installs the snapshot drop used when the switch changes; called once at client start. */
+    /** Installs the snapshot drop used when the switch changes and, with a recipe viewer, its search; once at client start. */
     public static void registerHooks() {
+        if (RecipeViewers.present()) {
+            ViewerSearch.registerHooks();
+        }
         dropSnapshots = () -> {
             ClientPacketListener connection = Minecraft.getInstance().getConnection();
             if (connection != null) {
