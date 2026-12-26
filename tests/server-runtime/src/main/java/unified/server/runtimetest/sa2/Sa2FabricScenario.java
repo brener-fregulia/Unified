@@ -644,48 +644,33 @@ public final class Sa2FabricScenario {
         return ItemStack.matches(a, b);
     }
 
-    /** The client shows the server's stacks for these menu slots and the cursor; a difference is logged by component. */
+    /**
+     * The client shows the server's stacks for these menu slots and the cursor. Compared as each side would store them:
+     * on 1.21.11 the two sides hold their own registry entries (enchantments, trims), which never equal each other.
+     */
     boolean synced(int... slots) {
         ctx.waitTicks(2);
         for (int s : slots) {
-            ItemStack serverStack = serverSlot(s);
-            String different = ctx.computeOnClient(m -> difference(m.player.containerMenu.getSlot(s).getItem(), serverStack));
-            if (!different.isEmpty()) {
-                Log.info("SA2 " + mc + " slot " + s + " differs, client | server: " + different);
+            if (!same("slot " + s, p -> p.containerMenu.getSlot(s).getItem())) {
                 return false;
             }
         }
-        ItemStack serverCarried = serverCursor();
-        String different = ctx.computeOnClient(m -> difference(m.player.containerMenu.getCarried(), serverCarried));
-        if (!different.isEmpty()) {
-            Log.info("SA2 " + mc + " cursor differs, client | server: " + different);
-        }
-        return different.isEmpty();
+        return same("cursor", p -> p.containerMenu.getCarried());
     }
 
-    /** Empty when the stacks match; otherwise the count, components or contents that do not. */
-    static String difference(ItemStack a, ItemStack b) {
-        if (ItemStack.matches(a, b)) {
-            return "";
+    private boolean same(String what, java.util.function.Function<net.minecraft.world.entity.player.Player, ItemStack> stack) {
+        String onServer = onServer(p -> stored(p, stack.apply(p)));
+        String onClient = ctx.computeOnClient(m -> stored(m.player, stack.apply(m.player)));
+        if (!onServer.equals(onClient)) {
+            Log.info("SA2 " + mc + " " + what + " differs, client: " + onClient + " server: " + onServer);
         }
-        StringBuilder out = new StringBuilder(a + " | " + b);
-        for (var type : b.getComponents().keySet()) {
-            if (type != DataComponents.CONTAINER && !java.util.Objects.equals(a.get(type), b.get(type))) {
-                out.append("; ").append(type).append(' ').append(a.get(type)).append(" | ").append(b.get(type));
-            }
-        }
-        if (isBox(a) && isBox(b)) {
-            List<ItemStack> inA = contents(a);
-            List<ItemStack> inB = contents(b);
-            out.append("; contents ").append(inA.size()).append(" | ").append(inB.size());
-            for (int i = 0; i < Math.min(inA.size(), inB.size()); i++) {
-                String inner = difference(inA.get(i), inB.get(i));
-                if (!inner.isEmpty()) {
-                    out.append("; [").append(i).append("] ").append(inner);
-                }
-            }
-        }
-        return out.toString();
+        return onServer.equals(onClient);
+    }
+
+    /** The stack with every component, as a world would save it. */
+    private static String stored(net.minecraft.world.entity.player.Player owner, ItemStack stack) {
+        return ItemStack.OPTIONAL_CODEC.encodeStart(
+                owner.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack).getOrThrow().toString();
     }
 
     ShulkerAccessClient.Last last() {
