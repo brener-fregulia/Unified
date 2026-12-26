@@ -108,7 +108,7 @@ tasks.register('runtimeTestJar', Jar) {
     archiveBaseName = 'settings-forge-runtime'
     archiveVersion = '0.0.0'
     from sourceSets.runtimeTest.output
-    from(new File(root, "tests/background-window$glfw/build/classes/java/main")) { if (!glfw) exclude '**/mixin/**' }
+    from(new File(root, "tests/background-window$glfw/build/classes/java/main")) { if (!glfw || legacy) exclude '**/mixin/**' }
     from(new File(root, "tests/background-window$glfw/build/resources/main")) { exclude 'fabric.mod.json' }
     filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
     manifest.attributes('MixinConfigs': 'unified_test_background.mixins.json')
