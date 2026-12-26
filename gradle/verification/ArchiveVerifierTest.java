@@ -41,6 +41,9 @@ public final class ArchiveVerifierTest {
 
     public static void main(String[] args) throws Exception {
         String suite = args[0];
+        if (suite.equals("legacy")) {
+            CLIENT = "unified-client-*-fabric.jar"; // one JAR per loader
+        }
         Path work = Path.of(args[1]);
         String[] contract = Arrays.copyOfRange(args, 2, args.length);
         for (int i = 0; i + 1 < contract.length; i++) {
@@ -116,7 +119,7 @@ public final class ArchiveVerifierTest {
 
     // ---- scenarios ----
 
-    static final String CLIENT = "unified-client-*.jar";
+    static String CLIENT = "unified-client-*.jar";
     static final String SERVER = "server/unified-server-*-fabric.jar";
     static final String PAPER = "server/unified-server-*-paper.jar";
     static final String FORGE_CLIENT = "forge/unified-client-*-forge.jar";

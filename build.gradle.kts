@@ -773,6 +773,12 @@ val collectJars by tasks.registering(Sync::class) {
             from(layout.projectDirectory.file("$module/forge/$targetBuild/libs/$name-$product-forge.jar")) { into("forge") }
         }
     }
+    // NeoForge runs Mojang's names: its JARs are not remapped.
+    if (legacy) for ((module, name, folder) in listOf(Triple(":client:neoforge", "unified-client", "."), Triple(":server:neoforge", "unified-server", "server")))
+        from(project(module).tasks.named("jar")) {
+            into(folder)
+            rename("""$name-neoforge-(.+)\.jar""", "$name-$1-neoforge.jar")
+        }
     into(distribution)
     // Always sync: Gradle's up-to-date check does not notice files added to dist/ by hand, and the copy is small.
     outputs.upToDateWhen { false }
@@ -840,7 +846,8 @@ val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
-    if (legacy) listOf("unified-client-*-fabric.jar", "server/unified-server-*-fabric.jar").forEach { addAll(listOf("--expect", it)) }
+    if (legacy) listOf("unified-client-*-fabric.jar", "server/unified-server-*-fabric.jar",
+        "unified-client-*-neoforge.jar", "server/unified-server-*-neoforge.jar").forEach { addAll(listOf("--expect", it)) }
     else if (!paperTarget) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
     else listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", "server/unified-server-*-paper.jar", universal)
         .forEach { addAll(listOf("--expect", it)) }
@@ -869,7 +876,7 @@ val distContract: List<String> = buildList {
     // Since R2.3 every Unified class is compiled from Java: no class may reference the Kotlin runtime (kotlin/,
     // kotlinx/, including the Lkotlin/Metadata; annotation) and no Kotlin module file is packaged. The Kotlin runtime
     // itself was never allowed. Since R2.4 no descriptor may declare Fabric Language Kotlin or Kotlin for Forge.
-    val client = listOf("--jar", "unified-client-*.jar", "--mod-id", "unified_client",
+    val client = listOf("--jar", if (legacy) "unified-client-*-fabric.jar" else "unified-client-*.jar", "--mod-id", "unified_client",
         "--require", "unified/client/fabric/UnifiedClientFabric.class",
         "--require", "unified/client/ClientBootstrap.class",
         "--require", "qol_unified.mixins.json", "--require", "unified_optimizations.mixins.json",
@@ -985,6 +992,35 @@ val distContract: List<String> = buildList {
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
         fromArgs(":mods:server") + remapped + serverOnly)
     if (legacy) {
+        // NeoForge: the same classes under Mojang's names, its adapter, and its own jar-in-jar copies of the libraries.
+        val jarJar = listOf("protocol" to protocolDirs, "server-common" to serverCommonDirs,
+            "updates" to project(":libs:updates").sourceSets()["main"].outputDirs()).flatMap { (name, dirs) ->
+            val glob = "*.unified-$name-*.jar"
+            listOf("--nested", glob) + dirs.flatMap { listOf("--nested-from", "$glob=${it.path}") } + nestedLicense(glob)
+        }
+        val neoforgeOnly = listOf("--require", "META-INF/neoforge.mods.toml", "--require", "META-INF/jarjar/metadata.json",
+            "--allow", "META-INF/jarjar/metadata.json", "--forbid", "fabric.mod.json", "--forbid", "META-INF/mods.toml",
+            "--forbid-prefix", "META-INF/jars/", "--forbid-reference", "kotlin/", "--forbid-reference", "net/fabricmc/",
+            "--forbid-reference", "net/minecraftforge/", "--forbid-reference", "org/bukkit/", "--forbid-reference", "net/minecraft/class_") +
+            noSigning + licenseArgs("apache") + jarJar
+        addAll(listOf("--jar", "unified-client-*-neoforge.jar", "--mod-id", "unified_client",
+            "--neoforge-mod", "unified.client.neoforge.UnifiedClientNeoForge",
+            "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
+            "--require", "assets/qol_unified/search/aliases/pt_br.json", "--require", "qol_unified.mixins.json",
+            "--require", "unified_optimizations.mixins.json", "--require", "unified_client.neoforge.mixins.json",
+            "--forbid-prefix", "unified/client/fabric/", "--forbid-prefix", "unified/client/forge/",
+            "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
+            "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
+            "--forbid-prefix", "unified/test/") + profile("main") + neoforgeOnly + fromArgs(":client:common", ":client:neoforge") +
+            listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
+                "unified/client/*").flatMap { listOf("--isolate", "$it=net/neoforged/", "--isolate", "$it=unified/client/neoforge/") })
+        val sharedServer = project(":server:neoforge").sourceSets()["shared"].outputDirs()
+        addAll(listOf("--jar", "server/unified-server-*-neoforge.jar", "--mod-id", "unified_server",
+            "--neoforge-mod", "unified.server.neoforge.UnifiedServerNeoForge", "--require", "unified_server.mixins.json",
+            "--require", "unified/server/mixin/ServerMenuMixin.class", "--forbid", "unified/server/UnifiedServerFabric.class",
+            "--forbid-prefix", "unified/server/paper/", "--forbid-prefix", "unified/client/",
+            "--isolate", "unified/server/mixin/**=net/neoforged/") + neoforgeOnly + fromArgs(":server:neoforge") +
+            sharedServer.flatMap { listOf("--from", it.path) } + serverOnly)
         // The rule against client classes reads Mojang's names, so it runs on the JARs before they are remapped.
         for (jar in listOf("unified-server-fabric-*.jar", "unified-server-common-*.jar")) namedArgs.addAll(listOf("--expect", jar))
         for ((jar, module) in listOf("unified-server-fabric-*.jar" to ":mods:server", "unified-server-common-*.jar" to ":server:common"))
@@ -1099,8 +1135,9 @@ val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
     inputs.files(mainOutputs(":client:common", ":client:fabric", ":mods:server", ":libs:protocol", ":libs:updates", ":server:common"))
+    inputs.files(mainOutputs(":client:neoforge", ":server:neoforge"))
     if (verifyNamedJars != null) dependsOn(verifyNamedJars)
-    else inputs.files(mainOutputs(":client:neoforge", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker"))
+    else inputs.files(mainOutputs(":plugins:paper", ":plugins:paper-shulker"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)
     outputs.upToDateWhen { false }

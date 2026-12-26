@@ -79,6 +79,7 @@ tasks.withType<AbstractArchiveTask>().configureEach {
 }
 tasks.jar {
     from(commonMain.output)
+    from(rootProject.layout.projectDirectory.dir("gradle/licensing/apache"))
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

@@ -9,7 +9,7 @@ val repository = rootProject.projectDir
 val target = project(":client:fabric").extra["clientMinecraft"] as String
 
 // The modules that name Minecraft classes; :client:common and :client:fabric share sources, which are written once.
-val modules = listOf(":client:common", ":client:fabric", ":server:common", ":mods:server",
+val modules = listOf(":client:common", ":client:fabric", ":client:neoforge", ":server:common", ":mods:server", ":server:neoforge",
     ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers").map { project(it) }
 
 for (module in modules) {
