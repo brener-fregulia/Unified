@@ -618,6 +618,9 @@ behaviour is a version adapter in `targets/`, as on every other target.
 - Everything is compiled by JDK 25 for Java 21, and games run on Java 21.
 - Fabric Loader maps a remapped JAR back only from `fabric.addMods`, so
   acceptance adds the frozen JAR there and not to the class path.
+- NeoForge and Forge run Mojang's names, so their JARs are not remapped. They
+  compile the same renamed copies; `client/forge` and `server/forge` read them
+  from `build/<target>/names/`, so build the main project first.
 
 ### Differences found in 1.21.11
 
@@ -630,5 +633,11 @@ behaviour is a version adapter in `targets/`, as on every other target.
 | Text boxes report cursor moves as changes | Behaviour | `TextBoxes` |
 | The game's classes have no local variable table | Mixin | The creative search captures no local |
 | `InetAddress.ofLiteral`, `java.lang.foreign` | Java 21 | `Ipv6Literal`; the test window helper uses LWJGL |
+| Forge's `ModList` is an instance, not static | Signature | `EraForge`, `EraMods` (`targets/mc1_21_11/*/forge-java`) |
 
-No exceptional patch was needed.
+No exceptional patch was needed. NeoForge needed no adapter of its own.
+
+Two differences concern tests only. A click on an entity sends two interactions
+(`interactAt`, then `interact`), and the MixinExtras of NeoForge 21.11 cannot
+read the list form of `@Redirect.at` that Mixin 0.17 introduced, so
+`tests/background-window-glfw` compiles against the older annotations.

@@ -110,6 +110,20 @@ universal contract (its platform list names no Paper release). There is no
 Paper fallback JAR. `verifyDistNegative` runs the `fabric` suite there:
 every `dist` scenario except the Paper fallback ones, plus U1–U13.
 
+**1.21.11 target (MV-Legacy, 2026-12-26).** `build/1.21.11/dist/` has no
+universal JAR: Fabric JARs are remapped and NeoForge and Forge JARs are not. It
+holds `unified-client-…-fabric.jar`, `-neoforge.jar` and `forge/…-forge.jar`, and
+the same three for the server. A remapped JAR may not name Minecraft classes in
+Mojang's names; `verifyNamedJars` applies the client-class rule to the server
+before remapping. `verifyDistNegative` runs the `legacy` suite. There is no Paper
+JAR for this target yet.
+
+Every target also checks the Java level (`--java N`): no class of a JAR, nested
+JARs included, may need a Java newer than the target's (21 for 1.21.11, 25
+otherwise). Scenarios J1 and J2 cover it. The first Forge JARs for 1.21.11 packed
+the protocol library built for Java 25 and could not start, which only a real
+start showed.
+
 **R3 (2026-12-23).** A production client must carry the production profile
 marker and nothing of the preview source set (25a to 25f); `verifyPreview`
 checks the preview client against the same contract plus that source set

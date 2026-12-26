@@ -235,6 +235,10 @@ verified cache, clean exit. The suite is part of the release profile only
    | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | AT3-NEOFORGE-TCP, R4S0-NEOFORGE |
    | `forge-26.3` | `~/.local/share/unified/acceptance/eula/forge-26.3/` | AT3-FORGE-TCP |
 
+   There is no fixture for 1.21.11 yet, so its cases stop at integrated and LAN
+   servers. That target needs a Java 21 JDK: set `UNIFIED_JDK_21` to its folder
+   (Gradle also finds `JAVA_HOME_21_X64`). Its cases run the `-fabric` client JAR.
+
    For example, after reading the EULA, run
    `mkdir -p ~/.local/share/unified/acceptance/eula/fabric-26.3 && printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-26.3/eula.txt`
    yourself, and the same for `paper-26.3`. For the 26.4 dedicated cases
