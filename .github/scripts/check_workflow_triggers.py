@@ -117,6 +117,8 @@ MATRIX = [
     ("26.3 client adapter class", ["targets/mc26_3/client/java/unified/qol/core/era/EraGui.java"], {"client", "dist"}),
     ("26.3 server adapter class", ["targets/mc26_3/server/java/unified/server/EraPermissions.java"], {"server", "dist"}),
     ("26.1 client adapter class", ["targets/mc26_1/client/java/unified/qol/core/era/EraTabs.java"], {"client"}),
+    ("1.21.11 name table", ["targets/mc1_21_11/names.txt", "targets/legacy.gradle.kts"], {"client"}),
+    ("1.21.11 Forge server adapter", ["targets/mc1_21_11/server/forge-java/unified/server/forge/EraMods.java"], {"server"}),
     ("26.2 companion core adapter, nested in both products",
      ["targets/mc26_2/server/common-java/unified/server/common/era/ContainerSlots.java"], {"client", "server"}),
     ("26.4 companion core adapter", ["targets/mc26_4/server/common-java/unified/server/common/era/EraCommands.java"], {"client", "server"}),

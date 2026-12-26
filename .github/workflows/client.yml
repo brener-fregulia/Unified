@@ -15,10 +15,12 @@ on:
     branches: [main]
     paths:
       - 'client/**'
-      - 'targets/mc26_*/client/**'
-      - 'targets/mc26_*/server/common-java/**'
-      - 'targets/mc26_*/viewers/**'
+      - 'targets/mc*/client/**'
+      - 'targets/mc*/server/common-java/**'
+      - 'targets/mc*/viewers/**'
+      - 'targets/mc*/names.txt'
       - 'targets/adapters.gradle.kts'
+      - 'targets/legacy.gradle.kts'
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'libs/release/**'
@@ -44,10 +46,12 @@ on:
   pull_request:
     paths:
       - 'client/**'
-      - 'targets/mc26_*/client/**'
-      - 'targets/mc26_*/server/common-java/**'
-      - 'targets/mc26_*/viewers/**'
+      - 'targets/mc*/client/**'
+      - 'targets/mc*/server/common-java/**'
+      - 'targets/mc*/viewers/**'
+      - 'targets/mc*/names.txt'
       - 'targets/adapters.gradle.kts'
+      - 'targets/legacy.gradle.kts'
       - 'libs/protocol/**'
       - 'libs/core/**'
       - 'libs/release/**'
@@ -139,19 +143,21 @@ jobs:
       - name: Build the Forge client and its runtime tests
         run: ./gradlew -p client/forge jar runtimeTestJar gameTestJar
 
-  # MV2.3: every other Fabric target compiles, passes the unit tests and packages (Quick).
+  # MV2.3: every other target compiles, passes the unit tests and packages (Quick). 1.21.11 (MV-Legacy) runs on Java 21.
   targets:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ['26.1', '26.1.1', '26.1.2', '26.2', '26.4.1']
+        minecraft: ['1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.4.1']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: |
+            21
+            25
       - uses: gradle/actions/setup-gradle@v6
       - name: Check the client and its isolated distribution
         run: >-
