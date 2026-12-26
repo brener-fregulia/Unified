@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 // Development-only runtime tests of the client's Settings system (never published, no version of its own). The mod
@@ -15,11 +15,15 @@ sourceSets.main {
 }
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
 
+@Suppress("UNCHECKED_CAST")
+val mod = rootProject.extra["modConfiguration"] as (String) -> String
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
-    implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
-    compileOnly(project(":client:fabric"))
+    add(mod("implementation"), "net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
+    add(mod("implementation"), "net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
+    compileOnly(minecraftProject(":client:fabric"))
 }
 
 java {
@@ -27,12 +31,14 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 
 val fabricClient = project(":client:fabric")
-val clientJar = fabricClient.tasks.named<Jar>("jar")
+@Suppress("UNCHECKED_CAST")
+val productionJar = rootProject.extra["productionJar"] as (String) -> TaskProvider<AbstractArchiveTask>
+val clientJar = productionJar(":client:fabric")
 // MV2.1: the runner's read-only copy of the verified JAR, when given (root build.gradle.kts).
 val frozenClientJar = project.extra["frozenClientJar"] as File?
 val modMenuVersion = project.extra["clientMenu"] as String
@@ -71,7 +77,7 @@ scenarios.forEach { name ->
         }
         // Seed a fresh options.txt in which the former QoL settings key is bound to K, to test its migration. The data
         // version matches the target so vanilla will load the binding without a legacy options conversion.
-        val dataVersion = (project.extra["clientMinecraft"] as String).let { mapOf("26.1" to 4786, "26.1.1" to 4788, "26.1.2" to 4790,
+        val dataVersion = (project.extra["clientMinecraft"] as String).let { mapOf("1.21.11" to 4671, "26.1" to 4786, "26.1.1" to 4788, "26.1.2" to 4790,
             "26.2" to 4903, "26.3" to 5023, "26.4" to 5136, "26.4.1" to 5141).getValue(it) }
         val runDir = file(acceptanceProfile ?: "build/run-gametest-$name")
         doFirst {

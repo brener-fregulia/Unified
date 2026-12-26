@@ -109,7 +109,7 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 val toolchains = extensions.getByType<JavaToolchainService>()

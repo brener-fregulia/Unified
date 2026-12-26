@@ -11,6 +11,7 @@ import unified.client.LoaderHooks;
 import unified.client.era.ClientEra;
 import unified.qol.core.FeatureContext;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraClient;
 import unified.qol.ui.screen.SettingsKeyBinding;
 
@@ -51,11 +52,11 @@ public final class LightOverlayHooks {
         LoaderHooks.get().onDisconnect(minecraft -> minecraft.execute(LightOverlayHooks::reset));
         LoaderHooks.get().onChunkLoad((world, chunk) -> {
             if (world == level) {
-                SECTIONS.dirtyColumn(chunk.x(), chunk.z());
+                SECTIONS.dirtyColumn(EraCalls.chunkX(chunk), EraCalls.chunkZ(chunk));
             }
         });
         LoaderHooks.get().onChunkUnload((world, chunk) -> {
-            if (world == level && SECTIONS.unload(chunk.x(), chunk.z())) {
+            if (world == level && SECTIONS.unload(EraCalls.chunkX(chunk), EraCalls.chunkZ(chunk))) {
                 drawn = null;
             }
         });
@@ -85,7 +86,7 @@ public final class LightOverlayHooks {
         while (key.consumeClick()) {
             if (context != null && minecraft.player != null) {
                 visible = !visible;
-                minecraft.player.sendOverlayMessage(Component.translatable(
+                EraCalls.overlayMessage(minecraft.player, Component.translatable(
                         "qol_unified.light_overlay." + (visible ? "shown" : "hidden")));
             }
         }

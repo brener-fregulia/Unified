@@ -13,6 +13,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.slf4j.LoggerFactory;
+import unified.qol.core.era.EraCalls;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.search.SearchableText;
 import unified.qol.search.item.ItemSearchResources;
@@ -88,7 +89,7 @@ public final class ItemSearchFields {
 
     private static SlotItem<ItemStack> prepareOne(ItemStack stack) {
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        List<SlotItem.TagId> tags = stack.tags()
+        List<SlotItem.TagId> tags = EraCalls.tags(stack)
                 .map(tag -> new SlotItem.TagId(tag.location().getNamespace(), tag.location().getPath())).toList();
         return new SlotItem<>(stack.copyWithCount(1), words(stack), id.getNamespace(), id.getPath(), tags);
     }

@@ -8,13 +8,13 @@ import java.time.Duration
 // Loom is declared once here so all modules share one plugin classloader; each module applies it itself.
 plugins {
     base
-    id("net.fabricmc.fabric-loom") apply false
+    alias(tools.plugins.loom) apply false
     id("net.neoforged.moddev") apply false
 }
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
@@ -26,6 +26,20 @@ val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
  */
 val targetAdapters: List<String> = providers.gradleProperty("adapters$targetSuffix").get().split(',')
 val targetBuild = if (port) "build/$clientTarget" else "build"
+/** Before 26.1: Minecraft is obfuscated, runs on Java 21 and uses other names (targets/legacy.gradle.kts). */
+val legacy = clientTarget.startsWith("1.")
+extra["legacy"] = legacy
+extra["javaRelease"] = if (legacy) 21 else 25 // the target's own Java; one JDK compiles every target
+/** A Loom configuration for a dependency that contains Minecraft names: obfuscated targets remap it. */
+extra["modConfiguration"] = { name: String -> if (legacy) "mod" + name.replaceFirstChar { it.uppercase() } else name }
+/** A dependency on a module that names Minecraft classes: Loom's remapped targets publish them under Mojang's names. */
+extra["minecraftProject"] = { path: String ->
+    dependencies.project(if (legacy) mapOf("path" to path, "configuration" to "namedElements") else mapOf("path" to path))
+}
+/** The archive of a Loom module that is distributed: on an obfuscated target the remapped one. */
+extra["productionJar"] = { path: String ->
+    project(path).tasks.named(if (legacy) "remapJar" else "jar", AbstractArchiveTask::class)
+}
 extra["glfw"] = "mc26_2" in targetAdapters // before 26.3 Minecraft opens its window through GLFW, not SDL
 /** Adds a target's adapter classes of one kind (`client/java`, `server/common-java`, ...) to a source set. */
 val addAdapters = { sources: SourceDirectorySet, kind: String ->
@@ -49,6 +63,10 @@ extra["targetAdapters"] = targetAdapters
 val distribution = layout.projectDirectory.dir(if (port) "$targetBuild/dist" else "dist")
 subprojects {
     // MV2.2: Unified Server Fabric joins the 26.4 target; Unified Server Paper: see paperTarget above.
+    if (legacy && path == ":libs:protocol") layout.buildDirectory.set(layout.projectDirectory.dir(targetBuild)) // Java 21 bytecode
+    if (legacy) plugins.withId("fabric-loom") {
+        dependencies.add("mappings", extensions.getByType<net.fabricmc.loom.api.LoomGradleExtensionAPI>().officialMojangMappings())
+    }
     if (path in setOf(":client:common", ":client:fabric", ":client:neoforge", ":client:universal", ":server:common",
             ":mods:server", ":server:neoforge", ":server:universal", ":tests:neoforge-gametest", ":tests:settings-neoforge-runtime", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers")) {
         if (port) layout.buildDirectory.set(layout.projectDirectory.dir(targetBuild))
@@ -558,7 +576,7 @@ fun Project.backgroundWindow(task: JavaExec) {
     task.environment("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
     task.environment.remove("XDG_ACTIVATION_TOKEN")
     task.environment.remove("DESKTOP_STARTUP_ID")
-    if (plugins.hasPlugin("net.fabricmc.fabric-loom")) {
+    if (plugins.hasPlugin("fabric-loom")) {
         task.environment("SDL_VIDEO_DRIVER", "x11")
         task.environment("SDL_VIDEO_FORCE_EGL", "1")
         val jar = rootProject.project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").tasks.named<Jar>("jar")
@@ -584,7 +602,7 @@ subprojects {
             else -> 1
         }
         val gameDir = project.clientGameDir(this)
-        val capture = captureDir != null && project.plugins.hasPlugin("net.fabricmc.fabric-loom")
+        val capture = captureDir != null && project.plugins.hasPlugin("fabric-loom")
         if (capture) {
             val agent = rootProject.project(":tests:launch-capture").tasks.named<Jar>("jar")
             dependsOn(agent)
@@ -604,7 +622,7 @@ subprojects {
             // Not only when a game directory is known: ModDevGradle sets it after this block runs.
             environment("ALSOFT_DRIVERS", "null")
             if (!testVisible) backgroundWindow(this)
-            if (testExtraMods.isNotEmpty() && project.plugins.hasPlugin("net.fabricmc.fabric-loom")) {
+            if (testExtraMods.isNotEmpty() && project.plugins.hasPlugin("fabric-loom")) {
                 // AT4 optimized environment: the runner's verified copies of tests/acceptance/optimization-mods.json.
                 classpath(testExtraMods.map { file(it) })
             }
@@ -750,6 +768,17 @@ val collectJars by tasks.registering(Sync::class) {
 // The contracts below read the subprojects' source sets, so evaluate them first.
 subprojects.forEach { evaluationDependsOn(it.path) }
 if (port) apply(from = "targets/adapters.gradle.kts")
+if (legacy) {
+    // The classes the name table is checked against: Minecraft under Mojang's names, and Fabric API, whose own names
+    // are never remapped.
+    repositories { maven("https://maven.fabricmc.net/") { name = "Fabric" } }
+    val fabricApi = configurations.create("legacyFabricApi")
+    dependencies.add(fabricApi.name,
+        "net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version$targetSuffix").get()}")
+    extra["legacyClasses"] = files(project(":client:fabric").extensions
+        .getByType<net.fabricmc.loom.api.LoomGradleExtensionAPI>().namedMinecraftJars, fabricApi)
+    apply(from = "targets/legacy.gradle.kts")
+}
 
 fun Project.sourceSets() = extensions.getByType<SourceSetContainer>()
 
@@ -1067,6 +1096,20 @@ val verifyDistNegative by tasks.registering(Exec::class) {
     args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (paperTarget) "dist" else "fabric",
         layout.buildDirectory.dir("tmp/verifyDistNegative").get().asFile.path) + distContract)
 }
+
+/** Tests of the build-time name table of the obfuscated targets (gradle/names); every use of the table runs them first. */
+val verifyNameTable by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Tests the name table that legacy targets apply to the shared sources."
+    val dir = layout.projectDirectory.dir("gradle/names")
+    val passed = layout.buildDirectory.file("tmp/verifyNameTable.passed").get().asFile
+    inputs.dir(dir)
+    outputs.file(passed)
+    executable = verifierJava.get()
+    args(dir.file("NameTableTest.java").asFile.path)
+    doLast { passed.writeText("") }
+}
+tasks.check { dependsOn(verifyNameTable) }
 
 tasks.build {
     dependsOn(collectJars)

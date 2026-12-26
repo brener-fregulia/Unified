@@ -57,33 +57,6 @@
                          && net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.BLUE)
                                  .equals(part.getStyle().getColor())))
                  .orElse(false)), "the bonus in its own colour");
---- a/unified/qol/dev/mixin/EnchantmentScreenTooltipCapture.java
-+++ b/unified/qol/dev/mixin/EnchantmentScreenTooltipCapture.java
-@@ -17,11 +17,18 @@
-  */
- @Mixin(EnchantmentScreen.class)
- abstract class EnchantmentScreenTooltipCapture {
--    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
--            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V"))
--    private void qolDev$capture(GuiGraphicsExtractor graphics, Font font, List<Component> lines, int x, int y,
--            Operation<Void> original) {
--        EnchantingOfferTooltip.record(lines);
--        original.call(graphics, font, lines, x, y);
-+    @WrapOperation(method = "getTooltip", at = @At(value = "INVOKE",
-+            target = "Lnet/minecraft/network/chat/CommonComponents;joinLines(Ljava/util/Collection;)Lnet/minecraft/network/chat/Component;"))
-+    private Component qolDev$capture(java.util.Collection<Component> costs, Operation<Component> original,
-+            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) int index,
-+            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) Component clue) {
-+        if (index == EnchantingOfferTooltip.requested) {
-+            var lines = new java.util.ArrayList<Component>();
-+            lines.add(clue);
-+            lines.add(net.minecraft.network.chat.CommonComponents.EMPTY);
-+            lines.addAll(costs);
-+            EnchantingOfferTooltip.record(lines);
-+        }
-+        return original.call(costs);
-     }
- }
 --- a/unified/qol/dev/mixin/RecipeBookComponentAccess.java
 +++ b/unified/qol/dev/mixin/RecipeBookComponentAccess.java
 @@ -20,7 +20,7 @@

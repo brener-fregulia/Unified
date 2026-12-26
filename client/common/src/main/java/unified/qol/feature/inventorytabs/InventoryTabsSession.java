@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import unified.client.LoaderHooks;
 import unified.client.era.ClientEra;
+import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.GuiContribution;
@@ -103,7 +104,7 @@ public final class InventoryTabsSession {
             ContainerViews.clear(screen); // the shown box is no longer offered: the parent's own slots, layout, title
             Minecraft mc = Minecraft.getInstance();
             if (lost && mc.player != null) {
-                mc.player.sendOverlayMessage(Component.translatable(InventoryTabsTexts.UNAVAILABLE));
+                EraCalls.overlayMessage(mc.player, Component.translatable(InventoryTabsTexts.UNAVAILABLE));
             }
         }
         layout();

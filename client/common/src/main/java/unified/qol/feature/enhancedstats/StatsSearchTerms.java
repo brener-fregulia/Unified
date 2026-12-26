@@ -10,6 +10,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
+import unified.qol.core.era.EraCalls;
 import unified.qol.search.item.EnglishNames;
 import unified.qol.search.item.ItemTerms;
 import unified.qol.search.item.SearchLanguage;
@@ -58,7 +59,7 @@ final class StatsSearchTerms {
     private static StatsSearchIndex.Prepared item(ItemStat row, SearchLanguage language,
             @Nullable EnglishNames english) {
         if (!row.blockOnly() && row.payload() instanceof ItemStack stack && !stack.isEmpty()) {
-            List<StatsSearchIndex.Tag> tags = stack.tags()
+            List<StatsSearchIndex.Tag> tags = EraCalls.tags(stack)
                     .map(tag -> new StatsSearchIndex.Tag(tag.location().getNamespace(), tag.location().getPath()))
                     .toList();
             return new StatsSearchIndex.Prepared(row, ItemTerms.entry((Object) row, stack, language), tags);
@@ -71,7 +72,7 @@ final class StatsSearchTerms {
             String key = "block." + id.getNamespace() + "." + id.getPath();
             Component name = Language.getInstance().has(key) ? Component.translatable(key) : block.getName();
             englishName = englishOf(english, name);
-            tags = block.defaultBlockState().tags()
+            tags = EraCalls.tags(block.defaultBlockState())
                     .map(tag -> new StatsSearchIndex.Tag(tag.location().getNamespace(), tag.location().getPath()))
                     .toList();
         }

@@ -1,6 +1,7 @@
 package unified.qol.feature.chatheads;
 
 import com.mojang.authlib.GameProfile;
+import unified.qol.core.era.EraCalls;
 import unified.qol.mixin.ChatComponentAccessor;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -88,8 +89,7 @@ public final class ChatHeadMessages {
             }
             Component wanted = source.display(position);
             if (wanted != message.content()) {
-                messages.set(i, new GuiMessage(message.addedTime(), wanted, message.signature(), message.source(),
-                        message.tag()));
+                messages.set(i, EraCalls.withContent(message, wanted));
                 changed = true;
             }
         }

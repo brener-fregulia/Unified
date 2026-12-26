@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 // Unified Server Fabric (docs/architecture/unified-server-companion.md). Java only: no Kotlin, so a server needs no
@@ -74,10 +74,14 @@ loom {
 }
 
 
+@Suppress("UNCHECKED_CAST")
+val mod = rootProject.extra["modConfiguration"] as (String) -> String
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
-    implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
+    add(mod("implementation"), "net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
+    add(mod("implementation"), "net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     // Unified Protocol (Library): plain Java, nested (jar-in-jar). Fabric loads one copy for every Unified mod.
     implementation(project(":libs:protocol"))
     include(project(":libs:protocol"))
@@ -85,7 +89,7 @@ dependencies {
     implementation(project(":libs:updates"))
     include(project(":libs:updates"))
     // The vanilla-only companion core (SC8), shared with Unified Client's integrated-server host.
-    implementation(project(":server:common"))
+    implementation(minecraftProject(":server:common"))
     include(project(":server:common"))
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
@@ -102,7 +106,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 

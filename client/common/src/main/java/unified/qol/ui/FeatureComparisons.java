@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import unified.qol.core.era.EraCalls;
 
 /**
  * Visual "Vanilla / QoL ON" examples a feature offers for its settings panel (settings-ux-v1.md §8, Q-SU4). Internal
@@ -33,9 +34,8 @@ public final class FeatureComparisons {
     }
 
     /** True once item components are bound (in a world), so item stacks can be built and drawn. */
-    @SuppressWarnings("deprecation") // vanilla's own intrusive holder; the item is a constant
     public static boolean itemsAvailable() {
-        return net.minecraft.world.item.Items.STONE.builtInRegistryHolder().areComponentsBound();
+        return EraCalls.itemsBound();
     }
 
     private static final Map<String, Comparison> COMPARISONS = new ConcurrentHashMap<>();

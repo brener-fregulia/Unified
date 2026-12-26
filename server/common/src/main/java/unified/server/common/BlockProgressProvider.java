@@ -90,7 +90,7 @@ final class BlockProgressProvider {
         if (recipe.isEmpty()) {
             return true;
         }
-        ItemStack result = recipe.get().value().assemble(recipeInput);
+        ItemStack result = unified.server.common.era.Cooking.result(recipe.get().value(), recipeInput, level);
         ItemStack output = furnace.getItem(2);
         if (result.isEmpty() || output.isEmpty()) {
             return result.isEmpty();

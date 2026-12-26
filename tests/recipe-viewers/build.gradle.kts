@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 // RV3 (unified-search-v1.md §17): the packaged Unified Client beside the real JEI and REI, or neither. Development only:
@@ -11,7 +11,9 @@ version = "0.0.0"
 val target = project.extra["clientMinecraft"] as String
 val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").orNull
 val fabricClient = project(":client:fabric")
-val clientJar = fabricClient.tasks.named<Jar>("jar")
+@Suppress("UNCHECKED_CAST")
+val productionJar = rootProject.extra["productionJar"] as (String) -> TaskProvider<AbstractArchiveTask>
+val clientJar = productionJar(":client:fabric")
 val frozenClientJar = project.extra["frozenClientJar"] as File?
 
 @Suppress("UNCHECKED_CAST")
@@ -34,11 +36,15 @@ repositories {
     }
 }
 
+@Suppress("UNCHECKED_CAST")
+val mod = rootProject.extra["modConfiguration"] as (String) -> String
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
     minecraft("com.mojang:minecraft:$target")
-    implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
-    compileOnly(project(":client:fabric"))
+    add(mod("implementation"), "net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
+    add(mod("implementation"), "net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
+    compileOnly(minecraftProject(":client:fabric"))
     for (api in listOf("jeiApi", "reiApi", "reiMath")) { // gradle.properties, the same as :client:fabric's
         compileOnly(project.extra[api] as String) { isTransitive = false }
     }
@@ -49,7 +55,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 

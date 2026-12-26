@@ -76,7 +76,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 tasks.compileJava { options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror")) }

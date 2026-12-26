@@ -20,6 +20,7 @@ import unified.protocol.shulker.ShulkerDetail;
 import unified.protocol.shulker.ShulkerOp;
 import unified.protocol.shulker.ShulkerStatus;
 import unified.qol.core.companion.CompanionClient;
+import unified.qol.core.era.EraCalls;
 import unified.server.common.shulker.CursorDigest;
 
 /**
@@ -543,7 +544,7 @@ public final class ShulkerAccessClient {
     static void tell(String key) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            mc.player.sendOverlayMessage(Component.translatable(key));
+            EraCalls.overlayMessage(mc.player, Component.translatable(key));
         }
     }
 

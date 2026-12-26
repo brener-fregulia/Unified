@@ -17,6 +17,7 @@
     "ContainerViewGeometryAccessor",
     "CommandSuggestionsEraAccessor",
     "SuggestionHeadsMixin",
+    "SuggestionHeadsEraMixin",
     "ContainerScreenLayoutAccessor",
     "ContainerScreenEraAccessor",
     "ContainerScreenEraMixin",

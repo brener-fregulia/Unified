@@ -1,14 +1,10 @@
 package unified.qol.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.brigadier.suggestion.Suggestion;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.Rect2i;
@@ -26,7 +22,7 @@ import unified.qol.feature.chatheads.ChatHeadsFeature;
 import unified.qol.feature.chatheads.SuggestionHeads;
 
 @Mixin(targets = "net.minecraft.client.gui.components.CommandSuggestions$SuggestionsList")
-abstract class SuggestionHeadsMixin {
+abstract class SuggestionHeadsMixin implements SuggestionHeads.Rows {
     @Shadow @Final private Rect2i rect;
     @Unique private Map<String, Component> unified$heads = Map.of();
 
@@ -63,14 +59,8 @@ abstract class SuggestionHeadsMixin {
         }
     }
 
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"))
-    private void unified$row(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color,
-                             Operation<Void> original) {
-        original.call(graphics, font, text, x, y, color);
-        var head = unified$heads.get(text);
-        if (head != null && ChatHeadsFeature.suggestionsEnabled()) {
-            graphics.text(font, head, x + font.width(text) + 2, y, -1);
-        }
+    @Override
+    public Component unified$head(String row) {
+        return unified$heads.get(row);
     }
 }

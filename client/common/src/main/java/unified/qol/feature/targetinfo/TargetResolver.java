@@ -308,7 +308,7 @@ final class TargetResolver {
      * is on and the mob can have any: an ageable mob, or a zombie villager being cured. Nothing else is ever asked.
      */
     private static List<DetailLine> timerLines(Entity entity, boolean timers) {
-        boolean synced = entity instanceof net.minecraft.world.entity.AgeableMob mob && mob.isAgeLocked();
+        boolean synced = entity instanceof net.minecraft.world.entity.AgeableMob mob && unified.server.common.era.AgeLock.locked(mob);
         java.util.Optional<unified.protocol.capability.EntityTimers> server = java.util.Optional.empty();
         if (timers && (entity instanceof net.minecraft.world.entity.AgeableMob
                 || entity instanceof net.minecraft.world.entity.monster.zombie.ZombieVillager zombie

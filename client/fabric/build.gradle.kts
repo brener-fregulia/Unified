@@ -1,7 +1,7 @@
 import java.util.zip.ZipFile
 
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 // Unified Client for Fabric (R1): the one production client JAR, mod id unified_client. One Loom compilation of
@@ -54,6 +54,7 @@ val devFixtures: SourceSet by sourceSets.creating {
     java.srcDir(suspendedJava)
     resources.srcDir("src/suspended/resources")
     addAdapters(java, "client/test-java")
+    addAdapters(java, "client/dev-java") // the development fixtures' version-specific Mixins
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output + preview.output
 }
@@ -280,10 +281,14 @@ loom {
     }
 }
 
+@Suppress("UNCHECKED_CAST")
+val mod = rootProject.extra["modConfiguration"] as (String) -> String
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
-    implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
+    add(mod("implementation"), "net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
+    add(mod("implementation"), "net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
 
     // Unified Protocol (Library): plain Java, nested (jar-in-jar); Fabric loads one copy for the client and Unified
     // Server Fabric when both are installed (docs/architecture/unified-server-companion.md). Used only when a server
@@ -295,16 +300,17 @@ dependencies {
     include(project(":libs:updates"))
     // Unified Server Common (SC8): the companion core the integrated-server host runs (IntegratedHost), the same nested
     // library Unified Server Fabric carries; Fabric loads one copy when both are installed.
-    implementation(project(":server:common"))
+    implementation(minecraftProject(":server:common"))
     include(project(":server:common"))
 
     // Optional Mod Menu integration: compile-only (see modMenuRuntime above).
-    compileOnly("com.terraformersmc:modmenu:$modMenuVersion")
+    add(mod("compileOnly"), "com.terraformersmc:modmenu:$modMenuVersion")
     modMenuRuntime("com.terraformersmc:modmenu:$modMenuVersion")
     // Optional JEI and REI integrations (RV3): the published API artifacts alone, so the adapters cannot reach viewer
     // internals; never bundled, never declared as a dependency.
-    for (api in listOf("jeiApi", "reiApi")) {
-        compileOnly(project.extra[api] as String) { isTransitive = false }
+    // JEI publishes its API under Mojang's names; REI's needs remapping where Minecraft is obfuscated.
+    for ((configuration, api) in listOf("compileOnly" to "jeiApi", mod("compileOnly") to "reiApi")) {
+        (add(configuration, project.extra[api] as String) as ModuleDependency).isTransitive = false
     }
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
@@ -330,7 +336,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 

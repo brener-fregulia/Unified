@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 // Unified Client, loader-independent part (multi-loader architecture §5; R1, R4): the client bootstrap (unified.client),
@@ -35,11 +35,13 @@ loom {
     clientOnlyMinecraftJar()
 }
 
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
     implementation(project(":libs:updates")) // UPD2: provided by each loader's client JAR
     implementation(project(":libs:protocol"))
-    implementation(project(":server:common"))
+    implementation(minecraftProject(":server:common"))
     // Mixin and MixinExtras come with every supported loader; compile-only, the versions Fabric Loader carries.
     compileOnly("net.fabricmc:sponge-mixin:${providers.gradleProperty("mixin_version").get()}")
     compileOnly("io.github.llamalad7:mixinextras-fabric:${providers.gradleProperty("mixinextras_version").get()}") {
@@ -67,7 +69,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
     // Keeps the shared code free of javac warnings, including the EnvType one above. "classfile" is off: it reports
     // annotations missing from third-party class files (Gson's errorprone annotations, R2.3), not this code.

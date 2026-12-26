@@ -5,9 +5,6 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id("net.fabricmc.fabric-loom") version
-            (if (providers.gradleProperty("unified.mc").orNull?.startsWith("26.4") == true) "1.20.2"
-             else providers.gradleProperty("loom_version").get())
         id("net.neoforged.moddev") version providers.gradleProperty("moddev_version").get()
         // SA4 (A2, PO 2026-12-19): Paper's official userdev tooling for the Shulker Access NMS adapter only
         // (plugins/paper-shulker). 2.0.0-beta.24 is the latest on the Gradle Plugin Portal and the version
@@ -17,6 +14,15 @@ pluginManagement {
 }
 
 rootProject.name = "Unified"
+
+// Loom, one plugin per target family: Minecraft before 26.1 is obfuscated, so its targets use Loom's remapping variant
+// (the same JAR and the same extension). Loom 1.19.4 cannot set up 26.4 (MV1); 1.21.11 uses the version MV1 proved.
+dependencyResolutionManagement.versionCatalogs.create("tools") {
+    val target = providers.gradleProperty("unified.mc").orNull ?: "26.3"
+    val obfuscated = target.startsWith("1.")
+    plugin("loom", if (obfuscated) "net.fabricmc.fabric-loom-remap" else "net.fabricmc.fabric-loom")
+        .version(if (obfuscated || target.startsWith("26.4")) "1.20.2" else providers.gradleProperty("loom_version").get())
+}
 
 // Unified Client (R1): one client product, mod id unified_client (client/README.md). :common is loader-independent
 // (bootstrap, Settings, QoL, Optimizations); :fabric and :neoforge are the loader adapters. Version:

@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.network.chat.Component;
 import unified.qol.core.era.EraClient;
 
 /** Brigadier merges sibling completions and does not retain their originating nodes. */
@@ -18,6 +19,11 @@ public final class SuggestionHeads {
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
     private SuggestionHeads() {}
+
+    /** The open suggestion list ({@code SuggestionHeadsMixin}): the head beside a row, or null. */
+    public interface Rows {
+        Component unified$head(String row);
+    }
 
     public static boolean playerSlot(ParseResults<?> parse, StringRange range) {
         if (parse == null || range.getEnd() > parse.getReader().getTotalLength()) return false;

@@ -6,7 +6,7 @@ import java.util.Properties
 import java.util.concurrent.TimeUnit
 
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 // Development-only runtime tests for the optional server companion (never published, no version of its own). The mods
@@ -31,14 +31,18 @@ val acceptanceProfile = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFIL
 val acceptanceServerDir = providers.environmentVariable("UNIFIED_ACCEPTANCE_SERVER_DIR").orNull
 val acceptanceNetwork = providers.environmentVariable("UNIFIED_ACCEPTANCE_NETWORK").orNull
 
+@Suppress("UNCHECKED_CAST")
+val mod = rootProject.extra["modConfiguration"] as (String) -> String
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
     minecraft("com.mojang:minecraft:${project.extra["clientMinecraft"] as String}")
-    implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
+    add(mod("implementation"), "net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
+    add(mod("implementation"), "net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     compileOnly(project(":libs:protocol"))
-    compileOnly(project(":client:fabric"))
-    compileOnly(project(":mods:server"))
-    compileOnly(project(":server:common"))
+    compileOnly(minecraftProject(":client:fabric"))
+    compileOnly(minecraftProject(":mods:server"))
+    compileOnly(minecraftProject(":server:common"))
 }
 
 java {
@@ -46,7 +50,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
 }
 
@@ -56,8 +60,10 @@ val frozenClientJar = project.extra["frozenClientJar"] as File?
 val frozenServerJar = project.extra["frozenServerJar"] as File?
 val frozenPaperJar = project.extra["frozenPaperJar"] as File?
 val minecraft = project.extra["clientMinecraft"] as String
-val qolJar = project(":client:fabric").tasks.named<Jar>("jar")  // the Unified Client JAR (QoL inside)
-val serverJar = project(":mods:server").tasks.named<Jar>("jar")
+@Suppress("UNCHECKED_CAST")
+val productionJar = rootProject.extra["productionJar"] as (String) -> TaskProvider<AbstractArchiveTask>
+val qolJar = productionJar(":client:fabric")  // the Unified Client JAR (QoL inside)
+val serverJar = productionJar(":mods:server")
 val paperPluginJar = project(":plugins:paper").tasks.named<Jar>("jar")
 val scenarios = mapOf(
     "Companion" to listOf(qolJar, serverJar),
@@ -108,7 +114,7 @@ val scenarios = mapOf(
         !(it.startsWith("Paper") || it == "Sa1Paper" || it.endsWith("ForgeDedicated"))
 }
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
-fun jarFile(jar: TaskProvider<Jar>): File = when {
+fun jarFile(jar: TaskProvider<out AbstractArchiveTask>): File = when {
     jar == qolJar && frozenClientJar != null -> frozenClientJar
     jar == serverJar && frozenServerJar != null -> frozenServerJar
     else -> jar.get().archiveFile.get().asFile
@@ -148,6 +154,7 @@ fun loaderServerJar(loader: String): File {
 val serverSha1 = mapOf("26.3" to "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
     "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27",
     // MV2.3: Mojang's version manifests, checked 2026-12-23.
+    "1.21.11" to "64bb6d763bed0a9f1d632ec347938594144943ed", // checked 2026-12-26
     "26.1" to "3872a7f07a1a595e651aef8b058dfc2bb3772f46",
     "26.1.1" to "49c8195703ad0ba4f0a4efbccfd85a4a8ca57431",
     "26.1.2" to "97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51",

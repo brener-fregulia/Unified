@@ -52,9 +52,9 @@ final class EntityTimersProvider {
         int restocks = EntityTimers.NO_RESTOCKS;
         boolean locked = false;
         if (entity instanceof AgeableMob mob) {
-            locked = mob.isAgeLocked();
+            locked = unified.server.common.era.AgeLock.locked(mob);
             int age = mob.getAge();
-            if (mob.isBaby() && mob.canAgeUp() && age < 0) {
+            if (mob.isBaby() && !locked && age < 0) {
                 growUp = EntityTimers.at(now, -age, frozen);
             }
             if (entity instanceof Animal animal) {

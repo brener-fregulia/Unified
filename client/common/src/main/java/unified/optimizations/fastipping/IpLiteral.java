@@ -1,7 +1,7 @@
 package unified.optimizations.fastipping;
 
-import java.net.InetAddress;
 import java.util.regex.Pattern;
+import unified.optimizations.era.Ipv6Literal;
 
 /**
  * Strict IP literal classification (fast-ip-ping-v1.md §6). Pure: it never touches DNS. Anything it rejects keeps
@@ -36,7 +36,7 @@ public final class IpLiteral {
         }
         if (host.indexOf(':') >= 0 && host.indexOf('%') < 0 && ipv6Characters(host)) {
             try {
-                return InetAddress.ofLiteral(host).getAddress(); // 16 bytes, or 4 for an IPv4-mapped literal
+                return Ipv6Literal.parse(host); // 16 bytes, or 4 for an IPv4-mapped literal
             } catch (IllegalArgumentException e) {
                 return null;
             }

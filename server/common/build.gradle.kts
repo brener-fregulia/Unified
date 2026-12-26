@@ -3,7 +3,7 @@
 // API, no Mixin, no client class (server-only Minecraft JAR). Consumers nest it with include(), like the protocol;
 // its own fabric.mod.json (id unified_server_common) lets Fabric Loader keep one copy when both JARs are installed.
 plugins {
-    id("net.fabricmc.fabric-loom")
+    alias(tools.plugins.loom)
 }
 
 version = property("mod_version") as String
@@ -33,7 +33,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all,-classfile", "-Werror"))
 }
