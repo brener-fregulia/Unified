@@ -45,8 +45,9 @@ dependencies {
     add(mod("implementation"), "net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
     add(mod("implementation"), "net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     compileOnly(minecraftProject(":client:fabric"))
-    for (api in listOf("jeiApi", "reiApi", "reiMath")) { // gradle.properties, the same as :client:fabric's
-        compileOnly(project.extra[api] as String) { isTransitive = false }
+    // gradle.properties, the same as :client:fabric's
+    for ((configuration, api) in listOf("compileOnly" to "jeiApi", mod("compileOnly") to "reiApi", "compileOnly" to "reiMath")) {
+        (add(configuration, project.extra[api] as String) as ModuleDependency).isTransitive = false
     }
 }
 

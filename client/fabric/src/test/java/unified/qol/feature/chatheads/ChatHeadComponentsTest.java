@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.authlib.GameProfile;
@@ -17,8 +18,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.ObjectContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.chat.contents.objects.PlayerSprite;
 import org.junit.jupiter.api.Test;
+import unified.qol.core.era.EraCalls;
 
 class ChatHeadComponentsTest {
     private static final GameProfile STEVE = new GameProfile(UUID.fromString("8667ba71-b85a-4004-af54-457a9734eed7"),
@@ -42,7 +43,8 @@ class ChatHeadComponentsTest {
     void headIsTheVanillaPlayerGlyphWithHatAndTextFallbackUnchanged() {
         Component head = ChatHeadComponents.head(STEVE);
         var object = assertInstanceOf(ObjectContents.class, head.getContents());
-        var sprite = assertInstanceOf(PlayerSprite.class, object.contents());
+        var sprite = EraCalls.playerSprite(object.contents());
+        assertNotNull(sprite, "a player's head");
         assertTrue(sprite.hat(), "hat layer");
         assertEquals(STEVE, sprite.player().partialProfile());
         assertEquals("", head.getString(), "plain text and logs are unchanged");

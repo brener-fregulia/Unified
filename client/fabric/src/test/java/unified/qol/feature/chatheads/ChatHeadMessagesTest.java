@@ -12,12 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import unified.test.era.TestEra;
 
 class ChatHeadMessagesTest {
     private static final GameProfile ALEX = new GameProfile(UUID.fromString("ec561538-f3fd-461d-aff5-086b22154bce"),
@@ -38,7 +38,7 @@ class ChatHeadMessagesTest {
     }
 
     private static GuiMessage gui(int time, Component content, MessageSignature signature, GuiMessageTag tag) {
-        return new GuiMessage(time, content, signature, GuiMessageSource.PLAYER, tag);
+        return TestEra.playerMessage(time, content, signature, tag);
     }
 
     @Test
@@ -73,7 +73,7 @@ class ChatHeadMessagesTest {
         assertEquals(7, headed.addedTime());
         assertSame(signature, headed.signature());
         assertSame(tag, headed.tag());
-        assertEquals(GuiMessageSource.PLAYER, headed.source());
+        assertTrue(TestEra.fromPlayer(headed));
         assertSame(other, chat.get(1).content(), "unknown messages untouched");
         assertEquals("<Alex> hi", headed.content().getString());
 

@@ -5,6 +5,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.contents.objects.ObjectInfo;
 import net.minecraft.network.chat.contents.objects.PlayerSprite;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import unified.qol.mixin.CommandSuggestionsEraAccessor;
 
 /** Minecraft calls whose shape changed in 26.1 (version adapter). */
 public final class EraCalls {
@@ -53,5 +55,15 @@ public final class EraCalls {
     @SuppressWarnings("deprecation") // vanilla's own intrusive holder; the item is a constant
     public static boolean itemsBound() {
         return Items.STONE.builtInRegistryHolder().areComponentsBound();
+    }
+
+    /** The player sprite of a head glyph, from vanilla or {@link #head}; null for another object. */
+    public static PlayerSprite playerSprite(ObjectInfo object) {
+        return object instanceof PlayerSprite sprite ? sprite : null;
+    }
+
+    /** Whether the text the suggestions are for is a command. */
+    public static boolean isCommand(CommandSuggestionsEraAccessor suggestions) {
+        return suggestions.qolUnified$isCommand();
     }
 }

@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraClient;
 import unified.qol.feature.chatheads.ChatHeadComponents;
 import unified.qol.feature.chatheads.ChatHeadsFeature;
@@ -32,7 +33,7 @@ abstract class SuggestionHeadsMixin implements SuggestionHeads.Rows {
         if (!ChatHeadsFeature.suggestionsEnabled() || rows.isEmpty()) return;
         var source = (CommandSuggestionsEraAccessor) owner;
         var range = rows.getFirst().getRange();
-        if (!source.qolUnified$isCommand() || !SuggestionHeads.playerSlot(EraClient.commandParse(source), range)) return;
+        if (!EraCalls.isCommand(source) || !SuggestionHeads.playerSlot(EraClient.commandParse(source), range)) return;
 
         var mc = Minecraft.getInstance();
         var connection = mc.getConnection();

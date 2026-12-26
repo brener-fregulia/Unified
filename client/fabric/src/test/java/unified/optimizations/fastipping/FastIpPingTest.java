@@ -101,7 +101,7 @@ class FastIpPingTest {
             ResolvedServerAddress resolved = result.get();
             assertEquals(port, resolved.getPort(), host + ": port preserved");
             assertEquals(port, resolved.asInetSocketAddress().getPort());
-            assertEquals(InetAddress.ofLiteral(host), resolved.asInetSocketAddress().getAddress(), host);
+            assertEquals(InetAddress.getByName(host), resolved.asInetSocketAddress().getAddress(), host);
             assertEquals(List.of("resolved:" + host + "/" + resolved.getHostIp(), "typed:" + host), check.asked,
                     host + ": vanilla's two checks in vanilla's order, with the typed text as the host name");
         }

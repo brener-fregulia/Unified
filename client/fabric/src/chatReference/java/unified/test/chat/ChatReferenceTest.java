@@ -1,10 +1,8 @@
 package unified.test.chat;
 
-import java.util.ArrayList;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.ObjectContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -27,11 +25,7 @@ public final class ChatReferenceTest implements FabricClientGameTest {
                 ctx.runOnClient(mc -> mc.player.connection.sendChat(text));
                 ctx.waitTicks(15);
                 ctx.runOnClient(mc -> {
-                    var lines = new ArrayList<GuiMessage>();
-                    var chat = TestEra.chat(mc);
-                    chat.setVisibleMessageFilter(lines::add);
-                    chat.setVisibleMessageFilter(message -> true);
-                    var line = lines.stream().filter(m -> m.content().getString().endsWith(text))
+                    var line = TestEra.messages(TestEra.chat(mc)).stream().filter(m -> m.content().getString().endsWith(text))
                             .findFirst().orElseThrow();
                     if (heads(line.content()) != 1) {
                         throw new AssertionError("Expected one external head: " + line);

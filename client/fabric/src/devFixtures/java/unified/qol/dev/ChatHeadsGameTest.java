@@ -7,6 +7,7 @@ import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.config.FeatureChoice;
+import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraClient;
 import unified.qol.feature.chatheads.ChatHeadComponents;
 import unified.qol.feature.chatheads.ChatHeadsFeature;
@@ -27,12 +28,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.chat.ChatLog;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
-import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.LoggedChatEvent;
 import net.minecraft.client.multiplayer.chat.LoggedChatMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.ObjectContents;
-import net.minecraft.network.chat.contents.objects.PlayerSprite;
 
 /**
  * Development-only client game test for Chat Heads (chat-heads-v1.md CH-AC). Uses a disposable singleplayer world in
@@ -223,7 +222,7 @@ final class ChatHeadsGameTest {
         check(self.equals(headProfile(hello.content())), "head from the sender profile");
         check(hello.content().getString().equals(ctx.computeOnClient(mc -> "<" + mc.player.getGameProfile().name()
                 + "> Hello from chat heads")), "text unchanged, no space added: " + hello.content().getString());
-        check(hello.source() == GuiMessageSource.PLAYER, "player source kept");
+        check(TestEra.fromPlayer(hello), "player source kept");
         // CH-AC-3: the dev profile has no textures, so the glyph shows vanilla's default skin.
         shot("01-before-name-default-skin");
 
@@ -259,7 +258,7 @@ final class ChatHeadsGameTest {
             check(heads(message) == expectedHeads(message), "head count on " + message.content().getString());
         }
         // Console /say arrives as disguised chat: player source, but no sender profile, so no head.
-        check(messages().stream().anyMatch(m -> m.source() == GuiMessageSource.PLAYER
+        check(messages().stream().anyMatch(m -> TestEra.fromPlayer(m)
                 && m.content().getString().startsWith("[Server]") && heads(m) == 0), "disguised chat has no head");
         shot("03-system-messages-no-head");
 
@@ -415,7 +414,7 @@ final class ChatHeadsGameTest {
             popup("/msg " + name.substring(0, name.length() - 1), "coexist");
             ctx.setScreen(() -> null);
             GuiMessage longLine = chat("Long player message " + "wrapped text ".repeat(13) + "end");
-            check(heads(longLine) == 1 && longLine.source() == GuiMessageSource.PLAYER, "one head across wraps");
+            check(heads(longLine) == 1 && TestEra.fromPlayer(longLine), "one head across wraps");
             shot("both-enabled");
             server.runCommand("tellraw @a \"CH2 system line\"");
             ctx.runOnClient(mc -> mc.player.connection.sendCommand("msg " + name + " CH2 whisper"));
@@ -489,7 +488,7 @@ final class ChatHeadsGameTest {
 
     /** One head on chat sent by the local player (with a sender profile), none on anything else. */
     private int expectedHeads(GuiMessage message) {
-        return message.source() == GuiMessageSource.PLAYER && message.content().getString().startsWith("<" + name + "> ")
+        return TestEra.fromPlayer(message) && message.content().getString().startsWith("<" + name + "> ")
                 ? 1 : 0;
     }
 
@@ -498,8 +497,9 @@ final class ChatHeadsGameTest {
     }
 
     private static UUID headProfile(Component component) {
-        if (component.getContents() instanceof ObjectContents object && object.contents() instanceof PlayerSprite s) {
-            return s.player().partialProfile().id();
+        if (component.getContents() instanceof ObjectContents object
+                && EraCalls.playerSprite(object.contents()) != null) {
+            return EraCalls.playerSprite(object.contents()).player().partialProfile().id();
         }
         if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
             for (Object arg : t.getArgs()) {

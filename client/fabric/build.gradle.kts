@@ -402,7 +402,7 @@ tasks.processResources {
     )
     // MV2.3: no JEI with the search API the plugin implements runs on 26.1 and 26.1.1 (gradle.properties), so it is not
     // registered there: JEI would fail to load the class.
-    val jei = "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>
+    val jei = rootProject.extra["legacy"] as Boolean || "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>
     inputs.properties(props)
     inputs.property("jei", jei)
     filesMatching("fabric.mod.json") {

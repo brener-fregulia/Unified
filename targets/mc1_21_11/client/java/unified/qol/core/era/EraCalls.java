@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import unified.qol.mixin.CommandSuggestionsEraAccessor;
 
 /** Minecraft calls whose shape changed in 26.1, as 1.21.11 has them (version adapter). */
 public final class EraCalls {
@@ -45,6 +46,16 @@ public final class EraCalls {
     /** A player's head as a glyph whose plain text is empty. */
     public static MutableComponent head(PlayerSprite sprite) {
         return Component.object(new Unnamed(sprite));
+    }
+
+    /** The player sprite of a head glyph, from vanilla or {@link #head}; null for another object. */
+    public static PlayerSprite playerSprite(ObjectInfo object) {
+        return object instanceof Unnamed head ? head.sprite : object instanceof PlayerSprite sprite ? sprite : null;
+    }
+
+    /** Whether the text the suggestions are for is a command: vanilla decides it from the text each time. */
+    public static boolean isCommand(CommandSuggestionsEraAccessor suggestions) {
+        return suggestions.qolUnified$commandsOnly() || suggestions.qolUnified$input().getValue().startsWith("/");
     }
 
     /** The same chat message with another content. */

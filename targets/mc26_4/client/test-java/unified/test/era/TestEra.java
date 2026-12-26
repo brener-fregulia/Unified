@@ -102,4 +102,31 @@ public final class TestEra {
             net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.DEBUG_SCREEN_ENTRY, id, entry);
         }
     }
+
+    /** Whether a chat message came from a player. */
+    public static boolean fromPlayer(net.minecraft.client.multiplayer.chat.GuiMessage message) {
+        return message.source() == net.minecraft.client.multiplayer.chat.GuiMessageSource.PLAYER;
+    }
+
+    /** A player's chat message as vanilla keeps it. */
+    public static net.minecraft.client.multiplayer.chat.GuiMessage playerMessage(int time,
+            net.minecraft.network.chat.Component content, net.minecraft.network.chat.MessageSignature signature,
+            net.minecraft.client.multiplayer.chat.GuiMessageTag tag) {
+        return new net.minecraft.client.multiplayer.chat.GuiMessage(time, content, signature,
+                net.minecraft.client.multiplayer.chat.GuiMessageSource.PLAYER, tag);
+    }
+
+    /** Every message the chat keeps, without Unified Client's accessor. */
+    public static java.util.List<net.minecraft.client.multiplayer.chat.GuiMessage> messages(
+            net.minecraft.client.gui.components.ChatComponent chat) {
+        var all = new java.util.ArrayList<net.minecraft.client.multiplayer.chat.GuiMessage>();
+        chat.setVisibleMessageFilter(all::add);
+        chat.setVisibleMessageFilter(message -> true);
+        return all;
+    }
+
+    /** The world's field of view as rendered last. */
+    public static float fov(Minecraft mc) {
+        return unified.qol.core.era.EraClient.camera(mc).getFov();
+    }
 }

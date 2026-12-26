@@ -99,7 +99,7 @@ public final class ChatHeadComponents {
     /** Number of player-head glyphs in {@code component}, searched like {@link #insertBefore}. */
     public static int countHeads(Component component) {
         int count = component.getContents() instanceof net.minecraft.network.chat.contents.ObjectContents object
-                && object.contents() instanceof PlayerSprite ? 1 : 0;
+                && EraCalls.playerSprite(object.contents()) != null ? 1 : 0;
         if (component.getContents() instanceof TranslatableContents translatable) {
             for (Object arg : translatable.getArgs()) {
                 if (arg instanceof Component c) {

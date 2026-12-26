@@ -4,7 +4,6 @@ import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
-import unified.qol.core.era.EraClient;
 import unified.qol.feature.keyboardmap.KeyboardMapHooks;
 import unified.qol.feature.keyboardmap.KeyboardMapScreen;
 import unified.qol.feature.zoom.ZoomHooks;
@@ -361,7 +360,7 @@ final class ZoomGameTest {
     // ---- Helpers ----
 
     private float fov() {
-        return ctx.computeOnClient(mc -> EraClient.camera(mc).getFov());
+        return ctx.computeOnClient(mc -> TestEra.fov(mc));
     }
 
     private String state() {

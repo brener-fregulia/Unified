@@ -1,0 +1,139 @@
+package unified.test.era;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+
+/** 1.21.11 test-only access (version adapter; never in the distributed JAR). */
+public final class TestEra {
+    private TestEra() {}
+
+    public static KeyEvent key(int key, int scancode, int modifiers) {
+        return new KeyEvent(key, scancode, modifiers);
+    }
+
+    public static ServerAddress address(String host, int port) {
+        return new ServerAddress(host, port);
+    }
+
+    /** Whether the command tree the server sent this client has the path (26.3: the client's Brigadier tree). */
+    public static boolean hasCommand(Minecraft mc, String... path) {
+        if (mc.getConnection() == null) {
+            return false;
+        }
+        var node = (com.mojang.brigadier.tree.CommandNode<?>) mc.getConnection().getCommands().getRoot();
+        for (String name : path) {
+            node = node.getChild(name);
+            if (node == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Sets a vanilla F3 entry's mode (Enhanced Debug tests): "never", "inOverlay" or "alwaysOn". */
+    public static void debugStatus(Minecraft mc, net.minecraft.resources.Identifier id, String status) {
+        mc.debugEntries.setStatus(id, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.valueOf(
+                switch (status) {
+                    case "alwaysOn" -> "ALWAYS_ON";
+                    case "inOverlay" -> "IN_OVERLAY";
+                    default -> "NEVER";
+                }));
+    }
+
+    /** Whether a vanilla F3 entry is registered, i.e. listed on the F3 + F6 screen (ED2.1 tests). */
+    public static boolean debugEntryRegistered(net.minecraft.resources.Identifier id) {
+        return net.minecraft.client.gui.components.debug.DebugScreenEntries.getEntry(id) != null;
+    }
+
+    /** Waits until the client has drawn the chunks around the player (MV2.3). */
+    public static void waitForChunks(net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world) {
+        world.getClientWorld().waitForChunksRender();
+    }
+
+    public static void waitForChunks(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection connection) {
+        connection.getClientWorld().waitForChunksRender();
+    }
+
+    /** Vanilla's options screen, opened from the title screen. */
+    public static net.minecraft.client.gui.screens.Screen options(net.minecraft.client.gui.screens.Screen parent) {
+        return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, Minecraft.getInstance().options);
+    }
+
+    /** Chooses the sound's file, as playing it does. */
+    public static void resolve(net.minecraft.client.resources.sounds.SoundInstance sound,
+            net.minecraft.client.sounds.SoundManager sounds) {
+        sound.resolve(sounds);
+    }
+
+    /** A file of the vanilla pack itself, whatever packs are above it. */
+    public static java.io.InputStream vanillaResource(Minecraft mc, net.minecraft.resources.Identifier id)
+            throws java.io.IOException {
+        return mc.getVanillaPackResources().asProvider().getResourceOrThrow(id).open();
+    }
+
+    /** Vanilla's own drop of a stack by a player, without client prediction. */
+    public static net.minecraft.world.entity.item.ItemEntity drop(net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.item.ItemStack stack) {
+        return player.drop(stack, true);
+    }
+
+    public static com.mojang.blaze3d.pipeline.RenderTarget renderTarget(Minecraft mc) {
+        return mc.getMainRenderTarget();
+    }
+
+    /** Opens the integrated server to the local network, keeping the world's own game mode. */
+    public static boolean openToLan(net.minecraft.server.MinecraftServer server, int port) {
+        return ((net.minecraft.client.server.IntegratedServer) server).publishServer(
+                null, false, port);
+    }
+
+    /** The chat, for the reference run without Unified Client (EraClient is part of the client). */
+    public static net.minecraft.client.gui.components.ChatComponent chat(Minecraft mc) {
+        return mc.gui.getChat();
+    }
+
+    /** Registers an F3 entry once. */
+    public static void registerDebugEntry(net.minecraft.resources.Identifier id, net.minecraft.client.gui.components.debug.DebugScreenEntry entry) {
+        if (net.minecraft.client.gui.components.debug.DebugScreenEntries.getEntry(id) == null) {
+            net.minecraft.client.gui.components.debug.DebugScreenEntries.register(id, entry);
+        }
+    }
+
+    /** 1.21.11 does not record where a chat message came from; callers also check its text. */
+    public static boolean fromPlayer(net.minecraft.client.GuiMessage message) {
+        return true;
+    }
+
+    /** A player's chat message as vanilla keeps it. */
+    public static net.minecraft.client.GuiMessage playerMessage(int time,
+            net.minecraft.network.chat.Component content, net.minecraft.network.chat.MessageSignature signature,
+            net.minecraft.client.GuiMessageTag tag) {
+        return new net.minecraft.client.GuiMessage(time, content, signature, tag);
+    }
+
+    /** Every message the chat keeps, without Unified Client's accessor (test runs use Mojang's names). */
+    @SuppressWarnings("unchecked")
+    public static java.util.List<net.minecraft.client.GuiMessage> messages(
+            net.minecraft.client.gui.components.ChatComponent chat) {
+        try {
+            var field = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+            field.setAccessible(true);
+            return java.util.List.copyOf((java.util.List<net.minecraft.client.GuiMessage>) field.get(chat));
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** The world's field of view, which 1.21.11 computes for each frame (test runs use Mojang's names). */
+    public static float fov(Minecraft mc) {
+        try {
+            var method = net.minecraft.client.renderer.GameRenderer.class.getDeclaredMethod("getFov",
+                    net.minecraft.client.Camera.class, float.class, boolean.class);
+            method.setAccessible(true);
+            return (float) method.invoke(mc.gameRenderer, mc.gameRenderer.getMainCamera(), 1.0f, true);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+}
