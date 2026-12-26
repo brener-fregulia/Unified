@@ -168,7 +168,7 @@ val installFabricServer by tasks.registering {
     val install = fabricServerInstall
     val mc = minecraft
     val expectedSha1 = serverSha1
-    val javaExe = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    val javaExe = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(rootProject.extra["javaRelease"] as Int) }
         .map { it.executablePath.asFile.absolutePath }
     outputs.dir(install)
     doLast {
@@ -346,7 +346,7 @@ loom {
                 property("fabric.client.gametest.modid", "unified_server_runtime_test")
                 property("unified_server.test.scenario", name)
                 if (jars.isNotEmpty()) {
-                    property("fabric.addMods", jars.joinToString(File.pathSeparator) { jarFile(it).absolutePath })
+                    property("fabric.addMods", (rootProject.extra["addedMods"] as (List<File>) -> String)(jars.map { jarFile(it) }))
                 }
                 if (name.endsWith("ForgeDedicated")) {
                     val loader = name.removeSuffix("Dedicated").lowercase()

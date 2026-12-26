@@ -1,6 +1,7 @@
 package unified.qol.ui.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.era.TextBoxes;
 import unified.qol.core.ApplyMode;
 import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.SettingDescriptor;
@@ -116,7 +117,7 @@ final class SettingRows {
             box.setTextColor(error.isPresent() ? PanelList.ERROR : 0xFFE0E0E0);
             box.setTooltip(error.map(Tooltip::create).orElse(null));
         };
-        box.setResponder(text -> show.run()); // typing only validates; nothing reaches the draft yet
+        TextBoxes.onText(box, text -> show.run()); // typing only validates; nothing reaches the draft yet
         box.active = draft.editable();
         box.setEditable(draft.editable());
         show.run();

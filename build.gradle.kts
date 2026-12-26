@@ -571,6 +571,11 @@ class LaunchCaptureAgent(@get:Internal val jar: Provider<File>, @get:Input val o
 val testExtraMods: List<String> = providers.gradleProperty("unified.test.extraMods").orNull
     ?.split(File.pathSeparator)?.filter { it.isNotBlank() } ?: emptyList()
 
+/** The mods of a run's fabric.addMods. Fabric Loader maps remapped mods back only there, not on the class path. */
+extra["addedMods"] = { own: List<File> ->
+    (own + if (legacy) testExtraMods.map { file(it) } else emptyList()).joinToString(File.pathSeparator) { it.absolutePath }
+}
+
 fun Project.backgroundWindow(task: JavaExec) {
     task.environment("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
     task.environment("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
@@ -579,6 +584,10 @@ fun Project.backgroundWindow(task: JavaExec) {
     if (plugins.hasPlugin("fabric-loom")) {
         task.environment("SDL_VIDEO_DRIVER", "x11")
         task.environment("SDL_VIDEO_FORCE_EGL", "1")
+        if (legacy) { // its GLFW follows the session type; the activation hints are X11's
+            task.environment("XDG_SESSION_TYPE", "x11")
+            task.environment.remove("WAYLAND_DISPLAY")
+        }
         val jar = rootProject.project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").tasks.named<Jar>("jar")
         task.dependsOn(jar)
         task.classpath(jar.flatMap { it.archiveFile })
@@ -592,6 +601,8 @@ subprojects {
     // Loom's and ModDevGradle's run tasks (both named RunGameTask, both JavaExec).
     tasks.withType<JavaExec>().matching { it.javaClass.name.contains("RunGameTask") }.configureEach {
         usesService(slots)
+        if (legacy) javaLauncher.set(project.extensions.getByType<JavaToolchainService>() // the target's own Java
+            .launcherFor { languageVersion = JavaLanguageVersion.of(21) })
         jvmArgumentProviders.add(TestInstanceMarker(path))
         if (port && name.startsWith("runGameTest")) systemProperty("java.awt.headless", "true")
         // A Paper or Fabric dedicated scenario's client starts a server process: two instances. A benchmark takes
@@ -622,7 +633,7 @@ subprojects {
             // Not only when a game directory is known: ModDevGradle sets it after this block runs.
             environment("ALSOFT_DRIVERS", "null")
             if (!testVisible) backgroundWindow(this)
-            if (testExtraMods.isNotEmpty() && project.plugins.hasPlugin("fabric-loom")) {
+            if (testExtraMods.isNotEmpty() && !legacy && project.plugins.hasPlugin("fabric-loom")) {
                 // AT4 optimized environment: the runner's verified copies of tests/acceptance/optimization-mods.json.
                 classpath(testExtraMods.map { file(it) })
             }
@@ -719,7 +730,7 @@ dependencies {
 // R4: the Forge client and server, dist/forge/. Each is a build of its own (client/forge, server/forge), so ForgeGradle
 // never shares a class path with Loom and ModDevGradle; they pack the classes compiled here. -Punified.forge=false
 // leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
-val withForge = providers.gradleProperty("unified.forge").orNull != "false"
+val withForge = !legacy && providers.gradleProperty("unified.forge").orNull != "false" // MV-Legacy: Fabric first
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."
     dependsOn(compiled.map { "$it:classes" })
@@ -739,15 +750,20 @@ forgeServerJar.configure { mustRunAfter(forgeClientJar) } // both use ForgeGradl
 val collectJars by tasks.registering(Sync::class) {
     group = "build"
     description = "Collects the production JARs into dist/ (Unified Client), dist/server/ (companions) and dist/forge/."
-    from(project(":client:universal").tasks.named("universalJar")) // R4: Fabric and NeoForge
-    from(if (paperTarget) distServerJars else distPortServerJars) {
+    // R4: one client JAR for Fabric and NeoForge. Not on an obfuscated target: Fabric runs a mod in intermediary names
+    // and NeoForge in Mojang's, so each loader has its own JAR, with its suffix.
+    if (legacy) from((rootProject.extra["productionJar"] as (String) -> TaskProvider<out AbstractArchiveTask>)(":client:fabric")) {
+        rename("""unified-client-(.+)\.jar""", "unified-client-$1-fabric.jar")
+    } else from(project(":client:universal").tasks.named("universalJar"))
+    from(if (legacy) (rootProject.extra["productionJar"] as (String) -> TaskProvider<out AbstractArchiveTask>)(":mods:server")
+            else if (paperTarget) distServerJars else distPortServerJars) {
         into("server")
         // Q-R4S1-2 [Approved 2026-12-14]: fallbacks use unified-server-<version>-<platform>.jar (build outputs keep
         // their module names; only the distributed copies are renamed).
         rename("""unified-server-(fabric|paper)-(.+)\.jar""", "unified-server-$2-$1.jar")
     }
     // R4-S1: the universal Unified Server JAR, next to the loader-specific fallbacks.
-    from(project(":server:universal").tasks.named("universalJar")) {
+    if (!legacy) from(project(":server:universal").tasks.named("universalJar")) {
         into("server")
     }
     if (withForge) {
@@ -817,12 +833,15 @@ fun nestedLicense(glob: String) = listOf("--nested-from", "$glob=${licensing.res
 
 // R3: verifyPreview checks the preview client against the client's own contract below; only these arguments differ.
 val previewArgs = mutableListOf<String>()
+/** MV-Legacy: the contract of the server JARs before remapping (verifyNamedJars). */
+val namedArgs = mutableListOf<String>()
 
 val distContract: List<String> = buildList {
     addAll(listOf("--dir", distribution.asFile.path))
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
-    if (!paperTarget) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
+    if (legacy) listOf("unified-client-*-fabric.jar", "server/unified-server-*-fabric.jar").forEach { addAll(listOf("--expect", it)) }
+    else if (!paperTarget) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
     else listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", "server/unified-server-*-paper.jar", universal)
         .forEach { addAll(listOf("--expect", it)) }
     if (withForge) listOf("forge/unified-client-*-forge.jar", "forge/unified-server-*-forge.jar")
@@ -943,7 +962,10 @@ val distContract: List<String> = buildList {
     val profile = { set: String -> listOf("--same", "assets/unified_client/build-profile.txt="
         + project(if (set == "main") ":client:common" else ":client:fabric")
             .file("src/$set/resources/assets/unified_client/build-profile.txt").path) }
-    addAll(client + loaders + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
+    // MV-Legacy: no class of a remapped JAR may still name Minecraft as Mojang does; Fabric Loader would not find it.
+    val remapped = if (legacy) listOf("client/gui/", "client/player/", "core/", "network/", "resources/", "world/")
+        .flatMap { listOf("--forbid-reference", "net/minecraft/$it") } else emptyList()
+    addAll(client + remapped + (if (legacy) fabricOnly else loaders) + profile("main") + listOf("--forbid-prefix", "unified/qol/preview/",
         "--forbid-reference", "unified/qol/preview/", "--forbid-text", "qol_unified:preview_features",
         "--forbid-text", "+preview", "--forbid", "unified_client.preview.mixins.json",
         "--forbid-prefix", "assets/unified_preview/"))
@@ -951,7 +973,7 @@ val distContract: List<String> = buildList {
     previewArgs.addAll(listOf("--dir", layout.projectDirectory.dir("$targetBuild/preview").asFile.path,
         "--expect", "unified-client-*-preview.jar") +
         developmentOutputArgs.chunked(2).filterNot { it[1].startsWith(":client:fabric:preview=") }.flatten() +
-        client + fabricOnly + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
+        client + remapped + fabricOnly + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
         previewSet.flatMap { listOf("--from", it.path) })
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
@@ -961,7 +983,15 @@ val distContract: List<String> = buildList {
         "--require", "unified_server.mixins.json", "--forbid-prefix", "unified/server/common/") +
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
-        fromArgs(":mods:server") + serverOnly)
+        fromArgs(":mods:server") + remapped + serverOnly)
+    if (legacy) {
+        // The rule against client classes reads Mojang's names, so it runs on the JARs before they are remapped.
+        for (jar in listOf("unified-server-fabric-*.jar", "unified-server-common-*.jar")) namedArgs.addAll(listOf("--expect", jar))
+        for ((jar, module) in listOf("unified-server-fabric-*.jar" to ":mods:server", "unified-server-common-*.jar" to ":server:common"))
+            namedArgs.addAll(listOf("--jar", jar, "--mod-id", if (module == ":mods:server") "unified_server" else "unified_server_common") +
+                fromArgs(module) + licenseArgs("apache") + serverOnly)
+        return@buildList
+    }
     // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
     // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
     // covering every nested library; the NeoForge adapter over the same libraries; each adapter isolated from the other platform.
@@ -1045,6 +1075,20 @@ val verifierDir = layout.projectDirectory.dir("gradle/verification")
 val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainService>()
     .launcherFor { languageVersion = JavaLanguageVersion.of(25) }.map { it.executablePath.asFile.path }
 
+/** MV-Legacy: the server JARs under Mojang's names contain no client class; see distContract. */
+val namedJars = layout.projectDirectory.dir("$targetBuild/named")
+val collectNamedJars = if (!legacy) null else tasks.register<Sync>("collectNamedJars") {
+    for (module in listOf(":mods:server", ":server:common")) from(project(module).tasks.named("jar"))
+    into(namedJars)
+}
+val verifyNamedJars = if (collectNamedJars == null) null else tasks.register<Exec>("verifyNamedJars") {
+    inputs.dir(verifierDir)
+    inputs.files(collectNamedJars)
+    outputs.upToDateWhen { false }
+    executable = verifierJava.get()
+    args(listOf(verifierDir.file("ArchiveVerifier.java").asFile.path, "--dir", namedJars.asFile.path) + namedArgs)
+}
+
 /**
  * Checks what collectJars produced against [distContract]: exactly the expected JARs, every file of each JAR produced
  * by its production source sets (so no test, game-test, fixture, benchmark or probe class or Mixin configuration),
@@ -1054,8 +1098,9 @@ val verifierJava = project(":libs:protocol").extensions.getByType<JavaToolchainS
 val verifyDist by tasks.registering(Exec::class) {
     group = "verification"
     description = "Verifies the contents of dist/."
-    inputs.files(mainOutputs(":client:common", ":client:fabric", ":client:neoforge", ":mods:server", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker",
-        ":libs:protocol", ":libs:updates", ":server:common"))
+    inputs.files(mainOutputs(":client:common", ":client:fabric", ":mods:server", ":libs:protocol", ":libs:updates", ":server:common"))
+    if (verifyNamedJars != null) dependsOn(verifyNamedJars)
+    else inputs.files(mainOutputs(":client:neoforge", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker"))
     inputs.dir(verifierDir)
     inputs.dir(distribution)
     outputs.upToDateWhen { false }
@@ -1093,7 +1138,7 @@ val verifyDistNegative by tasks.registering(Exec::class) {
     inputs.dir(verifierDir)
     outputs.upToDateWhen { false }
     executable = verifierJava.get()
-    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (paperTarget) "dist" else "fabric",
+    args(listOf(verifierDir.file("ArchiveVerifierTest.java").asFile.path, if (legacy) "legacy" else if (paperTarget) "dist" else "fabric",
         layout.buildDirectory.dir("tmp/verifyDistNegative").get().asFile.path) + distContract)
 }
 

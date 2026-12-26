@@ -78,7 +78,8 @@ loom {
                     property("unified.viewers.replaceStorage", it)
                     property("fabric.debug.loadLate", "unified_recipe_viewers_test") // JEI calls plugins in mod order
                 }
-            property("fabric.addMods", (frozenClientJar ?: clientJar.get().archiveFile.get().asFile).absolutePath)
+            property("fabric.addMods", (rootProject.extra["addedMods"] as (List<File>) -> String)(
+                listOf(frozenClientJar ?: clientJar.get().archiveFile.get().asFile)))
             ideConfigGenerated(false)
         }
     }

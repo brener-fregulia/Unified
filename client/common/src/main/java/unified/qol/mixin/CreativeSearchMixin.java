@@ -2,11 +2,10 @@ package unified.qol.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.multiplayer.SessionSearchTrees;
 import net.minecraft.client.searchtree.SearchTree;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -31,11 +30,13 @@ abstract class CreativeSearchMixin {
     @WrapOperation(method = "refreshSearchResults", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/searchtree/SearchTree;search(Ljava/lang/String;)Ljava/util/List;"))
     private List<ItemStack> qolUnified$unifiedSearch(SearchTree<ItemStack> tree, String query,
-            Operation<List<ItemStack>> original, @Local SessionSearchTrees searchTrees) {
+            Operation<List<ItemStack>> original) {
         List<ItemStack> vanilla = original.call(tree, query);
         if (selectedTab.getType() != CreativeModeTab.Type.SEARCH) {
             return vanilla; // NeoForge: a mod's own tab with a search bar, over that tab's items only
         }
+        // The connection vanilla has just taken this tree from. (No @Local: 1.21.11 has no local variable table.)
+        var searchTrees = Minecraft.getInstance().getConnection().searchTrees();
         return CreativeSearchAdapter.results(searchTrees, searchBox.getValue(), vanilla);
     }
 }

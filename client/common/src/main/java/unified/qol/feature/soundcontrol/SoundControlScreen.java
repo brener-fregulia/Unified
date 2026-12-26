@@ -1,6 +1,7 @@
 package unified.qol.feature.soundcontrol;
 
 import unified.client.era.ClientEra;
+import unified.client.era.TextBoxes;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.platform.ModNames;
 import unified.qol.search.SearchQuery;
@@ -137,7 +138,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         search.setHint(Component.translatable(SoundControlTexts.SEARCH_HINT).withStyle(ChatFormatting.DARK_GRAY));
         search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(text -> {
+        TextBoxes.onText(search, text -> {
             query = text;
             rebuildRows();
         });

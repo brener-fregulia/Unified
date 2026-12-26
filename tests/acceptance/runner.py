@@ -34,6 +34,8 @@ ROOT = HERE.parents[1]
 # The OpenAL natives each target's Mojang version JSON lists (downloads.libraries): version, then per platform the
 # classifier, SHA-1 and file name. 26.3 and 26.4: 2026-12-12; the others (MV2.3): 2026-12-23.
 OPENAL_NATIVES = {
+    "3.3.3": {"linux": ("linux", "3037360cc4595079bea240af250b6d1a527e0905", "libopenal.so"),
+              "win32": ("windows", "cf83862ae95d98496b26915024c7e666d8ab1c8f", "OpenAL.dll")},
     "3.4.1": {"linux": ("linux", "dbff577119266cd4312e4eb9cc2b171407c56360", "libopenal.so"),
               "win32": ("windows", "08e83fdfdf65c80c9877c6fb6cb645d239ed7638", "OpenAL.dll")},
     "3.4.3": {"linux": ("linux", "7daa62f9f7b38b30e8a3d3bc7069e9b2e3cd52f0", "libopenal.so"),
@@ -41,13 +43,13 @@ OPENAL_NATIVES = {
     "3.4.3-mojang": {"linux": ("linux", "e70db4a54ee98b5f7b4435f864edcfe42e730750", "libopenal.so"),
                      "win32": ("windows", "28cc07fec82a4a9e54d93fb250c3b1eae1746e72", "OpenAL.dll")},
 }
-OPENAL_VERSIONS = {"26.1": "3.4.1", "26.1.1": "3.4.1", "26.1.2": "3.4.1", "26.2": "3.4.1", "26.3": "3.4.3",
+OPENAL_VERSIONS = {"1.21.11": "3.3.3", "26.1": "3.4.1", "26.1.1": "3.4.1", "26.1.2": "3.4.1", "26.2": "3.4.1", "26.3": "3.4.3",
                    "26.4": "3.4.3-mojang", "26.4.1": "3.4.3-mojang"}
 # MV2.3: the Fabric client targets and the data version of each (world_version in the client JAR's version.json).
 DEFAULT_TARGET = "26.3"
 # Ports with a stable Paper build, the one tests/server-runtime pins; only AT3-PAPER-TCP runs there.
 PAPER_PORTS = {"26.2": "135", "26.1.2": "74"}
-DATA_VERSIONS = {"26.1": 4786, "26.1.1": 4788, "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
+DATA_VERSIONS = {"1.21.11": 4671, "26.1": 4786, "26.1.1": 4788, "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
                  "26.4.1": 5141}
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
 # AT3: runner-owned bookkeeping outside every fixture (interrupted-run recovery) and the fixture locks.
@@ -1241,10 +1243,12 @@ def freeze_artifacts(directory, minecraft):
     args = [f"-P{ARTIFACTS['client'][2]}={freeze_client(directory, minecraft)['path']}"]
     for role in ("server-fabric", "server-paper"):
         folder, pattern, prop = ARTIFACTS[role]
-        if SERVER_ARTIFACT["mode"] == "universal":
+        # MV-Legacy: no universal JAR exists for an obfuscated target; its only JARs are the loader-specific ones.
+        mode = "fallback" if minecraft.startswith("1.") else SERVER_ARTIFACT["mode"]
+        if mode == "universal":
             folder, pattern = UNIVERSAL_SERVER
         jars = sorted(j for j in (distribution(minecraft) / folder).glob(pattern.format(mc=minecraft))
-                      if role == "client" or SERVER_ARTIFACT["mode"] == "fallback"
+                      if role == "client" or mode == "fallback"
                       or not re.search(r"-(fabric|paper|neoforge|forge)\.jar$", j.name))
         if not jars:
             continue  # e.g. no Paper companion for 26.4: its cases are never selected

@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import unified.client.era.ClientEra;
+import unified.client.era.TextBoxes;
 import unified.qol.core.era.EraClient;
 
 /**
@@ -119,7 +120,7 @@ public final class ColorPickerScreen extends Screen {
         hex = new EditBox(font, cx + 10, y, 70, 20, Component.translatable(HEX));
         hex.setMaxLength(7);
         hex.setValue(Rgb.hex(rgb));
-        hex.setResponder(this::typed);
+        TextBoxes.onText(hex, this::typed);
         addRenderableWidget(hex);
 
         y += 26;

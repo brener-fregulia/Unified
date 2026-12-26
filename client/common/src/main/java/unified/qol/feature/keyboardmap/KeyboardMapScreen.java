@@ -2,6 +2,7 @@ package unified.qol.feature.keyboardmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.client.era.ClientEra;
+import unified.client.era.TextBoxes;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.era.EraInputs;
 import unified.qol.feature.keyboardmap.BindingFilter.Visibility;
@@ -164,7 +165,7 @@ public final class KeyboardMapScreen extends Screen {
         search.setHint(Component.translatable(KeyboardMapTexts.SEARCH_HINT).withStyle(ChatFormatting.DARK_GRAY));
         search.setMaxLength(64);
         search.setValue(query);
-        search.setResponder(this::onSearch);
+        TextBoxes.onText(search, this::onSearch);
         addRenderableWidget(search);
         x += searchWidth + 4;
 

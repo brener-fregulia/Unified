@@ -13,7 +13,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = 21 // Minecraft 1.21.11 runs on Java 21
     options.encoding = "UTF-8"
 }
 

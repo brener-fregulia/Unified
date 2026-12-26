@@ -1,6 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
 import unified.client.LoaderHooks;
+import unified.client.era.TextBoxes;
 import unified.qol.core.gui.ContainerViews;
 
 import unified.qol.core.era.EraGui;
@@ -87,7 +88,7 @@ public final class InventorySearchSession {
         field = new InventorySearchBox(Minecraft.getInstance().font, Component.translatable(InventorySearchTexts.NARRATION));
         field.setHint(Component.translatable(InventorySearchTexts.HINT).withStyle(ChatFormatting.DARK_GRAY));
         field.setValue(text);
-        field.setResponder(this::onText);
+        TextBoxes.onText(field, this::onText);
         toggle = SpriteIconButton.builder(Component.translatable(InventorySearchTexts.OPEN), b -> expandAndFocus(), true)
                 .sprite(SEARCH_ICON, 10, 10).size(SearchFieldLayout.ICON_SIZE, SearchFieldLayout.ICON_SIZE)
                 .withTootip().build();

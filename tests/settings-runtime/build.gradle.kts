@@ -62,7 +62,7 @@ loom {
                 property("unified_client.test.version", fabricClient.version.toString())
                 val jars = listOf(frozenClientJar ?: clientJar.get().archiveFile.get().asFile) +
                     if (name == "Modmenu") listOf(modMenuJar.get().asFile) else emptyList()
-                property("fabric.addMods", jars.joinToString(File.pathSeparator) { it.absolutePath })
+                property("fabric.addMods", (rootProject.extra["addedMods"] as (List<File>) -> String)(jars))
                 ideConfigGenerated(false)
             }
         }

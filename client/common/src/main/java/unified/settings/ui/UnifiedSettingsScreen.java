@@ -36,6 +36,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.ClientUpdates;
 import unified.client.era.ClientEra;
+import unified.client.era.TextBoxes;
 import unified.release.Channel;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.api.PanelArea;
@@ -380,7 +381,7 @@ public final class UnifiedSettingsScreen extends Screen {
                 Component.translatable(WorkspaceKeys.SEARCH_HINT));
         search.setHint(Component.translatable(WorkspaceKeys.SEARCH_HINT));
         search.setValue(navigation.query());
-        search.setResponder(value -> {
+        TextBoxes.onText(search, value -> {
             navigation.setQuery(value);
             if (compact() && navigation.searching()) {
                 drawerOpen = true;

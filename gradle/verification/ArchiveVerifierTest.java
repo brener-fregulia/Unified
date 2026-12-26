@@ -23,7 +23,7 @@ import java.util.zip.CRC32;
 /**
  * Negative tests of {@link ArchiveVerifier} on disposable copies of real artifacts (R1a). Usage:
  * {@code java gradle/verification/ArchiveVerifierTest.java SUITE WORK_DIR CONTRACT...} where SUITE is {@code dist},
- * {@code universal-client} or {@code universal-server} and CONTRACT is the verifier's own argument list (with
+ * {@code fabric}, {@code legacy}, {@code universal-client} or {@code universal-server} and CONTRACT is the verifier's own argument list (with
  * {@code --dir}). The unmodified directory must pass; each scenario copies it into WORK_DIR, breaks one rule and must
  * be rejected with the expected message. The original directory is hashed before and after and must be unchanged;
  * WORK_DIR is deleted at the end.
@@ -66,6 +66,10 @@ public final class ArchiveVerifierTest {
             // MV2.2: a port's distribution holds the universal client and Unified Server Fabric (no Paper companion).
             case "fabric" -> concat(concat(dist(SERVER).stream().filter(s -> !PAPER.equals(s.jar()))
                     .filter(s -> !s.name().startsWith("18 ")).toList(), universalClientProduct()), universalServerProduct());
+            // MV-Legacy: one Fabric JAR per product, no universal ones.
+            case "legacy" -> dist(SERVER).stream()
+                    .filter(s -> s.jar() == null || CLIENT.equals(s.jar()) || SERVER.equals(s.jar()))
+                    .filter(s -> !s.name().startsWith("18 ")).toList();
             case "universal-client" -> universalClient();
             case "universal-server" -> universalServer();
             default -> throw new IllegalArgumentException("unknown suite " + suite);
@@ -158,7 +162,7 @@ public final class ArchiveVerifierTest {
                 Scenario.dir("9a unexpected distribution file", d -> write(d.resolve("notes.txt"), "x"),
                         "unexpected distribution file notes.txt"),
                 Scenario.dir("9b second copy of a distributed JAR", d -> copyFile(single(d, CLIENT),
-                        d.resolve("unified-client-0.0.0-old.jar")), "exactly one unified-client-\\*.jar"),
+                        single(d, CLIENT).resolveSibling("unified-client-0.0.0-old-fabric.jar")), "expected exactly one JAR, found 2"),
                 Scenario.dir("9c missing distributed JAR", d -> delete(single(d, missing)),
                         "exactly one " + missing.replace("*", "\\*")),
                 Scenario.jar("13 shared library nested twice", CLIENT,

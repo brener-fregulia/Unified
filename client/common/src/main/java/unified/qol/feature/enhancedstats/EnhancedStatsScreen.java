@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import unified.client.era.TextBoxes;
 import unified.qol.core.era.EraGui;
 import unified.qol.core.era.EraTabs;
 import net.minecraft.client.resources.language.I18n;
@@ -163,7 +164,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
         searchBox.setHint(Component.translatable(KEY + "search_hint").withStyle(ChatFormatting.DARK_GRAY));
         searchBox.setMaxLength(64);
         searchBox.setValue(query);
-        searchBox.setResponder(this::onSearch);
+        TextBoxes.onText(searchBox, this::onSearch);
         addRenderableWidget(searchBox);
         int x = twoRows ? x0 + (rowWidth - (controlsWidth - GAP)) / 2 : x0 + searchWidth + GAP;
         if (twoRows) {

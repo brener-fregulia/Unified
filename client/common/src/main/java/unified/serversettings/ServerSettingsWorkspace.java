@@ -16,6 +16,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+import unified.client.era.TextBoxes;
 import unified.protocol.NamespacedId;
 import unified.protocol.admin.AdminPayload;
 import unified.protocol.admin.AdminStatus;
@@ -373,7 +374,7 @@ public final class ServerSettingsWorkspace implements SettingsWorkspace {
                 String invalid = model.invalidText().get(key);
                 box.setValue(invalid != null ? invalid : shown == null ? "" : shown.text());
                 box.setTextColor(invalid != null ? ERROR : 0xFFE0E0E0);
-                box.setResponder(text -> {
+                TextBoxes.onText(box, text -> {
                     model.editText(key, text);
                     boolean bad = model.invalidText().containsKey(key);
                     box.setTextColor(bad ? ERROR : 0xFFE0E0E0);

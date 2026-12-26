@@ -77,16 +77,19 @@ val gametest: SourceSet by sourceSets.creating {
 val dnsprobe: SourceSet by sourceSets.creating
 sourceSets.test { addAdapters(java, "client/test-java"); java.srcDir("../common/src/mixinTest/java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
 
+val productionJar = rootProject.extra["productionJar"] as (String) -> TaskProvider<out AbstractArchiveTask>
 // MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
 // acceptance games always load the runner's frozen copy of the verified JAR.
+val legacy = rootProject.extra["legacy"] as Boolean
 val packagedAcceptance = providers.environmentVariable("UNIFIED_ACCEPTANCE_PROFILE").isPresent
 if (packagedAcceptance) {
     val frozen = extra["frozenClientJar"] as File?
     for (fixture in listOf(devFixtures, gametest)) {
         fixture.runtimeClasspath = (fixture.runtimeClasspath - sourceSets.main.get().output) +
-            (if (frozen != null) files(frozen) else files(tasks.jar))
+            // A remapped JAR is not a class path entry here: Fabric Loader maps it back for fabric.addMods (see below).
+            (if (legacy) files() else if (frozen != null) files(frozen) else files(productionJar(":client:fabric")))
     }
-    if (frozen == null) tasks.matching { it.name.startsWith("runGameTest") }.configureEach { dependsOn(tasks.jar) }
+    if (frozen == null) tasks.matching { it.name.startsWith("runGameTest") }.configureEach { dependsOn(productionJar(":client:fabric")) }
 }
 
 // Mod Menu (FR1.1): compile-only for the optional integration (UnifiedModMenu); never bundled or declared as a
@@ -127,6 +130,14 @@ val prepareModMenuRuntime by tasks.registering(Sync::class) {
         modMenuConfig.parentFile.mkdirs()
         modMenuConfig.writeText("{\n  \"update_checker\": false\n}\n")
     }
+}
+
+val addedMods = rootProject.extra["addedMods"] as (List<File>) -> String
+/** The mods a run adds; on an obfuscated target the packaged client is one of them. */
+fun testMods(vararg mods: File): String {
+    val client = if (!legacy || !packagedAcceptance) emptyList()
+        else listOf(extra["frozenClientJar"] as File? ?: productionJar(":client:fabric").get().archiveFile.get().asFile)
+    return addedMods(client + mods)
 }
 
 fun net.fabricmc.loom.configuration.ide.RunConfigSettings.acceptanceDirectory(defaultDir: String) {
@@ -220,6 +231,9 @@ loom {
                 ideConfigGenerated(false)
             }
         }
+        if (legacy) configureEach {
+            if (name != "gameTestChatheadsControl") testMods().takeIf { it.isNotEmpty() }?.let { property("fabric.addMods", it) }
+        }
         // Unified with Mod Menu (FR1.1): the only run that loads Mod Menu, added from build/modmenu-runtime.
         register("gameTestModmenu") {
             client()
@@ -229,7 +243,7 @@ loom {
             property("fabric.client.gametest")
             property("fabric.client.gametest.modid", "qol_unified_dev")
             property("qol_unified.dev.scenario", "modmenu")
-            property("fabric.addMods", modMenuRuntimeDir.get().file("modmenu-$modMenuVersion.jar").asFile.absolutePath)
+            property("fabric.addMods", testMods(modMenuRuntimeDir.get().file("modmenu-$modMenuVersion.jar").asFile))
             ideConfigGenerated(false)
         }
         // Optimizations client game tests, each in its own disposable game directory.
@@ -271,9 +285,7 @@ loom {
                     property("fabric.client.gametest")
                     property("fabric.client.gametest.modid", "qol_unified_dev")
                     property("qol_unified.dev.scenario", scenario)
-                    property("fabric.addMods", jars.split(File.pathSeparator).joinToString(File.pathSeparator) {
-                        file(it).absolutePath
-                    })
+                    property("fabric.addMods", testMods(*jars.split(File.pathSeparator).map { file(it) }.toTypedArray()))
                     ideConfigGenerated(false)
                 }
             }
@@ -353,7 +365,7 @@ tasks.jar {
 // configuration when it has one, the profile marker, a "+preview" version and its entrypoint. There is no property to
 // forget: `jar`, dist/ and everything distributed are always the production build.
 val previewMetadata by tasks.registering {
-    val production = tasks.jar.flatMap { it.archiveFile } // not processResources: packaging adds the nested "jars"
+    val production = productionJar(":client:fabric").flatMap { it.archiveFile } // not processResources: packaging adds the nested "jars"
     val mixins = file("src/preview/resources/unified_client.preview.mixins.json")
     val output = layout.buildDirectory.file("preview-metadata/fabric.mod.json")
     val version = project.version.toString()
@@ -386,7 +398,7 @@ val previewJar by tasks.registering(Zip::class) {
     archiveExtension = "jar"
     destinationDirectory = rootProject.layout.projectDirectory.dir(
         layout.buildDirectory.get().asFile.relativeTo(projectDir).path + "/preview")
-    from(zipTree(tasks.jar.flatMap { it.archiveFile })) {
+    from(zipTree(productionJar(":client:fabric").flatMap { it.archiveFile })) {
         exclude("fabric.mod.json", "assets/unified_client/build-profile.txt")
     }
     from(preview.output)
