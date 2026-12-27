@@ -132,3 +132,11 @@ Practical notes:
 
 Paper 26.4 and 26.4.1 stay blocked without a stable build (checked 2026-12-25:
 BETA on 26.4.1, ALPHA on 26.4).
+
+## Legacy work-in-progress checkpoint — 2026-12-26
+
+The 1.21.11 port is preserved on `origin/wip/legacy-1.21.11` (`a1609a8`).
+See the [branch handoff at that checkpoint](https://github.com/brener-fregulia/Unified/blob/a1609a8/docs/development/pre-rel1-handoff.md#laptop-session-of-2026-12-26) for the latest evidence and continuation steps.
+Packaged client startup passed on Fabric, NeoForge and Forge; Fabric has 35 of
+43 cases passing across multiple commits. The remaining cases and modern 26.x
+regressions must pass before integration. This is not a release support claim.
