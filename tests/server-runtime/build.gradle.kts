@@ -236,7 +236,7 @@ val sa1PaperJar by tasks.registering(Jar::class) {
 }
 
 // SC4, SA4: the Paper 26.3 servers the Paper scenarios start in their own process, each pinned by its SHA-256 from
-// fill.papermc.io/v3/projects/paper/versions/26.3/builds (all STABLE; 273 checked 2026-12-03, 276 and 277 2026-12-22).
+// fill.papermc.io/v3/projects/paper/versions/26.3/builds (all STABLE; 273 checked 2026-12-03, 276 and 277 2026-12-22, 278 2026-12-27).
 // Shulker Access is qualified for 273 and 277 (PaperShulkerAccess.QUALIFIED_BUILDS). 276 lies between them and is not:
 // SA4-PAPER-UNQUALIFIED checks its refusal. Ports: the latest STABLE build of their release (checked 2026-12-25).
 val paperMinecraft = rootProject.extra["paperMinecraft"] as String
@@ -247,6 +247,7 @@ val paperBuilds = when (paperMinecraft) {
         "273" to "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364",
         "276" to "f2602d5cf0786b3a09a7b45a9ea00f91fe4589a8e807fb1e5fdf07341d237e70",
         "277" to "7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425",
+        "278" to "4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80",
     )
 }
 val unqualifiedPaperBuild = if ("276" in paperBuilds) "276" else paperBuilds.keys.first() // 26.3 cases only
