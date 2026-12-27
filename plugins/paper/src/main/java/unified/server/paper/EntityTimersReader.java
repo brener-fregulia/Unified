@@ -39,6 +39,7 @@ final class EntityTimersReader {
         return new Extracted(timers.revision(), timers.encode());
     }
 
+    @SuppressWarnings("deprecation") // 1.21.11 deprecates Ageable.getAgeLock; 26.x does not
     static EntityTimers timers(Entity entity, ServerTickManager ticks) {
         long now = entity.getWorld().getGameTime();
         boolean frozen = ticks.isFrozen() && !ticks.isStepping();

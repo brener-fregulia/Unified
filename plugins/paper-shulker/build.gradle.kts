@@ -16,7 +16,13 @@ plugins {
 val paperProduct = Properties().apply {
     rootProject.file("plugins/paper/gradle.properties").reader().use { load(it) }
 }
-version = paperProduct.getProperty("mod_version")
+// An obfuscated target has classes, names and a Java version of its own: the adapter is compiled against its Paper. The
+// 26.x ports carry the classes of the qualified release, which refuse to attach anywhere else.
+val legacy = rootProject.extra["legacy"] as Boolean
+val targetSuffix = if (legacy) "_" + (rootProject.extra["paperMinecraft"] as String).replace('.', '_') else ""
+version = paperProduct.getProperty("mod_version$targetSuffix")
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> ProjectDependency
 group = providers.gradleProperty("maven_group").get()
 
 // Minecraft 26.x ships unobfuscated and Paper runs those names: the JAR is used as compiled, never reobfuscated
@@ -25,12 +31,12 @@ paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArt
 
 dependencies {
     // Pinned: the development bundle of the one qualified build (gradle.properties here). Never a range or "+".
-    paperweight.paperDevBundle(property("paper_dev_bundle") as String)
+    paperweight.paperDevBundle(property("paper_dev_bundle$targetSuffix") as String)
     // The engine (vanilla classes only) and the protocol travel in the Paper JARs; they are provided at run time.
-    compileOnly(project(":server:common"))
+    compileOnly(minecraftProject(":server:common"))
     compileOnly(project(":libs:protocol"))
 
-    testImplementation(project(":server:common"))
+    testImplementation(minecraftProject(":server:common"))
     testImplementation(project(":libs:protocol"))
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -42,7 +48,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile", "-Werror"))
 }

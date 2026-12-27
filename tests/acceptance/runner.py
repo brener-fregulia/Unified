@@ -48,7 +48,7 @@ OPENAL_VERSIONS = {"1.21.11": "3.3.3", "26.1": "3.4.1", "26.1.1": "3.4.1", "26.1
 # MV2.3: the Fabric client targets and the data version of each (world_version in the client JAR's version.json).
 DEFAULT_TARGET = "26.3"
 # Ports with a stable Paper build, the one tests/server-runtime pins; only AT3-PAPER-TCP runs there.
-PAPER_PORTS = {"26.2": "135", "26.1.2": "74"}
+PAPER_PORTS = {"26.2": "135", "26.1.2": "74", "1.21.11": "133"}
 DATA_VERSIONS = {"1.21.11": 4671, "26.1": 4786, "26.1.1": 4788, "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
                  "26.4.1": 5141}
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"

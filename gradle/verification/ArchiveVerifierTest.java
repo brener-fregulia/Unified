@@ -69,9 +69,9 @@ public final class ArchiveVerifierTest {
             // MV2.2: a port's distribution holds the universal client and Unified Server Fabric (no Paper companion).
             case "fabric" -> concat(concat(dist(SERVER).stream().filter(s -> !PAPER.equals(s.jar()))
                     .filter(s -> !s.name().startsWith("18 ")).toList(), universalClientProduct()), universalServerProduct());
-            // MV-Legacy: one Fabric JAR per product, no universal ones.
+            // MV-Legacy: one JAR per loader and product, no universal ones.
             case "legacy" -> dist(SERVER).stream()
-                    .filter(s -> s.jar() == null || CLIENT.equals(s.jar()) || SERVER.equals(s.jar()))
+                    .filter(s -> s.jar() == null || List.of(CLIENT, SERVER, PAPER).contains(s.jar()))
                     .filter(s -> !s.name().startsWith("18 ")).toList();
             case "universal-client" -> universalClient();
             case "universal-server" -> universalServer();
