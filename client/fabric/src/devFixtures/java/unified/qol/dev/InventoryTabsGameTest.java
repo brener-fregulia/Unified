@@ -109,7 +109,7 @@ final class InventoryTabsGameTest {
             TestEra.waitForChunks(world);
             cmd("gamemode survival @a");
             cmd("difficulty peaceful");
-            cmd("gamerule randomTickSpeed 0");
+            cmd("gamerule random_tick_speed 0");
             cmd("fill -6 99 -6 18 99 12 stone");
             cmd("fill -6 100 -6 18 104 12 air");
             build();
