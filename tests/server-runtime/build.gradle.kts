@@ -155,6 +155,7 @@ val serverSha1 = mapOf("26.3" to "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
     "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27",
     // MV2.3: Mojang's version manifests, checked 2026-12-23.
     "1.21.11" to "64bb6d763bed0a9f1d632ec347938594144943ed", // checked 2026-12-26
+    "1.21.10" to "95495a7f485eedd84ce928cef5e223b757d2f764", // checked 2026-12-27
     "26.1" to "3872a7f07a1a595e651aef8b058dfc2bb3772f46",
     "26.1.1" to "49c8195703ad0ba4f0a4efbccfd85a4a8ca57431",
     "26.1.2" to "97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51",
@@ -243,6 +244,7 @@ val paperMinecraft = rootProject.extra["paperMinecraft"] as String
 val paperBuilds = when (paperMinecraft) {
     "26.2" -> mapOf("135" to "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1")
     "26.1.2" -> mapOf("74" to "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7")
+    "1.21.10" -> mapOf("130" to "158703f75a26f842ea656b3dc6d75bf3d1ec176b97a2c36384d0b80b3871af53") // checked 2026-12-27
     "1.21.11" -> mapOf("133" to "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1") // checked 2026-12-27
     else -> mapOf(
         "273" to "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364",

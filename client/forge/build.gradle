@@ -18,6 +18,7 @@ def targets = [
     '26.2': [forge: '65.1.10', pack: 107], '26.1.2': [forge: '64.1.8', pack: 101],
     '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
+    '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
 ]
 def target = targets[mc]
 /** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */

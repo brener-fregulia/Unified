@@ -14,7 +14,7 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
@@ -56,7 +56,7 @@ val addAdapters = { sources: SourceDirectorySet, kind: String ->
 }
 extra["addAdapters"] = addAdapters
 // The targets with a stable Paper build (plugins/paper/gradle.properties); the others have no Paper JAR in dist/.
-val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11")
+val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11", "1.21.10")
 extra["paperTarget"] = paperTarget
 extra["paperMinecraft"] = if (paperTarget) clientTarget else "26.3" // what the Paper module compiles against
 extra["targetAdapters"] = targetAdapters

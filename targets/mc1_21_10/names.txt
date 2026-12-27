@@ -1,0 +1,75 @@
+# Minecraft 1.21.10: the rules of ../mc1_21_11/names.txt that still hold, and the names 1.21.11 changed. Left: the name in
+# the shared sources and in the 1.21.11 adapters. Right: the same thing in 1.21.10. Compared on 2026-12-27 with Mojang's
+# mappings of both releases. A different signature or behaviour is an adapter in this directory, not a rule.
+
+# The drawing class. 26.1 split "draw" into "extract a render state" and "render"; parameters are the same.
+type      net.minecraft.client.gui.GuiGraphicsExtractor                        net.minecraft.client.gui.GuiGraphics
+call      net.minecraft.client.gui.GuiGraphicsExtractor.text                   drawString
+call      net.minecraft.client.gui.GuiGraphicsExtractor.centeredText           drawCenteredString
+call      net.minecraft.client.gui.GuiGraphicsExtractor.textWithWordWrap       drawWordWrap
+call      net.minecraft.client.gui.GuiGraphicsExtractor.item                   renderItem
+call      net.minecraft.client.gui.GuiGraphicsExtractor.fakeItem               renderFakeItem
+call      net.minecraft.client.gui.GuiGraphicsExtractor.itemDecorations        renderItemDecorations
+call      net.minecraft.client.gui.GuiGraphicsExtractor.outline                renderOutline
+call      net.minecraft.client.gui.GuiGraphicsExtractor.horizontalLine         hLine
+call      net.minecraft.client.gui.GuiGraphicsExtractor.verticalLine           vLine
+
+# What draws with it.
+override  net.minecraft.client.gui.components.Renderable.extractRenderState                 render
+override  net.minecraft.client.gui.components.AbstractWidget.extractWidgetRenderState       renderWidget
+override  net.minecraft.client.gui.components.AbstractButton.extractContents                renderContents
+override  net.minecraft.client.gui.components.AbstractSelectionList.Entry.extractContent    renderContent
+override  net.minecraft.client.gui.screens.Screen.extractMenuBackground                     renderMenuBackground
+override  net.minecraft.client.gui.screens.Screen.extractBlurredBackground                  renderBlurredBackground
+override  net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.extractImage  renderImage
+
+override  net.minecraft.client.gui.Gui.extractDebugOverlay                                  renderDebugOverlay
+override  net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil.extractTooltipBackground  renderTooltipBackground
+
+# Container items: both copy every stack, empty slots included.
+name      net.minecraft.world.item.component.ItemContainerContents.allItemsCopyStream       stream
+
+# Container clicks.
+type      net.minecraft.world.inventory.ContainerInput                                      net.minecraft.world.inventory.ClickType
+name      net.minecraft.client.multiplayer.MultiPlayerGameMode.handleContainerInput         handleInventoryMouseClick
+name      net.minecraft.network.protocol.game.ServerboundContainerClickPacket.containerInput  clickType
+
+# Chat messages: another package.
+type      net.minecraft.client.multiplayer.chat.GuiMessage                                  net.minecraft.client.GuiMessage
+type      net.minecraft.client.multiplayer.chat.GuiMessageTag                               net.minecraft.client.GuiMessageTag
+
+# Fabric API: Yarn-style names before 26.1 (fabric-api 0.141.7+1.21.11).
+type  net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper                 net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
+call  net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping  registerKeyBinding
+type  net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback    net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback
+name  net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets                   getButtons
+name  net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay     playC2S
+name  net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay     playS2C
+name  net.fabricmc.fabric.api.resource.v1.ResourceLoader.registerReloadListener     registerReloader
+name  net.fabricmc.fabric.api.resource.v1.ResourceLoader.addListenerOrdering        addReloaderOrdering
+
+# Test code only.
+name  net.minecraft.client.Minecraft.resizeGui                                      resizeDisplay
+type  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents                  net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
+name  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent  modifyEntriesEvent
+name  net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor.invokeKeyPress  invokeOnKey
+name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnButton     invokeOnMouseButton
+name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnScroll     invokeOnMouseScroll
+
+# ---- Names that 1.21.11 changed: the sources above and the 1.21.11 adapters both use the newer ones. ----
+type      net.minecraft.resources.Identifier                                        net.minecraft.resources.ResourceLocation
+type      net.minecraft.util.Util                                                   net.minecraft.Util
+type      net.minecraft.world.entity.animal.chicken.Chicken                         net.minecraft.world.entity.animal.Chicken
+type      net.minecraft.world.entity.animal.cow.Cow                                 net.minecraft.world.entity.animal.Cow
+type      net.minecraft.world.entity.animal.pig.Pig                                 net.minecraft.world.entity.animal.Pig
+type      net.minecraft.world.entity.animal.equine.AbstractHorse                    net.minecraft.world.entity.animal.horse.AbstractHorse
+type      net.minecraft.world.entity.animal.equine.Horse                            net.minecraft.world.entity.animal.horse.Horse
+type      net.minecraft.world.entity.animal.equine.Llama                            net.minecraft.world.entity.animal.horse.Llama
+type      net.minecraft.world.entity.monster.zombie.ZombieVillager                  net.minecraft.world.entity.monster.ZombieVillager
+type      net.minecraft.world.entity.npc.villager.Villager                          net.minecraft.world.entity.npc.Villager
+type      net.minecraft.world.entity.npc.villager.VillagerData                      net.minecraft.world.entity.npc.VillagerData
+type      net.minecraft.world.entity.npc.villager.VillagerDataHolder                net.minecraft.world.entity.npc.VillagerDataHolder
+type      net.minecraft.world.entity.npc.villager.VillagerProfession                net.minecraft.world.entity.npc.VillagerProfession
+type      net.minecraft.world.level.gamerules.GameRules                             net.minecraft.world.level.GameRules
+name      net.minecraft.resources.ResourceKey.identifier                            location
+name      net.minecraft.client.resources.sounds.SoundInstance.getIdentifier         getLocation
