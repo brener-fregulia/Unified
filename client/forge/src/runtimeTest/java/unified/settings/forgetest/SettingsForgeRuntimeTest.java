@@ -116,7 +116,7 @@ public final class SettingsForgeRuntimeTest {
             }
             case 1 -> {
                 optionsButton(screen, "first init");
-                screen.resize(screen.width, screen.height); // re-init: the button is replaced, not duplicated
+                unified.client.era.EraControls.init(screen); // re-init: the button is replaced, not duplicated
                 optionsButton(screen, "after resize");
                 // Press it as the keyboard does (Enter on the focused button).
                 ((Button) buttons(screen).getFirst()).onPress(key(InputConstants.KEY_RETURN, 0, 0));
