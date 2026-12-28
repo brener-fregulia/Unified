@@ -87,7 +87,7 @@ public class BlockProgressGameTest {
     public void furnaceCyclesAndInterruption(GameTestHelper h) {
         Rig r = rig(h, "progress-furnace");
         h.setBlock(AT, Blocks.FURNACE);
-        AbstractFurnaceBlockEntity furnace = h.getBlockEntity(AT, AbstractFurnaceBlockEntity.class);
+        AbstractFurnaceBlockEntity furnace = Checks.blockEntity(h, AT, AbstractFurnaceBlockEntity.class);
         BlockProgress.Furnace idle = (BlockProgress.Furnace) data(h, ask(h, r, Revision.NONE));
         assertTrue(h, !idle.lit() && !idle.cooking(), "inactive furnace: neither lit nor cooking");
         furnace.setItem(0, new ItemStack(Items.RAW_IRON, 2));
@@ -122,7 +122,7 @@ public class BlockProgressGameTest {
     public void furnaceRunsOutOfFuel(GameTestHelper h) {
         Rig r = rig(h, "progress-fuel");
         h.setBlock(AT, Blocks.SMOKER);
-        AbstractFurnaceBlockEntity smoker = h.getBlockEntity(AT, AbstractFurnaceBlockEntity.class);
+        AbstractFurnaceBlockEntity smoker = Checks.blockEntity(h, AT, AbstractFurnaceBlockEntity.class);
         smoker.setItem(0, new ItemStack(Items.BEEF, 4));
         smoker.setItem(1, new ItemStack(Items.STICK)); // 50 ticks of fuel in a smoker; it needs 100 per item
         h.runAfterDelay(10, () -> {
@@ -142,7 +142,7 @@ public class BlockProgressGameTest {
     public void stalledCookingIsPaused(GameTestHelper h) {
         Rig r = rig(h, "progress-stalled");
         h.setBlock(AT, Blocks.FURNACE);
-        AbstractFurnaceBlockEntity furnace = h.getBlockEntity(AT, AbstractFurnaceBlockEntity.class);
+        AbstractFurnaceBlockEntity furnace = Checks.blockEntity(h, AT, AbstractFurnaceBlockEntity.class);
         furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
         furnace.setItem(1, new ItemStack(Items.COAL));
         h.runAfterDelay(20, () -> {
@@ -179,7 +179,7 @@ public class BlockProgressGameTest {
     public void brewingCountsDownAndReportsFuel(GameTestHelper h) {
         Rig r = rig(h, "progress-brewing");
         h.setBlock(AT, Blocks.BREWING_STAND);
-        BrewingStandBlockEntity stand = h.getBlockEntity(AT, BrewingStandBlockEntity.class);
+        BrewingStandBlockEntity stand = Checks.blockEntity(h, AT, BrewingStandBlockEntity.class);
         BlockProgress.Brewing idle = (BlockProgress.Brewing) data(h, ask(h, r, Revision.NONE));
         assertTrue(h, !idle.brewing() && idle.fuel() == 0, "idle and empty: " + idle);
         stand.setItem(0, PotionContents.createItemStack(Items.POTION, Potions.WATER));
@@ -199,7 +199,7 @@ public class BlockProgressGameTest {
     public void beesComparatorAndLecternPages(GameTestHelper h) {
         Rig r = rig(h, "progress-counters");
         h.setBlock(AT, Blocks.BEEHIVE);
-        BeehiveBlockEntity hive = h.getBlockEntity(AT, BeehiveBlockEntity.class);
+        BeehiveBlockEntity hive = Checks.blockEntity(h, AT, BeehiveBlockEntity.class);
         Answer empty = ask(h, r, Revision.NONE);
         assertValueEqual(h, new BlockProgress.Hive(0, 3), data(h, empty), "empty hive");
         hive.addOccupant(h.spawn(EraTypes.BEE, AT.above()));
@@ -208,7 +208,7 @@ public class BlockProgressGameTest {
         assertValueEqual(h, Status.NOT_MODIFIED, ask(h, r, one.revision()).status(), "unchanged occupancy");
 
         h.setBlock(AT, Blocks.COMPARATOR);
-        ComparatorBlockEntity comparator = h.getBlockEntity(AT, ComparatorBlockEntity.class);
+        ComparatorBlockEntity comparator = Checks.blockEntity(h, AT, ComparatorBlockEntity.class);
         comparator.setOutputSignal(5);
         Answer five = ask(h, r, Revision.NONE);
         assertValueEqual(h, new BlockProgress.Comparator(5), data(h, five), "output 5");
@@ -216,7 +216,7 @@ public class BlockProgressGameTest {
         assertValueEqual(h, new BlockProgress.Comparator(12), data(h, ask(h, r, five.revision())), "output changed");
 
         h.setBlock(AT, Blocks.LECTERN);
-        LecternBlockEntity lectern = h.getBlockEntity(AT, LecternBlockEntity.class);
+        LecternBlockEntity lectern = Checks.blockEntity(h, AT, LecternBlockEntity.class);
         assertValueEqual(h, new BlockProgress.Lectern(0, 0), data(h, ask(h, r, Revision.NONE)), "no book");
         ItemStack book = new ItemStack(Items.WRITABLE_BOOK);
         book.set(DataComponents.WRITABLE_BOOK_CONTENT, new WritableBookContent(List.of(Filterable.passThrough("a"),

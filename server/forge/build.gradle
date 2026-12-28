@@ -83,7 +83,7 @@ sourceSets {
         legacy ? adapters('server/forge-java') : file('src/mods26/java')]
     if (oldEvents) main.java.srcDir(adapters('server/forge-events'))
     gametest {
-        java.srcDirs = [source('src/gametest/java')]
+        java.srcDirs = [source('src/gametest/java'), adapters('server/forge-test-java')]
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }

@@ -27,4 +27,9 @@ final class EraTypes {
             EntityTypes.ZOMBIE_VILLAGER;
 
     private EraTypes() {}
+
+    static void farmer(net.minecraft.world.entity.npc.villager.Villager villager) {
+        villager.setVillagerData(villager.getVillagerData().withProfession(villager.level().registryAccess(),
+                net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER));
+    }
 }

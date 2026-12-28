@@ -22,7 +22,6 @@ import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import unified.protocol.NamespacedId;
 import unified.protocol.Revision;
 import unified.protocol.Target;
@@ -144,8 +143,7 @@ public class EntityTimersGameTest {
         Villager villager = spawn(h, EraTypes.VILLAGER);
         assertValueEqual(h, EntityTimers.NO_RESTOCKS, timers(h, ask(h, r, villager, Revision.NONE)).restocksToday(),
                 "no profession: no restocks field");
-        villager.setVillagerData(villager.getVillagerData().withProfession(h.getLevel().registryAccess(),
-                VillagerProfession.FARMER));
+        EraTypes.farmer(villager);
         Answer none = ask(h, r, villager, Revision.NONE);
         assertValueEqual(h, 0, timers(h, none).restocksToday(), "farmer: 0 restocks today");
         villager.restock();

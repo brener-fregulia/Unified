@@ -53,7 +53,7 @@ public class ShulkerSummaryGameTest {
 
     static ShulkerBoxBlockEntity box(GameTestHelper h, ItemStack... items) {
         h.setBlock(BOX, Blocks.SHULKER_BOX);
-        ShulkerBoxBlockEntity box = h.getBlockEntity(BOX, ShulkerBoxBlockEntity.class);
+        ShulkerBoxBlockEntity box = Checks.blockEntity(h, BOX, ShulkerBoxBlockEntity.class);
         box.clearContent(); // setBlock keeps the block entity when the box was already there
         for (int i = 0; i < items.length; i++) {
             box.setItem(i, items[i]);
@@ -174,7 +174,7 @@ public class ShulkerSummaryGameTest {
                 h.getLevel().getServer().createCommandSourceStack(),
                 "data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
                         + " {lock:{items:\"minecraft:diamond\"}}");
-        ShulkerBoxBlockEntity box = h.getBlockEntity(BOX, ShulkerBoxBlockEntity.class);
+        ShulkerBoxBlockEntity box = Checks.blockEntity(h, BOX, ShulkerBoxBlockEntity.class);
         assertTrue(h, EraFixtures.locked(box), "the box is locked");
         assertValueEqual(h, Status.DENIED, ask(h, companion, player, 2, open.revision()).status(),
                 "authorization first: DENIED, never NOT_MODIFIED");

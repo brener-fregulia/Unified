@@ -5,8 +5,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import unified.client.ClientBootstrap;
 import unified.optimizations.UnifiedOptimizationsClient;
 import unified.qol.QolUnifiedClient;
@@ -28,7 +26,7 @@ public final class UnifiedClientNeoForge {
             ClientBootstrap bootstrap = ClientBootstrap.start(new NeoForgeClientPlatform(hooks),
                     List.of(new UnifiedOptimizationsClient(), new QolUnifiedClient(),
                             new UnifiedServerSettingsComponent()));
-            NeoForge.EVENT_BUS.addListener((ClientStoppingEvent stopping) -> bootstrap.stop());
+            ClientLifecycle.stopping(bootstrap::stop);
         }));
     }
 }

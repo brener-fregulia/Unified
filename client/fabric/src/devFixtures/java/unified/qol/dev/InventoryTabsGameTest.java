@@ -457,9 +457,7 @@ final class InventoryTabsGameTest {
         boolean packetRefused = ctx.computeOnClient(mc -> {
             var menu = mc.player.containerMenu;
             long was = ContainerViews.blockedPacketsForDevelopment();
-            mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundContainerClickPacket(
-                    menu.containerId, menu.getStateId(), (short) 0, (byte) 0, ContainerInput.QUICK_MOVE,
-                    it.unimi.dsi.fastutil.ints.Int2ObjectMaps.emptyMap(), net.minecraft.network.HashedStack.EMPTY));
+            mc.getConnection().send(EraFixture.quickMove(menu));
             return ContainerViews.blockedPacketsForDevelopment() == was + 1;
         });
         check(packetRefused, mode + ": a raw click packet for a hidden slot is not sent");

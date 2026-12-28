@@ -63,13 +63,11 @@ type      net.minecraft.world.entity.animal.pig.Pig                             
 type      net.minecraft.world.entity.animal.equine.AbstractHorse                    net.minecraft.world.entity.animal.horse.AbstractHorse
 type      net.minecraft.world.entity.animal.equine.Horse                            net.minecraft.world.entity.animal.horse.Horse
 type      net.minecraft.world.entity.animal.equine.Llama                            net.minecraft.world.entity.animal.horse.Llama
-type      net.minecraft.world.entity.animal.bee.Bee                                 net.minecraft.world.entity.animal.Bee
 type      net.minecraft.world.entity.monster.zombie.Zombie                          net.minecraft.world.entity.monster.Zombie
 type      net.minecraft.world.entity.monster.zombie.ZombieVillager                  net.minecraft.world.entity.monster.ZombieVillager
 type      net.minecraft.world.entity.npc.villager.Villager                          net.minecraft.world.entity.npc.Villager
 type      net.minecraft.world.entity.npc.villager.VillagerData                      net.minecraft.world.entity.npc.VillagerData
 type      net.minecraft.world.entity.npc.villager.VillagerDataHolder                net.minecraft.world.entity.npc.VillagerDataHolder
-type      net.minecraft.world.entity.npc.villager.VillagerProfession                net.minecraft.world.entity.npc.VillagerProfession
 name      net.minecraft.resources.ResourceKey.identifier                            location
 name      net.minecraft.client.resources.sounds.SoundInstance.getIdentifier         getLocation
 name      net.minecraft.world.entity.player.Player.isWithinEntityInteractionRange   canInteractWithEntity
@@ -81,3 +79,6 @@ name      net.minecraft.client.Camera.forwardVector                             
 # The client game tests' own accessors, in Yarn's names before 1.21.11.
 type  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor          net.fabricmc.fabric.mixin.client.gametest.input.MouseAccessor
 name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnScroll     invokeOnMouseScroll
+
+# Animals: 1.21.5 gave the wolf a package of its own.
+type      net.minecraft.world.entity.animal.wolf.Wolf                          net.minecraft.world.entity.animal.Wolf

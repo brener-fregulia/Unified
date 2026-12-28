@@ -21,6 +21,7 @@ sourceSets.main {
 // Development-only server game tests (headless dedicated server); never part of the distributable JAR.
 val gametest: SourceSet by sourceSets.creating {
     addAdapters(java, "server/test-java")
+    addAdapters(java, "server/fabric-test-java") // before 1.21.5 the annotation Fabric API has later
     compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
 }

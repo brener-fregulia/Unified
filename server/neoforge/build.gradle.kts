@@ -33,6 +33,7 @@ sourceSets.main { addAdapters(java, "server/neoforge-java") } // EraCommandPermi
 val gametest by sourceSets.creating {
     java.srcDir(fabricServer.file("src/gametest/java"))
     addAdapters(java, "server/test-java")
+    addAdapters(java, "server/neoforge-test-java")
     resources.srcDir(fabricServer.file("src/gametest/resources"))
     resources.exclude("fabric.mod.json")
 }
