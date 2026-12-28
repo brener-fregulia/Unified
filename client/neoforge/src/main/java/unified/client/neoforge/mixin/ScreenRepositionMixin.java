@@ -13,7 +13,9 @@ import unified.client.neoforge.NeoForgeScreens;
  */
 @Mixin(Screen.class)
 abstract class ScreenRepositionMixin {
-    @WrapOperation(method = {"init(II)V", "resize(II)V"}, at = @At(value = "INVOKE",
+    // Up to 1.21.10 both take the game first; a descriptor that does not exist is skipped.
+    @WrapOperation(method = {"init(II)V", "resize(II)V", "init(Lnet/minecraft/client/Minecraft;II)V",
+            "resize(Lnet/minecraft/client/Minecraft;II)V"}, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Screen;repositionElements()V"))
     private void unifiedClient$repositioned(Screen screen, Operation<Void> original) {
         NeoForgeScreens.reposition(screen, () -> original.call(screen));
