@@ -182,7 +182,10 @@ final class ContainerAccessGameTest {
         ctx.getInput().releaseKey(o -> o.keyShift);
         ctx.waitTicks(5);
         check(rotation() == 1 && !containerOpen(), "sneaking turns the framed item: " + rotation());
-        check(uses.equals(Collections.nCopies(TestEra.ENTITY_INTERACTIONS, "entity MAIN_HAND")), "sneaking on a frame: " + uses);
+        // NeoForge's and Forge's test bridges observe one half of the click where Minecraft splits it in two.
+        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        int seen = loader.isModLoaded("neoforge") || loader.isModLoaded("forge") ? 1 : TestEra.ENTITY_INTERACTIONS;
+        check(uses.equals(Collections.nCopies(seen, "entity MAIN_HAND")), "sneaking on a frame: " + uses);
     }
 
     private void heldItems() {
