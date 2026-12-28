@@ -1,5 +1,6 @@
 package unified.server.common.era;
 
+import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -31,5 +32,10 @@ public final class EraSaves {
     /** The number saved under this name, or the fallback when there is none. */
     public static int intOr(CompoundTag saved, String name, int fallback) {
         return saved.contains(name, Tag.TAG_ANY_NUMERIC) ? saved.getInt(name) : fallback;
+    }
+
+    /** The text saved under this name, if any. */
+    public static Optional<String> string(CompoundTag saved, String name) {
+        return saved.contains(name, Tag.TAG_STRING) ? Optional.of(saved.getString(name)) : Optional.empty();
     }
 }

@@ -36,7 +36,6 @@ name      net.minecraft.world.item.component.ItemContainerContents.allItemsCopyS
 # Container clicks.
 type      net.minecraft.world.inventory.ContainerInput                                      net.minecraft.world.inventory.ClickType
 name      net.minecraft.client.multiplayer.MultiPlayerGameMode.handleContainerInput         handleInventoryMouseClick
-name      net.minecraft.network.protocol.game.ServerboundContainerClickPacket.containerInput  getClickType
 
 # Chat messages: another package.
 type      net.minecraft.client.multiplayer.chat.GuiMessage                                  net.minecraft.client.GuiMessage

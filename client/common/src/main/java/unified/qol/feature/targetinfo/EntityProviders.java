@@ -13,7 +13,7 @@ import net.minecraft.world.entity.animal.equine.Llama;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerDataHolder;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import unified.server.common.era.Villagers;
 
 /**
  * The entity rows of Target Info (TP4, target-info-v1.md §24). Reads only what every vanilla client already has:
@@ -29,13 +29,12 @@ final class EntityProviders {
         List<DetailLine> lines = new ArrayList<>();
         if (entity instanceof VillagerDataHolder holder) {
             VillagerData data = holder.getVillagerData();
-            Holder<VillagerProfession> profession = data.profession();
-            boolean trades = !profession.is(VillagerProfession.NONE) && !profession.is(VillagerProfession.NITWIT);
             // Vanilla names the "none" profession "Villager"; Unified says it has no profession instead.
-            Object name = profession.is(VillagerProfession.NONE)
-                    ? Component.translatable(TargetInfoTexts.PROFESSION_NONE) : profession.value().name();
-            lines.addAll(EntityInfo.villager(name, trades, data.level(),
-                    Component.translatable("merchant.level." + data.level())));
+            Component profession = Villagers.name(data);
+            Object name = profession == null ? Component.translatable(TargetInfoTexts.PROFESSION_NONE) : profession;
+            int level = Villagers.level(data);
+            lines.addAll(EntityInfo.villager(name, Villagers.trades(data), level,
+                    Component.translatable("merchant.level." + level)));
         }
         if (entity instanceof ZombieVillager zombie) {
             lines.addAll(EntityInfo.converting(zombie.isConverting()));

@@ -4,9 +4,9 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffects;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.era.EraEffects;
 import unified.qol.core.era.EraGui;
@@ -26,8 +26,14 @@ public final class EffectHudComparison implements FeatureComparisons.Comparison 
     private record Sample(Holder<MobEffect> effect, int amplifier, int ticks) {
     }
 
-    private static final List<Sample> SAMPLES = List.of(new Sample(MobEffects.SPEED, 1, 180),
-            new Sample(MobEffects.STRENGTH, 0, 75), new Sample(MobEffects.HASTE, 2, 270));
+    private static final List<Sample> SAMPLES = List.of(new Sample(effect("speed"), 1, 180),
+            new Sample(effect("strength"), 0, 75), new Sample(effect("haste"), 2, 270));
+
+    /** By id: the constants' names differ between releases. */
+    private static Holder<MobEffect> effect(String id) {
+        return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(
+                BuiltInRegistries.MOB_EFFECT.getValue(Identifier.withDefaultNamespace(id)));
+    }
 
     public static void register() {
         FeatureComparisons.register(EffectHudSettings.ID, new EffectHudComparison());

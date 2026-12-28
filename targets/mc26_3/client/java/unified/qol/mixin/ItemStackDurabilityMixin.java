@@ -1,6 +1,7 @@
 package unified.qol.mixin;
 
 import java.util.function.Consumer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -26,6 +27,7 @@ abstract class ItemStackDurabilityMixin {
             target = "Lnet/minecraft/world/item/TooltipFlag;isAdvanced()Z"))
     private void qolUnified$durability(Item.TooltipContext context, TooltipDisplay display, @Nullable Player player,
             TooltipFlag flag, Consumer<Component> builder, CallbackInfo ci) {
-        ItemTooltipLines.durability((ItemStack) (Object) this, display, flag, builder);
+        ItemTooltipLines.durability((ItemStack) (Object) this, display.shows(DataComponents.DAMAGE), flag,
+                builder);
     }
 }

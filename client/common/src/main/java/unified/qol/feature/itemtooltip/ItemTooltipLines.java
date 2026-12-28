@@ -3,7 +3,6 @@ package unified.qol.feature.itemtooltip;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -18,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jspecify.annotations.Nullable;
 import unified.qol.core.SettingsSnapshot;
@@ -41,11 +39,11 @@ public final class ItemTooltipLines {
      * Mixin entry point, at the place vanilla's advanced (F3+H) details start: adds the durability line of a damageable
      * stack unless vanilla is about to add the same line itself.
      */
-    public static void durability(ItemStack stack, TooltipDisplay display, TooltipFlag flag,
+    public static void durability(ItemStack stack, boolean damageShown, TooltipFlag flag,
             Consumer<Component> builder) {
         SettingsSnapshot settings = EnhancedItemTooltipFeature.activeSettings();
         if (showDurability(settings != null && settings.getBoolean(EnhancedItemTooltipSettings.SHOW_DURABILITY),
-                ItemDurability.applies(stack), display.shows(DataComponents.DAMAGE), flag.isAdvanced(),
+                ItemDurability.applies(stack), damageShown, flag.isAdvanced(),
                 stack.isDamaged())) {
             builder.accept(Component.translatable(DURABILITY_KEY, ItemDurability.remaining(stack),
                     ItemDurability.max(stack)));

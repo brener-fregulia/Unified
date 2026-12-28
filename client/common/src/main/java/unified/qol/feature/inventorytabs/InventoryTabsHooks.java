@@ -27,6 +27,7 @@ import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
 import unified.qol.core.gui.InventoryLayouts;
+import unified.qol.core.gui.MouseAt;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 
@@ -177,8 +178,8 @@ public final class InventoryTabsHooks {
 
     private static void drawQuick(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        double mx = mc.mouseHandler.getScaledXPos(mc.getWindow());
-        double my = mc.mouseHandler.getScaledYPos(mc.getWindow());
+        double mx = MouseAt.x(mc);
+        double my = MouseAt.y(mc);
         GuiRect r = quickRect(screen, mx, my);
         if (r == null) {
             return;
