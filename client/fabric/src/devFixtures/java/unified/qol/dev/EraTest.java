@@ -23,6 +23,11 @@ final class EraTest {
     private EraTest() {
     }
 
+    /** A skin as the settings previews report it. */
+    static String skin(String texture, String model) {
+        return texture + " " + model;
+    }
+
     /** A key event with modifier keys: Fabric's test input sends none. */
     static void key(Minecraft mc, int key, int code, int modifiers, int action) {
         TestEra.key(mc, key, code, modifiers, action);

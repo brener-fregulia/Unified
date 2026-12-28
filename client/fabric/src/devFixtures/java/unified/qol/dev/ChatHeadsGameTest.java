@@ -77,7 +77,7 @@ final class ChatHeadsGameTest {
             var image = javax.imageio.ImageIO.read(screenshot.toFile());
             int scale = ctx.computeOnClient(mc -> mc.getWindow().getGuiScale());
             if (label.equals("coexist")) {
-                int[] reference = face(image, scale, 9, 49);
+                int[] reference = face(image, scale, ChatHeadsMod.CHAT_LEFT, 49);
                 check(matches(image, scale, 25, reference) == 1, "one external face");
                 check(matches(image, scale, 26, reference) == 0, "no trailing Unified face");
                 return;
