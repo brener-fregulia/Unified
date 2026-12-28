@@ -1432,10 +1432,10 @@ server ([installation](#installation-for-the-po), SA-05 to SA-09).
 | 26.4 | none (`ALPHA` only) | – | Not a target |
 | 26.3 | 278 (2026-12-23) | `4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80` | Candidate; 273 and 277 stay the qualified builds |
 | 26.2 | 135 (2026-10-25) | `ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1` | Passes `AT3-PAPER-TCP` with the Paper and universal JARs (2026-12-26); Shulker Access stays refused |
-| 26.1.2 | 74 (2026-07-06) | `1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7` | Ported, not run on a real server |
+| 26.1.2 | 74 (2026-07-06) | `1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7` | Passes `AT3-PAPER-TCP` with the Paper and universal JARs (2026-12-28); Shulker Access stays refused |
 | 26.1.1 | none (`ALPHA` only) | – | Not a target |
 | 26.1 | no Paper release | – | Not applicable |
-| 1.21.11 | 133 (2026-12-12, checked 2026-12-27) | `2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1` | [Ported](#paper-12111-2026-12-27), not run on a real server |
+| 1.21.11 | 133 (2026-12-12, checked 2026-12-27) | `2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1` | [Ported](#paper-12111-2026-12-27); passes `AT3-PAPER-TCP` (2026-12-28); Shulker Access stays refused |
 
 **Ports to 26.2 and 26.1.2.** The plugin compiles against each official build
 without a change, and its 20 classes are identical to those of 26.3. Each target
@@ -1443,13 +1443,12 @@ has its own version and `api-version`:
 
 | Minecraft | Paper JAR SHA-256 | Unit tests, `verifyDist`, 101 broken copies | Real server |
 | --- | --- | --- | --- |
-| 26.2 | `c093ac5eb68e16cb3b229de92b6212f17138c4a87fa3386990dcbbd4a1a29475` | PASS | **BLOCKED**: no `paper-26.2` fixture |
-| 26.1.2 | `4544e282ca460c7802cb69a65fd468a3fe3f5fa9e982173de8402d3df7f41e6f` | PASS | **BLOCKED**: no `paper-26.1.2` fixture |
+| 26.2 | `c093ac5eb68e16cb3b229de92b6212f17138c4a87fa3386990dcbbd4a1a29475` | PASS | `AT3-PAPER-TCP` PASS (`run-vqr9uc66`, 2026-12-26) |
+| 26.1.2 | `4544e282ca460c7802cb69a65fd468a3fe3f5fa9e982173de8402d3df7f41e6f` | PASS | `AT3-PAPER-TCP` PASS (2026-12-28) |
 
-Until a real run passes, the universal JAR lists no Paper release for these
-targets, so its loader refuses to load there. The separate `-paper` JAR is what
-the first run uses: `runner.py --minecraft 26.2 --server-artifact fallback
-AT3-PAPER-TCP`. Shulker Access is refused on both: it is qualified on 26.3 builds
+The hashes are those of 2026-12-25; the real runs used later builds of the same
+port. The universal JAR lists both releases since their real runs, and passes
+there too. Shulker Access is refused on both: it is qualified on 26.3 builds
 273 and 277 only.
 
 **Build 278 against 277 (Static).** 39 entries of the patched runtime JAR
@@ -1478,8 +1477,8 @@ three JVMs; the laptop session allows two, so it is **deferred** to the desktop.
 
 ## Paper 1.21.11 (2026-12-27)
 
-The basic companion is ported to build 133. **It has not run on a real server**:
-that needs the PO's `paper-1.21.11` fixture. Shulker Access is a separate
+The basic companion is ported to build 133 and passes `AT3-PAPER-TCP` on a real
+server (2026-12-28, `run-9ixx9610`, commit `c744d8b`). Shulker Access is a separate
 question and stays refused, because the adapter accepts Minecraft 26.3 only.
 
 | Topic | Result |

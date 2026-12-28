@@ -233,11 +233,11 @@ verified cache, clean exit. The suite is part of the release profile only
    | `paper-26.2`, `paper-26.1.2` | the same folder, by that name | AT3-PAPER-TCP with `--minecraft 26.2` or `26.1.2` |
    | `paper-1.21.11` | `~/.local/share/unified/acceptance/eula/paper-1.21.11/` | AT3-PAPER-TCP with `--minecraft 1.21.11` |
    | `fabric-26.4` | `~/.local/share/unified/acceptance/eula/fabric-26.4/` | AT3-FABRIC-* with `--minecraft 26.4` (MV2.2: Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4) |
+   | `fabric-1.21.11` | `~/.local/share/unified/acceptance/eula/fabric-1.21.11/` | The dedicated Fabric cases with `--minecraft 1.21.11` (AT3-FABRIC-*, TI-PLAYERLIST-TCP, CA-TCP, SA3-TCP, SA34-VANILLA) |
    | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | AT3-NEOFORGE-TCP, R4S0-NEOFORGE |
    | `forge-26.3` | `~/.local/share/unified/acceptance/eula/forge-26.3/` | AT3-FORGE-TCP |
 
-   No Fabric, NeoForge or Forge fixture is defined for 1.21.11 yet, so those cases
-   stop at integrated and LAN servers. That target needs a Java 21 JDK: set `UNIFIED_JDK_21` to its folder
+   No NeoForge or Forge fixture is defined for 1.21.11 yet. That target needs a Java 21 JDK: set `UNIFIED_JDK_21` to its folder
    (Gradle also finds `JAVA_HOME_21_X64`). Its cases run the `-fabric` client JAR.
 
    For example, after reading the EULA, run
