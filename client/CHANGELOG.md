@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   configuration files as on Fabric. JEI and REI work beside it but do not use Unified Search there yet.
 - **Forge** (each supported Minecraft 26.x version): a separate file, `unified-client-<version>-forge.jar`, with the same
   features and configuration files. JEI and REI work beside it but do not use Unified Search there yet.
+- **Minecraft 1.21.11, 1.21.10 and 1.21.9** (Java 21) have their own builds, with one file per loader: Fabric, NeoForge
+  and Forge, and no Forge on 1.21.9, where its last version lacks a library the client needs. On 1.21.10 and 1.21.9
+  Unified Search does not work inside JEI, whose version there cannot be extended.
 - **Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1** have their own builds. Each build now starts only on the exact
   Minecraft version in its file name. On 26.1 and 26.1.1 the JEI search integration is absent, because no JEI release
   there offers it; REI works.

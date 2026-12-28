@@ -219,6 +219,23 @@ Practical notes:
 - A case with three JVMs waits for about nine free cores. Ordinary cases beside it
   can keep it waiting for as long as they run.
 
+**Paper 26.3 build 278** is qualified for Shulker Access beside 273 and 277, and
+`SA3-TCP`, deferred since 2026-12-24, passes ([record](../qa/sa4.md#build-278-qualification-2026-12-28);
+`SA3-TCP` is `run-usamj378`).
+
+**Minecraft 1.21.10 and 1.21.9** ([what they needed](../architecture/multi-version-client.md#12110-and-1219-2026-12-28)):
+
+| Part | 1.21.10 | 1.21.9 |
+| --- | --- | --- |
+| JARs, `verifyDist` and negative scenarios | Fabric, NeoForge, Forge, Paper (75) | Fabric, NeoForge (54) |
+| Server game tests | 52 of 52 on Fabric, NeoForge and Forge | 52 of 52 on Fabric and NeoForge |
+| Packaged client start | PASS on NeoForge and Forge | PASS on NeoForge |
+| Client suite on Fabric | @AT2_10@ | Not run |
+
+The first packaged start found a defect that no build could show: the loaders' own
+Mixin on `Screen` had no target before 1.21.11 (`38596f5`). Run
+`:client:neoforge:check` for every target; it checks those Mixins too.
+
 To unblock the dedicated Fabric cases on 1.21.11, the PO reads the
 [Minecraft EULA](https://www.minecraft.net/en-us/eula) and, if they agree, runs:
 

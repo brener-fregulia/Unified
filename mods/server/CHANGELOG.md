@@ -19,6 +19,8 @@ released yet.
 - Unified Server for Forge dedicated servers, in a separate file (`unified-server-<version>-forge.jar`): the same
   configuration, commands, permissions, limits and providers. Tested on a real dedicated server on 26.3 only. On Minecraft
   26.4 and 26.4.1 the operator level alone decides who may use `/unified`; Shulker Access still asks a permissions mod.
+- Builds for Minecraft 1.21.11, 1.21.10 and 1.21.9 (Java 21), one file per loader; no Forge file on 1.21.9. Not yet
+  tested on dedicated servers. On 1.21.10 and 1.21.9 permissions follow the operator level only on Fabric.
 - Builds for Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1. Each build now starts only on the exact Minecraft version
   in its file name. Not yet tested on dedicated servers of these versions. On 26.1 and 26.1.1 permissions follow the
   operator level only: their Fabric API has no permission module.
