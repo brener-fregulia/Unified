@@ -116,6 +116,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- NeoForge on Minecraft 1.21.x: the companion library inside the JAR was built with Fabric's internal names, so the game
+  failed as soon as it was used. It now has NeoForge's, and the packaging check refuses such a library.
 - **Shulker Access:** a click on a shown Shulker Box right after placing or picking up another stack could be refused.
   Unified Client used an authorization it had asked for before that click. No item was lost or duplicated.
 - **Shulker Access on Fabric and Forge** (Minecraft 1.21.9 and later): in singleplayer and LAN worlds a request could be

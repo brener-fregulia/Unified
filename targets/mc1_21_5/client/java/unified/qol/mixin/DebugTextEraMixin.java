@@ -19,6 +19,7 @@ abstract class DebugTextEraMixin {
             target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I"))
     private int qolUnified$tintLine(GuiGraphics graphics, Font font, String line, int x, int y, int color,
             boolean shadow, Operation<Integer> original) {
-        return original.call(graphics, font, line, x, y, DebugTint.tint(line, color), shadow);
+        // 1.21.5 passes its gray without an alpha, which the font reads as opaque: the same color, written in full.
+        return original.call(graphics, font, line, x, y, DebugTint.tint(line, color | 0xFF000000), shadow);
     }
 }
