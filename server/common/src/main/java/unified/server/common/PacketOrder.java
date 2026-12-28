@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.server.common.era.EraPackets;
 
 /**
  * Runs the work of a received frame on the main thread, in its place among Minecraft's own packets (FORGE-003).
@@ -36,7 +37,7 @@ public final class PacketOrder {
     /** From any thread: {@code work} runs after every packet {@code packets} has received so far. */
     public static void run(PacketProcessor packets, PacketListener listener, Runnable work) {
         try {
-            packets.scheduleIfPossible(listener, new Work(work));
+            EraPackets.schedule(packets, listener, new Work(work));
         } catch (RejectedExecutionException stopping) {
             LOGGER.debug("A companion frame arrived while the game was stopping");
         }

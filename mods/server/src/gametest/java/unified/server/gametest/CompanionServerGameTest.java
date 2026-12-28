@@ -146,6 +146,7 @@ public class CompanionServerGameTest {
         PacketOrder.onServer(server, listener, () -> order.add("later"));
         assertValueEqual(h, List.of(), order, "nothing runs outside the packet queue");
         h.runAfterDelay(2, () -> {
+            server.packetProcessor().processQueuedPackets(); // 1.21.9's game-test server, unlike a real one, never does
             assertValueEqual(h, List.of("click", "frame", "later"), order, "the connection's order");
             h.succeed();
         });
