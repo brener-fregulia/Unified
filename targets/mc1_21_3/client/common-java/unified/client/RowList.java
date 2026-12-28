@@ -117,9 +117,6 @@ public abstract class RowList<E extends WidgetRow<E>> extends ContainerObjectSel
         return scrollBarX();
     }
 
-    public int maxScrollAmount() {
-        return getMaxScroll();
-    }
 
     protected void scrollToEntry(E row) {
         int top = getRowTop(children().indexOf(row));

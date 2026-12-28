@@ -483,7 +483,7 @@ final class SettingsWorkspaceGameTest {
     }
 
     private static void setZoomKey(Minecraft mc, String key) {
-        net.minecraft.client.KeyMapping.get(ZOOM_KEY).setKey(InputConstants.getKey(key));
+        unified.qol.core.era.EraKeys.get(ZOOM_KEY).setKey(InputConstants.getKey(key));
         net.minecraft.client.KeyMapping.resetMapping();
         mc.options.save();
     }

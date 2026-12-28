@@ -488,7 +488,7 @@ final class KeyboardMapGameTest {
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> controlsButton(mc) == null), "no Controls button while disabled");
         ctx.setScreen(() -> null);
-        ctx.runOnClient(mc -> KeyMapping.get(KeyboardMapTexts.KEY_OPEN).setKey(
+        ctx.runOnClient(mc -> unified.qol.core.era.EraKeys.get(KeyboardMapTexts.KEY_OPEN).setKey(
                 ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8)));
         ctx.runOnClient(mc -> KeyMapping.resetMapping());
         ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
@@ -541,7 +541,7 @@ final class KeyboardMapGameTest {
     }
 
     private String mappingKey(String id) {
-        return ctx.computeOnClient(mc -> KeyMapping.get(id).saveString());
+        return ctx.computeOnClient(mc -> unified.qol.core.era.EraKeys.get(id).saveString());
     }
 
     private boolean optionsFileContains(String line) {

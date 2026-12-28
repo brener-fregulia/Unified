@@ -86,3 +86,4 @@ type      net.minecraft.world.entity.animal.wolf.Wolf                          n
 # ---- What 1.21.4 changed: every scrolling widget got one base class with these names. ----
 type      net.minecraft.client.gui.components.AbstractScrollArea                             net.minecraft.client.gui.components.AbstractSelectionList
 name      net.minecraft.client.gui.components.AbstractScrollArea.scrollAmount                getScrollAmount
+name      net.minecraft.client.gui.components.AbstractScrollArea.maxScrollAmount             getMaxScroll
