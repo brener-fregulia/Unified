@@ -27,6 +27,7 @@ import unified.qol.core.debug.DebugMetric;
 import unified.qol.core.debug.DebugMetrics;
 import unified.qol.core.debug.MetricMode;
 import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraDebugOptions;
 import unified.qol.mixin.DebugOptionsScreenAccessor;
 
 /**
@@ -149,9 +150,9 @@ public final class EnhancedDebugHooks {
         Screen parent = ClientEra.screen(mc);
         String search = "";
         double scroll = 0;
-        if (parent instanceof DebugOptionsScreen options && options.getOptionList() != null) {
+        if (parent instanceof DebugOptionsScreen options && EraDebugOptions.list(options) != null) {
             search = ((DebugOptionsScreenAccessor) options).qolUnified$searchBox().getValue();
-            scroll = options.getOptionList().scrollAmount();
+            scroll = EraDebugOptions.list(options).scrollAmount();
         }
         String keepSearch = search;
         double keepScroll = scroll;
@@ -186,9 +187,9 @@ public final class EnhancedDebugHooks {
                 }, true);
         picker.afterReturn(() -> {
             // Returning re-initializes the F3 + F6 screen: show the same search and scroll position again.
-            if (ClientEra.screen(mc) instanceof DebugOptionsScreen options && options.getOptionList() != null) {
-                options.getOptionList().updateSearch(keepSearch);
-                options.getOptionList().setScrollAmount(keepScroll);
+            if (ClientEra.screen(mc) instanceof DebugOptionsScreen options && EraDebugOptions.list(options) != null) {
+                EraDebugOptions.search(options, keepSearch);
+                EraDebugOptions.list(options).setScrollAmount(keepScroll);
             }
         });
         ClientEra.open(mc, picker);
@@ -299,7 +300,7 @@ public final class EnhancedDebugHooks {
     static boolean metricShows(DebugMetric metric) {
         SettingsSnapshot settings = EnhancedDebugFeature.settings();
         Minecraft mc = Minecraft.getInstance();
-        return settings != null && metricMode(settings, metric).shows(mc.debugEntries.isOverlayVisible())
+        return settings != null && metricMode(settings, metric).shows(EraDebugOptions.f3Visible(mc))
                 && (!mc.showOnlyReducedInfo() || metric.allowedWithReducedDebugInfo());
     }
 

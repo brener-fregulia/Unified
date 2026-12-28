@@ -23,6 +23,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import unified.client.era.TextBoxes;
 import unified.qol.core.era.EraGui;
 import unified.qol.core.era.EraTabs;
+import unified.qol.core.era.EraControls;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -127,25 +128,25 @@ public final class EnhancedStatsScreen extends StatsScreen {
         // Controls right of the search box, in order; widths fixed, search takes what is left.
         var controls = new ArrayList<AbstractWidget>();
         if (tab == StatsTab.GENERAL) {
-            controls.add(CycleButton.<UnitGroup>builder(g -> Component.translatable(KEY + "group." + g.id()),
-                            view.group())
-                    .withValues(List.of(UnitGroup.values())).displayOnlyValue()
+            controls.add(EraControls.<UnitGroup>cycle(g -> Component.translatable(KEY + "group." + g.id()),
+                            view.group(),
+                        List.of(UnitGroup.values())).displayOnlyValue()
                     .withTooltip(g -> Tooltip.create(Component.translatable(KEY + "group")))
                     .create(0, 0, 82, 20, Component.translatable(KEY + "group"),
                             (b, g) -> update(prefs.withView(StatsTab.GENERAL, prefs.view(StatsTab.GENERAL)
                                     .withGroup(g)))));
         }
-        controls.add(CycleButton.<SortKey>builder(k -> Component.translatable(KEY + "sort." + k.id()), view.sort())
-                .withValues(tab.sorts()).displayOnlyValue()
+        controls.add(EraControls.<SortKey>cycle(k -> Component.translatable(KEY + "sort." + k.id()), view.sort(),
+                        tab.sorts()).displayOnlyValue()
                 .withTooltip(k -> Tooltip.create(Component.translatable(KEY + "sort")))
                 .create(0, 0, 86, 20, Component.translatable(KEY + "sort"), (b, k) -> sortBy(k, view.descending())));
         controls.add(Button.builder(Component.literal(view.descending() ? "↓" : "↑"),
                         b -> sortBy(prefs.view(prefs.tab()).sort(), !prefs.view(prefs.tab()).descending()))
                 .tooltip(Tooltip.create(Component.translatable(KEY + (view.descending() ? "descending" : "ascending"))))
                 .bounds(0, 0, 20, 20).build());
-        controls.add(CycleButton.<Boolean>builder(h -> Component.translatable(KEY + (h ? "zeros.hidden"
-                        : "zeros.shown")), prefs.hideZeros())
-                .withValues(List.of(false, true)).displayOnlyValue()
+        controls.add(EraControls.<Boolean>cycle(h -> Component.translatable(KEY + (h ? "zeros.hidden"
+                        : "zeros.shown")), prefs.hideZeros(),
+                        List.of(false, true)).displayOnlyValue()
                 .withTooltip(h -> Tooltip.create(Component.translatable(KEY + "zeros.tooltip")))
                 .create(0, 0, 76, 20, Component.translatable(KEY + "zeros.tooltip"),
                         (b, h) -> update(prefs.withHideZeros(h))));

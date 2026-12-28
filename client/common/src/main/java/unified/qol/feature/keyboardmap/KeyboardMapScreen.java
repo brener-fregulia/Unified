@@ -5,6 +5,7 @@ import unified.client.era.ClientEra;
 import unified.client.era.TextBoxes;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.era.EraInputs;
+import unified.qol.core.era.EraControls;
 import unified.qol.feature.keyboardmap.BindingFilter.Visibility;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -175,10 +176,10 @@ public final class KeyboardMapScreen extends Screen {
                     refreshUi();
                 }).bounds(x, y, filtersWidth, 20).build());
         x += filtersWidth + 4;
-        CycleButton<String> layoutButton = CycleButton.<String>builder(
+        CycleButton<String> layoutButton = EraControls.<String>cycle(
                         v -> compact ? Component.literal(KeyboardLayouts.ABNT2.equals(v) ? "ABNT2" : "US ANSI")
-                                : Component.translatable(layoutKey(v)), layoutId)
-                .withValues(KeyboardLayouts.US_ANSI, KeyboardLayouts.ABNT2).displayOnlyValue()
+                                : Component.translatable(layoutKey(v)), layoutId,
+                        KeyboardLayouts.US_ANSI, KeyboardLayouts.ABNT2).displayOnlyValue()
                 .create(x, y, layoutWidth, 20, Component.translatable(KeyboardMapTexts.LAYOUT), (b, v) -> {
                     layoutId = v;
                     layoutWriter.accept(v);
@@ -201,19 +202,19 @@ public final class KeyboardMapScreen extends Screen {
             var categories = new ArrayList<String>();
             categories.add("");
             categories.addAll(catalog.categories());
-            addRenderableWidget(CycleButton.<String>builder(c -> c.isEmpty()
+            addRenderableWidget(EraControls.<String>cycle(c -> c.isEmpty()
                                     ? Component.translatable(KeyboardMapTexts.ALL_CATEGORIES) : Component.literal(c),
-                            category == null ? "" : category)
-                    .withValues(categories)
+                            category == null ? "" : category,
+                        categories)
                     .create(px + 4, y + 26, popupWidth - 8, 20, Component.translatable(KeyboardMapTexts.CATEGORY),
                             (b, v) -> {
                                 category = v.isEmpty() ? null : v;
                                 listScroll = 0;
                                 rebuildRows();
                             }));
-            addRenderableWidget(CycleButton.<Visibility>builder(v -> Component.translatable(filterKey(v.id())),
-                            visibility)
-                    .withValues(Visibility.values())
+            addRenderableWidget(EraControls.<Visibility>cycle(v -> Component.translatable(filterKey(v.id())),
+                            visibility,
+                        Visibility.values())
                     .create(px + 4, y + 50, popupWidth - 8, 20, Component.translatable(KeyboardMapTexts.SHOW),
                             (b, v) -> {
                                 visibility = v;
@@ -223,9 +224,9 @@ public final class KeyboardMapScreen extends Screen {
             var mods = new ArrayList<String>();
             mods.add("");
             for (var mod : catalog.owners()) mods.add(mod.id());
-            addRenderableWidget(CycleButton.<String>builder(id -> id.isEmpty() ? km("all_mods")
-                            : Component.literal(ownerName(ownerById(id))), owner == null ? "" : owner.id())
-                    .withValues(mods).create(px + 4, y + 74, popupWidth - 8, 20, km("mod"), (b, id) -> {
+            addRenderableWidget(EraControls.<String>cycle(id -> id.isEmpty() ? km("all_mods")
+                            : Component.literal(ownerName(ownerById(id))), owner == null ? "" : owner.id(),
+                        mods).create(px + 4, y + 74, popupWidth - 8, 20, km("mod"), (b, id) -> {
                         owner = ownerById(id);
                         listScroll = 0;
                         rebuildRows();

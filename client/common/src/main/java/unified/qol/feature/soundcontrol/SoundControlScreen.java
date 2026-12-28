@@ -2,6 +2,8 @@ package unified.qol.feature.soundcontrol;
 
 import unified.client.era.ClientEra;
 import unified.client.era.TextBoxes;
+import unified.qol.core.era.EraControls;
+import unified.qol.core.era.EraWidgets;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.platform.ModNames;
 import unified.qol.search.SearchQuery;
@@ -153,10 +155,10 @@ final class SoundControlScreen extends Screen implements DraftScreen {
                 categories.add(source.getName());
             }
         }
-        addRenderableWidget(CycleButton.<String>builder(c -> c.isEmpty()
+        addRenderableWidget(EraControls.<String>cycle(c -> c.isEmpty()
                         ? Component.translatable(SoundControlTexts.FILTER_ANY)
-                        : Component.translatable("soundCategory." + c), categoryFilter == null ? "" : categoryFilter)
-                .withValues(categories)
+                        : Component.translatable("soundCategory." + c), categoryFilter == null ? "" : categoryFilter,
+                        categories)
                 .create(M, y, filterWidth, 20, Component.translatable(SoundControlTexts.FILTER_CATEGORY), (b, v) -> {
                     categoryFilter = v.isEmpty() ? null : v;
                     rebuildRows();
@@ -172,10 +174,10 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         if (namespaceFilter != null && !namespaces.contains(namespaceFilter)) {
             namespaceFilter = null;
         }
-        addRenderableWidget(CycleButton.<String>builder(n -> n.isEmpty()
+        addRenderableWidget(EraControls.<String>cycle(n -> n.isEmpty()
                         ? Component.translatable(SoundControlTexts.FILTER_ANY)
-                        : Component.literal(ModNames.displayName(n)), namespaceFilter == null ? "" : namespaceFilter)
-                .withValues(namespaces)
+                        : Component.literal(ModNames.displayName(n)), namespaceFilter == null ? "" : namespaceFilter,
+                        namespaces)
                 .create(M + filterWidth + 4, y, filterWidth, 20, Component.translatable(SoundControlTexts.FILTER_MOD),
                         (b, v) -> {
                             namespaceFilter = v.isEmpty() ? null : v;
@@ -544,8 +546,13 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         @Override
         public boolean keyPressed(KeyEvent event) {
             if (event.isLeft() || event.isRight()) {
-                int next = Math.clamp(volume() + (event.isLeft() ? -1 : 1), 0, 100);
-                setValue(next / 100.0);
+                int volume = volume();
+                int next = Math.clamp(volume + (event.isLeft() ? -1 : 1), 0, 100);
+                if (next != volume) { // as vanilla's setValue, which is private before 1.21.11
+                    value = next / 100.0;
+                    applyValue();
+                }
+                updateMessage();
                 return true;
             }
             return super.keyPressed(event);

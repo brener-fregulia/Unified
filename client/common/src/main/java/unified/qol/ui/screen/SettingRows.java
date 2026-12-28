@@ -5,6 +5,7 @@ import unified.client.era.TextBoxes;
 import unified.qol.core.ApplyMode;
 import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.SettingDescriptor;
+import unified.qol.core.era.EraControls;
 import unified.qol.ui.SettingsDraft;
 import unified.qol.ui.UiKeys;
 import java.util.List;
@@ -60,9 +61,9 @@ final class SettingRows {
                         draft.setValue(id, key, v);
                         host.changed();
                     });
-            case SettingDescriptor.EnumSetting e -> CycleButton.<String>builder(
-                            v -> Component.translatable(UiKeys.enumValue(id, key, v)), (String) value)
-                    .withValues(e.values())
+            case SettingDescriptor.EnumSetting e -> EraControls.<String>cycle(
+                            v -> Component.translatable(UiKeys.enumValue(id, key, v)), (String) value,
+                        e.values())
                     .displayOnlyValue()
                     .create(0, 0, fit(font, e.values().stream()
                             .map(v -> I18n.get(UiKeys.enumValue(id, key, v))).toList(), 60, width / 2), 20, label,

@@ -22,6 +22,7 @@ import unified.protocol.admin.AdminPayload;
 import unified.protocol.admin.AdminStatus;
 import unified.protocol.admin.AdminValue;
 import unified.protocol.server.ConfigKey;
+import unified.qol.core.era.EraControls;
 import unified.settings.api.PanelArea;
 import unified.settings.api.SettingsWorkspace;
 import unified.settings.api.WorkspaceFeature;
@@ -363,9 +364,9 @@ public final class ServerSettingsWorkspace implements SettingsWorkspace {
             case AdminValue.BOOL -> CycleButton.onOffBuilder(shown instanceof AdminValue.Bool b && b.value())
                     .displayOnlyValue().create(0, 0, 50, 20, name,
                             (button, value) -> model.edit(key, new AdminValue.Bool(value)));
-            case AdminValue.ENUM -> CycleButton.<NamespacedId>builder(id -> label("choice", id),
-                            ((AdminValue.Choice) shown).value())
-                    .withValues(entry.choices()).displayOnlyValue()
+            case AdminValue.ENUM -> EraControls.<NamespacedId>cycle(id -> label("choice", id),
+                            ((AdminValue.Choice) shown).value(),
+                        entry.choices()).displayOnlyValue()
                     .create(0, 0, 90, 20, name, (button, value) -> model.edit(key, new AdminValue.Choice(value)));
             default -> {
                 int digits = Math.max(String.valueOf(entry.min()).length(), String.valueOf(entry.max()).length());

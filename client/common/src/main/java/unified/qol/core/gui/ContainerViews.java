@@ -32,6 +32,7 @@ import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
 import unified.client.era.ClientEra;
+import unified.qol.core.era.EraControls;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.core.item.ContainerSearch;
@@ -304,7 +305,7 @@ public final class ContainerViews {
         Minecraft mc = Minecraft.getInstance();
         mc.schedule(() -> {
             if (ClientEra.screen(mc) == screen) {
-                screen.init(screen.width, screen.height);
+                EraControls.init(screen);
             }
         });
     }

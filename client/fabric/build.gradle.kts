@@ -414,7 +414,9 @@ tasks.processResources {
     )
     // MV2.3: no JEI with the search API the plugin implements runs on 26.1 and 26.1.1 (gradle.properties), so it is not
     // registered there: JEI would fail to load the class.
-    val jei = rootProject.extra["legacy"] as Boolean || "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>
+    // 1.21.10's JEI (beta) offers neither a name for a storage nor its own storage to wrap: not registered there either.
+    val jei = project.extra["clientMinecraft"] != "1.21.10" &&
+        (rootProject.extra["legacy"] as Boolean || "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>)
     inputs.properties(props)
     inputs.property("jei", jei)
     filesMatching("fabric.mod.json") {

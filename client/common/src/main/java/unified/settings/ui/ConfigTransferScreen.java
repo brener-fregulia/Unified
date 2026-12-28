@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.era.ClientEra;
+import unified.qol.core.era.EraControls;
 import unified.settings.transfer.BundleException;
 import unified.settings.transfer.ConfigBundle;
 import unified.settings.transfer.ConfigPart;
@@ -228,9 +229,9 @@ public final class ConfigTransferScreen extends Screen {
     }
 
     private AbstractWidget toggle(String id, Component name) {
-        return CycleButton.builder((Boolean on) -> Component.translatable(on
-                        ? WorkspaceKeys.TRANSFER_INCLUDE : WorkspaceKeys.TRANSFER_LEAVE_OUT), selected.contains(id))
-                .withValues(List.of(true, false)).displayOnlyValue()
+        return EraControls.cycle((Boolean on) -> Component.translatable(on
+                        ? WorkspaceKeys.TRANSFER_INCLUDE : WorkspaceKeys.TRANSFER_LEAVE_OUT), selected.contains(id),
+                        List.of(true, false)).displayOnlyValue()
                 .create(0, 0, BUTTON, 20, name, (button, value) -> {
                     if (value) {
                         selected.add(id);

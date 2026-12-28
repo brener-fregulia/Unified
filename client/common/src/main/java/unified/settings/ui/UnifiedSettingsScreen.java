@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory;
 import unified.client.ClientUpdates;
 import unified.client.era.ClientEra;
 import unified.client.era.TextBoxes;
+import unified.qol.core.era.EraControls;
 import unified.release.Channel;
 import unified.settings.api.ExperimentalFeatures;
 import unified.settings.api.PanelArea;
@@ -739,9 +740,9 @@ public final class UnifiedSettingsScreen extends Screen {
         rows.add(HomeList.row(font, rowWidth, List.of(
                 new HomeList.Part(Component.translatable(WorkspaceKeys.HOME_PREFERENCES), HomeList.HEADING)), List.of(),
                 4));
-        CycleButton<OpeningBehavior> opening = CycleButton.builder(
-                        (OpeningBehavior b) -> Component.translatable(openingKey(b)), preferences().getOpeningBehavior())
-                .withValues(List.of(OpeningBehavior.values())).displayOnlyValue()
+        CycleButton<OpeningBehavior> opening = EraControls.cycle(
+                        (OpeningBehavior b) -> Component.translatable(openingKey(b)), preferences().getOpeningBehavior(),
+                        List.of(OpeningBehavior.values())).displayOnlyValue()
                 .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.OPENING), (button, value) -> {
                     // Saved and applied at once; the panel stays where it is.
                     try {
@@ -760,10 +761,10 @@ public final class UnifiedSettingsScreen extends Screen {
                 new HomeList.Part(Component.translatable(WorkspaceKeys.OPENING_HINT), HomeList.MUTED)),
                 List.of(opening), 0));
         // The global experimental gate (§23): an eligibility gate, saved and applied at once, no confirmation.
-        CycleButton<Boolean> experimental = CycleButton.builder(
+        CycleButton<Boolean> experimental = EraControls.cycle(
                         (Boolean on) -> Component.translatable(on ? WorkspaceKeys.EXPERIMENTAL_YES
-                                : WorkspaceKeys.EXPERIMENTAL_NO), ExperimentalFeatures.enabled())
-                .withValues(List.of(false, true)).displayOnlyValue()
+                                : WorkspaceKeys.EXPERIMENTAL_NO), ExperimentalFeatures.enabled(),
+                        List.of(false, true)).displayOnlyValue()
                 .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.EXPERIMENTAL), (button, value) -> {
                     try {
                         ExperimentalFeatures.setEnabled(value);
@@ -855,10 +856,10 @@ public final class UnifiedSettingsScreen extends Screen {
         }
         rows.add(HomeList.row(font, rowWidth, List.of(new HomeList.Part(
                 Component.translatable(WorkspaceKeys.UPDATES_HINT), HomeList.MUTED)), List.of(), 0));
-        CycleButton<Boolean> automatic = CycleButton.builder((Boolean on) -> Component.translatable(on
+        CycleButton<Boolean> automatic = EraControls.cycle((Boolean on) -> Component.translatable(on
                         ? WorkspaceKeys.UPDATES_AUTO_ON : WorkspaceKeys.UPDATES_AUTO_OFF),
-                        preferences().isUpdateChecks())
-                .withValues(List.of(false, true)).displayOnlyValue()
+                        preferences().isUpdateChecks(),
+                        List.of(false, true)).displayOnlyValue()
                 .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.UPDATES_AUTO), (button, value) -> {
                     if (saveUpdatePreference(() -> preferences().setUpdateChecks(value))) {
                         ClientUpdates.preferencesChanged();
@@ -870,10 +871,10 @@ public final class UnifiedSettingsScreen extends Screen {
                 new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_AUTO), HomeList.TEXT),
                 new HomeList.Part(Component.translatable(WorkspaceKeys.UPDATES_AUTO_HINT), HomeList.MUTED)),
                 List.of(automatic), 0));
-        CycleButton<Channel> channel = CycleButton.builder(
+        CycleButton<Channel> channel = EraControls.cycle(
                         (Channel c) -> Component.translatable(WorkspaceKeys.updateChannel(c.id())),
-                        ClientUpdates.channel())
-                .withValues(List.of(Channel.values())).displayOnlyValue()
+                        ClientUpdates.channel(),
+                        List.of(Channel.values())).displayOnlyValue()
                 .create(0, 0, 110, 20, Component.translatable(WorkspaceKeys.UPDATES_CHANNEL), (button, value) -> {
                     if (saveUpdatePreference(() -> preferences().setUpdateChannel(value.id()))) {
                         ClientUpdates.preferencesChanged();

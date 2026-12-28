@@ -71,3 +71,7 @@ name      net.minecraft.resources.ResourceKey.identifier                        
 name      net.minecraft.client.resources.sounds.SoundInstance.getIdentifier         getLocation
 name      net.minecraft.world.entity.player.Player.isWithinEntityInteractionRange   canInteractWithEntity
 name      net.minecraft.world.entity.player.Player.isWithinBlockInteractionRange    canInteractWithBlock
+override  net.minecraft.client.gui.components.AbstractButton.extractContents                 renderWidget
+name      net.minecraft.client.input.InputWithModifiers.hasControlDownWithQuirk              hasControlDown
+name      net.minecraft.client.sounds.SoundManager.refreshCategoryVolume                     updateSourceVolume
+name      net.minecraft.client.Camera.forwardVector                                          getLookVector

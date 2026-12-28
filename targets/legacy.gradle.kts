@@ -36,6 +36,11 @@ if (target == "1.21.10") {
 }
 
 // The target's own adapters are written in its names already; everything else goes through its name table.
+// client/fabric/build.gradle.kts does not register the JEI plugin on 1.21.10; its API lacks what the plugin implements.
+if (target == "1.21.10") {
+    project(":client:fabric").extensions.getByType<SourceSetContainer>()["main"].java
+        .exclude("unified/client/fabric/UnifiedJeiPlugin.java", "unified/client/fabric/EraJei.java")
+}
 val sourceSets = modules.flatMap { module -> module.extensions.getByType<SourceSetContainer>().map { module to it } }
 // client/forge and server/forge are builds of their own, which compile these copies of their sources. Forge's client
 // game tests are 26.3 only; their facade declares Fabric API's own names.
