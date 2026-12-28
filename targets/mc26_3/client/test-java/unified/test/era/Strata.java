@@ -1,0 +1,14 @@
+package unified.test.era;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/** Layers of a test screen's drawing (version adapter). */
+public final class Strata {
+    private Strata() {
+    }
+
+    /** What follows is drawn over everything before it. */
+    public static void next(GuiGraphicsExtractor g) {
+        g.nextStratum();
+    }
+}

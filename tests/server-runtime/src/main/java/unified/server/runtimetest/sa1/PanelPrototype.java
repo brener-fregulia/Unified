@@ -191,7 +191,7 @@ public final class PanelPrototype {
             return;
         }
         if (m == Mode.AUTO) m = resolve(screen);
-        g.nextStratum();
+        unified.test.era.Strata.next(g);
         if (m == Mode.QUICK) {
             quick(screen, g);
             drawn = m;
