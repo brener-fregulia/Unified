@@ -3,7 +3,6 @@ package unified.client.forge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.PacketListener;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -14,10 +13,6 @@ import unified.server.common.PacketOrder;
 /** Where Forge posts what a client mod registers with, and how its tick event names the server (version adapter). */
 final class ForgeBuses {
     private ForgeBuses() {
-    }
-
-    static EventBus<AddGuiOverlayLayersEvent> hud() {
-        return AddGuiOverlayLayersEvent.BUS;
     }
 
     static EventBus<RegisterClientTooltipComponentFactoriesEvent> tooltips() {

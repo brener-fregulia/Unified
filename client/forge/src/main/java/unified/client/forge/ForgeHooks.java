@@ -28,7 +28,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
@@ -63,12 +62,11 @@ final class ForgeHooks implements LoaderHooks {
     private boolean running;
 
     ForgeHooks() {
-        ForgeBuses.hud().addListener(event -> event.getLayeredDraw().addAbove(
-                ForgeLayeredDraw.PRE_SLEEP_STACK, HUD, ForgeLayeredDraw.BOSS_OVERLAY, (graphics, delta) -> {
-                    if (!EraForge.hudHidden()) {
-                        hud.forEach(element -> element.accept(graphics, delta));
-                    }
-                }));
+        ForgeHud.register(HUD, (graphics, delta) -> {
+            if (!EraForge.hudHidden()) {
+                hud.forEach(element -> element.accept(graphics, delta));
+            }
+        });
         // Forge maps exact classes, collected once: every tooltip data class of the components is named here.
         ForgeBuses.tooltips().addListener(event -> {
             event.register(FoodTooltip.class, this::component);
