@@ -266,7 +266,9 @@ nothing is resent.
 
 The regression step is in the shared Inventory Tabs scenario: it presses the button,
 waits, then releases, with Mouse Tweaks off. On Fabric 26.3 it fails without the first fix
-(`REFUSED STALE`) and passes with it (`run-lruxmpbw`, with `SA2-FABRIC`). Forge passes the whole
+(`REFUSED STALE`) and passes with it (`run-lruxmpbw`, with `SA2-FABRIC`). With the
+server correction too, `AT2-TABS`, `SA2-FABRIC`, `SA3-TCP`, `AT3-FABRIC-TCP` and `AT3-LAN` pass on
+Fabric 26.3 (`run-tgdnw5b3`, 5 of 5). Forge passes the whole
 scenario with both fixes: two runs of two on 1.21.11
 (JAR `38b1cc0ce34c3c1a8d4dbbd723def0a2c7e31d013ee3f50c94270a0a4720b3a9`) and one of one on 26.3 (Forge 66.1.13, JAR
 `dffafcc330e9b0caac4778683f925a8ee2135b8788499f84abbbaf0dfda3f676`).
