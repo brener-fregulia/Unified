@@ -19,7 +19,6 @@ def targets = [
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
     '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
     '1.21.9': [forge: '59.0.5', pack: 88], // 2026-12-28
-    '1.21.4': [forge: '54.1.22', pack: 46, data: 61], // 2026-12-28
     '1.21.5': [forge: '55.1.18', pack: 55, data: 71], // 2026-12-28
     '1.21.6': [forge: '56.0.9', pack: 63, data: 80], '1.21.7': [forge: '57.0.3', pack: 64, data: 81], // 2026-12-28
     '1.21.8': [forge: '58.1.26', pack: 64, data: 81], // 2026-12-28
@@ -84,10 +83,7 @@ sourceSets {
     if (oldEvents) main.java.srcDir(adapters('server/forge-events'))
     gametest {
         java.srcDirs = [source('src/gametest/java')]
-        if ('mc1_21_4' in chain) { // before 1.21.5 a game test is no registry entry
-            java.srcDir(adapters('server/forge-test-java'))
-            java.exclude { it.file == new File(source('src/gametest/java'), 'unified/server/forgetest/GameTests.java') }
-        }
+        if (legacy) layer(java, 'server/forge-test-java') // may also stand for a file of src/gametest
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
