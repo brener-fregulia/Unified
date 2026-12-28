@@ -710,7 +710,11 @@ final class InventoryTabsGameTest {
         idle();
         ctx.getInput().releaseShift();
         check(before.equals(totals()), "all operations conserved every item: " + before + " / " + totals());
-        check(boxContains(2, net.minecraft.world.item.Items.FLINT), "the flint went into the shown box; " + outcome());
+        check(boxContains(2, net.minecraft.world.item.Items.FLINT), "the flint went into the shown box; " + outcome()
+                + ", in the inventory " + inventoryCount(net.minecraft.world.item.Items.FLINT) + ", cursor " + serverCarried()
+                + ", parent " + java.util.stream.IntStream.range(0, 27).mapToObj(this::parentItem)
+                        .filter(i -> !i.isEmpty()).toList() + ", box " + java.util.stream.IntStream.range(0, 27)
+                        .mapToObj(i -> boxItem(2, i)).filter(i -> !i.isEmpty()).toList());
         check(parentItem(0).getItem() == net.minecraft.world.item.Items.STONE && parentItem(0).getCount() == 10,
                 "the hidden parent storage was never touched");
         shot("operations");
