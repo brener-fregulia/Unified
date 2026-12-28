@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.qol.core.era.EraKeys;
 
 /** The running client's {@link ConfigTransfer}, the start of a waiting import, and Unified's own key bindings. */
 public final class ConfigTransfers {
@@ -65,7 +66,7 @@ public final class ConfigTransfers {
         }
         waitingKeys = Map.of();
         keys = preview(minecraft, keys).usable(); // the pending file is a file too: check it again
-        keys.forEach((name, key) -> KeyMapping.get(name).setKey(InputConstants.getKey(key)));
+        keys.forEach((name, key) -> EraKeys.get(name).setKey(InputConstants.getKey(key)));
         KeyMapping.resetMapping();
         minecraft.options.save();
         LOGGER.info("Imported {} key bindings", keys.size());
@@ -75,7 +76,7 @@ public final class ConfigTransfers {
     public static Map<String, String> currentKeys() {
         Map<String, String> keys = new LinkedHashMap<>();
         for (String name : KEY_BINDINGS) {
-            KeyMapping mapping = KeyMapping.get(name);
+            KeyMapping mapping = EraKeys.get(name);
             if (mapping != null && KEY.matcher(mapping.saveString()).matches()) {
                 keys.put(name, mapping.saveString());
             }
@@ -89,7 +90,7 @@ public final class ConfigTransfers {
         int changes = 0;
         for (String name : KEY_BINDINGS) {
             String key = keys.get(name);
-            KeyMapping mapping = KeyMapping.get(name);
+            KeyMapping mapping = EraKeys.get(name);
             if (key == null || mapping == null || !valid(key)) {
                 continue;
             }

@@ -14,7 +14,7 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
@@ -74,6 +74,11 @@ subprojects {
         extra["targetSuffix"] = targetSuffix
         extra["targetAdapters"] = targetAdapters
         extra["clientMinecraft"] = clientTarget
+        // Development only: Fabric API has its client game-test module since 1.21.4; an older target takes that one alone.
+        providers.gradleProperty("client_gametest$suffix").orNull?.let { module ->
+            if (path in setOf(":client:fabric", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers"))
+                plugins.withId("fabric-loom") { dependencies.add("modImplementation", "net.fabricmc.fabric-api:fabric-client-gametest-api-v1:$module") }
+        }
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
         extra["neoforge"] = providers.gradleProperty("neoforge_version$suffix").get()
         extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
@@ -807,6 +812,9 @@ if (legacy) {
     val fabricApi = configurations.create("legacyFabricApi")
     dependencies.add(fabricApi.name,
         "net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version$targetSuffix").get()}")
+    providers.gradleProperty("client_gametest$targetSuffix").orNull?.let {
+        dependencies.add(fabricApi.name, "net.fabricmc.fabric-api:fabric-client-gametest-api-v1:$it")
+    }
     extra["legacyClasses"] = files(project(":client:fabric").extensions
         .getByType<net.fabricmc.loom.api.LoomGradleExtensionAPI>().namedMinecraftJars, fabricApi)
     apply(from = "targets/legacy.gradle.kts")
