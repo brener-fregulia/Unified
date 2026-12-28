@@ -169,7 +169,7 @@ forge_game() {
   printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
   rm -f "$dir"/mods/*.jar
   cp "$(one "$root/client/forge/build$port/test-libs/forge-gametest-*.jar")" \
-    "$(one "$root/client/forge/build$port/libs/unified-client-*-forge.jar")" "$dir/mods/"
+    "$(one "$root/client/forge/build$port/libs/unified-client-*-forge.jar")" "$dir/mods/" || return 1 # never launch without them
   python3 -I "$here/mclaunch.py" --instance "$dir" --version "$mc-forge-$FORGE" --java "$java" --username UnifiedTest \
     --asset-cache "$asset_cache" --timeout 600 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
     --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
