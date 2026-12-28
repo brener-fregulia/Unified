@@ -161,36 +161,45 @@ final class ItemTooltipGameTest {
     // ---- ET1.1: enchanting table offers (enhanced-item-tooltip-v1.md §4, ET-R11 to ET-R13) ----
 
     /** The offers set on the client menu: enchantment, level and cost per button (what the server would sync). */
-    private static final String[] OFFER_ENCHANTMENTS = {"minecraft:lunge", "minecraft:sharpness",
-            "qol_unified_dev:test_focus"};
+    private final String[] offerEnchantments = {"minecraft:lunge", "minecraft:sharpness", "qol_unified_dev:test_focus"};
+    /** The first offer's names; Lunge exists since 1.21.11, so Wind Burst, also of three levels, stands in before. */
+    private String first = "Lunge";
+    private String firstPt = "Estocada";
     private static final int[] OFFER_LEVELS = {3, 2, 3};
     private static final int[] OFFER_COSTS = {5, 12, 31};
 
     private void enchantingTable() {
         server.runCommand("experience set @a 30 levels");
+        if (ctx.computeOnClient(mc -> mc.level.registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getValue(net.minecraft.resources.Identifier.parse(offerEnchantments[0]))) == null) {
+            offerEnchantments[0] = "minecraft:wind_burst";
+            first = "Wind Burst";
+            firstPt = "Rajada de Vento";
+        }
         openTable();
         // Arabic, maximum levels on: the PO's reported case (enchanted book "Lunge 3/3").
         apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, true)
                 .with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, false));
         List<List<Component>> arabic = offers();
-        check(clues(arabic).equals(List.of("Lunge 3/3 . . . ?", "Sharpness 2/5 . . . ?", "Test Focus 3/7 . . . ?")),
+        check(clues(arabic).equals(List.of(first + " 3/3 . . . ?", "Sharpness 2/5 . . . ?", "Test Focus 3/7 . . . ?")),
                 "Arabic offers, maximum and non-maximum, custom maximum from the registry: " + clues(arabic));
-        give(0, "enchanted_book[stored_enchantments={lunge:3}]");
+        give(0, "enchanted_book[stored_enchantments={\"" + offerEnchantments[0] + "\":3}]");
         ctx.waitTicks(3);
-        check(lines(0, false).contains("Lunge 3/3"), "the book reads the same: " + lines(0, false));
+        check(lines(0, false).contains(first + " 3/3"), "the book reads the same: " + lines(0, false));
         hoverOffer(0);
         shot("15-enchanting-table-arabic");
 
         apply(s -> s.with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, true));
         List<List<Component>> roman = offers();
-        check(clues(roman).equals(List.of("Lunge III/III . . . ?", "Sharpness II/V . . . ?",
+        check(clues(roman).equals(List.of(first + " III/III . . . ?", "Sharpness II/V . . . ?",
                 "Test Focus III/VII . . . ?")), "Roman offers: " + clues(roman));
         hoverOffer(1);
         shot("16-enchanting-table-roman");
 
         apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, false));
         List<List<Component>> vanilla = offers();
-        check(clues(vanilla).equals(List.of("Lunge III . . . ?", "Sharpness II . . . ?", "Test Focus III . . . ?")),
+        check(clues(vanilla).equals(List.of(first + " III . . . ?", "Sharpness II . . . ?", "Test Focus III . . . ?")),
                 "maximum levels off: vanilla clues: " + clues(vanilla));
         apply(s -> s.with(EnhancedItemTooltipSettings.USE_ROMAN_NUMERALS, false));
         check(clues(offers()).equals(clues(vanilla)), "maximum levels off: vanilla regardless of the numerals");
@@ -203,7 +212,7 @@ final class ItemTooltipGameTest {
         sameApartFromTheLevel(arabic, vanilla, "en_us");
         check(text(vanilla.get(2)).stream().anyMatch(l -> l.equals("Level Requirement: 31")),
                 "an unaffordable offer keeps vanilla's requirement line: " + text(vanilla.get(2)));
-        check(text(arabic.get(0)).equals(List.of("Lunge 3/3 . . . ?", "", "1 Lapis Lazuli", "1 Enchantment Level")),
+        check(text(arabic.get(0)).equals(List.of(first + " 3/3 . . . ?", "", "1 Lapis Lazuli", "1 Enchantment Level")),
                 "costs and availability: " + text(arabic.get(0)));
 
         // A hidden offer (no clue from the server) shows nothing, enhanced or not.
@@ -219,14 +228,14 @@ final class ItemTooltipGameTest {
         language("pt_br");
         openTable();
         List<List<Component>> portuguese = offers();
-        check(clues(portuguese).equals(List.of("Estocada 3/3 . . . ?", "Afiação 2/5 . . . ?", "Test Focus 3/7 . . . ?")),
+        check(clues(portuguese).equals(List.of(firstPt + " 3/3 . . . ?", "Afiação 2/5 . . . ?", "Test Focus 3/7 . . . ?")),
                 "pt_br offers: " + clues(portuguese));
         check(text(portuguese.get(0)).contains("1 Lápis-Lazúli"), "pt_br costs: " + text(portuguese.get(0)));
         hoverOffer(0);
         shot("18-enchanting-table-pt-br");
         apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, false));
         List<List<Component>> portugueseVanilla = offers();
-        check(clues(portugueseVanilla).get(0).equals("Estocada III . . . ?"), "pt_br vanilla: "
+        check(clues(portugueseVanilla).get(0).equals(firstPt + " III . . . ?"), "pt_br vanilla: "
                 + clues(portugueseVanilla));
         sameApartFromTheLevel(portuguese, portugueseVanilla, "pt_br");
         apply(s -> s.with(EnhancedItemTooltipSettings.SHOW_MAX_ENCHANTMENT_LEVELS, true)
@@ -293,8 +302,8 @@ final class ItemTooltipGameTest {
             var menu = (net.minecraft.world.inventory.EnchantmentMenu) mc.player.containerMenu;
             var registry = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
             for (int i = 0; i < 3; i++) {
-                var enchantment = registry.getValue(net.minecraft.resources.Identifier.parse(OFFER_ENCHANTMENTS[i]));
-                check(enchantment != null, "registered: " + OFFER_ENCHANTMENTS[i]);
+                var enchantment = registry.getValue(net.minecraft.resources.Identifier.parse(offerEnchantments[i]));
+                check(enchantment != null, "registered: " + offerEnchantments[i]);
                 menu.enchantClue[i] = registry.getId(enchantment);
                 menu.levelClue[i] = OFFER_LEVELS[i];
                 menu.costs[i] = OFFER_COSTS[i];
