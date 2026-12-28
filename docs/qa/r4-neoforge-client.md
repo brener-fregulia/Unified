@@ -240,7 +240,7 @@ Forge install (JAR `e09563f1ec91f3ea713f6b628a15770545134927042329c1420f7040c23f
 | Container Access, Light Overlay, Mouse Tweaks, Inventory Search, Unified Search, Shulker Preview | PASS |
 | Enhanced Statistics, Enhanced Debug, Sound Control, the last two also after a restart | PASS |
 | Fast Quit, Fast IP Ping | PASS |
-| Inventory Tabs | **FAIL**, four runs of four: FORGE-003 |
+| Inventory Tabs | **FAIL**, four runs of four: FORGE-003. In the fourth, a diagnostic retry got past that click and a later right-drag step failed |
 | Core, restart, newer, corrupt, Settings and its restart | Not applicable: they use sample features that a production JAR does not have |
 
 **FORGE-003 (open).** With a Shulker Box shown and writable, the first Shulker
