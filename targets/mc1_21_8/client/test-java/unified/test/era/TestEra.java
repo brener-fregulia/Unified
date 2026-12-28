@@ -211,6 +211,9 @@ public final class TestEra {
         holdModifiers(modifiers, false);
     }
 
+    /** The modifiers {@link #holdModifiers} put down itself: a key the scenario holds stays held. */
+    private static final java.util.Set<Object> PUT_DOWN = new java.util.HashSet<>();
+
     /** 1.21.8 asks the keyboard for Shift, Control and Alt, not the event: Fabric's test keyboard must hold them. */
     @SuppressWarnings("unchecked")
     private static void holdModifiers(int modifiers, boolean down) {
@@ -226,8 +229,8 @@ public final class TestEra {
                 if ((modifiers & key[0]) != 0) {
                     var name = com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(key[1]);
                     if (down) {
-                        held.add(name);
-                    } else {
+                        if (held.add(name)) PUT_DOWN.add(name);
+                    } else if (PUT_DOWN.remove(name)) {
                         held.remove(name);
                     }
                 }
