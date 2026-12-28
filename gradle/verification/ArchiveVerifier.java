@@ -40,8 +40,8 @@ import java.util.zip.ZipInputStream;
  * <li>{@code --from DIR}: production source-set output; every packaged file must exist in one of them (or be a
  * manifest, an expected nested JAR or {@code --allow}ed).</li>
  * <li>{@code --allow ENTRY}, {@code --require ENTRY}, {@code --forbid ENTRY}, {@code --forbid-prefix PREFIX}.</li>
- * <li>{@code --forbid-reference PREFIX}: no class may reference a class name starting with PREFIX (e.g. client
- * classes in a server JAR).</li>
+ * <li>{@code --forbid-reference PREFIX}: no class, nested libraries included, may reference a class name starting with
+ * PREFIX (e.g. client classes in a server JAR).</li>
  * <li>{@code --nested GLOB}: the nested JARs ({@code META-INF/jars/}, {@code META-INF/jarjar/}) are exactly these.</li>
  * <li>{@code --nested-from GLOB=DIR} (repeatable): every file of a nested JAR matching GLOB comes from DIR (the
  * library's production output), apart from its manifest and Loom's generated {@code fabric.mod.json}; it bundles no
@@ -325,6 +325,13 @@ public final class ArchiveVerifier {
                     if (inner.endsWith(".class") && files.contains(inner)) {
                         problems.add(name + ": " + inner + " is both flattened and nested in " + n);
                         break;
+                    }
+                }
+                for (String inner : innerFiles) { // a library in another platform's names would only fail in the game
+                    if (!inner.endsWith(".class")) continue;
+                    String text = new String(innerContent.get(inner), StandardCharsets.ISO_8859_1);
+                    for (String prefix : c.forbidReference) {
+                        if (text.contains(prefix)) problems.add(name + ": nested " + n + ": " + inner + " references " + prefix + "*");
                     }
                 }
                 String nestedFile = n.substring(n.lastIndexOf('/') + 1);

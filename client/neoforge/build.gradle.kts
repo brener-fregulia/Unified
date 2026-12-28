@@ -35,7 +35,11 @@ neoForge {
 dependencies {
     implementation(commonMain.output)
     nestedMain.forEach { implementation(it.output) }
-    nested.forEach { jarJar(project(it)) }
+    // Before 26.1 the companion core's published JAR has Fabric's intermediary names; NeoForge runs Mojang's.
+    nested.forEach { path ->
+        jarJar(if (path == ":server:common" && rootProject.extra["legacy"] as Boolean)
+            project(mapOf("path" to path, "configuration" to "namedElements")) else project(path))
+    }
 
     // MV1: FML's (Maven artifact) reading of Unified versions (MavenVersionOrderTest). maven-artifact comes with
     // NeoForge's own dependencies; nothing is added to the mod.

@@ -91,6 +91,7 @@ public final class ArchiveVerifierTest {
         if (suite.matches("dist|fabric|legacy")) {
             scenarios = concat(scenarios, java());
             if (Arrays.asList(contract).contains(FORGE_CLIENT)) scenarios = concat(scenarios, forge());
+            if (Arrays.asList(contract).contains(NEOFORGE_CLIENT)) scenarios = concat(scenarios, neoForge());
             if (Arrays.asList(contract).contains(MIXIN_EXTRAS)) scenarios = concat(scenarios, forgeMixinExtras());
         }
         deleteTree(work);
@@ -132,6 +133,8 @@ public final class ArchiveVerifierTest {
     // ---- scenarios ----
 
     static String CLIENT = "unified-client-*.jar";
+    /** Before 26.1 only: later the universal client JAR is NeoForge's too. */
+    static final String NEOFORGE_CLIENT = "unified-client-*-neoforge.jar";
     static final String SERVER = "server/unified-server-*-fabric.jar";
     static final String PAPER = "server/unified-server-*-paper.jar";
     static final String FORGE_CLIENT = "forge/unified-client-*-forge.jar";
@@ -384,6 +387,14 @@ public final class ArchiveVerifierTest {
 
     private static void newer(Entries e, String name) {
         e.get(name)[7] = 99;
+    }
+
+    /** NeoForge's own JAR of a target Fabric runs under other names. */
+    private static List<Scenario> neoForge() {
+        return List.of(Scenario.jar("N1 nested library in Fabric's intermediary names", NEOFORGE_CLIENT,
+                e -> e.edit(e.first("META-INF/jarjar/io.github.brener_fregulia.unified-server-common-"),
+                        inner -> inner.add("unified/server/common/CompanionServer.class", "net/minecraft/class_155")),
+                "unified-server-common-.*CompanionServer.class references net/minecraft/class_"));
     }
 
     /** Forge below 60 brings no MixinExtras: the client's Forge JAR nests it, described and with its license. */
