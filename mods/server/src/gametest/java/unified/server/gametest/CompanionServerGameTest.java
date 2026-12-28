@@ -149,6 +149,7 @@ public class CompanionServerGameTest {
         }).join();
         assertValueEqual(h, List.of(), order, "nothing runs outside the packet queue");
         h.runAfterDelay(2, () -> {
+            EraFixtures.drain(server);
             assertValueEqual(h, List.of("click", "frame", "later"), order, "the connection's order");
             h.succeed();
         });

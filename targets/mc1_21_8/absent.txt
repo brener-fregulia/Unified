@@ -8,3 +8,4 @@ unified/qol/mixin/DebugOptionsScreenAccessor.java
 unified/qol/core/era/EraHeads.java
 unified/qol/mixin/LevelExtractionMixin.java
 unified/qol/core/era/LevelExtraction.java
+unified/server/common/era/EraPackets.java

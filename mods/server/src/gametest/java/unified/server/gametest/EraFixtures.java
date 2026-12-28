@@ -24,4 +24,9 @@ final class EraFixtures {
     static void remember(MinecraftServer server, UUID id, String name) {
         Players.remember(server, id, name);
     }
+
+    /** The packets waiting for the server's thread; 1.21.9's game-test server, unlike a real one, never handles them. */
+    static void drain(MinecraftServer server) {
+        server.packetProcessor().processQueuedPackets();
+    }
 }
