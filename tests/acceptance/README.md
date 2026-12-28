@@ -485,6 +485,23 @@ cases.
 Design and evidence: [AT4](../../docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review).
 Progress, live status and validation plans: [AT4.2](#progress-live-status-and-validation-plans-at42).
 
+#### Locked desktop session (2026-12-28)
+
+A locked session never shows a new window, so the runner reports graphical cases
+as BLOCKED there. Never unlock the PO's session. A private KWin without a screen
+runs them instead. Start it as a separate process and keep it running:
+
+```sh
+dbus-run-session -- kwin_wayland --virtual --width 1600 --height 900 --xwayland \
+  --socket unified-test-0 --no-lockscreen --no-global-shortcuts <script>
+```
+
+`<script>` is any program that stays alive; have it save the `DISPLAY`,
+`XAUTHORITY`, `WAYLAND_DISPLAY` and `DBUS_SESSION_BUS_ADDRESS` it receives. Then
+start the runner with those four values, `XDG_SESSION_TYPE=x11` and
+`--window-output Virtual-0`. Focus, audio and resource checks work as usual, and
+the PO's desktop is not touched.
+
 ## Direct launch and resource verdicts (AT4.1)
 
 *Reconstructed 2026-12-16 (DOC-AT-01) from the AT4.1 implementation
