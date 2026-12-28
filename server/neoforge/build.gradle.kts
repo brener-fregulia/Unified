@@ -18,17 +18,19 @@ val nested = listOf(":libs:protocol", ":libs:updates", ":server:common")
 nested.forEach { evaluationDependsOn(it) }
 val nestedMain = nested.map { project(it).the<SourceSetContainer>()["main"] }
 
-/** What both loaders' JARs carry from :mods:server: the menu Mixins and their configuration. */
+@Suppress("UNCHECKED_CAST")
+val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
+
+/** What both loaders' JARs carry from :mods:server: the menu Mixins and their configuration, as the target has them. */
 val shared by sourceSets.creating {
     java.srcDir(fabricServer.file("src/main/java"))
+    addAdapters(java, "server/java")
     java.include("unified/server/mixin/**")
     resources.srcDir(fabricServer.file("src/main/resources"))
     resources.include("unified_server.mixins.json")
 }
 
 // Development-only: the server game tests of :mods:server, the same sources, on NeoForge's game-test server.
-@Suppress("UNCHECKED_CAST")
-val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
 sourceSets.main { addAdapters(java, "server/neoforge-java") } // EraCommandPermissions
 val gametest by sourceSets.creating {
     java.srcDir(fabricServer.file("src/gametest/java"))
