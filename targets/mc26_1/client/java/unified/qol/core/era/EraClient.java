@@ -13,10 +13,8 @@ import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.DyeColor;
@@ -75,10 +73,6 @@ public final class EraClient {
 
     public static ChatComponent chat(Minecraft mc) {
         return mc.gui.getChat();
-    }
-
-    public static Identifier effectSprite(Holder<MobEffect> effect) {
-        return Gui.getMobEffectSprite(effect);
     }
 
     public static Camera camera(Minecraft mc) {

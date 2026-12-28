@@ -8,7 +8,6 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -28,6 +27,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import unified.client.era.ClientEra;
 import unified.protocol.message.Message;
+import unified.protocol.server.ShulkerDesk;
 import unified.protocol.shulker.ShulkerAmount;
 import unified.protocol.shulker.ShulkerOp;
 import unified.protocol.shulker.ShulkerStatus;
@@ -42,7 +42,7 @@ import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.qol.feature.shulkeraccess.ShulkerAccessHooks;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
-import unified.protocol.server.ShulkerDesk;
+import unified.server.common.era.GameVersion;
 import unified.server.common.shulker.CursorDigest;
 import unified.server.common.shulker.ShulkerEngine;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
@@ -64,7 +64,7 @@ public final class Sa2FabricScenario {
     TestServerContext server;
     final List<String> evidence = new ArrayList<>();
     int failures;
-    final String mc = SharedConstants.getCurrentVersion().name();
+    final String mc = GameVersion.name();
 
     public Sa2FabricScenario(ClientGameTestContext ctx) {
         this.ctx = ctx;

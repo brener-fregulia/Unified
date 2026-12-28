@@ -2,6 +2,7 @@ package unified.qol.core.era;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
@@ -34,5 +35,9 @@ public final class EraGui {
 
     public static void extract(Renderable renderable, GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         renderable.extractRenderState(g, mouseX, mouseY, a);
+    }
+
+    public static void tooltipBackground(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        TooltipRenderUtil.extractTooltipBackground(g, x, y, width, height, null);
     }
 }

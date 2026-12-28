@@ -1,8 +1,9 @@
 package unified.qol.core.era;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.resources.Identifier;
 
 /** 26.4 GUI drawing (MV2.2 adapter): GUI pipelines; renderables take mouse and timing from the extractor. */
@@ -34,5 +35,9 @@ public final class EraGui {
 
     public static void extract(Renderable renderable, GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         renderable.extractRenderState(g); // 26.4 renderables read mouse and timing from g
+    }
+
+    public static void tooltipBackground(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        TooltipRenderUtil.extractTooltipBackground(g, x, y, width, height, null);
     }
 }

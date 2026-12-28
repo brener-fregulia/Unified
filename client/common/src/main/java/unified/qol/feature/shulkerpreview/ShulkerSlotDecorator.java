@@ -1,10 +1,11 @@
 package unified.qol.feature.shulkerpreview;
 
-import unified.qol.core.SettingsSnapshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import unified.qol.core.era.EraGui;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
+import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraPose;
 
 /**
  * Mixin SP-1 (shulker-preview-v1.md §6.1, §6.1a, §15): after vanilla's slot decorations, draws the content icon
@@ -44,11 +45,9 @@ public final class ShulkerSlotDecorator {
         // Content icon (first occupied slot or predominant kind): 8×8 in the top-right quadrant, glint kept, no count.
         ItemStack icon = summary.iconStack(source);
         if (icon != null) {
-            g.pose().pushMatrix();
-            g.pose().translate(x + 8, y);
-            g.pose().scale(0.5f, 0.5f);
+            EraPose.push(g, x + 8, y, 0.5f);
             g.item(icon, 0, 0);
-            g.pose().popMatrix();
+            EraPose.pop(g);
         }
         // Capacity bars in vanilla's item-bar footprint (rows 13–14, columns 2–14); never over an existing bar (e.g.
         // durability). Row 13: item capacity, as before; row 14 (SP1.1): occupied slots, in turquoise, where vanilla

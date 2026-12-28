@@ -11,7 +11,6 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
@@ -34,6 +33,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import unified.client.era.ClientEra;
+import unified.server.common.era.GameVersion;
 import unified.server.runtimetest.sa1.ShulkerOpsPrototype.Result;
 import unified.server.runtimetest.sa1.ShulkerOpsPrototype.Status;
 import unified.test.era.TestEra;
@@ -70,7 +70,7 @@ public final class Sa1FabricScenario {
     TestServerContext server;
     final List<String> evidence = new ArrayList<>();
     int failures;
-    final String mc = SharedConstants.getCurrentVersion().name();
+    final String mc = GameVersion.name();
 
     public Sa1FabricScenario(ClientGameTestContext ctx) {
         this.ctx = ctx;

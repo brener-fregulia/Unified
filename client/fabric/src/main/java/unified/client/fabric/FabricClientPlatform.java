@@ -2,10 +2,10 @@ package unified.client.fabric;
 
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 import unified.client.ClientPlatform;
 import unified.client.LoaderHooks;
 import unified.release.Platform;
+import unified.server.common.era.GameVersion;
 
 /** Fabric's {@link ClientPlatform}: Fabric Loader's configuration directory and mod list. */
 final class FabricClientPlatform implements ClientPlatform {
@@ -44,6 +44,6 @@ final class FabricClientPlatform implements ClientPlatform {
 
     @Override
     public String minecraftVersion() {
-        return SharedConstants.getCurrentVersion().name();
+        return GameVersion.name();
     }
 }

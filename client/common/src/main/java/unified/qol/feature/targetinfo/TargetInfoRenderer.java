@@ -1,21 +1,22 @@
 package unified.qol.feature.targetinfo;
 
-import unified.client.era.ClientEra;
-import unified.qol.core.SettingsSnapshot;
-import unified.qol.core.era.EraClient;
-import unified.qol.mixin.BossHealthOverlayAccessor;
-import unified.qol.mixin.PlayerTabOverlayAccessor;
-import unified.qol.mixin.MultiPlayerGameModeAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import unified.qol.core.era.EraGui;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import unified.client.era.ClientEra;
+import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraPose;
+import unified.qol.mixin.BossHealthOverlayAccessor;
+import unified.qol.mixin.MultiPlayerGameModeAccessor;
+import unified.qol.mixin.PlayerTabOverlayAccessor;
 
 /**
  * Draws the Target Info panel, horizontally centered at the top and below any boss bars (target-info-v1.md §8).
@@ -173,11 +174,9 @@ public final class TargetInfoRenderer {
             if (!v.contents().isEmpty()) {
                 // A placed shulker box's content icon (authoritative or last seen), as Shulker Preview draws it on
                 // box items: half size in the icon's top-right quadrant.
-                g.pose().pushMatrix();
-                g.pose().translate(x + PAD + 8, iconY);
-                g.pose().scale(0.5f, 0.5f);
+                EraPose.push(g, x + PAD + 8, iconY, 0.5f);
                 g.item(v.contents(), 0, 0);
-                g.pose().popMatrix();
+                EraPose.pop(g);
             }
             if (v.bars() != null) {
                 // An authoritative summary's bars, exactly as Shulker Preview's slot overlay (rows 13-14, 13 px).

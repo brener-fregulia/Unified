@@ -11,6 +11,7 @@ import unified.client.LoaderHooks;
 import unified.protocol.server.CompanionConfig;
 import unified.server.common.CompanionServer;
 import unified.server.common.Players;
+import unified.server.common.era.GameVersion;
 
 /**
  * The integrated server's own companion (SC8, revised Q-SC4 [Approved 2026-12-11]): in singleplayer and as a LAN host,
@@ -120,7 +121,7 @@ public final class IntegratedHost {
             String version = LoaderHooks.get().clientVersion();
             return unified.protocol.server.SourceAdmin.info(version,
                     unified.protocol.NamespacedId.of("unified", "integrated"),
-                    net.minecraft.SharedConstants.getCurrentVersion().name());
+                    GameVersion.name());
         }
 
         @Override

@@ -15,6 +15,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import unified.client.era.ClientEra;
 import unified.client.era.TextBoxes;
+import unified.qol.core.era.BackdropScreen;
 import unified.qol.core.era.EraDebugOverlay;
 
 /**
@@ -23,7 +24,7 @@ import unified.qol.core.era.EraDebugOverlay;
  * {@link Listener#preview} at once; Done applies, Cancel and Escape discard. It holds no feature logic and writes no
  * configuration itself.
  */
-public final class ColorPickerScreen extends Screen {
+public final class ColorPickerScreen extends BackdropScreen {
     public static final String TITLE = "qol_unified.color_picker.title";
     public static final String HEX = "qol_unified.color_picker.hex";
     public static final String RED = "qol_unified.color_picker.red";
@@ -227,11 +228,10 @@ public final class ColorPickerScreen extends Screen {
     }
 
     @Override
-    public void extractBlurredBackground(GuiGraphicsExtractor graphics) {
+    protected void beforeBlur(GuiGraphicsExtractor graphics) {
         if (debugBackground) {
             EraDebugOverlay.extract(minecraft, graphics);
         }
-        super.extractBlurredBackground(graphics);
     }
 
     @Override

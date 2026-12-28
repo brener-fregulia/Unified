@@ -21,8 +21,9 @@ val modules = listOf(":client:common", ":client:fabric", ":client:neoforge", ":s
 for (module in modules) {
     module.tasks.withType<ProcessResources>().configureEach {
         filesMatching("*.mixins.json") { filter { it.replace("\"JAVA_25\"", "\"JAVA_21\"") } }
-        // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API; 1.21.8: no player heads in text).
-        val extraMixins = listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin").filter { extra ->
+        // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API; 1.21.8: no player heads in text; 1.21.5: tooltips at once).
+        val extraMixins = listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin",
+            "LateTooltipMixin", "ItemStackLinesAccessor", "GameRendererFovAccessor").filter { extra ->
             extra !in absentMixins
                 && adapters.any { rootProject.file("targets/$it/client/java/unified/qol/mixin/$extra.java").isFile }
         }
@@ -78,7 +79,10 @@ val applyNames by tasks.registering(Exec::class) {
     executable = project(":libs:protocol").extensions.getByType<JavaToolchainService>()
         .launcherFor { languageVersion = JavaLanguageVersion.of(25) }.get().executablePath.asFile.path
     args(tool.path, "--table", table.path, "--root", repository.path, "--files", list.path, "--out", out.path)
-    for (folder in own.filter { it.resolve("client").isDirectory }) args("--own", folder.path)
+    // A type rule may also name an adapter of any earlier legacy target, such as 1.21.8's KeyEvent.
+    for (folder in adapters.filter { it.startsWith("mc1_") }.map { rootProject.file("targets/$it") }.filter { it.resolve("client").isDirectory }) {
+        args("--own", folder.path)
+    }
     argumentProviders.add { classes.files.flatMap { listOf("--classes", it.path) } }
     doFirst {
         out.deleteRecursively() // a source that is gone must not compile

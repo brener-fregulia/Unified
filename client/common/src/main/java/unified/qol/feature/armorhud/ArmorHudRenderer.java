@@ -4,13 +4,14 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import unified.qol.core.era.EraGui;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraPose;
 import unified.qol.core.item.ItemDurability;
 
 /**
@@ -120,11 +121,9 @@ public final class ArmorHudRenderer {
             ArmorHudLayout.Origin origin, ArmorHudLayout.Style style) {
         int width = font.width(number) - 1;
         float scale = ArmorHudLayout.numberScale(width, style.scale());
-        g.pose().pushMatrix();
-        g.pose().translate(centerX - width * scale / 2f, ArmorHudLayout.numberTop(origin, style, scale));
-        g.pose().scale(scale, scale);
+        EraPose.push(g, centerX - width * scale / 2f, ArmorHudLayout.numberTop(origin, style, scale), scale);
         g.text(font, number, 0, 0, NUMBER, true);
-        g.pose().popMatrix();
+        EraPose.pop(g);
     }
 
     /** Where the last strip was drawn in game, or null; for development game tests. */

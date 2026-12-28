@@ -2,7 +2,6 @@ package unified.server.common;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.Animal;
@@ -11,10 +10,10 @@ import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.minecraft.world.level.storage.TagValueOutput;
 import unified.protocol.capability.EntityTimers;
 import unified.protocol.server.Extracted;
 import unified.protocol.time.TimedSnapshot;
+import unified.server.common.era.EraSaves;
 
 /**
  * {@code unified:entity_timers} (TI-E1) on vanilla servers: Fabric dedicated and the integrated host. Read-only, server
@@ -92,8 +91,6 @@ final class EntityTimersProvider {
     }
 
     private static CompoundTag saved(ServerLevel level, Entity entity) {
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        entity.saveWithoutId(out);
-        return out.buildResult();
+        return EraSaves.entity(level, entity);
     }
 }

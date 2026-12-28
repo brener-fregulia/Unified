@@ -3,6 +3,7 @@ package unified.server.common;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 
@@ -35,5 +36,9 @@ public final class Players {
 
     public static void op(MinecraftServer server, ServerPlayer player) {
         server.getPlayerList().op(player.nameAndId());
+    }
+
+    public static ServerLevel level(ServerPlayer player) {
+        return player.level();
     }
 }

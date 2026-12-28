@@ -2,14 +2,13 @@ package unified.qol.feature.itemtooltip;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -20,6 +19,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraAttributes;
+import unified.qol.core.era.EraGui;
 import unified.qol.core.item.ItemDurability;
 import unified.qol.ui.FeatureComparisons;
 
@@ -84,7 +85,7 @@ public final class EnhancedItemTooltipComparison implements FeatureComparisons.C
             contentWidth = Math.max(contentWidth, font.width(line));
         }
         int contentHeight = lines.size() * LINE + TITLE_GAP - 2;
-        TooltipRenderUtil.extractTooltipBackground(g, x + INSET, y + INSET, contentWidth, contentHeight, null);
+        EraGui.tooltipBackground(g, x + INSET, y + INSET, contentWidth, contentHeight);
         int ly = y + INSET;
         for (int i = 0; i < lines.size(); i++) {
             g.text(font, lines.get(i), x + INSET, ly, 0xFFFFFFFF, true);
@@ -114,14 +115,13 @@ public final class EnhancedItemTooltipComparison implements FeatureComparisons.C
             lines.add(settings == null ? vanilla : ItemTooltipLines.enchantment(holder, sample.level(), vanilla,
                     settings));
         }
-        // The main-hand block exactly as ItemStack.addAttributeTooltips builds it, through the same display choice.
+        // The main-hand block exactly as ItemStack.addAttributeTooltips builds it, with the same replacement.
         lines.add(CommonComponents.EMPTY);
         lines.add(Component.translatable("item.modifiers." + EquipmentSlotGroup.MAINHAND.getSerializedName())
                 .withStyle(ChatFormatting.GRAY));
         var player = Minecraft.getInstance().player;
-        sword.forEachModifier(EquipmentSlotGroup.MAINHAND, (attribute, modifier, display) ->
-                ItemTooltipLines.attributeDisplay(sword, player, attribute, modifier, display, settings)
-                        .apply(lines::add, player, attribute, modifier));
+        EraAttributes.lines(sword, EquipmentSlotGroup.MAINHAND, player, (attribute, modifier) ->
+                ItemTooltipLines.attributeLine(sword, player, attribute, modifier, settings), lines::add);
         if (settings != null && settings.getBoolean(EnhancedItemTooltipSettings.SHOW_DURABILITY)) {
             lines.add(Component.translatable(ItemTooltipLines.DURABILITY_KEY, ItemDurability.remaining(sword),
                     ItemDurability.max(sword)));

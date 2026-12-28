@@ -6,16 +6,13 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
-import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -76,10 +73,6 @@ public final class EraClient {
 
     public static ChatComponent chat(Minecraft mc) {
         return mc.gui.hud.getChat();
-    }
-
-    public static Identifier effectSprite(Holder<MobEffect> effect) {
-        return Hud.getMobEffectSprite(effect);
     }
 
     public static Camera camera(Minecraft mc) {

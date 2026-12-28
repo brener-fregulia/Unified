@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -22,6 +21,7 @@ import unified.protocol.server.LiveConfig;
 import unified.protocol.server.SourceAdmin;
 import unified.release.Platform;
 import unified.release.Product;
+import unified.server.common.era.GameVersion;
 import unified.server.common.shulker.ShulkerEngine;
 import unified.update.ServerUpdates;
 import unified.update.UpdateChecker;
@@ -185,7 +185,7 @@ public final class CompanionHost {
         running = server;
         if (server.isDedicatedServer()) {
             updates = new ServerUpdates(() -> UpdateChecker.create(Product.SERVER, loader.releasePlatform(),
-                    loader.version(), SharedConstants.getCurrentVersion().name(), ProtocolLimits.PROTOCOL_VERSION,
+                    loader.version(), GameVersion.name(), ProtocolLimits.PROTOCOL_VERSION,
                     ProtocolLimits.PROTOCOL_VERSION, loader.configDir().resolve("unified-server-updates"),
                     logger::debug), logger::info);
             updates.configure(live.config().updatesCheck());

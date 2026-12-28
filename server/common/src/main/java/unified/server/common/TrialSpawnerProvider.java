@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerState;
 import net.minecraft.world.level.block.state.BlockState;
 import unified.protocol.capability.TrialSpawnerCooldown;
 import unified.protocol.server.Extracted;
+import unified.server.common.era.EraSaves;
 
 /**
  * {@code unified:trial_spawner_cooldown}: reads the block state and the authoritative
@@ -23,7 +24,7 @@ final class TrialSpawnerProvider {
             return new Extracted(TrialSpawnerCooldown.revision(false, 0, false),
                     TrialSpawnerCooldown.notCoolingDown().encode());
         }
-        long endsAt = spawner.getTrialSpawner().getStateData().pack().cooldownEndsAt();
+        long endsAt = EraSaves.cooldownEndsAt(spawner.getTrialSpawner());
         // Frozen and not stepping: game time does not advance, so the client must not count down. Read from the flags
         // (not runsNormally(), which is only recomputed on the next tick).
         boolean frozen = level.tickRateManager().isFrozen() && !level.tickRateManager().isSteppingForward();

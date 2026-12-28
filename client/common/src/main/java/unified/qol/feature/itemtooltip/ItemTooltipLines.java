@@ -95,32 +95,27 @@ public final class ItemTooltipLines {
     }
 
     /**
-     * Mixin entry point for each attribute modifier of an item's tooltip ({@code ItemStack.addAttributeTooltips}): the
-     * {@code display} vanilla would use, unless this is the weapon's base attack damage line ("8 Attack Damage", only
-     * shown with a player) and its enchantments add an unconditional bonus; then vanilla's own override display with
-     * the same line enhanced, "Attack Damage: 8 + 2.5 = 10.5", in its place. Never adds a line.
+     * The line that replaces an attribute modifier's own in an item's tooltip, or {@code null} to keep it: only the
+     * weapon's base attack damage line ("8 Attack Damage", only shown with a player), when its enchantments add an
+     * unconditional bonus: "Attack Damage: 8 + 2.5 = 10.5". Never adds a line.
      */
-    public static ItemAttributeModifiers.Display attributeDisplay(ItemStack stack, @Nullable Player player,
-            Holder<Attribute> attribute, AttributeModifier modifier, ItemAttributeModifiers.Display display) {
-        return attributeDisplay(stack, player, attribute, modifier, display,
-                EnhancedItemTooltipFeature.activeSettings());
+    public static @Nullable Component attributeLine(ItemStack stack, @Nullable Player player,
+            Holder<Attribute> attribute, AttributeModifier modifier) {
+        return attributeLine(stack, player, attribute, modifier, EnhancedItemTooltipFeature.activeSettings());
     }
 
-    /** As {@link #attributeDisplay(ItemStack, Player, Holder, AttributeModifier, ItemAttributeModifiers.Display)}. */
+    /** As {@link #attributeLine(ItemStack, Player, Holder, AttributeModifier)}. */
     @SuppressWarnings("deprecation") // Holder.is(Holder), as vanilla compares attributes
-    static ItemAttributeModifiers.Display attributeDisplay(ItemStack stack, @Nullable Player player,
-            Holder<Attribute> attribute, AttributeModifier modifier, ItemAttributeModifiers.Display display,
-            @Nullable SettingsSnapshot settings) {
+    public static @Nullable Component attributeLine(ItemStack stack, @Nullable Player player,
+            Holder<Attribute> attribute, AttributeModifier modifier, @Nullable SettingsSnapshot settings) {
         if (settings == null || !settings.getBoolean(EnhancedItemTooltipSettings.SHOW_ENCHANTMENT_DAMAGE_BONUS)
-                || player == null || display != ItemAttributeModifiers.Display.attributeModifiers()
-                || !modifier.is(Item.BASE_ATTACK_DAMAGE_ID) || !attribute.is(Attributes.ATTACK_DAMAGE)
+                || player == null || !modifier.is(Item.BASE_ATTACK_DAMAGE_ID) || !attribute.is(Attributes.ATTACK_DAMAGE)
                 || modifier.operation() != AttributeModifier.Operation.ADD_VALUE) {
-            return display;
+            return null;
         }
         // As vanilla's line: the item's base modifier plus the player's base attack damage.
-        Component line = attackDamageLine(stack, attribute,
+        return attackDamageLine(stack, attribute,
                 modifier.amount() + player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE));
-        return line == null ? display : ItemAttributeModifiers.Display.override(line);
     }
 
     /**

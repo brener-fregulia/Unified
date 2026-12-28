@@ -8,6 +8,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import unified.qol.core.era.EraTooltip;
 
 /**
  * One tab (inventory-tabs-v1.md §8, SA3.1): an item icon on a frame in the container's grey, lighter and joined to the
@@ -124,7 +125,7 @@ public final class TabButton extends AbstractButton {
         if (slot >= 0 && isHovered()) {
             // The box's full item tooltip: Enhanced Item Tooltip, Shulker Preview and Inventory Search's label.
             var mc = net.minecraft.client.Minecraft.getInstance();
-            g.setTooltipForNextFrame(mc.font, icon, (int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+            EraTooltip.set(g, mc.font, icon, (int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
                     (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
         }
     }

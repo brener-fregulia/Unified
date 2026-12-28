@@ -1,11 +1,11 @@
 package unified.client.neoforge;
 
 import java.nio.file.Path;
-import net.minecraft.SharedConstants;
 import net.neoforged.fml.loading.FMLPaths;
 import unified.client.ClientPlatform;
 import unified.client.LoaderHooks;
 import unified.release.Platform;
+import unified.server.common.era.GameVersion;
 
 /** NeoForge's {@link ClientPlatform}: FML's configuration directory and mod list. */
 final class NeoForgeClientPlatform implements ClientPlatform {
@@ -47,6 +47,6 @@ final class NeoForgeClientPlatform implements ClientPlatform {
 
     @Override
     public String minecraftVersion() {
-        return SharedConstants.getCurrentVersion().name();
+        return GameVersion.name();
     }
 }

@@ -11,6 +11,8 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import unified.qol.core.era.EraPose;
+import unified.qol.core.era.EraTooltip;
 import unified.qol.core.gui.GuiAllocation;
 import unified.qol.core.gui.GuiContribution;
 import unified.qol.core.gui.GuiRect;
@@ -186,7 +188,7 @@ final class ShulkerPanel {
         Minecraft mc = Minecraft.getInstance();
         int x = rect.x();
         int y = rect.y();
-        g.nextStratum();
+        EraPose.nextLayer(g);
         // Vanilla container look: black rim, white top-left bevel, dark bottom-right bevel, light grey body.
         g.fill(x, y, x + W, y + H, 0xFF000000);
         g.fill(x + 1, y + 1, x + W - 1, y + H - 1, 0xFFFFFFFF);
@@ -220,9 +222,9 @@ final class ShulkerPanel {
         if (covers(mouseX, mouseY)) {
             // The panel owns the pointer: its item's tooltip, or none (never a covered parent slot's).
             if (hovered >= 0 && !items.get(hovered).isEmpty() && screen.getMenu().getCarried().isEmpty()) {
-                g.setTooltipForNextFrame(mc.font, items.get(hovered), mouseX, mouseY);
+                EraTooltip.set(g, mc.font, items.get(hovered), mouseX, mouseY);
             } else {
-                g.setTooltipForNextFrame(List.of(), mouseX, mouseY);
+                EraTooltip.none(g, mouseX, mouseY);
             }
         }
     }
