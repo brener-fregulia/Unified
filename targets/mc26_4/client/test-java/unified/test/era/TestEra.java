@@ -138,6 +138,6 @@ public final class TestEra {
 
     /** The world's field of view as rendered last. */
     public static float fov(Minecraft mc) {
-        return unified.qol.core.era.EraClient.camera(mc).getFov();
+        return mc.gameRenderer.mainCamera().getFov();
     }
 }
