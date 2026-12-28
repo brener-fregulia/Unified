@@ -7,7 +7,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.forgespi.language.IModInfo;
 
 /** Forge's mod list: one instance on 1.21.11. */
-final class TestMods {
+public final class TestMods {
     private TestMods() {
     }
 
@@ -15,7 +15,7 @@ final class TestMods {
         return ModList.get().getModContainerById(id);
     }
 
-    static boolean isLoaded(String id) {
+    public static boolean isLoaded(String id) {
         return ModList.get().isLoaded(id);
     }
 

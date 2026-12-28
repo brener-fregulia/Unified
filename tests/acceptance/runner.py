@@ -1672,7 +1672,7 @@ def main():
                 blocked = "background focus isolation is implemented for Fabric only (AT4); --visible to debug"
             if not blocked and RUN["guard"] and at4.instances(case).get("client"):
                 # SA4.1: no graphical case starts unless the focus monitor demonstrably works right now.
-                if problem := RUN["guard"].verify():
+                if problem := RUN["guard"].locked() or RUN["guard"].verify():
                     blocked = f"focus monitor unavailable before the case ({problem}); not started"
             if blocked:
                 status, detail = "BLOCKED", blocked

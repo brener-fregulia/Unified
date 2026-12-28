@@ -140,3 +140,43 @@ See the [branch handoff at that checkpoint](https://github.com/brener-fregulia/U
 Packaged client startup passed on Fabric, NeoForge and Forge; Fabric has 35 of
 43 cases passing across multiple commits. The remaining cases and modern 26.x
 regressions must pass before integration. This is not a release support claim.
+
+## Desktop session of 2026-12-27
+
+The PO ended the session early. **Nothing of 1.21.x is in `main`**: the gates are
+open. Every branch is on `origin`.
+
+| Branch | Content | State |
+| --- | --- | --- |
+| `wip/legacy-1.21.11` | The 1.21.11 reference with `main` merged in | All JARs build and pass `verifyDist` at `051fb63` |
+| `wip/paper-1.21.11` | On top of it: Paper 1.21.11 build 133, and the gamerule fix below | Compiled with plain `javac` only. Gradle build, `verifyDist` and a real server are missing |
+| `wip/paper-278` | On `051fb63`: Paper 26.3 build 278 as a candidate | Class review and bundle comparison (9686 classes, 0 differences) done. Linkage audit and server runs are missing. Keep it off `main` until they pass |
+| `wip/mv-legacy-1.21.10` | On top of `wip/paper-1.21.11`: 1.21.10 pins and a first name table | Never compiled |
+
+**The eight open Fabric 1.21.11 cases** (`run-zpsut7_n`, commit `051fb63`):
+
+| Case | Result | Cause and next step |
+| --- | --- | --- |
+| `RV3-REI`, `RV3-JEI-REI`, `AT2-INVENTORY-SEARCH`, `CH2-COEXIST`, `IS1-SORT` | PASS | `IS1-SORT` tests the suspended feature's development fixture; it says nothing about the product |
+| `AT2-TARGET` | FAIL | The test expects "Age locked", but `AgeLock` always answers no before 26.1. Skip that check on 1.21.x |
+| `AT2-CHAT` | FAIL | "disguised chat has no head": probably `TestEra.fromPlayer` from `295af71`, which rejects every line tagged as system. Not confirmed |
+| `AT3-LAN` | No result | Stopped with the session while it ran; the report says FAIL, "run interrupted" |
+
+- **Test defect on every target:** five game tests sent `gamerule randomTickSpeed`,
+  which the game rejects, so random ticks stayed on. Fixed in `cd90491`
+  (`wip/paper-1.21.11`), not run yet. The affected cases need a new run.
+- **Fixtures on the desktop:** the PO added `paper-26.2`, `paper-26.1.2`,
+  `paper-1.21.11`, `neoforge-26.3` and `forge-26.3`. Both loader servers are
+  installed in `tests/packaged/run/`.
+- **1.21.10:** 25 imported Minecraft types are missing, mostly moved. Permissions,
+  gizmos, button and chat drawing, debug entries and game rules need adapters.
+- The laptop's `wip/legacy-1.21.10` is still only there:
+  `git push origin wip/legacy-1.21.10`.
+- To stop a validation plan, end `validation_plan.py` before the runner;
+  otherwise it starts the case again.
+
+**Next:** fix the two tests; build `wip/paper-1.21.11` and merge it into
+`wip/legacy-1.21.11`; run the full Fabric set on that commit; run
+`AT3-PAPER-TCP` on 26.1.2 and 1.21.11; then the seven 26.x builds and the
+packaged Forge start before merging to `main`. `SA3-TCP` and Paper 278 need
+three JVMs, so not while the PO plays.

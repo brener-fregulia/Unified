@@ -267,8 +267,8 @@ final class ChatHeadsGameTest {
         for (GuiMessage message : messages()) {
             check(heads(message) == expectedHeads(message), "head count on " + message.content().getString());
         }
-        // Console /say arrives as disguised chat: player source, but no sender profile, so no head.
-        check(messages().stream().anyMatch(m -> TestEra.fromPlayer(m)
+        // Console /say arrives as disguised chat: no sender profile, so no head (1.21.11 also marks it as a system line).
+        check(messages().stream().anyMatch(m -> TestEra.marksDisguised(m)
                 && m.content().getString().startsWith("[Server]") && heads(m) == 0), "disguised chat has no head");
         shot("03-system-messages-no-head");
 

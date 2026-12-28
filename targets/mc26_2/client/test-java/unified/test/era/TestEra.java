@@ -9,6 +9,9 @@ public final class TestEra {
     /** What vanilla sends for one right-click on an entity: one interaction. */
     public static final int ENTITY_INTERACTIONS = 1;
 
+    /** Vanilla can lock an animal's age (since 26.1). */
+    public static final boolean AGE_LOCK = true;
+
     private TestEra() {}
 
     public static KeyEvent key(int key, int scancode, int modifiers) {
@@ -108,6 +111,11 @@ public final class TestEra {
         return message.source() == net.minecraft.client.multiplayer.chat.GuiMessageSource.PLAYER;
     }
 
+    /** Whether a line has the mark vanilla gives disguised chat: a player source. */
+    public static boolean marksDisguised(net.minecraft.client.multiplayer.chat.GuiMessage message) {
+        return fromPlayer(message);
+    }
+
     /** A player's chat message as vanilla keeps it. */
     public static net.minecraft.client.multiplayer.chat.GuiMessage playerMessage(int time,
             net.minecraft.network.chat.Component content, net.minecraft.network.chat.MessageSignature signature,
@@ -127,6 +135,6 @@ public final class TestEra {
 
     /** The world's field of view as rendered last. */
     public static float fov(Minecraft mc) {
-        return unified.qol.core.era.EraClient.camera(mc).getFov();
+        return mc.gameRenderer.mainCamera().getFov();
     }
 }

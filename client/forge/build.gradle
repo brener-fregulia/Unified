@@ -49,12 +49,15 @@ def sharedClasses = files(shared.collect { new File(built(it), 'classes/java/mai
 def sharedResources = shared.collect { new File(built(it), 'resources/main') }
 
 /** What :tests:neoforge-gametest:contents assembled: Fabric's game-test module, the scenarios, their fixtures. */
-def scenarios = new File(root, 'tests/neoforge-gametest/build/contents')
+def scenarios = new File(root, "tests/neoforge-gametest/build$port/contents")
 def facade = new File(root, 'tests/neoforge-gametest/src/main/java')
 def ownFacade = file('src/gameTest/java')
 def sharedFacade = layout.buildDirectory.dir('shared-facade')
+/** The version adapters of the runtime and game tests: how Forge lists mods and, up to 26.2, its window Mixin. */
+def eraTests = legacy ? new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-test-java") : file('src/runtimeTestMods26/java')
 tasks.register('sharedFacade', Sync) {
     from(facade) { exclude { !it.directory && (it.path.startsWith('unified/') || new File(ownFacade, it.path).exists()) } }
+    if (legacy) from(new File(root, "targets/mc${mc.replace('.', '_')}/client/neoforge-gametest")) { include 'net/**' } // Fabric API's older names
     into sharedFacade
 }
 
@@ -64,15 +67,15 @@ sourceSets {
     main.java.srcDirs = [source('src/main/java'), source(legacy || mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')]
     if (legacy) main.java.srcDir(new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-java"))
     runtimeTest {
-        java.srcDirs = [source('src/runtimeTest/java'), legacy
-            ? new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-test-java") : file('src/runtimeTestMods26/java')]
+        java.srcDirs = [source('src/runtimeTest/java'), eraTests]
         compileClasspath += sourceSets.main.compileClasspath
         // Forge's own form of the background-window Mixin; the GLFW one applies to Forge as it is.
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
     }
-    // The shared client game tests (26.3): the NeoForge project's facade, with Forge's form of the files that name it.
+    // The shared client game tests (26.3, 1.21.11): the NeoForge project's facade, with Forge's form of the files that name it.
     gameTest {
-        java.srcDir('src/runtimeTestSdl/java')
+        java.srcDirs = [file('src/gameTest/java'), eraTests]
+        if (!glfw) java.srcDir('src/runtimeTestSdl/java')
         java.srcDir(sharedFacade)
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     }
@@ -85,7 +88,7 @@ dependencies {
 }
 
 dependencies {
-    gameTestCompileOnly files(scenarios, new File(root, 'tests/background-window/build/classes/java/main'))
+    gameTestCompileOnly files(scenarios, new File(root, "tests/background-window$glfw/build/classes/java/main"))
 }
 
 tasks.withType(JavaCompile).configureEach {
