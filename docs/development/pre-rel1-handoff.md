@@ -180,3 +180,49 @@ open. Every branch is on `origin`.
 `AT3-PAPER-TCP` on 26.1.2 and 1.21.11; then the seven 26.x builds and the
 packaged Forge start before merging to `main`. `SA3-TCP` and Paper 278 need
 three JVMs, so not while the PO plays.
+
+## Desktop session of 2026-12-28
+
+The 1.21.11 reference is merged into `main`. It is a tested development target,
+not a support claim. The gates that allowed the merge:
+
+| Gate | Result |
+| --- | --- |
+| All seven 26.x targets: build, unit tests, `verifyDist` and its negative scenarios | PASS |
+| Name table on 26.x | Never applied; only its own test runs |
+| 26.3 server game tests on Fabric, NeoForge and Forge | 52 of 52 on each |
+| 26.3 `AT1-SETTINGS`, `AT2-CHAT`, `AT2-TARGET`, `MV2-CONFIG`, `SA2-FABRIC`, `AT3-LAN` | 6 of 6 PASS |
+| Packaged Forge client start | PASS on 26.1.2 |
+| 26.3 `assemblePreview` | PASS |
+
+**Minecraft 1.21.11:**
+
+| Part | Result |
+| --- | --- |
+| Server game tests on Fabric, NeoForge and Forge | 52 of 52 on each |
+| Integrated server and LAN cases on Fabric (`run-9ixx9610`, `c744d8b`) | PASS |
+| Unified Server Paper, build 133, real server (`AT3-PAPER-TCP`, same run) | PASS. Shulker Access stays refused |
+| Dedicated Fabric server cases | BLOCKED: the `fabric-1.21.11` fixture does not exist |
+| Client suite on Fabric (`c744d8b`) | 39 of 39 PASS (`run-6fm5uyqc`) |
+
+`AT2-TARGET` and `AT2-CHAT` were test defects: the age lock check does not apply
+before 26.1, and the chat test read the wrong line. The product was right.
+
+**Paper 26.1.2 build 74** passes `AT3-PAPER-TCP` with the Paper JAR and with the
+universal JAR (`run-4ie3r787`). Shulker Access stays refused.
+
+Practical notes:
+
+- A locked desktop session shows no new window, so the runner now reports such
+  graphical cases as BLOCKED. A private headless KWin runs them instead
+  (`--window-output Virtual-0`).
+- A case with three JVMs waits for about nine free cores. Ordinary cases beside it
+  can keep it waiting for as long as they run.
+
+To unblock the dedicated Fabric cases on 1.21.11, the PO reads the
+[Minecraft EULA](https://www.minecraft.net/en-us/eula) and, if they agree, runs:
+
+```sh
+mkdir -p ~/.local/share/unified/acceptance/eula/fabric-1.21.11
+printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-1.21.11/eula.txt
+```

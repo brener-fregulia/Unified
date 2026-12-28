@@ -13,7 +13,7 @@ released yet.
 
 ### Added
 
-- A build for Minecraft 1.21.11 (Java 21), compiled against Paper build 133. It has not run on a real server yet, and
+- A build for Minecraft 1.21.11 (Java 21), for Paper build 133.
   Shulker Access is refused there. 1.21.11 has no universal JAR: use the `-paper` one.
 - Builds for Minecraft 26.2 and 26.1.2, each with its own version. The universal JAR also loads on both.
   Shulker Access stays refused on both.

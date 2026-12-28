@@ -37,6 +37,7 @@ start is not a support claim.
 | Client, Forge | Packaged start on all seven versions; scenarios on 26.3 ([record](../qa/r4-neoforge-client.md#3-forge-client-first-evidence)) | Scenarios and a real server outside 26.3 |
 | Server, NeoForge and Forge | Server game tests ([NeoForge](../architecture/unified-server-companion.md#26-sc94-unified-server-neoforge-adapter-2026-12-24), [Forge](../architecture/unified-server-companion.md#27-unified-server-forge-adapter-2026-12-25)) | A real start outside 26.3. On 26.3 both pass over TCP with a Fabric client, and negotiate with NeoForge and Forge clients |
 | Server, Paper | 26.3 builds 273 and 277 only | 26.2 build 135 passes on a real server, without Shulker Access (2026-12-26); 26.1.2 build 74 passes the same way, with the Paper and the universal JAR (2026-12-28); 26.4.1 has BETA and ALPHA builds, 26.4 and 26.1.1 ALPHA only, 26.1 none ([survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25)) |
+| Every module, 1.21.11 | One JAR per loader passes `verifyDist`; packaged start on Fabric, NeoForge and Forge; server game tests on the three; Paper build 133 on a real server, without Shulker Access (2026-12-28, [record](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-28)) | Real Fabric, NeoForge and Forge servers; the full scenario set on NeoForge and Forge |
 
 ## MV2.2 runtime update [Approved 2026-12-12]
 
