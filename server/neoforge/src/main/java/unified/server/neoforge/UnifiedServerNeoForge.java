@@ -61,7 +61,7 @@ public final class UnifiedServerNeoForge {
         CompanionHost host = new CompanionHost(loader, LOGGER);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> {
             // Clientbound frames are only encoded here, so the read limit is the serverbound one in both directions.
-            event.registrar(REGISTRATION).optional().playBidirectional(CompanionPayload.TYPE,
+            EraPayloads.both(event.registrar(REGISTRATION).optional(), CompanionPayload.TYPE,
                     CompanionPayload.SERVERBOUND_CODEC, (payload, context) -> receive(host, payload, context),
                     (payload, context) -> { });
             loader.registered = true;
