@@ -83,6 +83,12 @@ sourceSets {
     if (oldEvents) main.java.srcDir(adapters('server/forge-events'))
     gametest {
         java.srcDirs = [source('src/gametest/java')]
+        if (legacy) {
+            def shared = source('src/gametest/java').toPath()
+            layer(java, 'server/forge-test-java') // may also stand for a file of src/gametest
+            java.exclude { it.file.toPath().startsWith(shared) && !it.directory && chain.any { dir ->
+                new File(root, "targets/$dir/server/forge-test-java/${shared.relativize(it.file.toPath())}").file } }
+        }
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
