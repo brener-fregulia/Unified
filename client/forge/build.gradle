@@ -142,6 +142,7 @@ if (oldEvents) {
         def copy = layout.buildDirectory.dir("forge-events/$set.name")
         def events = tasks.register(set.getTaskName('forgeEvents', null), Sync) {
             from(tree)
+            if (set.name == 'gameTest') dependsOn 'sharedFacade'
             into copy
             filteringCharset = 'UTF-8'
             eachFile { details ->

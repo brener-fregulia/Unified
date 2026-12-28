@@ -5,8 +5,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.core.registries.Registries;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.registries.RegisterEvent;
 import unified.client.forge.DevelopmentAdditions;
 import unified.qol.dev.DevFixtures;
 import unified.qol.dev.DevKeyMappings;
@@ -23,7 +21,7 @@ import unified.settings.forgetest.TestMods;
 public final class GameTests {
     private static RegisterKeyMappingsEvent keys;
 
-    public GameTests(FMLJavaModLoadingContext context) {
+    public GameTests() {
         if (System.getProperty("qol_unified.dev.scenario") != null) {
             DevelopmentAdditions.add("qol_unified:dev_features", new DevFixtures());
             DevelopmentAdditions.add("qol_unified:preview_features", new PreviewFeatures());
@@ -43,7 +41,7 @@ public final class GameTests {
             }
         });
         // Forge opens each registry it wraps only while it asks for that registry's entries.
-        RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
+        TestMods.registries().addListener(event -> {
             if (event.getRegistryKey().equals(Registries.STAT_TYPE)) {
                 new DevStats().onInitialize(); // its custom statistic goes to a registry Forge leaves open
             } else if (event.getRegistryKey().equals(Registries.ITEM)) {

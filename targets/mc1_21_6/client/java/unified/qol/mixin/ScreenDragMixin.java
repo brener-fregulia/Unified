@@ -8,10 +8,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import unified.client.ScreenDrags;
 
-/** A drag asks {@link ScreenDrags} first. NeoForge and Forge have their own events, so nobody registers there. */
+/**
+ * A drag asks {@link ScreenDrags} first. NeoForge and Forge have their own events around their own form of this call, so
+ * nobody registers there and the injection may find nothing.
+ */
 @Mixin(MouseHandler.class)
 abstract class ScreenDragMixin {
-    @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE",
+    @WrapOperation(method = "handleAccumulatedMovement", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Screen;mouseDragged(DDIDD)Z"))
     private boolean unifiedClient$allowDrag(Screen screen, double x, double y, int button, double dx, double dy,
             Operation<Boolean> original) {

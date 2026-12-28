@@ -11,6 +11,7 @@ import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.forgespi.language.IModInfo;
+import net.minecraftforge.registries.RegisterEvent;
 import unified.client.era.KeyEvent;
 
 /** Forge's mod list: one instance on 1.21.8. A mod's own events are on its own buses. */
@@ -32,6 +33,10 @@ public final class TestMods {
 
     public static EventBus<RegisterKeyMappingsEvent> keys() {
         return RegisterKeyMappingsEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup());
+    }
+
+    public static EventBus<RegisterEvent> registries() {
+        return RegisterEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup());
     }
 
     public static EventBus<BuildCreativeModeTabContentsEvent> creativeTabs() {

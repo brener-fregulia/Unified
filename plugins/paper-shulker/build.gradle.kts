@@ -64,3 +64,8 @@ tasks.compileTestJava { options.release = 25 }
 tasks.test {
     useJUnitPlatform()
 }
+
+// A legacy target without a stable Paper build has no Paper JAR; the current release's API needs a newer Java there.
+if (rootProject.extra["legacy"] as Boolean && !(rootProject.extra["paperTarget"] as Boolean)) {
+    tasks.configureEach { enabled = false }
+}
