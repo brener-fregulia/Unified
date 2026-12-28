@@ -241,6 +241,17 @@ class FocusGuard:
             path.unlink(missing_ok=True)
         return None if seen else "KWin script output no longer reaches the user journal"
 
+    def locked(self):
+        """Why no test window can open now, or None. Behind a lock screen KWin never makes a new window visible, and
+        GLFW then waits for that without end (Minecraft before 26.3; seen 2026-12-28 with AT3-LAN)."""
+        try:
+            active = self.run(["qdbus6", "org.freedesktop.ScreenSaver", "/ScreenSaver",
+                               "org.freedesktop.ScreenSaver.GetActive"], check=False, capture_output=True, text=True,
+                              timeout=20).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return None  # no such service: nothing locks this session
+        return "the desktop session is locked, so a new window never becomes visible" if active == "true" else None
+
     def stop(self):
         if self.loaded:
             self._unload(self.name)

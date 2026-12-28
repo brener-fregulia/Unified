@@ -61,6 +61,15 @@ class At4Test(unittest.TestCase):
         self.assertEqual("FAIL", at4.focus_outcome("PASS", "ok", {"added": [], "activated": []}, [], None)[0],
                          "a graphical case without a recorded game process is not verified")
 
+    def test_locked_session_admits_no_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def guard(run):
+                return at4.FocusGuard(Path(tmp), registry=Path(tmp) / "registry", run=run)
+
+            self.assertIn("locked", guard(lambda *a, **k: mock.Mock(stdout="true\n")).locked())
+            self.assertIsNone(guard(lambda *a, **k: mock.Mock(stdout="false\n")).locked())
+            self.assertIsNone(guard(mock.Mock(side_effect=FileNotFoundError())).locked(), "no lock service")
+
     def test_focus_guard_proves_its_output_reaches_the_journal(self):
         class FakeDesktop:
             """KWin scripting and the journal, in memory: scripts print their literal lines when run."""
