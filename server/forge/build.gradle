@@ -24,6 +24,11 @@ def target = targets[mc]
 def legacy = mc.startsWith('1.')
 def release = legacy ? 21 : 25
 def source = { String path -> legacy ? new File(root, "build/$mc/names/server/forge/$path") : file(path) }
+/** A legacy target's own Forge adapters, or 1.21.11's where nothing differs. */
+def adapters = { String path ->
+    def own = new File(root, "targets/mc${mc.replace('.', '_')}/$path")
+    own.directory ? own : new File(root, "targets/mc1_21_11/$path")
+}
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
 base.archivesName = 'unified-server'
@@ -49,9 +54,10 @@ def mixinConfig = new File(root, 'mods/server/src/main/resources/unified_server.
 def tests = new File(built('mods/server'), 'classes/java/gametest')
 
 sourceSets {
-    // 26.4 accepts only its own permission checks in the command tree.
-    main.java.srcDirs = [source('src/main/java'), source(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java'),
-        legacy ? new File(root, "targets/mc${mc.replace('.', '_')}/server/forge-java") : file('src/mods26/java')]
+    // 26.4 accepts only its own permission checks in the command tree; 1.21.10 knows operator levels only.
+    main.java.srcDirs = [source('src/main/java'), mc == '1.21.10' ? adapters('server/forge-permissions')
+            : source(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java'),
+        legacy ? adapters('server/forge-java') : file('src/mods26/java')]
     gametest {
         java.srcDirs = [source('src/gametest/java')]
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output

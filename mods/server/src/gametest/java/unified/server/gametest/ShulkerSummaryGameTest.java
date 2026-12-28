@@ -1,5 +1,7 @@
 package unified.server.gametest;
 
+import static unified.server.gametest.Checks.assertTrue;
+import static unified.server.gametest.Checks.assertValueEqual;
 import static unified.server.gametest.CompanionServerGameTest.LOGGER;
 import static unified.server.gametest.CompanionServerGameTest.answer;
 import static unified.server.gametest.CompanionServerGameTest.hello;
@@ -45,7 +47,8 @@ public class ShulkerSummaryGameTest {
 
     static CompanionServer companion(GameTestHelper h, boolean optIn) {
         return new CompanionServer(h.getLevel().getServer(),
-                new CompanionConfig(true, true, optIn, 4, 8, 64, 5_000, false, false, false, false, false), LOGGER, new ManualClock());
+                new CompanionConfig(true, true, optIn, 4, 8, 64, 5_000, false, false, false, false, false), LOGGER,
+                        new ManualClock());
     }
 
     static ShulkerBoxBlockEntity box(GameTestHelper h, ItemStack... items) {
@@ -89,10 +92,12 @@ public class ShulkerSummaryGameTest {
     public void offeredOnlyWhenTheAdministratorOptsIn(GameTestHelper h) {
         box(h, new ItemStack(Items.DIRT, 3));
         FakePlayer player = player(h, "shulker-default", h.absolutePos(BOX), 2);
-        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS), hello(h, companion(h, false), player).grants(),
+        assertValueEqual(h, List.of(TrialSpawnerCooldown.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS), hello(h,
+                companion(h, false), player).grants(),
                 "off by default on a dedicated server");
         FakePlayer other = player(h, "shulker-opt-in", h.absolutePos(BOX), 2);
-        h.assertValueEqual(List.of(TrialSpawnerCooldown.GRANT, ShulkerBoxSummary.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS),
+        assertValueEqual(h, List.of(TrialSpawnerCooldown.GRANT, ShulkerBoxSummary.GRANT, Extensions.OFFER_CHANGED,
+                Extensions.SCHEMAS),
                 hello(h, companion(h, true), other).grants(), "offered after opting in");
         h.succeed();
     }
@@ -105,19 +110,19 @@ public class ShulkerSummaryGameTest {
 
         box(h);
         Answer a = ask(h, companion, player, 1, Revision.NONE);
-        h.assertValueEqual(Status.OK, a.status(), "empty box answered");
-        h.assertValueEqual(ShulkerBoxSummary.empty(), ShulkerBoxSummary.decode(a.data()), "empty summary");
+        assertValueEqual(h, Status.OK, a.status(), "empty box answered");
+        assertValueEqual(h, ShulkerBoxSummary.empty(), ShulkerBoxSummary.decode(a.data()), "empty summary");
 
         // Partial, first occupied (dirt) differs from the predominant item (stone).
         ShulkerBoxBlockEntity partial = box(h, new ItemStack(Items.DIRT, 16), new ItemStack(Items.STONE, 64),
                 new ItemStack(Items.STONE, 64));
         CompoundTag before = saved(h, partial);
         ShulkerBoxSummary s = ShulkerBoxSummary.decode(ask(h, companion, player, 2, Revision.NONE).data());
-        h.assertValueEqual(expected(partial), s, "partial summary");
-        h.assertValueEqual(NamespacedId.parse("minecraft:dirt"), s.firstItem(), "first occupied");
-        h.assertValueEqual(NamespacedId.parse("minecraft:stone"), s.predominantItem(), "predominant");
-        h.assertValueEqual(before, saved(h, partial), "contents and data unchanged");
-        h.assertTrue(partial.getAnimationStatus() == ShulkerBoxBlockEntity.AnimationStatus.CLOSED,
+        assertValueEqual(h, expected(partial), s, "partial summary");
+        assertValueEqual(h, NamespacedId.parse("minecraft:dirt"), s.firstItem(), "first occupied");
+        assertValueEqual(h, NamespacedId.parse("minecraft:stone"), s.predominantItem(), "predominant");
+        assertValueEqual(h, before, saved(h, partial), "contents and data unchanged");
+        assertTrue(h, partial.getAnimationStatus() == ShulkerBoxBlockEntity.AnimationStatus.CLOSED,
                 "the box was never opened");
 
         // Every slot occupied with mixed limits (64, 16, 1): not full by capacity.
@@ -129,12 +134,12 @@ public class ShulkerSummaryGameTest {
         mixed[26] = new ItemStack(Items.DIAMOND_SWORD);
         ShulkerBoxBlockEntity full = box(h, mixed);
         s = ShulkerBoxSummary.decode(ask(h, companion, player, 3, Revision.NONE).data());
-        h.assertValueEqual(expected(full), s, "mixed limits");
-        h.assertValueEqual(27, s.usedSlots(), "every slot used");
-        h.assertTrue(!s.full(), "14 of 16 signs: not full");
+        assertValueEqual(h, expected(full), s, "mixed limits");
+        assertValueEqual(h, 27, s.usedSlots(), "every slot used");
+        assertTrue(h, !s.full(), "14 of 16 signs: not full");
         full.setItem(25, new ItemStack(Items.OAK_SIGN, 16));
         s = ShulkerBoxSummary.decode(ask(h, companion, player, 4, Revision.NONE).data());
-        h.assertTrue(s.full(), "every stack at its own limit: full");
+        assertTrue(h, s.full(), "every stack at its own limit: full");
         h.succeed();
     }
 
@@ -145,15 +150,15 @@ public class ShulkerSummaryGameTest {
         hello(h, companion, player);
         ShulkerBoxBlockEntity box = box(h, new ItemStack(Items.DIRT, 5));
         Answer first = ask(h, companion, player, 1, Revision.NONE);
-        h.assertValueEqual(Status.OK, first.status(), "the first query has no revision and gets the summary");
-        h.assertTrue(first.revision().present(), "with a revision");
+        assertValueEqual(h, Status.OK, first.status(), "the first query has no revision and gets the summary");
+        assertTrue(h, first.revision().present(), "with a revision");
         Answer again = ask(h, companion, player, 2, first.revision());
-        h.assertValueEqual(Status.NOT_MODIFIED, again.status(), "unchanged: NOT_MODIFIED");
+        assertValueEqual(h, Status.NOT_MODIFIED, again.status(), "unchanged: NOT_MODIFIED");
         box.setItem(1, new ItemStack(Items.STONE, 1));
         Answer changed = ask(h, companion, player, 3, first.revision());
-        h.assertValueEqual(Status.OK, changed.status(), "changed: the full summary at once");
-        h.assertTrue(!changed.revision().equals(first.revision()), "with a new revision");
-        h.assertValueEqual(2, ShulkerBoxSummary.decode(changed.data()).usedSlots(), "the new contents");
+        assertValueEqual(h, Status.OK, changed.status(), "changed: the full summary at once");
+        assertTrue(h, !changed.revision().equals(first.revision()), "with a new revision");
+        assertValueEqual(h, 2, ShulkerBoxSummary.decode(changed.data()).usedSlots(), "the new contents");
         h.succeed();
     }
 
@@ -170,10 +175,10 @@ public class ShulkerSummaryGameTest {
                 "data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
                         + " {lock:{items:\"minecraft:diamond\"}}");
         ShulkerBoxBlockEntity box = h.getBlockEntity(BOX, ShulkerBoxBlockEntity.class);
-        h.assertTrue(box.isLocked(), "the box is locked");
-        h.assertValueEqual(Status.DENIED, ask(h, companion, player, 2, open.revision()).status(),
+        assertTrue(h, box.isLocked(), "the box is locked");
+        assertValueEqual(h, Status.DENIED, ask(h, companion, player, 2, open.revision()).status(),
                 "authorization first: DENIED, never NOT_MODIFIED");
-        h.assertValueEqual(Status.DENIED, ask(h, companion, player, 3, Revision.NONE).status(), "and without one");
+        assertValueEqual(h, Status.DENIED, ask(h, companion, player, 3, Revision.NONE).status(), "and without one");
         h.succeed();
     }
 
@@ -184,9 +189,9 @@ public class ShulkerSummaryGameTest {
         hello(h, companion, player);
         ShulkerBoxBlockEntity box = box(h);
         box.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 42L);
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, companion, player, 1, Revision.NONE).status(),
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, companion, player, 1, Revision.NONE).status(),
                 "a box with pending loot has no summary");
-        h.assertTrue(box.getLootTable() != null, "the loot table is still pending (nothing generated)");
+        assertTrue(h, box.getLootTable() != null, "the loot table is still pending (nothing generated)");
         h.succeed();
     }
 
@@ -196,12 +201,12 @@ public class ShulkerSummaryGameTest {
         FakePlayer player = player(h, "shulker-replaced", h.absolutePos(BOX), 2);
         hello(h, companion, player);
         box(h, new ItemStack(Items.DIRT, 5));
-        h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(companion, player,
+        assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(companion, player,
                 query(h, 1, "minecraft:red_shulker_box", Revision.NONE))).status(), "another colour was named");
         h.setBlock(BOX, Blocks.STONE);
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, companion, player, 2, Revision.NONE).status(),
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, companion, player, 2, Revision.NONE).status(),
                 "replaced by another block");
-        h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(companion, player,
+        assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(companion, player,
                 query(h, 3, "minecraft:stone", Revision.NONE))).status(), "stone is not a Shulker Box");
         h.succeed();
     }

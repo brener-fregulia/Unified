@@ -1,5 +1,9 @@
 package unified.server.gametest;
 
+import static unified.server.gametest.Checks.assertFalse;
+import static unified.server.gametest.Checks.assertTrue;
+import static unified.server.gametest.Checks.assertValueEqual;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.FakePlayer;
@@ -66,10 +70,10 @@ public class CompanionAdminGameTest {
     @GameTest
     public void commandAndNamespacedFallbackAreRegistered(GameTestHelper h) {
         var root = CommandTree.root();
-        h.assertTrue(root.getChild("unified") != null, "/unified registered");
-        h.assertTrue(root.getChild("unified_server:unified") != null, "/unified_server:unified registered");
+        assertTrue(h, root.getChild("unified") != null, "/unified registered");
+        assertTrue(h, root.getChild("unified_server:unified") != null, "/unified_server:unified registered");
         for (String sub : List.of("help", "status", "validate", "stats", "player")) {
-            h.assertTrue(root.getChild("unified").getChild(sub) != null, "subcommand " + sub);
+            assertTrue(h, root.getChild("unified").getChild(sub) != null, "subcommand " + sub);
         }
         h.succeed();
     }
@@ -78,56 +82,58 @@ public class CompanionAdminGameTest {
     public void onlyAdministratorsMayRunIt(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         var node = CommandTree.root().getChild("unified");
-        h.assertFalse(node.canUse(source(server, new Capture(), EraOperators.NONE)), "a player");
-        h.assertFalse(node.canUse(source(server, new Capture(), EraOperators.GAMEMASTER)), "level 2");
-        h.assertTrue(node.canUse(source(server, new Capture(), EraOperators.ADMIN)), "level 3");
-        h.assertTrue(node.canUse(server.createCommandSourceStack()), "the console");
+        assertFalse(h, node.canUse(source(server, new Capture(), EraOperators.NONE)), "a player");
+        assertFalse(h, node.canUse(source(server, new Capture(), EraOperators.GAMEMASTER)), "level 2");
+        assertTrue(h, node.canUse(source(server, new Capture(), EraOperators.ADMIN)), "level 3");
+        assertTrue(h, node.canUse(server.createCommandSourceStack()), "the console");
 
         Capture denied = new Capture();
         server.getCommands().performPrefixedCommand(source(server, denied, EraOperators.GAMEMASTER),
                 "unified status");
-        h.assertFalse(has(denied.lines, "Unified Server "), "no report without permission: " + denied.lines);
+        assertFalse(h, has(denied.lines, "Unified Server "), "no report without permission: " + denied.lines);
         h.succeed();
     }
 
     @GameTest
     public void consoleStatusAndValidate(GameTestHelper h) {
         List<String> status = console(h, "unified status");
-        h.assertTrue(status.getFirst().startsWith(CompanionHost.instance().name() + " "), "version line: " + status);
-        h.assertTrue(has(status, "Platform: " + CompanionHost.instance().name().substring("Unified Server ".length()) + " dedicated server"), "platform: " + status);
-        h.assertTrue(has(status, "Companion: enabled and running"), "enabled: " + status);
-        h.assertTrue(has(status, "Protocol versions: 1"), "protocol: " + status);
-        h.assertTrue(has(status, "Channel unified:companion: incoming registered, outgoing registered"),
+        assertTrue(h, status.getFirst().startsWith(CompanionHost.instance().name() + " "), "version line: " + status);
+        assertTrue(h, has(status,
+                "Platform: " + CompanionHost.instance().name().substring("Unified Server ".length()) + " dedicated server"), "platform: " + status);
+        assertTrue(h, has(status, "Companion: enabled and running"), "enabled: " + status);
+        assertTrue(h, has(status, "Protocol versions: 1"), "protocol: " + status);
+        assertTrue(h, has(status, "Channel unified:companion: incoming registered, outgoing registered"),
                 "channel: " + status);
-        h.assertTrue(has(status, "Capabilities: unified:trial_spawner_cooldown (schema 1)"), "grants: " + status);
-        h.assertTrue(has(status, "Request limits: "), "limits: " + status);
+        assertTrue(h, has(status, "Capabilities: unified:trial_spawner_cooldown (schema 1)"), "grants: " + status);
+        assertTrue(h, has(status, "Request limits: "), "limits: " + status);
 
         List<String> validate = console(h, "unified_server:unified validate");
-        h.assertTrue(has(validate, "[PASS] Companion core"), "core: " + validate);
-        h.assertTrue(has(validate, "[PASS] Runtime dependencies"), "dependencies: " + validate);
-        h.assertTrue(has(validate, "[PASS] Incoming channel"), "incoming: " + validate);
-        h.assertTrue(has(validate, " 0 FAIL"), "no failure: " + validate);
-        h.assertTrue(has(validate, "no client connection was tested"), "no end-to-end claim: " + validate);
+        assertTrue(h, has(validate, "[PASS] Companion core"), "core: " + validate);
+        assertTrue(h, has(validate, "[PASS] Runtime dependencies"), "dependencies: " + validate);
+        assertTrue(h, has(validate, "[PASS] Incoming channel"), "incoming: " + validate);
+        assertTrue(h, has(validate, " 0 FAIL"), "no failure: " + validate);
+        assertTrue(h, has(validate, "no client connection was tested"), "no end-to-end claim: " + validate);
         h.succeed();
     }
 
     @GameTest
     public void statsAndPlayerReadTheRunningCompanion(GameTestHelper h) {
         CompanionServer running = CompanionHost.current();
-        FakePlayer player = CompanionServerGameTest.player(h, "admin-stats", h.absolutePos(CompanionServerGameTest.SPAWNER), 2);
+        FakePlayer player = CompanionServerGameTest.player(h, "admin-stats",
+                h.absolutePos(CompanionServerGameTest.SPAWNER), 2);
         int before = running.sessionCount();
         running.receive(player, Codec.encode(new Message.Hello(1, 1), Direction.SERVERBOUND), bytes -> { });
         try {
             List<String> stats = console(h, "unified stats");
-            h.assertTrue(has(stats, "Active sessions: " + (before + 1)), "sessions: " + stats);
-            h.assertTrue(has(stats, "Queries: " + running.stats().queries()), "queries: " + stats);
+            assertTrue(h, has(stats, "Active sessions: " + (before + 1)), "sessions: " + stats);
+            assertTrue(h, has(stats, "Queries: " + running.stats().queries()), "queries: " + stats);
         } finally {
             running.disconnect(player.getUUID());
         }
-        h.assertValueEqual(List.of("No online player named nobody-here"), console(h, "unified player nobody-here"),
+        assertValueEqual(h, List.of("No online player named nobody-here"), console(h, "unified player nobody-here"),
                 "unknown player");
-        h.assertTrue(has(console(h, "unified player"), "Usage: /unified player <name>"), "usage");
-        h.assertTrue(has(console(h, "unified"), "/unified validate"), "help");
+        assertTrue(h, has(console(h, "unified player"), "Usage: /unified player <name>"), "usage");
+        assertTrue(h, has(console(h, "unified"), "/unified validate"), "help");
         h.succeed();
     }
 }

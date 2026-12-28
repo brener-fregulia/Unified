@@ -896,7 +896,8 @@ val distContract: List<String> = buildList {
         "--forbid-dependency", "modmenu",
         // RV3: the optional JEI and REI adapters are present; no viewer class (nor a library of theirs) is bundled and
         // no descriptor relationship names a viewer.
-        "--require", "unified/client/fabric/UnifiedJeiPlugin.class",
+        // 1.21.10's JEI lacks the search API the adapter implements: built without it.
+        if (clientTarget == "1.21.10") "--forbid-prefix" else "--require", "unified/client/fabric/UnifiedJeiPlugin.class",
         "--require", "unified/client/fabric/UnifiedReiPlugin.class",
         "--forbid-prefix", "me/shedaniel/", "--forbid-prefix", "dev/architectury/", "--forbid-prefix", "dev/emi/",
         "--forbid-dependency", "jei", "--forbid-dependency", "roughlyenoughitems",

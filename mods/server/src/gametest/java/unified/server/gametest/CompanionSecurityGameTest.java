@@ -1,5 +1,7 @@
 package unified.server.gametest;
 
+import static unified.server.gametest.Checks.assertTrue;
+import static unified.server.gametest.Checks.assertValueEqual;
 import static unified.server.gametest.CompanionServerGameTest.answer;
 import static unified.server.gametest.CompanionServerGameTest.companion;
 import static unified.server.gametest.CompanionServerGameTest.coolingSpawner;
@@ -61,14 +63,15 @@ public class CompanionSecurityGameTest {
                 Codec.encode(new Message.Busy(1, 50), Direction.CLIENTBOUND),
                 Codec.encode(new Message.Result(1, List.of(Answer.of(0, Status.UNAVAILABLE))), Direction.CLIENTBOUND));
         for (byte[] frame : bad) {
-            h.assertValueEqual(List.of(), sendRaw(companion, vanilla, frame), "no reply without a session");
-            h.assertValueEqual(List.of(MALFORMED), sendRaw(companion, unified, frame),
-                    "malformed in a session: " + java.util.HexFormat.of().formatHex(frame, 0, Math.min(frame.length, 8)));
+            assertValueEqual(h, List.of(), sendRaw(companion, vanilla, frame), "no reply without a session");
+            assertValueEqual(h, List.of(MALFORMED), sendRaw(companion, unified, frame),
+                    "malformed in a session: " + java.util.HexFormat.of().formatHex(frame, 0, Math.min(frame.length,
+                            8)));
             clock.advanceMillis(250); // past the quiet window that follows a FAILURE
         }
-        h.assertTrue(!companion.hasSession(vanilla.getUUID()), "no state for the vanilla player");
-        h.assertTrue(companion.hasSession(unified.getUUID()), "a few malformed frames do not end a session");
-        h.assertValueEqual(Status.OK, answer(h, send(companion, unified, query(1, h.getLevel(), pos))).status(),
+        assertTrue(h, !companion.hasSession(vanilla.getUUID()), "no state for the vanilla player");
+        assertTrue(h, companion.hasSession(unified.getUUID()), "a few malformed frames do not end a session");
+        assertValueEqual(h, Status.OK, answer(h, send(companion, unified, query(1, h.getLevel(), pos))).status(),
                 "the session keeps working");
         h.succeed();
     }
@@ -87,17 +90,17 @@ public class CompanionSecurityGameTest {
         List<Message> mixed = send(companion, player, new Message.Query(Integer.MAX_VALUE, dimension, target,
                 List.of(new CapabilityQuery(0, Revision.NONE), new CapabilityQuery(5, Revision.NONE),
                         new CapabilityQuery(31, Revision.of(1)))));
-        h.assertTrue(mixed.size() == 1 && mixed.getFirst() instanceof Message.Result, "one RESULT " + mixed);
+        assertTrue(h, mixed.size() == 1 && mixed.getFirst() instanceof Message.Result, "one RESULT " + mixed);
         Message.Result result = (Message.Result) mixed.getFirst();
-        h.assertValueEqual(Integer.MAX_VALUE, result.requestId(), "the request id is echoed, not interpreted");
-        h.assertValueEqual(List.of(Status.OK, Status.UNSUPPORTED, Status.UNSUPPORTED),
+        assertValueEqual(h, Integer.MAX_VALUE, result.requestId(), "the request id is echoed, not interpreted");
+        assertValueEqual(h, List.of(Status.OK, Status.UNSUPPORTED, Status.UNSUPPORTED),
                 result.answers().stream().map(Answer::status).toList(), "statuses");
 
         Revision real = result.answers().getFirst().revision();
         for (Revision forged : List.of(Revision.of(0), Revision.of(real.value() + 1), Revision.of(Long.MIN_VALUE))) {
             Answer answer = answer(h, send(companion, player, query(2, level, pos,
                     dimension.toString(), "minecraft:trial_spawner", forged)));
-            h.assertValueEqual(Status.OK, answer.status(), "a revision the server never issued gets data");
+            assertValueEqual(h, Status.OK, answer.status(), "a revision the server never issued gets data");
         }
         h.succeed();
     }
@@ -114,8 +117,8 @@ public class CompanionSecurityGameTest {
         coolingSpawner(h, false, 600); // a different spawner in the same place and block state
         Answer second = answer(h, send(companion, player, query(2, level, pos,
                 level.dimension().identifier().toString(), "minecraft:trial_spawner", first.revision())));
-        h.assertValueEqual(Status.OK, second.status(), "the old revision does not match the new spawner");
-        h.assertValueEqual(600, TrialSpawnerCooldown.decode(second.data()).snapshot().remainingTicks(),
+        assertValueEqual(h, Status.OK, second.status(), "the old revision does not match the new spawner");
+        assertValueEqual(h, 600, TrialSpawnerCooldown.decode(second.data()).snapshot().remainingTicks(),
                 "the new spawner's own cooldown");
         h.succeed();
     }
@@ -130,14 +133,15 @@ public class CompanionSecurityGameTest {
         int chunksBefore = level.getChunkSource().getLoadedChunksCount();
         List<BlockPos> outside = List.of(new BlockPos(pos.getX(), ProtocolLimits.MAX_Y, pos.getZ()),
                 new BlockPos(pos.getX(), ProtocolLimits.MIN_Y, pos.getZ()),
-                new BlockPos(ProtocolLimits.MAX_HORIZONTAL_COORDINATE - 1, 64, -ProtocolLimits.MAX_HORIZONTAL_COORDINATE + 1));
+                new BlockPos(ProtocolLimits.MAX_HORIZONTAL_COORDINATE - 1, 64,
+                        -ProtocolLimits.MAX_HORIZONTAL_COORDINATE + 1));
         int id = 1;
         for (BlockPos target : outside) {
-            h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(companion, player, query(id++, level, target)))
+            assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(companion, player, query(id++, level, target)))
                     .status(), "unavailable at " + target);
-            h.assertValueEqual(ValidationStep.LOADED, companion.lastStep(), "stopped before reading at " + target);
+            assertValueEqual(h, ValidationStep.LOADED, companion.lastStep(), "stopped before reading at " + target);
         }
-        h.assertValueEqual(chunksBefore, level.getChunkSource().getLoadedChunksCount(), "no chunk loaded");
+        assertValueEqual(h, chunksBefore, level.getChunkSource().getLoadedChunksCount(), "no chunk loaded");
         h.succeed();
     }
 
@@ -148,9 +152,9 @@ public class CompanionSecurityGameTest {
         hello(h, companion, player);
         player.disconnect();
         companion.disconnect(player.getUUID());
-        h.assertValueEqual(List.of(), send(companion, player, new Message.Hello(1, 1)),
+        assertValueEqual(h, List.of(), send(companion, player, new Message.Hello(1, 1)),
                 "a HELLO handled after the disconnect gets no reply");
-        h.assertValueEqual(0, companion.sessionCount(), "and opens no session that nothing would remove");
+        assertValueEqual(h, 0, companion.sessionCount(), "and opens no session that nothing would remove");
         h.succeed();
     }
 
@@ -169,16 +173,16 @@ public class CompanionSecurityGameTest {
                 companion.disconnect(player.getUUID());
             }
         }
-        h.assertValueEqual(1000, welcomes, "every new connection negotiates");
-        h.assertValueEqual(0, companion.sessionCount(), "nothing left after the storm");
+        assertValueEqual(h, 1000, welcomes, "every new connection negotiates");
+        assertValueEqual(h, 0, companion.sessionCount(), "nothing left after the storm");
 
         FakePlayer spammer = players.getFirst();
         int replies = 0;
         for (int i = 0; i < 1000; i++) {
             replies += send(companion, spammer, new Message.Hello(1, 1)).size();
         }
-        h.assertValueEqual(1, replies, "repeated HELLOs within one second are answered once");
-        h.assertValueEqual(1, companion.sessionCount(), "one session per player");
+        assertValueEqual(h, 1, replies, "repeated HELLOs within one second are answered once");
+        assertValueEqual(h, 1, companion.sessionCount(), "one session per player");
         h.succeed();
     }
 
@@ -190,9 +194,9 @@ public class CompanionSecurityGameTest {
         long first = hello(h, companion, player).sessionId();
         h.runAfterDelay(21, () -> {
             long second = hello(h, companion, player).sessionId();
-            h.assertTrue(first != second, "a new session id");
-            h.assertValueEqual(1, companion.sessionCount(), "the old session was replaced, not kept");
-            h.assertValueEqual(Status.OK, answer(h, send(companion, player, query(1, h.getLevel(), pos))).status(),
+            assertTrue(h, first != second, "a new session id");
+            assertValueEqual(h, 1, companion.sessionCount(), "the old session was replaced, not kept");
+            assertValueEqual(h, Status.OK, answer(h, send(companion, player, query(1, h.getLevel(), pos))).status(),
                     "the new session works");
             h.succeed();
         });
@@ -242,9 +246,9 @@ public class CompanionSecurityGameTest {
                 largest[0] = Math.max(largest[0], bytes.length);
             });
         }
-        h.assertTrue(companion.sessionCount() <= 2, "sessions bounded by players: " + companion.sessionCount());
-        h.assertTrue(replies[0] <= frames, "at most one reply per frame: " + replies[0]);
-        h.assertTrue(largest[0] <= ProtocolLimits.MAX_CLIENTBOUND_FRAME, "replies within limits: " + largest[0]);
+        assertTrue(h, companion.sessionCount() <= 2, "sessions bounded by players: " + companion.sessionCount());
+        assertTrue(h, replies[0] <= frames, "at most one reply per frame: " + replies[0]);
+        assertTrue(h, largest[0] <= ProtocolLimits.MAX_CLIENTBOUND_FRAME, "replies within limits: " + largest[0]);
         CompanionServerGameTest.LOGGER.info("Fuzz: {} frames, {} replies, largest {} bytes, stats {}", frames,
                 replies[0], largest[0], companion.stats());
         h.succeed();
@@ -272,17 +276,17 @@ public class CompanionSecurityGameTest {
             companion.receive(vanilla, valid, bytes -> replies[0]++);
         }
         CompanionEndpoint.Stats stats = companion.stats();
-        h.assertTrue(replies[0] <= ProtocolLimits.DEFAULT_BURST + 2,
+        assertTrue(h, replies[0] <= ProtocolLimits.DEFAULT_BURST + 2,
                 "30,000 frames, a handful of replies: " + replies[0] + " " + stats);
-        h.assertTrue(stats.queries() + stats.malformed() <= ProtocolLimits.DEFAULT_BURST + 2,
+        assertTrue(h, stats.queries() + stats.malformed() <= ProtocolLimits.DEFAULT_BURST + 2,
                 "almost nothing decoded: " + stats);
-        h.assertValueEqual(20_000L, stats.ignored(), "every vanilla frame dropped from its first byte");
-        h.assertTrue(!companion.hasSession(vanilla.getUUID()), "no state for the vanilla player");
-        h.assertTrue(companion.hasSession(flooder.getUUID()), "the flood does not close the session by itself");
+        assertValueEqual(h, 20_000L, stats.ignored(), "every vanilla frame dropped from its first byte");
+        assertTrue(h, !companion.hasSession(vanilla.getUUID()), "no state for the vanilla player");
+        assertTrue(h, companion.hasSession(flooder.getUUID()), "the flood does not close the session by itself");
 
         clock.advanceMillis(1_000);
         Answer after = answer(h, send(companion, flooder, query(2, level, pos)));
-        h.assertValueEqual(Status.OK, after.status(), "answered normally once the flood stops");
+        assertValueEqual(h, Status.OK, after.status(), "answered normally once the flood stops");
         h.succeed();
     }
 }

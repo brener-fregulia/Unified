@@ -25,6 +25,11 @@ def target = targets[mc]
 def legacy = mc.startsWith('1.')
 def release = legacy ? 21 : 25
 def source = { String path -> legacy ? new File(root, "build/$mc/names/client/forge/$path") : file(path) }
+/** A legacy target's own Forge adapters, or 1.21.11's where nothing differs. */
+def adapters = { String path ->
+    def own = new File(root, "targets/mc${mc.replace('.', '_')}/$path")
+    own.directory ? own : new File(root, "targets/mc1_21_11/$path")
+}
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
 base.archivesName = 'unified-client'
@@ -54,10 +59,10 @@ def facade = new File(root, 'tests/neoforge-gametest/src/main/java')
 def ownFacade = file('src/gameTest/java')
 def sharedFacade = layout.buildDirectory.dir('shared-facade')
 /** The version adapters of the runtime and game tests: how Forge lists mods and, up to 26.2, its window Mixin. */
-def eraTests = legacy ? new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-test-java") : file('src/runtimeTestMods26/java')
+def eraTests = legacy ? adapters('client/forge-test-java') : file('src/runtimeTestMods26/java')
 tasks.register('sharedFacade', Sync) {
     from(facade) { exclude { !it.directory && (it.path.startsWith('unified/') || new File(ownFacade, it.path).exists()) } }
-    if (legacy) from(new File(root, "targets/mc${mc.replace('.', '_')}/client/neoforge-gametest")) { include 'net/**' } // Fabric API's older names
+    if (legacy) from(adapters('client/neoforge-gametest')) { include 'net/**' } // Fabric API's older names
     into sharedFacade
 }
 
@@ -65,7 +70,7 @@ tasks.register('sharedFacade', Sync) {
 sourceSets {
     // What differs between Minecraft releases (EraForge, the gizmo Mixin): up to 26.1.x, or later.
     main.java.srcDirs = [source('src/main/java'), source(legacy || mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')]
-    if (legacy) main.java.srcDir(new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-java"))
+    if (legacy) main.java.srcDir(adapters('client/forge-java'))
     runtimeTest {
         java.srcDirs = [source('src/runtimeTest/java'), eraTests]
         compileClasspath += sourceSets.main.compileClasspath

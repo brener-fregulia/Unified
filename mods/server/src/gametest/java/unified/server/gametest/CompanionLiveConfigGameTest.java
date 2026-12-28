@@ -1,5 +1,9 @@
 package unified.server.gametest;
 
+import static unified.server.gametest.Checks.assertFalse;
+import static unified.server.gametest.Checks.assertTrue;
+import static unified.server.gametest.Checks.assertValueEqual;
+
 import java.util.List;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -35,45 +39,46 @@ public class CompanionLiveConfigGameTest {
         MinecraftServer server = h.getLevel().getServer();
         var root = CommandTree.root().getChild("unified");
         var config = root.getChild("config");
-        h.assertTrue(config != null && config.getChild("get") != null, "config and config get registered");
+        assertTrue(h, config != null && config.getChild("get") != null, "config and config get registered");
         var set = config.getChild("set");
         var reload = root.getChild("reload");
         var admin = CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
                 EraOperators.ADMIN);
         var owner = CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
                 EraOperators.OWNER);
-        h.assertTrue(config.canUse(admin), "level 3 reads the configuration");
-        h.assertFalse(set.canUse(admin), "level 3 cannot change it");
-        h.assertFalse(reload.canUse(admin), "level 3 cannot reload");
-        h.assertTrue(set.canUse(owner) && reload.canUse(owner), "level 4 can");
-        h.assertTrue(set.canUse(server.createCommandSourceStack()), "the console can");
+        assertTrue(h, config.canUse(admin), "level 3 reads the configuration");
+        assertFalse(h, set.canUse(admin), "level 3 cannot change it");
+        assertFalse(h, reload.canUse(admin), "level 3 cannot reload");
+        assertTrue(h, set.canUse(owner) && reload.canUse(owner), "level 4 can");
+        assertTrue(h, set.canUse(server.createCommandSourceStack()), "the console can");
         // The administrator gate sits on /unified itself (Brigadier checks each node on the path).
-        h.assertFalse(root.canUse(CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
+        assertFalse(h, root.canUse(CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
                 EraOperators.NONE)), "a player cannot read it");
 
         CompanionAdminGameTest.Capture denied = new CompanionAdminGameTest.Capture();
         server.getCommands().performPrefixedCommand(admin.withSource(denied), "unified config set limits.burst 2");
-        h.assertValueEqual(8, CompanionHost.current().offer().limits().burst(), "unchanged by level 3");
+        assertValueEqual(h, 8, CompanionHost.current().offer().limits().burst(), "unchanged by level 3");
         h.succeed();
     }
 
     @GameTest
     public void invalidValuesAndUnknownKeysAreRefused(GameTestHelper h) {
-        h.assertTrue(has(console(h, "unified config set limits.burst 999"), "limits.burst must be from 1 to 64"),
+        assertTrue(h, has(console(h, "unified config set limits.burst 999"), "limits.burst must be from 1 to 64"),
                 "range");
-        h.assertTrue(has(console(h, "unified config set enabled yes"), "enabled must be true or false"), "type");
-        h.assertTrue(has(console(h, "unified config set limits.nope 1"), "Unknown key limits.nope"), "unknown key");
-        h.assertValueEqual(List.of("limits.burst", "  Current: 8", "  Type: integer",
+        assertTrue(h, has(console(h, "unified config set enabled yes"), "enabled must be true or false"), "type");
+        assertTrue(h, has(console(h, "unified config set limits.nope 1"), "Unknown key limits.nope"), "unknown key");
+        assertValueEqual(h, List.of("limits.burst", "  Current: 8", "  Type: integer",
                 "  Default: 8", "  Accepted: 1 to 64"),
                 console(h, "unified config get limits.burst"), "nothing changed");
         List<String> listing = console(h, "unified config");
-        h.assertTrue(listing.getFirst().startsWith("Unified Server config (revision "), "listing: " + listing);
-        h.assertValueEqual(List.of("General", "Providers", "Limits", "Diagnostics", "Updates"),
-                List.of(listing.get(1), listing.get(3), listing.get(11), listing.get(18), listing.get(20)), "section order");
-        h.assertTrue(listing.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")),
+        assertTrue(h, listing.getFirst().startsWith("Unified Server config (revision "), "listing: " + listing);
+        assertValueEqual(h, List.of("General", "Providers", "Limits", "Diagnostics", "Updates"),
+                List.of(listing.get(1), listing.get(3), listing.get(11), listing.get(18), listing.get(20)),
+                        "section order");
+        assertTrue(h, listing.stream().allMatch(line -> line.length() <= 56 && !line.contains("§")),
                 "short plain-text lines: " + listing);
         // Corrected in SA4.1: seven providers (TI-B1, TI-E1, SA3) and four limits, one continued on a second line.
-        h.assertValueEqual(22, listing.size(), "header, five sections, fifteen keys and one continuation");
+        assertValueEqual(h, 22, listing.size(), "header, five sections, fifteen keys and one continuation");
         h.succeed();
     }
 
@@ -86,20 +91,21 @@ public class CompanionLiveConfigGameTest {
             CompanionServerGameTest.hello(h, running, player);
             Answer before = CompanionServerGameTest.answer(h, CompanionServerGameTest.send(running, player,
                     CompanionServerGameTest.query(1, h.getLevel(), pos)));
-            h.assertValueEqual(Status.OK, before.status(), "answered while on");
+            assertValueEqual(h, Status.OK, before.status(), "answered while on");
 
             List<String> off = console(h, "unified config set providers.trial_spawner_cooldown false");
-            h.assertTrue(off.getFirst().startsWith("Config updated (revision "), "applied: " + off);
-            h.assertValueEqual("providers.trial_spawner_cooldown: true -> false", off.get(1), "old and new");
+            assertTrue(h, off.getFirst().startsWith("Config updated (revision "), "applied: " + off);
+            assertValueEqual(h, "providers.trial_spawner_cooldown: true -> false", off.get(1), "old and new");
             List<String> reload = console(h, "unified reload");
-            h.assertValueEqual(List.of(off.getFirst().replace("Config updated", "Reloaded config"), "No changes"),
+            assertValueEqual(h, List.of(off.getFirst().replace("Config updated", "Reloaded config"), "No changes"),
                     reload, "reload keeps the revision when unchanged");
-            h.assertTrue(has(off, "answer UNSUPPORTED on the next query"), "effect stated: " + off);
-            h.assertTrue(CompanionHost.current() == running, "same companion, session kept");
+            assertTrue(h, has(off, "answer UNSUPPORTED on the next query"), "effect stated: " + off);
+            assertTrue(h, CompanionHost.current() == running, "same companion, session kept");
             Answer after = CompanionServerGameTest.answer(h, CompanionServerGameTest.send(running, player,
                     CompanionServerGameTest.query(2, h.getLevel(), pos)));
-            h.assertValueEqual(Status.UNSUPPORTED, after.status(), "never answered from the old grant");
-            h.assertValueEqual(List.of(unified.protocol.capability.EntityOwner.GRANT, unified.protocol.capability.BlockProgress.GRANT,
+            assertValueEqual(h, Status.UNSUPPORTED, after.status(), "never answered from the old grant");
+            assertValueEqual(h, List.of(unified.protocol.capability.EntityOwner.GRANT,
+                    unified.protocol.capability.BlockProgress.GRANT,
                     unified.protocol.capability.EntityTimers.GRANT, Extensions.OFFER_CHANGED,
                     Extensions.SCHEMAS, Extensions.ADMIN),
                     running.offer().enabled(), "not offered to new sessions");
@@ -107,7 +113,7 @@ public class CompanionLiveConfigGameTest {
             console(h, "unified config set providers.trial_spawner_cooldown true");
             running.disconnect(player.getUUID());
         }
-        h.assertValueEqual(7, running.offer().enabled().size(), "restored (four providers, three SC9.2 extensions)");
+        assertValueEqual(h, 7, running.offer().enabled().size(), "restored (four providers, three SC9.2 extensions)");
         h.succeed();
     }
 
@@ -119,21 +125,21 @@ public class CompanionLiveConfigGameTest {
         CompanionServerGameTest.hello(h, before, player);
         try {
             List<String> off = console(h, "unified config set enabled false");
-            h.assertTrue(has(off, "Companion disabled. All sessions ended (BYE)."), "disabled: " + off);
-            h.assertTrue(CompanionHost.current() == null, "no companion while disabled");
-            h.assertFalse(before.hasSession(player.getUUID()), "the open session was ended");
-            h.assertFalse(CompanionHost.instance().receiving(), "receiver unregistered");
-            h.assertTrue(has(console(h, "unified status"), "Companion: disabled by unified-server.json"), "status");
-            h.assertTrue(has(console(h, "unified validate"), "[WARN] Companion: disabled"), "validate still works");
+            assertTrue(h, has(off, "Companion disabled. All sessions ended (BYE)."), "disabled: " + off);
+            assertTrue(h, CompanionHost.current() == null, "no companion while disabled");
+            assertFalse(h, before.hasSession(player.getUUID()), "the open session was ended");
+            assertFalse(h, CompanionHost.instance().receiving(), "receiver unregistered");
+            assertTrue(h, has(console(h, "unified status"), "Companion: disabled by unified-server.json"), "status");
+            assertTrue(h, has(console(h, "unified validate"), "[WARN] Companion: disabled"), "validate still works");
         } finally {
             List<String> on = console(h, "unified config set enabled true");
-            h.assertTrue(has(on, "Connected players must reconnect"), "no live-discovery claim: " + on);
+            assertTrue(h, has(on, "Connected players must reconnect"), "no live-discovery claim: " + on);
         }
         CompanionServer after = CompanionHost.current();
-        h.assertTrue(after != null && after != before, "a new companion runs");
-        h.assertTrue(CompanionHost.instance().receiving(), "receiver registered again");
-        h.assertTrue(has(console(h, "unified status"), "Companion: enabled and running"), "running again");
-        h.assertTrue(has(console(h, "unified validate"), " 0 FAIL"), "healthy again");
+        assertTrue(h, after != null && after != before, "a new companion runs");
+        assertTrue(h, CompanionHost.instance().receiving(), "receiver registered again");
+        assertTrue(h, has(console(h, "unified status"), "Companion: enabled and running"), "running again");
+        assertTrue(h, has(console(h, "unified validate"), " 0 FAIL"), "healthy again");
         h.succeed();
     }
 }

@@ -77,6 +77,14 @@ public final class ArchiveVerifierTest {
             case "universal-server" -> universalServer();
             default -> throw new IllegalArgumentException("unknown suite " + suite);
         };
+        // 1.21.10 is built without the JEI adapter: there the contract forbids the class instead of requiring it.
+        String jei = "unified/client/fabric/UnifiedJeiPlugin.class";
+        int rule = Arrays.asList(contract).indexOf(jei);
+        if (rule > 0 && contract[rule - 1].equals("--forbid-prefix")) {
+            scenarios = scenarios.stream().map(s -> !s.name().startsWith("20g ") ? s : Scenario.jar(
+                    "20g JEI adapter where JEI has no search API", CLIENT, e -> e.add(jei, "x"),
+                    "contains forbidden " + jei)).toList();
+        }
         // R4: dist/forge/, unless the build left Forge out (-Punified.forge=false).
         if (suite.matches("dist|fabric|legacy")) {
             scenarios = concat(scenarios, java());

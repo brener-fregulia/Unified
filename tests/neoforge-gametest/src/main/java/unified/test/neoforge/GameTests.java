@@ -39,7 +39,7 @@ public final class GameTests {
                 }
             }
             // Since 26.4 a client registry, which NeoForge opens later and closes again before features load.
-            if (event.getRegistryKey().identifier().getPath().equals("debug_screen_entry")) {
+            if (event.getRegistryKey().toString().endsWith(":debug_screen_entry]")) {
                 DevFixtures.registerDebugEntry();
             }
         });

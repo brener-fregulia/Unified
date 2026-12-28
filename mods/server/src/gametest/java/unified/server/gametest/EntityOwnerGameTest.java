@@ -1,5 +1,7 @@
 package unified.server.gametest;
 
+import static unified.server.gametest.Checks.assertTrue;
+import static unified.server.gametest.Checks.assertValueEqual;
 import static unified.server.gametest.CompanionServerGameTest.LOGGER;
 import static unified.server.gametest.CompanionServerGameTest.answer;
 import static unified.server.gametest.CompanionServerGameTest.hello;
@@ -85,10 +87,10 @@ public class EntityOwnerGameTest {
     @GameTest
     public void offeredByDefaultAndOffWhenTheAdministratorSaysSo(GameTestHelper h) {
         FakePlayer a = player(h, "owner-offer-a", h.absolutePos(AT), 2);
-        h.assertTrue(hello(h, new CompanionServer(h.getLevel().getServer(), CompanionConfig.defaults(), LOGGER,
+        assertTrue(h, hello(h, new CompanionServer(h.getLevel().getServer(), CompanionConfig.defaults(), LOGGER,
                 new ManualClock()), a).grants().contains(EntityOwner.GRANT), "on by default");
         FakePlayer b = player(h, "owner-offer-b", h.absolutePos(AT), 2);
-        h.assertTrue(!hello(h, companion(h, false, true), b).grants().contains(EntityOwner.GRANT),
+        assertTrue(h, !hello(h, companion(h, false, true), b).grants().contains(EntityOwner.GRANT),
                 "not offered when off");
         h.succeed();
     }
@@ -101,8 +103,8 @@ public class EntityOwnerGameTest {
         Wolf wolf = spawn(h, EraTypes.WOLF);
 
         Answer wild = ask(h, c, viewer, 1, wolf, Revision.NONE);
-        h.assertValueEqual(Status.OK, wild.status(), "a wild wolf is answered");
-        h.assertValueEqual(EntityOwner.none(), EntityOwner.decode(wild.data()), "no owner");
+        assertValueEqual(h, Status.OK, wild.status(), "a wild wolf is answered");
+        assertValueEqual(h, EntityOwner.none(), EntityOwner.decode(wild.data()), "no owner");
 
         UUID cached = UUID.nameUUIDFromBytes("owner-cached".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         h.getLevel().getServer().services().nameToIdCache().add(new NameAndId(cached, "CachedOwner"));
@@ -110,19 +112,19 @@ public class EntityOwnerGameTest {
         wolf.setOwnerReference(EntityReference.of(cached));
         CompoundTag before = saved(wolf);
         Answer named = ask(h, c, viewer, 2, wolf, Revision.NONE);
-        h.assertValueEqual(new EntityOwner(true, cached, "CachedOwner"), EntityOwner.decode(named.data()),
+        assertValueEqual(h, new EntityOwner(true, cached, "CachedOwner"), EntityOwner.decode(named.data()),
                 "offline owner named from the server's user cache");
         Answer same = ask(h, c, viewer, 3, wolf, named.revision());
-        h.assertValueEqual(Status.NOT_MODIFIED, same.status(), "unchanged owner: NOT_MODIFIED");
+        assertValueEqual(h, Status.NOT_MODIFIED, same.status(), "unchanged owner: NOT_MODIFIED");
 
         UUID unknown = UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd");
         wolf.setOwnerReference(EntityReference.of(unknown));
         Answer anonymous = ask(h, c, viewer, 4, wolf, named.revision());
-        h.assertValueEqual(Status.OK, anonymous.status(), "a changed owner is sent in full");
-        h.assertValueEqual(new EntityOwner(true, unknown, null), EntityOwner.decode(anonymous.data()),
+        assertValueEqual(h, Status.OK, anonymous.status(), "a changed owner is sent in full");
+        assertValueEqual(h, new EntityOwner(true, unknown, null), EntityOwner.decode(anonymous.data()),
                 "no cached name: the name is absent, never guessed");
         wolf.setOwnerReference(EntityReference.of(cached));
-        h.assertValueEqual(before, saved(wolf), "the wolf is unchanged by the queries");
+        assertValueEqual(h, before, saved(wolf), "the wolf is unchanged by the queries");
         h.succeed();
     }
 
@@ -134,16 +136,16 @@ public class EntityOwnerGameTest {
         CompanionServer named = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-horse-viewer", h.absolutePos(AT), 2);
         hello(h, named, viewer);
-        h.assertValueEqual(EntityOwner.none(), EntityOwner.decode(ask(h, named, viewer, 1, horse, Revision.NONE)
+        assertValueEqual(h, EntityOwner.none(), EntityOwner.decode(ask(h, named, viewer, 1, horse, Revision.NONE)
                 .data()), "untamed horse: no owner");
         horse.tameWithName(owner);
-        h.assertValueEqual(new EntityOwner(true, owner.getUUID(), "HorseOwner"),
+        assertValueEqual(h, new EntityOwner(true, owner.getUUID(), "HorseOwner"),
                 EntityOwner.decode(ask(h, named, viewer, 2, horse, Revision.NONE).data()), "horse owner by name");
 
         CompanionServer anonymous = companion(h, true, false);
         FakePlayer other = player(h, "owner-horse-anon", h.absolutePos(AT), 2);
         hello(h, anonymous, other);
-        h.assertValueEqual(new EntityOwner(true, owner.getUUID(), null),
+        assertValueEqual(h, new EntityOwner(true, owner.getUUID(), null),
                 EntityOwner.decode(ask(h, anonymous, other, 1, horse, Revision.NONE).data()),
                 "entity_owner_names off: owner without a name");
         h.succeed();
@@ -158,22 +160,22 @@ public class EntityOwnerGameTest {
         wolf.setTame(true, false);
         wolf.setOwnerReference(EntityReference.of(viewer.getUUID()));
         String type = "minecraft:wolf";
-        h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 1, wolf, wolf.getId(),
+        assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 1, wolf, wolf.getId(),
                 UUID.randomUUID(), type, Revision.NONE))).status(), "UUID of another entity");
-        h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 2, wolf, wolf.getId() + 100_000,
+        assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 2, wolf, wolf.getId() + 100_000,
                 wolf.getUUID(), type, Revision.NONE))).status(), "network id of nothing");
-        h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 3, wolf, wolf.getId(),
+        assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 3, wolf, wolf.getId(),
                 wolf.getUUID(), "minecraft:cat", Revision.NONE))).status(), "wrong type");
         Pig pig = spawn(h, EraTypes.PIG);
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, c, viewer, 4, pig, Revision.NONE).status(),
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, c, viewer, 4, pig, Revision.NONE).status(),
                 "not an ownable animal");
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, c, viewer, 5, viewer, Revision.NONE).status(),
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, c, viewer, 5, viewer, Revision.NONE).status(),
                 "a player is never a target");
         FakePlayer far = player(h, "owner-far", h.absolutePos(AT), 40);
         hello(h, c, far);
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, c, far, 1, wolf, Revision.NONE).status(), "out of reach");
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, c, far, 1, wolf, Revision.NONE).status(), "out of reach");
         wolf.discard();
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, c, viewer, 6, wolf, Revision.NONE).status(),
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, c, viewer, 6, wolf, Revision.NONE).status(),
                 "removed entity (stale target)");
         h.succeed();
     }
@@ -184,9 +186,9 @@ public class EntityOwnerGameTest {
         FakePlayer viewer = player(h, "owner-live", h.absolutePos(AT), 2);
         hello(h, c, viewer);
         Wolf wolf = spawn(h, EraTypes.WOLF);
-        h.assertValueEqual(Status.OK, ask(h, c, viewer, 1, wolf, Revision.NONE).status(), "answered while on");
+        assertValueEqual(h, Status.OK, ask(h, c, viewer, 1, wolf, Revision.NONE).status(), "answered while on");
         c.reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, true, false, false));
-        h.assertValueEqual(Status.UNSUPPORTED, ask(h, c, viewer, 2, wolf, Revision.NONE).status(),
+        assertValueEqual(h, Status.UNSUPPORTED, ask(h, c, viewer, 2, wolf, Revision.NONE).status(),
                 "UNSUPPORTED once turned off live");
         h.succeed();
     }

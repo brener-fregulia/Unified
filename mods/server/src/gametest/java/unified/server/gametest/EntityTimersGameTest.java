@@ -1,5 +1,7 @@
 package unified.server.gametest;
 
+import static unified.server.gametest.Checks.assertTrue;
+import static unified.server.gametest.Checks.assertValueEqual;
 import static unified.server.gametest.CompanionServerGameTest.LOGGER;
 import static unified.server.gametest.CompanionServerGameTest.answer;
 import static unified.server.gametest.CompanionServerGameTest.hello;
@@ -73,12 +75,13 @@ public class EntityTimersGameTest {
     }
 
     static EntityTimers timers(GameTestHelper h, Answer a) {
-        h.assertValueEqual(Status.OK, a.status(), "answered");
+        assertValueEqual(h, Status.OK, a.status(), "answered");
         return EntityTimers.decode(a.data());
     }
 
     static void nbt(GameTestHelper h, Entity e, Consumer<CompoundTag> change) {
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+                h.getLevel().registryAccess());
         e.saveWithoutId(out);
         CompoundTag tag = out.buildResult();
         change.accept(tag);
@@ -96,13 +99,13 @@ public class EntityTimersGameTest {
         calf.setAge(-24000);
         Answer first = ask(h, r, calf, Revision.NONE);
         EntityTimers t = timers(h, first);
-        h.assertTrue(t.growUp() != null && t.growUp().remainingTicks() == 24000 && !t.ageLocked(), "growing: " + t);
+        assertTrue(h, t.growUp() != null && t.growUp().remainingTicks() == 24000 && !t.ageLocked(), "growing: " + t);
         h.runAfterDelay(20, () -> {
-            h.assertValueEqual(Status.NOT_MODIFIED, ask(h, r, calf, first.revision()).status(),
+            assertValueEqual(h, Status.NOT_MODIFIED, ask(h, r, calf, first.revision()).status(),
                     "20 ticks later, same countdown: NOT_MODIFIED");
             nbt(h, calf, tag -> tag.putBoolean("AgeLocked", true));
             EntityTimers locked = timers(h, ask(h, r, calf, EraRules.AGE_LOCK ? first.revision() : Revision.NONE));
-            h.assertTrue(locked.ageLocked() == EraRules.AGE_LOCK && (locked.growUp() == null) == EraRules.AGE_LOCK,
+            assertTrue(h, locked.ageLocked() == EraRules.AGE_LOCK && (locked.growUp() == null) == EraRules.AGE_LOCK,
                     "age-locked: no growing up, unless this Minecraft has no lock " + locked);
             h.succeed();
         });
@@ -113,15 +116,15 @@ public class EntityTimersGameTest {
         Rig r = rig(h, "timers-breed", false);
         Cow cow = spawn(h, EraTypes.COW);
         EntityTimers idle = timers(h, ask(h, r, cow, Revision.NONE));
-        h.assertValueEqual(EntityTimers.none(), idle, "an idle adult has no timers");
+        assertValueEqual(h, EntityTimers.none(), idle, "an idle adult has no timers");
         cow.setInLoveTime(600);
         Answer love = ask(h, r, cow, Revision.NONE);
-        h.assertTrue(timers(h, love).inLove().remainingTicks() == 600, "in love");
+        assertTrue(h, timers(h, love).inLove().remainingTicks() == 600, "in love");
         cow.setInLoveTime(0); // bred: love ends, the cooldown starts
         cow.setAge(6000);
         Answer bred = ask(h, r, cow, love.revision());
         EntityTimers t = timers(h, bred);
-        h.assertTrue(t.inLove() == null && t.breedCooldown().remainingTicks() == 6000, "after breeding: " + t);
+        assertTrue(h, t.inLove() == null && t.breedCooldown().remainingTicks() == 6000, "after breeding: " + t);
         h.succeed();
     }
 
@@ -129,32 +132,32 @@ public class EntityTimersGameTest {
     public void conversionEggScuteAndRestocks(GameTestHelper h) {
         Rig r = rig(h, "timers-misc", false);
         var zombie = spawn(h, EraTypes.ZOMBIE_VILLAGER);
-        h.assertValueEqual(EntityTimers.none(), timers(h, ask(h, r, zombie, Revision.NONE)), "not converting");
+        assertValueEqual(h, EntityTimers.none(), timers(h, ask(h, r, zombie, Revision.NONE)), "not converting");
         nbt(h, zombie, tag -> tag.putInt("ConversionTime", 3600));
         EntityTimers converting = timers(h, ask(h, r, zombie, Revision.NONE));
-        h.assertTrue(converting.conversion() != null && converting.conversion().remainingTicks() == 3600,
+        assertTrue(h, converting.conversion() != null && converting.conversion().remainingTicks() == 3600,
                 "converting (upper bound): " + converting);
 
         Chicken chicken = spawn(h, EraTypes.CHICKEN);
         chicken.eggTime = 500;
-        h.assertTrue(timers(h, ask(h, r, chicken, Revision.NONE)).lay().remainingTicks() == 500, "next egg");
+        assertTrue(h, timers(h, ask(h, r, chicken, Revision.NONE)).lay().remainingTicks() == 500, "next egg");
         chicken.setChickenJockey(true);
-        h.assertTrue(timers(h, ask(h, r, chicken, Revision.NONE)).lay() == null, "a jockey lays no eggs");
+        assertTrue(h, timers(h, ask(h, r, chicken, Revision.NONE)).lay() == null, "a jockey lays no eggs");
 
         var armadillo = spawn(h, EraTypes.ARMADILLO);
         nbt(h, armadillo, tag -> tag.putInt("scute_time", 7000));
-        h.assertTrue(timers(h, ask(h, r, armadillo, Revision.NONE)).lay().remainingTicks() == 7000, "next scute");
+        assertTrue(h, timers(h, ask(h, r, armadillo, Revision.NONE)).lay().remainingTicks() == 7000, "next scute");
 
         Villager villager = spawn(h, EraTypes.VILLAGER);
-        h.assertValueEqual(EntityTimers.NO_RESTOCKS, timers(h, ask(h, r, villager, Revision.NONE)).restocksToday(),
+        assertValueEqual(h, EntityTimers.NO_RESTOCKS, timers(h, ask(h, r, villager, Revision.NONE)).restocksToday(),
                 "no profession: no restocks field");
         villager.setVillagerData(villager.getVillagerData().withProfession(h.getLevel().registryAccess(),
                 VillagerProfession.FARMER));
         Answer none = ask(h, r, villager, Revision.NONE);
-        h.assertValueEqual(0, timers(h, none).restocksToday(), "farmer: 0 restocks today");
+        assertValueEqual(h, 0, timers(h, none).restocksToday(), "farmer: 0 restocks today");
         villager.restock();
         Answer one = ask(h, r, villager, none.revision());
-        h.assertValueEqual(1, timers(h, one).restocksToday(), "after a restock");
+        assertValueEqual(h, 1, timers(h, one).restocksToday(), "after a restock");
         h.succeed();
     }
 
@@ -168,12 +171,12 @@ public class EntityTimersGameTest {
         r.clock().advanceMillis(1_000);
         List<Message> replies = send(r.companion(), r.player(), query(h, wolf, "minecraft:wolf",
                 List.of(new CapabilityQuery(0, Revision.NONE), new CapabilityQuery(1, Revision.NONE))));
-        h.assertTrue(replies.size() == 1 && replies.getFirst() instanceof Message.Result, "one RESULT " + replies);
+        assertTrue(h, replies.size() == 1 && replies.getFirst() instanceof Message.Result, "one RESULT " + replies);
         List<Answer> answers = ((Message.Result) replies.getFirst()).answers();
-        h.assertValueEqual(2, answers.size(), "two answers in one frame");
-        h.assertTrue(EntityOwner.decode(answers.get(0).data()).owned(), "owner answer");
-        h.assertTrue(EntityTimers.decode(answers.get(1).data()).inLove() != null, "timers answer");
-        h.assertTrue(!answers.get(0).revision().equals(answers.get(1).revision()), "independent revisions");
+        assertValueEqual(h, 2, answers.size(), "two answers in one frame");
+        assertTrue(h, EntityOwner.decode(answers.get(0).data()).owned(), "owner answer");
+        assertTrue(h, EntityTimers.decode(answers.get(1).data()).inLove() != null, "timers answer");
+        assertTrue(h, !answers.get(0).revision().equals(answers.get(1).revision()), "independent revisions");
         h.succeed();
     }
 
@@ -181,16 +184,16 @@ public class EntityTimersGameTest {
     public void invalidTargetsAndLiveSwitch(GameTestHelper h) {
         Rig r = rig(h, "timers-invalid", false);
         var zombie = spawn(h, EraTypes.ZOMBIE);
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, r, zombie, Revision.NONE).status(), "a zombie has no timers");
-        h.assertValueEqual(Status.UNAVAILABLE, ask(h, r, r.player(), Revision.NONE).status(), "never a player");
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, r, zombie, Revision.NONE).status(), "a zombie has no timers");
+        assertValueEqual(h, Status.UNAVAILABLE, ask(h, r, r.player(), Revision.NONE).status(), "never a player");
         Cow cow = spawn(h, EraTypes.COW);
         r.clock().advanceMillis(1_000);
-        h.assertValueEqual(Status.UNAVAILABLE, answer(h, send(r.companion(), r.player(), query(h, cow,
+        assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(r.companion(), r.player(), query(h, cow,
                 "minecraft:pig", List.of(new CapabilityQuery(0, Revision.NONE))))).status(), "wrong type");
-        h.assertValueEqual(Status.OK, ask(h, r, cow, Revision.NONE).status(), "the cow");
+        assertValueEqual(h, Status.OK, ask(h, r, cow, Revision.NONE).status(), "the cow");
         r.companion().reconfigure(new CompanionConfig(true, false, false, 4, 8, 64, 5_000, false, false, true, false,
                 false));
-        h.assertValueEqual(Status.UNSUPPORTED, ask(h, r, cow, Revision.NONE).status(), "turned off live");
+        assertValueEqual(h, Status.UNSUPPORTED, ask(h, r, cow, Revision.NONE).status(), "turned off live");
         h.succeed();
     }
 }
