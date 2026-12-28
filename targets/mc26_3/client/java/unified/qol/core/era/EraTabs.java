@@ -24,7 +24,7 @@ public final class EraTabs {
     }
 
     /** Control and a digit select a tab. */
-    public static boolean keyPressed(TabNavigationBar bar, KeyEvent event) {
+    public static boolean shortcut(TabNavigationBar bar, KeyEvent event) {
         return bar.keyPressed(event);
     }
 }
