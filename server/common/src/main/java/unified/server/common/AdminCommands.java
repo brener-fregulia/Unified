@@ -112,7 +112,7 @@ public final class AdminCommands {
     private AdminCommand.Caller caller(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         LiveConfig.Actor actor = player == null ? LiveConfig.Actor.console()
-                : LiveConfig.Actor.player(player.getGameProfile().name(), player.getUUID());
+                : LiveConfig.Actor.player(Players.name(player.getGameProfile()), player.getUUID());
         return new AdminCommand.Caller(actor, configPermission.test(source));
     }
 

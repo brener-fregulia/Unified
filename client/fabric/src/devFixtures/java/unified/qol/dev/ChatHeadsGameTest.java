@@ -7,14 +7,15 @@ import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
 import unified.qol.core.config.FeatureChoice;
-import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraClient;
 import unified.qol.feature.chatheads.ChatHeadComponents;
+import unified.qol.feature.chatheads.PlayerHeads;
 import unified.qol.feature.chatheads.ChatHeadsFeature;
 import unified.qol.feature.chatheads.ChatHeadsSettings;
 import unified.qol.mixin.ChatComponentAccessor;
 import unified.qol.mixin.PlayerTabOverlayAccessor;
 import unified.qol.ui.screen.QolWorkspace;
+import unified.server.common.Players;
 import unified.settings.ui.UnifiedSettingsScreen;
 import unified.test.era.TestEra;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -31,7 +32,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.LoggedChatEvent;
 import net.minecraft.client.multiplayer.chat.LoggedChatMessage;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.ObjectContents;
 
 /**
  * Development-only client game test for Chat Heads (chat-heads-v1.md CH-AC). Uses a disposable singleplayer world in
@@ -154,8 +154,7 @@ final class ChatHeadsGameTest {
     }
 
     private void suggestions() {
-        server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> s.getPlayerList()
-                .op(new net.minecraft.server.players.NameAndId(p.getGameProfile()))));
+        server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> Players.op(s, p)));
         ctx.waitTicks(5);
         String prefix = name.substring(0, name.length() - 1);
         popup("/msg " + prefix, "msg");
@@ -224,13 +223,13 @@ final class ChatHeadsGameTest {
 
     private void singleplayer() {
         UUID self = ctx.computeOnClient(mc -> mc.player.getUUID());
-        name = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
+        name = ctx.computeOnClient(mc -> Players.name(mc.player.getGameProfile()));
 
         // CH-AC-1 / CH-AC-6: player chat gets exactly one head from the sender profile, directly before the name.
         GuiMessage hello = chat("Hello from chat heads");
         check(heads(hello) == 1, "one head");
         check(self.equals(headProfile(hello.content())), "head from the sender profile");
-        check(hello.content().getString().equals(ctx.computeOnClient(mc -> "<" + mc.player.getGameProfile().name()
+        check(hello.content().getString().equals(ctx.computeOnClient(mc -> "<" + Players.name(mc.player.getGameProfile())
                 + "> Hello from chat heads")), "text unchanged, no space added: " + hello.content().getString());
         check(TestEra.fromPlayer(hello), "player source kept");
         // CH-AC-3: the dev profile has no textures, so the glyph shows vanilla's default skin.
@@ -408,7 +407,7 @@ final class ChatHeadsGameTest {
         try (var world = ctx.worldBuilder().create()) {
             server = world.getServer();
             TestEra.waitForChunks(world);
-            name = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
+            name = ctx.computeOnClient(mc -> Players.name(mc.player.getGameProfile()));
             UUID self = ctx.computeOnClient(mc -> mc.player.getUUID());
             GuiMessage hello = chat("Hello from chat heads");
             check(heads(hello) == 1 && self.equals(headProfile(hello.content())), "one external sender glyph");
@@ -507,9 +506,8 @@ final class ChatHeadsGameTest {
     }
 
     private static UUID headProfile(Component component) {
-        if (component.getContents() instanceof ObjectContents object
-                && EraCalls.playerSprite(object.contents()) != null) {
-            return EraCalls.playerSprite(object.contents()).player().partialProfile().id();
+        if (PlayerHeads.player(component) != null) {
+            return Players.id(PlayerHeads.player(component));
         }
         if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
             for (Object arg : t.getArgs()) {

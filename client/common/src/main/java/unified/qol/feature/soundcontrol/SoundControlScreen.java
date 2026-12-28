@@ -1,5 +1,7 @@
 package unified.qol.feature.soundcontrol;
 
+import unified.client.RowList;
+import unified.client.WidgetRow;
 import unified.client.era.ClientEra;
 import unified.client.era.EraControls;
 import unified.client.era.TextBoxes;
@@ -26,7 +28,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -501,7 +502,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
 
     // ---- List ----
 
-    private final class SoundList extends ContainerObjectSelectionList<SoundEntry> {
+    private final class SoundList extends RowList<SoundEntry> {
         SoundList(Minecraft minecraft, int width, int height, int y) {
             super(minecraft, width, height, y, ROW_HEIGHT);
         }
@@ -559,7 +560,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         }
     }
 
-    private final class SoundEntry extends ContainerObjectSelectionList.Entry<SoundEntry> {
+    private final class SoundEntry extends WidgetRow<SoundEntry> {
         private final SoundSearch.Candidate sound;
         private final VolumeSlider slider;
         private final Button mute;

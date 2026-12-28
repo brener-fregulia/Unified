@@ -6,13 +6,11 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
-import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.core.Holder;
@@ -45,20 +43,6 @@ public final class EraClient {
         return source.qolUnified$parse();
     }
 
-    /** An ordinary F3 line. */
-    public static void debugLine(DebugScreenDisplayer displayer, String line) {
-        displayer.addLine(line);
-    }
-
-    /**
-     * A titled block of F3 lines (Enhanced Debug metrics). 26.3 groups have no title or accent: the lines are grouped
-     * under the identifier and the first line names the metric's subject.
-     */
-    public static void debugGroup(DebugScreenDisplayer displayer, Identifier id, String title, int rgb,
-            java.util.List<String> lines) {
-        displayer.addToGroup(id, lines);
-    }
-
     public static SoundEventListener soundListener(Consumer<SoundInstance> played) {
         return (sound, events, range) -> played.accept(sound);
     }
@@ -81,10 +65,6 @@ public final class EraClient {
 
     public static DebugScreenOverlay debugOverlay(Minecraft mc) {
         return mc.gui.hud.getDebugOverlay();
-    }
-
-    public static void extractDebugOverlay(Minecraft mc, GuiGraphicsExtractor g) {
-        mc.gui.hud.extractDebugOverlay(g);
     }
 
     public static PlayerTabOverlay tabList(Minecraft mc) {

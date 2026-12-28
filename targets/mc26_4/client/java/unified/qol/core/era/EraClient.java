@@ -7,13 +7,11 @@ import java.util.stream.Stream;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.ColorLerper;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
-import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.commands.arguments.SerializableArgument;
@@ -48,28 +46,6 @@ public final class EraClient {
         return result == null ? null : result.parseResults();
     }
 
-    /** An ordinary F3 line: 26.4 keeps only priority lines and groups. */
-    public static void debugLine(DebugScreenDisplayer displayer, String line) {
-        displayer.addPriorityLine(line);
-    }
-
-    private static final java.util.Map<Identifier, Object[]> DEBUG_GROUPS = new java.util.HashMap<>();
-
-    /**
-     * A titled block of F3 lines (Enhanced Debug metrics): a 26.4 debug group with the title and an accent bar in the
-     * metric's color. Rebuilt only when the title (language) or the color changes; render thread.
-     */
-    public static void debugGroup(DebugScreenDisplayer displayer, Identifier id, String title, int rgb,
-            java.util.List<String> lines) {
-        Object[] cached = DEBUG_GROUPS.get(id);
-        if (cached == null || !title.equals(cached[0]) || rgb != (int) cached[1]) {
-            cached = new Object[] {title, rgb, net.minecraft.client.gui.components.debug.DebugGroup.Builder
-                    .titled(title).withAccentColor(rgb).build()};
-            DEBUG_GROUPS.put(id, cached);
-        }
-        displayer.addToGroup((net.minecraft.client.gui.components.debug.DebugGroup) cached[2], lines);
-    }
-
     public static SoundEventListener soundListener(Consumer<SoundInstance> played) {
         return (sound, events, range, streaming) -> played.accept(sound);
     }
@@ -92,10 +68,6 @@ public final class EraClient {
 
     public static DebugScreenOverlay debugOverlay(Minecraft mc) {
         return mc.gui.hud.getDebugOverlay();
-    }
-
-    public static void extractDebugOverlay(Minecraft mc, GuiGraphicsExtractor g) {
-        mc.gui.hud.extractDebugOverlay(g);
     }
 
     public static PlayerTabOverlay tabList(Minecraft mc) {

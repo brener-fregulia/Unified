@@ -18,16 +18,34 @@ def targets = [
     '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
     '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
+    '1.21.9': [forge: '59.0.5', pack: 88], // 2026-12-28
+    '1.21.8': [forge: '58.1.26', pack: 64], // 2026-12-28
 ]
 def target = targets[mc]
 /** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */
 def legacy = mc.startsWith('1.')
 def release = legacy ? 21 : 25
 def source = { String path -> legacy ? new File(root, "build/$mc/names/server/forge/$path") : file(path) }
-/** A legacy target's own Forge adapters, or 1.21.11's where nothing differs. */
+/** A legacy target's Forge adapters: the newest folder of its chain (adapters_* in gradle.properties) that has them. */
+def rootProps = new Properties()
+new File(root, 'gradle.properties').withInputStream { rootProps.load(it) }
+def chain = rootProps.getProperty('adapters' + suffix, '').split(',').reverse()
 def adapters = { String path ->
-    def own = new File(root, "targets/mc${mc.replace('.', '_')}/$path")
-    own.directory ? own : new File(root, "targets/mc1_21_11/$path")
+    def own = chain.collect { new File(root, "targets/$it/$path") }.find { it.directory }
+    if (own == null) throw new GradleException("no adapter $path for Minecraft $mc")
+    own
+}
+/** Every folder of the chain with this kind of adapter, and the files a nearer one replaces (as addAdapters does). */
+def layer = { SourceDirectorySet sources, String path ->
+    def seen = [] as Set
+    chain.collect { new File(root, "targets/$it/$path") }.findAll { it.directory }.each { dir ->
+        sources.srcDir(dir)
+        dir.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+            def name = dir.toPath().relativize(file.toPath()).toString()
+            if (!seen.add(name)) sources.exclude { it.file == file }
+        }
+    }
+    sources.exclude { it.file.path.contains('/src/') && it.path in seen } // the shared source it stands for
 }
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
@@ -54,8 +72,8 @@ def mixinConfig = new File(root, 'mods/server/src/main/resources/unified_server.
 def tests = new File(built('mods/server'), 'classes/java/gametest')
 
 sourceSets {
-    // 26.4 accepts only its own permission checks in the command tree; 1.21.10 knows operator levels only.
-    main.java.srcDirs = [source('src/main/java'), mc == '1.21.10' ? adapters('server/forge-permissions')
+    // 26.4 accepts only its own permission checks in the command tree; 1.21.10 and earlier know operator levels only.
+    main.java.srcDirs = [source('src/main/java'), 'mc1_21_10' in chain ? adapters('server/forge-permissions')
             : source(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java'),
         legacy ? adapters('server/forge-java') : file('src/mods26/java')]
     gametest {

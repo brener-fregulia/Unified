@@ -1,6 +1,5 @@
 package unified.client.forge;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -12,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraftforge.client.event.ScreenEvent;
 import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
@@ -75,10 +73,10 @@ public final class ForgeScreens {
             if (listeners == null) {
                 return false;
             }
-            if (!listeners.clicks.allow(l -> l.test(event.getInfo()))) {
+            if (!listeners.clicks.allow(l -> l.test(ScreenInput.mouse(event)))) {
                 return true;
             }
-            listeners.beforeClick.forEach(l -> l.accept(event.getInfo()));
+            listeners.beforeClick.forEach(l -> l.accept(ScreenInput.mouse(event)));
             return false;
         });
         ScreenEvent.MouseButtonPressed.Post.BUS.addListener(event -> {
@@ -90,12 +88,12 @@ public final class ForgeScreens {
         ScreenEvent.MouseDragged.Pre.BUS.addListener(event -> {
             Listeners listeners = screens.get(event.getScreen());
             return listeners != null && !listeners.drags.allow(l -> l.test(
-                    mouse(event.getMouseX(), event.getMouseY(), event.getMouseButton())));
+                    ScreenInput.mouse(event)));
         });
         ScreenEvent.MouseButtonReleased.Pre.BUS.addListener(event -> {
             Listeners listeners = screens.get(event.getScreen());
             return listeners != null && !listeners.releases.allow(l -> l.test(
-                    mouse(event.getMouseX(), event.getMouseY(), event.getButton())));
+                    ScreenInput.mouse(event)));
         });
         ScreenEvent.MouseScrolled.Pre.BUS.addListener(event -> {
             Listeners listeners = screens.get(event.getScreen());
@@ -104,18 +102,18 @@ public final class ForgeScreens {
         });
         ScreenEvent.KeyPressed.Pre.BUS.addListener(event -> {
             Listeners listeners = screens.get(event.getScreen());
-            return listeners != null && !listeners.keys.allow(l -> l.test(event.getInfo()));
+            return listeners != null && !listeners.keys.allow(l -> l.test(ScreenInput.key(event)));
         });
         ScreenEvent.KeyPressed.Post.BUS.addListener(event -> {
             Listeners listeners = screens.get(event.getScreen());
             if (listeners != null) {
-                listeners.afterKey.forEach(l -> l.accept(event.getInfo()));
+                listeners.afterKey.forEach(l -> l.accept(ScreenInput.key(event)));
             }
         });
         ScreenEvent.KeyReleased.Pre.BUS.addListener(event -> {
             Listeners listeners = screens.get(event.getScreen());
             if (listeners != null) {
-                listeners.beforeKeyRelease.forEach(l -> l.accept(event.getInfo()));
+                listeners.beforeKeyRelease.forEach(l -> l.accept(ScreenInput.key(event)));
             }
         });
         ScreenEvent.Render.Pre.BUS.addListener(event -> {
@@ -130,15 +128,6 @@ public final class ForgeScreens {
                 listeners.afterExtract.forEach(l -> l.accept(event.getGuiGraphics()));
             }
         });
-    }
-
-    /** Forge's drag and release events carry only the button; vanilla's event also has the modifier keys. */
-    private static MouseButtonEvent mouse(double x, double y, int button) {
-        Minecraft minecraft = Minecraft.getInstance();
-        int modifiers = (minecraft.hasShiftDown() ? InputConstants.MOD_SHIFT : 0)
-                | (minecraft.hasControlDown() ? InputConstants.MOD_CONTROL : 0)
-                | (minecraft.hasAltDown() ? InputConstants.MOD_ALT : 0);
-        return new MouseButtonEvent(x, y, new MouseButtonInfo(button, modifiers));
     }
 
     /** Listeners by order, then as added; the first that refuses ends it. */

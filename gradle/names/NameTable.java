@@ -31,17 +31,25 @@ import javax.tools.ToolProvider;
  *   <li>{@code call A.m n}: a call of m on a variable declared with class A, or on A itself.</li>
  *   <li>{@code override A.m n}: a method m that has a parameter of a mapped type, and calls that pass such a variable.</li>
  *   <li>{@code name A.m n}: every call of m. Refused when a shared source declares a method m itself.</li>
+ *   <li>{@code spread A.m x:type,y:type}: a method m whose first parameter is an event of class A, and calls that pass
+ *       such a variable, take the event's parts instead ({@code -}: none). The body starts by building the event again
+ *       with {@code of(...)}, a static method of the class A is mapped to; its parts are methods of that class. Parameters
+ *       after the event do not exist there: the body sees {@code false}, and calls leave them out.</li>
  * </ul>
+ *
+ * <p>A class a {@code type} rule maps to may also be one of the target's own adapters ({@code --own}).
  *
  * <p>Anything unexpected stops the build: a duplicate or unused rule, a new name the target does not have, an old name it
  * does have, a use whose meaning is not certain, a clash with a name already in the file, a string that names a mapped
  * class.
  *
- * <p>{@code java NameTable.java --table F --root DIR --files LIST --out DIR [--classes JAR]...}: LIST has one source path
+ * <p>{@code java NameTable.java --table F --root DIR --files LIST --out DIR [--classes JAR]... [--own DIR]...}: LIST has one source path
  * relative to DIR per line; the result has the same relative paths.
  */
 public final class NameTable {
-    enum Kind { TYPE, CALL, OVERRIDE, NAME }
+    enum Kind { TYPE, CALL, OVERRIDE, NAME, SPREAD }
+
+    private record Part(String name, String type) {}
 
     record Rule(Kind kind, String owner, String from, String to, int line) {
         @Override
@@ -64,6 +72,7 @@ public final class NameTable {
     private final Map<String, Rule> calls = new LinkedHashMap<>();
     private final Map<String, Rule> overrides = new LinkedHashMap<>();
     private final Map<String, Rule> names = new LinkedHashMap<>();
+    private final Map<String, Rule> spreads = new LinkedHashMap<>();
     private final Set<Rule> used = new HashSet<>();
     final List<String> problems = new ArrayList<>();
 
@@ -91,6 +100,7 @@ public final class NameTable {
                 case CALL -> calls.putIfAbsent(owner + "." + member, rule);
                 case OVERRIDE -> overrides.putIfAbsent(member, rule);
                 case NAME -> names.putIfAbsent(member, rule);
+                case SPREAD -> spreads.putIfAbsent(member, rule);
             };
             if (before != null) throw new Failure(rule + " repeats " + before);
         }
@@ -102,9 +112,27 @@ public final class NameTable {
         for (String name : names.keySet()) {
             if (overrides.containsKey(name)) throw new Failure(names.get(name) + " repeats " + overrides.get(name));
         }
+        for (Rule rule : spreads.values()) {
+            parts(rule);
+            if (!types.containsKey(rule.owner())) throw new Failure(rule + ": " + rule.owner() + " has no type rule");
+            if (names.containsKey(rule.from()) || overrides.containsKey(rule.from())) {
+                throw new Failure(rule + ": another rule changes " + rule.from());
+            }
+        }
         for (Rule rule : calls.values()) {
             if (!types.containsKey(rule.owner())) throw new Failure(rule + ": " + rule.owner() + " has no type rule");
         }
+    }
+
+    private static List<Part> parts(Rule rule) {
+        List<Part> parts = new ArrayList<>();
+        if (rule.to().equals("-")) return parts;
+        for (String part : rule.to().split(",")) {
+            String[] pair = part.split(":");
+            if (pair.length != 2) throw new Failure(rule + ": expected name:type, found " + part);
+            parts.add(new Part(pair[0], pair[1]));
+        }
+        return parts;
     }
 
     private String mapped(String type) {
@@ -115,9 +143,9 @@ public final class NameTable {
     // ---- The table against the target's classes ----
 
     /** Every new name exists in the target and every old one is gone, so a wrong or outdated rule cannot pass. */
-    void checkTarget(ClassLoader target) throws IOException {
+    void checkTarget(ClassLoader target, Set<String> ownClasses) throws IOException {
         for (Rule rule : types.values()) {
-            if (read(target, rule.to()) == null) problems.add(rule + ": the target has no class " + rule.to());
+            if (read(target, rule.to()) == null && !ownClasses.contains(rule.to())) problems.add(rule + ": the target has no class " + rule.to());
             if (read(target, rule.from()) != null) problems.add(rule + ": the target still has this class");
         }
         for (Map<String, Rule> rules : List.of(calls, overrides, names)) {
@@ -181,6 +209,7 @@ public final class NameTable {
         all.addAll(calls.values());
         all.addAll(overrides.values());
         all.addAll(names.values());
+        all.addAll(spreads.values());
         for (Rule rule : all) if (!used.contains(rule)) problems.add(rule + ": no source uses it; remove the rule");
         if (!problems.isEmpty()) throw new Failure(String.join("\n", problems));
         return result;
@@ -458,6 +487,7 @@ public final class NameTable {
         @Override
         public Void visitMethod(MethodTree tree, Void p) {
             String name = tree.getName().toString();
+            if (takes(spreads.get(name), tree.getParameters())) return spread(tree, spreads.get(name));
             Rule rule = overrides.get(name);
             if (rule != null) {
                 var parameters = tree.getParameters();
@@ -473,6 +503,45 @@ public final class NameTable {
                 }
             }
             return scoped(() -> super.visitMethod(tree, p));
+        }
+
+        /** Whether the first of these is an event the rule spreads. */
+        private boolean takes(Rule rule, List<? extends VariableTree> parameters) {
+            return rule != null && !parameters.isEmpty() && mappedType(parameters.getFirst().getType()).equals(rule.owner());
+        }
+
+        private Void spread(MethodTree tree, Rule rule) {
+            var parameters = tree.getParameters();
+            if (tree.getBody() == null) {
+                problems.add(where(tree) + ": declares " + tree.getName() + " without a body; " + rule);
+                return null;
+            }
+            String event = parameters.getFirst().getName().toString();
+            List<String> declared = new ArrayList<>();
+            List<String> passed = new ArrayList<>();
+            for (Part part : parts(rule)) {
+                String name = event + "$" + part.name();
+                declared.add(part.type() + " " + name);
+                passed.add(name);
+            }
+            String type = types.get(rule.owner()).to();
+            StringBuilder body = new StringBuilder(" ").append(type).append(' ').append(event).append(" = ").append(type)
+                    .append(".of(").append(String.join(", ", passed)).append(");");
+            for (VariableTree extra : parameters.subList(1, parameters.size())) {
+                if (!extra.getType().toString().equals("boolean")) problems.add(where(extra) + ": only a boolean may follow the event");
+                body.append(" boolean ").append(extra.getName()).append(" = false;");
+            }
+            edits.add(new Edit(start(parameters.getFirst()), end(parameters.getLast()), String.join(", ", declared)));
+            edits.add(new Edit(start(tree.getBody()) + 1, start(tree.getBody()) + 1, body.toString()));
+            used.add(rule);
+            used.add(types.get(rule.owner()));
+            return scoped(() -> {
+                scopes.peek().put(event, rule.owner());
+                scan(tree.getModifiers(), null);
+                scan(tree.getReturnType(), null);
+                scan(tree.getThrows(), null);
+                scan(tree.getBody(), null);
+            });
         }
 
         /** Renaming must not merge two methods of a class. */
@@ -491,6 +560,22 @@ public final class NameTable {
             ExpressionTree select = tree.getMethodSelect();
             String name = select instanceof MemberSelectTree member ? member.getIdentifier().toString()
                     : select instanceof IdentifierTree id ? id.getName().toString() : "";
+            Rule spread = spreads.get(name);
+            if (spread != null && !tree.getArguments().isEmpty()) {
+                var arguments = tree.getArguments();
+                String type = typeOf(arguments.getFirst());
+                // With no parts nothing of the event is passed, so any mapped event will do (a key event is an input).
+                if (!type.equals(spread.owner()) && (type.isEmpty() || !parts(spread).isEmpty())) {
+                    problems.add(where(tree) + ": calls " + name + " without a variable of the event's type; " + spread
+                            + " is ambiguous");
+                    return super.visitMethodInvocation(tree, p);
+                }
+                String event = arguments.getFirst().toString();
+                edits.add(new Edit(start(arguments.getFirst()), end(arguments.getLast()),
+                        String.join(", ", parts(spread).stream().map(part -> event + "." + part.name() + "()").toList())));
+                used.add(spread);
+                return scan(select, p);
+            }
             Rule rule = names.get(name);
             if (rule == null && overrides.containsKey(name)) {
                 if (tree.getArguments().stream().allMatch(a -> typeOf(a).isEmpty())) {
@@ -512,6 +597,9 @@ public final class NameTable {
         public Void visitMemberReference(MemberReferenceTree tree, Void p) {
             String name = tree.getName().toString();
             Rule rule = names.get(name);
+            if (spreads.containsKey(name)) {
+                problems.add(where(tree) + ": refers to " + name + "; " + spreads.get(name) + " is ambiguous");
+            }
             if (rule == null && overrides.containsKey(name)) {
                 problems.add(where(tree) + ": refers to " + name + "; " + overrides.get(name) + " is ambiguous");
             }
@@ -546,7 +634,7 @@ public final class NameTable {
                     @Override
                     public Void visitLiteral(LiteralTree literal, Void q) {
                         String name = String.valueOf(literal.getValue()).replaceFirst("\\(.*", "");
-                        if (overrides.containsKey(name) || names.containsKey(name)) {
+                        if (overrides.containsKey(name) || names.containsKey(name) || spreads.containsKey(name)) {
                             problems.add(where(literal) + ": a Mixin targets " + name
                                     + "; strings are not changed, this file needs a version adapter");
                         }
@@ -563,7 +651,7 @@ public final class NameTable {
         return name.substring(name.lastIndexOf('.') + 1);
     }
 
-    static void run(Path table, Path root, Path list, Path out, List<Path> classes) throws IOException {
+    static void run(Path table, Path root, Path list, Path out, List<Path> classes, List<Path> own) throws IOException {
         NameTable names = new NameTable(Files.readAllLines(table));
         SortedMap<String, Path> sources = new TreeMap<>();
         for (String line : Files.readAllLines(list)) if (!line.isBlank()) sources.put(line, root.resolve(line));
@@ -571,7 +659,7 @@ public final class NameTable {
             URL[] urls = new URL[classes.size()];
             for (int i = 0; i < urls.length; i++) urls[i] = classes.get(i).toUri().toURL();
             try (var loader = new URLClassLoader(urls, null)) {
-                names.checkTarget(loader);
+                names.checkTarget(loader, ownClasses(own));
             }
         }
         // Nothing is written until every source passed.
@@ -582,6 +670,18 @@ public final class NameTable {
         }
     }
 
+    /** The classes the target's own adapters declare, by the path below their package root. */
+    private static Set<String> ownClasses(List<Path> own) throws IOException {
+        Set<String> classes = new HashSet<>();
+        for (Path dir : own) {
+            try (var files = Files.walk(dir)) {
+                files.map(f -> f.toString().replace('\\', '/')).filter(f -> f.endsWith(".java") && f.contains("/unified/"))
+                        .forEach(f -> classes.add(f.substring(f.lastIndexOf("java/unified/") + 5, f.length() - 5).replace('/', '.')));
+            }
+        }
+        return classes;
+    }
+
     public static void main(String[] args) throws IOException {
         Map<String, List<Path>> options = new HashMap<>();
         for (int i = 0; i + 1 < args.length; i += 2) {
@@ -589,7 +689,8 @@ public final class NameTable {
         }
         try {
             run(options.get("--table").getFirst(), options.get("--root").getFirst(), options.get("--files").getFirst(),
-                    options.get("--out").getFirst(), options.getOrDefault("--classes", List.of()));
+                    options.get("--out").getFirst(), options.getOrDefault("--classes", List.of()),
+                    options.getOrDefault("--own", List.of()));
         } catch (Failure e) {
             System.err.println("Name table " + options.get("--table").getFirst() + ":\n" + e.getMessage());
             System.exit(1);

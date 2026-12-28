@@ -242,7 +242,7 @@ public final class SoundControlHooks {
     private static void refresh() {
         SoundManager sounds = soundManager();
         if (sounds != null) {
-            sounds.refreshCategoryVolume(SoundSource.MASTER);
+            VolumeRefresh.all(sounds);
         }
     }
 

@@ -286,7 +286,7 @@ final class EnhancedStatsGameTest {
                 .awardStat(Stats.CUSTOM.get(Stats.JUMP), 5));
         ctx.waitFor(mc -> screen().refreshButton().active, 200);
         int before = jumps();
-        ctx.runOnClient(mc -> screen().refreshButton().onPress(TestEra.key(InputConstants.KEY_RETURN, 0, 0)));
+        ctx.runOnClient(mc -> activate(screen().refreshButton()));
         check(!ctx.computeOnClient(mc -> screen().refreshButton().active), "disabled right after a request");
         ctx.waitFor(mc -> jumps() == before + 5, 100);
         check(jumps() == before + 5, "the new value arrived and the rows were rebuilt");
@@ -563,5 +563,11 @@ final class EnhancedStatsGameTest {
     private static net.minecraft.world.entity.EntityType<?> entity(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
                 net.minecraft.resources.Identifier.withDefaultNamespace(id));
+    }
+
+    /** Enter on one button; the name table drops an event only when it is a variable. */
+    private static void activate(net.minecraft.client.gui.components.AbstractButton button) {
+        KeyEvent enter = TestEra.key(InputConstants.KEY_RETURN, 0, 0);
+        button.onPress(enter);
     }
 }

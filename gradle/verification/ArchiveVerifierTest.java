@@ -91,6 +91,7 @@ public final class ArchiveVerifierTest {
         if (suite.matches("dist|fabric|legacy")) {
             scenarios = concat(scenarios, java());
             if (Arrays.asList(contract).contains(FORGE_CLIENT)) scenarios = concat(scenarios, forge());
+            if (Arrays.asList(contract).contains(MIXIN_EXTRAS)) scenarios = concat(scenarios, forgeMixinExtras());
         }
         deleteTree(work);
         int n = 0;
@@ -134,6 +135,8 @@ public final class ArchiveVerifierTest {
     static final String SERVER = "server/unified-server-*-fabric.jar";
     static final String PAPER = "server/unified-server-*-paper.jar";
     static final String FORGE_CLIENT = "forge/unified-client-*-forge.jar";
+    /** Nested in the Forge client JAR below Forge 60 only. */
+    static final String MIXIN_EXTRAS = "mixinextras-forge-0.5.5.jar";
     static final String FORGE_SERVER = "forge/unified-server-*-forge.jar";
     static final String NOT_PRODUCED = "is not produced by the production source sets";
 
@@ -381,6 +384,17 @@ public final class ArchiveVerifierTest {
 
     private static void newer(Entries e, String name) {
         e.get(name)[7] = 99;
+    }
+
+    /** Forge below 60 brings no MixinExtras: the client's Forge JAR nests it, described and with its license. */
+    private static List<Scenario> forgeMixinExtras() {
+        return List.of(
+                Scenario.jar("M1 MixinExtras missing", FORGE_CLIENT, e -> e.remove("META-INF/jarjar/" + MIXIN_EXTRAS),
+                        "missing nested JAR " + MIXIN_EXTRAS),
+                Scenario.jar("M2 MixinExtras without its license", FORGE_CLIENT,
+                        e -> e.remove("META-INF/LICENSE_MixinExtras"), "META-INF/LICENSE_MixinExtras"),
+                Scenario.jar("M3 MixinExtras not described", FORGE_CLIENT, e -> e.remove("META-INF/jarjar/metadata.json"),
+                        "META-INF/jarjar/metadata.json"));
     }
 
     /** R4: the Forge client and server JARs. */

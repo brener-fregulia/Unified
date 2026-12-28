@@ -14,7 +14,7 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
@@ -733,8 +733,10 @@ dependencies {
 // R4: the Forge client and server, dist/forge/. Each is a build of its own (client/forge, server/forge), so ForgeGradle
 // never shares a class path with Loom and ModDevGradle; they pack the classes compiled here. -Punified.forge=false
 // leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
-// Not on 1.21.9: the last Forge there (59.0.5) lacks MixinExtras, which the client's Mixins need, and Unified bundles no copy.
-val withForge = providers.gradleProperty("unified.forge").orNull != "false" && clientTarget != "1.21.9"
+// The client's Mixins need MixinExtras, which Forge brings since 60 (1.21.10); before that its Forge JAR carries the
+// official artifact (approved 2026-12-28, PO), and only there.
+val withForge = providers.gradleProperty("unified.forge").orNull != "false"
+val forgeMixinExtras = legacy && "mc1_21_9" in targetAdapters
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."
     dependsOn(compiled.map { "$it:classes" })
@@ -1009,12 +1011,17 @@ val distContract: List<String> = buildList {
             .flatMap { listOf("--from", layout.projectDirectory.file("$module/forge/$targetBuild/$it").asFile.path) }
         val forgeOnly = listOf("--require", "META-INF/mods.toml", "--require", "pack.mcmeta", "--forbid", "fabric.mod.json",
             "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml",
-            "--forbid-prefix", "META-INF/jars/", "--forbid-prefix", "META-INF/jarjar/", "--forbid-reference", "kotlin/") +
+            "--forbid-prefix", "META-INF/jars/", "--forbid-reference", "kotlin/") +
             listOf("net/fabricmc/", "net/neoforged/", "org/bukkit/", "io/papermc/").flatMap { listOf("--forbid-reference", it) } +
             listOf("unified/protocol/ProtocolLimits", "unified/release/Platform", "unified/update/UpdateChecker",
                 "unified/server/common/shulker/ShulkerEngine").flatMap { listOf("--require", "$it.class") } +
             listOf("--isolate", "unified/server/common/**=net/minecraftforge/") + noSigning + licenseArgs("apache") +
             fromArgs(":libs:protocol", ":libs:updates", ":server:common")
+        val nestsNothing = listOf("--forbid-prefix", "META-INF/jarjar/")
+        // Below Forge 60 exactly MixinExtras' official artifact (client/forge/build.gradle checks its SHA-256).
+        val nestsMixinExtras = licensing.resolve("mixinextras").let { extras -> listOf("--nested", "mixinextras-forge-0.5.5.jar",
+            "--from", extras.path) + listOf("META-INF/jarjar/metadata.json", "META-INF/LICENSE_MixinExtras")
+            .flatMap { listOf("--same", "$it=${extras.resolve(it).path}") } }
         addAll(listOf("--jar", "forge/unified-client-*-forge.jar", "--mod-id", "unified_client",
             "--forge-mod", "unified.client.forge.UnifiedClientForge",
             "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
@@ -1024,6 +1031,7 @@ val distContract: List<String> = buildList {
             "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
             "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
             "--forbid-prefix", "unified/test/") + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
+            (if (forgeMixinExtras) nestsMixinExtras else nestsNothing) +
             listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
                 "unified/client/*").flatMap { listOf("--isolate", "$it=net/minecraftforge/", "--isolate", "$it=unified/client/forge/") })
         addAll(listOf("--jar", "forge/unified-server-*-forge.jar", "--mod-id", "unified_server",
@@ -1031,7 +1039,7 @@ val distContract: List<String> = buildList {
             "--require", "unified/server/mixin/ServerMenuMixin.class", "--forbid", "unified/server/UnifiedServerFabric.class",
             "--forbid-prefix", "unified/server/neoforge/", "--forbid-prefix", "unified/server/paper/",
             "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
-            forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
+            forgeOnly + nestsNothing + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
     }
     // SA4 (A2, PO 2026-12-19): Paper's internals (Minecraft, CraftBukkit) and the companion core may be referenced only
     // by the Shulker Access adapter, unified/server/paper/shulker/; the API-only Paper classes and the library loader

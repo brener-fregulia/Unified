@@ -130,7 +130,7 @@ public final class ContainerAccess {
 
     private static boolean otherHalf(Level level, BlockPos pos, BlockState state, BlockPos other) {
         return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
-                && ChestBlock.getConnectedBlockPos(pos, state).equals(other)
+                && pos.relative(ChestBlock.getConnectedDirection(state)).equals(other)
                 && level.getBlockState(other).is(state.getBlock());
     }
 

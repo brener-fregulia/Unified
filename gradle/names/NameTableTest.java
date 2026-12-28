@@ -87,6 +87,31 @@ public final class NameTableTest {
             check(out.contains("g::drawString") && out.contains("Graphics.drawString()"), out);
         });
 
+        // An event the target does not have
+        String spread = """
+                type game.Press own.Press
+                spread game.Press.press key:int,mods:int
+                spread game.Press.fire -
+                """;
+        test("an event parameter becomes its parts, and is built again for the body", () -> {
+            String out = rewrite(spread, "package app;\nimport game.Press;\nclass A extends game.Pad {\n"
+                    + "    public boolean press(Press e, boolean twice) { return twice || super.press(e, twice); }\n"
+                    + "    public void fire(Press e) { e.key(); super.fire(e); }\n    void press() { press(); }\n}\n");
+            check(out.contains("import own.Press;"), out);
+            check(out.contains("public boolean press(int e$key, int e$mods) { own.Press e = own.Press.of(e$key, e$mods);"
+                    + " boolean twice = false; return twice || super.press(e.key(), e.mods()); }"), out);
+            check(out.contains("public void fire() { own.Press e = own.Press.of(); e.key(); super.fire(); }"), out);
+            check(out.contains("void press() { press(); }"), out);
+        });
+        test("spread: another first parameter stays, an unclear call is refused", () -> {
+            String use = "class A extends game.Pad { public void fire(Press e) { super.fire(e); }"
+                    + " boolean press(Press e) { return super.press(e); } void press(int x) {} %s }";
+            String out = rewrite(spread, "package app;\nimport game.Press;\n" + use.formatted(""));
+            check(out.contains("void press(int x) {}"), out);
+            fails("ambiguous", () -> rewrite(spread, "package app;\nimport game.Press;\n"
+                    + use.formatted("void f(Object o) { press(o); }")));
+        });
+
         // Ambiguity and collisions
         refused("ambiguous", HEAD + "class A { void extract(int x) {} }");
         refused("ambiguous", HEAD + "class A { void f(Object o) { new game.Widget().extract(o, 1); } }");
@@ -108,6 +133,8 @@ public final class NameTableTest {
         table("is mapped itself", "type a.B a.C\ntype a.C a.D");
         table("no change", "type a.B a.B");
         table("has no type rule", "call a.B.m n");
+        table("has no type rule", "spread a.B.m x:int");
+        table("expected name:type", "type a.B a.C\nspread a.B.m x");
         test("an unused rule is refused", () -> fails("no source uses it",
                 () -> rewrite(TABLE + "type game.Unused game.Used\n", USES)));
 
@@ -122,7 +149,7 @@ public final class NameTableTest {
             Path root = tree(USES, HEAD + "class B { String s = \"game.draw.Extractor\"; }");
             Path out = Files.createTempDirectory("names");
             fails("needs a version adapter", () -> NameTable.run(root.resolve("table"), root, list(root,
-                    List.of("app/A.java", "app/B.java")), out, List.of()));
+                    List.of("app/A.java", "app/B.java")), out, List.of(), List.of()));
             same(Files.readString(root.resolve("app/A.java")), USES);
             try (Stream<Path> written = Files.list(out)) {
                 check(written.findAny().isEmpty(), "output after a failure");
@@ -191,7 +218,7 @@ public final class NameTableTest {
 
     private static Path run(Path root, List<String> files) throws IOException {
         Path out = Files.createTempDirectory("names");
-        NameTable.run(root.resolve("table"), root, list(root, files), out, List.of());
+        NameTable.run(root.resolve("table"), root, list(root, files), out, List.of(), List.of());
         return out;
     }
 
@@ -206,7 +233,7 @@ public final class NameTableTest {
         check(ToolProvider.getSystemJavaCompiler().run(null, null, null, args.toArray(String[]::new)) == 0, "test classes");
         NameTable names = new NameTable(table.lines().toList());
         try (var loader = new URLClassLoader(new URL[] {root.resolve("out").toUri().toURL()}, null)) {
-            names.checkTarget(loader);
+            names.checkTarget(loader, java.util.Set.of("own.Press"));
         }
         check(message == null ? names.problems.isEmpty() : names.problems.stream().anyMatch(l -> l.contains(message)),
                 String.valueOf(names.problems));

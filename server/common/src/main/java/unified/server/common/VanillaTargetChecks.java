@@ -61,7 +61,7 @@ public final class VanillaTargetChecks implements TargetChecks {
 
     /** Whether the player is the owner of the integrated server it plays on; never on a dedicated server. */
     static boolean isHost(ServerPlayer player) {
-        return player.level().getServer().isSingleplayerOwner(player.nameAndId());
+        return Players.ownsWorld(player.level().getServer(), player);
     }
 
     @Override

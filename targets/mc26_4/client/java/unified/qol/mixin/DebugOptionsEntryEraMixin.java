@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import unified.qol.core.color.ColorSwatch;
 import unified.qol.core.era.EraWidgets;
+import unified.qol.feature.enhanceddebug.DebugScreens;
 import unified.qol.feature.enhanceddebug.EnhancedDebugHooks;
 
 /**
@@ -56,7 +57,7 @@ abstract class DebugOptionsEntryEraMixin extends DebugOptionsScreen.AbstractOpti
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void qolUnified$addSwatch(CallbackInfo ci) {
-        if (EnhancedDebugHooks.colorable(BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.getValue(key))) {
+        if (DebugScreens.colorable(BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.getValue(key))) {
             qolUnified$swatch = EnhancedDebugHooks.swatch(key.identifier(), key.identifier().getPath());
             children.add(qolUnified$swatch);
         }

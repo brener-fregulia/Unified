@@ -1,8 +1,8 @@
 package unified.qol.feature.foodhud;
 
+import unified.client.HeldKeys;
 import unified.qol.core.SettingsSnapshot;
 import java.util.Optional;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -29,7 +29,7 @@ public record FoodTooltip(int nutrition, float saturation) implements TooltipCom
     private static boolean visible(String mode) {
         return switch (mode) {
             case FoodHudSettings.TOOLTIP_ALWAYS -> true;
-            case FoodHudSettings.TOOLTIP_SHIFT -> Minecraft.getInstance().hasShiftDown();
+            case FoodHudSettings.TOOLTIP_SHIFT -> HeldKeys.shift();
             default -> false;
         };
     }

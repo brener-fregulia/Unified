@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import unified.qol.core.debug.DebugTint;
+import unified.qol.feature.enhanceddebug.DebugScreens;
 import unified.qol.feature.enhanceddebug.EnhancedDebugHooks;
 
 /**
@@ -50,7 +51,7 @@ abstract class DebugOverlayEraMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntries;getEntry(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/gui/components/debug/DebugScreenEntry;"))
     private DebugScreenEntry qolUnified$metricEntry(Identifier id, Operation<DebugScreenEntry> original) {
-        DebugScreenEntry metric = EnhancedDebugHooks.metricEntry(id);
+        DebugScreenEntry metric = DebugScreens.metricEntry(id);
         return metric != null ? metric : original.call(id);
     }
 

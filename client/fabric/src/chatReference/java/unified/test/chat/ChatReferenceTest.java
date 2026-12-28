@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.ObjectContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.chat.contents.objects.PlayerSprite;
+import unified.server.common.Players;
 import unified.test.acceptance.AcceptanceEvidence;
 import unified.test.era.TestEra;
 
@@ -32,7 +33,7 @@ public final class ChatReferenceTest implements FabricClientGameTest {
                     }
                 });
                 ctx.takeScreenshot("chatheads-external-only");
-                String name = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
+                String name = ctx.computeOnClient(mc -> Players.name(mc.player.getGameProfile()));
                 ctx.setScreen(() -> new net.minecraft.client.gui.screens.ChatScreen("", false));
                 ctx.getInput().typeChars("/msg " + name.substring(0, name.length() - 1));
                 ctx.waitTicks(7);

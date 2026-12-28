@@ -92,7 +92,7 @@ final class HostDiagnostics implements CompanionDiagnostics.Source {
     @Override
     public CompanionDiagnostics.OnlinePlayer player(String name) {
         ServerPlayer player = server.getPlayerList().getPlayerByName(name);
-        return player == null ? null : new CompanionDiagnostics.OnlinePlayer(player.getGameProfile().name(),
+        return player == null ? null : new CompanionDiagnostics.OnlinePlayer(Players.name(player.getGameProfile()),
                 player.getUUID(), host.loader().canSend(player));
     }
 }

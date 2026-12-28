@@ -35,8 +35,8 @@ public final class ZoomHooks {
         if (key != null) {
             return;
         }
-        key = LoaderHooks.get().registerKey(new KeyMapping(KEY_ZOOM, ClientEra.KEYBOARD,
-                InputConstants.KEY_Z, SettingsKeyBinding.category()));
+        key = LoaderHooks.get().registerKey(SettingsKeyBinding.category().key(KEY_ZOOM, ClientEra.KEYBOARD,
+                InputConstants.KEY_Z));
         LoaderHooks.get().onTick(ZoomHooks::tick);
         LoaderHooks.get().onDisconnect(minecraft -> CONTROLLER.reset());
     }

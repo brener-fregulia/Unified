@@ -7,7 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.resources.Identifier;
+import unified.client.KeyCategory;
 import unified.client.era.ClientEra;
 
 /**
@@ -23,12 +23,11 @@ public final class DevKeyMappings implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        KeyMapping.Category category = KeyMapping.Category.register(
-                Identifier.fromNamespaceAndPath("qol_unified_dev", "samples"));
-        KeyMappingHelper.registerKeyMapping(new KeyMapping(ON_Q, ClientEra.KEYBOARD,
-                InputConstants.KEY_Q, category));
-        KeyMappingHelper.registerKeyMapping(new KeyMapping(UNBOUND, ClientEra.KEYBOARD,
-                InputConstants.UNKNOWN.getValue(), category));
+        KeyCategory category = KeyCategory.of("qol_unified_dev", "samples");
+        KeyMappingHelper.registerKeyMapping(category.key(ON_Q, ClientEra.KEYBOARD,
+                InputConstants.KEY_Q));
+        KeyMappingHelper.registerKeyMapping(category.key(UNBOUND, ClientEra.KEYBOARD,
+                InputConstants.UNKNOWN.getValue()));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             KeyMapping zoom = KeyMapping.get("qol_unified.key.zoom");
             if (zoom != null) {

@@ -454,7 +454,7 @@ public final class UnifiedSettingsScreen extends Screen {
         int span = compact() ? width - 2 * GAP : workspaceWidth();
         StringWidget messageLine = new StringWidget(left, height - footerHeight() + 3, span, font.lineHeight, message,
                 font);
-        messageLine.setMaxWidth(span);
+        EraControls.fit(messageLine, span);
         addRenderableWidget(messageLine);
         messageWidget = messageLine;
         setMessage(message, messageIsError);

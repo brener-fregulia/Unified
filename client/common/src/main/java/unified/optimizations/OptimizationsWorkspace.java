@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import unified.client.era.EraControls;
 import unified.optimizations.core.OptimizationFeature;
 import unified.optimizations.core.OptimizationFeatures;
 import unified.optimizations.core.Optimizations;
@@ -83,7 +84,7 @@ public final class OptimizationsWorkspace implements SettingsWorkspace {
         }
         StringWidget statusWidget = new StringWidget(area.getX() + 4, area.getY() + 11, textWidth, font.lineHeight,
                 status, font);
-        statusWidget.setMaxWidth(textWidth);
+        EraControls.fit(statusWidget, textWidth);
         area.add(statusWidget);
         MultiLineTextWidget description = new MultiLineTextWidget(
                 Component.translatable(feature.descriptionKey()).withColor(MUTED), font).setMaxWidth(area.getWidth() - 16);

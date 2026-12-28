@@ -384,7 +384,7 @@ final class SettingsWorkspaceGameTest {
             if (w.getMessage().getContents() instanceof TranslatableContents t
                     && t.getKey().equals(WorkspaceKeys.DOCS_FEATURE)) {
                 ClientEra.screen(mc).setFocused(w);
-                w.keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
+                pressKey(w, InputConstants.KEY_RETURN);
             }
         }));
         ctx.waitTicks(2);
@@ -744,14 +744,14 @@ final class SettingsWorkspaceGameTest {
         selectFeature("chat_heads");
         boolean toggled = ctx.computeOnClient(mc -> {
             FeatureSwitch toggle = find(ClientEra.screen(mc), FeatureSwitch.class).orElseThrow();
-            toggle.keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
+            pressKey(toggle, InputConstants.KEY_RETURN);
             return !draft(mc).choice("chat_heads").enabled();
         });
         check(toggled && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("INACTIVE"),
                 "Enter toggles and applies");
         boolean space = ctx.computeOnClient(mc -> {
             FeatureSwitch toggle = find(ClientEra.screen(mc), FeatureSwitch.class).orElseThrow();
-            toggle.keyPressed(TestEra.key(InputConstants.KEY_SPACE, 0, 0));
+            pressKey(toggle, InputConstants.KEY_SPACE);
             return draft(mc).choice("chat_heads").enabled();
         });
         check(space && QolUnifiedClient.core().lifecycle().state("chat_heads").name().equals("ACTIVE"),
@@ -1037,14 +1037,14 @@ final class SettingsWorkspaceGameTest {
         clickTab("unified_optimizations");
         check(optSecond.equals(selected()), "Optimizations remembers its own page");
         // Keyboard: Right on a focused tab moves to the next module and keeps focus on the selector.
-        ctx.runOnClient(mc -> screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_optimizations"))
-                .findFirst().orElseThrow().keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0)));
+        ctx.runOnClient(mc -> pressKey(screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_optimizations"))
+                .findFirst().orElseThrow(), InputConstants.KEY_RIGHT));
         ctx.waitTicks(2);
         check("unified_server".equals(activeModule()), "Right: next module");
         check(ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused() instanceof ModuleTab t
                 && t.moduleId().equals("unified_server")), "focus stays on the selector");
-        ctx.runOnClient(mc -> screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_server"))
-                .findFirst().orElseThrow().keyPressed(TestEra.key(InputConstants.KEY_RIGHT, 0, 0)));
+        ctx.runOnClient(mc -> pressKey(screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals("unified_server"))
+                .findFirst().orElseThrow(), InputConstants.KEY_RIGHT));
         ctx.waitTicks(2);
         check("qol_unified".equals(activeModule()), "Right wraps to the first module");
         // An unsaved (invalid) QoL draft survives switching modules; switching never applies or discards it.
@@ -1165,7 +1165,7 @@ final class SettingsWorkspaceGameTest {
                 "then the first grid button");
         ctx.runOnClient(mc -> {
             ClientEra.screen(mc).setFocused(optionsButtonWidget(mc));
-            optionsButtonWidget(mc).keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
+            pressKey(optionsButtonWidget(mc), InputConstants.KEY_RETURN);
         });
         ctx.waitForScreen(UnifiedSettingsScreen.class);
         ctx.waitTicks(2);
@@ -1306,10 +1306,8 @@ final class SettingsWorkspaceGameTest {
      */
     private void chatHeadsSampleSkins() {
         List<String> skins = ctx.computeOnClient(mc -> unified.qol.feature.chatheads.ChatHeadsComparison
-                .profilesForDevelopment().stream().map(p -> {
-                    var skin = mc.playerSkinRenderCache().getOrDefault(p).playerSkin();
-                    return skin.body().texturePath() + " " + skin.model();
-                }).toList());
+                .headsForDevelopment().stream()
+                .map(unified.qol.feature.chatheads.PlayerHeads::skinForDevelopment).toList());
         check(skins.equals(List.of("minecraft:textures/entity/player/slim/alex.png SLIM",
                 "minecraft:textures/entity/player/wide/steve.png WIDE")), "Alex and Steve wear their own skins: " + skins);
         selectFeature("chat_heads");
@@ -1557,7 +1555,7 @@ final class SettingsWorkspaceGameTest {
         visit(ClientEra.screen(mc), w -> {
             if (w.getMessage().getContents() instanceof TranslatableContents t
                     && t.getKey().equals(UiKeys.category(category))) {
-                w.keyPressed(TestEra.key(key, 0, 0));
+                pressKey(w, key);
             }
         });
     }
@@ -1672,5 +1670,11 @@ final class SettingsWorkspaceGameTest {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }
+    }
+
+    /** A key press on one widget; the name table splits an event only when it is a variable. */
+    private static boolean pressKey(net.minecraft.client.gui.components.events.GuiEventListener widget, int key) {
+        KeyEvent event = TestEra.key(key, 0, 0);
+        return widget.keyPressed(event);
     }
 }

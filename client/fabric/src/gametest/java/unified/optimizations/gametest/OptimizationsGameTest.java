@@ -1,5 +1,6 @@
 package unified.optimizations.gametest;
 
+import net.minecraft.client.input.KeyEvent;
 import unified.client.LoaderHooks;
 import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
@@ -113,12 +114,12 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> ((UnifiedSettingsScreen) ClientEra.screen(mc)).select("unified_optimizations", FAST_QUIT));
         ctx.waitTicks(2);
         boolean before = ctx.computeOnClient(mc -> Optimizations.isEnabled(FAST_QUIT));
-        ctx.runOnClient(mc -> switchOf(mc).onPress(TestEra.key(257, 0, 0)));
+        ctx.runOnClient(mc -> activate(switchOf(mc)));
         ctx.waitTicks(2);
         check(Optimizations.isEnabled(FAST_QUIT) != before, "the switch applies at once");
         check(read(configFile()).contains("\"fast_quit\""), "and is saved to config/unified_optimizations");
         ctx.takeScreenshot("optimizations-settings-fast-quit");
-        ctx.runOnClient(mc -> switchOf(mc).onPress(TestEra.key(257, 0, 0)));
+        ctx.runOnClient(mc -> activate(switchOf(mc)));
         ctx.waitTicks(2);
         check(Optimizations.isEnabled(FAST_QUIT) == before, "switched back");
         ctx.setScreen(TitleScreen::new);
@@ -416,5 +417,11 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
     @SuppressWarnings("unused")
     private static int widgets(Minecraft mc) {
         return LoaderHooks.get().widgets(ClientEra.screen(mc)).size();
+    }
+
+    /** Enter on one button; the name table drops an event only when it is a variable. */
+    private static void activate(net.minecraft.client.gui.components.AbstractButton button) {
+        KeyEvent enter = TestEra.key(257, 0, 0);
+        button.onPress(enter);
     }
 }

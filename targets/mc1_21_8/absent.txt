@@ -1,0 +1,10 @@
+# Shared classes and adapters of later versions that Minecraft 1.21.8 and older have nothing for. targets/legacy.gradle.kts
+# leaves them out of every source set, and a Mixin also out of qol_unified.mixins.json.
+unified/qol/core/era/EraDebug.java
+unified/qol/feature/enhanceddebug/MetricDebugEntry.java
+unified/qol/mixin/DebugDisplayerEraMixin.java
+unified/qol/mixin/DebugOptionsEntryEraMixin.java
+unified/qol/mixin/DebugOptionsScreenAccessor.java
+unified/qol/core/era/EraHeads.java
+unified/qol/mixin/LevelExtractionMixin.java
+unified/qol/core/era/LevelExtraction.java

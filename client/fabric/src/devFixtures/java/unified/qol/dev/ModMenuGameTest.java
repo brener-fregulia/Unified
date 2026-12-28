@@ -99,7 +99,7 @@ final class ModMenuGameTest {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
                     && row.getRow().moduleId().equals("qol_unified")
                     && "hud_information".equals(row.getRow().categoryId())) {
-                w.keyPressed(TestEra.key(hudOpen ? InputConstants.KEY_LEFT : InputConstants.KEY_RIGHT, 0, 0));
+                pressKey(w, hudOpen ? InputConstants.KEY_LEFT : InputConstants.KEY_RIGHT);
             }
         }));
         ctx.waitTicks(2);
@@ -131,7 +131,7 @@ final class ModMenuGameTest {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
                     && row.getRow().moduleId().equals("qol_unified")
                     && "hud_information".equals(row.getRow().categoryId())) {
-                w.keyPressed(TestEra.key(hudOpen ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT, 0, 0));
+                pressKey(w, hudOpen ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT);
             }
         }));
         ctx.waitTicks(2);
@@ -231,5 +231,11 @@ final class ModMenuGameTest {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }
+    }
+
+    /** A key press on one widget; the name table splits an event only when it is a variable. */
+    private static boolean pressKey(net.minecraft.client.gui.components.events.GuiEventListener widget, int key) {
+        KeyEvent event = TestEra.key(key, 0, 0);
+        return widget.keyPressed(event);
     }
 }

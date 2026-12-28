@@ -28,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.HeldKeys;
 import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
@@ -216,7 +217,7 @@ public final class ContainerViews {
                 if (active(container) == null) {
                     return true;
                 }
-                boolean shift = event.hasShiftDown() || mc.hasShiftDown();
+                boolean shift = event.hasShiftDown() || HeldKeys.shift();
                 if (covers(container, event.x(), event.y())) {
                     CONSUMED.add(event.button());
                     if (innerAt(container, event.x(), event.y()) >= 0) refused(container);

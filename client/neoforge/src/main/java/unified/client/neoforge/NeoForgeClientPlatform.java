@@ -2,7 +2,6 @@ package unified.client.neoforge;
 
 import java.nio.file.Path;
 import net.minecraft.SharedConstants;
-import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.FMLPaths;
 import unified.client.ClientPlatform;
 import unified.client.LoaderHooks;
@@ -28,7 +27,7 @@ final class NeoForgeClientPlatform implements ClientPlatform {
 
     @Override
     public boolean isDevelopmentEnvironment() {
-        return !FMLLoader.getCurrent().isProduction();
+        return !EraFml.production();
     }
 
     @Override

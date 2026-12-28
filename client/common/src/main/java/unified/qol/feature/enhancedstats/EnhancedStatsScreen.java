@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import unified.client.SelectableRow;
 import unified.client.era.TextBoxes;
 import unified.qol.core.era.EraGui;
 import unified.qol.core.era.EraTabs;
@@ -487,7 +488,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
         }
     }
 
-    private abstract class Row extends ObjectSelectionList.Entry<Row> {
+    private abstract class Row extends SelectableRow<Row> {
         /** Position in the list, set when the entries are built (alternating row colors without a lookup). */
         int index;
 

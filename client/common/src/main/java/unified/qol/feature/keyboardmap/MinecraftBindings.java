@@ -10,6 +10,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import unified.client.KeyCategory;
 import unified.client.LoaderHooks;
 import unified.qol.core.era.EraInputs;
 
@@ -86,7 +87,7 @@ final class MinecraftBindings implements RemapSession.BindingStore {
         for (KeyMapping mapping : mappings) {
             InputId input = toInput(LoaderHooks.get().boundKey(mapping));
             bindings.add(new Binding(mapping.getName(), Component.translatable(mapping.getName()).getString(),
-                    mapping.getCategory().label().getString(),
+                    KeyCategory.nameOf(mapping),
                     input == null ? "" : mapping.getTranslatedKeyMessage().getString(), input,
                     toInput(mapping.getDefaultKey()), owner(mapping), context(mapping)));
         }

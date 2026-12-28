@@ -15,7 +15,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import unified.client.era.ClientEra;
 import unified.client.era.TextBoxes;
-import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraDebugOverlay;
 
 /**
  * A small color picker (enhanced-debug-v1.md §5.3): a preview, a hexadecimal field, red/green/blue sliders, a preset
@@ -229,7 +229,7 @@ public final class ColorPickerScreen extends Screen {
     @Override
     public void extractBlurredBackground(GuiGraphicsExtractor graphics) {
         if (debugBackground) {
-            EraClient.extractDebugOverlay(minecraft, graphics);
+            EraDebugOverlay.extract(minecraft, graphics);
         }
         super.extractBlurredBackground(graphics);
     }

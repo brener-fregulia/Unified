@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.HeldKeys;
 import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
@@ -2288,7 +2289,7 @@ final class InventoryTabsGameTest {
      * input always reports no modifiers, so vanilla never sees Shift + click from it; the PO's case carries Shift.
      */
     static void button(net.minecraft.client.Minecraft mc, int button, boolean press) {
-        int modifiers = mc.hasShiftDown() ? 1 : 0;
+        int modifiers = HeldKeys.shift() ? 1 : 0;
         ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler).invokeOnButton(
                 mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(button, modifiers),
                 press ? 1 : 0);

@@ -74,11 +74,11 @@ public final class NeoForgeScreens {
             if (listeners == null) {
                 return;
             }
-            if (!listeners.clicks.allow(l -> l.test(event.getMouseButtonEvent()))) {
+            if (!listeners.clicks.allow(l -> l.test(ScreenInput.mouse(event)))) {
                 event.setCanceled(true);
                 return;
             }
-            listeners.beforeClick.forEach(l -> l.accept(event.getMouseButtonEvent()));
+            listeners.beforeClick.forEach(l -> l.accept(ScreenInput.mouse(event)));
         });
         bus.addListener((ScreenEvent.MouseButtonPressed.Post event) -> {
             Listeners listeners = screens.get(event.getScreen());
@@ -88,13 +88,13 @@ public final class NeoForgeScreens {
         });
         bus.addListener((ScreenEvent.MouseDragged.Pre event) -> {
             Listeners listeners = screens.get(event.getScreen());
-            if (listeners != null && !listeners.drags.allow(l -> l.test(event.getMouseButtonEvent()))) {
+            if (listeners != null && !listeners.drags.allow(l -> l.test(ScreenInput.mouse(event)))) {
                 event.setCanceled(true);
             }
         });
         bus.addListener((ScreenEvent.MouseButtonReleased.Pre event) -> {
             Listeners listeners = screens.get(event.getScreen());
-            if (listeners != null && !listeners.releases.allow(l -> l.test(event.getMouseButtonEvent()))) {
+            if (listeners != null && !listeners.releases.allow(l -> l.test(ScreenInput.mouse(event)))) {
                 event.setCanceled(true);
             }
         });
@@ -107,20 +107,20 @@ public final class NeoForgeScreens {
         });
         bus.addListener((ScreenEvent.KeyPressed.Pre event) -> {
             Listeners listeners = screens.get(event.getScreen());
-            if (listeners != null && !listeners.keys.allow(l -> l.test(event.getKeyEvent()))) {
+            if (listeners != null && !listeners.keys.allow(l -> l.test(ScreenInput.key(event)))) {
                 event.setCanceled(true);
             }
         });
         bus.addListener((ScreenEvent.KeyPressed.Post event) -> {
             Listeners listeners = screens.get(event.getScreen());
             if (listeners != null) {
-                listeners.afterKey.forEach(l -> l.accept(event.getKeyEvent()));
+                listeners.afterKey.forEach(l -> l.accept(ScreenInput.key(event)));
             }
         });
         bus.addListener((ScreenEvent.KeyReleased.Pre event) -> {
             Listeners listeners = screens.get(event.getScreen());
             if (listeners != null) {
-                listeners.beforeKeyRelease.forEach(l -> l.accept(event.getKeyEvent()));
+                listeners.beforeKeyRelease.forEach(l -> l.accept(ScreenInput.key(event)));
             }
         });
         bus.addListener((ScreenEvent.Render.Pre event) -> {

@@ -46,8 +46,8 @@ public final class LightOverlayHooks {
         if (key != null) {
             return;
         }
-        key = LoaderHooks.get().registerKey(new KeyMapping(KEY, ClientEra.KEYBOARD,
-                InputConstants.UNKNOWN.getValue(), SettingsKeyBinding.category()));
+        key = LoaderHooks.get().registerKey(SettingsKeyBinding.category().key(KEY, ClientEra.KEYBOARD,
+                InputConstants.UNKNOWN.getValue()));
         LoaderHooks.get().onTick(LightOverlayHooks::tick);
         LoaderHooks.get().onDisconnect(minecraft -> minecraft.execute(LightOverlayHooks::reset));
         LoaderHooks.get().onChunkLoad((world, chunk) -> {

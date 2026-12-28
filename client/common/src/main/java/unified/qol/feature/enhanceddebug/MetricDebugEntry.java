@@ -8,11 +8,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import unified.qol.core.debug.DebugMetric;
-import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraDebug;
 
 /**
  * Draws one Unified metric inside the vanilla F3 loop (enhanced-debug-v1.md §6.3). Never registered with the game:
- * {@link EnhancedDebugHooks#metricEntry} hands it to the loop for the metric's private identifier only.
+ * {@link DebugScreens#metricEntry} hands it to the loop for the metric's private identifier only.
  */
 final class MetricDebugEntry implements DebugScreenEntry {
     private final Identifier id;
@@ -27,7 +27,7 @@ final class MetricDebugEntry implements DebugScreenEntry {
     public void display(DebugScreenDisplayer displayer, Level level, LevelChunk clientChunk, LevelChunk serverChunk) {
         List<String> lines = metric.lines();
         if (!lines.isEmpty()) {
-            EraClient.debugGroup(displayer, id, I18n.get(metric.nameKey()), EnhancedDebugHooks.metricRgb(metric),
+            EraDebug.debugGroup(displayer, id, I18n.get(metric.nameKey()), EnhancedDebugHooks.metricRgb(metric),
                     lines);
         }
     }

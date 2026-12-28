@@ -11,6 +11,8 @@ import unified.qol.feature.targetinfo.TargetInfoRenderer;
 import unified.qol.feature.targetinfo.TargetInfoSettings;
 import unified.qol.feature.targetinfo.TargetView;
 import unified.qol.feature.targetinfo.ToolAdvice.Mark;
+import unified.client.KnownPlayers;
+import unified.server.common.Players;
 import unified.test.era.TestEra;
 import java.util.ArrayList;
 import java.util.List;
@@ -1543,8 +1545,7 @@ final class TargetInfoGameTest {
         shot("40-horse-owner-server");
         remove("horse");
         // An offline owner the server's user cache knows.
-        server.runOnServer(s -> s.services().nameToIdCache().add(
-                new net.minecraft.server.players.NameAndId(OFFLINE_OWNER, "CachedOwner")));
+        server.runOnServer(s -> Players.remember(s, OFFLINE_OWNER, "CachedOwner"));
         sent = ownedAnimal("donkey", (s, e) -> ownedBy(e, OFFLINE_OWNER), "Owner: CachedOwner", 20);
         check(sent <= 1, "offline cached owner: at most one query: " + sent);
         shot("41-donkey-cached-owner");
@@ -1554,8 +1555,7 @@ final class TargetInfoGameTest {
         check(sent == 1, "unknown owner: one query: " + sent);
         remove("horse");
         // Names withheld by the administrator (live): the owner stays anonymous unless the client knows it.
-        boolean sharedCache = ctx.computeOnClient(mc -> mc.services().nameToIdCache()) == server.computeOnServer(
-                s -> s.services().nameToIdCache());
+        boolean sharedCache = ctx.computeOnClient(mc -> KnownPlayers.name(mc, OFFLINE_OWNER)) != null;
         unified.server.common.CompanionServer host = unified.qol.core.companion.IntegratedHost.current();
         unified.protocol.server.CompanionConfig d = unified.protocol.server.CompanionConfig.defaults();
         server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),

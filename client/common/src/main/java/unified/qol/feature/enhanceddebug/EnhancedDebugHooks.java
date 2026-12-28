@@ -7,10 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.debug.DebugEntryCategory;
-import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -28,7 +25,6 @@ import unified.qol.core.debug.DebugMetrics;
 import unified.qol.core.debug.MetricMode;
 import unified.qol.core.era.EraClient;
 import unified.qol.core.era.EraDebugOptions;
-import unified.qol.mixin.DebugOptionsScreenAccessor;
 
 /**
  * Enhanced Debug's join points (enhanced-debug-v1.md §4). The version Mixins call these methods; each returns the
@@ -39,7 +35,7 @@ import unified.qol.mixin.DebugOptionsScreenAccessor;
  * the help lines) stay vanilla.
  *
  * <p>Metrics (ED2): a visible Unified metric is appended to the overlay's list of enabled entries under a private
- * identifier that is never registered or saved, and resolved to its {@link MetricDebugEntry}; the vanilla loop then
+ * identifier that is never registered or saved, and resolved to its entry by {@link DebugScreens}; the vanilla loop then
  * draws it like any entry, once.
  */
 public final class EnhancedDebugHooks {
@@ -53,7 +49,6 @@ public final class EnhancedDebugHooks {
 
     // Render thread only.
     private static final Map<Identifier, Integer> RESOLVED = new HashMap<>();
-    private static final Map<Identifier, MetricDebugEntry> METRIC_ENTRIES = new HashMap<>();
     private static SettingsSnapshot resolvedFor;
     private static Identifier previewId;
     private static int previewRgb;
@@ -65,6 +60,7 @@ public final class EnhancedDebugHooks {
         LoaderHooks.get().hudAfterBossBars(LABEL_ELEMENT, EntityCountLabel::extract);
         LoaderHooks.get().onTick(EntityCounter::tick);
         LoaderHooks.get().onDisconnect(mc -> EntityCounter.clear());
+        DebugScreens.install();
     }
 
     static void disabled() {
@@ -134,11 +130,6 @@ public final class EnhancedDebugHooks {
 
     // ---- ED1: F3 + F6 swatches ----
 
-    /** Whether an entry gets a color swatch: a text entry (renderer toggles draw no text). */
-    public static boolean colorable(DebugScreenEntry entry) {
-        return active() && entry != null && entry.category() == DebugEntryCategory.SCREEN_TEXT;
-    }
-
     /** The swatch of one F3 + F6 row; pressing it opens the picker over the F3 + F6 screen. */
     public static ColorSwatch swatch(Identifier id, String name) {
         Component subject = Component.literal(name);
@@ -148,14 +139,7 @@ public final class EnhancedDebugHooks {
     private static void openPicker(Identifier id, Component subject) {
         Minecraft mc = Minecraft.getInstance();
         Screen parent = ClientEra.screen(mc);
-        String search = "";
-        double scroll = 0;
-        if (parent instanceof DebugOptionsScreen options && EraDebugOptions.list(options) != null) {
-            search = ((DebugOptionsScreenAccessor) options).qolUnified$searchBox().getValue();
-            scroll = EraDebugOptions.list(options).scrollAmount();
-        }
-        String keepSearch = search;
-        double keepScroll = scroll;
+        Runnable samePosition = DebugScreens.keepPosition(parent);
         String key = id.toString();
         ColorPickerScreen picker = new ColorPickerScreen(parent, subject, entryRgb(id), DebugPalette.defaultOf(key),
                 new ColorPickerScreen.Listener() {
@@ -185,13 +169,7 @@ public final class EnhancedDebugHooks {
                     previewId = null;
                     saveColors(Map::clear);
                 }, true);
-        picker.afterReturn(() -> {
-            // Returning re-initializes the F3 + F6 screen: show the same search and scroll position again.
-            if (ClientEra.screen(mc) instanceof DebugOptionsScreen options && EraDebugOptions.list(options) != null) {
-                EraDebugOptions.search(options, keepSearch);
-                EraDebugOptions.list(options).setScrollAmount(keepScroll);
-            }
-        });
+        picker.afterReturn(samePosition);
         ClientEra.open(mc, picker);
     }
 
@@ -279,21 +257,10 @@ public final class EnhancedDebugHooks {
         return visible == null ? List.of() : visible;
     }
 
-    /** The entry that draws a metric, for a private metric identifier; null for any other identifier. */
-    public static DebugScreenEntry metricEntry(Identifier id) {
-        if (!isMetricId(id) || !active()) {
-            return null;
-        }
-        MetricDebugEntry entry = METRIC_ENTRIES.get(id);
-        if (entry == null) {
-            var metric = DebugMetrics.find(id.getPath().substring(METRIC_PREFIX.length()));
-            if (metric.isEmpty()) {
-                return null;
-            }
-            entry = new MetricDebugEntry(id, metric.get());
-            METRIC_ENTRIES.put(id, entry);
-        }
-        return entry;
+    /** The metric behind a private identifier; null for any other identifier, and while the feature is inactive. */
+    static DebugMetric metric(Identifier id) {
+        return isMetricId(id) && active()
+                ? DebugMetrics.find(id.getPath().substring(METRIC_PREFIX.length())).orElse(null) : null;
     }
 
     /** Whether a metric shows now, by its mode, the F3 overlay state and reduced debug info. */

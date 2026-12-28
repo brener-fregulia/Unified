@@ -118,7 +118,8 @@ public final class SettingsNeoForgeRuntimeTest {
                 unified.client.era.EraControls.init(screen); // re-init: the button is replaced, not duplicated
                 optionsButton(screen, "after resize");
                 // Press it as the keyboard does (Enter on the focused button).
-                ((Button) buttons(screen).getFirst()).onPress(key(InputConstants.KEY_RETURN, 0, 0));
+                KeyEvent enter = key(InputConstants.KEY_RETURN, 0, 0);
+                ((Button) buttons(screen).getFirst()).onPress(enter);
                 next(2);
             }
             case 2 -> {

@@ -41,6 +41,7 @@ import unified.qol.dev.mixin.CreativeScreenAccess;
 import unified.qol.dev.mixin.RecipeBookComponentAccess;
 import unified.qol.dev.mixin.RecipeBookPageAccess;
 import unified.qol.dev.mixin.RecipeBookScreenAccess;
+import unified.server.common.Players;
 import unified.test.era.TestEra;
 
 /**
@@ -189,8 +190,7 @@ final class UnifiedSearchGameTest {
     /** §9: the creative tab is rebuilt (operator items tab on/off); a snapshot of the old contents is never used. */
     private void hostChange() {
         // The operator items tab needs operator rights; /op exists on dedicated servers only (test world only).
-        server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> s.getPlayerList()
-                .op(new net.minecraft.server.players.NameAndId(p.getGameProfile()))));
+        server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(p -> Players.op(s, p)));
         ctx.waitTicks(5);
         check(ctx.computeOnClient(mc -> mc.player.canUseGameMasterBlocks()), "player may use operator blocks");
         openCreative(false);

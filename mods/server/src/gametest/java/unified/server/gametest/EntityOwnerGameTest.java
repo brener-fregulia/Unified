@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +34,7 @@ import unified.protocol.message.Message;
 import unified.protocol.message.Status;
 import unified.protocol.server.CompanionConfig;
 import unified.server.common.CompanionServer;
+import unified.server.common.Players;
 
 /**
  * {@code unified:entity_owner} (TI-O1) on a real dedicated game-test server through the shared core: owners of the
@@ -107,7 +107,7 @@ public class EntityOwnerGameTest {
         assertValueEqual(h, EntityOwner.none(), EntityOwner.decode(wild.data()), "no owner");
 
         UUID cached = UUID.nameUUIDFromBytes("owner-cached".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        h.getLevel().getServer().services().nameToIdCache().add(new NameAndId(cached, "CachedOwner"));
+        Players.remember(h.getLevel().getServer(), cached, "CachedOwner");
         wolf.setTame(true, false);
         wolf.setOwnerReference(EntityReference.of(cached));
         CompoundTag before = saved(wolf);
@@ -131,7 +131,7 @@ public class EntityOwnerGameTest {
     @GameTest
     public void horseFamilyOwnerAndNamesWithheldByPolicy(GameTestHelper h) {
         FakePlayer owner = player(h, "owner-horse", h.absolutePos(AT), 30);
-        h.getLevel().getServer().services().nameToIdCache().add(new NameAndId(owner.getUUID(), "HorseOwner"));
+        Players.remember(h.getLevel().getServer(), owner.getUUID(), "HorseOwner");
         Horse horse = spawn(h, EraTypes.HORSE);
         CompanionServer named = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-horse-viewer", h.absolutePos(AT), 2);

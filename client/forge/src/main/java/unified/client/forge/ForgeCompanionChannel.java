@@ -115,7 +115,7 @@ final class ForgeCompanionChannel implements CompanionChannel {
                 host.left(player, player.level().getServer());
             }
         });
-        TickEvent.ServerTickEvent.Post.BUS.addListener(event -> host.ticked(event.server()));
+        TickEvent.ServerTickEvent.Post.BUS.addListener(event -> host.ticked(ForgeBuses.server(event)));
         ServerStoppedEvent.BUS.addListener(event -> {
             players.clear();
             host.stopped(event.getServer());

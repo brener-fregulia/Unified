@@ -1,5 +1,7 @@
 package unified.qol.ui.screen;
 
+import unified.client.RowList;
+import unified.client.WidgetRow;
 import unified.qol.ui.FeatureComparisons;
 import unified.qol.ui.UiKeys;
 import java.util.ArrayList;
@@ -8,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.network.chat.Component;
@@ -18,7 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
  * The scrolling content of the feature panel (settings-ux-v1.md §5): wrapped text, a comparison, action buttons and
  * setting rows, each with its own height. Labels wrap instead of being clipped; controls sit on the right.
  */
-final class PanelList extends ContainerObjectSelectionList<PanelList.Row> {
+final class PanelList extends RowList<PanelList.Row> {
     static final int TEXT = 0xFFFFFFFF;
     static final int MUTED = 0xFFA8A8A8;
     static final int DIMMED = 0xFFC8C8C8;
@@ -81,7 +82,7 @@ final class PanelList extends ContainerObjectSelectionList<PanelList.Row> {
 
     // ---- Rows ----
 
-    abstract static class Row extends ContainerObjectSelectionList.Entry<Row> {
+    abstract static class Row extends WidgetRow<Row> {
         final int height;
         /** The main text of the row, for tests and narration-free lookups; may be null. */
         Component text;

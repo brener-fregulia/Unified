@@ -1,6 +1,7 @@
 package unified.qol.feature.keyboardmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import unified.client.HeldKeys;
 import unified.client.era.ClientEra;
 import unified.client.era.EraControls;
 import unified.client.era.TextBoxes;
@@ -305,7 +306,7 @@ public final class KeyboardMapScreen extends Screen {
 
     private boolean searchGesture(InputId input) {
         return inspection.focusSearch(input, F,
-                net.minecraft.client.input.InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY);
+                HeldKeys.COMMAND_FOR_CONTROL);
     }
 
     private void updateSummary() {
@@ -544,7 +545,7 @@ public final class KeyboardMapScreen extends Screen {
                 session.cancel();
                 refreshUi();
             } else {
-                InputId input = MinecraftBindings.toInput(InputConstants.getKey(event));
+                InputId input = MinecraftBindings.toInput(HeldKeys.key(event));
                 if (input != null && session.offer(input) == RemapSession.Outcome.APPLIED) {
                     afterChange(id);
                 } else {

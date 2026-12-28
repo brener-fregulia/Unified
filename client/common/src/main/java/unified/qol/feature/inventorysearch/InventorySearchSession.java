@@ -1,6 +1,7 @@
 package unified.qol.feature.inventorysearch;
 
 import unified.client.LoaderHooks;
+import unified.client.era.EraControls;
 import unified.client.era.TextBoxes;
 import unified.qol.core.gui.ContainerViews;
 
@@ -89,9 +90,9 @@ public final class InventorySearchSession {
         field.setHint(Component.translatable(InventorySearchTexts.HINT).withStyle(ChatFormatting.DARK_GRAY));
         field.setValue(text);
         TextBoxes.onText(field, this::onText);
-        toggle = SpriteIconButton.builder(Component.translatable(InventorySearchTexts.OPEN), b -> expandAndFocus(), true)
-                .sprite(SEARCH_ICON, 10, 10).size(SearchFieldLayout.ICON_SIZE, SearchFieldLayout.ICON_SIZE)
-                .withTootip().build();
+        Component open = Component.translatable(InventorySearchTexts.OPEN);
+        toggle = EraControls.named(SpriteIconButton.builder(open, b -> expandAndFocus(), true)
+                .sprite(SEARCH_ICON, 10, 10).size(SearchFieldLayout.ICON_SIZE, SearchFieldLayout.ICON_SIZE), open);
         InventoryLayouts.own(field);
         InventoryLayouts.own(toggle);
         List<AbstractWidget> widgets = LoaderHooks.get().widgets(screen);

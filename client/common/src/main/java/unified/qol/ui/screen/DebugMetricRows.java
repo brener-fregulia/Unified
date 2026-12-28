@@ -34,6 +34,9 @@ final class DebugMetricRows {
     static final String NEEDS_ENHANCED_DEBUG = "qol_unified.debug_metrics.needs_enhanced_debug";
     static final String MODE_NARRATION = "qol_unified.debug_metrics.mode.narration";
     static final String COLORS_DETAIL = "qol_unified.feature.enhanced_debug.colors.detail";
+    static final String COLORS_DETAIL_SETTINGS = "qol_unified.feature.enhanced_debug.colors.detail.settings";
+    static final String ENTRIES = "qol_unified.debug_entries.section";
+    static final String ENTRIES_DESCRIPTION = "qol_unified.debug_entries.section.description";
     static final String METRICS_ELSEWHERE = "qol_unified.feature.enhanced_debug.metrics_elsewhere";
     // Vanilla's F3 + F6 texts and colors: selected Always red, Overlay yellow, Off white; the others gray.
     private static final Component ALWAYS = Component.translatable("debug.entry.always");
@@ -60,6 +63,10 @@ final class DebugMetricRows {
         for (DebugMetric metric : DebugMetrics.all()) {
             settings.add(new unified.settings.api.WorkspaceSetting(searchKey(metric), metric.nameKey(),
                     I18n.get(metric.nameKey()), modes));
+        }
+        for (DebugMetrics.EntryColor entry : DebugMetrics.entryColors()) {
+            settings.add(new unified.settings.api.WorkspaceSetting(entrySearchKey(entry), entry.nameKey(),
+                    I18n.get(entry.nameKey()), List.of()));
         }
         return settings;
     }
@@ -101,7 +108,67 @@ final class DebugMetricRows {
                     && !draft.choice(metric.featureId()).enabled();
             rows.add(metricRow(font, parent, draft, metric, ownerOff || featureOff, width, host));
         }
+        entrySection(font, parent, draft, ownerOff, width, host, rows);
         return rows;
+    }
+
+    /** Where Minecraft has no F3 + F6 screen: a color swatch for each kind of vanilla F3 line. */
+    private static void entrySection(Font font, Screen parent, SettingsDraft draft, boolean dimmed, int width,
+            SettingRows.Host host, List<PanelList.Row> rows) {
+        var entries = DebugMetrics.entryColors();
+        if (entries.isEmpty()) {
+            return;
+        }
+        rows.add(PanelList.divider());
+        rows.add(PanelList.text(font, Component.translatable(ENTRIES), PanelList.TEXT, width));
+        rows.add(PanelList.text(font, Component.translatable(ENTRIES_DESCRIPTION), PanelList.MUTED, width));
+        for (DebugMetrics.EntryColor entry : entries) {
+            String key = entry.id();
+            Component name = Component.translatable(entry.nameKey());
+            var custom = colors(draft).get(key);
+            int standard = entry.defaultRgb();
+            int rgb = custom != null && custom.get(DebugMetrics.RGB) instanceof Integer value ? value : standard;
+            ColorSwatch swatch = new ColorSwatch(0, 0, SWATCH, name, rgb, s -> ClientEra.open(Minecraft.getInstance(),
+                    new ColorPickerScreen(parent, name, rgb, standard, new ColorPickerScreen.Listener() {
+                        @Override
+                        public void apply(int chosen) {
+                            writeColor(draft, key, Map.of(DebugMetrics.RGB, chosen), host);
+                        }
+
+                        @Override
+                        public void reset() {
+                            writeColor(draft, key, null, host);
+                        }
+                    }, null, false)));
+            swatch.active = draft.editable();
+            rows.add(new PanelList.SettingRow(font, name, null, PanelList.MUTED, List.of(swatch), dimmed,
+                    entrySearchKey(entry), width));
+        }
+    }
+
+    /** The key of an F3 line's color row in Settings search. */
+    static String entrySearchKey(DebugMetrics.EntryColor entry) {
+        return "debug_entry." + entry.id();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Map<String, Object>> colors(SettingsDraft draft) {
+        return (Map<String, Map<String, Object>>) draft.choice(DebugMetrics.OWNER).settings().get(DebugMetrics.COLORS);
+    }
+
+    /** Stores an F3 line's color where F3 + F6 stores it on later versions; null goes back to the palette. */
+    private static void writeColor(SettingsDraft draft, String key, Map<String, Object> color, SettingRows.Host host) {
+        if (!draft.editable()) {
+            return;
+        }
+        var colors = new LinkedHashMap<>(colors(draft));
+        if (color == null) {
+            colors.remove(key);
+        } else {
+            colors.put(key, color);
+        }
+        draft.setValue(DebugMetrics.OWNER, DebugMetrics.COLORS, Map.copyOf(colors));
+        host.changed();
     }
 
     private static PanelList.Row metricRow(Font font, Screen parent, SettingsDraft draft, DebugMetric metric,
@@ -204,7 +271,8 @@ final class DebugMetricRows {
                 .build();
         restore.active = custom > 0 && draft.editable();
         var rows = new ArrayList<PanelList.Row>();
-        rows.add(new PanelList.SettingRow(font, label, Component.translatable(COLORS_DETAIL, custom),
+        rows.add(new PanelList.SettingRow(font, label, Component.translatable(
+                DebugMetrics.entryColors().isEmpty() ? COLORS_DETAIL : COLORS_DETAIL_SETTINGS, custom),
                 PanelList.MUTED, List.of(restore), off, DebugMetrics.COLORS, width));
         rows.add(PanelList.text(font, Component.translatable(METRICS_ELSEWHERE), PanelList.MUTED, width));
         return rows;

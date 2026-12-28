@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import net.minecraft.client.input.KeyEvent;
 import unified.client.era.ClientEra;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -458,7 +459,7 @@ final class KeyboardMapGameTest {
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> controlsButton(mc) != null), "Controls has a Keyboard Map button");
         shot("13-controls-entry");
-        ctx.runOnClient(mc -> controlsButton(mc).onPress(null));
+        ctx.runOnClient(mc -> activate(controlsButton(mc)));
         ctx.waitTicks(2);
         check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof KeyboardMapScreen), "button opens it");
         ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
@@ -467,7 +468,7 @@ final class KeyboardMapGameTest {
         check(FeatureActions.find("keyboard_map").isPresent(), "settings action registered");
         if (FabricLoader.getInstance().isModLoaded("controlling")) {
             // With Controlling: its Key Binds screen opens from ours, and ours still opens from Controls.
-            ctx.runOnClient(mc -> controlsButton(mc).onPress(null));
+            ctx.runOnClient(mc -> activate(controlsButton(mc)));
             ctx.waitTicks(2);
             KeyboardMapScreen open = current();
             pressButton(ctx.computeOnClient(mc -> open.children().stream().filter(c -> c instanceof Button b
@@ -641,5 +642,11 @@ final class KeyboardMapGameTest {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }
+    }
+
+    /** Enter on one button; the name table drops an event only when it is a variable. */
+    private static void activate(net.minecraft.client.gui.components.AbstractButton button) {
+        KeyEvent enter = null;
+        button.onPress(enter);
     }
 }

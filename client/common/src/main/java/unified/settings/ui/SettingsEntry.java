@@ -15,8 +15,9 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
+import unified.client.HeldKeys;
+import unified.client.KeyCategory;
 import unified.client.LoaderHooks;
 import unified.client.era.ClientEra;
 import unified.settings.transfer.ConfigTransfers;
@@ -40,9 +41,8 @@ public final class SettingsEntry {
      * bootstrap, before any component starts.
      */
     public static void register() {
-        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "unified"));
         KeyMapping key = LoaderHooks.get().registerKey(
-                new KeyMapping(KEY_OPEN, ClientEra.KEYBOARD, InputConstants.KEY_U, category));
+                KeyCategory.of(MOD_ID, "unified").key(KEY_OPEN, ClientEra.KEYBOARD, InputConstants.KEY_U));
         openKey = key;
         LoaderHooks.get().onTick(minecraft -> onClientTick(minecraft, key));
         LoaderHooks.get().onScreenInit((minecraft, screen) -> {
@@ -51,7 +51,7 @@ public final class SettingsEntry {
             }
             if (screen instanceof TitleScreen) {
                 LoaderHooks.get().screen(screen).afterKey(event -> {
-                    if (!key.isUnbound() && key.matches(event)) {
+                    if (!key.isUnbound() && HeldKeys.matches(key, event)) {
                         ClientEra.open(minecraft, new UnifiedSettingsScreen(screen));
                     }
                 });

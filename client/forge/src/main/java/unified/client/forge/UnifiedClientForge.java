@@ -1,7 +1,6 @@
 package unified.client.forge;
 
 import java.util.List;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -27,7 +26,7 @@ public final class UnifiedClientForge {
     private static final class Client {
         static void install() {
             ForgeHooks hooks = new ForgeHooks();
-            RegisterKeyMappingsEvent.BUS.addListener(event -> hooks.registering(event, () -> {
+            ForgeBuses.keys().addListener(event -> hooks.registering(event, () -> {
                 ClientBootstrap bootstrap = ClientBootstrap.start(new ForgeClientPlatform(hooks),
                         List.of(new UnifiedOptimizationsClient(), new QolUnifiedClient(),
                                 new UnifiedServerSettingsComponent()));

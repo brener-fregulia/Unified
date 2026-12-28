@@ -84,7 +84,7 @@ final class EnhancedDebugGameTest {
             @Override
             public void display(DebugScreenDisplayer displayer, Level level, LevelChunk clientChunk,
                     LevelChunk serverChunk) {
-                EraClient.debugLine(displayer, THIRD_PARTY_LINE);
+                unified.qol.core.era.EraDebug.debugLine(displayer, THIRD_PARTY_LINE);
             }
         });
     }

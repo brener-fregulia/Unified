@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -25,5 +27,15 @@ public final class EraControls {
     /** Lays the screen out again at its current size. */
     public static void init(Screen screen) {
         screen.init(Minecraft.getInstance(), screen.width, screen.height);
+    }
+
+    /** Limits a text widget to {@code width}: longer text is cut. */
+    public static void fit(StringWidget text, int width) {
+        text.setMaxWidth(width);
+    }
+
+    /** Makes the button's name its tooltip. */
+    public static SpriteIconButton named(SpriteIconButton.Builder button, Component name) {
+        return button.withTootip().build(); // vanilla's spelling
     }
 }

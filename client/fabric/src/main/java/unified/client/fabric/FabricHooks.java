@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -15,14 +14,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
-import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.DeltaTracker;
@@ -32,13 +26,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.level.ChunkPos;
@@ -176,9 +166,7 @@ final class FabricHooks implements LoaderHooks {
 
     @Override
     public void onReload(Identifier id, Consumer<ResourceManager> listener) {
-        ResourceLoader resources = ResourceLoader.get(PackType.CLIENT_RESOURCES);
-        resources.registerReloadListener(id, (ResourceManagerReloadListener) listener::accept);
-        resources.addListenerOrdering(ResourceReloaderKeys.Client.LANGUAGES, id);
+        FabricReload.register(id, listener);
     }
 
     @Override
@@ -193,89 +181,5 @@ final class FabricHooks implements LoaderHooks {
     @Override
     public CompanionChannel companion() {
         return companion;
-    }
-
-    /** Fabric keeps one set of events per screen and init; {@link Order} is an event phase. */
-    private record FabricScreen(Screen screen) implements ScreenHooks {
-        private static final Identifier FIRST = Identifier.fromNamespaceAndPath("unified_client", "first");
-        private static final Identifier VIEW = Identifier.fromNamespaceAndPath("unified_client", "view");
-
-        private static <T> void add(Event<T> event, Order order, T listener) {
-            event.addPhaseOrdering(FIRST, VIEW);
-            event.addPhaseOrdering(VIEW, Event.DEFAULT_PHASE);
-            event.register(switch (order) {
-                case FIRST -> FIRST;
-                case VIEW -> VIEW;
-                case NORMAL -> Event.DEFAULT_PHASE;
-            }, listener);
-        }
-
-        @Override
-        public void allowClick(Order order, Predicate<MouseButtonEvent> listener) {
-            add(ScreenMouseEvents.allowMouseClick(screen), order, (s, event) -> listener.test(event));
-        }
-
-        @Override
-        public void allowDrag(Order order, Predicate<MouseButtonEvent> listener) {
-            add(ScreenMouseEvents.allowMouseDrag(screen), order, (s, event, dx, dy) -> listener.test(event));
-        }
-
-        @Override
-        public void allowRelease(Order order, Predicate<MouseButtonEvent> listener) {
-            add(ScreenMouseEvents.allowMouseRelease(screen), order, (s, event) -> listener.test(event));
-        }
-
-        @Override
-        public void allowScroll(Order order, Scroll listener) {
-            add(ScreenMouseEvents.allowMouseScroll(screen), order, (s, x, y, h, v) -> listener.allow(x, y, h, v));
-        }
-
-        @Override
-        public void allowKey(Order order, Predicate<KeyEvent> listener) {
-            add(ScreenKeyboardEvents.allowKeyPress(screen), order, (s, event) -> listener.test(event));
-        }
-
-        @Override
-        public void beforeClick(Consumer<MouseButtonEvent> listener) {
-            ScreenMouseEvents.beforeMouseClick(screen).register((s, event) -> listener.accept(event));
-        }
-
-        @Override
-        public void afterClick(Runnable listener) {
-            ScreenMouseEvents.afterMouseClick(screen).register((s, event, consumed) -> {
-                listener.run();
-                return consumed;
-            });
-        }
-
-        @Override
-        public void afterKey(Consumer<KeyEvent> listener) {
-            ScreenKeyboardEvents.afterKeyPress(screen).register((s, event) -> listener.accept(event));
-        }
-
-        @Override
-        public void beforeKeyRelease(Consumer<KeyEvent> listener) {
-            ScreenKeyboardEvents.beforeKeyRelease(screen).register((s, event) -> listener.accept(event));
-        }
-
-        @Override
-        public void afterTick(Runnable listener) {
-            ScreenEvents.afterTick(screen).register(s -> listener.run());
-        }
-
-        @Override
-        public void beforeExtract(Runnable listener) {
-            EraHooks.beforeExtract(screen, listener);
-        }
-
-        @Override
-        public void afterExtract(Consumer<GuiGraphicsExtractor> listener) {
-            EraHooks.afterExtract(screen, listener);
-        }
-
-        @Override
-        public void onRemove(Runnable listener) {
-            ScreenEvents.remove(screen).register(s -> listener.run());
-        }
     }
 }

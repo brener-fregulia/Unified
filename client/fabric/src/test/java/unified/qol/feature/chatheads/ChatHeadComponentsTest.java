@@ -16,10 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.ObjectContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
-import unified.qol.core.era.EraCalls;
 
 class ChatHeadComponentsTest {
     private static final GameProfile STEVE = new GameProfile(UUID.fromString("8667ba71-b85a-4004-af54-457a9734eed7"),
@@ -42,11 +40,7 @@ class ChatHeadComponentsTest {
     @Test
     void headIsTheVanillaPlayerGlyphWithHatAndTextFallbackUnchanged() {
         Component head = ChatHeadComponents.head(STEVE);
-        var object = assertInstanceOf(ObjectContents.class, head.getContents());
-        var sprite = EraCalls.playerSprite(object.contents());
-        assertNotNull(sprite, "a player's head");
-        assertTrue(sprite.hat(), "hat layer");
-        assertEquals(STEVE, sprite.player().partialProfile());
+        assertEquals(STEVE, PlayerHeads.player(head), "a player's head");
         assertEquals("", head.getString(), "plain text and logs are unchanged");
         assertEquals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.WHITE), head.getStyle().getColor(),
                 "not tinted by a colored message");

@@ -120,7 +120,7 @@ final class NeoForgeHooks implements LoaderHooks {
     @Override
     public List<Mod> modsWithFile(String path) {
         return ModList.get().getMods().stream()
-                .filter(mod -> mod.getOwningFile().getFile().getContents().containsFile(path))
+                .filter(mod -> EraFml.contains(mod.getOwningFile().getFile(), path))
                 .map(mod -> new Mod(mod.getModId(), mod.getDisplayName())).toList();
     }
 
