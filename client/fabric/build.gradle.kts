@@ -62,7 +62,8 @@ val devFixtures: SourceSet by sourceSets.creating {
 val chatReference: SourceSet by sourceSets.creating {
     java.srcDir(rootProject.file("tests/acceptance/java"))
     addAdapters(java, "client/test-java")
-    compileClasspath += sourceSets.main.get().compileClasspath
+    // Compile only: a version's test adapters may name the client's input types (before 1.21.9).
+    compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().runtimeClasspath - sourceSets.main.get().output
 }
 // Optimizations client game tests.

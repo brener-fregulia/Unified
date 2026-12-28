@@ -10,7 +10,6 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -572,10 +571,8 @@ public final class ViewersGameTest implements FabricClientGameTest {
     private void control(int key, int keycode) {
         ctx.getInput().holdControl();
         ctx.runOnClient(mc -> {
-            var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
             for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
-                keyboard.invokeKeyPress(unified.test.era.TestEra.window(mc), action,
-                        TestEra.key(key, keycode, InputConstants.MOD_CONTROL));
+                TestEra.key(mc, key, keycode, InputConstants.MOD_CONTROL, action);
             }
         });
         ctx.getInput().releaseControl();

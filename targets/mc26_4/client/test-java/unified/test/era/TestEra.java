@@ -186,4 +186,15 @@ public final class TestEra {
     public static void disconnect(Minecraft mc, net.minecraft.network.chat.Component reason) {
         mc.disconnectFromWorld(reason);
     }
+
+    /** An empty chat screen. */
+    public static net.minecraft.client.gui.screens.Screen chatScreen() {
+        return new net.minecraft.client.gui.screens.ChatScreen("", false);
+    }
+
+    /** A key event with modifier keys, as the window system sends it: Fabric's test input sends none. */
+    public static void key(Minecraft mc, int key, int code, int modifiers, int action) {
+        ((net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler).invokeKeyPress(
+                window(mc), action, key(key, code, modifiers));
+    }
 }

@@ -178,8 +178,14 @@ public final class TestEra {
 
     /** A mouse button event with modifier keys, as the window system sends it: Fabric's test input sends none. */
     public static void mouse(Minecraft mc, int button, int modifiers, int action) {
+        if (action != 0) {
+            holdModifiers(modifiers, true); // until the button's release, as in a drag
+        }
         ((net.fabricmc.fabric.mixin.client.gametest.input.MouseAccessor) mc.mouseHandler).invokeOnMouseButton(
                 mc.getWindow().getWindow(), button, action, modifiers);
+        if (action == 0) {
+            holdModifiers(modifiers, false);
+        }
     }
 
     /** The window system's handle of the game window. */
@@ -191,5 +197,43 @@ public final class TestEra {
     public static void disconnect(Minecraft mc, net.minecraft.network.chat.Component reason) {
         mc.level.disconnect(reason);
         mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen(), false);
+    }
+
+    /** An empty chat screen. */
+    public static net.minecraft.client.gui.screens.Screen chatScreen() {
+        return new net.minecraft.client.gui.screens.ChatScreen("");
+    }
+
+    /** A key event with modifier keys, as the window system sends it: Fabric's test input sends none. */
+    public static void key(Minecraft mc, int key, int code, int modifiers, int action) {
+        holdModifiers(modifiers, true);
+        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, code, action, modifiers);
+        holdModifiers(modifiers, false);
+    }
+
+    /** 1.21.8 asks the keyboard for Shift, Control and Alt, not the event: Fabric's test keyboard must hold them. */
+    @SuppressWarnings("unchecked")
+    private static void holdModifiers(int modifiers, boolean down) {
+        try {
+            var field = Class.forName("net.fabricmc.fabric.impl.client.gametest.TestInputImpl")
+                    .getDeclaredField("KEYS_DOWN");
+            field.setAccessible(true);
+            var held = (java.util.Set<com.mojang.blaze3d.platform.InputConstants.Key>) field.get(null);
+            int[][] keys = {{org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT},
+                {org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL},
+                {org.lwjgl.glfw.GLFW.GLFW_MOD_ALT, org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT}};
+            for (int[] key : keys) {
+                if ((modifiers & key[0]) != 0) {
+                    var name = com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(key[1]);
+                    if (down) {
+                        held.add(name);
+                    } else {
+                        held.remove(name);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

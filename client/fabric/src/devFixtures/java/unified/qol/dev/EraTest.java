@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.terraformersmc.modmenu.gui.widget.ModListWidget;
 import com.terraformersmc.modmenu.gui.widget.entries.ModListEntry;
 import java.util.UUID;
-import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -26,8 +25,7 @@ final class EraTest {
 
     /** A key event with modifier keys: Fabric's test input sends none. */
     static void key(Minecraft mc, int key, int code, int modifiers, int action) {
-        ((KeyboardHandlerAccessor) mc.keyboardHandler).invokeKeyPress(mc.getWindow().handle(), action,
-                TestEra.key(key, code, modifiers));
+        TestEra.key(mc, key, code, modifiers, action);
     }
 
     /** The members of {@code pack.mcmeta} that say a test pack is for this Minecraft. */

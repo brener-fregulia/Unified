@@ -12,6 +12,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
+import unified.test.era.TestEra;
 
 /** What the scenarios ask of Minecraft in a form that differs between releases (1.21.8). */
 final class EraTest {
@@ -22,7 +23,7 @@ final class EraTest {
     }
 
     static void key(Minecraft mc, int key, int code, int modifiers, int action) {
-        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, code, action, modifiers);
+        TestEra.key(mc, key, code, modifiers, action);
     }
 
     static String packFormat() {

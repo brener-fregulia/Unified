@@ -17,6 +17,7 @@ import unified.qol.mixin.PlayerTabOverlayAccessor;
 import unified.qol.ui.screen.QolWorkspace;
 import unified.server.common.Players;
 import unified.settings.ui.UnifiedSettingsScreen;
+import unified.test.era.ChatHeadsMod;
 import unified.test.era.TestEra;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.resources.language.I18n;
@@ -410,7 +411,8 @@ final class ChatHeadsGameTest {
             name = ctx.computeOnClient(mc -> Players.name(mc.player.getGameProfile()));
             UUID self = ctx.computeOnClient(mc -> mc.player.getUUID());
             GuiMessage hello = chat("Hello from chat heads");
-            check(heads(hello) == 1 && self.equals(headProfile(hello.content())), "one external sender glyph");
+            UUID sender = ChatHeadsMod.beside(hello) != null ? ChatHeadsMod.beside(hello) : headProfile(hello.content());
+            check(heads(hello) == 1 && self.equals(sender), "one external sender head");
             shot(saved ? "saved" : "default");
             if (saved) {
                 return;
@@ -502,7 +504,7 @@ final class ChatHeadsGameTest {
     }
 
     private static int heads(GuiMessage message) {
-        return ChatHeadComponents.countHeads(message.content());
+        return ChatHeadComponents.countHeads(message.content()) + (ChatHeadsMod.beside(message) == null ? 0 : 1);
     }
 
     private static UUID headProfile(Component component) {
