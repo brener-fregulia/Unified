@@ -29,8 +29,8 @@ group = providers.gradleProperty("maven_group").get()
 // Minecraft 26.x ships unobfuscated and Paper runs those names: the JAR is used as compiled, never reobfuscated
 // (docs.papermc.io/paper/dev/userdev, MOJANG_PRODUCTION).
 paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
-// The 1.21.8 bundle's own tools read the JDK they run on and stop at Java 24: its set-up runs on Java 21.
-if (rootProject.extra["paperMinecraft"] == "1.21.8") {
+// The tools of the bundles up to 1.21.8 read the JDK they run on and stop at Java 24: their set-up runs on Java 21.
+if (rootProject.extra["paperMinecraft"] in setOf("1.21.8", "1.21.7", "1.21.6")) {
     paperweight.javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 

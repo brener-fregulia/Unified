@@ -657,10 +657,12 @@ folder to 1.21.10's: a target's own code starts at the last folder that has a
 | Minecraft does not bring JSpecify | Compile-only `org.jspecify:jspecify:1.0.0`; never packaged |
 | JEI's search API lacks what the adapter needs | Built without the JEI adapter, as on 26.1; the packaging guard forbids its class |
 | 1.21.9 only: Fabric API has no world render events | `LevelExtractionMixin` at the same point |
-| 1.21.9 only: Forge 59.0.5 brings no MixinExtras | No Forge JAR |
+| 1.21.9 and earlier: Forge brings no MixinExtras | Unified's Forge JAR nests MixinExtras 0.5.5 for Forge [Approved 2026-12-28, PO] |
 | 1.21.9 only: Paper has ALPHA builds only | No Paper JAR |
 
-**1.21.8 is a larger step.** The official mappings of 1.21.8 and 1.21.10 differ in
+### 1.21.8, 1.21.7 and 1.21.6 (2026-12-28)
+
+One set of adapters (`targets/mc1_21_8`) serves the three versions.  The official mappings of 1.21.8 and 1.21.10 differ in
 about 14 900 lines (1.21.9 and 1.21.10: 59). Of the Minecraft classes Unified's
 sources import, 16 do not exist there:
 
@@ -670,5 +672,15 @@ sources import, 16 do not exist there:
 - **Player heads as text** (`PlayerSprite`, `ObjectContents`): Chat Heads builds on
   them.
 
-What Enhanced Debug and Chat Heads offer before 1.21.9 is a product decision
-**[Open]**.
+The PO decided on 2026-12-28 to keep both features before 1.21.9 **[Approved]**:
+
+| Difference from 1.21.9 | Handled by |
+| --- | --- |
+| Input arrives as numbers; Shift, Control and Alt are read from the keyboard | Unified's own `KeyEvent` and `MouseButtonEvent`, made at the edge (`ScreenInput`, `FabricScreen`) |
+| No F3 entries and no F3 options screen | `DebugLines` tells which entry a vanilla line belongs to; colors are chosen in Unified Settings ([specification](../qol/specifications/enhanced-debug-v1.md#67-before-minecraft-1219)) |
+| No player heads in text | `PlayerHeads` and `HeadFont`: a character of a private font that draws the skin ([specification](../qol/specifications/chat-heads-v1.md#16-before-minecraft-1219)) |
+| Key categories are names; no gizmos; no packet queue | `KeyCategory`, `LevelGizmosMixin`, a `PacketOrder` over the server's task queue |
+| List rows have a fixed height | `RowList` |
+| Forge has one event bus per mod and no MixinExtras; NeoForge loads differently | `ForgeBuses`, `EraFml`, nested MixinExtras |
+| `pack.mcmeta` without `pack_format` is ignored | The Forge JARs write `pack_format` and `supported_formats` |
+| Classes of later versions with nothing to adapt | `absent.txt` leaves them out |

@@ -17,6 +17,8 @@ released yet.
   Shulker Access is refused there. 1.21.11 has no universal JAR: use the `-paper` one.
 - A build for Minecraft 1.21.10 (Java 21), compiled for Paper build 130. It has not run on a real server yet, and
   Shulker Access is refused there.
+- Builds for Minecraft 1.21.8, 1.21.7 and 1.21.6 (Java 21), compiled for Paper builds 60, 32 and 48. The same limits
+  apply. There is none for 1.21.9, which has only ALPHA builds of Paper.
 - Builds for Minecraft 26.2 and 26.1.2, each with its own version. The universal JAR also loads on both.
   Shulker Access stays refused on both.
 - `updates.check` (default `false`, live): the server checks at most once a day whether a newer Unified Server exists

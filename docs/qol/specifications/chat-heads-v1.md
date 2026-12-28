@@ -360,3 +360,16 @@ captures show a leading head. Unified therefore independently yields
 the popup for this overlap, using the existing localized status. §14
 continues to govern messages. External placement, eligibility and options
 remain under the external mod's control.
+
+## 16. Before Minecraft 1.21.9
+
+[Approved 2026-12-28, PO] Those versions have no player head in text (C-1's
+`PlayerSprite`). The feature and its settings stay the same; only the glyph
+differs. Unified gives the message a component whose plain text is empty and
+whose styled text is one character of a private font, which draws the face and
+hat of the skin the game already has. Vanilla therefore still wraps, scrolls,
+scales and fades it. A missing skin shows the default one. No skin service is
+contacted, and the signed message is not changed.
+
+The Chat Heads mod draws its head beside the line there, not in the text. It
+keeps the message decoration when installed, as in §14 and §15.
