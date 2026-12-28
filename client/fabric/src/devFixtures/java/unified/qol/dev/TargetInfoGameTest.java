@@ -580,21 +580,11 @@ final class TargetInfoGameTest {
         shot("21-camel");
         server.runCommand("tp @e[type=camel] 0 -200 0");
         server.runCommand("kill @e[type=camel]");
-        server.runCommand("summon nautilus 0.5 100 2.5 {NoAI:1b,Silent:1b}");
-        ctx.waitTicks(5);
-        check(drawn().lines().isEmpty(), "untamed nautilus: no line");
-        server.runOnServer(s -> {
-            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-            for (TamableAnimal animal : s.overworld().getEntitiesOfClass(TamableAnimal.class,
-                    p.getBoundingBox().inflate(8))) {
-                animal.tame(p);
-            }
-        });
-        ctx.waitTicks(5);
-        expectLine("Owner: " + player);
-        shot("21c-nautilus-owner");
-        server.runCommand("tp @e[type=nautilus] 0 -200 0");
-        server.runCommand("kill @e[type=nautilus]");
+        // Minecraft has it since 1.21.11.
+        if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.keySet().stream()
+                .anyMatch(id -> id.getPath().equals("nautilus"))) {
+            nautilus(player);
+        }
 
         server.runCommand("summon iron_golem 0.5 100 2.5 {NoAI:1b,Silent:1b,Health:83f}");
         ctx.waitTicks(5);
@@ -773,6 +763,24 @@ final class TargetInfoGameTest {
         java.util.concurrent.CompletableFuture<Void> reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
         ctx.waitFor(mc -> reload.isDone() && ClientEra.overlay(mc) == null, 1200);
         ctx.waitTicks(5);
+    }
+
+    private void nautilus(String player) {
+        server.runCommand("summon nautilus 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        ctx.waitTicks(5);
+        check(drawn().lines().isEmpty(), "untamed nautilus: no line");
+        server.runOnServer(s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (TamableAnimal animal : s.overworld().getEntitiesOfClass(TamableAnimal.class,
+                    p.getBoundingBox().inflate(8))) {
+                animal.tame(p);
+            }
+        });
+        ctx.waitTicks(5);
+        expectLine("Owner: " + player);
+        shot("21c-nautilus-owner");
+        server.runCommand("tp @e[type=nautilus] 0 -200 0");
+        server.runCommand("kill @e[type=nautilus]");
     }
 
     /**
