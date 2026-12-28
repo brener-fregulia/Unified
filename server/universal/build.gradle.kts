@@ -29,9 +29,8 @@ if (paperPort) {
     }
 }
 
-/** Minecraft releases each platform of this artifact is validated on (Q-VER2). 26.1.2 is built but has not run on a
- * real Paper server yet, so the loader refuses it. */
-val validatedPaper = if (minecraft in setOf("26.3", "26.2")) minecraft else ""
+/** Minecraft releases each platform of this artifact is validated on (Q-VER2). */
+val validatedPaper = if (minecraft in setOf("26.3", "26.2", "26.1.2")) minecraft else ""
 
 val neoforgeProject = project(":server:neoforge")
 evaluationDependsOn(neoforgeProject.path)
