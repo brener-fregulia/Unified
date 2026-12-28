@@ -1,8 +1,8 @@
 package unified.qol.feature.soundcontrol;
 
 import unified.client.era.ClientEra;
+import unified.client.era.EraControls;
 import unified.client.era.TextBoxes;
-import unified.qol.core.era.EraControls;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.core.era.EraWidgets;
 import unified.qol.platform.ModNames;

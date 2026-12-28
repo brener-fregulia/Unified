@@ -6,8 +6,6 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import net.minecraft.server.permissions.PermissionSet;
 import unified.protocol.negotiation.Extensions;
 import unified.protocol.message.Answer;
 import unified.protocol.message.Status;
@@ -41,9 +39,9 @@ public class CompanionLiveConfigGameTest {
         var set = config.getChild("set");
         var reload = root.getChild("reload");
         var admin = CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
-                LevelBasedPermissionSet.ADMIN);
+                EraOperators.ADMIN);
         var owner = CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
-                LevelBasedPermissionSet.OWNER);
+                EraOperators.OWNER);
         h.assertTrue(config.canUse(admin), "level 3 reads the configuration");
         h.assertFalse(set.canUse(admin), "level 3 cannot change it");
         h.assertFalse(reload.canUse(admin), "level 3 cannot reload");
@@ -51,7 +49,7 @@ public class CompanionLiveConfigGameTest {
         h.assertTrue(set.canUse(server.createCommandSourceStack()), "the console can");
         // The administrator gate sits on /unified itself (Brigadier checks each node on the path).
         h.assertFalse(root.canUse(CompanionAdminGameTest.source(server, new CompanionAdminGameTest.Capture(),
-                PermissionSet.NO_PERMISSIONS)), "a player cannot read it");
+                EraOperators.NONE)), "a player cannot read it");
 
         CompanionAdminGameTest.Capture denied = new CompanionAdminGameTest.Capture();
         server.getCommands().performPrefixedCommand(admin.withSource(denied), "unified config set limits.burst 2");

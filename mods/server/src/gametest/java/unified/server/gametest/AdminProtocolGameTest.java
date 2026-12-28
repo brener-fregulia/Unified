@@ -4,8 +4,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import net.minecraft.server.permissions.PermissionSet;
 import unified.protocol.Capabilities;
 import unified.protocol.admin.AdminDetail;
 import unified.protocol.admin.AdminOp;
@@ -54,22 +52,22 @@ public class AdminProtocolGameTest {
      * A companion of its own with a manual clock (all game tests share tick 0, so the registered companion's global
      * budget is not this test's), with the production admin backend: real permissions and the server's LiveConfig.
      */
-    static CompanionServer companion(GameTestHelper h, PermissionSet permissions) {
+    static CompanionServer companion(GameTestHelper h, int permissions) {
         return companion(h, permissions, new ManualClock());
     }
 
-    static CompanionServer companion(GameTestHelper h, PermissionSet permissions, ManualClock clock) {
+    static CompanionServer companion(GameTestHelper h, int permissions, ManualClock clock) {
         CompanionServer companion = CompanionServerGameTest.companion(h, clock);
         // Fabric's FakePlayer ignores the ops list, so the test states the player's permission level; the production
         // predicates (unified:admin at level 3, unified:admin.config at level 4) decide.
         companion.attachAdmin(CompanionHost.instance().adminBackend(h.getLevel().getServer(),
-                player -> player.createCommandSourceStack().withPermission(permissions)));
+                player -> EraOperators.with(player.createCommandSourceStack(), permissions)));
         return companion;
     }
 
     @GameTest
     public void aPlayerWithoutPermissionGetsInfoOnly(GameTestHelper h) {
-        CompanionServer companion = companion(h, PermissionSet.NO_PERMISSIONS);
+        CompanionServer companion = companion(h, EraOperators.NONE);
         FakePlayer player = CompanionServerGameTest.player(h, "admin-guest", h.absolutePos(CompanionServerGameTest.SPAWNER), 2);
         try {
             join(h, companion, player);
@@ -91,7 +89,7 @@ public class AdminProtocolGameTest {
 
     @GameTest
     public void levelThreeReadsButCannotChange(GameTestHelper h) {
-        CompanionServer companion = companion(h, LevelBasedPermissionSet.ADMIN);
+        CompanionServer companion = companion(h, EraOperators.ADMIN);
         FakePlayer player = CompanionServerGameTest.player(h, "admin-reader", h.absolutePos(CompanionServerGameTest.SPAWNER), 2);
         try {
             join(h, companion, player);
@@ -112,7 +110,7 @@ public class AdminProtocolGameTest {
     @GameTest
     public void anOperatorChangesTheLiveConfiguration(GameTestHelper h) {
         ManualClock clock = new ManualClock();
-        CompanionServer companion = companion(h, LevelBasedPermissionSet.OWNER, clock);
+        CompanionServer companion = companion(h, EraOperators.OWNER, clock);
         CompanionServer running = CompanionHost.current();
         var server = h.getLevel().getServer();
         FakePlayer player = CompanionServerGameTest.player(h, "admin-operator", h.absolutePos(CompanionServerGameTest.SPAWNER), 2);

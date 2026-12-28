@@ -37,7 +37,8 @@ class ClientDescriptorTest {
         // FR1.1: plus the optional modmenu entry point, which only Mod Menu reads; still no unified-settings one.
         // RV3: plus the optional recipe viewer entry points, which only JEI and REI read.
         // MV2.3: 26.1 and 26.1.1 have no JEI with the search API the plugin implements, so it is not registered there.
-        boolean jei = !List.of("26.1", "26.1.1").contains(mod.getAsJsonObject("depends").get("minecraft").getAsString());
+        // Neither does 1.21.10's.
+        boolean jei = !List.of("26.1", "26.1.1", "1.21.10").contains(mod.getAsJsonObject("depends").get("minecraft").getAsString());
         assertEquals(jei ? List.of("client", "modmenu", "jei_mod_plugin", "rei_client")
                 : List.of("client", "modmenu", "rei_client"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
         assertEquals(1, entrypoints.getAsJsonArray("client").size());

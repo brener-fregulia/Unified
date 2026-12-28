@@ -9,8 +9,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import net.minecraft.server.permissions.PermissionSet;
 import unified.protocol.message.Codec;
 import unified.protocol.message.Direction;
 import unified.protocol.message.Message;
@@ -47,15 +45,15 @@ public class CompanionAdminGameTest {
         }
     }
 
-    static CommandSourceStack source(MinecraftServer server, Capture capture, PermissionSet permissions) {
-        return server.createCommandSourceStack().withSource(capture).withPermission(permissions);
+    static CommandSourceStack source(MinecraftServer server, Capture capture, int permissions) {
+        return EraOperators.with(server.createCommandSourceStack().withSource(capture), permissions);
     }
 
     /** Runs {@code command} as the server console (full permissions) and returns its lines. */
     static List<String> console(GameTestHelper h, String command) {
         MinecraftServer server = h.getLevel().getServer();
         Capture capture = new Capture();
-        server.getCommands().performPrefixedCommand(source(server, capture, LevelBasedPermissionSet.OWNER), command);
+        server.getCommands().performPrefixedCommand(source(server, capture, EraOperators.OWNER), command);
         // The real output, kept in the test log as an example for documentation and manual QA comparisons.
         CompanionServerGameTest.LOGGER.info("/{}:\n  {}", command, String.join("\n  ", capture.lines));
         return capture.lines;
@@ -80,13 +78,13 @@ public class CompanionAdminGameTest {
     public void onlyAdministratorsMayRunIt(GameTestHelper h) {
         MinecraftServer server = h.getLevel().getServer();
         var node = CommandTree.root().getChild("unified");
-        h.assertFalse(node.canUse(source(server, new Capture(), PermissionSet.NO_PERMISSIONS)), "a player");
-        h.assertFalse(node.canUse(source(server, new Capture(), LevelBasedPermissionSet.GAMEMASTER)), "level 2");
-        h.assertTrue(node.canUse(source(server, new Capture(), LevelBasedPermissionSet.ADMIN)), "level 3");
+        h.assertFalse(node.canUse(source(server, new Capture(), EraOperators.NONE)), "a player");
+        h.assertFalse(node.canUse(source(server, new Capture(), EraOperators.GAMEMASTER)), "level 2");
+        h.assertTrue(node.canUse(source(server, new Capture(), EraOperators.ADMIN)), "level 3");
         h.assertTrue(node.canUse(server.createCommandSourceStack()), "the console");
 
         Capture denied = new Capture();
-        server.getCommands().performPrefixedCommand(source(server, denied, LevelBasedPermissionSet.GAMEMASTER),
+        server.getCommands().performPrefixedCommand(source(server, denied, EraOperators.GAMEMASTER),
                 "unified status");
         h.assertFalse(has(denied.lines, "Unified Server "), "no report without permission: " + denied.lines);
         h.succeed();

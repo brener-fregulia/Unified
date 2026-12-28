@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import unified.qol.core.era.EraInputs;
+import unified.test.era.TestEra;
 
 class MouseLayoutTest {
     @Test
@@ -17,8 +18,8 @@ class MouseLayoutTest {
         assertEquals(EraInputs.sdlButton(InputConstants.MOUSE_BUTTON_LEFT), MouseLayout.LEFT);
         assertEquals(EraInputs.sdlButton(InputConstants.MOUSE_BUTTON_MIDDLE), MouseLayout.MIDDLE);
         assertEquals(EraInputs.sdlButton(InputConstants.MOUSE_BUTTON_RIGHT), MouseLayout.RIGHT);
-        assertEquals(EraInputs.sdlButton(InputConstants.MOUSE_BUTTON_4), MouseLayout.BACK);
-        assertEquals(EraInputs.sdlButton(InputConstants.MOUSE_BUTTON_5), MouseLayout.FORWARD);
+        assertEquals(EraInputs.sdlButton(TestEra.MOUSE_BUTTON_4), MouseLayout.BACK);
+        assertEquals(EraInputs.sdlButton(TestEra.MOUSE_BUTTON_5), MouseLayout.FORWARD);
         var buttons = new HashSet<Integer>();
         MouseLayout.REGIONS.forEach(r -> assertTrue(buttons.add(r.button())));
         assertEquals(Set.of(1, 2, 3, 4, 5), buttons, "exactly five regions; no wheel up or down");

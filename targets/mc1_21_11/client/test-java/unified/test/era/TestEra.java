@@ -148,4 +148,26 @@ public final class TestEra {
             throw new AssertionError(e);
         }
     }
+
+    public static final int MOUSE_BUTTON_4 = com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_4;
+    public static final int MOUSE_BUTTON_5 = com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_5;
+
+    /** Opens or closes the whole F3 overlay. */
+    public static void debugOverlay(Minecraft mc, boolean open) {
+        mc.debugEntries.setOverlayVisible(open);
+    }
+
+    /** A new world where time, weather and mob spawning stand still. */
+    public static void freeze(net.minecraft.client.gui.screens.worldselection.WorldCreationUiState state) {
+        var rules = state.getGameRules();
+        rules.set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME, false, null);
+        rules.set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_WEATHER, false, null);
+        rules.set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, null);
+    }
+
+    /** Vanilla's status ping of a server list entry. */
+    public static void ping(net.minecraft.client.multiplayer.ServerStatusPinger pinger,
+            net.minecraft.client.multiplayer.ServerData server, Runnable success) throws java.net.UnknownHostException {
+        pinger.pingServer(server, () -> { }, success, net.minecraft.server.network.EventLoopGroupHolder.remote(false));
+    }
 }

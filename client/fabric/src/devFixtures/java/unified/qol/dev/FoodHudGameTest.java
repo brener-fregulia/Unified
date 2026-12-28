@@ -22,7 +22,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.resources.Identifier;
@@ -127,12 +126,11 @@ final class FoodHudGameTest {
             ctx.setScreen(() -> null);
             setFood(14, 3.5f, 20.0f);
             ctx.runOnClient(mc -> {
-                mc.debugEntries.setStatus(Identifier.fromNamespaceAndPath("appleskin", "food_stats"),
-                        DebugScreenEntryStatus.IN_OVERLAY);
-                mc.debugEntries.setOverlayVisible(true);
+                TestEra.debugStatus(mc, Identifier.fromNamespaceAndPath("appleskin", "food_stats"), "inOverlay");
+                TestEra.debugOverlay(mc, true);
             });
             shot("09-f3");
-            ctx.runOnClient(mc -> mc.debugEntries.setOverlayVisible(false));
+            ctx.runOnClient(mc -> TestEra.debugOverlay(mc, false));
 
             // FH-AC-16: the player's explicit enable wins over the conflict default.
             setEnabled(true);
@@ -241,9 +239,9 @@ final class FoodHudGameTest {
         var foodLines = ctx.computeOnClient(mc -> FoodDebugMetric.INSTANCE.lines());
         check(foodLines.size() == 1 && foodLines.getFirst().contains("14") && foodLines.getFirst().contains("3.5"),
                 "food and saturation, one line: " + foodLines);
-        ctx.runOnClient(mc -> mc.debugEntries.setOverlayVisible(true));
+        ctx.runOnClient(mc -> TestEra.debugOverlay(mc, true));
         shot("09-f3");
-        ctx.runOnClient(mc -> mc.debugEntries.setOverlayVisible(false));
+        ctx.runOnClient(mc -> TestEra.debugOverlay(mc, false));
 
         // FH-AC-11: GUI scales 1 and 4, with armor and absorption.
         server.runCommand("item replace entity @a armor.chest with iron_chestplate");

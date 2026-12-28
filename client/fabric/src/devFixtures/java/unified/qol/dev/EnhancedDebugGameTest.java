@@ -42,6 +42,7 @@ import unified.qol.core.color.ColorPickerScreen;
 import unified.qol.core.color.ColorSwatch;
 import unified.qol.core.debug.DebugTint;
 import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraDebugOptions;
 import unified.qol.feature.enhanceddebug.DebugPalette;
 import unified.qol.feature.enhanceddebug.EnhancedDebugHooks;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
@@ -631,7 +632,7 @@ final class EnhancedDebugGameTest {
     }
 
     private void overlay(boolean open) {
-        ctx.runOnClient(mc -> mc.debugEntries.setOverlayVisible(open));
+        ctx.runOnClient(mc -> TestEra.debugOverlay(mc, open));
         ctx.waitTicks(2);
     }
 
@@ -763,7 +764,7 @@ final class EnhancedDebugGameTest {
     }
 
     private int optionRows() {
-        return ctx.computeOnClient(mc -> ((DebugOptionsScreen) ClientEra.screen(mc)).getOptionList().children().size());
+        return ctx.computeOnClient(mc -> EraDebugOptions.list((DebugOptionsScreen) ClientEra.screen(mc)).children().size());
     }
 
     private void scrollPanelToEnd() {

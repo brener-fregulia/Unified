@@ -21,7 +21,6 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.server.network.EventLoopGroupHolder;
 import net.minecraft.util.DirectoryLock;
 import net.minecraft.util.HttpUtil;
 import net.minecraft.world.level.block.Blocks;
@@ -191,10 +190,10 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
         AtomicReference<String> failure = new AtomicReference<>();
         Thread thread = new Thread(() -> {
             try {
-                pinger.pingServer(data, () -> { }, () -> {
+                TestEra.ping(pinger, data, () -> {
                     success.set(true);
                     done.set(true);
-                }, EventLoopGroupHolder.remote(false));
+                });
             } catch (Exception e) {
                 failure.set(e.toString());
                 done.set(true);

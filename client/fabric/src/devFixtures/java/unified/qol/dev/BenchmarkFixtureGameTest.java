@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -90,9 +89,7 @@ final class BenchmarkFixtureGameTest {
         state.setSeed(SEED);
         state.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
         state.setAllowCommands(true);
-        state.getGameRules().set(GameRules.ADVANCE_TIME, false, null);
-        state.getGameRules().set(GameRules.ADVANCE_WEATHER, false, null);
-        state.getGameRules().set(GameRules.SPAWN_MOBS, false, null);
+        TestEra.freeze(state);
     }
 
     private static void copyTree(Path from, Path to) throws IOException {

@@ -32,7 +32,7 @@ import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
 import unified.client.era.ClientEra;
-import unified.qol.core.era.EraControls;
+import unified.client.era.EraControls;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.core.item.ContainerSearch;

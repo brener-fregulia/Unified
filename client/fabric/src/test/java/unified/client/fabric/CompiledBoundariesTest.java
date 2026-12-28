@@ -104,6 +104,10 @@ class CompiledBoundariesTest {
                 List.of("me.shedaniel", "UnifiedReiPlugin"))) {
             var users = new TreeSet<String>();
             uses.stream().filter(u -> in(u.to(), rule.get(0))).forEach(u -> users.add(u.from().replaceAll("\\$.*", "")));
+            if (rule.get(1).equals("UnifiedJeiPlugin") && users.isEmpty()
+                    && getClass().getResource("/unified/client/fabric/UnifiedJeiPlugin.class") == null) {
+                continue; // 1.21.10 is built without it (client/fabric/build.gradle.kts)
+            }
             if (rule.get(1).equals("UnifiedJeiPlugin")) {
                 assertTrue(users.remove("unified.client.fabric.EraJei"));
                 assertEquals(Set.of("unified.client.fabric.UnifiedJeiPlugin"), uses.stream()

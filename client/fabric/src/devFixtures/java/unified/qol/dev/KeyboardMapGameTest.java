@@ -32,7 +32,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * Development-only client game test for the keyboard map (keymap-v1.md §13). Runs in the disposable
@@ -347,7 +346,7 @@ final class KeyboardMapGameTest {
         shot("12-card-after-overlap");
 
         pressButton(row(screen, DevKeyMappings.ON_Q, KeyboardMapTexts.CHANGE));
-        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_5);
+        ctx.getInput().pressMouse(TestEra.MOUSE_BUTTON_5);
         ctx.waitTicks(2);
         check(mappingKey(DevKeyMappings.ON_Q).equals("key.mouse.5"), "mouse button 5 captured");
         check(ctx.computeOnClient(mc -> InputId.mouse(5).equals(

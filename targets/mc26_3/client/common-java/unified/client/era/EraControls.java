@@ -1,4 +1,4 @@
-package unified.qol.core.era;
+package unified.client.era;
 
 import java.util.List;
 import java.util.function.Function;

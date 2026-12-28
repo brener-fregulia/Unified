@@ -5,7 +5,6 @@ import unified.client.era.TextBoxes;
 import unified.qol.core.ApplyMode;
 import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.SettingDescriptor;
-import unified.qol.core.era.EraControls;
 import unified.qol.ui.SettingsDraft;
 import unified.qol.ui.UiKeys;
 import java.util.List;
@@ -20,6 +19,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import unified.client.era.EraControls;
 
 /**
  * Descriptor-driven setting rows (settings-ux-v1.md §7.1, §18): boolean on/off, enum cycle, integer edit box with range

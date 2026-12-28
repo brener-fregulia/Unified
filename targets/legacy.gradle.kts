@@ -71,8 +71,14 @@ val applyNames by tasks.registering(Exec::class) {
         list.writeText(paths.joinToString("\n", postfix = "\n"))
     }
 }
+/** Package and class, from the source root: {@code unified/qol/mixin/HudEraMixin.java}. */
+fun classPath(file: File): String = file.invariantSeparatorsPath.let { path ->
+    path.substring(path.indexOf("/unified/", path.lastIndexOf("java/") - 1) + 1)
+}
 for ((module, set) in sourceSets) {
-    val files = set.java.files.map { file ->
+    // The target's own version of a shared class replaces it.
+    val replaced = set.java.files.filter { it.startsWith(own) }.map(::classPath).toSet()
+    val files = set.java.files.filter { it.startsWith(own) || classPath(it) !in replaced }.map { file ->
         if (file.startsWith(own)) file else renamed.file(file.relativeTo(repository).invariantSeparatorsPath).asFile
     }
     module.tasks.named<JavaCompile>(set.compileJavaTaskName) {

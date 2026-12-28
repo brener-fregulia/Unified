@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.era.ClientEra;
-import unified.qol.core.era.EraControls;
+import unified.client.era.EraControls;
 import unified.settings.transfer.BundleException;
 import unified.settings.transfer.ConfigBundle;
 import unified.settings.transfer.ConfigPart;

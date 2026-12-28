@@ -2,10 +2,10 @@ package unified.qol.feature.keyboardmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import unified.client.era.ClientEra;
+import unified.client.era.EraControls;
 import unified.client.era.TextBoxes;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.era.EraInputs;
-import unified.qol.core.era.EraControls;
 import unified.qol.feature.keyboardmap.BindingFilter.Visibility;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
