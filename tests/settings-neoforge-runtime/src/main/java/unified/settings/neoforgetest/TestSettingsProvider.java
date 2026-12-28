@@ -5,7 +5,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.Nullable;
 import unified.settings.api.PanelArea;
 import unified.settings.api.SettingsWorkspace;
 import unified.settings.api.UnifiedSettingsProvider;
@@ -40,12 +39,12 @@ public final class TestSettingsProvider implements UnifiedSettingsProvider {
     }
 
     @Override
-    public @Nullable Screen openSettings(@Nullable Screen parent) {
+    public Screen openSettings(Screen parent) {
         return null;
     }
 
     @Override
-    public @Nullable SettingsWorkspace workspace() {
+    public SettingsWorkspace workspace() {
         return new SettingsWorkspace() {
             @Override
             public List<WorkspaceFeature> features() {
