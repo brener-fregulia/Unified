@@ -19,7 +19,8 @@ val paperProduct = Properties().apply {
 // An obfuscated target has classes, names and a Java version of its own: the adapter is compiled against its Paper. The
 // 26.x ports carry the classes of the qualified release, which refuse to attach anywhere else.
 val legacy = rootProject.extra["legacy"] as Boolean
-val targetSuffix = if (legacy) "_" + (rootProject.extra["paperMinecraft"] as String).replace('.', '_') else ""
+// 1.21.9 has no stable Paper build, so nothing of Paper is built there; the module keeps 26.3's versions.
+val targetSuffix = if (legacy && rootProject.extra["paperTarget"] as Boolean) "_" + (rootProject.extra["paperMinecraft"] as String).replace('.', '_') else ""
 version = paperProduct.getProperty("mod_version$targetSuffix")
 @Suppress("UNCHECKED_CAST")
 val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> ProjectDependency

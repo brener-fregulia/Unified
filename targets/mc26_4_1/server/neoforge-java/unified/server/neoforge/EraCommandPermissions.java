@@ -2,9 +2,9 @@ package unified.server.neoforge;
 
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck;
 import unified.server.common.OperatorLevel;
 
@@ -23,7 +23,8 @@ final class EraCommandPermissions {
         return source.permissions().hasPermission(permission(level));
     }
 
-    static boolean has(ServerPlayer player, OperatorLevel level) {
+    /** A player, or whatever else a permission node is asked about here. */
+    static boolean has(PermissionSetSupplier player, OperatorLevel level) {
         return player.permissions().hasPermission(permission(level));
     }
 

@@ -8,17 +8,6 @@
      private static volatile List<Component> last;
  
      private EnchantingOfferTooltip() {
---- a/unified/qol/dev/FoodHudGameTest.java
-+++ b/unified/qol/dev/FoodHudGameTest.java
-@@ -127,7 +127,7 @@
-             ctx.setScreen(() -> null);
-             setFood(14, 3.5f, 20.0f);
-             ctx.runOnClient(mc -> {
--                mc.debugEntries.setStatus(Identifier.fromNamespaceAndPath("appleskin", "food_stats"),
-+                mc.debugEntries.setStatus(net.minecraft.resources.ResourceKey.create(net.minecraft.client.core.registries.ClientRegistries.DEBUG_SCREEN_ENTRY, Identifier.fromNamespaceAndPath("appleskin", "food_stats")),
-                         DebugScreenEntryStatus.IN_OVERLAY);
-                 mc.debugEntries.setOverlayVisible(true);
-             });
 --- a/unified/qol/dev/ItemTooltipGameTest.java
 +++ b/unified/qol/dev/ItemTooltipGameTest.java
 @@ -247,8 +247,17 @@

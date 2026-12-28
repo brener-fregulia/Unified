@@ -14,7 +14,7 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
@@ -896,8 +896,8 @@ val distContract: List<String> = buildList {
         "--forbid-dependency", "modmenu",
         // RV3: the optional JEI and REI adapters are present; no viewer class (nor a library of theirs) is bundled and
         // no descriptor relationship names a viewer.
-        // 1.21.10's JEI lacks the search API the adapter implements: built without it.
-        if (clientTarget == "1.21.10") "--forbid-prefix" else "--require", "unified/client/fabric/UnifiedJeiPlugin.class",
+        // 1.21.10's JEI (and 1.21.9's) lacks the search API the adapter implements: built without it.
+        if ("mc1_21_10" in targetAdapters) "--forbid-prefix" else "--require", "unified/client/fabric/UnifiedJeiPlugin.class",
         "--require", "unified/client/fabric/UnifiedReiPlugin.class",
         "--forbid-prefix", "me/shedaniel/", "--forbid-prefix", "dev/architectury/", "--forbid-prefix", "dev/emi/",
         "--forbid-dependency", "jei", "--forbid-dependency", "roughlyenoughitems",
