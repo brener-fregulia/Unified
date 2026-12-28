@@ -990,7 +990,8 @@ val distContract: List<String> = buildList {
     previewArgs.addAll(listOf("--dir", layout.projectDirectory.dir("$targetBuild/preview").asFile.path,
         "--expect", "unified-client-*-preview.jar") +
         developmentOutputArgs.chunked(2).filterNot { it[1].startsWith(":client:fabric:preview=") }.flatten() +
-        client + remapped + fabricOnly + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
+        client.map { if (it == "unified-client-*-fabric.jar") "unified-client-*-preview.jar" else it } + // 1.21.x client's name
+        remapped + fabricOnly + profile("preview") + listOf("--require", "unified/qol/preview/PreviewFeatures.class") +
         previewSet.flatMap { listOf("--from", it.path) })
     // Server companions: the Fabric mod nests the protocol and (SC8) the companion core, and requires the SA3 menu lifecycle Mixin
     // (the trial spawner is read through the public TrialSpawnerStateData.pack()); the Paper plugin bundles the
