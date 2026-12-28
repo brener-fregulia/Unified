@@ -114,6 +114,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Shulker Access:** a click on a shown Shulker Box right after placing or picking up another stack could be refused.
+  Unified Client used an authorization it had asked for before that click. No item was lost or duplicated.
+- **Shulker Access on Fabric and Forge** (Minecraft 1.21.9 and later): in singleplayer and LAN worlds a request could be
+  handled before an earlier click.
 - **Shulker Access:** with the floating panel open, the number and drop keys acted on the slot hidden under the panel;
   now they belong to the panel, and the number and offhand keys swap its cells. A digit typed in the search field no
   longer swaps the box cell under the pointer. Alt + click, Alt + Shift + click and the swap keys now wait and try

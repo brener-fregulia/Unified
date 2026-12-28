@@ -24,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 import unified.client.CompanionChannel;
 import unified.client.CompanionPayload;
 import unified.protocol.wire.FrameCarrier;
+import unified.server.common.PacketOrder;
 
 /**
  * The companion channel as an optional Forge payload channel, so it never decides whether a connection succeeds. As on
@@ -42,11 +43,23 @@ final class ForgeCompanionChannel implements CompanionChannel {
     ForgeCompanionChannel() {
         channel = ChannelBuilder.named(CompanionPayload.TYPE.id()).networkProtocolVersion(1).optional()
                 .payloadChannel().play().bidirectional()
-                .addMain(CompanionPayload.TYPE, CompanionPayload.CODEC.<RegistryFriendlyByteBuf>cast(), this::received).build();
+                .add(CompanionPayload.TYPE, CompanionPayload.CODEC.<RegistryFriendlyByteBuf>cast(), this::received).build();
     }
 
-    /** On the receiving side's main thread. */
+    /** On the network thread. Not Forge's {@code addMain}: it does not keep the order of the connection's packets. */
     private void received(CustomPacketPayload payload, CustomPayloadEvent.Context context) {
+        context.setPacketHandled(true);
+        ServerPlayer sender = context.isClientSide() ? null : context.getSender();
+        if (!context.isClientSide() && sender == null) {
+            return;
+        }
+        PacketOrder.run(sender == null ? Minecraft.getInstance().packetProcessor()
+                : sender.level().getServer().packetProcessor(), context.getConnection().getPacketListener(),
+                () -> handle(payload, context));
+    }
+
+    /** On the receiving side's main thread, after every packet that arrived before. */
+    private void handle(CustomPacketPayload payload, CustomPayloadEvent.Context context) {
         if (!(payload instanceof FrameCarrier carrier)) {
             return;
         }

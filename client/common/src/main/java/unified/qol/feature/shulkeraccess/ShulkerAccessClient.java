@@ -62,11 +62,6 @@ public final class ShulkerAccessClient {
     /** The request in flight on the current menu. */
     private record Pending(int requestId, AbstractContainerMenu menu, int slot, Intent intent, boolean action,
             long sentAt, int awaitState, long token, long sentGeneration) {
-        Pending(int requestId, AbstractContainerMenu menu, int slot, Intent intent, boolean action, long sentAt,
-                int awaitState) {
-            this(requestId, menu, slot, intent, action, sentAt, awaitState, 0, -1);
-        }
-
         Pending awaiting(int stateId) {
             return new Pending(requestId, menu, slot, intent, action, sentAt, stateId, token, sentGeneration);
         }
@@ -128,6 +123,24 @@ public final class ShulkerAccessClient {
     static void forgetTokens() {
         TOKENS.clear();
         generation++;
+    }
+
+    /**
+     * An ordinary click on a menu leaves for the server (FORGE-003). It changes what every token stands for, and a
+     * correctly predicted one advances no state id, so nothing the server sends would show it. Not only a press
+     * clicks: with a stack on the cursor vanilla clicks on the release, ticks after the press dropped the tokens and
+     * a new one was asked for. A token still on its way is for the menu before this click too ({@link #handle}).
+     */
+    static void menuClicked(int containerId) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isSameThread()) {
+            mc.execute(() -> menuClicked(containerId));
+            return;
+        }
+        AbstractContainerMenu current = currentMenu();
+        if (current != null && current.containerId == containerId) {
+            forgetTokens();
+        }
     }
 
     private ShulkerAccessClient() {
@@ -201,7 +214,7 @@ public final class ShulkerAccessClient {
         }
         int id = ++nextRequestId;
         if (CompanionClient.shulker(new SaStateRequest(id, current.containerId, current.getStateId(), slot))) {
-            pending = new Pending(id, current, slot, null, false, System.nanoTime(), -1);
+            pending = new Pending(id, current, slot, null, false, System.nanoTime(), -1, 0, generation);
         }
     }
 
@@ -249,7 +262,8 @@ public final class ShulkerAccessClient {
         }
         // A schema-2 observation follows a complete resync. It cannot authorize the gesture that requested it.
         boolean observing = CompanionClient.session().map(s -> s.observations()).orElse(false);
-        pending = new Pending(id, current, intent.slot(), observing ? null : intent, false, System.nanoTime(), -1);
+        pending = new Pending(id, current, intent.slot(), observing ? null : intent, false, System.nanoTime(), -1, 0,
+                generation);
         if (observing) tell(ShulkerAccessTexts.OBSERVE);
         return true;
     }
@@ -315,6 +329,12 @@ public final class ShulkerAccessClient {
                     return;
                 }
                 REFUSED_AT.remove(p.slot());
+                if (p.sentGeneration() != generation) {
+                    // The menu was clicked after this request left: the token is for the menu before that. It is
+                    // never used, and an action that waited for it is dropped, not sent again.
+                    if (p.intent() != null) finish(Last.REFUSED, ShulkerStatus.STALE, 0);
+                    return;
+                }
                 // The revision the token is for (SA3.4): the observation's resync preceded this answer, and a change
                 // the client sees after it makes the token old.
                 ownState = state.stateId();

@@ -13,6 +13,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.DisconnectionDetails;
+import net.minecraft.network.ServerboundPacketListener;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TrialSpawnerBlock;
@@ -40,6 +43,7 @@ import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.ValidationStep;
 import unified.server.common.CompanionServer;
 import unified.server.common.CompanionHost;
+import unified.server.common.PacketOrder;
 import unified.server.gametest.mixin.TrialSpawnerCooldownSetter;
 
 /**
@@ -126,6 +130,42 @@ public class CompanionServerGameTest {
         assertValueEqual(h, List.of(TrialSpawnerCooldown.GRANT, unified.protocol.capability.EntityOwner.GRANT,
                 unified.protocol.capability.BlockProgress.GRANT, unified.protocol.capability.EntityTimers.GRANT, Extensions.OFFER_CHANGED, Extensions.SCHEMAS, Extensions.ADMIN), running.offer().enabled(), "advertised capabilities (SC9.2 extensions last)");
         h.succeed();
+    }
+
+    /** FORGE-003: a companion frame is handled after a packet that arrived before it, and never while that one waits. */
+    @GameTest
+    public void companionFramesKeepTheOrderOfPackets(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        List<String> order = new ArrayList<>();
+        var listener = new OpenListener();
+        PacketOrder.onServer(server, listener, () -> order.add("click"));
+        PacketOrder.onServer(server, listener, () -> order.add("frame"));
+        PacketOrder.onServer(server, listener, () -> {
+            throw new IllegalStateException("expected by this test"); // logged; the queue goes on
+        });
+        PacketOrder.onServer(server, listener, () -> order.add("later"));
+        assertValueEqual(h, List.of(), order, "nothing runs outside the packet queue");
+        h.runAfterDelay(2, () -> {
+            assertValueEqual(h, List.of("click", "frame", "later"), order, "the connection's order");
+            h.succeed();
+        });
+    }
+
+    /** A connection that accepts messages, without a network. */
+    private static final class OpenListener implements ServerboundPacketListener {
+        @Override
+        public ConnectionProtocol protocol() {
+            return ConnectionProtocol.PLAY;
+        }
+
+        @Override
+        public void onDisconnect(DisconnectionDetails details) {
+        }
+
+        @Override
+        public boolean isAcceptingMessages() {
+            return true;
+        }
     }
 
     @GameTest

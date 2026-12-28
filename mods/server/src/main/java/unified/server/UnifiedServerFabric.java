@@ -27,6 +27,7 @@ import unified.server.common.AdminCommands;
 import unified.server.common.CompanionHost;
 import unified.server.common.OperatorLevel;
 import unified.server.common.CompanionPayload;
+import unified.server.common.PacketOrder;
 
 /**
  * Unified Server Fabric entrypoint. Runs on dedicated servers and in the client process (for its integrated server);
@@ -124,10 +125,11 @@ public final class UnifiedServerFabric implements ModInitializer {
                 ServerPlayNetworking.unregisterGlobalReceiver(CompanionPayload.TYPE.id());
             }
             if (enabled) {
-                // Fabric runs play payload handlers on the server thread.
+                // Fabric API runs this between ticks, possibly before a click that arrived earlier: back into the queue.
                 ServerPlayNetworking.registerGlobalReceiver(CompanionPayload.TYPE, (payload, context) -> {
                     if (payload instanceof FrameCarrier carrier) {
-                        CompanionHost.instance().receive(context.player(), carrier.frame());
+                        PacketOrder.onServer(context.server(), context.player().connection,
+                                () -> CompanionHost.instance().receive(context.player(), carrier.frame()));
                     }
                 });
             }
