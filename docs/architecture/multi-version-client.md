@@ -641,3 +641,34 @@ Two differences concern tests only. A click on an entity sends two interactions
 (`interactAt`, then `interact`), and the MixinExtras of NeoForge 21.11 cannot
 read the list form of `@Redirect.at` that Mixin 0.17 introduced, so
 `tests/background-window-glfw` compiles against the older annotations.
+
+### 1.21.10 and 1.21.9 (2026-12-28)
+
+1.21.10 has its own name table and adapters on top of 1.21.11's. 1.21.9 adds a
+folder to 1.21.10's: a target's own code starts at the last folder that has a
+`names.txt`. A target's own file also replaces a shared source of the same class.
+
+| Difference from 1.21.11 | Handled by |
+| --- | --- |
+| Operator levels are numbers, and Fabric API has no permission module | `OperatorLevel` (shared), `EraPermissions`, `EraCommandPermissions` |
+| No gizmos (Light Overlay) | `WorldQuads` (shared), `EraWorldQuads`, `WorldQuadsMixin` |
+| Descriptors of the HUD, F3, container screen, key mapping and disconnect methods | Adapters of those Mixins |
+| No `scale_exponentially`, other calls for cycling buttons and the F3 entry list | `EraEnchantments`, `EraControls`, `EraDebugOptions` |
+| Minecraft does not bring JSpecify | Compile-only `org.jspecify:jspecify:1.0.0`; never packaged |
+| JEI's search API lacks what the adapter needs | Built without the JEI adapter, as on 26.1; the packaging guard forbids its class |
+| 1.21.9 only: Fabric API has no world render events | `LevelExtractionMixin` at the same point |
+| 1.21.9 only: Forge 59.0.5 brings no MixinExtras | No Forge JAR |
+| 1.21.9 only: Paper has ALPHA builds only | No Paper JAR |
+
+**1.21.8 is a larger step.** The official mappings of 1.21.8 and 1.21.10 differ in
+about 14 900 lines (1.21.9 and 1.21.10: 59). Of the Minecraft classes Unified's
+sources import, 16 do not exist there:
+
+- **Input events** (`KeyEvent`, `MouseButtonEvent` and others, in 19 files at most):
+  a signature adapter.
+- **The F3 options screen and its entry list**: Enhanced Debug builds on both.
+- **Player heads as text** (`PlayerSprite`, `ObjectContents`): Chat Heads builds on
+  them.
+
+What Enhanced Debug and Chat Heads offer before 1.21.9 is a product decision
+**[Open]**.
