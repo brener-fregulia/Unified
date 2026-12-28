@@ -17,6 +17,8 @@ val scenarios = listOf("devFixtures", "gametest", "preview").map { sources(":cli
 
 val dnsProbe = sources(":client:fabric", "dnsprobe")
 
+val backgroundMain = project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "")
+    .the<SourceSetContainer>()["main"]
 val gametestApi: Configuration by configurations.creating
 repositories {
     exclusiveContent {
@@ -34,7 +36,10 @@ dependencies {
 // names, its Mixin targets included, and NeoForge and Forge run those.
 val gametestJar = (if (rootProject.extra["legacy"] == true) sources(":client:fabric", "devFixtures").compileClasspath
     else gametestApi.incoming.files).filter { it.name.startsWith("fabric-client-gametest-api-v1") }
-dependencies { compileOnly(gametestJar) }
+dependencies {
+    compileOnly(gametestJar)
+    compileOnly(backgroundMain.output)
+}
 
 val contents by tasks.registering(Sync::class) {
     inputs.property("adaptation", 1) // raise when a filter below changes: Gradle does not track filters
@@ -49,7 +54,14 @@ val contents by tasks.registering(Sync::class) {
         }
     }
     for (set in scenarios) from(set.output) { exclude("fabric.mod.json") }
-    from(project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").the<SourceSetContainer>()["main"].output) { exclude("fabric.mod.json") }
+    from(backgroundMain.output) {
+        exclude("fabric.mod.json")
+        // A target whose NeoForge creates the window in its own handler has its own form of the Mixin (1.21.4).
+        @Suppress("UNCHECKED_CAST")
+        if ((rootProject.extra["targetAdapters"] as List<String>).any {
+                rootProject.file("targets/$it/client/neoforge-window-java/unified/test/background/mixin/GlfwWindowMixin.java").exists()
+            }) exclude("**/GlfwWindowMixin.class")
+    }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE // tests/acceptance/java is compiled into several scenario sets
 }
 @Suppress("UNCHECKED_CAST")
@@ -57,6 +69,7 @@ val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, Strin
 sourceSets.main {
     resources.srcDir(contents)
     addAdapters(java, "client/neoforge-gametest") // GameTestSync
+    addAdapters(java, "client/neoforge-window-java") // the background-window Mixin where NeoForge has its own handler
 }
 
 /** Scenario name, entry class, the property that names the scenario (as in client/fabric/build.gradle.kts). */
