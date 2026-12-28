@@ -224,7 +224,7 @@ covers those contents on 26.3 (`AT3-*-TCP`).
 
 ## 5. Minecraft 1.21.11 (2026-12-28, desktop)
 
-**NeoForge 21.11.48**, the shared scenarios in the development launch: 27 of 27 PASS.
+**NeoForge 21.11.48**, the shared scenarios in the development launch: 28 of 28 PASS.
 They cover the core, restart, newer and corrupt configuration, Settings with its
 restart, and every feature with a client scenario on 26.3. Container Access passed
 after a corrected expectation: on 1.21.x Minecraft splits a click on an entity in
@@ -232,7 +232,26 @@ two, and the test's NeoForge and Forge bridges report one half. The framed item
 turned and no container opened, as intended.
 
 **Forge 61.2.6**, the shared scenarios beside the production JAR in the official
-Forge install: @FORGE@
+Forge install (JAR `e09563f1ec91f3ea713f6b628a15770545134927042329c1420f7040c23faf02`):
+
+| Scenario | Result |
+| --- | --- |
+| Food, Armor and Effect HUD, Item Tooltip, Zoom, Target Info, Chat Heads, Keyboard Map | PASS |
+| Container Access, Light Overlay, Mouse Tweaks, Inventory Search, Unified Search, Shulker Preview | PASS |
+| Enhanced Statistics, Enhanced Debug, Sound Control, the last two also after a restart | PASS |
+| Fast Quit, Fast IP Ping | PASS |
+| Inventory Tabs | **FAIL**, four runs of four: FORGE-003 |
+| Core, restart, newer, corrupt, Settings and its restart | Not applicable: they use sample features that a production JAR does not have |
+
+**FORGE-003 (open).** With a Shulker Box shown and writable, the first Shulker
+Access click after moving other stacks is refused as `STALE`, although client and
+server show the same state number and the same item. The same click repeated works.
+Nothing is lost or duplicated: the item stays with the player, and the
+conservation check passes. Fabric and NeoForge 1.21.11 pass the scenario. The
+likely area is the client keeping an authorization that the server no longer
+accepts (`ShulkerAccessClient.TOKENS`, `ShulkerEngine.Binding.unchanged`); the
+cause is not proven. Shulker Access is not qualified on Forge 1.21.11.
+To repeat it: `MC=1.21.11 tests/packaged/settings.sh start forge game-inventorytabs`.
 
 **Not covered on either loader:** a real server (no fixture), a recipe viewer, and
 Shulker Access transactions over the network. The server game tests of the

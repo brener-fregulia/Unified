@@ -230,7 +230,7 @@ Practical notes:
 | JARs, `verifyDist` and negative scenarios | Fabric, NeoForge, Forge, Paper (75) | Fabric, NeoForge (54) |
 | Server game tests | 52 of 52 on Fabric, NeoForge and Forge | 52 of 52 on Fabric and NeoForge |
 | Packaged client start | PASS on NeoForge and Forge | PASS on NeoForge |
-| Client suite on Fabric | 36 of 36 applicable cases PASS, plus the three integrated-server cases | 36 of 36 applicable cases PASS (`run-1nqj8iap`, `run-46em3kle`) |
+| Client suite on Fabric | 36 of 36 applicable cases PASS, plus the three integrated-server cases and `AT3-LAN` | 36 of 36 applicable cases PASS (`run-1nqj8iap`, `run-46em3kle`), plus the three integrated-server cases and `AT3-LAN` |
 
 The first packaged start found a defect that no build could show: the loaders' own
 Mixin on `Screen` had no target before 1.21.11 (`38596f5`). Run
@@ -255,7 +255,10 @@ printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-1.21.11/eul
 The same step works for the other missing fixtures. The runner names each one it
 needs: `python3 tests/acceptance/runner.py --minecraft <version> --suite at3`.
 
-**NeoForge and Forge clients on 1.21.11:** [record](../qa/r4-neoforge-client.md#5-minecraft-12111-2026-12-28-desktop).
+**NeoForge and Forge clients on 1.21.11:** NeoForge passes 28 of 28 client
+scenarios. Forge passes 21 of 22 applicable ones; Inventory Tabs fails on
+FORGE-003, a Shulker Access click wrongly refused, with no item lost
+([record](../qa/r4-neoforge-client.md#5-minecraft-12111-2026-12-28-desktop)).
 
 **GitHub.** The `client` workflow failed on `main` from `8d19669` to `fdaade1`:
 the preview check looked for the 1.21.11 client under the wrong name. `fdb1855`
@@ -278,10 +281,11 @@ Mixins. Before a merge, run `assemblePreview` too:
 
 **Next actions**, in order:
 
-1. The PO creates the `fabric-1.21.11` fixture; then
+1. Find the cause of FORGE-003 and repeat Inventory Tabs on Forge 1.21.11 and 26.3.
+2. The PO creates the `fabric-1.21.11` fixture; then
    `python3 tests/acceptance/runner.py --minecraft 1.21.11 --suite at3 --online`.
-2. NeoForge scenarios on 1.21.10 and 1.21.9:
+3. NeoForge scenarios on 1.21.10 and 1.21.9:
    `./gradlew --no-configuration-cache -Punified.mc=1.21.10 :tests:neoforge-gametest:runGameTestMain`,
    one scenario at a time. The Forge launcher accepts 26.3 and 1.21.11 only.
-3. Recipe viewers on NeoForge and Forge.
-4. 1.21.8, after question 1.
+4. Recipe viewers on NeoForge and Forge.
+5. 1.21.8, after question 1.
