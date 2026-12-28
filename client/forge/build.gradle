@@ -50,6 +50,8 @@ def layer = { SourceDirectorySet sources, String path ->
     }
     sources.exclude { it.file.path.contains('/src/') && it.path in seen } // the shared source it stands for
 }
+/** Forge 56 gave each event class a bus of its own; that Forge also brings JSpecify. */
+def oldEvents = target.forge.tokenize('.')[0].toInteger() < 56
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
 base.archivesName = 'unified-client'
@@ -101,6 +103,7 @@ sourceSets {
         java.srcDirs = [source('src/runtimeTest/java'), eraTests]
         if (legacy) layer(java, 'client/forge-test-java')
         compileClasspath += sourceSets.main.compileClasspath
+        if (oldEvents) compileClasspath += sourceSets.main.output // ForgeEvents
         // Forge's own form of the background-window Mixin; the GLFW one applies to Forge as it is.
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
     }
@@ -118,6 +121,7 @@ sourceSets {
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:$mc-$target.forge")
     compileOnly sharedClasses
+    if (oldEvents) compileOnly 'org.jspecify:jspecify:1.0.0' // annotations only, never in the JAR
     if (ownMixinExtras) {
         nestedLibrary "io.github.llamalad7:mixinextras-forge:$mixinExtras"
         compileOnly "io.github.llamalad7:mixinextras-common:$mixinExtras" // the classes nested inside it
@@ -127,6 +131,27 @@ dependencies {
 
 dependencies {
     gameTestCompileOnly files(scenarios, new File(root, "tests/background-window$glfw/build/classes/java/main"))
+}
+
+if (oldEvents) {
+    // Forge 55 and earlier: one bus for every game event, not a BUS in each event class (ForgeEvents). The compiled
+    // sources are copies with that one call rewritten; nothing else changes.
+    sourceSets.configureEach { set ->
+        def tree = set.java.asFileTree
+        def copy = layout.buildDirectory.dir("forge-events/$set.name")
+        def events = tasks.register(set.getTaskName('forgeEvents', null), Sync) {
+            from(tree)
+            into copy
+            filteringCharset = 'UTF-8'
+            eachFile { details ->
+                if (details.name == 'ForgeEvents.java') return
+                details.filter { line -> line
+                    .replaceAll(/\b((?:\w+\.)+(?:Mouse\w+|KeyPressed)\.Pre)\.BUS\.addListener\(/, 'unified.client.forge.ForgeEvents.cancelling($1.class, ')
+                    .replaceAll(/\b((?:\w+\.)*[A-Z]\w*)\.BUS\.addListener\(/, 'unified.client.forge.ForgeEvents.on($1.class, ') }
+            }
+        }
+        tasks.named(set.compileJavaTaskName) { it.setSource(files(events)) }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
