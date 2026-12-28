@@ -449,7 +449,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
     void setUp() {
         side.command("gamemode creative @a");
         side.command("difficulty peaceful");
-        side.command("gamerule random_tick_speed 0");
+        side.command(TestEra.gameRule("random_tick_speed", 0));
         side.command("fill -3 99 -3 3 99 7 stone");
         side.command("fill -3 100 -3 3 103 7 air");
         // Eye height 1.62: yaw 0 faces south; pitch 29 aims at the centre of the block two metres ahead.

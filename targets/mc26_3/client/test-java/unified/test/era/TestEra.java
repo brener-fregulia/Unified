@@ -14,6 +14,11 @@ public final class TestEra {
 
     private TestEra() {}
 
+    /** The {@code gamerule} command for a rule. */
+    public static String gameRule(String name, Object value) {
+        return "gamerule " + name + " " + value;
+    }
+
     public static KeyEvent key(int key, int scancode, int modifiers) {
         return new KeyEvent(key, scancode, modifiers);
     }

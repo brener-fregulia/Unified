@@ -72,7 +72,7 @@ final class UnifiedSearchGameTest {
             server = world.getServer();
             TestEra.waitForChunks(world);
             server.runCommand("difficulty peaceful");
-            server.runCommand("gamerule random_tick_speed 0");
+            server.runCommand(TestEra.gameRule("random_tick_speed", 0));
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             server.runCommand("tp @a 0.5 100 0.5 0 35");

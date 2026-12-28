@@ -54,7 +54,7 @@ final class LightOverlayGameTest {
             server = world.getServer();
             TestEra.waitForChunks(world);
             server.runCommand("gamemode creative @a");
-            server.runCommand("gamerule advance_time false");
+            server.runCommand(TestEra.gameRule("advance_time", false));
             server.runCommand("time set noon");
             server.runCommand("difficulty peaceful");
             room();

@@ -18,6 +18,7 @@ import unified.protocol.shulker.ShulkerStatus;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
+import unified.test.era.TestEra;
 
 /**
  * Two independent clients, one isolated server process: Fabric (SA3) or, with {@code paper}, a qualified Paper 26.3 build with
@@ -1474,7 +1475,7 @@ final class Sa3TcpScenario {
             test.side.command("item replace block 0 100 2 container.1 with minecraft:air");
             ctx.waitTicks(10);
             var died = observe();
-            test.side.command("gamerule immediate_respawn true");
+            test.side.command(TestEra.gameRule("immediate_respawn", true));
             test.side.command("kill Sa3Host");
             ctx.waitTicks(30);
             test.side.command("tp Sa3Host 0.5 100 0.5 0 29");

@@ -98,7 +98,7 @@ final class EnhancedDebugGameTest {
             server.runCommand("gamemode creative @a");
             server.runCommand("difficulty easy");
             server.runCommand("time set noon");
-            server.runCommand("gamerule max_entity_cramming 0");
+            server.runCommand(TestEra.gameRule("max_entity_cramming", 0));
             server.runCommand("fill -6 99 -3 6 99 9 stone");
             server.runCommand("fill -6 100 -3 6 104 9 air");
             lookAtGroup();
@@ -443,14 +443,14 @@ final class EnhancedDebugGameTest {
     private void reducedDebugInfo() {
         summon("piglin", 0.5, 3.5, "", 3);
         waitForCount(3);
-        server.runCommand("gamerule reduced_debug_info true");
+        server.runCommand(TestEra.gameRule("reduced_debug_info", true));
         check(waitFor(() -> ctx.computeOnClient(Minecraft::showOnlyReducedInfo)), "reduced debug info applied");
         overlay(true);
         ctx.waitTicks(3);
         check(metricLines(frame()) == 0, "metric hidden under reduced debug info");
         check(label() == null, "label hidden under reduced debug info");
         shot("25-reduced-debug-info");
-        server.runCommand("gamerule reduced_debug_info false");
+        server.runCommand(TestEra.gameRule("reduced_debug_info", false));
         check(waitFor(() -> !ctx.computeOnClient(Minecraft::showOnlyReducedInfo)), "reduced debug info off");
         check(waitFor(() -> label() != null), "label back");
         clearMobs();

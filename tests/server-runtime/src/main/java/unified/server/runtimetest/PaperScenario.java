@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import unified.client.era.ClientEra;
+import unified.test.era.TestEra;
 
 /**
  * SC4 over a real network: this Fabric client (with or without QoL) joins a real Paper server, in its own process,
@@ -285,7 +286,7 @@ final class PaperScenario {
         ctx.waitFor(mc -> mc.player != null && mc.level != null && ClientEra.screen(mc) == null, 20 * 120);
         paper.command("gamemode creative @a");
         paper.command("difficulty peaceful");
-        paper.command("gamerule random_tick_speed 0");
+        paper.command(TestEra.gameRule("random_tick_speed", 0));
         paper.command("fill -3 99 -3 3 99 5 stone");
         paper.command("fill -3 100 -3 3 103 5 air");
         // Eye height 1.62: yaw 0 faces south; pitch 29 aims at the centre of the block two metres ahead.

@@ -14,6 +14,19 @@ public final class TestEra {
 
     private TestEra() {}
 
+    /** The {@code gamerule} command for a rule's current name; before 1.21.11 the names were in camel case. */
+    public static String gameRule(String name, Object value) {
+        String old = switch (name) {
+            case "advance_time" -> "doDaylightCycle";
+            case "immediate_respawn" -> "doImmediateRespawn";
+            case "random_tick_speed" -> "randomTickSpeed";
+            case "max_entity_cramming" -> "maxEntityCramming";
+            case "reduced_debug_info" -> "reducedDebugInfo";
+            default -> throw new IllegalArgumentException("no name before 1.21.11 for " + name);
+        };
+        return "gamerule " + old + " " + value;
+    }
+
     public static KeyEvent key(int key, int scancode, int modifiers) {
         return new KeyEvent(key, scancode, modifiers);
     }
