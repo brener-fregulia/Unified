@@ -40,4 +40,8 @@ final class EraFixtures {
         }
         Players.remember(server, id, name);
     }
+
+    /** Nothing to do: packets wait among the server's own tasks. */
+    static void drain(MinecraftServer server) {
+    }
 }
