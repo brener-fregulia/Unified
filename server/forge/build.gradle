@@ -151,7 +151,8 @@ tasks.register('runGameTestServer', JavaExec) {
     workingDir = gameTestDir
     environment 'MCP_MAPPINGS', 'official'
     args '--gameDir', '.', '--launchTarget', 'forge_userdev_server_gametest'
-    jvmArgs '-Dunified.test.instance=forgeGameTestServer', '-Xmx2G'
+    // Forge 56 and earlier choose the game-test server by this property; later ones by the launch target.
+    jvmArgs '-Dunified.test.instance=forgeGameTestServer', '-Dforge.gameTestServer=true', '-Xmx2G'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     doFirst {
         if (!System.getenv('UNIFIED_GOVERNOR_RESERVED') && !System.getenv('CI')) {
