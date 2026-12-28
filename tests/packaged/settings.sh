@@ -151,13 +151,13 @@ seed() { # seed <dir>: fresh options and an existing Settings configuration
 # fastipping and fastquit) on the packaged Forge game (26.3 or 1.21.11), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
 forge_game() {
   local scenario="$1" base dir code=0 entry=unified.qol.dev.CoreGameTest property=qol_unified.dev.scenario probe=()
+  local port=; [ "$mc" = 26.3 ] || port="/$mc"
   base="$(instance forge)"
   case "$scenario" in fastipping|fastquit)
     entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;; esac
   # Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
   [ "$scenario" != fastipping ] || probe=("--jvm-arg=-Xbootclasspath/a:$root/client/fabric/build$port/classes/java/dnsprobe:$root/client/fabric/build$port/resources/dnsprobe")
   case "$mc" in 26.3|1.21.11) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.11 only" >&2; exit 2 ;; esac
-  local port=; [ "$mc" = 26.3 ] || port="/$mc"
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge${port:+-$mc}/run-gametest-${scenario%restart}"
   case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac

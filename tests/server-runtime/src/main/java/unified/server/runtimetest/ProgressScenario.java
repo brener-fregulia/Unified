@@ -19,10 +19,15 @@ final class ProgressScenario {
             boolean paper) {
         check(ctx.computeOnClient(mc -> QolProbe.hasProgressGrant()), where + ": unified:block_progress granted");
 
-        command.accept("setblock 0 100 2 furnace");
+        // The scenario before this one ends with a horse still falling over (20 ticks) in the crosshair and the session
+        // renegotiating: its last query must not be counted here. The count then starts before the furnace exists.
+        command.accept("setblock 0 100 2 air");
+        ctx.waitTicks(60);
         long start = sent(ctx);
+        command.accept("setblock 0 100 2 furnace");
         ctx.waitTicks(40);
-        check(sent(ctx) == start, where + ": unlit furnace, no query");
+        long unlit = sent(ctx) - start;
+        check(unlit == 0, where + ": unlit furnace, no query, sent " + unlit);
         command.accept("item replace block 0 100 2 container.0 with raw_iron 4");
         command.accept("item replace block 0 100 2 container.1 with coal");
         check(waitFor(ctx, lines, l -> l.startsWith("Cooking: ")), where + ": cooking row, lines " + lines.get());
