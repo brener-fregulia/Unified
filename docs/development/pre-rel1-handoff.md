@@ -230,11 +230,19 @@ Practical notes:
 | JARs, `verifyDist` and negative scenarios | Fabric, NeoForge, Forge, Paper (75) | Fabric, NeoForge (54) |
 | Server game tests | 52 of 52 on Fabric, NeoForge and Forge | 52 of 52 on Fabric and NeoForge |
 | Packaged client start | PASS on NeoForge and Forge | PASS on NeoForge |
-| Client suite on Fabric | @AT2_10@ | Not run |
+| Client suite on Fabric | 36 of 36 applicable cases PASS, plus the three integrated-server cases | Focused cases, see below |
 
 The first packaged start found a defect that no build could show: the loaders' own
 Mixin on `Screen` had no target before 1.21.11 (`38596f5`). Run
 `:client:neoforge:check` for every target; it checks those Mixins too.
+
+The 1.21.10 suite is `run-tfhqx2y1` with these reruns: `AT2-TOOLTIP`
+(`run-_vsjj0yy`), `RV3-REI` (`run-my9hua48`), `AT2-CONFIG` and the
+integrated-server cases (`run-kbupd4n6`), `ED-DEBUG` (`run-c13wroex`), and `CH2-CONTROL`, `CH2-COEXIST` and
+`SA33-IPN` (`run-fuerqzf2`). The scenarios needed four corrections, all in test code:
+Lunge, the nautilus and today's game rule names do not exist before 1.21.11, and on
+1.21.x NeoForge and Forge report one half of a click on an entity. `RV3-JEI`,
+`RV3-JEI-REI` and `RV3-JEI-REPLACED` do not apply: there is no JEI adapter there.
 
 To unblock the dedicated Fabric cases on 1.21.11, the PO reads the
 [Minecraft EULA](https://www.minecraft.net/en-us/eula) and, if they agree, runs:
