@@ -39,7 +39,7 @@ start is not a support claim.
 | Server, Paper | 26.3 builds 273, 277 and 278 only | 26.2 build 135 passes on a real server, without Shulker Access (2026-12-26); 26.1.2 build 74 passes the same way, with the Paper and the universal JAR (2026-12-28); 26.4.1 has BETA and ALPHA builds, 26.4 and 26.1.1 ALPHA only, 26.1 none ([survey](../qa/sa4.md#paper-builds-for-the-other-targets-2026-12-25)) |
 | Every module, 1.21.11 | One JAR per loader passes `verifyDist`; packaged start on Fabric, NeoForge and Forge; server game tests on the three; Paper build 133 on a real server, without Shulker Access (2026-12-28, [record](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-28)) | Real Fabric, NeoForge and Forge servers; the full scenario set on NeoForge and Forge |
 | Every module, 1.21.10 | One JAR per loader passes `verifyDist`; server game tests on Fabric, NeoForge and Forge; client scenarios on Fabric ([record](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-28)) | Any real server; client scenarios on NeoForge and Forge |
-| Every module, 1.21.9 | Fabric and NeoForge JARs pass `verifyDist` and the server game tests | No Forge JAR (its last build lacks MixinExtras) and no Paper JAR (ALPHA builds only); client scenarios; any real server |
+| Every module, 1.21.9 | Fabric and NeoForge JARs pass `verifyDist` and the server game tests; client scenarios on Fabric ([record](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-28)) | No Forge JAR (its last build lacks MixinExtras) and no Paper JAR (ALPHA builds only); client scenarios on NeoForge; any real server |
 
 ## MV2.2 runtime update [Approved 2026-12-12]
 

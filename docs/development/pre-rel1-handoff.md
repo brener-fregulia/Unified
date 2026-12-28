@@ -230,7 +230,7 @@ Practical notes:
 | JARs, `verifyDist` and negative scenarios | Fabric, NeoForge, Forge, Paper (75) | Fabric, NeoForge (54) |
 | Server game tests | 52 of 52 on Fabric, NeoForge and Forge | 52 of 52 on Fabric and NeoForge |
 | Packaged client start | PASS on NeoForge and Forge | PASS on NeoForge |
-| Client suite on Fabric | 36 of 36 applicable cases PASS, plus the three integrated-server cases | Focused cases, see below |
+| Client suite on Fabric | 36 of 36 applicable cases PASS, plus the three integrated-server cases | 36 of 36 applicable cases PASS (`run-1nqj8iap`, `run-46em3kle`) |
 
 The first packaged start found a defect that no build could show: the loaders' own
 Mixin on `Screen` had no target before 1.21.11 (`38596f5`). Run
@@ -251,3 +251,37 @@ To unblock the dedicated Fabric cases on 1.21.11, the PO reads the
 mkdir -p ~/.local/share/unified/acceptance/eula/fabric-1.21.11
 printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/fabric-1.21.11/eula.txt
 ```
+
+The same step works for the other missing fixtures. The runner names each one it
+needs: `python3 tests/acceptance/runner.py --minecraft <version> --suite at3`.
+
+**NeoForge and Forge clients on 1.21.11:** [record](../qa/r4-neoforge-client.md#5-minecraft-12111-2026-12-28-desktop).
+
+**GitHub.** The `client` workflow failed on `main` from `8d19669` to `fdaade1`:
+the preview check looked for the 1.21.11 client under the wrong name. `fdb1855`
+fixes it, and the job now also builds 1.21.9 and 1.21.10 and checks the NeoForge
+Mixins. Before a merge, run `assemblePreview` too:
+
+```sh
+./gradlew --no-configuration-cache -Punified.mc=<version> :client:common:check \
+  :client:fabric:check :client:neoforge:check :server:common:build :mods:server:build \
+  collectJars verifyDist verifyDistNegative assemblePreview
+```
+
+**Open questions for the PO:**
+
+1. What Enhanced Debug and Chat Heads offer before 1.21.9, where Minecraft has
+   neither the F3 options screen nor player heads in text. 1.21.8 waits for this.
+2. Whether Unified may bundle MixinExtras to offer Forge on 1.21.9.
+3. Whether the compile-only `org.jspecify:jspecify:1.0.0` on 1.21.10 and 1.21.9 is
+   accepted. It is in no JAR.
+
+**Next actions**, in order:
+
+1. The PO creates the `fabric-1.21.11` fixture; then
+   `python3 tests/acceptance/runner.py --minecraft 1.21.11 --suite at3 --online`.
+2. NeoForge scenarios on 1.21.10 and 1.21.9:
+   `./gradlew --no-configuration-cache -Punified.mc=1.21.10 :tests:neoforge-gametest:runGameTestMain`,
+   one scenario at a time. The Forge launcher accepts 26.3 and 1.21.11 only.
+3. Recipe viewers on NeoForge and Forge.
+4. 1.21.8, after question 1.

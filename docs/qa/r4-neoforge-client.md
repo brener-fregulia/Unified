@@ -222,6 +222,22 @@ frame of a connection now announces the channel again.
 Access with these clients, and every other Minecraft version. The Fabric client
 covers those contents on 26.3 (`AT3-*-TCP`).
 
+## 5. Minecraft 1.21.11 (2026-12-28, desktop)
+
+**NeoForge 21.11.48**, the shared scenarios in the development launch: 27 of 27 PASS.
+They cover the core, restart, newer and corrupt configuration, Settings with its
+restart, and every feature with a client scenario on 26.3. Container Access passed
+after a corrected expectation: on 1.21.x Minecraft splits a click on an entity in
+two, and the test's NeoForge and Forge bridges report one half. The framed item
+turned and no container opened, as intended.
+
+**Forge 61.2.6**, the shared scenarios beside the production JAR in the official
+Forge install: @FORGE@
+
+**Not covered on either loader:** a real server (no fixture), a recipe viewer, and
+Shulker Access transactions over the network. The server game tests of the
+transaction engine pass on both (52 of 52).
+
 ## Test display on the laptop
 
 From about 08:58 the PO's session was locked with its display off, and a new

@@ -504,7 +504,11 @@ final class InventoryTabsGameTest {
                     && inventoryCount(net.minecraft.world.item.Items.APPLE) == 3, "writable: the apples are back");
             check(boxItem(2, 0).is(net.minecraft.world.item.Items.DIAMOND_SWORD) && boxItem(2, 4).getCount() == 7
                     || boxContains(2, net.minecraft.world.item.Items.DIAMOND_SWORD)
-                    && boxContains(2, net.minecraft.world.item.Items.DIRT), "writable: the box restored");
+                    && boxContains(2, net.minecraft.world.item.Items.DIRT), "writable: the box restored: "
+                    + java.util.stream.IntStream.range(0, 27).mapToObj(i -> boxItem(2, i)).filter(i -> !i.isEmpty()).toList()
+                    + ", player: sword " + inventoryCount(net.minecraft.world.item.Items.DIAMOND_SWORD) + ", dirt "
+                    + inventoryCount(net.minecraft.world.item.Items.DIRT) + ", carried " + serverCarried() + ", last "
+                    + outcome());
             reorder(2, net.minecraft.world.item.Items.DIAMOND_SWORD, 0);
             reorder(2, net.minecraft.world.item.Items.DIRT, 4);
         }
