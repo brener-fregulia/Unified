@@ -11,6 +11,7 @@ import net.minecraftforge.eventbus.api.bus.EventBus;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.forgespi.language.IModInfo;
+import net.minecraftforge.registries.RegisterEvent;
 
 /** Forge's mod list: one instance on 1.21.11. */
 public final class TestMods {
@@ -31,6 +32,10 @@ public final class TestMods {
 
     public static EventBus<RegisterKeyMappingsEvent> keys() {
         return RegisterKeyMappingsEvent.BUS;
+    }
+
+    public static EventBus<RegisterEvent> registries() {
+        return RegisterEvent.BUS;
     }
 
     public static EventBus<BuildCreativeModeTabContentsEvent> creativeTabs() {
