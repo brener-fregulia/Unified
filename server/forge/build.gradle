@@ -19,7 +19,7 @@ def targets = [
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
     '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
     '1.21.9': [forge: '59.0.5', pack: 88], // 2026-12-28
-    '1.21.8': [forge: '58.1.26', pack: 64], // 2026-12-28
+    '1.21.8': [forge: '58.1.26', pack: 64, data: 81], // 2026-12-28
 ]
 def target = targets[mc]
 /** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */
@@ -161,7 +161,10 @@ tasks.register('runGameTestServer', JavaExec) {
 
 tasks.withType(ProcessResources).configureEach {
     def major = target.forge.tokenize('.')[0].toInteger()
-    def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, pack: target.pack]
+    // Before 1.21.9 (targets with a data format of their own) Minecraft ignores a pack without "pack_format".
+    def format = target.data ? "\"pack_format\": $target.pack,\n    \"supported_formats\": [$target.pack, $target.data]"
+        : "\"min_format\": $target.pack,\n    \"max_format\": $target.pack"
+    def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, format: format.toString()]
     inputs.properties(values)
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(values) }
 }

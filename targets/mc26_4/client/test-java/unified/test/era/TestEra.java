@@ -13,6 +13,9 @@ public final class TestEra {
     /** Vanilla can lock an animal's age (since 26.1). */
     public static final boolean AGE_LOCK = true;
 
+    /** The Shift bit of a mouse or key event. */
+    public static final int SHIFT = com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT;
+
     private TestEra() {}
 
     /** The {@code gamerule} command for a rule. */
@@ -166,5 +169,21 @@ public final class TestEra {
     public static void ping(net.minecraft.client.multiplayer.ServerStatusPinger pinger,
             net.minecraft.client.multiplayer.ServerData server, Runnable success) throws java.net.UnknownHostException {
         pinger.pingServer(server, () -> { }, success, net.minecraft.server.network.EventLoopGroupHolder.remote(false));
+    }
+
+    /** A mouse button event with modifier keys, as the window system sends it: Fabric's test input sends none. */
+    public static void mouse(Minecraft mc, int button, int modifiers, int action) {
+        ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler).invokeOnButton(
+                mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(button, modifiers), action);
+    }
+
+    /** The window system's handle of the game window. */
+    public static long window(Minecraft mc) {
+        return mc.getWindow().handle();
+    }
+
+    /** Leaves the world for the title screen. */
+    public static void disconnect(Minecraft mc, net.minecraft.network.chat.Component reason) {
+        mc.disconnectFromWorld(reason);
     }
 }

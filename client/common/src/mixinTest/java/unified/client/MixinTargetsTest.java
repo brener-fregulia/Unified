@@ -50,7 +50,7 @@ class MixinTargetsTest {
             if (!found) problems.add(group);
         });
         assertEquals(List.of(), problems);
-        assertTrue(checked > 130, "checked only " + checked);
+        assertTrue(checked > 120, "checked only " + checked);
     }
 
     private void mixin(ClassNode mixin) {

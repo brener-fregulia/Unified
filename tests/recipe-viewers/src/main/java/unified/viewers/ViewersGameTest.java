@@ -574,7 +574,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
             for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
-                keyboard.invokeKeyPress(mc.getWindow().handle(), action,
+                keyboard.invokeKeyPress(unified.test.era.TestEra.window(mc), action,
                         TestEra.key(key, keycode, InputConstants.MOD_CONTROL));
             }
         });

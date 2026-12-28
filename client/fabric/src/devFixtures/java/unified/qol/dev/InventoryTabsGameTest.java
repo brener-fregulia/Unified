@@ -1271,13 +1271,10 @@ final class InventoryTabsGameTest {
      */
     private void blankTitles() {
         Path dir = ctx.computeOnClient(mc -> mc.getResourcePackDirectory().resolve(TITLE_PACK));
-        var format = net.minecraft.SharedConstants.getCurrentVersion()
-                .packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-        String version = "[" + format.major() + ", " + format.minor() + "]";
         try {
             java.nio.file.Files.createDirectories(dir.resolve("assets/minecraft/lang"));
             java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified SA3.3 "
-                    + "blank titles\", \"min_format\": " + version + ", \"max_format\": " + version + "}}");
+                    + "blank titles\", " + EraTest.packFormat() + "}}");
             java.nio.file.Files.writeString(dir.resolve("assets/minecraft/lang/en_us.json"),
                     "{\"container.chest\": \" \", \"container.shulkerBox\": \"\"}");
         } catch (java.io.IOException e) {
@@ -2203,14 +2200,11 @@ final class InventoryTabsGameTest {
 
     private void writeContainerPack() {
         Path dir = ctx.computeOnClient(mc -> mc.getResourcePackDirectory().resolve(PACK));
-        var format = net.minecraft.SharedConstants.getCurrentVersion()
-                .packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-        String version = "[" + format.major() + ", " + format.minor() + "]";
         try {
             Path textures = dir.resolve("assets/minecraft/textures/gui/container");
             java.nio.file.Files.createDirectories(textures);
             java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified "
-                    + "SA3.2 container texture test\", \"min_format\": " + version + ", \"max_format\": " + version
+                    + "SA3.2 container texture test\", " + EraTest.packFormat()
                     + "}}", java.nio.charset.StandardCharsets.UTF_8);
             var image = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_ARGB);
             for (int x = 0; x < 256; x++) for (int y = 0; y < 256; y++) image.setRGB(x, y, 0xFFFF00FF);
@@ -2349,9 +2343,7 @@ final class InventoryTabsGameTest {
      */
     static void button(net.minecraft.client.Minecraft mc, int button, boolean press) {
         int modifiers = HeldKeys.shift() ? 1 : 0;
-        ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler).invokeOnButton(
-                mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(button, modifiers),
-                press ? 1 : 0);
+        unified.test.era.TestEra.mouse(mc, button, modifiers, press ? 1 : 0);
     }
 
     private void clickWidget(AbstractWidget w) {

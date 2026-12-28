@@ -82,7 +82,5 @@ name      net.minecraft.client.sounds.SoundManager.refreshCategoryVolume        
 name      net.minecraft.client.Camera.forwardVector                                          getLookVector
 
 # The client game tests' own accessors, in Yarn's names before 1.21.11.
-type  net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor       net.fabricmc.fabric.mixin.client.gametest.input.KeyboardAccessor
 type  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor          net.fabricmc.fabric.mixin.client.gametest.input.MouseAccessor
-name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnButton     invokeOnMouseButton
 name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnScroll     invokeOnMouseScroll

@@ -23,6 +23,10 @@ public interface InputWithModifiers {
         return (modifiers() & GLFW.GLFW_MOD_ALT) != 0;
     }
 
+    default boolean hasControlDown() {
+        return (modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+    }
+
     /** Vanilla's own question for shortcuts here: Command on macOS, Control elsewhere. */
     default boolean hasControlDownWithQuirk() {
         return Screen.hasControlDown();

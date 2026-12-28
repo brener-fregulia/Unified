@@ -80,7 +80,7 @@ final class ModMenuGameTest {
                     .filter(ModListWidget.class::isInstance).findFirst().orElseThrow();
             ModListEntry entry = list.children().stream().filter(e -> e.getMod().getId().equals(MOD_ID))
                     .findFirst().orElseThrow(() -> new AssertionError("Unified is not listed"));
-            return center(mc, entry.getX(), entry.getY(), entry.getWidth(), entry.getHeight());
+            return EraTest.rowCenter(mc, list, entry);
         }));
         check(ctx.computeOnClient(mc -> ((ModsScreen) mods).getSelectedEntry().getMod().getId().equals(MOD_ID)),
                 "Unified selected in Mod Menu");

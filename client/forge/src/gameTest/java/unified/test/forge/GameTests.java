@@ -13,6 +13,7 @@ import unified.qol.dev.DevKeyMappings;
 import unified.qol.dev.DevSearchItems;
 import unified.qol.dev.DevStats;
 import unified.qol.preview.PreviewFeatures;
+import unified.settings.forgetest.TestMods;
 
 /**
  * The start-up registrations of Fabric's client game tests and of the scenarios, through Forge's events, as
@@ -27,7 +28,7 @@ public final class GameTests {
             DevelopmentAdditions.add("qol_unified:dev_features", new DevFixtures());
             DevelopmentAdditions.add("qol_unified:preview_features", new PreviewFeatures());
         }
-        RegisterKeyMappingsEvent.BUS.addListener(event -> {
+        TestMods.keys().addListener(event -> {
             // A failed test ends the render thread with its exception. Idle pool threads would keep the process alive.
             Thread.currentThread().setUncaughtExceptionHandler((thread, failure) -> {
                 failure.printStackTrace();

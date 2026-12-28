@@ -543,9 +543,8 @@ public final class Sa2FabricScenario {
         ctx.getInput().setCursorPos(at[0], at[1]);
         ctx.waitTicks(1);
         for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
-            ctx.runOnClient(mc -> ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor)
-                    mc.mouseHandler).invokeOnButton(mc.getWindow().handle(),
-                    new net.minecraft.client.input.MouseButtonInfo(LEFT, InputConstants.MOD_SHIFT), action));
+            ctx.runOnClient(mc -> unified.test.era.TestEra.mouse(mc, LEFT, unified.test.era.TestEra.SHIFT,
+                    action));
             ctx.waitTicks(1);
         }
         idle();

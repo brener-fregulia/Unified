@@ -16,7 +16,6 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
@@ -26,8 +25,6 @@ import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
-import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
@@ -557,12 +554,10 @@ final class UnifiedSearchGameTest {
 
     private void writePack(String elytraName) {
         Path dir = ctx.computeOnClient(mc -> mc.getResourcePackDirectory().resolve(PACK));
-        PackFormat format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
-        String version = "[" + format.major() + ", " + format.minor() + "]";
         try {
             Files.createDirectories(dir.resolve("assets/minecraft/lang"));
             Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified Search test\", "
-                    + "\"min_format\": " + version + ", \"max_format\": " + version + "}}", StandardCharsets.UTF_8);
+                    + EraTest.packFormat() + "}}", StandardCharsets.UTF_8);
             Files.writeString(dir.resolve("assets/minecraft/lang/en_us.json"),
                     "{\"item.minecraft.elytra\": \"" + elytraName + "\"}", StandardCharsets.UTF_8);
         } catch (IOException e) {

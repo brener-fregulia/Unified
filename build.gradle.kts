@@ -934,10 +934,17 @@ val distContract: List<String> = buildList {
         // shared color picker; without the Mixins colors and metrics would silently never draw.
         "--require", "unified/qol/feature/enhanceddebug/EnhancedDebugFeature.class",
         "--require", "unified/qol/mixin/DebugOverlayEraMixin.class",
-        "--require", "unified/qol/mixin/DebugDisplayerEraMixin.class",
         "--require", "unified/qol/mixin/DebugTextEraMixin.class",
-        "--require", "unified/qol/mixin/DebugOptionsEntryEraMixin.class",
-        "--require", "unified/qol/mixin/DebugOptionsScreenAccessor.class",
+        // Before 1.21.9 the overlay has no entries and there is no F3 + F6 screen, and a head needs a font of its own.
+        *(if ("mc1_21_8" in targetAdapters) arrayOf(
+            "--require", "unified/qol/feature/enhanceddebug/DebugLines.class",
+            "--require", "unified/qol/feature/chatheads/HeadFont.class",
+            "--require", "unified/qol/mixin/FontHeadsMixin.class",
+            "--forbid", "unified/qol/mixin/DebugOptionsEntryEraMixin.class")
+        else arrayOf(
+            "--require", "unified/qol/mixin/DebugDisplayerEraMixin.class",
+            "--require", "unified/qol/mixin/DebugOptionsEntryEraMixin.class",
+            "--require", "unified/qol/mixin/DebugOptionsScreenAccessor.class")),
         "--require", "unified/qol/core/color/ColorPickerScreen.class",
         // Light1–3: without its two observers the Light Overlay would show changes late.
         "--require", "unified/qol/feature/lightoverlay/LightOverlayFeature.class",

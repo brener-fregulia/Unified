@@ -25,7 +25,6 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.forgespi.language.IModInfo;
@@ -150,7 +149,7 @@ public final class SettingsForgeRuntimeTest {
                 check(screen instanceof TitleScreen, "back on the title screen");
                 KeyMapping key = SettingsEntry.getOpenKey();
                 InputConstants.Key bound = InputConstants.getKey(key.saveString());
-                ScreenEvent.KeyPressed.Post.BUS.post(new ScreenEvent.KeyPressed.Post(screen, key(bound.getValue(), 0, 0)));
+                TestMods.pressed(screen, key(bound.getValue(), 0, 0));
                 next(2);
             }
             case 5 -> {

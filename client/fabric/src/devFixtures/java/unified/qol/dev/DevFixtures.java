@@ -26,7 +26,7 @@ public final class DevFixtures implements AdditionalFeatures {
     public static void registerDebugEntry() {
         String scenario = System.getProperty(SCENARIO_PROPERTY);
         if (scenario != null && scenario.startsWith("enhanceddebug")) {
-            EnhancedDebugGameTest.registerThirdPartyEntry();
+            DebugEntryChecks.registerThirdParty();
         }
     }
 

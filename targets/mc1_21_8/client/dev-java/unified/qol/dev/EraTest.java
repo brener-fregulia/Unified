@@ -1,0 +1,45 @@
+package unified.qol.dev;
+
+import com.terraformersmc.modmenu.gui.widget.ModListWidget;
+import com.terraformersmc.modmenu.gui.widget.entries.ModListEntry;
+import java.util.UUID;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.LivingEntity;
+import org.lwjgl.glfw.GLFW;
+
+/** What the scenarios ask of Minecraft in a form that differs between releases (1.21.8). */
+final class EraTest {
+    static final int SHIFT = GLFW.GLFW_MOD_SHIFT;
+    static final int CONTROL = GLFW.GLFW_MOD_CONTROL;
+
+    private EraTest() {
+    }
+
+    static void key(Minecraft mc, int key, int code, int modifiers, int action) {
+        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, code, action, modifiers);
+    }
+
+    static String packFormat() {
+        return "\"pack_format\": " + SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
+    }
+
+    static EntityReference<LivingEntity> owner(UUID id) {
+        return new EntityReference<>(id);
+    }
+
+    static ChatScreen chat() {
+        return new ChatScreen("");
+    }
+
+    /** The middle of a Mod Menu row, in window pixels. */
+    static double[] rowCenter(Minecraft mc, ModListWidget list, ModListEntry entry) {
+        int scale = mc.getWindow().getGuiScale();
+        int index = list.children().indexOf(entry);
+        return new double[] {(list.getRowLeft() + list.getRowRight()) / 2.0 * scale,
+                (list.getRowTop(index) + list.getRowBottom(index)) / 2.0 * scale};
+    }
+}

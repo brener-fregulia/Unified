@@ -201,9 +201,7 @@ final class PaperTabsScenario {
      */
     static void button(net.minecraft.client.Minecraft mc, int button, boolean press) {
         int modifiers = HeldKeys.shift() ? 1 : 0;
-        ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler).invokeOnButton(
-                mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(button, modifiers),
-                press ? 1 : 0);
+        unified.test.era.TestEra.mouse(mc, button, modifiers, press ? 1 : 0);
     }
 
     private List<String> parent() {

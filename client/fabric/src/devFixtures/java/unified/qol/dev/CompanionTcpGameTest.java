@@ -46,7 +46,7 @@ final class CompanionTcpGameTest {
             LOGGER.info("[companiontcp] visit {}: negotiated", visit);
             ctx.waitTicks(20 * 8); // the server's side is read now
             ctx.takeScreenshot("companiontcp-" + visit);
-            ctx.runOnClient(mc -> mc.disconnectFromWorld(Component.literal("Unified: leaving")));
+            ctx.runOnClient(mc -> unified.test.era.TestEra.disconnect(mc, Component.literal("Unified: leaving")));
             ctx.waitFor(mc -> mc.level == null && mc.getConnection() == null, 20 * 30);
             if (ctx.computeOnClient(mc -> CompanionClient.session().isPresent())) {
                 throw new AssertionError("the session outlived the connection");

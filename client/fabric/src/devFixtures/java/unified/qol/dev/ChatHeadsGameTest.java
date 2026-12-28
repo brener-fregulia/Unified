@@ -133,7 +133,7 @@ final class ChatHeadsGameTest {
     }
 
     private void popup(String command, String label) {
-        ctx.setScreen(() -> new ChatScreen("", false));
+        ctx.setScreen(() -> EraTest.chat());
         ctx.getInput().typeChars(command);
         ctx.waitTicks(4);
         verifyFace(ctx.takeScreenshot("chatheads-popup-" + label), label);

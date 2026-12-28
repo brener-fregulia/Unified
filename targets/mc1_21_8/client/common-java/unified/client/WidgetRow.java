@@ -61,4 +61,8 @@ public abstract class WidgetRow<E extends WidgetRow<E>> extends ContainerObjectS
     public int getContentYMiddle() {
         return contentY + contentHeight / 2;
     }
+
+    public int getHeight() {
+        return height;
+    }
 }

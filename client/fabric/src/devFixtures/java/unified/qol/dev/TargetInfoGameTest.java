@@ -27,7 +27,6 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
@@ -541,7 +540,7 @@ final class TargetInfoGameTest {
         server.runOnServer(s -> {
             ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
             for (Wolf wolf : s.overworld().getEntitiesOfClass(Wolf.class, p.getBoundingBox().inflate(8))) {
-                wolf.setOwnerReference(EntityReference.of(UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd")));
+                wolf.setOwnerReference(EraTest.owner(UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd")));
             }
         });
         ctx.waitTicks(5);
@@ -945,9 +944,7 @@ final class TargetInfoGameTest {
     }
 
     private void writeNamePacks() {
-        var format = net.minecraft.SharedConstants.getCurrentVersion()
-                .packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-        String version = "[" + format.major() + ", " + format.minor() + "]";
+        String version = EraTest.packFormat();
         String blank = "{\"entity.minecraft.horse\": \"\\u2000\", \"entity.minecraft.skeleton_horse\": \"\\u2000\", "
                 + "\"entity.minecraft.donkey\": \"\\u2000\", \"entity.minecraft.zombie_horse\": \"\\u2000\", "
                 + "\"entity.minecraft.mule\": \"\", \"entity.minecraft.wolf\": \"\"}";
@@ -965,7 +962,7 @@ final class TargetInfoGameTest {
         try {
             java.nio.file.Files.createDirectories(dir.resolve("assets/minecraft/lang"));
             java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified "
-                    + "Target Info test\", \"min_format\": " + version + ", \"max_format\": " + version + "}"
+                    + "Target Info test\", " + version + "}"
                     + extra + "}", java.nio.charset.StandardCharsets.UTF_8);
             for (var language : languages.entrySet()) {
                 java.nio.file.Files.writeString(dir.resolve("assets/minecraft/lang/" + language.getKey() + ".json"),
@@ -1500,7 +1497,7 @@ final class TargetInfoGameTest {
     private static void ownedBy(net.minecraft.world.entity.Entity e, UUID owner) {
         if (e instanceof TamableAnimal t) {
             t.setTame(true, false);
-            t.setOwnerReference(EntityReference.of(owner));
+            t.setOwnerReference(EraTest.owner(owner));
         } else if (e instanceof AbstractHorse h) {
             h.setTamed(true);
             h.setOwner(null);

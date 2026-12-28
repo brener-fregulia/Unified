@@ -34,7 +34,7 @@
 # ~/.minecraft or a launcher. Installers run headless and accept no licence; clients run offline. On KDE Plasma
 # (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
 # output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
-# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9) runs the NeoForge scenarios on a port target, in an instance of its own;
+# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9, 1.21.8) runs the NeoForge scenarios on a port target, in an instance of its own;
 #   build with -Punified.mc=$MC --no-configuration-cache. The Fabric scenarios are 26.3 only.
 # Build first: ./gradlew collectJars :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 #   :tests:background-window:jar
@@ -71,6 +71,7 @@ case "$mc" in
   26.1.2) NEOFORGE=26.1.2.130; installer_sha1=ed78b45171441ef57036b4dea5b218fcc9dfa8fb ;;
   26.1.1) NEOFORGE=26.1.1.15-beta; installer_sha1=2c1372a6ec59f93937796ac54ac97000d91e272c ;;
   1.21.9) NEOFORGE=21.9.16-beta; installer_sha1=bfa8705ec9ed4d030930aa9bb4630e6fe5868a75 ;;  # 2026-12-28
+  1.21.8) NEOFORGE=21.8.57; installer_sha1=4d6e8c4c7a878621a979bd6f4b6e485e7a3e5b8a ;;  # 2026-12-28
   1.21.10) NEOFORGE=21.10.64; installer_sha1=fbf109b7ee9b40108ca21ba7d3656a16e10df0f7 ;;  # 2026-12-27
   1.21.11) NEOFORGE=21.11.48; installer_sha1=cbee85d1bfd39bec102e8ce181a9d1b27319eb54 ;;  # 2026-12-26
   26.1) NEOFORGE=26.1.0.19-beta; installer_sha1=7d9f928b8d34fcbb1ea7bad30f6c4849bab4aef7 ;;

@@ -18,7 +18,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -166,7 +165,7 @@ public class EntityTimersGameTest {
         Rig r = rig(h, "timers-batch", true);
         Wolf wolf = spawn(h, EraTypes.WOLF);
         wolf.setTame(true, false);
-        wolf.setOwnerReference(EntityReference.of(r.player().getUUID()));
+        EraFixtures.owner(wolf, r.player().getUUID());
         wolf.setInLoveTime(300);
         r.clock().advanceMillis(1_000);
         List<Message> replies = send(r.companion(), r.player(), query(h, wolf, "minecraft:wolf",

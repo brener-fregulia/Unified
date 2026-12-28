@@ -73,11 +73,9 @@ final class KeyboardMapGameTest {
             });
             ctx.waitTicks(3);
             ctx.runOnClient(mc -> {
-                var handler = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
-                var event = unified.test.era.TestEra.key(InputConstants.KEY_W, 'w', InputConstants.MOD_CONTROL);
-                handler.invokeKeyPress(mc.getWindow().handle(), InputConstants.PRESS, event);
+                EraTest.key(mc, InputConstants.KEY_W, 'w', EraTest.CONTROL, InputConstants.PRESS);
                 boolean forward = mc.options.keyUp.isDown();
-                handler.invokeKeyPress(mc.getWindow().handle(), InputConstants.RELEASE, event);
+                EraTest.key(mc, InputConstants.KEY_W, 'w', EraTest.CONTROL, InputConstants.RELEASE);
                 check(forward && !mc.options.keyUp.isDown(), "ordinary W remains active with Ctrl held");
             });
             catalogAndOverlaps();
@@ -251,10 +249,8 @@ final class KeyboardMapGameTest {
         });
         // Modified events go through the real handler, as in the inventory search scenario.
         ctx.runOnClient(mc -> {
-            var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
-            var event = unified.test.era.TestEra.key(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
-            keyboard.invokeKeyPress(mc.getWindow().handle(), InputConstants.PRESS, event);
-            keyboard.invokeKeyPress(mc.getWindow().handle(), InputConstants.RELEASE, event);
+            EraTest.key(mc, InputConstants.KEY_F, 'f', EraTest.CONTROL, InputConstants.PRESS);
+            EraTest.key(mc, InputConstants.KEY_F, 'f', EraTest.CONTROL, InputConstants.RELEASE);
         });
         ctx.getInput().typeChars("key:q");
         ctx.waitTicks(2);
