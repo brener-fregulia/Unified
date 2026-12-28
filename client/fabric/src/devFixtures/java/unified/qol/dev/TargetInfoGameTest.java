@@ -1632,9 +1632,16 @@ final class TargetInfoGameTest {
         remove("cow");
 
         server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,AgeLocked:1b,Rotation:[180f,0f]}");
-        check(waitFor(() -> hasLineStarting("Age locked")), "age locked: " + drawn().lines());
-        queriesWhileWatching(40);
-        check(!hasLineStarting("Grows up in "), "locked: no countdown " + drawn().lines());
+        if (TestEra.AGE_LOCK) {
+            check(waitFor(() -> hasLineStarting("Age locked")), "age locked: " + drawn().lines());
+            queriesWhileWatching(40);
+            check(!hasLineStarting("Grows up in "), "locked: no countdown " + drawn().lines());
+        } else {
+            // This Minecraft ignores the tag: the calf grows, and nothing may claim a lock.
+            check(waitFor(() -> hasLineStarting("Grows up in ")), "no age lock, countdown: " + drawn().lines());
+            queriesWhileWatching(40);
+            check(!hasLineStarting("Age locked"), "no age lock: " + drawn().lines());
+        }
         remove("cow");
 
         start = queriesSent();

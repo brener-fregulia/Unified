@@ -101,8 +101,9 @@ public class EntityTimersGameTest {
             h.assertValueEqual(Status.NOT_MODIFIED, ask(h, r, calf, first.revision()).status(),
                     "20 ticks later, same countdown: NOT_MODIFIED");
             nbt(h, calf, tag -> tag.putBoolean("AgeLocked", true));
-            EntityTimers locked = timers(h, ask(h, r, calf, first.revision()));
-            h.assertTrue(locked.ageLocked() && locked.growUp() == null, "age-locked: no growing up " + locked);
+            EntityTimers locked = timers(h, ask(h, r, calf, EraRules.AGE_LOCK ? first.revision() : Revision.NONE));
+            h.assertTrue(locked.ageLocked() == EraRules.AGE_LOCK && (locked.growUp() == null) == EraRules.AGE_LOCK,
+                    "age-locked: no growing up, unless this Minecraft has no lock " + locked);
             h.succeed();
         });
     }

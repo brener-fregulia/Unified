@@ -9,6 +9,9 @@ public final class TestEra {
     /** What vanilla sends for one right-click on an entity: interactAt, then interact. */
     public static final int ENTITY_INTERACTIONS = 2;
 
+    /** Vanilla cannot lock an animal's age before 26.1 and ignores the AgeLocked tag. */
+    public static final boolean AGE_LOCK = false;
+
     private TestEra() {}
 
     public static KeyEvent key(int key, int scancode, int modifiers) {
@@ -107,6 +110,11 @@ public final class TestEra {
     public static boolean fromPlayer(net.minecraft.client.GuiMessage message) {
         return message.tag() != net.minecraft.client.GuiMessageTag.system()
                 && message.tag() != net.minecraft.client.GuiMessageTag.systemSinglePlayer();
+    }
+
+    /** Whether a line has the mark vanilla gives disguised chat, which 1.21.11 adds as a system message. */
+    public static boolean marksDisguised(net.minecraft.client.GuiMessage message) {
+        return !fromPlayer(message);
     }
 
     /** A player's chat message as vanilla keeps it. */
