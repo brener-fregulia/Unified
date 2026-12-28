@@ -240,18 +240,36 @@ Forge install (JAR `e09563f1ec91f3ea713f6b628a15770545134927042329c1420f7040c23f
 | Container Access, Light Overlay, Mouse Tweaks, Inventory Search, Unified Search, Shulker Preview | PASS |
 | Enhanced Statistics, Enhanced Debug, Sound Control, the last two also after a restart | PASS |
 | Fast Quit, Fast IP Ping | PASS |
-| Inventory Tabs | **FAIL**, four runs of four: FORGE-003. In the fourth, a diagnostic retry got past that click and a later right-drag step failed |
+| Inventory Tabs | FAIL in four runs of four (FORGE-003); PASS in two of two after the fix below |
 | Core, restart, newer, corrupt, Settings and its restart | Not applicable: they use sample features that a production JAR does not have |
 
-**FORGE-003 (open).** With a Shulker Box shown and writable, the first Shulker
-Access click after moving other stacks is refused as `STALE`, although client and
-server show the same state number and the same item. The same click repeated works.
-Nothing is lost or duplicated: the item stays with the player, and the
-conservation check passes. Fabric and NeoForge 1.21.11 pass the scenario. The
-likely area is the client keeping an authorization that the server no longer
-accepts (`ShulkerAccessClient.TOKENS`, `ShulkerEngine.Binding.unchanged`); the
-cause is not proven. Shulker Access is not qualified on Forge 1.21.11.
-To repeat it: `MC=1.21.11 tests/packaged/settings.sh start forge game-inventorytabs`.
+**FORGE-003 (fixed, 2026-12-28).** With a Shulker Box shown and writable, the first
+Shulker Access click after moving other stacks was refused as `STALE`; the same
+click repeated worked. Nothing was lost or duplicated. Two defects were found, and
+the refusal itself was right both times: what the server checks is unchanged, and
+nothing is resent.
+
+1. *Client, every loader.* While a stack is held, Minecraft sends a container click
+   when the mouse button is released. Unified Client had already asked for its
+   authorization while the button was down, so that authorization was for the menu
+   before the click. Every container click that leaves now discards the client's
+   authorizations, and one that arrives for the menu before a click is not used:
+   that gesture ends as refused, and no item moves.
+2. *Forge, and the server side on Fabric.* Minecraft 1.21.9 and later handle packets
+   from their own queue, once per tick. Forge's `addMain` and Fabric API's server
+   receivers use the main thread's executor, which also runs between ticks. A
+   companion frame could therefore be handled before a click that arrived earlier.
+   Frames now go through Minecraft's queue (`PacketOrder`), as NeoForge already does.
+   This was found by reading the code. A server game test
+   (`companionFramesKeepTheOrderOfPackets`) checks the queue; no client scenario
+   isolates this cause.
+
+The regression step is in the shared Inventory Tabs scenario: it presses the button,
+waits, then releases, with Mouse Tweaks off. On Fabric 26.3 it fails without the first fix
+(`REFUSED STALE`) and passes with it (`run-lruxmpbw`, with `SA2-FABRIC`). Forge passes the whole
+scenario with both fixes: two runs of two on 1.21.11
+(JAR `38b1cc0ce34c3c1a8d4dbbd723def0a2c7e31d013ee3f50c94270a0a4720b3a9`) and one of one on 26.3 (Forge 66.1.13, JAR
+`dffafcc330e9b0caac4778683f925a8ee2135b8788499f84abbbaf0dfda3f676`).
 
 Logs, screenshots and the diagnostic patch are on the PO's desktop, in the main
 checkout's `build/acceptance/loaders-1.21.11-2026-12-28/`.

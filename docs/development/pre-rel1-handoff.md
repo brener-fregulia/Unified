@@ -256,8 +256,8 @@ The same step works for the other missing fixtures. The runner names each one it
 needs: `python3 tests/acceptance/runner.py --minecraft <version> --suite at3`.
 
 **NeoForge and Forge clients on 1.21.11:** NeoForge passes 28 of 28 client
-scenarios. Forge passes 21 of 22 applicable ones; Inventory Tabs fails on
-FORGE-003, a Shulker Access click wrongly refused, with no item lost
+scenarios. Forge passes 22 of 22 applicable ones; Inventory Tabs needed the fix
+for FORGE-003, a Shulker Access click refused although nothing was wrong, with no item lost
 ([record](../qa/r4-neoforge-client.md#5-minecraft-12111-2026-12-28-desktop)).
 
 **GitHub.** The `client` workflow failed on `main` from `8d19669` to `fdaade1`:
@@ -281,7 +281,7 @@ Mixins. Before a merge, run `assemblePreview` too:
 
 **Next actions**, in order:
 
-1. Find the cause of FORGE-003 and repeat Inventory Tabs on Forge 1.21.11 and 26.3.
+1. FORGE-003 is fixed. Shulker Access on Forge still needs a real server.
 2. The PO creates the `fabric-1.21.11` fixture; then
    `python3 tests/acceptance/runner.py --minecraft 1.21.11 --suite at3 --online`.
 3. NeoForge scenarios on 1.21.10 and 1.21.9:

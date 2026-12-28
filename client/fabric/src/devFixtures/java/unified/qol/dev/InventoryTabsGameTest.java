@@ -124,6 +124,8 @@ final class InventoryTabsGameTest {
             leakage(false);
             operations();
             leakage(true);
+            heldPress(false);
+            heldPress(true);
             selectionConsistency();
             mouseTweaks();
             transfers();
@@ -527,6 +529,63 @@ final class InventoryTabsGameTest {
             ctx.runOnClient(mc -> ContainerViews.presentWithoutAccessForDevelopment(false));
         }
         if (writable) setFeature("mouse_tweaks", true);
+    }
+
+    /**
+     * FORGE-003, the client's half: a press the view leaves to vanilla (here right, Mouse Tweaks off) with a stack on the
+     * cursor clicks on its release. While the button is held, ticks pass and the client asks for a new token; the
+     * release then changes the menu without a new state id. That token is for the menu before the release: it must be
+     * dropped, so the next Shulker Access click works at once. {@code late}: its answer arrives only after the release.
+     */
+    private void heldPress(boolean late) {
+        String mode = late ? "held press, late answer" : "held press";
+        int right = InputConstants.MOUSE_BUTTON_RIGHT;
+        setFeature("mouse_tweaks", false);
+        openByHand(0);
+        selectTab(2);
+        var before = totals();
+        // Three apples: a right click takes two, the next leaves one, and the held press places the last.
+        hover(slotCenter(inventorySlotOf(net.minecraft.world.item.Items.APPLE)));
+        ctx.runOnClient(mc -> {
+            button(mc, right, true);
+            button(mc, right, false);
+        });
+        idle();
+        hover(slotCenter(emptyInventorySlot()));
+        ctx.runOnClient(mc -> {
+            button(mc, right, true);
+            button(mc, right, false);
+        });
+        idle();
+        check(serverCarried().getCount() == 1, mode + ": one apple on the cursor: " + serverCarried());
+        hover(slotCenter(emptyInventorySlot()));
+        if (late) ctx.runOnClient(mc -> ShulkerAccessClient.holdAnswersForDevelopment(true));
+        ctx.runOnClient(mc -> button(mc, right, true));
+        ctx.waitTicks(6);
+        check(ctx.computeOnClient(mc -> late ? ShulkerAccessClient.busy()
+                : ShulkerAccessClient.hasTokenForDevelopment(2)), mode + ": a token was asked for while held");
+        ctx.runOnClient(mc -> button(mc, right, false));
+        if (late) {
+            ctx.waitTicks(4);
+            ctx.runOnClient(mc -> ShulkerAccessClient.releaseAnswersForDevelopment());
+        }
+        idle();
+        check(serverCarried().isEmpty(), mode + ": the release placed the apple");
+        ctx.runOnClient(mc -> ShulkerAccessClient.resetForDevelopment());
+        ctx.getInput().holdShift();
+        click(slotCenter(inventorySlotOf(net.minecraft.world.item.Items.COBBLESTONE)));
+        idle();
+        check(boxContains(2, net.minecraft.world.item.Items.COBBLESTONE), mode + ": the first click works; "
+                + outcome());
+        click(cell(boxCell(2, net.minecraft.world.item.Items.COBBLESTONE)));
+        idle();
+        ctx.getInput().releaseShift();
+        check(!boxContains(2, net.minecraft.world.item.Items.COBBLESTONE), mode + ": and back; " + outcome());
+        check(before.equals(totals()), mode + ": every item conserved: " + before + " / " + totals());
+        close();
+        cmd("clear @a minecraft:apple"); // one stack again for the steps after this one
+        cmd("give @a minecraft:apple 3");
+        setFeature("mouse_tweaks", true);
     }
 
     /**

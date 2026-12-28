@@ -42,6 +42,8 @@ released yet.
 
 ### Fixed
 
+- On Fabric and Forge (Minecraft 1.21.9 and later) a companion request could be handled before a container click that
+  arrived earlier, so Shulker Access could refuse it. Requests now keep the order in which they arrived.
 - If a configuration change could not be applied and restoring the previous file then failed as well, the backup
   (`.bak`) was overwritten with the rejected content. The backup now keeps the previous configuration (TR1.1).
 - The message shown when Shulker Access is enabled through `/unified config` no longer names Fabric, since the

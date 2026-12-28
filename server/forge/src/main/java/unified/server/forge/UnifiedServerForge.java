@@ -41,6 +41,7 @@ import unified.server.common.AdminCommands;
 import unified.server.common.CompanionHost;
 import unified.server.common.OperatorLevel;
 import unified.server.common.CompanionPayload;
+import unified.server.common.PacketOrder;
 
 /**
  * Unified Server on Forge. Everything it decides is in {@link CompanionHost}, shared with Fabric and NeoForge; this
@@ -71,7 +72,7 @@ public final class UnifiedServerForge {
         // version is Forge's own of the channel, as Unified Client's; the protocol negotiates its own.
         loader.channel = ChannelBuilder.named(CompanionPayload.TYPE.id()).networkProtocolVersion(1).optional()
                 .payloadChannel().play().bidirectional()
-                .addMain(CompanionPayload.TYPE, CompanionPayload.SERVERBOUND_CODEC.<RegistryFriendlyByteBuf>cast(),
+                .add(CompanionPayload.TYPE, CompanionPayload.SERVERBOUND_CODEC.<RegistryFriendlyByteBuf>cast(),
                         (payload, context) -> receive(host, payload, context)).build();
         RegisterCommandsEvent.BUS.addListener(event -> AdminCommands.register(event.getDispatcher(), host));
         PermissionGatherEvent.Nodes.BUS.addListener(event -> event.addNodes(List.copyOf(loader.nodes.values())));
@@ -93,11 +94,16 @@ public final class UnifiedServerForge {
         });
     }
 
-    /** Server thread: {@code addMain} runs the handler there. */
+    /**
+     * On the network thread; the frame is handled on the server thread after every packet that arrived before it. Not
+     * Forge's {@code addMain}, which does not keep that order.
+     */
     private static void receive(CompanionHost host, CustomPacketPayload payload, CustomPayloadEvent.Context context) {
+        context.setPacketHandled(true);
         ServerPlayer player = context.getSender();
         if (player != null && payload instanceof FrameCarrier carrier) {
-            host.receive(player, carrier.frame());
+            PacketOrder.onServer(player.level().getServer(), context.getConnection().getPacketListener(),
+                    () -> host.receive(player, carrier.frame()));
         }
     }
 

@@ -128,6 +128,7 @@ public final class ContainerViews {
     private static volatile Set<Slot> hidden = Set.of();
     private static IntPredicate pending = slot -> false;
     private static IntConsumer sourceChanged = slot -> { };
+    private static IntConsumer clickSent = containerId -> { };
     private static IntFunction<Access> access = slot -> Access.READ_ONLY_OFF;
     private static AvailabilityProbe availability = (screen, probe) -> Availability.UNAVAILABLE;
     private static IntPredicate interactive = slot -> false;
@@ -156,6 +157,11 @@ public final class ContainerViews {
     /** Shulker Access: the shown box's contents changed; the owner decides whether the change was its own. */
     public static void sourceChangedProbe(IntConsumer probe) {
         sourceChanged = probe;
+    }
+
+    /** Shulker Access: a container click packet, vanilla's or any mod's, leaves for the menu with this container id. */
+    public static void clickSentProbe(IntConsumer probe) {
+        clickSent = probe;
     }
 
     /** Shulker Access: whether the box at a parent slot can be changed now. */
@@ -401,6 +407,14 @@ public final class ContainerViews {
 
     /** The last line, for a raw container click packet: never send one that addresses a hidden slot. */
     public static boolean allowPacket(ServerboundContainerClickPacket click) {
+        if (!allowed(click)) {
+            return false;
+        }
+        clickSent.accept(click.containerId());
+        return true;
+    }
+
+    private static boolean allowed(ServerboundContainerClickPacket click) {
         View v = view;
         if (v == null || v.screen().getMenu().containerId != click.containerId()) {
             return true;

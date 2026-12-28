@@ -72,6 +72,7 @@ public final class ShulkerAccessHooks {
         ContainerViews.install();
         ContainerViews.pendingProbe(ShulkerAccessClient::pendingFor);
         ContainerViews.sourceChangedProbe(ShulkerAccessClient::sourceChanged);
+        ContainerViews.clickSentProbe(ShulkerAccessClient::menuClicked);
         ContainerViews.accessProbe(ShulkerAccessHooks::access);
         ContainerViews.availabilityProbe(ShulkerAccessHooks::availability, slot -> !ShulkerAccessClient.boxRefused(slot));
         LoaderHooks.get().onTick(mc -> {
