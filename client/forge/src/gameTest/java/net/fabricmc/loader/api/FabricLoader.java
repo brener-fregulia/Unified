@@ -4,8 +4,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
+import unified.settings.forgetest.TestMods;
 
 /** What the shared scenarios ask Fabric Loader, answered by Forge. Test only. */
 public interface FabricLoader {
@@ -40,7 +40,7 @@ public interface FabricLoader {
 
         @Override
         public boolean isModLoaded(String id) {
-            return ModList.isLoaded(id);
+            return TestMods.isLoaded(id);
         }
 
         /** The game's program arguments as the JVM started with them (since Fabric's 26.4 game tests). */
