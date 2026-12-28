@@ -70,7 +70,7 @@ class QualificationTest {
 
     @Test
     void everyQualifiedBuildAttaches() {
-        for (int build : new int[] {273, 277}) {
+        for (int build : new int[] {273, 277, 278}) {
             assertNull(PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
                     OptionalInt.of(build))));
         }
@@ -78,10 +78,10 @@ class QualificationTest {
 
     @Test
     void theBuildsBetweenAndAfterQualifiedOnesAreRefused() {
-        for (int build : new int[] {274, 275, 276, 278}) {
+        for (int build : new int[] {274, 275, 276, 279}) {
             String reason = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
                     OptionalInt.of(build)));
-            assertEquals("Paper 26.3 build " + build + " is not qualified (qualified: [273, 277])", reason);
+            assertEquals("Paper 26.3 build " + build + " is not qualified (qualified: [273, 277, 278])", reason);
         }
     }
 
@@ -90,7 +90,7 @@ class QualificationTest {
         String earlier = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
                 OptionalInt.of(272)));
         String later = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
-                OptionalInt.of(278)));
+                OptionalInt.of(279)));
         String unknown = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.3",
                 OptionalInt.empty()));
         String release = PaperShulkerAccess.incompatibility(info(ServerBuildInfo.BRAND_PAPER_ID, "26.4",
@@ -99,7 +99,7 @@ class QualificationTest {
         String fork = PaperShulkerAccess.incompatibility(info(Key.key("purpurmc", "purpur"), "26.3",
                 OptionalInt.of(273)));
         for (String reason : new String[] {earlier, later, unknown, release, fork}) assertNotNull(reason);
-        assertTrue(earlier.contains("272") && later.contains("278") && unknown.contains("unknown"), later);
+        assertTrue(earlier.contains("272") && later.contains("279") && unknown.contains("unknown"), later);
         assertTrue(release.contains("26.4") && fork.contains("not Paper"), fork);
     }
 }
