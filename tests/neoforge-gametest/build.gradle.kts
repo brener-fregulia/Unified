@@ -30,7 +30,10 @@ dependencies {
     clientSets.forEach { implementation(it.output) }
     scenarios.forEach { compileOnly(it.output) }
 }
-val gametestJar = gametestApi.incoming.files.filter { it.name.startsWith("fabric-client-gametest-api-v1") }
+// Before 26.1 the published module names Minecraft in Fabric's intermediary; Loom's copy for :client:fabric has Mojang's
+// names, its Mixin targets included, and NeoForge and Forge run those.
+val gametestJar = (if (rootProject.extra["legacy"] == true) sources(":client:fabric", "devFixtures").compileClasspath
+    else gametestApi.incoming.files).filter { it.name.startsWith("fabric-client-gametest-api-v1") }
 dependencies { compileOnly(gametestJar) }
 
 val contents by tasks.registering(Sync::class) {

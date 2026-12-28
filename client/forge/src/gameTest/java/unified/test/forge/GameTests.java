@@ -1,20 +1,11 @@
 package unified.test.forge;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
-import net.fabricmc.fabric.impl.client.gametest.util.GameTestSyncPayload;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.network.Channel;
-import net.minecraftforge.network.ChannelBuilder;
-import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.RegisterEvent;
 import unified.client.forge.DevelopmentAdditions;
 import unified.qol.dev.DevFixtures;
@@ -29,11 +20,6 @@ import unified.qol.preview.PreviewFeatures;
  */
 @Mod("unified_forge_gametest")
 public final class GameTests {
-    private static final Channel<CustomPacketPayload> SYNC = ChannelBuilder.named(GameTestSyncPayload.TYPE.id())
-            .networkProtocolVersion(1).optional().payloadChannel().play().bidirectional()
-            .addMain(GameTestSyncPayload.TYPE, GameTestSyncPayload.CODEC.<RegistryFriendlyByteBuf>cast(),
-                    (payload, context) -> ThreadingImpl.networkSyncReceived = true).build();
-
     private static RegisterKeyMappingsEvent keys;
 
     public GameTests(FMLJavaModLoadingContext context) {
@@ -47,7 +33,7 @@ public final class GameTests {
                 failure.printStackTrace();
                 Runtime.getRuntime().halt(1);
             });
-            ThreadingImpl.unsafeClientInstance = Minecraft.getInstance();
+            GameTestSync.clientStarted();
             if (System.getProperty("qol_unified.dev.scenario") != null) {
                 keys = event;
                 new DevKeyMappings().onInitializeClient();
@@ -63,18 +49,11 @@ public final class GameTests {
                 new DevSearchItems().onInitialize();
             }
         });
+        GameTestSync.register();
         CreativeModeTabEvents.install();
     }
 
     public static void registerKey(KeyMapping mapping) {
         keys.register(mapping);
-    }
-
-    public static void toServer(CustomPacketPayload payload) {
-        SYNC.send(payload, PacketDistributor.SERVER.noArg());
-    }
-
-    public static void toPlayer(ServerPlayer player, CustomPacketPayload payload) {
-        SYNC.send(payload, PacketDistributor.PLAYER.with(player));
     }
 }

@@ -73,7 +73,8 @@ sourceSets {
     }
     // The shared client game tests (26.3, 1.21.11): the NeoForge project's facade, with Forge's form of the files that name it.
     gameTest {
-        java.srcDirs = [file('src/gameTest/java'), eraTests]
+        java.srcDirs = [file('src/gameTest/java'), eraTests, legacy
+            ? new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-gametest") : file('src/gameTestSync26/java')]
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
         java.srcDir(sharedFacade)
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
