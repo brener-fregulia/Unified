@@ -70,8 +70,10 @@ public final class ArchiveVerifierTest {
             case "fabric" -> concat(concat(dist(SERVER).stream().filter(s -> !PAPER.equals(s.jar()))
                     .filter(s -> !s.name().startsWith("18 ")).toList(), universalClientProduct()), universalServerProduct());
             // MV-Legacy: one JAR per loader and product, no universal ones.
+            // 1.21.9 has no Paper JAR either.
             case "legacy" -> dist(SERVER).stream()
-                    .filter(s -> s.jar() == null || List.of(CLIENT, SERVER, PAPER).contains(s.jar()))
+                    .filter(s -> s.jar() == null || List.of(CLIENT, SERVER).contains(s.jar())
+                            || PAPER.equals(s.jar()) && Arrays.asList(contract).contains(PAPER))
                     .filter(s -> !s.name().startsWith("18 ")).toList();
             case "universal-client" -> universalClient();
             case "universal-server" -> universalServer();

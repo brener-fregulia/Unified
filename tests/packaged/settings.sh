@@ -86,7 +86,6 @@ case "$mc" in
   26.2) FORGE=65.1.10; forge_sha1=c2cc966ee031a135d66815a6dbcd57ac1620fcdf ;;
   26.1.2) FORGE=64.1.8; forge_sha1=22f324eda3c0252fc322ec1c04ee152a6705ccbe ;;
   26.1.1) FORGE=63.0.2; forge_sha1=e62ae992c27bb98989fbabc70eb627b840bcd168 ;;
-  1.21.9) FORGE=59.0.5; forge_sha1=fb3387dce1ef5a71d99fd46653388fc068c46388 ;;  # 2026-12-28
   1.21.10) FORGE=60.1.18; forge_sha1=95051482e9e500fc28a20a22c302e569b44d9d82 ;;  # 2026-12-27
   1.21.11) FORGE=61.2.6; forge_sha1=fb64edda26b4bb58b6d2aac5c874c23f78db17e3 ;;  # 2026-12-26
   26.1) FORGE=62.0.9; forge_sha1=c056b14c0f11226a0b6a03ed5e27452310353404 ;;

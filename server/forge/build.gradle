@@ -18,7 +18,6 @@ def targets = [
     '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
     '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
-    '1.21.9': [forge: '59.0.5', pack: 88], // 2026-12-28, no recommended build
 ]
 def target = targets[mc]
 /** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */
@@ -27,7 +26,7 @@ def release = legacy ? 21 : 25
 def source = { String path -> legacy ? new File(root, "build/$mc/names/server/forge/$path") : file(path) }
 /** A legacy target's own Forge adapters, or 1.21.11's where nothing differs. */
 def adapters = { String path ->
-    def own = new File(root, "targets/mc${mc == '1.21.9' ? '1_21_10' : mc.replace('.', '_')}/$path")
+    def own = new File(root, "targets/mc${mc.replace('.', '_')}/$path")
     own.directory ? own : new File(root, "targets/mc1_21_11/$path")
 }
 version = props.getProperty('mod_version' + suffix)
@@ -56,7 +55,7 @@ def tests = new File(built('mods/server'), 'classes/java/gametest')
 
 sourceSets {
     // 26.4 accepts only its own permission checks in the command tree; 1.21.10 knows operator levels only.
-    main.java.srcDirs = [source('src/main/java'), mc in ['1.21.9', '1.21.10'] ? adapters('server/forge-permissions')
+    main.java.srcDirs = [source('src/main/java'), mc == '1.21.10' ? adapters('server/forge-permissions')
             : source(mc.startsWith('26.4') ? 'src/era26_4/java' : 'src/era26_1/java'),
         legacy ? adapters('server/forge-java') : file('src/mods26/java')]
     gametest {
