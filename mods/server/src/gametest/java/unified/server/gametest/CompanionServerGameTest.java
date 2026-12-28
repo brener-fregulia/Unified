@@ -119,7 +119,7 @@ public class CompanionServerGameTest {
                 .setValue(TrialSpawnerBlock.STATE, TrialSpawnerState.COOLDOWN)
                 .setValue(TrialSpawnerBlock.OMINOUS, ominous));
         TrialSpawnerBlockEntity spawner = h.getBlockEntity(SPAWNER, TrialSpawnerBlockEntity.class);
-        ((TrialSpawnerCooldownSetter) spawner.getTrialSpawner().getStateData())
+        ((TrialSpawnerCooldownSetter) unified.server.common.era.EraSaves.trialState(spawner.getTrialSpawner()))
                 .unifiedServerTest$setCooldownEndsAt(h.getLevel().getGameTime() + ticks);
         return h.absolutePos(SPAWNER);
     }

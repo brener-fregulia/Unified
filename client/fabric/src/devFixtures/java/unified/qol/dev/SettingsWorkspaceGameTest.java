@@ -1308,8 +1308,8 @@ final class SettingsWorkspaceGameTest {
         List<String> skins = ctx.computeOnClient(mc -> unified.qol.feature.chatheads.ChatHeadsComparison
                 .headsForDevelopment().stream()
                 .map(unified.qol.feature.chatheads.PlayerHeads::skinForDevelopment).toList());
-        check(skins.equals(List.of("minecraft:textures/entity/player/slim/alex.png SLIM",
-                "minecraft:textures/entity/player/wide/steve.png WIDE")), "Alex and Steve wear their own skins: " + skins);
+        check(skins.equals(List.of(EraTest.skin("minecraft:textures/entity/player/slim/alex.png", "SLIM"),
+                EraTest.skin("minecraft:textures/entity/player/wide/steve.png", "WIDE"))), "Alex and Steve wear their own skins: " + skins);
         selectFeature("chat_heads");
         scrollPanel();
         shot("21f-chat-heads-preview-alex-steve");

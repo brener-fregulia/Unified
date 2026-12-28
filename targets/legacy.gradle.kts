@@ -21,8 +21,9 @@ val modules = listOf(":client:common", ":client:fabric", ":client:neoforge", ":s
 for (module in modules) {
     module.tasks.withType<ProcessResources>().configureEach {
         filesMatching("*.mixins.json") { filter { it.replace("\"JAVA_25\"", "\"JAVA_21\"") } }
-        // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API; 1.21.8: no player heads in text; 1.21.5: tooltips at once).
-        val extraMixins = listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin",
+        // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API; 1.21.8: no
+        // player heads in text; 1.21.6: no drag event in Fabric API; 1.21.5: tooltips drawn at once).
+        val extraMixins = listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin", "ScreenDragMixin",
             "LateTooltipMixin", "ItemStackLinesAccessor", "GameRendererFovAccessor").filter { extra ->
             extra !in absentMixins
                 && adapters.any { rootProject.file("targets/$it/client/java/unified/qol/mixin/$extra.java").isFile }

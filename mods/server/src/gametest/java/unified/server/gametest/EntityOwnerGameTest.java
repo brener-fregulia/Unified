@@ -21,8 +21,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.animal.pig.Pig;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.util.ProblemReporter;
 import unified.protocol.NamespacedId;
 import unified.protocol.Revision;
 import unified.protocol.Target;
@@ -69,9 +67,7 @@ public class EntityOwnerGameTest {
     }
 
     static CompoundTag saved(Entity e) {
-        TagValueOutput out = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
-        e.saveWithoutId(out);
-        CompoundTag tag = out.buildResult();
+        CompoundTag tag = EraLoads.saved(e);
         // Position and motion can move by physics; the identity and ownership data must not.
         tag.remove("Pos");
         tag.remove("Motion");

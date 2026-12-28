@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -38,8 +37,9 @@ final class NeoForgeCompanionChannel implements CompanionChannel {
     private final Map<UUID, BiConsumer<ServerPlayer, byte[]>> players = new ConcurrentHashMap<>();
 
     NeoForgeCompanionChannel(IEventBus modBus) {
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar(REGISTRATION).optional()
-                .playBidirectional(CompanionPayload.TYPE, CompanionPayload.CODEC, this::onServer, this::onClient));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> EraPayloads.both(
+                event.registrar(REGISTRATION).optional(), CompanionPayload.TYPE, CompanionPayload.CODEC, this::onServer,
+                this::onClient));
     }
 
     private void onServer(CustomPacketPayload payload, IPayloadContext context) {
@@ -75,7 +75,7 @@ final class NeoForgeCompanionChannel implements CompanionChannel {
 
     @Override
     public void send(byte[] frame) {
-        ClientPacketDistributor.sendToServer(new CompanionPayload(frame));
+        EraPayloads.send(new CompanionPayload(frame));
     }
 
     @Override

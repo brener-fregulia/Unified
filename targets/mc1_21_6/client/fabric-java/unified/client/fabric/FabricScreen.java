@@ -9,14 +9,19 @@ import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
+import unified.client.ScreenDrags;
 import unified.client.ScreenHooks;
 import unified.client.era.KeyEvent;
 import unified.client.era.MouseButtonEvent;
 
-/** 1.21.5: the events carry separate values. Fabric keeps one set of events per screen and init; {@link Order} is an event phase. */
+/** 1.21.6: the events carry separate values. Fabric keeps one set of events per screen and init; {@link Order} is an event phase. */
 record FabricScreen(Screen screen) implements ScreenHooks {
     private static final ResourceLocation FIRST = ResourceLocation.fromNamespaceAndPath("unified_client", "first");
     private static final ResourceLocation VIEW = ResourceLocation.fromNamespaceAndPath("unified_client", "view");
+
+    FabricScreen {
+        ScreenDrags.reset(screen); // one of these per screen and init, as Fabric's own events
+    }
 
     private static <T> void add(Event<T> event, Order order, T listener) {
         event.addPhaseOrdering(FIRST, VIEW);
@@ -35,7 +40,7 @@ record FabricScreen(Screen screen) implements ScreenHooks {
 
     @Override
     public void allowDrag(Order order, Predicate<MouseButtonEvent> listener) {
-        ScreenDrags.allow(screen, order, listener);
+        ScreenDrags.allow(screen, order, listener); // Fabric API has no drag event here
     }
 
     @Override

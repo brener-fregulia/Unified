@@ -156,6 +156,12 @@ jar {
     }
     duplicatesStrategy = DuplicatesStrategy.FAIL
     // Forge's Mixin 0.8.7 knows levels up to JAVA_21; the level only gates language features, which it supports.
+    // Before Forge 58 the HUD needs a Mixin (targets/mc1_21_7).
+    def hudMixin = chain.any { file("$root/targets/$it/client/forge-java/unified/client/forge/mixin/HudMixin.java").file }
+    inputs.property('hudMixin', hudMixin)
+    if (hudMixin) filesMatching('unified_client.forge.mixins.json') {
+        filter { it.replace('"LevelGizmosMixin"', '"HudMixin",\n    "LevelGizmosMixin"') }
+    }
     filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
     manifest.attributes('MixinConfigs': 'qol_unified.mixins.json,unified_optimizations.mixins.json,unified_client.forge.mixins.json')
 }

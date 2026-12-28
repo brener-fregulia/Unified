@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.chicken.Chicken;
@@ -24,8 +23,6 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import unified.protocol.NamespacedId;
 import unified.protocol.Revision;
 import unified.protocol.Target;
@@ -79,12 +76,9 @@ public class EntityTimersGameTest {
     }
 
     static void nbt(GameTestHelper h, Entity e, Consumer<CompoundTag> change) {
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
-                h.getLevel().registryAccess());
-        e.saveWithoutId(out);
-        CompoundTag tag = out.buildResult();
+        CompoundTag tag = EraLoads.saved(e);
         change.accept(tag);
-        e.load(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+        EraLoads.load(e, tag);
     }
 
     static <T extends Mob> T spawn(GameTestHelper h, net.minecraft.world.entity.EntityType<T> type) {

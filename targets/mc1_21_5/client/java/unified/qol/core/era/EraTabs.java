@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.network.chat.Component;
+import unified.client.era.KeyEvent;
 
 /** 1.21.5: the navigation bar is the menu tab bar and lays itself out for the width it was given (MV2.3 adapter). */
 public final class EraTabs {
@@ -45,5 +46,10 @@ public final class EraTabs {
             }
         }
         return -1;
+    }
+
+    /** Control and a digit select a tab. */
+    public static boolean shortcut(TabNavigationBar bar, KeyEvent event) {
+        return bar.keyPressed(event.key()); // the bar takes the key alone
     }
 }

@@ -338,7 +338,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
             searchBox.setValue(""); // the first Escape clears the search, the next one closes
             return true;
         }
-        if (tabBar != null && tabBar.keyPressed(event)) {
+        if (tabBar != null && EraTabs.shortcut(tabBar, event)) {
             return true;
         }
         return super.keyPressed(event);

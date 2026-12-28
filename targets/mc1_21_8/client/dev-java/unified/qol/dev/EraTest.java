@@ -22,6 +22,11 @@ final class EraTest {
     private EraTest() {
     }
 
+    /** A skin as the settings previews report it (1.21.8: heads are drawn from the texture alone). */
+    static String skin(String texture, String model) {
+        return texture;
+    }
+
     static void key(Minecraft mc, int key, int code, int modifiers, int action) {
         TestEra.key(mc, key, code, modifiers, action);
     }

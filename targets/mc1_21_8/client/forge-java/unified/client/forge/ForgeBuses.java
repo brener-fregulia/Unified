@@ -3,7 +3,6 @@ package unified.client.forge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.PacketListener;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -20,10 +19,6 @@ final class ForgeBuses {
 
     private static BusGroup mod() {
         return FMLJavaModLoadingContext.get().getModBusGroup();
-    }
-
-    static EventBus<AddGuiOverlayLayersEvent> hud() {
-        return AddGuiOverlayLayersEvent.getBus(mod());
     }
 
     static EventBus<RegisterClientTooltipComponentFactoriesEvent> tooltips() {

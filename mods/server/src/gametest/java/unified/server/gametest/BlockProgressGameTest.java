@@ -17,7 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.network.Filterable;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -29,7 +28,6 @@ import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
-import net.minecraft.world.level.storage.TagValueInput;
 import unified.protocol.NamespacedId;
 import unified.protocol.Revision;
 import unified.protocol.Target;
@@ -228,7 +226,7 @@ public class BlockProgressGameTest {
         assertValueEqual(h, new BlockProgress.Lectern(0, 4), data(h, page), "page 1 of 4");
         CompoundTag tag = lectern.saveCustomOnly(h.getLevel().registryAccess());
         tag.putInt("Page", 2);
-        lectern.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), tag));
+        EraLoads.load(lectern, tag);
         Answer turned = ask(h, r, page.revision());
         assertValueEqual(h, new BlockProgress.Lectern(2, 4), data(h, turned), "page 3 of 4");
         assertTrue(h, !new String(turned.data(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("secret"),

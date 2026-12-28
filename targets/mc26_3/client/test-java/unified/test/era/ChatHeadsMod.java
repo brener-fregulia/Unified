@@ -9,6 +9,9 @@ import net.minecraft.network.chat.contents.objects.PlayerSprite;
 
 /** What the Chat Heads mod adds to a chat message, observed without Unified's code (version adapter, test only). */
 public final class ChatHeadsMod {
+    /** Where the mod draws the face in a chat line, from the left, in GUI pixels. */
+    public static final int CHAT_LEFT = 9;
+
     private ChatHeadsMod() {
     }
 
