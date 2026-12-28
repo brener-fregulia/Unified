@@ -155,12 +155,12 @@ final class EnhancedDebugGameTest {
         overlay(false);
         ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), ES));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         check(textOnScreen("qol_unified.debug_metrics.section") || widgetExists("debug.entry.always"),
                 "metric section shown");
         clickMetricMode("debug.entry.always");
         check("always".equals(metricMode()), "Always selected: " + metricMode());
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         shot("10-metric-section-always");
         clickMetricMode("debug.entry.overlay");
         check("overlay".equals(metricMode()), "Overlay selected");
@@ -324,7 +324,7 @@ final class EnhancedDebugGameTest {
         overlay(false);
         ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), ES));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         shot("27-pt-br-metric-section");
         entries.portuguese();
         ctx.setScreen(() -> null);
@@ -643,7 +643,7 @@ final class EnhancedDebugGameTest {
      * one in the panel, so a boolean setting's Off button elsewhere is never clicked.
      */
     private void clickMetricMode(String key) {
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         int rowY = ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
             visit(ClientEra.screen(mc), w -> {

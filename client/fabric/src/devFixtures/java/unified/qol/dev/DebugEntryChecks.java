@@ -184,6 +184,11 @@ final class DebugEntryChecks {
         ctx.waitTicks(3);
     }
 
+    /** Brings the Unified metrics of the Enhanced Statistics page into view: its last section here. */
+    void scrollToMetrics() {
+        test.scrollPanelToEnd();
+    }
+
     void portuguese() {
         ctx.setScreen(DebugOptionsScreen::new);
         ctx.waitForScreen(DebugOptionsScreen.class);

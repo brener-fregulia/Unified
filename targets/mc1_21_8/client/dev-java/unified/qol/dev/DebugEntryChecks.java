@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import unified.client.era.ClientEra;
 import unified.qol.core.color.ColorPickerScreen;
 import unified.qol.core.color.ColorSwatch;
@@ -162,6 +163,12 @@ final class DebugEntryChecks {
         scrollTo(w -> w instanceof ColorSwatch && w.getMessage().getString().startsWith(swatch));
         test.clickWidget(w -> w instanceof ColorSwatch && w.getMessage().getString().startsWith(swatch));
         ctx.waitForScreen(ColorPickerScreen.class);
+    }
+
+    /** Brings the Unified metrics of the Enhanced Statistics page into view: the F3 text colors come after them. */
+    void scrollToMetrics() {
+        scrollTo(w -> w.getMessage().getContents() instanceof TranslatableContents t
+                && t.getKey().equals("debug.entry.overlay"));
     }
 
     void portuguese() {

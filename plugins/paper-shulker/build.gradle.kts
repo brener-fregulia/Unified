@@ -30,7 +30,7 @@ group = providers.gradleProperty("maven_group").get()
 // (docs.papermc.io/paper/dev/userdev, MOJANG_PRODUCTION).
 paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
 // The 1.21.8 bundle's own tools read the JDK they run on and stop at Java 24: its set-up runs on Java 21.
-if (paperMinecraft == "1.21.8") {
+if (rootProject.extra["paperMinecraft"] == "1.21.8") {
     paperweight.javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 
@@ -57,6 +57,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile", "-Werror"))
 }
+
+// The linkage audit reads class files with the JDK's own API, and only the build runs it.
+tasks.compileTestJava { options.release = 25 }
 
 tasks.test {
     useJUnitPlatform()
