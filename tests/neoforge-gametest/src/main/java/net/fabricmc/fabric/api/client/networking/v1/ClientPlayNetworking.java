@@ -1,7 +1,8 @@
 package net.fabricmc.fabric.api.client.networking.v1;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** Facade for the game-test module's synchronization payload. */
 public final class ClientPlayNetworking {
@@ -9,6 +10,6 @@ public final class ClientPlayNetworking {
     }
 
     public static void send(CustomPacketPayload payload) {
-        ClientPacketDistributor.sendToServer(payload);
+        Minecraft.getInstance().getConnection().send(new ServerboundCustomPayloadPacket(payload));
     }
 }
