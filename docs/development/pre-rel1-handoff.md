@@ -292,7 +292,7 @@ Development targets, not support claims. "Start" is the packaged JAR's own start
 
 - **1.21.9 on Forge** builds with MixinExtras inside and passes the packaging
   checks. Its first packaged start failed: a Mixin named the block outline method by a signature that Forge changes. Fixed; start, server game tests (53 of 53) and Light Overlay PASS.
-- **Open defect, Fabric 1.21.5, `AT2-TABS`:** "right-drag placed one in cell 1: 0
+- **Open defect, Fabric 1.21.5, `AT2-TABS`** (two runs of two): "right-drag placed one in cell 1: 0
   minecraft:air". The same scenario passes on NeoForge and Forge 1.21.5, so look at
   Fabric's drag path (`ScreenDragMixin`, `ScreenInput`) and at the test's mouse first.
   The cause is not known, so Shulker Access and Inventory Tabs are not accepted on
