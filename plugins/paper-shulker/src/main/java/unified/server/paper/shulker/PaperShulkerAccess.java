@@ -38,7 +38,7 @@ public final class PaperShulkerAccess {
     public static final String MINECRAFT = "26.3";
     /** Paper 26.3 builds whose classes this adapter was qualified on, one by one: never a range (docs/qa/sa4.md). */
     public static final SortedSet<Integer> QUALIFIED_BUILDS =
-            Collections.unmodifiableSortedSet(new TreeSet<>(List.of(273, 277)));
+            Collections.unmodifiableSortedSet(new TreeSet<>(List.of(273, 277, 278)));
 
     private final PaperMenus menus;
     private final ShulkerEngine engine;
