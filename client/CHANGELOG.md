@@ -25,7 +25,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   configuration files as on Fabric. JEI and REI work beside it but do not use Unified Search there yet.
 - **Forge** (each supported Minecraft 26.x version): a separate file, `unified-client-<version>-forge.jar`, with the same
   features and configuration files. JEI and REI work beside it but do not use Unified Search there yet.
-- **Minecraft 1.21.11 to 1.21.6** (Java 21) have their own builds, with one file per loader: Fabric, NeoForge and Forge.
+- **Minecraft 1.21.11 to 1.21.4** (Java 21) have their own builds, with one file per loader: Fabric, NeoForge and Forge.
   Before 1.21.11 Unified Search does not work inside JEI, whose version there cannot be extended. The Forge file for
   1.21.9 and earlier contains MixinExtras, which Forge does not bring there.
 - **Before Minecraft 1.21.9** Enhanced Debug colors the F3 text from a list in Unified Settings, because the F3 + F6
@@ -116,6 +116,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- Forge on Minecraft 1.21.9: the game no longer fails to start with Unified Client.
 - NeoForge on Minecraft 1.21.x: the companion library inside the JAR was built with Fabric's internal names, so the game
   failed as soon as it was used. It now has NeoForge's, and the packaging check refuses such a library.
 - **Shulker Access:** a click on a shown Shulker Box right after placing or picking up another stack could be refused.
