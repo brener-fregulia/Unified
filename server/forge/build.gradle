@@ -83,7 +83,11 @@ sourceSets {
         legacy ? adapters('server/forge-java') : file('src/mods26/java')]
     if (oldEvents) main.java.srcDir(adapters('server/forge-events'))
     gametest {
-        java.srcDirs = [source('src/gametest/java'), adapters('server/forge-test-java')]
+        java.srcDirs = [source('src/gametest/java')]
+        if ('mc1_21_4' in chain) { // before 1.21.5 a game test is no registry entry
+            java.srcDir(adapters('server/forge-test-java'))
+            java.exclude { it.file == new File(source('src/gametest/java'), 'unified/server/forgetest/GameTests.java') }
+        }
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
