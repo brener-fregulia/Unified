@@ -253,6 +253,9 @@ accepts (`ShulkerAccessClient.TOKENS`, `ShulkerEngine.Binding.unchanged`); the
 cause is not proven. Shulker Access is not qualified on Forge 1.21.11.
 To repeat it: `MC=1.21.11 tests/packaged/settings.sh start forge game-inventorytabs`.
 
+Logs, screenshots and the diagnostic patch are on the PO's desktop, in the main
+checkout's `build/acceptance/loaders-1.21.11-2026-12-28/`.
+
 **Not covered on either loader:** a real server (no fixture), a recipe viewer, and
 Shulker Access transactions over the network. The server game tests of the
 transaction engine pass on both (52 of 52).
