@@ -225,6 +225,7 @@ new specification. Revised order, each step still needing its own brief:
    everything else refused); recommended for the PO's later installation.
    Awaiting PO review
    ([record](docs/qa/sa4.md#build-277-qualification-2026-12-22)).
+   Build 278 qualified 2026-12-28 as well ([record](docs/qa/sa4.md#build-278-qualification-2026-12-28)).
    **Milestone sequence [PO brief AT4.2, 2026-12-21]** (replaces the
    order SA4.1 → SA5 → ED0 → ED1 → ED2):
    1. SA4.1 — complete.

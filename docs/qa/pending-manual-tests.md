@@ -637,7 +637,7 @@ Implemented 2026-12-14 for singleplayer ([spec §17](../qol/specifications/shulk
   - Expected: you cannot reach a container you could not open; note any plugin that should react to `UnifiedShulkerAccessEvent` but does not (expected: plugins watching only click events do not see these moves, as the warning says).
   - Observations / evidence:
 - [ ] **SA-07 — SA4: refusal on another Paper build** · Medium · Status: Pending
-  - Preconditions: a disposable server on any Paper build other than 26.3 builds 273 and 277.
+  - Preconditions: a disposable server on any Paper build other than 26.3 builds 273, 277 and 278.
   - Steps: enable `providers.shulker_access` and run `/unified validate`.
   - Expected: `[FAIL] Provider shulker_access` with the build named; no tab in the client; Shulker Preview and Summary keep working; no error in the log.
   - Observations / evidence:

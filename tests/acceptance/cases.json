@@ -917,7 +917,7 @@
       "expected": "PASS",
       "network": "dedicated-tcp",
       "references": [
-        "AT3-PAPER-TCP on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-22)"
+        "AT3-PAPER-TCP on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-28)"
       ],
       "suites": [
         "at3",
@@ -1015,7 +1015,7 @@
       "expected": "PASS",
       "network": "dedicated-tcp",
       "references": [
-        "AT3-PAPER-LUCKPERMS on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-22)"
+        "AT3-PAPER-LUCKPERMS on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-28)"
       ],
       "suites": [
         "at3",
@@ -1373,7 +1373,7 @@
       "expected": "PASS",
       "network": "dedicated-tcp",
       "references": [
-        "SA32-PAPER on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-22)"
+        "SA32-PAPER on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-28)"
       ],
       "suites": [
         "at3",
@@ -1528,7 +1528,7 @@
         "tests/server-runtime/build/paper-cache/26.3-278/versions"
       ],
       "references": [
-        "SA4-PAPER-TCP on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-22)"
+        "SA4-PAPER-TCP on Paper 26.3 build 278 (docs/qa/sa4.md#build-278-qualification-2026-12-28)"
       ],
       "suites": [
         "at3",
@@ -1794,7 +1794,7 @@
       "fixture": "paper-26.3",
       "launcher": "java -jar paper-26.3-278.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
       "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/",
-      "note": "Candidate for Shulker Access; qualification evidence: docs/qa/sa4.md#build-278-qualification-2026-12-27."
+      "note": "Qualified for Shulker Access: docs/qa/sa4.md#build-278-qualification-2026-12-28."
     },
     "fabric-dedicated-process": {
       "status": "planned",

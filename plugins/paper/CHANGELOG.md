@@ -20,6 +20,8 @@ released yet.
 - `updates.check` (default `false`, live): the server checks at most once a day whether a newer Unified Server exists
   for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is downloaded.
   Development builds cannot verify releases yet and say so (UPD2).
+- Shulker Access is also qualified for Paper 26.3 build **278**
+  ([qualification](../../docs/qa/sa4.md#build-278-qualification-2026-12-28)).
 - Shulker Access is also qualified for Paper 26.3 build **277**, the recommended build; build 273 stays qualified.
   Every other build, 276 included, is still refused
   ([qualification](../../docs/qa/sa4.md#build-277-qualification-2026-12-22)).
@@ -29,7 +31,7 @@ released yet.
   request (Target Info queries, administration) and no longer covers Shulker Access. An existing configuration file
   has no such key and gets 1500. An explicit value is kept. The per-tick request count and per-player limits are
   unchanged. Both budgets are checked before a request starts and never cut one short.
-- Shulker Access (SA4), **off by default**, on Paper 26.3 build 273 (and 277, above) only.
+- Shulker Access (SA4), **off by default**, on Paper 26.3 build 273 (and 277 and 278, above) only.
   - With `providers.shulker_access` on and the new permission `unified.shulker_access` (default `false`; operator status does not grant it), Unified Client players can move items into and out of Shulker Boxes in their own inventory and in chests, trapped chests, double chests, barrels and Ender Chests they opened themselves. This is the same engine, protocol (schema 2) and operations as Unified Server Fabric.
   - It uses an NMS adapter limited to Shulker Access (approved by the PO) and attaches only on the exact qualified build. On any other build or fork, it stays off with the reason in the log and in `/unified validate`, while every other provider keeps working.
   - Menus opened by plugins and plugin-owned inventories are refused.

@@ -1412,7 +1412,7 @@ unchanged ([acceptance](#acceptance)):
 | Two-client concurrency | exactly one winner of the race |
 | Permission revocation | `unified.shulker_access` revoked in flight; the LuckPerms case also grants and revokes the administration permissions through the real plugin |
 | Negotiated interaction capabilities | current, older-peer and schema-1 clients |
-| Supported and unsupported builds | attached on 273 and 277, refused on 276 with the reason; `QualificationTest` also covers 272, 278, an unknown build, 26.4 and a fork |
+| Supported and unsupported builds | attached on 273 and 277, refused on 276 with the reason; `QualificationTest` also covers 272, an unknown build, 26.4 and a fork |
 
 **Fail-closed behaviour is unchanged.** The refusal evidence moved from build
 277 to build **276**, which lies between the two qualified builds: it shows
@@ -1422,6 +1422,52 @@ that qualification is a list of exact builds and not a range.
 with a Unified Server JAR built from `66dd815` or later, first on a disposable
 server ([installation](#installation-for-the-po), SA-05 to SA-09).
 
+## Build 278 qualification (2026-12-28)
+
+**Status: qualified; awaiting PO review.** Commit `dde17dc`. The PO's personal
+server was not accessed. All dedicated runs used the PO-authorized `paper-26.3`
+fixture directory. Build 277 stays the recommended build until the PO decides
+otherwise.
+
+**Selection (Verified).** `STABLE`, 2026-12-23, from the official build list; file
+hash in [the table below](#paper-builds-for-the-other-targets-2026-12-25).
+
+**What changed since 277 (Static).** 39 entries of the patched runtime JAR differ
+and none is new. No storage, menu, slot or CraftBukkit player class of
+[step 5](#qualifying-another-paper-build)'s list differs. All of them were read:
+
+- **What a client sees.** A slot or cursor packet that is too large is sent again
+  without the item's contents. It works on a copy; the stored item does not change.
+- **Hoppers.** `HopperBlockEntity.getInventory` became public, and droppers and
+  crafters build the event's inventory view through it.
+- **Connections.** Packets are ignored once a disconnection is pending, a cookie
+  disconnection no longer blocks, and the login and configuration states are
+  checked more strictly.
+- **Limits.** Movement and vehicle speed checks, bounded ray casts (unloaded chunks
+  count as a miss) and shorter log text.
+
+The development bundle equals the runtime (9686 classes, 0 differences), and
+`LinkageAuditTest` passed against it before the build was added to the list.
+
+**Acceptance.** Plan `paper278c`; one commit; the same frozen artifacts for every
+run (`run-evckczaw`, an earlier attempt, was BLOCKED before the server file was
+downloaded): universal server `86ada680b96ae3ba9e2db39596ea25bdb9354f26ed9e150672011dec59f43b44`,
+client `d63b724636b700dd3b4f12a21a55bcb3a8753923b90c5db3321accb427773404`.
+
+| Case | Build | Result | Run |
+| --- | --- | --- | --- |
+| `SA4-PAPER-TCP-278`, three in a row | 278 | **PASS** 3/3 | `run-mjzf6ymt`, `run-he7qgp2z`, `run-7nicjuqp` |
+| `AT3-PAPER-TCP-278` | 278 | **PASS** | `run-e_wdvpp5` |
+| `SA32-PAPER-278` | 278 | **PASS** | `run-e_wdvpp5` |
+| `AT3-PAPER-LUCKPERMS-278` | 278 | **PASS** | `run-e_wdvpp5` |
+| `SA4-PAPER-UNQUALIFIED` | 276 | **PASS** (refused) | `run-e_wdvpp5` |
+| `SA4-PAPER-TCP-277` | 277 | **PASS** | `run-avpwtr_t` |
+| `SA4-PAPER-TCP` | 273 | **PASS** | `run-h9ii4rsd` |
+
+The scenario is the one of [build 277](#build-277-qualification-2026-12-22), with
+the same conservation, race, revocation and refusal checks. Build 276 stays
+refused: qualification is a list of exact builds, not a range.
+
 ## Paper builds for the other targets (2026-12-25)
 
 **Official builds** (`fill.papermc.io/v3/projects/paper`, 2026-12-25):
@@ -1430,7 +1476,7 @@ server ([installation](#installation-for-the-po), SA-05 to SA-09).
 | --- | --- | --- | --- |
 | 26.4.1 | none (latest 90, `BETA`) | – | Not a target yet |
 | 26.4 | none (`ALPHA` only) | – | Not a target |
-| 26.3 | 278 (2026-12-23) | `4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80` | Candidate; 273 and 277 stay the qualified builds |
+| 26.3 | 278 (2026-12-23) | `4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80` | [Qualified](#build-278-qualification-2026-12-28) beside 273 and 277 |
 | 26.2 | 135 (2026-10-25) | `ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1` | Passes `AT3-PAPER-TCP` with the Paper and universal JARs (2026-12-26); Shulker Access stays refused |
 | 26.1.2 | 74 (2026-07-06) | `1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7` | Passes `AT3-PAPER-TCP` with the Paper and universal JARs (2026-12-28); Shulker Access stays refused |
 | 26.1.1 | none (`ALPHA` only) | – | Not a target |
@@ -1451,29 +1497,7 @@ port. The universal JAR lists both releases since their real runs, and passes
 there too. Shulker Access is refused on both: it is qualified on 26.3 builds
 273 and 277 only.
 
-**Build 278 against 277 (Static).** 39 entries of the patched runtime JAR
-differ and none is new. No class of [step 5](#qualifying-another-paper-build)'s
-list differs. Read so far:
-
-- `ClientboundContainerSetSlotPacket`: a slot packet that is too large is sent
-  again without the item's contents. This changes what a client sees, not what
-  the server stores.
-- `HopperBlockEntity`: one method became public.
-- `ServerPlayer`: no instruction differs.
-- `ClientboundSetCursorItemPacket` and `OversizedItemComponentSanitizer`: the same
-  fallback for the cursor. It works on a copy of the item.
-- `DropperBlock` and `CrafterBlock`: they build the event's inventory view
-  through that hopper method.
-- `Connection`, `ServerPacketListener`, `BlockGetter`: log text and limits on
-  distances.
-- `ServerGamePacketListenerImpl`, `ServerCommonPacketListenerImpl` and `Level`:
-  movement checks, disconnection and unloaded chunks in the parts read; the
-  listing was cut, so the review of these is not complete.
-
-**278 is not qualified** and Shulker Access stays refused on it. Still missing:
-the rest of that review, the linkage audit, the comparison with its development
-bundle and the TCP acceptance. `SA4-PAPER-TCP` runs two clients and a server,
-three JVMs; the laptop session allows two, so it is **deferred** to the desktop.
+**Build 278** is qualified since 2026-12-28 ([record](#build-278-qualification-2026-12-28)).
 
 ## Paper 1.21.11 (2026-12-27)
 
