@@ -2,13 +2,13 @@ package unified.server.common;
 
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.SharedConstants;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import unified.protocol.server.CompanionConfig;
 import unified.protocol.server.CompanionDiagnostics;
 import unified.protocol.server.CompanionEndpoint;
 import unified.protocol.server.LiveConfig;
+import unified.server.common.era.GameVersion;
 
 /**
  * The mod loader side of {@code /unified} (SC7): reads the running server, the loader's channel and the live endpoint
@@ -50,7 +50,7 @@ final class HostDiagnostics implements CompanionDiagnostics.Source {
 
     @Override
     public String minecraftVersion() {
-        return SharedConstants.getCurrentVersion().name();
+        return GameVersion.name();
     }
 
     @Override
@@ -92,7 +92,7 @@ final class HostDiagnostics implements CompanionDiagnostics.Source {
     @Override
     public CompanionDiagnostics.OnlinePlayer player(String name) {
         ServerPlayer player = server.getPlayerList().getPlayerByName(name);
-        return player == null ? null : new CompanionDiagnostics.OnlinePlayer(player.getGameProfile().name(),
+        return player == null ? null : new CompanionDiagnostics.OnlinePlayer(Players.name(player.getGameProfile()),
                 player.getUUID(), host.loader().canSend(player));
     }
 }

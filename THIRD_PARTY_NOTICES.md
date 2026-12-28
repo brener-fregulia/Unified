@@ -1,7 +1,15 @@
 # Third-party notices
 
-**No distributed JAR contains third-party code**, and neither does the
-website's published output. `verifyDist` checks the JARs. What Unified uses:
+**No distributed JAR contains third-party code**, with one exception, and
+neither does the website's published output. `verifyDist` checks the JARs.
+
+The exception: Unified Client for **Forge on Minecraft 1.21.9 and earlier**
+carries the unmodified official
+[MixinExtras](https://github.com/LlamaLad7/MixinExtras) 0.5.5 (MIT,
+Copyright (c) 2022-present LlamaLad7), because Forge brings it only since
+1.21.10. Its license is in the JAR as `META-INF/LICENSE_MixinExtras`.
+
+What Unified uses:
 
 | Use | Component | License |
 | --- | --- | --- |

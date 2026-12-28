@@ -7,6 +7,10 @@ val adapters = project(":client:fabric").extra["targetAdapters"] as List<String>
 /** The adapters in the target's own names: from the folder with its name table on (1.21.9 adds to 1.21.10's). */
 val own = adapters.map { rootProject.file("targets/$it") }.let { all -> all.drop(all.indexOfLast { it.resolve("names.txt").isFile }) }
 fun isOwn(file: File) = own.any { file.startsWith(it) }
+/** Classes the target has nothing for (absent.txt of any adapter), by package and class: neither compiled nor applied. */
+val absent = adapters.map { rootProject.file("targets/$it/absent.txt") }.filter { it.isFile }.flatMap { it.readLines() }
+    .map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+val absentMixins = absent.filter { it.startsWith("unified/qol/mixin/") }.map { it.substringAfterLast('/').removeSuffix(".java") }
 val repository = rootProject.projectDir
 val target = project(":client:fabric").extra["clientMinecraft"] as String
 
@@ -17,13 +21,21 @@ val modules = listOf(":client:common", ":client:fabric", ":client:neoforge", ":s
 for (module in modules) {
     module.tasks.withType<ProcessResources>().configureEach {
         filesMatching("*.mixins.json") { filter { it.replace("\"JAVA_25\"", "\"JAVA_21\"") } }
-        // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API).
-        for (extra in listOf("LevelExtractionMixin", "WorldQuadsMixin")) {
-            if (own.any { it.resolve("client/java/unified/qol/mixin/$extra.java").isFile }) {
-                filesMatching("qol_unified.mixins.json") {
-                    filter { it.replace("\"ZoomMouseMixin\"", "\"$extra\",\n    \"ZoomMouseMixin\"") }
-                }
-            }
+        // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API; 1.21.8: no
+        // player heads in text; 1.21.6: no drag event in Fabric API; 1.21.5: tooltips drawn at once).
+        val extraMixins = listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin", "ScreenDragMixin",
+            "LateTooltipMixin", "ItemStackLinesAccessor", "GameRendererFovAccessor").filter { extra ->
+            extra !in absentMixins
+                && adapters.any { rootProject.file("targets/$it/client/java/unified/qol/mixin/$extra.java").isFile }
+        }
+        inputs.property("extraMixins", extraMixins)
+        filesMatching("qol_unified.mixins.json") {
+            filter { line -> line.replace("\"ZoomMouseMixin\"", (extraMixins + "ZoomMouseMixin").joinToString(",\n    ") { "\"$it\"" }) }
+        }
+        inputs.property("absentMixins", absentMixins)
+        // One Mixin per line, never the last one of its list: ZoomMouseMixin ends it.
+        filesMatching("qol_unified.mixins.json") {
+            filter { line -> if (line.trim().trimEnd(',').trim('"') in absentMixins) "" else line }
         }
         filesMatching("fabric.mod.json") { filter { it.replace("\"java\": \">=25\"", "\"java\": \">=21\"") } }
     }
@@ -68,6 +80,10 @@ val applyNames by tasks.registering(Exec::class) {
     executable = project(":libs:protocol").extensions.getByType<JavaToolchainService>()
         .launcherFor { languageVersion = JavaLanguageVersion.of(25) }.get().executablePath.asFile.path
     args(tool.path, "--table", table.path, "--root", repository.path, "--files", list.path, "--out", out.path)
+    // A type rule may also name an adapter of any earlier legacy target, such as 1.21.8's KeyEvent.
+    for (folder in adapters.filter { it.startsWith("mc1_") }.map { rootProject.file("targets/$it") }.filter { it.resolve("client").isDirectory }) {
+        args("--own", folder.path)
+    }
     argumentProviders.add { classes.files.flatMap { listOf("--classes", it.path) } }
     doFirst {
         out.deleteRecursively() // a source that is gone must not compile
@@ -79,10 +95,12 @@ val applyNames by tasks.registering(Exec::class) {
 fun classPath(file: File): String = file.invariantSeparatorsPath.let { path ->
     path.substring(path.indexOf("/unified/", path.lastIndexOf("java/") - 1) + 1)
 }
+/** A file's place in the target's chain of adapters; -1 for a shared source. */
+fun rank(file: File) = adapters.indexOfLast { file.startsWith(rootProject.file("targets/$it")) }
 for ((module, set) in sourceSets) {
-    // The target's own version of a shared class replaces it.
-    val replaced = set.java.files.filter(::isOwn).map(::classPath).toSet()
-    val files = set.java.files.filter { isOwn(it) || classPath(it) !in replaced }.map { file ->
+    // The version of a class that is nearest to the target replaces the others: its own, then the adapter before it.
+    val nearest = set.java.files.groupBy(::classPath).mapValues { (_, files) -> files.maxOf(::rank) }
+    val files = set.java.files.filter { classPath(it) !in absent && rank(it) == nearest[classPath(it)] }.map { file ->
         if (isOwn(file)) file else renamed.file(file.relativeTo(repository).invariantSeparatorsPath).asFile
     }
     module.tasks.named<JavaCompile>(set.compileJavaTaskName) {

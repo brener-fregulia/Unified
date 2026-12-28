@@ -12,6 +12,9 @@ public final class TestEra {
     /** Vanilla cannot lock an animal's age before 26.1 and ignores the AgeLocked tag. */
     public static final boolean AGE_LOCK = false;
 
+    /** The Shift bit of a mouse or key event. */
+    public static final int SHIFT = com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT;
+
     private TestEra() {}
 
     /** The {@code gamerule} command for a rule's current name; before 1.21.11 the names were in camel case. */
@@ -182,5 +185,37 @@ public final class TestEra {
     public static void ping(net.minecraft.client.multiplayer.ServerStatusPinger pinger,
             net.minecraft.client.multiplayer.ServerData server, Runnable success) throws java.net.UnknownHostException {
         pinger.pingServer(server, () -> { }, success);
+    }
+
+    /** A mouse button event with modifier keys, as the window system sends it: Fabric's test input sends none. */
+    public static void mouse(Minecraft mc, int button, int modifiers, int action) {
+        ((net.fabricmc.fabric.mixin.client.gametest.input.MouseAccessor) mc.mouseHandler).invokeOnMouseButton(
+                mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(button, modifiers), action);
+    }
+
+    /** The window system's handle of the game window. */
+    public static long window(Minecraft mc) {
+        return mc.getWindow().handle();
+    }
+
+    /** Leaves the world for the title screen. */
+    public static void disconnect(Minecraft mc, net.minecraft.network.chat.Component reason) {
+        mc.disconnectFromWorld(reason);
+    }
+
+    /** An empty chat screen. */
+    public static net.minecraft.client.gui.screens.Screen chatScreen() {
+        return new net.minecraft.client.gui.screens.ChatScreen("", false);
+    }
+
+    /** A key event with modifier keys, as the window system sends it: Fabric's test input sends none. */
+    public static void key(Minecraft mc, int key, int code, int modifiers, int action) {
+        ((net.fabricmc.fabric.mixin.client.gametest.input.KeyboardAccessor) mc.keyboardHandler).invokeOnKey(
+                window(mc), action, key(key, code, modifiers));
+    }
+
+    /** Leaves the level of a connection, as Save and Quit does first. */
+    public static void leaveLevel(Minecraft mc, net.minecraft.network.chat.Component reason) {
+        mc.level.disconnect(reason);
     }
 }

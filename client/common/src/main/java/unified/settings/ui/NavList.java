@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
@@ -18,6 +17,8 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+import unified.client.RowList;
+import unified.client.WidgetRow;
 
 /**
  * The sidebar tree (moved from Unified: QoL, settings-ux-v1.md §4.1, §9.1): optional module rows, category rows with
@@ -25,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * searching. Every row is a 20 px button, so mouse, Enter/Space, Tab and narration work like vanilla; Left/Right
  * collapse and expand a module or category.
  */
-public final class NavList extends ContainerObjectSelectionList<NavList.Entry> {
+public final class NavList extends RowList<NavList.Entry> {
     public static final int ROW = 20;
     private static final int INDENT = 8;
     private static final int SELECTED_BG = 0x50FFFFFF;
@@ -90,7 +91,7 @@ public final class NavList extends ContainerObjectSelectionList<NavList.Entry> {
         return getRight() - 6;
     }
 
-    public static final class Entry extends ContainerObjectSelectionList.Entry<Entry> {
+    public static final class Entry extends WidgetRow<Entry> {
         private final RowButton button;
         private final List<RowButton> children;
 

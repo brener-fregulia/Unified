@@ -33,8 +33,8 @@ public final class KeyboardMapHooks {
         if (openKey != null) {
             return;
         }
-        openKey = LoaderHooks.get().registerKey(new KeyMapping(KeyboardMapTexts.KEY_OPEN,
-                ClientEra.KEYBOARD, InputConstants.UNKNOWN.getValue(), SettingsKeyBinding.category()));
+        openKey = LoaderHooks.get().registerKey(SettingsKeyBinding.category().key(KeyboardMapTexts.KEY_OPEN,
+                ClientEra.KEYBOARD, InputConstants.UNKNOWN.getValue()));
         LoaderHooks.get().onTick(minecraft -> {
             while (openKey.consumeClick()) {
                 if (KeyboardMapFeature.activeSettings() != null && ClientEra.screen(minecraft) == null) {

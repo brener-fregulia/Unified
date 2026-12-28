@@ -1,7 +1,6 @@
 package unified.qol.ui.screen;
 
-import net.minecraft.client.KeyMapping;
-import net.minecraft.resources.Identifier;
+import unified.client.KeyCategory;
 import unified.qol.QolUnifiedClient;
 
 /**
@@ -13,12 +12,12 @@ public final class SettingsKeyBinding {
     private SettingsKeyBinding() {
     }
 
-    private static KeyMapping.Category category;
+    private static KeyCategory category;
 
     /** The "Unified: QoL" key-mapping category, shared by every Unified: QoL key mapping. */
-    public static KeyMapping.Category category() {
+    public static KeyCategory category() {
         if (category == null) {
-            category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(QolUnifiedClient.MOD_ID, "main"));
+            category = KeyCategory.of(QolUnifiedClient.MOD_ID, "main");
         }
         return category;
     }

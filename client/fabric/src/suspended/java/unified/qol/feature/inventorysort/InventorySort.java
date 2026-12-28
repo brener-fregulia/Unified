@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import unified.client.HeldKeys;
 import unified.qol.core.*;
 import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
@@ -216,13 +217,13 @@ public final class InventorySort implements Feature {
             }
             if (active == null || !permitted(mc) || !down.isEmpty() || event.hasControlDown() || event.hasAltDown()
                     || screen.getFocused() instanceof EditBox) return true;
-            String name = InputConstants.getKey(event).getName();
+            String name = HeldKeys.key(event).getName();
             if (!name.startsWith("key.keyboard.")) return true;
             String chord = (event.hasShiftDown() ? "shift_" : "") + name.substring("key.keyboard.".length());
             boolean first = chord.equals(active.settings().getEnum("player_key"));
             boolean second = chord.equals(active.settings().getEnum("storage_key"));
             if (first == second || chord.equals("off")) return true;
-            for (var mapping : mc.options.keyMappings) if (mapping.matches(event)) return true;
+            for (var mapping : mc.options.keyMappings) if (HeldKeys.matches(mapping, event)) return true;
             if (List.of("jei", "rei", "roughlyenoughitems", "emi").stream()
                     .anyMatch(LoaderHooks.get()::isLoaded)) return true;
             if (!start(second)) return true;

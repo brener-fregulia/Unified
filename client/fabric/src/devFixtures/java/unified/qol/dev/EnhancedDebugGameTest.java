@@ -18,31 +18,19 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
-import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.era.ClientEra;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.FeatureState;
-import unified.qol.core.color.ColorPickerScreen;
-import unified.qol.core.color.ColorSwatch;
 import unified.qol.core.debug.DebugTint;
-import unified.qol.core.era.EraClient;
-import unified.qol.core.era.EraDebugOptions;
 import unified.qol.feature.enhanceddebug.DebugPalette;
 import unified.qol.feature.enhanceddebug.EnhancedDebugHooks;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
@@ -65,28 +53,19 @@ final class EnhancedDebugGameTest {
     private static final String FOOD = "food_hud";
     private static final int VANILLA = 0xFFE0E0E0;
     private static final int VANILLA_VALUE = 0xFFD0D0D0; // 26.4 fact values
-    private static final int CUSTOM = 0x55FFFF;
+    static final int CUSTOM = 0x55FFFF;
     private static final int RESTART_FPS = 0xFF6B6B;
     private static final int RESTART_METRIC = 0x55FF55;
     static final Identifier THIRD_PARTY = Identifier.fromNamespaceAndPath("unified_test_mod", "sample_line");
     static final String THIRD_PARTY_LINE = "Sample third-party line";
 
-    private final ClientGameTestContext ctx;
+    final ClientGameTestContext ctx;
+    private final DebugEntryChecks entries;
     private TestServerContext server;
 
     EnhancedDebugGameTest(ClientGameTestContext ctx) {
         this.ctx = ctx;
-    }
-
-    /** A debug entry of another mod: its own namespace, no palette color; registered by {@link DevFixtures}. */
-    static void registerThirdPartyEntry() {
-        unified.test.era.TestEra.registerDebugEntry(THIRD_PARTY, new DebugScreenEntry() {
-            @Override
-            public void display(DebugScreenDisplayer displayer, Level level, LevelChunk clientChunk,
-                    LevelChunk serverChunk) {
-                EraClient.debugLine(displayer, THIRD_PARTY_LINE);
-            }
-        });
+        entries = new DebugEntryChecks(this);
     }
 
     void run() {
@@ -105,7 +84,7 @@ final class EnhancedDebugGameTest {
             ctx.runOnClient(mc -> TestEra.debugStatus(mc, THIRD_PARTY, "inOverlay"));
             byte[] profile = debugProfile();
             colors();
-            optionsScreen();
+            entries.run();
             check(java.util.Arrays.equals(profile, debugProfile()),
                     "the vanilla debug-profile.json is untouched by colors and swatches");
             metricSettings();
@@ -136,150 +115,21 @@ final class EnhancedDebugGameTest {
         check(colorOf(palette, l -> l.contains(" fps T: ")) == argb(DebugPalette.PERFORMANCE), "fps green");
         check(hasColor(palette, DebugPalette.POSITION), "position cyan " + colorsOf(palette));
         check(hasColor(palette, DebugPalette.RESOURCES), "memory amber " + colorsOf(palette));
-        check(colorOf(palette, THIRD_PARTY_LINE::equals) == VANILLA, "a third-party entry keeps its color");
+        if (DebugEntryChecks.THIRD_PARTY_ENTRIES) {
+            check(colorOf(palette, THIRD_PARTY_LINE::equals) == VANILLA, "a third-party entry keeps its color");
+        }
         shot("02-f3-palette");
 
         // A live change: saved through the Core, drawn on the next frame.
         setColor("minecraft:fps", CUSTOM);
         check(colorOf(frame(), l -> l.contains(" fps T: ")) == argb(CUSTOM), "custom fps color applies at once");
-        setColor(THIRD_PARTY.toString(), 0xFF8FD0);
-        check(colorOf(frame(), THIRD_PARTY_LINE::equals) == argb(0xFF8FD0), "a third-party entry can be colored");
+        if (DebugEntryChecks.THIRD_PARTY_ENTRIES) {
+            setColor(THIRD_PARTY.toString(), 0xFF8FD0);
+            check(colorOf(frame(), THIRD_PARTY_LINE::equals) == argb(0xFF8FD0), "a third-party entry can be colored");
+        }
         shot("03-f3-custom");
         setColors(Map.of());
         check(colorOf(frame(), l -> l.contains(" fps T: ")) == argb(DebugPalette.PERFORMANCE), "back to palette");
-    }
-
-    // ---- ED1: F3 + F6 swatches and the color picker ----
-
-    private void optionsScreen() {
-        overlay(true);
-        ctx.setScreen(DebugOptionsScreen::new);
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        ctx.waitTicks(3);
-        List<String> swatches = ctx.computeOnClient(mc -> {
-            var names = new ArrayList<String>();
-            visit(ClientEra.screen(mc), w -> {
-                if (w instanceof ColorSwatch s) {
-                    names.add(s.getMessage().getString());
-                }
-            });
-            return names;
-        });
-        check(swatches.stream().anyMatch(s -> s.startsWith("Color of fps:")), "fps has a swatch " + swatches);
-        check(swatches.stream().anyMatch(s -> s.startsWith("Color of sample_line:")), "third-party swatch");
-        check(swatches.stream().noneMatch(s -> s.contains("chunk_borders") || s.contains("entity_hitboxes")),
-                "renderer toggles have no swatch");
-        check(swatches.stream().anyMatch(s -> s.equals("Color of fps: " + hex(DebugPalette.PERFORMANCE))),
-                "fps swatch shows the palette color");
-        shot("04-f3f6-swatches");
-        layoutAtGuiScales();
-
-        // Search, then the picker: custom hex, Done; the search is shown again afterwards.
-        ctx.getInput().typeChars("fps");
-        ctx.waitTicks(3);
-        int rows = optionRows();
-        clickWidget(w -> w instanceof ColorSwatch s && s.getMessage().getString().startsWith("Color of fps:"));
-        ctx.waitForScreen(ColorPickerScreen.class);
-        clickWidget(w -> w instanceof EditBox);
-        ctx.getInput().pressKey(InputConstants.KEY_END);
-        for (int i = 0; i < 8; i++) {
-            ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
-        }
-        ctx.getInput().typeChars("#55ffff");
-        ctx.waitTicks(3);
-        String hexText = searchText();
-        int preview = colorOf(frame(), l -> l.contains(" fps T: "));
-        check(preview == argb(CUSTOM), "live preview behind the picker: field " + hexText + " drawn "
-                + Integer.toHexString(preview));
-        check(customColors().isEmpty(), "nothing saved before Done");
-        shot("05-picker");
-        clickButton("gui.done");
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        check(Integer.valueOf(CUSTOM).equals(customColors().get("minecraft:fps")), "Done saves the color");
-        check(searchText().equals("fps") && optionRows() == rows, "search kept after the picker");
-        check(colorOf(frame(), l -> l.contains(" fps T: ")) == argb(CUSTOM), "saved color drawn");
-        shot("06-f3f6-custom");
-
-        // Cancel keeps the saved color; Reset forgets it.
-        clickWidget(w -> w instanceof ColorSwatch s && s.getMessage().getString().startsWith("Color of fps:"));
-        ctx.waitForScreen(ColorPickerScreen.class);
-        clickWidget(w -> w instanceof ColorSwatch s && s.getMessage().getString().startsWith("Color of Preset color 9:"));
-        clickButton("gui.cancel");
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        check(Integer.valueOf(CUSTOM).equals(customColors().get("minecraft:fps")), "Cancel keeps the color");
-        check(colorOf(frame(), l -> l.contains(" fps T: ")) == argb(CUSTOM), "no preview after Cancel");
-        clickWidget(w -> w instanceof ColorSwatch s && s.getMessage().getString().startsWith("Color of fps:"));
-        ctx.waitForScreen(ColorPickerScreen.class);
-        clickButton(ColorPickerScreen.RESET);
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        check(!customColors().containsKey("minecraft:fps"), "Reset forgets the color");
-        check(colorOf(frame(), l -> l.contains(" fps T: ")) == argb(DebugPalette.PERFORMANCE), "palette again");
-
-        // Restore palette defaults, after confirmation.
-        setColors(Map.of("minecraft:fps", CUSTOM, "minecraft:memory", 0xFF6B6B));
-        clickWidget(w -> w instanceof ColorSwatch s && s.getMessage().getString().startsWith("Color of fps:"));
-        ctx.waitForScreen(ColorPickerScreen.class);
-        clickButton(ColorPickerScreen.RESTORE_ALL);
-        ctx.waitForScreen(ConfirmScreen.class);
-        shot("07-restore-confirm");
-        clickButton("gui.yes");
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        check(customColors().isEmpty(), "every custom color removed");
-        ctx.setScreen(() -> null);
-    }
-
-    /** The swatch sits left of the mode buttons, inside the row and the screen, at every GUI scale. */
-    private void layoutAtGuiScales() {
-        ctx.getInput().resizeWindow(1920, 1080);
-        for (int scale = 1; scale <= 4; scale++) {
-            int s = scale;
-            ctx.runOnClient(mc -> {
-                mc.options.guiScale().set(s);
-                mc.resizeGui();
-            });
-            // A fresh screen at the new scale, as a player who changes the scale and opens F3 + F6 again.
-            ctx.setScreen(DebugOptionsScreen::new);
-            ctx.waitForScreen(DebugOptionsScreen.class);
-            ctx.waitTicks(4);
-            String problem = ctx.computeOnClient(mc -> {
-                var swatches = new ArrayList<ColorSwatch>();
-                var buttons = new ArrayList<CycleButton<?>>();
-                visit(ClientEra.screen(mc), w -> {
-                    if (w instanceof ColorSwatch c) {
-                        swatches.add(c);
-                    } else if (w instanceof CycleButton<?> b) {
-                        buttons.add(b);
-                    }
-                });
-                int width = mc.getWindow().getGuiScaledWidth();
-                int checked = 0;
-                for (ColorSwatch swatch : swatches) {
-                    var row = buttons.stream().filter(b -> b.getY() == swatch.getY() - 2).toList();
-                    if (row.isEmpty()) {
-                        continue; // a row scrolled out of view has not been laid out this frame
-                    }
-                    checked++;
-                    int left = row.stream().mapToInt(AbstractWidget::getX).min().orElseThrow();
-                    if (swatch.getX() + swatch.getWidth() + 4 != left || swatch.getX() < 0
-                            || left + 3 * 60 > width) {
-                        return "scale " + s + ": swatch " + swatch.getX() + " buttons " + left;
-                    }
-                }
-                return checked == 0 ? "scale " + s + ": no laid-out row" : null;
-            });
-            check(problem == null, String.valueOf(problem));
-            if (scale == 1 || scale == 4) {
-                shot("04b-f3f6-scale-" + scale);
-            }
-        }
-        ctx.getInput().resizeWindow(854, 480);
-        ctx.runOnClient(mc -> {
-            mc.options.guiScale().set(2);
-            mc.resizeGui();
-        });
-        ctx.setScreen(DebugOptionsScreen::new);
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        ctx.waitTicks(3);
     }
 
     // ---- ED2: the metric section of the Enhanced Statistics settings ----
@@ -305,12 +155,12 @@ final class EnhancedDebugGameTest {
         overlay(false);
         ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), ES));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         check(textOnScreen("qol_unified.debug_metrics.section") || widgetExists("debug.entry.always"),
                 "metric section shown");
         clickMetricMode("debug.entry.always");
         check("always".equals(metricMode()), "Always selected: " + metricMode());
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         shot("10-metric-section-always");
         clickMetricMode("debug.entry.overlay");
         check("overlay".equals(metricMode()), "Overlay selected");
@@ -474,12 +324,9 @@ final class EnhancedDebugGameTest {
         overlay(false);
         ctx.setScreen(() -> unified.qol.ui.screen.QolWorkspace.open(new TitleScreen(), ES));
         ctx.waitForScreen(UnifiedSettingsScreen.class);
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         shot("27-pt-br-metric-section");
-        ctx.setScreen(DebugOptionsScreen::new);
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        ctx.waitTicks(3);
-        shot("28-pt-br-f3f6");
+        entries.portuguese();
         ctx.setScreen(() -> null);
         language("en_us");
         clearMobs();
@@ -496,10 +343,7 @@ final class EnhancedDebugGameTest {
                 "off: vanilla colors " + colorsOf(off));
         check(metricLines(off) == 0, "off: no metric");
         check(label() == null, "off: no label");
-        ctx.setScreen(DebugOptionsScreen::new);
-        ctx.waitForScreen(DebugOptionsScreen.class);
-        ctx.waitTicks(3);
-        check(!widgetMatches(w -> w instanceof ColorSwatch), "off: no swatches in F3 + F6");
+        entries.disabled();
         ctx.setScreen(() -> null);
         check(Integer.valueOf(CUSTOM).equals(customColors().get("minecraft:fps")), "off: saved colors kept");
         setEnabled(true);
@@ -590,7 +434,7 @@ final class EnhancedDebugGameTest {
         return false;
     }
 
-    private List<DebugTint.Drawn> frame() {
+    List<DebugTint.Drawn> frame() {
         ctx.waitTicks(3);
         return ctx.computeOnClient(mc -> DebugTint.recorded());
     }
@@ -610,28 +454,28 @@ final class EnhancedDebugGameTest {
         return drawn.stream().map(DebugTint.Drawn::text).toList();
     }
 
-    private static int colorOf(List<DebugTint.Drawn> drawn, Predicate<String> text) {
+    static int colorOf(List<DebugTint.Drawn> drawn, Predicate<String> text) {
         return drawn.stream().filter(d -> text.test(d.text())).findFirst().map(DebugTint.Drawn::argb)
                 .orElseThrow(() -> new AssertionError("Check failed: no such line in " + texts(drawn)));
     }
 
-    private static boolean hasColor(List<DebugTint.Drawn> drawn, int rgb) {
+    static boolean hasColor(List<DebugTint.Drawn> drawn, int rgb) {
         return drawn.stream().anyMatch(d -> d.argb() == argb(rgb));
     }
 
-    private static List<String> colorsOf(List<DebugTint.Drawn> drawn) {
+    static List<String> colorsOf(List<DebugTint.Drawn> drawn) {
         return drawn.stream().map(d -> d.text() + "=" + Integer.toHexString(d.argb())).toList();
     }
 
-    private static int argb(int rgb) {
+    static int argb(int rgb) {
         return 0xFF000000 | rgb;
     }
 
-    private static String hex(int rgb) {
+    static String hex(int rgb) {
         return String.format(java.util.Locale.ROOT, "#%06X", rgb);
     }
 
-    private void overlay(boolean open) {
+    void overlay(boolean open) {
         ctx.runOnClient(mc -> TestEra.debugOverlay(mc, open));
         ctx.waitTicks(2);
     }
@@ -653,7 +497,7 @@ final class EnhancedDebugGameTest {
         setColors(colors);
     }
 
-    private void setColors(Map<String, Integer> colors) {
+    void setColors(Map<String, Integer> colors) {
         var value = new HashMap<String, Map<String, Object>>();
         colors.forEach((k, v) -> value.put(k, Map.of("rgb", v)));
         on(core -> {
@@ -700,7 +544,7 @@ final class EnhancedDebugGameTest {
         return (int) drawn.stream().filter(d -> d.text().startsWith("Food: ")).count();
     }
 
-    private void typeSearch(String text) {
+    void typeSearch(String text) {
         ctx.runOnClient(mc -> {
             var screen = ClientEra.screen(mc);
             var box = (EditBox) screen.children().stream().filter(EditBox.class::isInstance).findFirst()
@@ -731,7 +575,7 @@ final class EnhancedDebugGameTest {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Integer> customColors() {
+    Map<String, Integer> customColors() {
         return ctx.computeOnClient(mc -> {
             var colors = (Map<String, Map<String, Object>>) QolUnifiedClient.core().choices().get(ED).settings()
                     .get("colors");
@@ -751,7 +595,7 @@ final class EnhancedDebugGameTest {
         });
     }
 
-    private String searchText() {
+    String searchText() {
         return ctx.computeOnClient(mc -> {
             var boxes = new ArrayList<EditBox>();
             visit(ClientEra.screen(mc), w -> {
@@ -763,11 +607,7 @@ final class EnhancedDebugGameTest {
         });
     }
 
-    private int optionRows() {
-        return ctx.computeOnClient(mc -> EraDebugOptions.list((DebugOptionsScreen) ClientEra.screen(mc)).children().size());
-    }
-
-    private void scrollPanelToEnd() {
+    void scrollPanelToEnd() {
         ctx.runOnClient(mc -> visitListeners(ClientEra.screen(mc), l -> {
             if (l instanceof AbstractScrollArea area) {
                 area.setScrollAmount(area.maxScrollAmount());
@@ -776,7 +616,7 @@ final class EnhancedDebugGameTest {
         ctx.waitTicks(3);
     }
 
-    private boolean textOnScreen(String key) {
+    boolean textOnScreen(String key) {
         return ctx.computeOnClient(mc -> ClientEra.screen(mc) != null && ClientEra.screen(mc).children().stream()
                 .anyMatch(c -> String.valueOf(c).contains(key)));
     }
@@ -786,7 +626,7 @@ final class EnhancedDebugGameTest {
                 && t.getKey().equals(key));
     }
 
-    private boolean widgetMatches(Predicate<AbstractWidget> match) {
+    boolean widgetMatches(Predicate<AbstractWidget> match) {
         return ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
             visit(ClientEra.screen(mc), w -> {
@@ -803,7 +643,7 @@ final class EnhancedDebugGameTest {
      * one in the panel, so a boolean setting's Off button elsewhere is never clicked.
      */
     private void clickMetricMode(String key) {
-        scrollPanelToEnd();
+        entries.scrollToMetrics();
         int rowY = ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
             visit(ClientEra.screen(mc), w -> {
@@ -818,13 +658,13 @@ final class EnhancedDebugGameTest {
                 && t.getKey().equals(key));
     }
 
-    private void clickButton(String key) {
+    void clickButton(String key) {
         clickWidget(w -> w.isActive() && w.getMessage().getContents() instanceof TranslatableContents t
                 && t.getKey().equals(key));
     }
 
     /** Clicks the first visible, active widget that matches, like a player. */
-    private void clickWidget(Predicate<AbstractWidget> match) {
+    void clickWidget(Predicate<AbstractWidget> match) {
         ctx.waitTicks(2);
         double[] position = ctx.computeOnClient(mc -> {
             var found = new ArrayList<AbstractWidget>();
@@ -837,7 +677,7 @@ final class EnhancedDebugGameTest {
                 return null;
             }
             AbstractWidget w = found.getFirst();
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         });
         check(position != null, "no widget to click on " + ctx.computeOnClient(mc -> String.valueOf(ClientEra.screen(mc))));
@@ -865,7 +705,7 @@ final class EnhancedDebugGameTest {
         }
     }
 
-    private static void visit(GuiEventListener listener, Consumer<AbstractWidget> action) {
+    static void visit(GuiEventListener listener, Consumer<AbstractWidget> action) {
         visitListeners(listener, l -> {
             if (l instanceof AbstractWidget widget) {
                 action.accept(widget);
@@ -873,7 +713,7 @@ final class EnhancedDebugGameTest {
         });
     }
 
-    private static void visitListeners(GuiEventListener listener, Consumer<GuiEventListener> action) {
+    static void visitListeners(GuiEventListener listener, Consumer<GuiEventListener> action) {
         if (listener == null) {
             return;
         }
@@ -889,14 +729,14 @@ final class EnhancedDebugGameTest {
         ctx.runOnClient(mc -> action.accept(QolUnifiedClient.core()));
     }
 
-    private void shot(String name) {
+    void shot(String name) {
         ctx.runOnClient(mc -> ClientEra.toasts(mc).clear());
         ctx.waitTicks(2);
         ctx.takeScreenshot("enhanceddebug-" + name);
         LOGGER.info("Enhanced Debug screenshot {}", name);
     }
 
-    private static void check(boolean condition, String message) {
+    static void check(boolean condition, String message) {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }

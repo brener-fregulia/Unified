@@ -1,7 +1,6 @@
 {
   "pack": {
     "description": "Unified Server game tests",
-    "min_format": ${pack},
-    "max_format": ${pack}
+    ${format}
   }
 }

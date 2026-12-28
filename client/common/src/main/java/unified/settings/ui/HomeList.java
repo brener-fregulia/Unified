@@ -6,19 +6,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
+import unified.client.RowList;
+import unified.client.WidgetRow;
 
 /**
  * The scrolling Home panel (unified-settings-integration.md §22.2): a heading, the installed modules with their
  * description and an Open button, and the workspace preferences. Rows have their own heights; text wraps; controls sit
  * on the right, like a module's setting rows.
  */
-public final class HomeList extends ContainerObjectSelectionList<HomeList.Row> {
+public final class HomeList extends RowList<HomeList.Row> {
     public static final int TEXT = 0xFFFFFFFF;
     public static final int HEADING = 0xFFFFD866;
     public static final int MUTED = 0xFFA8A8A8;
@@ -100,7 +101,7 @@ public final class HomeList extends ContainerObjectSelectionList<HomeList.Row> {
     }
 
     /** One row: wrapped lines on the left (each with its color) and widgets on the right. */
-    public static final class Row extends ContainerObjectSelectionList.Entry<Row> {
+    public static final class Row extends WidgetRow<Row> {
         private final Font font;
         private final List<Component> texts;
         private final List<Line> lines;

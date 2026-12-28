@@ -10,6 +10,8 @@ import unified.client.CompanionChannel;
 import unified.client.LoaderHooks;
 import unified.protocol.server.CompanionConfig;
 import unified.server.common.CompanionServer;
+import unified.server.common.Players;
+import unified.server.common.era.GameVersion;
 
 /**
  * The integrated server's own companion (SC8, revised Q-SC4 [Approved 2026-12-11]): in singleplayer and as a LAN host,
@@ -78,7 +80,7 @@ public final class IntegratedHost {
     }
 
     private static @Nullable BiConsumer<ServerPlayer, byte[]> init(ServerPlayer player, MinecraftServer server) {
-        if (suspended || server.isDedicatedServer() || !server.isSingleplayerOwner(player.nameAndId())) {
+        if (suspended || server.isDedicatedServer() || !Players.ownsWorld(server, player)) {
             return null;
         }
         if (currentServer != server) {
@@ -90,7 +92,7 @@ public final class IntegratedHost {
             // SA2: Shulker Access for the owner only (Q-SA9): LAN guests never reach this receiver, and the engine
             // re-checks ownership on every frame.
             current.attachShulkerAccess(new unified.server.common.shulker.ShulkerEngine(
-                    p -> p.level().getServer() == server && server.isSingleplayerOwner(p.nameAndId()),
+                    p -> p.level().getServer() == server && Players.ownsWorld(server, p),
                     LoggerFactory.getLogger("unified_client/shulker_access")));
             currentServer = server;
         }
@@ -119,7 +121,7 @@ public final class IntegratedHost {
             String version = LoaderHooks.get().clientVersion();
             return unified.protocol.server.SourceAdmin.info(version,
                     unified.protocol.NamespacedId.of("unified", "integrated"),
-                    net.minecraft.SharedConstants.getCurrentVersion().name());
+                    GameVersion.name());
         }
 
         @Override

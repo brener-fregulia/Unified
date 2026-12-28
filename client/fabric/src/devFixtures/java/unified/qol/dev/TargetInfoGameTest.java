@@ -11,6 +11,8 @@ import unified.qol.feature.targetinfo.TargetInfoRenderer;
 import unified.qol.feature.targetinfo.TargetInfoSettings;
 import unified.qol.feature.targetinfo.TargetView;
 import unified.qol.feature.targetinfo.ToolAdvice.Mark;
+import unified.client.KnownPlayers;
+import unified.server.common.Players;
 import unified.test.era.TestEra;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +27,6 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
@@ -539,7 +540,7 @@ final class TargetInfoGameTest {
         server.runOnServer(s -> {
             ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
             for (Wolf wolf : s.overworld().getEntitiesOfClass(Wolf.class, p.getBoundingBox().inflate(8))) {
-                wolf.setOwnerReference(EntityReference.of(UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd")));
+                wolf.setOwnerReference(EraTest.owner(UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd")));
             }
         });
         ctx.waitTicks(5);
@@ -943,9 +944,7 @@ final class TargetInfoGameTest {
     }
 
     private void writeNamePacks() {
-        var format = net.minecraft.SharedConstants.getCurrentVersion()
-                .packVersion(net.minecraft.server.packs.PackType.CLIENT_RESOURCES);
-        String version = "[" + format.major() + ", " + format.minor() + "]";
+        String version = EraTest.packFormat();
         String blank = "{\"entity.minecraft.horse\": \"\\u2000\", \"entity.minecraft.skeleton_horse\": \"\\u2000\", "
                 + "\"entity.minecraft.donkey\": \"\\u2000\", \"entity.minecraft.zombie_horse\": \"\\u2000\", "
                 + "\"entity.minecraft.mule\": \"\", \"entity.minecraft.wolf\": \"\"}";
@@ -963,7 +962,7 @@ final class TargetInfoGameTest {
         try {
             java.nio.file.Files.createDirectories(dir.resolve("assets/minecraft/lang"));
             java.nio.file.Files.writeString(dir.resolve("pack.mcmeta"), "{\"pack\": {\"description\": \"Unified "
-                    + "Target Info test\", \"min_format\": " + version + ", \"max_format\": " + version + "}"
+                    + "Target Info test\", " + version + "}"
                     + extra + "}", java.nio.charset.StandardCharsets.UTF_8);
             for (var language : languages.entrySet()) {
                 java.nio.file.Files.writeString(dir.resolve("assets/minecraft/lang/" + language.getKey() + ".json"),
@@ -1326,7 +1325,8 @@ final class TargetInfoGameTest {
         waitForLine("State: Waiting for players");
         boolean serverHasMob = server.computeOnServer(s -> s.overworld().getBlockEntity(TARGET)
                 instanceof net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity spawner
-                && ((unified.qol.mixin.TrialSpawnerStateDataAccessor) spawner.getTrialSpawner().getStateData())
+                && ((unified.qol.mixin.TrialSpawnerStateDataAccessor) unified.server.common.era.EraSaves.trialState(
+                        spawner.getTrialSpawner()))
                         .qolUnified$nextSpawnData().flatMap(d -> d.entityToSpawn().getString("id")).isPresent());
         LOGGER.info("Target Info TP2: fresh spawner, server spawn data id present={} lines={}", serverHasMob,
                 drawn().lines().stream().map(Component::getString).toList());
@@ -1498,7 +1498,7 @@ final class TargetInfoGameTest {
     private static void ownedBy(net.minecraft.world.entity.Entity e, UUID owner) {
         if (e instanceof TamableAnimal t) {
             t.setTame(true, false);
-            t.setOwnerReference(EntityReference.of(owner));
+            t.setOwnerReference(EraTest.owner(owner));
         } else if (e instanceof AbstractHorse h) {
             h.setTamed(true);
             h.setOwner(null);
@@ -1508,14 +1508,11 @@ final class TargetInfoGameTest {
 
     /** AbstractHorse has no public owner-reference setter; its owner is set from a loaded player or by NBT. */
     private static void ownerReference(AbstractHorse horse, UUID owner) {
-        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput
-                .createWithoutContext(net.minecraft.util.ProblemReporter.DISCARDING);
-        horse.saveWithoutId(out);
-        net.minecraft.nbt.CompoundTag tag = out.buildResult();
+        net.minecraft.nbt.CompoundTag tag = unified.server.common.era.EraSaves.entity(
+                (net.minecraft.server.level.ServerLevel) horse.level(), horse);
         tag.store("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
         tag.putBoolean("Tame", true);
-        horse.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,
-                horse.registryAccess(), tag));
+        EraTest.load(horse, tag);
     }
 
     private void serverOwners() {
@@ -1543,8 +1540,7 @@ final class TargetInfoGameTest {
         shot("40-horse-owner-server");
         remove("horse");
         // An offline owner the server's user cache knows.
-        server.runOnServer(s -> s.services().nameToIdCache().add(
-                new net.minecraft.server.players.NameAndId(OFFLINE_OWNER, "CachedOwner")));
+        server.runOnServer(s -> Players.remember(s, OFFLINE_OWNER, "CachedOwner"));
         sent = ownedAnimal("donkey", (s, e) -> ownedBy(e, OFFLINE_OWNER), "Owner: CachedOwner", 20);
         check(sent <= 1, "offline cached owner: at most one query: " + sent);
         shot("41-donkey-cached-owner");
@@ -1554,8 +1550,7 @@ final class TargetInfoGameTest {
         check(sent == 1, "unknown owner: one query: " + sent);
         remove("horse");
         // Names withheld by the administrator (live): the owner stays anonymous unless the client knows it.
-        boolean sharedCache = ctx.computeOnClient(mc -> mc.services().nameToIdCache()) == server.computeOnServer(
-                s -> s.services().nameToIdCache());
+        boolean sharedCache = ctx.computeOnClient(mc -> KnownPlayers.name(mc, OFFLINE_OWNER)) != null;
         unified.server.common.CompanionServer host = unified.qol.core.companion.IntegratedHost.current();
         unified.protocol.server.CompanionConfig d = unified.protocol.server.CompanionConfig.defaults();
         server.runOnServer(s -> host.reconfigure(new unified.protocol.server.CompanionConfig(d.enabled(),

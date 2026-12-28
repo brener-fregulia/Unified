@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -118,7 +119,7 @@ public class CompanionServerGameTest {
                 .setValue(TrialSpawnerBlock.STATE, TrialSpawnerState.COOLDOWN)
                 .setValue(TrialSpawnerBlock.OMINOUS, ominous));
         TrialSpawnerBlockEntity spawner = h.getBlockEntity(SPAWNER, TrialSpawnerBlockEntity.class);
-        ((TrialSpawnerCooldownSetter) spawner.getTrialSpawner().getStateData())
+        ((TrialSpawnerCooldownSetter) unified.server.common.era.EraSaves.trialState(spawner.getTrialSpawner()))
                 .unifiedServerTest$setCooldownEndsAt(h.getLevel().getGameTime() + ticks);
         return h.absolutePos(SPAWNER);
     }
@@ -138,15 +139,17 @@ public class CompanionServerGameTest {
         var server = h.getLevel().getServer();
         List<String> order = new ArrayList<>();
         var listener = new OpenListener();
-        PacketOrder.onServer(server, listener, () -> order.add("click"));
-        PacketOrder.onServer(server, listener, () -> order.add("frame"));
-        PacketOrder.onServer(server, listener, () -> {
-            throw new IllegalStateException("expected by this test"); // logged; the queue goes on
-        });
-        PacketOrder.onServer(server, listener, () -> order.add("later"));
+        CompletableFuture.runAsync(() -> { // as the network thread does
+            PacketOrder.onServer(server, listener, () -> order.add("click"));
+            PacketOrder.onServer(server, listener, () -> order.add("frame"));
+            PacketOrder.onServer(server, listener, () -> {
+                throw new IllegalStateException("expected by this test"); // logged; the queue goes on
+            });
+            PacketOrder.onServer(server, listener, () -> order.add("later"));
+        }).join();
         assertValueEqual(h, List.of(), order, "nothing runs outside the packet queue");
         h.runAfterDelay(2, () -> {
-            server.packetProcessor().processQueuedPackets(); // 1.21.9's game-test server, unlike a real one, never does
+            EraFixtures.drain(server);
             assertValueEqual(h, List.of("click", "frame", "later"), order, "the connection's order");
             h.succeed();
         });

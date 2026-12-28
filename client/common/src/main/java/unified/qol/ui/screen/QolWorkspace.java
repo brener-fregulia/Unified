@@ -16,6 +16,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import unified.client.era.EraControls;
 import unified.qol.QolUnifiedClient;
 import unified.qol.core.CoreRuntime;
 import unified.qol.core.Feature;
@@ -181,13 +182,13 @@ public final class QolWorkspace implements SettingsWorkspace, SettingRows.Host {
         Component name = Component.translatable(descriptor.nameKey()).copy().withStyle(ChatFormatting.BOLD);
         StringWidget nameWidget = new StringWidget(px + 4, top + 1, panelWidth - controlWidth - 8, font.lineHeight,
                 name, font);
-        nameWidget.setMaxWidth(panelWidth - controlWidth - 8);
+        EraControls.fit(nameWidget, panelWidth - controlWidth - 8);
         area.add(nameWidget);
         Component status = Texts.status(core, id).copy()
                 .withColor(Texts.needsAttention(core, id) ? PanelList.WARNING : 0xFFB8D8B8);
         StringWidget statusWidget = new StringWidget(px + 4, top + 11, panelWidth - controlWidth - 8,
                 font.lineHeight, status, font);
-        statusWidget.setMaxWidth(panelWidth - controlWidth - 8);
+        EraControls.fit(statusWidget, panelWidth - controlWidth - 8);
         area.add(statusWidget);
 
         int rowWidth = Math.min(contentWidth, ROW_MAX);

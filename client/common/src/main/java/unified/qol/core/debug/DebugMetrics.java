@@ -51,4 +51,19 @@ public final class DebugMetrics {
     public static synchronized Optional<DebugMetric> find(String id) {
         return REGISTERED.stream().filter(m -> m.id().equals(id)).findFirst();
     }
+
+    /** A kind of vanilla F3 text whose color Unified Settings offers: its entry's id, name and color without a choice. */
+    public record EntryColor(String id, String nameKey, int defaultRgb) {
+    }
+
+    private static List<EntryColor> entryColors = List.of();
+
+    /** Set once by Enhanced Debug where Minecraft has no F3 + F6 screen for these colors (before 1.21.9). */
+    public static void offerEntryColors(List<EntryColor> entries) {
+        entryColors = List.copyOf(entries);
+    }
+
+    public static List<EntryColor> entryColors() {
+        return entryColors;
+    }
 }

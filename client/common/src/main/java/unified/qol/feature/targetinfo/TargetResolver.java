@@ -1,5 +1,8 @@
 package unified.qol.feature.targetinfo;
 
+import java.util.Locale;
+import net.minecraft.resources.Identifier;
+import unified.client.KnownPlayers;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.targetinfo.ToolAdvice.Category;
 import unified.qol.feature.targetinfo.ToolAdvice.Probe;
@@ -19,7 +22,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +31,6 @@ import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import unified.protocol.capability.ShulkerBoxSummary;
 import net.minecraft.world.item.Items;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import unified.server.common.Players;
 
 /**
  * Builds a {@link TargetView} from the crosshair target vanilla already computed ({@code Minecraft.hitResult}); it
@@ -53,27 +55,25 @@ final class TargetResolver {
     private static final Map<Category, Map<Tier, ItemStack>> TOOLS = new EnumMap<>(Category.class);
 
     static {
-        tools(Category.PICKAXE, Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.COPPER_PICKAXE, Items.IRON_PICKAXE,
-                Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE);
-        tools(Category.AXE, Items.WOODEN_AXE, Items.STONE_AXE, Items.COPPER_AXE, Items.IRON_AXE, Items.DIAMOND_AXE,
-                Items.NETHERITE_AXE);
-        tools(Category.SHOVEL, Items.WOODEN_SHOVEL, Items.STONE_SHOVEL, Items.COPPER_SHOVEL, Items.IRON_SHOVEL,
-                Items.DIAMOND_SHOVEL, Items.NETHERITE_SHOVEL);
-        tools(Category.HOE, Items.WOODEN_HOE, Items.STONE_HOE, Items.COPPER_HOE, Items.IRON_HOE, Items.DIAMOND_HOE,
-                Items.NETHERITE_HOE);
-        tools(Category.SWORD, Items.WOODEN_SWORD, Items.STONE_SWORD, Items.COPPER_SWORD, Items.IRON_SWORD,
-                Items.DIAMOND_SWORD, Items.NETHERITE_SWORD);
+        for (Category category : Category.values()) {
+            if (category != Category.SHEARS) {
+                TOOLS.put(category, tools(category));
+            }
+        }
         Map<Tier, ItemStack> shears = new EnumMap<>(Tier.class);
         shears.put(Tier.WOODEN, new ItemStack(Items.SHEARS));
         TOOLS.put(Category.SHEARS, shears);
     }
 
-    private static void tools(Category category, Item... byTier) {
+    /** A category's vanilla tools; a tier this Minecraft version does not have is left out (copper before 1.21.9). */
+    private static Map<Tier, ItemStack> tools(Category category) {
         Map<Tier, ItemStack> map = new EnumMap<>(Tier.class);
         for (Tier tier : Tier.values()) {
-            map.put(tier, new ItemStack(byTier[tier.ordinal()]));
+            String path = (tier.name() + "_" + category.name()).toLowerCase(Locale.ROOT);
+            BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(path))
+                    .ifPresent(item -> map.put(tier, new ItemStack(item)));
         }
-        TOOLS.put(category, map);
+        return map;
     }
 
     private final Map<BlockState, List<Probe>> probes = new LinkedHashMap<>(64, 0.75f, true) {
@@ -350,7 +350,7 @@ final class TargetResolver {
         ClientPacketListener connection = mc.getConnection();
         java.util.function.Function<UUID, String> local = id -> OWNER_NAMES.resolve(id,
                 live -> liveName(mc, level, connection, reference, live),
-                stored -> mc.services().nameToIdCache().get(stored).map(NameAndId::name).orElse(null));
+                stored -> KnownPlayers.name(mc, stored));
         Optional<UUID> owner = Optional.ofNullable(reference).map(EntityReference::getUUID);
         String localName = owner.map(local).orElse(null);
         if (localName == null && (entity instanceof TamableAnimal || entity instanceof AbstractHorse)) {
@@ -381,22 +381,22 @@ final class TargetResolver {
     private static String liveName(Minecraft mc, Level level, ClientPacketListener connection,
             EntityReference<LivingEntity> reference, UUID id) {
         if (mc.player != null && id.equals(mc.player.getUUID())) {
-            return mc.player.getGameProfile().name();
+            return Players.name(mc.player.getGameProfile());
         }
         Player player = level == null ? null : level.getPlayerByUUID(id);
         if (player != null) {
-            return player.getGameProfile().name();
+            return Players.name(player.getGameProfile());
         }
         LivingEntity loaded = reference != null && reference.getUUID().equals(id)
                 ? reference.getEntity(level, LivingEntity.class) : null;
         if (loaded instanceof Player p) {
-            return p.getGameProfile().name();
+            return Players.name(p.getGameProfile());
         }
         if (loaded != null) {
             return loaded.getName().getString();
         }
         PlayerInfo info = connection == null ? null : connection.getPlayerInfo(id);
-        return info == null ? null : info.getProfile().name();
+        return info == null ? null : Players.name(info.getProfile());
     }
 
     // ---- Shared ----

@@ -300,8 +300,8 @@ final class MouseTweaksGameTest {
         moveTo(0);
         ctx.runOnClient(mc -> {
             var mouse = (net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler;
-            mouse.invokeOnScroll(mc.getWindow().handle(), 0, -20);
-            mouse.invokeOnScroll(mc.getWindow().handle(), 0, -20);
+            mouse.invokeOnScroll(unified.test.era.TestEra.window(mc), 0, -20);
+            mouse.invokeOnScroll(unified.test.era.TestEra.window(mc), 0, -20);
         });
         ctx.waitTicks(3);
         check(count(0) == 11 && count(62) == 9, "8 items, then none in the same tick, was " + count(0));
@@ -533,7 +533,7 @@ final class MouseTweaksGameTest {
         openInventory();
         shot("is1-player");
         // The search field must own the shortcut while focused.
-        sendKey(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
+        sendKey(InputConstants.KEY_F, 'f', EraTest.CONTROL);
         ctx.waitTicks(1);
         check(ctx.computeOnClient(mc -> ClientEra.screen(mc).getFocused() instanceof net.minecraft.client.gui.components.EditBox),
                 "inventory search owns focus");
@@ -641,15 +641,13 @@ final class MouseTweaksGameTest {
     }
 
     private void sortKey(boolean shift) {
-        sendKey(InputConstants.KEY_K, 'k', shift ? InputConstants.MOD_SHIFT : 0);
+        sendKey(InputConstants.KEY_K, 'k', shift ? EraTest.SHIFT : 0);
     }
 
     private void sendKey(int key, int code, int modifiers) {
         ctx.runOnClient(mc -> {
-            var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
-            var event = unified.test.era.TestEra.key(key, code, modifiers);
-            keyboard.invokeKeyPress(mc.getWindow().handle(), com.mojang.blaze3d.platform.InputConstants.PRESS, event);
-            keyboard.invokeKeyPress(mc.getWindow().handle(), com.mojang.blaze3d.platform.InputConstants.RELEASE, event);
+            EraTest.key(mc, key, code, modifiers, com.mojang.blaze3d.platform.InputConstants.PRESS);
+            EraTest.key(mc, key, code, modifiers, com.mojang.blaze3d.platform.InputConstants.RELEASE);
         });
     }
 
@@ -761,9 +759,8 @@ final class MouseTweaksGameTest {
     }
 
     private void shiftButton(int action) {
-        ctx.runOnClient(mc -> ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler)
-                .invokeOnButton(mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(LEFT,
-                        com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT), action));
+        ctx.runOnClient(mc -> unified.test.era.TestEra.mouse(mc, LEFT,
+                EraTest.SHIFT, action));
         ctx.waitTicks(1);
     }
 

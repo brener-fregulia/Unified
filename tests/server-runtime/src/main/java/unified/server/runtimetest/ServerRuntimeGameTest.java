@@ -430,7 +430,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
      * the same player logged in again. Returns on the title screen.
      */
     static void leaveServer(ClientGameTestContext ctx) {
-        ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal(
+        ctx.runOnClient(mc -> unified.test.era.TestEra.disconnect(mc, net.minecraft.network.chat.Component.literal(
                 "Unified acceptance: leaving")));
         ctx.waitFor(mc -> mc.level == null && mc.getConnection() == null, 20 * 30);
         ctx.runOnClient(mc -> ClientEra.open(mc, new TitleScreen()));

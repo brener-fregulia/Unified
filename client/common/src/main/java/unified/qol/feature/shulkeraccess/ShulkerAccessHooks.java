@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import unified.client.HeldKeys;
 import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
@@ -118,7 +119,7 @@ public final class ShulkerAccessHooks {
                 var shownView = ContainerViews.active(container);
                 if (shownView != null && access(shownView.boxSlot()) == ContainerViews.Access.WRITABLE && !others
                         && ViewGestures.doublePress(container, shownView.boxSlot(), event.x(), event.y(), event.button(),
-                                event.hasShiftDown() || mc.hasShiftDown())) {
+                                event.hasShiftDown() || HeldKeys.shift())) {
                     consume(event.button());
                     return false;
                 }
@@ -129,7 +130,7 @@ public final class ShulkerAccessHooks {
                 // The event's modifiers, or the keyboard state behind them (the same keys; simulated input in
                 // tests sets only the latter).
                 boolean handled = press(container, event.x(), event.y(), event.button(),
-                        event.hasShiftDown() || mc.hasShiftDown(), event.hasAltDown() || altDown(), others);
+                        event.hasShiftDown() || HeldKeys.shift(), event.hasAltDown() || altDown(), others);
                 if (!handled) ShulkerAccessClient.forgetTokens();
                 return !handled;
             });
@@ -291,7 +292,7 @@ public final class ShulkerAccessHooks {
     }
 
     private static boolean altDown() {
-        return Minecraft.getInstance().hasAltDown();
+        return HeldKeys.alt();
     }
 
     private static int[] mouse() {
@@ -552,9 +553,9 @@ public final class ShulkerAccessHooks {
 
     /** SA3.5: vanilla's swap button for a key: 0-8 for the hotbar keys, 40 for the offhand key, else -1. */
     private static int swapButton(Minecraft mc, net.minecraft.client.input.KeyEvent event) {
-        if (mc.options.keySwapOffhand.matches(event)) return Inventory.SLOT_OFFHAND;
+        if (HeldKeys.matches(mc.options.keySwapOffhand, event)) return Inventory.SLOT_OFFHAND;
         for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
-            if (mc.options.keyHotbarSlots[i].matches(event)) return i;
+            if (HeldKeys.matches(mc.options.keyHotbarSlots[i], event)) return i;
         }
         return -1;
     }
@@ -591,9 +592,9 @@ public final class ShulkerAccessHooks {
 
     /** A hotbar number key, the offhand swap key or the drop key (vanilla's slot keys). */
     private static boolean cellKey(Minecraft mc, net.minecraft.client.input.KeyEvent event) {
-        if (mc.options.keySwapOffhand.matches(event) || mc.options.keyDrop.matches(event)) return true;
+        if (HeldKeys.matches(mc.options.keySwapOffhand, event) || HeldKeys.matches(mc.options.keyDrop, event)) return true;
         for (var key : mc.options.keyHotbarSlots) {
-            if (key.matches(event)) return true;
+            if (HeldKeys.matches(key, event)) return true;
         }
         return false;
     }

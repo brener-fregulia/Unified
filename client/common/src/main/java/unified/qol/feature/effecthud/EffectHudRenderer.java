@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectInstance;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraPose;
 
 /**
  * Draws Effect HUD's additions on one vanilla effect panel (effect-hud-v1.md §3–§5), right after vanilla drew its icon
@@ -125,11 +126,9 @@ public final class EffectHudRenderer {
         Font font = Minecraft.getInstance().font;
         int width = inkWidth(font, label);
         float scale = scale(width);
-        g.pose().pushMatrix();
-        g.pose().translate(x + LEVEL_RIGHT - width * scale, y + LEVEL_TOP);
-        g.pose().scale(scale, scale);
+        EraPose.push(g, x + LEVEL_RIGHT - width * scale, y + LEVEL_TOP, scale);
         g.text(font, label, 0, 0, LEVEL_COLOR, true);
-        g.pose().popMatrix();
+        EraPose.pop(g);
     }
 
     /** The label's drawn width: the font's advance minus the trailing spacing. */

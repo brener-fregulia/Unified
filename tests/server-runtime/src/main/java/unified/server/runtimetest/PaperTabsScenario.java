@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
+import unified.client.HeldKeys;
 import unified.client.era.ClientEra;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.feature.inventorytabs.InventoryTabsHooks;
@@ -199,10 +200,8 @@ final class PaperTabsScenario {
      * input always reports no modifiers, so vanilla never sees Shift + click from it; the PO's case carries Shift.
      */
     static void button(net.minecraft.client.Minecraft mc, int button, boolean press) {
-        int modifiers = mc.hasShiftDown() ? 1 : 0;
-        ((net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor) mc.mouseHandler).invokeOnButton(
-                mc.getWindow().handle(), new net.minecraft.client.input.MouseButtonInfo(button, modifiers),
-                press ? 1 : 0);
+        int modifiers = HeldKeys.shift() ? 1 : 0;
+        unified.test.era.TestEra.mouse(mc, button, modifiers, press ? 1 : 0);
     }
 
     private List<String> parent() {

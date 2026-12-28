@@ -29,6 +29,10 @@ group = providers.gradleProperty("maven_group").get()
 // Minecraft 26.x ships unobfuscated and Paper runs those names: the JAR is used as compiled, never reobfuscated
 // (docs.papermc.io/paper/dev/userdev, MOJANG_PRODUCTION).
 paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
+// The tools of the bundles up to 1.21.8 read the JDK they run on and stop at Java 24: their set-up runs on Java 21.
+if (rootProject.extra["paperMinecraft"] in setOf("1.21.8", "1.21.7", "1.21.6")) {
+    paperweight.javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
 
 dependencies {
     // Pinned: the development bundle of the one qualified build (gradle.properties here). Never a range or "+".
@@ -54,6 +58,14 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile", "-Werror"))
 }
 
+// The linkage audit reads class files with the JDK's own API, and only the build runs it.
+tasks.compileTestJava { options.release = 25 }
+
 tasks.test {
     useJUnitPlatform()
+}
+
+// A legacy target without a stable Paper build has no Paper JAR; the current release's API needs a newer Java there.
+if (rootProject.extra["legacy"] as Boolean && !(rootProject.extra["paperTarget"] as Boolean)) {
+    tasks.configureEach { enabled = false }
 }

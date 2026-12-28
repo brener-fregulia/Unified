@@ -9,7 +9,6 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -127,7 +126,7 @@ final class EnhancedStatsGameTest {
                 && g.formatted().equals("1.23 km")), "distance with a localized unit");
         shot("01-general");
 
-        key(InputConstants.KEY_F, InputConstants.MOD_CONTROL, 'f');
+        key(InputConstants.KEY_F, EraTest.CONTROL, 'f');
         check(ctx.computeOnClient(mc -> screen().searchBox().isFocused()), "Ctrl+F focuses the search");
         type("distance walked");
         check(screen().rowNames().contains("Distance Walked"), "search finds the row: " + screen().rowNames());
@@ -151,7 +150,7 @@ final class EnhancedStatsGameTest {
 
     /** Items: Ctrl+2, alphabetical default, block-only rows, column sorting and totals. */
     private void items() {
-        key(InputConstants.KEY_2, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_2, EraTest.CONTROL, 0);
         check(screen().prefs().tab() == StatsTab.ITEMS, "Ctrl+2 selects Items");
         StatsData data = screen().data();
         ItemStat wallTorch = data.items().stream().filter(i -> i.id().equals("minecraft:wall_torch")).findFirst()
@@ -180,7 +179,7 @@ final class EnhancedStatsGameTest {
 
     /** Mobs: Ctrl+3, sort by killed with ties by name, killed by, totals. */
     private void mobs() {
-        key(InputConstants.KEY_3, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_3, EraTest.CONTROL, 0);
         check(screen().prefs().tab() == StatsTab.MOBS, "Ctrl+3 selects Mobs");
         setView(new TabView(SortKey.KILLED, true, UnitGroup.ALL));
         List<String> rows = screen().rowNames();
@@ -196,7 +195,7 @@ final class EnhancedStatsGameTest {
      * mod statistics, identifiers, tags, typing mistakes, unknown queries, filters and the player's sort order.
      */
     private void unifiedSearch() {
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
         check(ctx.computeOnClient(mc -> unified.qol.feature.unifiedsearch.UnifiedSearchFeature.isActive()),
                 "Unified Search is on by default");
         StatsData before = screen().data();
@@ -221,7 +220,7 @@ final class EnhancedStatsGameTest {
         check(screen().rowNames().contains("Distance Walked"), "General: several words in any order");
         clearSearch();
         // Items
-        key(InputConstants.KEY_2, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_2, EraTest.CONTROL, 0);
         type("#logs");
         check(rowsOf("Oak Log") && !rowsOf("Torch"), "Items: a tag query: " + screen().rowNames());
         shot("16-es2-items-tag");
@@ -256,7 +255,7 @@ final class EnhancedStatsGameTest {
         setView(new TabView(SortKey.NAME, false, UnitGroup.ALL));
         clearSearch();
         // Mobs
-        key(InputConstants.KEY_3, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_3, EraTest.CONTROL, 0);
         type("zombei");
         check(screen().rowNames().contains("Zombie") && !screen().rowNames().contains("Skeleton"),
                 "Mobs: a transposition");
@@ -272,7 +271,7 @@ final class EnhancedStatsGameTest {
         clearSearch();
         check(screen().data() == before && before.killed().sum() == killed && before.blocksMined().sum() == mined,
                 "searching never changes the data or the totals");
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
     }
 
     private boolean rowsOf(String name) {
@@ -281,12 +280,12 @@ final class EnhancedStatsGameTest {
 
     /** Refresh: one request at a time, a cooldown, and the rows follow the new values. */
     private void updatesWhileOpen() {
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
         server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst()
                 .awardStat(Stats.CUSTOM.get(Stats.JUMP), 5));
         ctx.waitFor(mc -> screen().refreshButton().active, 200);
         int before = jumps();
-        ctx.runOnClient(mc -> screen().refreshButton().onPress(TestEra.key(InputConstants.KEY_RETURN, 0, 0)));
+        ctx.runOnClient(mc -> activate(screen().refreshButton()));
         check(!ctx.computeOnClient(mc -> screen().refreshButton().active), "disabled right after a request");
         ctx.waitFor(mc -> jumps() == before + 5, 100);
         check(jumps() == before + 5, "the new value arrived and the rows were rebuilt");
@@ -351,7 +350,7 @@ final class EnhancedStatsGameTest {
 
     /** Preferences are written when the screen closes and read back when it opens (Q-ES1). */
     private void persistence() {
-        key(InputConstants.KEY_2, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_2, EraTest.CONTROL, 0);
         setView(new TabView(SortKey.CRAFTED, true, UnitGroup.ALL));
         close();
         on(core -> {
@@ -363,7 +362,7 @@ final class EnhancedStatsGameTest {
         check(screen().prefs().tab() == StatsTab.ITEMS && screen().prefs().view(StatsTab.ITEMS).sort()
                 == SortKey.CRAFTED, "reopened on Items sorted by crafted");
         setView(new TabView(SortKey.NAME, false, UnitGroup.ALL));
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
         close();
     }
 
@@ -377,16 +376,16 @@ final class EnhancedStatsGameTest {
         check(data.general().stream().anyMatch(g -> g.id().equals("minecraft:jump")
                 && g.formatted().equals("7.005")), "thousands dot in pt_br");
         check(screen().rowNames().contains("Totais"), "translated totals");
-        key(InputConstants.KEY_F, InputConstants.MOD_CONTROL, 'f');
+        key(InputConstants.KEY_F, EraTest.CONTROL, 'f');
         type("distancia caminhada");
         check(screen().rowNames().contains("Distância caminhada"), "accent-insensitive search: "
                 + screen().rowNames());
         shot("11-general-pt-br");
         clearSearch();
-        key(InputConstants.KEY_2, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_2, EraTest.CONTROL, 0);
         shot("12-items-pt-br");
         portugueseSearch();
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
         close();
         language("en_us");
     }
@@ -408,7 +407,7 @@ final class EnhancedStatsGameTest {
         check(screen().rowNames().stream().anyMatch(n -> n.toLowerCase().contains("carvalho")),
                 "Items pt_br: accent- and case-insensitive, several words");
         clearSearch();
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
         type("jumps");
         check(rowsOf(jump), "General pt_br: the English name finds the Portuguese row: " + screen().rowNames());
         shot("20-es2-general-english-pt-br");
@@ -416,14 +415,14 @@ final class EnhancedStatsGameTest {
         type("test points");
         check(rowsOf("Pontos de Teste"), "General pt_br: a mod statistic by its English name");
         clearSearch();
-        key(InputConstants.KEY_3, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_3, EraTest.CONTROL, 0);
         type("zombie");
         check(rowsOf("Zumbi"), "Mobs pt_br: English name");
         clearSearch();
         type("zombei");
         check(rowsOf("Zumbi"), "Mobs pt_br: typing mistake in the English name");
         clearSearch();
-        key(InputConstants.KEY_1, InputConstants.MOD_CONTROL, 0);
+        key(InputConstants.KEY_1, EraTest.CONTROL, 0);
         type("jumps");
         check(rowsOf(jump), "before switching Unified Search off");
         setEnabled("unified_search", false); // live, with the screen open and the query typed
@@ -502,10 +501,8 @@ final class EnhancedStatsGameTest {
         int code = keycode != 0 ? keycode : key == InputConstants.KEY_1 ? '1' : key == InputConstants.KEY_2 ? '2'
                 : key == InputConstants.KEY_3 ? '3' : 0;
         ctx.runOnClient(mc -> {
-            var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
-            long window = mc.getWindow().handle();
-            keyboard.invokeKeyPress(window, InputConstants.PRESS, TestEra.key(key, code, modifiers));
-            keyboard.invokeKeyPress(window, InputConstants.RELEASE, TestEra.key(key, code, modifiers));
+            EraTest.key(mc, key, code, modifiers, InputConstants.PRESS);
+            EraTest.key(mc, key, code, modifiers, InputConstants.RELEASE);
         });
         ctx.waitTicks(2);
     }
@@ -563,5 +560,11 @@ final class EnhancedStatsGameTest {
     private static net.minecraft.world.entity.EntityType<?> entity(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
                 net.minecraft.resources.Identifier.withDefaultNamespace(id));
+    }
+
+    /** Enter on one button; the name table drops an event only when it is a variable. */
+    private static void activate(net.minecraft.client.gui.components.AbstractButton button) {
+        KeyEvent enter = TestEra.key(InputConstants.KEY_RETURN, 0, 0);
+        button.onPress(enter);
     }
 }

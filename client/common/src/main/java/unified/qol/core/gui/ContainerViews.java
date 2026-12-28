@@ -28,11 +28,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.client.HeldKeys;
 import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
 import unified.client.era.ClientEra;
 import unified.client.era.EraControls;
+import unified.qol.core.era.EraTooltip;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.core.item.ContainerSearch;
@@ -222,7 +224,7 @@ public final class ContainerViews {
                 if (active(container) == null) {
                     return true;
                 }
-                boolean shift = event.hasShiftDown() || mc.hasShiftDown();
+                boolean shift = event.hasShiftDown() || HeldKeys.shift();
                 if (covers(container, event.x(), event.y())) {
                     CONSUMED.add(event.button());
                     if (innerAt(container, event.x(), event.y()) >= 0) refused(container);
@@ -657,15 +659,15 @@ public final class ContainerViews {
         }
         boolean overLock = mouseX >= lock[0] && mouseX < lock[0] + LOCK && mouseY >= lock[1] && mouseY < lock[1] + LOCK;
         if (flashing) {
-            g.setTooltipForNextFrame(mc.font, texts.apply(notice), lock[0], lock[1] + LOCK + 12);
+            EraTooltip.set(g, mc.font, texts.apply(notice), lock[0], lock[1] + LOCK + 12);
         } else if (overLock && state != Access.WRITABLE) {
-            g.setTooltipForNextFrame(mc.font, texts.apply(switch (state) {
+            EraTooltip.set(g, mc.font, texts.apply(switch (state) {
                 case READ_ONLY_STORAGE -> Notice.READ_ONLY_STORAGE;
                 case READ_ONLY_OFF -> Notice.READ_ONLY_OFF;
                 default -> Notice.READ_ONLY_SERVER;
             }), mouseX, mouseY);
         } else if (hovered >= 0 && !items.get(hovered).isEmpty() && screen.getMenu().getCarried().isEmpty()) {
-            g.setTooltipForNextFrame(mc.font, items.get(hovered), mouseX, mouseY);
+            EraTooltip.set(g, mc.font, items.get(hovered), mouseX, mouseY);
         }
     }
 

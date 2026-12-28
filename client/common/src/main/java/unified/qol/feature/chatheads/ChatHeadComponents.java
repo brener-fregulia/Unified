@@ -8,9 +8,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.chat.contents.objects.PlayerSprite;
-import net.minecraft.world.item.component.ResolvableProfile;
-import unified.qol.core.era.EraCalls;
 
 /**
  * Pure functions that build display copies of chat components with a head (chat-heads-v1.md CH-2 to CH-6). The
@@ -28,14 +25,16 @@ public final class ChatHeadComponents {
      */
     public static Component head(GameProfile sender) {
         Objects.requireNonNull(sender, "sender");
-        return head(ResolvableProfile.createResolved(sender));
+        return plain(PlayerHeads.glyph(sender));
     }
 
-    /** The same head for a profile that may carry an explicit skin (the settings preview's samples). */
-    public static Component head(ResolvableProfile profile) {
-        Objects.requireNonNull(profile, "profile");
-        return EraCalls.head(new PlayerSprite(profile, true))
-                .withStyle(style -> style.withColor(ChatFormatting.WHITE).withItalic(false).withBold(false));
+    /** The head of a made-up player in one of vanilla's own skins (the settings preview's samples). */
+    static Component sample(String name, String texture, String model) {
+        return plain(PlayerHeads.sample(name, texture, model));
+    }
+
+    private static Component plain(MutableComponent head) {
+        return head.withStyle(style -> style.withColor(ChatFormatting.WHITE).withItalic(false).withBold(false));
     }
 
     /**
@@ -98,8 +97,7 @@ public final class ChatHeadComponents {
 
     /** Number of player-head glyphs in {@code component}, searched like {@link #insertBefore}. */
     public static int countHeads(Component component) {
-        int count = component.getContents() instanceof net.minecraft.network.chat.contents.ObjectContents object
-                && EraCalls.playerSprite(object.contents()) != null ? 1 : 0;
+        int count = PlayerHeads.player(component) != null ? 1 : 0;
         if (component.getContents() instanceof TranslatableContents translatable) {
             for (Object arg : translatable.getArgs()) {
                 if (arg instanceof Component c) {

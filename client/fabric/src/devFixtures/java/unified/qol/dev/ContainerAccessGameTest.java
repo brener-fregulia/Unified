@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.phys.AABB;
@@ -80,6 +82,9 @@ final class ContainerAccessGameTest {
     private void signsOnEveryContainer() {
         for (String container : List.of("chest", "trapped_chest", "barrel", "ender_chest", "shulker_box",
                 "red_shulker_box", "copper_chest")) {
+            if (!BuiltInRegistries.BLOCK.containsKey(Identifier.withDefaultNamespace(container))) {
+                continue; // copper chests came with 1.21.9
+            }
             clear();
             command("setblock 0 101 0 " + container + (container.contains("chest") ? "[facing=south]" : ""));
             command("setblock 0 101 1 oak_wall_sign[facing=south]");

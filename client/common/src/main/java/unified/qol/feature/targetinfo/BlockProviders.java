@@ -15,8 +15,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BeehiveBlock;
-import net.minecraft.world.level.block.BrewingStandBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BrewingStandBlock;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CauldronBlock;
 import net.minecraft.world.level.block.CocoaBlock;
@@ -43,14 +43,15 @@ import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ComparatorMode;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import unified.qol.core.era.EraClient;
 import unified.qol.mixin.BaseSpawnerAccessor;
 import unified.qol.mixin.TrialSpawnerStateDataAccessor;
 import unified.qol.mixin.VaultSharedDataAccessor;
+import unified.server.common.era.EraSaves;
 
 /**
  * The block providers of Target Info (target-info-v1.md §6, §20, §21): one small reader per block family, checked in
@@ -171,7 +172,7 @@ final class BlockProviders {
     private static List<DetailLine> trialSpawner(Context c) {
         Object mob = null;
         if (c.level().getBlockEntity(c.pos()) instanceof TrialSpawnerBlockEntity spawner) {
-            mob = ((TrialSpawnerStateDataAccessor) spawner.getTrialSpawner().getStateData())
+            mob = ((TrialSpawnerStateDataAccessor) EraSaves.trialState(spawner.getTrialSpawner()))
                     .qolUnified$nextSpawnData()
                     .map(data -> mobName(data.entityToSpawn()))
                     .orElse(null);

@@ -16,15 +16,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.animal.pig.Pig;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.util.ProblemReporter;
 import unified.protocol.NamespacedId;
 import unified.protocol.Revision;
 import unified.protocol.Target;
@@ -71,9 +67,7 @@ public class EntityOwnerGameTest {
     }
 
     static CompoundTag saved(Entity e) {
-        TagValueOutput out = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
-        e.saveWithoutId(out);
-        CompoundTag tag = out.buildResult();
+        CompoundTag tag = EraLoads.saved(e);
         // Position and motion can move by physics; the identity and ownership data must not.
         tag.remove("Pos");
         tag.remove("Motion");
@@ -107,9 +101,9 @@ public class EntityOwnerGameTest {
         assertValueEqual(h, EntityOwner.none(), EntityOwner.decode(wild.data()), "no owner");
 
         UUID cached = UUID.nameUUIDFromBytes("owner-cached".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        h.getLevel().getServer().services().nameToIdCache().add(new NameAndId(cached, "CachedOwner"));
+        EraFixtures.remember(h.getLevel().getServer(), cached, "CachedOwner");
         wolf.setTame(true, false);
-        wolf.setOwnerReference(EntityReference.of(cached));
+        EraFixtures.owner(wolf, cached);
         CompoundTag before = saved(wolf);
         Answer named = ask(h, c, viewer, 2, wolf, Revision.NONE);
         assertValueEqual(h, new EntityOwner(true, cached, "CachedOwner"), EntityOwner.decode(named.data()),
@@ -118,12 +112,12 @@ public class EntityOwnerGameTest {
         assertValueEqual(h, Status.NOT_MODIFIED, same.status(), "unchanged owner: NOT_MODIFIED");
 
         UUID unknown = UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd");
-        wolf.setOwnerReference(EntityReference.of(unknown));
+        EraFixtures.owner(wolf, unknown);
         Answer anonymous = ask(h, c, viewer, 4, wolf, named.revision());
         assertValueEqual(h, Status.OK, anonymous.status(), "a changed owner is sent in full");
         assertValueEqual(h, new EntityOwner(true, unknown, null), EntityOwner.decode(anonymous.data()),
                 "no cached name: the name is absent, never guessed");
-        wolf.setOwnerReference(EntityReference.of(cached));
+        EraFixtures.owner(wolf, cached);
         assertValueEqual(h, before, saved(wolf), "the wolf is unchanged by the queries");
         h.succeed();
     }
@@ -131,7 +125,7 @@ public class EntityOwnerGameTest {
     @GameTest
     public void horseFamilyOwnerAndNamesWithheldByPolicy(GameTestHelper h) {
         FakePlayer owner = player(h, "owner-horse", h.absolutePos(AT), 30);
-        h.getLevel().getServer().services().nameToIdCache().add(new NameAndId(owner.getUUID(), "HorseOwner"));
+        EraFixtures.remember(h.getLevel().getServer(), owner.getUUID(), "HorseOwner");
         Horse horse = spawn(h, EraTypes.HORSE);
         CompanionServer named = companion(h, true, true);
         FakePlayer viewer = player(h, "owner-horse-viewer", h.absolutePos(AT), 2);
@@ -158,7 +152,7 @@ public class EntityOwnerGameTest {
         hello(h, c, viewer);
         Wolf wolf = spawn(h, EraTypes.WOLF);
         wolf.setTame(true, false);
-        wolf.setOwnerReference(EntityReference.of(viewer.getUUID()));
+        EraFixtures.owner(wolf, viewer.getUUID());
         String type = "minecraft:wolf";
         assertValueEqual(h, Status.UNAVAILABLE, answer(h, send(c, viewer, query(h, 1, wolf, wolf.getId(),
                 UUID.randomUUID(), type, Revision.NONE))).status(), "UUID of another entity");

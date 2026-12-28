@@ -1,0 +1,86 @@
+# Minecraft 1.21.8: the rules of ../mc1_21_10/names.txt that still hold, and what 1.21.9 changed. Left: the name in the
+# shared sources and in the 1.21.9 to 1.21.11 adapters. Right: the same thing in 1.21.8. Compared on 2026-12-28 with
+# Mojang's mappings of both releases. A different signature or behaviour is an adapter in this directory, not a rule.
+
+# Input events: 1.21.9 put a key or button and its modifiers in one object. This target's own classes hold the same
+# values with the same questions; the methods that receive or pass them get Minecraft's separate values.
+type      net.minecraft.client.input.KeyEvent                                  unified.client.era.KeyEvent
+type      net.minecraft.client.input.MouseButtonEvent                          unified.client.era.MouseButtonEvent
+type      net.minecraft.client.input.InputWithModifiers                        unified.client.era.InputWithModifiers
+spread    net.minecraft.client.input.KeyEvent.keyPressed                       key:int,scancode:int,modifiers:int
+spread    net.minecraft.client.input.MouseButtonEvent.mouseClicked             x:double,y:double,button:int
+spread    net.minecraft.client.input.InputWithModifiers.onPress                -
+
+# The drawing class. 26.1 split "draw" into "extract a render state" and "render"; parameters are the same.
+type      net.minecraft.client.gui.GuiGraphicsExtractor                        net.minecraft.client.gui.GuiGraphics
+call      net.minecraft.client.gui.GuiGraphicsExtractor.text                   drawString
+call      net.minecraft.client.gui.GuiGraphicsExtractor.outline                renderOutline
+call      net.minecraft.client.gui.GuiGraphicsExtractor.centeredText           drawCenteredString
+call      net.minecraft.client.gui.GuiGraphicsExtractor.textWithWordWrap       drawWordWrap
+call      net.minecraft.client.gui.GuiGraphicsExtractor.item                   renderItem
+call      net.minecraft.client.gui.GuiGraphicsExtractor.fakeItem               renderFakeItem
+call      net.minecraft.client.gui.GuiGraphicsExtractor.itemDecorations        renderItemDecorations
+call      net.minecraft.client.gui.GuiGraphicsExtractor.horizontalLine         hLine
+call      net.minecraft.client.gui.GuiGraphicsExtractor.verticalLine           vLine
+
+# What draws with it.
+override  net.minecraft.client.gui.components.Renderable.extractRenderState                 render
+override  net.minecraft.client.gui.components.AbstractWidget.extractWidgetRenderState       renderWidget
+override  net.minecraft.client.gui.screens.Screen.extractMenuBackground                     renderMenuBackground
+override  net.minecraft.client.gui.screens.Screen.extractBlurredBackground                  renderBlurredBackground
+override  net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.extractImage  renderImage
+
+override  net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil.extractTooltipBackground  renderTooltipBackground
+
+# Container items: both copy every stack, empty slots included.
+name      net.minecraft.world.item.component.ItemContainerContents.allItemsCopyStream       stream
+
+# Container clicks.
+type      net.minecraft.world.inventory.ContainerInput                                      net.minecraft.world.inventory.ClickType
+name      net.minecraft.client.multiplayer.MultiPlayerGameMode.handleContainerInput         handleInventoryMouseClick
+name      net.minecraft.network.protocol.game.ServerboundContainerClickPacket.containerInput  clickType
+
+# Chat messages: another package.
+type      net.minecraft.client.multiplayer.chat.GuiMessage                                  net.minecraft.client.GuiMessage
+type      net.minecraft.client.multiplayer.chat.GuiMessageTag                               net.minecraft.client.GuiMessageTag
+
+# Fabric API: Yarn-style names before 26.1 (fabric-api 0.141.7+1.21.11).
+type  net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper                 net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
+call  net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping  registerKeyBinding
+type  net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback    net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback
+name  net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets                   getButtons
+name  net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay     playC2S
+name  net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay     playS2C
+
+# Test code only. The input accessors of the client game tests have other class names: adapters.
+name  net.minecraft.client.Minecraft.resizeGui                                      resizeDisplay
+type  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents                  net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
+name  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent  modifyEntriesEvent
+
+# ---- Names that 1.21.11 changed: the sources above and the 1.21.11 adapters both use the newer ones. ----
+type      net.minecraft.resources.Identifier                                        net.minecraft.resources.ResourceLocation
+type      net.minecraft.util.Util                                                   net.minecraft.Util
+type      net.minecraft.world.entity.animal.chicken.Chicken                         net.minecraft.world.entity.animal.Chicken
+type      net.minecraft.world.entity.animal.cow.Cow                                 net.minecraft.world.entity.animal.Cow
+type      net.minecraft.world.entity.animal.pig.Pig                                 net.minecraft.world.entity.animal.Pig
+type      net.minecraft.world.entity.animal.equine.AbstractHorse                    net.minecraft.world.entity.animal.horse.AbstractHorse
+type      net.minecraft.world.entity.animal.equine.Horse                            net.minecraft.world.entity.animal.horse.Horse
+type      net.minecraft.world.entity.animal.equine.Llama                            net.minecraft.world.entity.animal.horse.Llama
+type      net.minecraft.world.entity.animal.bee.Bee                                 net.minecraft.world.entity.animal.Bee
+type      net.minecraft.world.entity.monster.zombie.Zombie                          net.minecraft.world.entity.monster.Zombie
+type      net.minecraft.world.entity.monster.zombie.ZombieVillager                  net.minecraft.world.entity.monster.ZombieVillager
+type      net.minecraft.world.entity.npc.villager.Villager                          net.minecraft.world.entity.npc.Villager
+type      net.minecraft.world.entity.npc.villager.VillagerData                      net.minecraft.world.entity.npc.VillagerData
+type      net.minecraft.world.entity.npc.villager.VillagerDataHolder                net.minecraft.world.entity.npc.VillagerDataHolder
+type      net.minecraft.world.entity.npc.villager.VillagerProfession                net.minecraft.world.entity.npc.VillagerProfession
+name      net.minecraft.resources.ResourceKey.identifier                            location
+name      net.minecraft.client.resources.sounds.SoundInstance.getIdentifier         getLocation
+name      net.minecraft.world.entity.player.Player.isWithinEntityInteractionRange   canInteractWithEntity
+name      net.minecraft.world.entity.player.Player.isWithinBlockInteractionRange    canInteractWithBlock
+override  net.minecraft.client.gui.components.AbstractButton.extractContents                 renderWidget
+name      net.minecraft.client.sounds.SoundManager.refreshCategoryVolume                     updateSourceVolume
+name      net.minecraft.client.Camera.forwardVector                                          getLookVector
+
+# The client game tests' own accessors, in Yarn's names before 1.21.11.
+type  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor          net.fabricmc.fabric.mixin.client.gametest.input.MouseAccessor
+name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnScroll     invokeOnMouseScroll

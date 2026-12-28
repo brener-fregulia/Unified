@@ -144,8 +144,8 @@ final class VanillaStorage {
             if (right == null || right == main || left == right || left == null) return false;
             var a = (ChestBlockEntity) first;
             var b = (ChestBlockEntity) second;
-            if (!ChestBlock.getConnectedBlockPos(a.getBlockPos(), a.getBlockState()).equals(b.getBlockPos())
-                    || !ChestBlock.getConnectedBlockPos(b.getBlockPos(), b.getBlockState()).equals(a.getBlockPos())
+            if (!a.getBlockPos().relative(ChestBlock.getConnectedDirection(a.getBlockState())).equals(b.getBlockPos())
+                    || !b.getBlockPos().relative(ChestBlock.getConnectedDirection(b.getBlockState())).equals(a.getBlockPos())
                     || a.getBlockState().getValue(ChestBlock.FACING) != b.getBlockState().getValue(ChestBlock.FACING)
                     || a.getBlockState().getValue(ChestBlock.TYPE) == b.getBlockState().getValue(ChestBlock.TYPE)) return false;
         } else if (chest.getRowCount() == 3) {

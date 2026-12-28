@@ -126,7 +126,7 @@ final class SoundControlGameTest {
             var manager = mc.getSoundManager();
             manager.addListener(listener);
             try {
-                check(manager.play(sound(mc, PIG, SoundSource.NEUTRAL, false)) == SoundEngine.PlayResult.STARTED,
+                check(EraTest.starts(manager, sound(mc, PIG, SoundSource.NEUTRAL, false)),
                         "subtitle probe sound started");
                 String subtitle = subtitles.get(PIG);
                 check(subtitle != null && !subtitle.isBlank(), "accessibility sound description for " + PIG);
@@ -160,10 +160,10 @@ final class SoundControlGameTest {
             return;
         }
         ctx.runOnClient(mc -> {
-            var muted = mc.getSoundManager().play(sound(mc, VILLAGER, SoundSource.NEUTRAL, false));
-            var other = mc.getSoundManager().play(sound(mc, VILLAGER_HURT, SoundSource.NEUTRAL, false));
-            check(muted == SoundEngine.PlayResult.NOT_STARTED, "muted villager ambient not started: " + muted);
-            check(other == SoundEngine.PlayResult.STARTED, "villager hurt started: " + other);
+            boolean muted = EraTest.starts(mc.getSoundManager(), sound(mc, VILLAGER, SoundSource.NEUTRAL, false));
+            boolean other = EraTest.starts(mc.getSoundManager(), sound(mc, VILLAGER_HURT, SoundSource.NEUTRAL, false));
+            check(!muted, "muted villager ambient not started");
+            check(other, "villager hurt started");
         });
         pass("muted event not started, unrelated event started");
     }
@@ -197,7 +197,7 @@ final class SoundControlGameTest {
         SoundInstance loop = ctx.computeOnClient(mc -> {
             SoundInstance sound = new SimpleSoundInstance(Identifier.parse(PORTAL), SoundSource.BLOCKS, 1f, 1f,
                     RandomSource.create(1), true, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
-            check(mc.getSoundManager().play(sound) == SoundEngine.PlayResult.STARTED, "loop started");
+            check(EraTest.starts(mc.getSoundManager(), sound), "loop started");
             return sound;
         });
         ctx.waitTicks(5);
@@ -465,7 +465,7 @@ final class SoundControlGameTest {
         SoundInstance loop = ctx.computeOnClient(mc -> {
             SoundInstance sound = new SimpleSoundInstance(Identifier.parse(PORTAL), SoundSource.BLOCKS, 1f, 1f,
                     RandomSource.create(1), true, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
-            check(mc.getSoundManager().play(sound) == SoundEngine.PlayResult.STARTED, "loop started");
+            check(EraTest.starts(mc.getSoundManager(), sound), "loop started");
             return sound;
         });
         ctx.waitTicks(5);
@@ -524,7 +524,7 @@ final class SoundControlGameTest {
             });
             check(sliders.size() == 1, "one slider row: " + sliders.size());
             AbstractWidget slider = sliders.getFirst();
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             double x = slider.getX() + 4 + (volume / 100.0) * (slider.getWidth() - 8);
             return new double[] {x * scale, (slider.getY() + slider.getHeight() / 2.0) * scale};
         });
@@ -566,8 +566,8 @@ final class SoundControlGameTest {
         ctx.waitTicks(5);
         factors();
         if (audio) {
-            ctx.runOnClient(mc -> check(mc.getSoundManager().play(sound(mc, VILLAGER, SoundSource.NEUTRAL, false))
-                    == SoundEngine.PlayResult.NOT_STARTED, "still muted after reload"));
+            ctx.runOnClient(mc -> check(!EraTest.starts(mc.getSoundManager(),
+                    sound(mc, VILLAGER, SoundSource.NEUTRAL, false)), "still muted after reload"));
         }
         pass("rules apply after resource reload");
     }
@@ -768,7 +768,7 @@ final class SoundControlGameTest {
 
     private void click(String key) {
         double[] position = ctx.computeOnClient(mc -> widget(ClientEra.screen(mc), key).map(w -> {
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         })).orElseThrow(() -> new AssertionError("No active widget " + key));
         ctx.getInput().setCursorPos(position[0], position[1]);

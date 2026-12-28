@@ -13,8 +13,6 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
-import net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
@@ -26,7 +24,6 @@ import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -428,7 +425,7 @@ final class InventorySearchGameTest {
         ctx.waitTicks(2);
         check(!visible() && !focused(), "switched off while open: the field disappears");
         moveTo(54);
-        key(InputConstants.KEY_F, InputConstants.MOD_CONTROL);
+        key(InputConstants.KEY_F, EraTest.CONTROL);
         check(ctx.computeOnClient(mc -> mc.player.getOffhandItem().getCount()) == 3,
                 "off: Ctrl+F reaches vanilla, whose offhand swap ignores Ctrl");
         shot("08-disabled");
@@ -1071,7 +1068,7 @@ final class InventorySearchGameTest {
     }
 
     private void ctrlF() {
-        key(InputConstants.KEY_F, InputConstants.MOD_CONTROL);
+        key(InputConstants.KEY_F, EraTest.CONTROL);
     }
 
     private void clickField() {
@@ -1114,10 +1111,8 @@ final class InventorySearchGameTest {
         // Fabric's test input sends no modifiers, so a Ctrl chord goes through the keyboard handler directly.
         int keycode = key == InputConstants.KEY_F ? 'f' : 0;
         ctx.runOnClient(mc -> {
-            var keyboard = (KeyboardHandlerAccessor) mc.keyboardHandler;
-            long window = mc.getWindow().handle();
-            keyboard.invokeKeyPress(window, InputConstants.PRESS, TestEra.key(key, keycode, modifiers));
-            keyboard.invokeKeyPress(window, InputConstants.RELEASE, TestEra.key(key, keycode, modifiers));
+            EraTest.key(mc, key, keycode, modifiers, InputConstants.PRESS);
+            EraTest.key(mc, key, keycode, modifiers, InputConstants.RELEASE);
         });
         ctx.waitTicks(1);
     }
@@ -1265,8 +1260,7 @@ final class InventorySearchGameTest {
     }
 
     private void shiftButton(int action) {
-        ctx.runOnClient(mc -> ((MouseHandlerAccessor) mc.mouseHandler).invokeOnButton(mc.getWindow().handle(),
-                new MouseButtonInfo(LEFT, InputConstants.MOD_SHIFT), action));
+        ctx.runOnClient(mc -> unified.test.era.TestEra.mouse(mc, LEFT, EraTest.SHIFT, action));
         ctx.waitTicks(1);
     }
 

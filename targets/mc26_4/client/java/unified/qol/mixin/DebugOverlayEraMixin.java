@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import unified.qol.core.debug.DebugTint;
+import unified.qol.feature.enhanceddebug.DebugScreens;
 import unified.qol.feature.enhanceddebug.EnhancedDebugHooks;
 
 /**
@@ -55,7 +56,7 @@ abstract class DebugOverlayEraMixin {
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/core/Registry;getValue(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;"))
     private Object qolUnified$metricEntry(Registry<?> registry, ResourceKey<?> key, Operation<Object> original) {
-        DebugScreenEntry metric = EnhancedDebugHooks.metricEntry(key.identifier());
+        DebugScreenEntry metric = DebugScreens.metricEntry(key.identifier());
         return metric != null ? metric : original.call(registry, key);
     }
 

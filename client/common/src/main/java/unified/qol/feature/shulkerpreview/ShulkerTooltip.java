@@ -1,11 +1,11 @@
 package unified.qol.feature.shulkerpreview;
 
+import unified.client.HeldKeys;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.feature.shulkerpreview.ShulkerPreviewSettings.Mode;
 import java.util.Optional;
 import unified.qol.core.item.ShulkerSelection;
 import unified.qol.core.item.ContainerSearch;
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
@@ -32,7 +32,7 @@ public record ShulkerTooltip(ShulkerSummary<ItemStack> summary, boolean full, in
         }
         return ShulkerPreviewSettings.mode(settings.getBoolean(ShulkerPreviewSettings.COMPACT_PREVIEW),
                 settings.getBoolean(ShulkerPreviewSettings.FULL_PREVIEW_ON_SHIFT),
-                Minecraft.getInstance().hasShiftDown());
+                HeldKeys.shift());
     }
 
     /** Mixin SP-2: the preview image for a shulker box; any other stack keeps {@code vanilla}. */

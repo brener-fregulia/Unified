@@ -1,15 +1,5 @@
 package unified.qol.feature.soundcontrol;
 
-import unified.client.era.ClientEra;
-import unified.client.era.EraControls;
-import unified.client.era.TextBoxes;
-import unified.qol.core.era.EraWidgets;
-import unified.qol.core.era.EraWidgets;
-import unified.qol.platform.ModNames;
-import unified.qol.search.SearchQuery;
-import unified.qol.ui.DraftScreen;
-import unified.qol.ui.SettingsDraft;
-import unified.qol.ui.UiKeys;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -42,6 +31,18 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
+import unified.client.RowList;
+import unified.client.WidgetRow;
+import unified.client.era.ClientEra;
+import unified.client.era.EraControls;
+import unified.client.era.TextBoxes;
+import unified.qol.core.era.EraTooltip;
+import unified.qol.core.era.EraWidgets;
+import unified.qol.platform.ModNames;
+import unified.qol.search.SearchQuery;
+import unified.qol.ui.DraftScreen;
+import unified.qol.ui.SettingsDraft;
+import unified.qol.ui.UiKeys;
 
 /**
  * The sound list (sound-control-v1.md §6): Recent, Rules and All sounds tabs, search, filters, and per-sound volume,
@@ -501,7 +502,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
 
     // ---- List ----
 
-    private final class SoundList extends ContainerObjectSelectionList<SoundEntry> {
+    private final class SoundList extends RowList<SoundEntry> {
         SoundList(Minecraft minecraft, int width, int height, int y) {
             super(minecraft, width, height, y, ROW_HEIGHT);
         }
@@ -559,7 +560,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
         }
     }
 
-    private final class SoundEntry extends ContainerObjectSelectionList.Entry<SoundEntry> {
+    private final class SoundEntry extends WidgetRow<SoundEntry> {
         private final SoundSearch.Candidate sound;
         private final VolumeSlider slider;
         private final Button mute;
@@ -632,7 +633,7 @@ final class SoundControlScreen extends Screen implements DraftScreen {
             }
             graphics.text(f, fit(detail(), textWidth), getContentX(), top + f.lineHeight + 1, GREY);
             if (hovered && mouseX < right) {
-                graphics.setTooltipForNextFrame(f, Component.literal(name + "\n" + detail()), mouseX, mouseY);
+                EraTooltip.set(graphics, f, Component.literal(name + "\n" + detail()), mouseX, mouseY);
             }
         }
 

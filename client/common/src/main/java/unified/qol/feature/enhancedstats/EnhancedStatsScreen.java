@@ -20,9 +20,6 @@ import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import unified.client.era.TextBoxes;
-import unified.qol.core.era.EraGui;
-import unified.qol.core.era.EraTabs;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -31,7 +28,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import unified.client.SelectableRow;
 import unified.client.era.EraControls;
+import unified.client.era.TextBoxes;
+import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraTabs;
+import unified.qol.core.era.EraTooltip;
 import unified.qol.feature.unifiedsearch.UnifiedSearchFeature;
 import unified.qol.search.SearchQuery;
 import unified.qol.search.item.ItemSearchResources;
@@ -110,8 +112,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
     protected void init() {
         format = new StatFormat(StatFormat.locale(minecraft.getLanguageManager().getSelected()),
                 (unit, number) -> I18n.get(KEY + "unit." + unit, number));
-        TabManager tabManager = new TabManager(this::addRenderableWidget, this::removeWidget, this::onTabSelected,
-                tab -> { });
+        TabManager tabManager = EraTabs.manager(this::addRenderableWidget, this::removeWidget, this::onTabSelected);
         tabBar = EraTabs.bar(tabManager, width, Component.translatable("stat.generalButton"),
                 Component.translatable("stat.itemsButton"), Component.translatable("stat.mobsButton"));
         addRenderableWidget(tabBar);
@@ -207,7 +208,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
         if (initializing || tabBar == null) {
             return;
         }
-        StatsTab selected = StatsTab.values()[tabBar.getTabs().indexOf(tab)];
+        StatsTab selected = StatsTab.values()[EraTabs.index(tabBar, tab)];
         if (selected != prefs.tab()) {
             prefs = prefs.withTab(selected);
             rebuildWidgets();
@@ -337,7 +338,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
             searchBox.setValue(""); // the first Escape clears the search, the next one closes
             return true;
         }
-        if (tabBar != null && tabBar.keyPressed(event)) {
+        if (tabBar != null && EraTabs.shortcut(tabBar, event)) {
             return true;
         }
         return super.keyPressed(event);
@@ -487,7 +488,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
         }
     }
 
-    private abstract class Row extends ObjectSelectionList.Entry<Row> {
+    private abstract class Row extends SelectableRow<Row> {
         /** Position in the list, set when the entries are built (alternating row colors without a lookup). */
         int index;
 
@@ -604,7 +605,7 @@ public final class EnhancedStatsScreen extends StatsScreen {
                             x - 18, getContentY() + 1, 18, 18);
                 }
                 if (mouseX >= x && mouseX < x + 18 && mouseY >= getContentY() && mouseY < getContentY() + 20) {
-                    graphics.setTooltipForNextFrame(Component.translatable(KEY + "sort."
+                    EraTooltip.set(graphics, font, Component.translatable(KEY + "sort."
                             + ItemColumn.ENTRIES.get(c).id()), mouseX, mouseY);
                 }
             }
@@ -697,10 +698,10 @@ public final class EnhancedStatsScreen extends StatsScreen {
             }
             if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) {
                 if (stat.blockOnly() || icon == null || icon.isEmpty()) {
-                    graphics.setTooltipForNextFrame(Component.translatable(KEY + "block_only", stat.name()), mouseX,
+                    EraTooltip.set(graphics, font, Component.translatable(KEY + "block_only", stat.name()), mouseX,
                             mouseY);
                 } else {
-                    graphics.setTooltipForNextFrame(font, icon, mouseX, mouseY);
+                    EraTooltip.set(graphics, font, icon, mouseX, mouseY);
                 }
             }
         }

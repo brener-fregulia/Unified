@@ -34,7 +34,7 @@
 # ~/.minecraft or a launcher. Installers run headless and accept no licence; clients run offline. On KDE Plasma
 # (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
 # output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
-# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9) runs the NeoForge scenarios on a port target, in an instance of its own;
+# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9, 1.21.8, 1.21.7, 1.21.6, 1.21.5) runs the NeoForge scenarios on a port target, in an instance of its own;
 #   build with -Punified.mc=$MC --no-configuration-cache. The Fabric scenarios are 26.3 only.
 # Build first: ./gradlew collectJars :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 #   :tests:background-window:jar
@@ -71,6 +71,10 @@ case "$mc" in
   26.1.2) NEOFORGE=26.1.2.130; installer_sha1=ed78b45171441ef57036b4dea5b218fcc9dfa8fb ;;
   26.1.1) NEOFORGE=26.1.1.15-beta; installer_sha1=2c1372a6ec59f93937796ac54ac97000d91e272c ;;
   1.21.9) NEOFORGE=21.9.16-beta; installer_sha1=bfa8705ec9ed4d030930aa9bb4630e6fe5868a75 ;;  # 2026-12-28
+  1.21.7) NEOFORGE=21.7.25-beta; installer_sha1=71498b259814e46684435456ef6e051719546c19 ;;  # 2026-12-28
+  1.21.5) NEOFORGE=21.5.101; installer_sha1=1cf208dfb8ccab00225fd982330eea5972ff746a ;;  # 2026-12-28
+  1.21.6) NEOFORGE=21.6.20-beta; installer_sha1=fe3bfbf2b58045467a23f5b0aa6d36d7a05596aa ;;  # 2026-12-28
+  1.21.8) NEOFORGE=21.8.57; installer_sha1=4d6e8c4c7a878621a979bd6f4b6e485e7a3e5b8a ;;  # 2026-12-28
   1.21.10) NEOFORGE=21.10.64; installer_sha1=fbf109b7ee9b40108ca21ba7d3656a16e10df0f7 ;;  # 2026-12-27
   1.21.11) NEOFORGE=21.11.48; installer_sha1=cbee85d1bfd39bec102e8ce181a9d1b27319eb54 ;;  # 2026-12-26
   26.1) NEOFORGE=26.1.0.19-beta; installer_sha1=7d9f928b8d34fcbb1ea7bad30f6c4849bab4aef7 ;;
@@ -86,7 +90,11 @@ case "$mc" in
   26.2) FORGE=65.1.10; forge_sha1=c2cc966ee031a135d66815a6dbcd57ac1620fcdf ;;
   26.1.2) FORGE=64.1.8; forge_sha1=22f324eda3c0252fc322ec1c04ee152a6705ccbe ;;
   26.1.1) FORGE=63.0.2; forge_sha1=e62ae992c27bb98989fbabc70eb627b840bcd168 ;;
-  1.21.9) FORGE=none; forge_sha1=none ;;  # no Forge JAR: Forge 59.0.5 lacks MixinExtras
+  1.21.9) FORGE=59.0.5; forge_sha1=fb3387dce1ef5a71d99fd46653388fc068c46388 ;;  # 2026-12-28
+  1.21.7) FORGE=57.0.3; forge_sha1=ee3f98d48df31ca7462bdbc6d09bc1d23273a45a ;;  # 2026-12-28
+  1.21.5) FORGE=55.1.18; forge_sha1=f96f6aac412bb752de40ffeb7289e346c9ef8cd7 ;;  # 2026-12-28
+  1.21.6) FORGE=56.0.9; forge_sha1=85c544e401730e643ec96585fcf012422e90dd62 ;;  # 2026-12-28
+  1.21.8) FORGE=58.1.26; forge_sha1=0b6c40f8a434391511df081bdc9def4451223a83 ;;  # 2026-12-28
   1.21.10) FORGE=60.1.18; forge_sha1=95051482e9e500fc28a20a22c302e569b44d9d82 ;;  # 2026-12-27
   1.21.11) FORGE=61.2.6; forge_sha1=fb64edda26b4bb58b6d2aac5c874c23f78db17e3 ;;  # 2026-12-26
   26.1) FORGE=62.0.9; forge_sha1=c056b14c0f11226a0b6a03ed5e27452310353404 ;;
@@ -150,7 +158,7 @@ seed() { # seed <dir>: fresh options and an existing Settings configuration
 }
 
 # forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest, or OptimizationsGameTest for
-# fastipping and fastquit) on the packaged Forge game (26.3 or 1.21.11), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
+# fastipping and fastquit) on the packaged Forge game (26.3, or 1.21.x from 1.21.5), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
 forge_game() {
   local scenario="$1" base dir code=0 entry=unified.qol.dev.CoreGameTest property=qol_unified.dev.scenario probe=()
   local port=; [ "$mc" = 26.3 ] || port="/$mc"
@@ -159,7 +167,7 @@ forge_game() {
     entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;; esac
   # Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
   [ "$scenario" != fastipping ] || probe=("--jvm-arg=-Xbootclasspath/a:$root/client/fabric/build$port/classes/java/dnsprobe:$root/client/fabric/build$port/resources/dnsprobe")
-  case "$mc" in 26.3|1.21.11) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.11 only" >&2; exit 2 ;; esac
+  case "$mc" in 26.3|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.5 only" >&2; exit 2 ;; esac
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge${port:+-$mc}/run-gametest-${scenario%restart}"
   case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac

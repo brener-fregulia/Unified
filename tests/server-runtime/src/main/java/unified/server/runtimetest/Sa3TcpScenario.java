@@ -5,6 +5,7 @@ import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
@@ -1715,8 +1716,8 @@ final class Sa3TcpScenario {
             ctx.waitFor(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks.gestureRecoveringForDevelopment(), 200);
             induce(null);
             sentAtHold = sentActions();
-            ctx.runOnClient(mc -> unified.qol.feature.inventorytabs.InventoryTabsHooks.session(ClientEra.screen(mc))
-                    .visibleButtons().stream().filter(b -> b.slot() == 1).findFirst().orElseThrow().onPress(null));
+            ctx.runOnClient(mc -> activate(unified.qol.feature.inventorytabs.InventoryTabsHooks
+                    .session(ClientEra.screen(mc)).visibleButtons().stream().filter(b -> b.slot() == 1).findFirst().orElseThrow()));
             ctx.waitTicks(4);
             ctx.runOnClient(mc -> unified.qol.feature.shulkeraccess.ShulkerAccessHooks
                     .holdGestureRecoveryForDevelopment(false));
@@ -2229,5 +2230,11 @@ final class Sa3TcpScenario {
         test.disconnect();
         LOGGER.info("SA4 Paper counterexamples: comparator, callbacks, FAULT without restore, event, plugin menus, "
                 + "permission and provider revocation verified");
+    }
+
+    /** Enter on one button; the name table drops an event only when it is a variable. */
+    private static void activate(net.minecraft.client.gui.components.AbstractButton button) {
+        KeyEvent enter = null;
+        button.onPress(enter);
     }
 }

@@ -323,6 +323,26 @@ migrated in memory, then written on the next save.
 - A pre-ED2.1 client opens a schema 2 file read-only, as the Core does for
   any newer schema.
 
+### 6.7 Before Minecraft 1.21.9
+
+[Approved 2026-12-28, PO] Minecraft before 1.21.9 has neither F3 entries nor
+the F3 + F6 options screen. Enhanced Debug stays, without imitating that screen:
+
+- **Unified metrics** (Mob Count, Food HUD) work as in §6: Off, Overlay and
+  Always, with their colors.
+- **Vanilla's F3 text** takes the same default palette and the same saved
+  colors, under the same entry ids. Unified tells the lines apart by the fixed
+  English beginnings Minecraft writes in code, never by translated text. A line
+  it does not know, such as one from another mod, stays vanilla. Nothing is
+  added that the version does not show.
+- **Colors** are chosen in Unified Settings, on the page of Enhanced
+  Statistics, under the metrics: one row per entry, with the same picker.
+- With Enhanced Debug disabled the F3 overlay is vanilla's.
+- Which vanilla lines appear cannot be chosen: that is the later options screen.
+
+The configuration file is the same in every version: colors saved on a later
+version for entries this one lacks are kept.
+
 ## 7. First metric: entity count by block and type
 
 ### 7.1 Target

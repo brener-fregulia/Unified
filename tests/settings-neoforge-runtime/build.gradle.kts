@@ -35,7 +35,9 @@ neoForge {
 }
 
 // AT4: the test window never takes focus; the Fabric tests load the same Mixin as a mod of its own.
+val addAdapters: (SourceDirectorySet, String) -> Unit by rootProject.extra
 sourceSets.main {
+    addAdapters(java, "client/neoforge-test-java")
     resources.srcDir(tasks.register<Sync>("backgroundWindow") {
         from(project(background).the<SourceSetContainer>()["main"].output) { exclude("fabric.mod.json") }
         into(layout.buildDirectory.dir("background-window"))

@@ -1,12 +1,6 @@
 package unified.qol.feature.keyboardmap;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import unified.client.era.ClientEra;
-import unified.client.era.EraControls;
-import unified.client.era.TextBoxes;
-import unified.qol.core.SettingsSnapshot;
-import unified.qol.core.era.EraInputs;
-import unified.qol.feature.keyboardmap.BindingFilter.Visibility;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -28,6 +22,15 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import unified.client.HeldKeys;
+import unified.client.era.ClientEra;
+import unified.client.era.EraControls;
+import unified.client.era.TextBoxes;
+import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraInputs;
+import unified.qol.core.era.EraPose;
+import unified.qol.core.era.EraTooltip;
+import unified.qol.feature.keyboardmap.BindingFilter.Visibility;
 
 /**
  * The keyboard map screen, Concept A of keyboard-map-ux-v1.md. The keyboard and mouse dominate; one panel on the right
@@ -305,7 +308,7 @@ public final class KeyboardMapScreen extends Screen {
 
     private boolean searchGesture(InputId input) {
         return inspection.focusSearch(input, F,
-                net.minecraft.client.input.InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY);
+                HeldKeys.COMMAND_FOR_CONTROL);
     }
 
     private void updateSummary() {
@@ -544,7 +547,7 @@ public final class KeyboardMapScreen extends Screen {
                 session.cancel();
                 refreshUi();
             } else {
-                InputId input = MinecraftBindings.toInput(InputConstants.getKey(event));
+                InputId input = MinecraftBindings.toInput(HeldKeys.key(event));
                 if (input != null && session.offer(input) == RemapSession.Outcome.APPLIED) {
                     afterChange(id);
                 } else {
@@ -831,12 +834,9 @@ public final class KeyboardMapScreen extends Screen {
         if (state == InputState.OVERLAP && w >= 10) {
             // Count badge so a shared key never depends on color alone.
             String count = String.valueOf(catalog.on(input).size());
-            var pose = g.pose();
-            pose.pushMatrix();
-            pose.translate(x + w - 2 - font.width(count) * 0.5f, y + 2);
-            pose.scale(0.5f, 0.5f);
+            EraPose.push(g, x + w - 2 - font.width(count) * 0.5f, y + 2, 0.5f);
             g.text(font, count, 0, 0, TEXT);
-            pose.popMatrix();
+            EraPose.pop(g);
         }
     }
 
@@ -851,12 +851,9 @@ public final class KeyboardMapScreen extends Screen {
         }
         float scale = Math.max(0.5f, (w - 3) / (float) textWidth);
         String fitted = font.plainSubstrByWidth(label, (int) ((w - 3) / scale));
-        var pose = g.pose();
-        pose.pushMatrix();
-        pose.translate(x + w / 2f, y + h / 2f);
-        pose.scale(scale, scale);
+        EraPose.push(g, x + w / 2f, y + h / 2f, scale);
         g.centeredText(font, fitted, 0, -4, color);
-        pose.popMatrix();
+        EraPose.pop(g);
     }
 
     public boolean matchesSearch(InputId input) {
@@ -914,7 +911,7 @@ public final class KeyboardMapScreen extends Screen {
                         g.fill(x, y, x + w, y + h, 0x26FFFFFF);
                         if (!binding.unbound() && !layout.contains(binding.input())
                                 && binding.input().kind() == InputId.Kind.KEYBOARD) {
-                            g.setTooltipForNextFrame(font, Component.translatable(KeyboardMapTexts.NOT_ON_LAYOUT),
+                            EraTooltip.set(g, font, Component.translatable(KeyboardMapTexts.NOT_ON_LAYOUT),
                                     mouseX, mouseY);
                         }
                     }
@@ -1055,12 +1052,12 @@ public final class KeyboardMapScreen extends Screen {
         int boxY = drawingBottom + 8;
         boolean fits = labels && anchor != null && boxY + boxHeight <= geometry.contentBottom() - 2;
         if (!fits) {
-            g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            EraTooltip.lines(g, font, lines, mouseX, mouseY);
             return;
         }
         int boxX = Math.clamp(anchor[0] - boxWidth / 2, geometry.keyboardX(),
                 geometry.keyboardX() + geometry.keyboardWidth() - boxWidth);
-        g.nextStratum();
+        EraPose.nextLayer(g);
         g.verticalLine(anchor[0], drawingBottom + 1, boxY, SELECTED);
         g.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0xE6101010);
         g.outline(boxX, boxY, boxWidth, boxHeight, on.size() > 1 ? LINE_SHARED : on.size() == 1 ? LINE_ONE : LINE_FREE);

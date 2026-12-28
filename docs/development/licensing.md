@@ -75,13 +75,13 @@ compatible with GPL-2.0. Consequences:
 
 | Use | Dependencies | Obligation |
 | --- | --- | --- |
-| **Bundled** in a JAR | None from third parties; only Unified's own nested JARs | — |
+| **Bundled** in a JAR | **MixinExtras 0.5.5** (MIT) in the client's Forge JARs for Minecraft 1.21.9 and earlier 1.21.x [Approved 2026-12-28, PO]: those Forge versions do not bring it. Nothing else from third parties; the rest is Unified's own nested JARs | License text and notice in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) and in the JAR |
 | **Bundled** in the website | None (Svelte only renders the pages at build time) | — |
 | **In the repository** | `gradle-wrapper.jar` (Apache-2.0, carries its own license) | Keep as is |
 | **Provided at run time, linked** | Fabric Loader and API (Apache-2.0); NeoForge (LGPL-2.1); Mixin, MixinExtras (MIT); Gson, SLF4J from the game | None while not redistributed. LGPL permits linking from any license |
 | **Provided at run time, linked** | **Paper (GPL-3.0)**, Adventure (MIT) | §2 |
 | **Provided at run time, linked** | **Minecraft** (proprietary) | §6 |
-| **Compile-only, optional** | Mod Menu, JEI, REI (MIT), JSpecify (Apache-2.0) | None: no code of theirs is copied |
+| **Compile-only, optional** | Mod Menu, JEI, REI (MIT), JSpecify (Apache-2.0; on Minecraft before 1.21.11 as a dependency of the build only [Approved 2026-12-28, PO]) | None: no code of theirs is copied |
 | **Build and test tools** | Loom, ModDevGradle, paperweight (LGPL-2.1), JUnit and JaCoCo (EPL-2.0), npm packages | None: not distributed |
 | **Test fixtures** | Sodium, Entity Culling, Inventory Profiles Next and others | Downloaded for tests; **never** redistributed |
 

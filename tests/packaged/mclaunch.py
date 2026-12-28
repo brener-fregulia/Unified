@@ -563,6 +563,12 @@ def main():
     client_jar = instance / "versions" / version["jar"] / f"{version['jar']}.jar"
     if version["jar"] == root["id"]:
         fetch(root["downloads"]["client"]["url"], client_jar, root["downloads"]["client"]["sha1"])
+    if any("${version_name}.jar" in str(argument) for argument in version["jvm"]) and version["jar"] != a.version:
+        # As the official launcher: an inherited game JAR also gets the version's own name, by which FML ignores it.
+        named = instance / "versions" / a.version / f"{a.version}.jar"
+        if not named.exists():
+            shutil.copyfile(client_jar, named)
+        client_jar = named
     classpath = libraries(instance, version) + [str(client_jar)]
     asset_index, linked, downloaded = assets(instance, version, a.asset_cache)
     natives = instance / "natives"

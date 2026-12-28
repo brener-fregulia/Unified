@@ -3,7 +3,6 @@ package unified.server.common;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,8 +52,8 @@ final class EntityOwnerProvider {
     static String name(MinecraftServer server, UUID id) {
         ServerPlayer online = server.getPlayerList().getPlayer(id);
         if (online != null) {
-            return online.getGameProfile().name();
+            return Players.name(online.getGameProfile());
         }
-        return server.services().nameToIdCache().get(id).map(NameAndId::name).orElse(null);
+        return Players.remembered(server, id);
     }
 }

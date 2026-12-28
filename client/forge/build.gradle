@@ -19,17 +19,39 @@ def targets = [
     '26.1.1': [forge: '63.0.2', pack: 101], '26.1': [forge: '62.0.9', pack: 101],
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
     '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
+    '1.21.9': [forge: '59.0.5', pack: 88], // 2026-12-28
+    '1.21.5': [forge: '55.1.18', pack: 55, data: 71], // 2026-12-28
+    '1.21.6': [forge: '56.0.9', pack: 63, data: 80], '1.21.7': [forge: '57.0.3', pack: 64, data: 81], // 2026-12-28
+    '1.21.8': [forge: '58.1.26', pack: 64, data: 81], // 2026-12-28
 ]
 def target = targets[mc]
 /** MV-Legacy: Minecraft 1.21.x runs on Java 21, and its sources are the copies the main build's name table wrote. */
 def legacy = mc.startsWith('1.')
 def release = legacy ? 21 : 25
 def source = { String path -> legacy ? new File(root, "build/$mc/names/client/forge/$path") : file(path) }
-/** A legacy target's own Forge adapters, or 1.21.11's where nothing differs. */
+/** A legacy target's Forge adapters: the newest folder of its chain (adapters_* in gradle.properties) that has them. */
+def rootProps = new Properties()
+new File(root, 'gradle.properties').withInputStream { rootProps.load(it) }
+def chain = rootProps.getProperty('adapters' + suffix, '').split(',').reverse()
 def adapters = { String path ->
-    def own = new File(root, "targets/mc${mc.replace('.', '_')}/$path")
-    own.directory ? own : new File(root, "targets/mc1_21_11/$path")
+    def own = chain.collect { new File(root, "targets/$it/$path") }.find { it.directory }
+    if (own == null) throw new GradleException("no adapter $path for Minecraft $mc")
+    own
 }
+/** Every folder of the chain with this kind of adapter, and the files a nearer one replaces (as addAdapters does). */
+def layer = { SourceDirectorySet sources, String path ->
+    def seen = [] as Set
+    chain.collect { new File(root, "targets/$it/$path") }.findAll { it.directory }.each { dir ->
+        sources.srcDir(dir)
+        dir.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+            def name = dir.toPath().relativize(file.toPath()).toString()
+            if (!seen.add(name)) sources.exclude { it.file == file }
+        }
+    }
+    sources.exclude { it.file.path.contains('/src/') && it.path in seen } // the shared source it stands for
+}
+/** Forge 56 gave each event class a bus of its own; that Forge also brings JSpecify. */
+def oldEvents = target.forge.tokenize('.')[0].toInteger() < 56
 version = props.getProperty('mod_version' + suffix)
 if (mc != '26.3') layout.buildDirectory = file("build/$mc")
 base.archivesName = 'unified-client'
@@ -41,6 +63,12 @@ repositories {
     maven fg.minecraftLibsMaven
     mavenCentral()
 }
+
+/** Forge brings MixinExtras, which the client's Mixins need, since 60 (Minecraft 1.21.10). Below that the JAR carries it. */
+def ownMixinExtras = target.forge.tokenize('.')[0].toInteger() < 60
+def mixinExtras = '0.5.5' // Maven Central, 2026-12-28; MIT, its license travels inside. gradle/licensing/mixinextras
+def mixinExtrasSha256 = '42564e02756fbdf78e1f1fd2115fe2d01fb42497ba3be2a3c261da2058122533'
+configurations { nestedLibrary { transitive = false } }
 
 /** Before 26.3 Minecraft opens its window through GLFW, not SDL. */
 def glfw = legacy || mc.startsWith('26.1') || mc == '26.2' ? '-glfw' : ''
@@ -59,7 +87,7 @@ def facade = new File(root, 'tests/neoforge-gametest/src/main/java')
 def ownFacade = file('src/gameTest/java')
 def sharedFacade = layout.buildDirectory.dir('shared-facade')
 /** The version adapters of the runtime and game tests: how Forge lists mods and, up to 26.2, its window Mixin. */
-def eraTests = legacy ? adapters('client/forge-test-java') : file('src/runtimeTestMods26/java')
+def eraTests = legacy ? [] : file('src/runtimeTestMods26/java')
 tasks.register('sharedFacade', Sync) {
     from(facade) { exclude { !it.directory && (it.path.startsWith('unified/') || new File(ownFacade, it.path).exists()) } }
     if (legacy) from(adapters('client/neoforge-gametest')) { include 'net/**' } // Fabric API's older names
@@ -70,17 +98,20 @@ tasks.register('sharedFacade', Sync) {
 sourceSets {
     // What differs between Minecraft releases (EraForge, the gizmo Mixin): up to 26.1.x, or later.
     main.java.srcDirs = [source('src/main/java'), source(legacy || mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')]
-    if (legacy) main.java.srcDir(adapters('client/forge-java'))
+    if (legacy) layer(main.java, 'client/forge-java') // may also stand for a file of src/era26_1
     runtimeTest {
         java.srcDirs = [source('src/runtimeTest/java'), eraTests]
+        if (legacy) layer(java, 'client/forge-test-java')
         compileClasspath += sourceSets.main.compileClasspath
+        if (oldEvents) compileClasspath += sourceSets.main.output // ForgeEvents
         // Forge's own form of the background-window Mixin; the GLFW one applies to Forge as it is.
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
     }
     // The shared client game tests (26.3, 1.21.11): the NeoForge project's facade, with Forge's form of the files that name it.
     gameTest {
         java.srcDirs = [file('src/gameTest/java'), eraTests, legacy
-            ? new File(root, "targets/mc${mc.replace('.', '_')}/client/forge-gametest") : file('src/gameTestSync26/java')]
+            ? adapters('client/forge-gametest') : file('src/gameTestSync26/java')]
+        if (legacy) layer(java, 'client/forge-test-java')
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
         java.srcDir(sharedFacade)
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
@@ -90,11 +121,38 @@ sourceSets {
 dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:$mc-$target.forge")
     compileOnly sharedClasses
+    if (oldEvents) compileOnly 'org.jspecify:jspecify:1.0.0' // annotations only, never in the JAR
+    if (ownMixinExtras) {
+        nestedLibrary "io.github.llamalad7:mixinextras-forge:$mixinExtras"
+        compileOnly "io.github.llamalad7:mixinextras-common:$mixinExtras" // the classes nested inside it
+    }
     runtimeTestCompileOnly files(new File(root, "tests/background-window$glfw/build/classes/java/main"))
 }
 
 dependencies {
     gameTestCompileOnly files(scenarios, new File(root, "tests/background-window$glfw/build/classes/java/main"))
+}
+
+if (oldEvents) {
+    // Forge 55 and earlier: one bus for every game event, not a BUS in each event class (ForgeEvents). The compiled
+    // sources are copies with that one call rewritten; nothing else changes.
+    sourceSets.configureEach { set ->
+        def tree = set.java.asFileTree
+        def copy = layout.buildDirectory.dir("forge-events/$set.name")
+        def events = tasks.register(set.getTaskName('forgeEvents', null), Sync) {
+            from(tree)
+            if (set.name == 'gameTest') dependsOn 'sharedFacade'
+            into copy
+            filteringCharset = 'UTF-8'
+            eachFile { details ->
+                if (details.name == 'ForgeEvents.java') return
+                details.filter { line -> line
+                    .replaceAll(/\b((?:\w+\.)+(?:Mouse\w+|KeyPressed)\.Pre)\.BUS\.addListener\(/, 'unified.client.forge.ForgeEvents.cancelling($1.class, ')
+                    .replaceAll(/\b((?:\w+\.)*[A-Z]\w*)\.BUS\.addListener\(/, 'unified.client.forge.ForgeEvents.on($1.class, ') }
+            }
+        }
+        tasks.named(set.compileJavaTaskName) { it.setSource(files(events)) }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -110,8 +168,26 @@ jar {
     from(sharedClasses)
     from(sharedResources) { exclude notForForge }
     from(new File(root, 'gradle/licensing/apache'))
+    if (ownMixinExtras) {
+        // Forge's own jar-in-jar: of all copies the installed mods carry, Forge loads the newest once. The official
+        // Forge artifact starts itself through its Mixin configuration, so nothing here initializes it.
+        from(configurations.nestedLibrary) {
+            into 'META-INF/jarjar'
+            eachFile { file ->
+                def digest = java.security.MessageDigest.getInstance('SHA-256').digest(file.file.bytes).encodeHex().toString()
+                if (digest != mixinExtrasSha256) throw new GradleException("unexpected MixinExtras: $digest")
+            }
+        }
+        from(new File(root, 'gradle/licensing/mixinextras'))
+    }
     duplicatesStrategy = DuplicatesStrategy.FAIL
     // Forge's Mixin 0.8.7 knows levels up to JAVA_21; the level only gates language features, which it supports.
+    // Before Forge 58 the HUD needs a Mixin (targets/mc1_21_7).
+    def hudMixin = chain.any { file("$root/targets/$it/client/forge-java/unified/client/forge/mixin/HudMixin.java").file }
+    inputs.property('hudMixin', hudMixin)
+    if (hudMixin) filesMatching('unified_client.forge.mixins.json') {
+        filter { it.replace('"LevelGizmosMixin"', '"HudMixin",\n    "LevelGizmosMixin"') }
+    }
     filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
     manifest.attributes('MixinConfigs': 'qol_unified.mixins.json,unified_optimizations.mixins.json,unified_client.forge.mixins.json')
 }
@@ -139,7 +215,10 @@ tasks.register('gameTestJar', Jar) {
 
 tasks.withType(ProcessResources).configureEach {
     def major = target.forge.tokenize('.')[0].toInteger()
-    def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, pack: target.pack]
+    // Before 1.21.9 (targets with a data format of their own) Minecraft ignores a pack without "pack_format".
+    def format = target.data ? "\"pack_format\": $target.pack,\n    \"supported_formats\": [$target.pack, $target.data]"
+        : "\"min_format\": $target.pack,\n    \"max_format\": $target.pack"
+    def values = [version: project.version.toString(), minecraft: mc, forge: target.forge, major: major, next: major + 1, format: format.toString()]
     inputs.properties(values)
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(values) }
 }

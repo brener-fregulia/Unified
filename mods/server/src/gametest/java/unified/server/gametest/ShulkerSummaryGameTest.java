@@ -175,7 +175,7 @@ public class ShulkerSummaryGameTest {
                 "data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
                         + " {lock:{items:\"minecraft:diamond\"}}");
         ShulkerBoxBlockEntity box = h.getBlockEntity(BOX, ShulkerBoxBlockEntity.class);
-        assertTrue(h, box.isLocked(), "the box is locked");
+        assertTrue(h, EraFixtures.locked(box), "the box is locked");
         assertValueEqual(h, Status.DENIED, ask(h, companion, player, 2, open.revision()).status(),
                 "authorization first: DENIED, never NOT_MODIFIED");
         assertValueEqual(h, Status.DENIED, ask(h, companion, player, 3, Revision.NONE).status(), "and without one");

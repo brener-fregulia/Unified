@@ -85,7 +85,7 @@ public final class CompanionServer implements CompanionEndpoint.Platform<ServerP
 
     @Override
     public String name(ServerPlayer player) {
-        return player.getGameProfile().name();
+        return Players.name(player.getGameProfile());
     }
 
     @Override

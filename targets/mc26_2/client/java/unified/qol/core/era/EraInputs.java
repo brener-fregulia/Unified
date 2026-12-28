@@ -3,6 +3,7 @@ package unified.qol.core.era;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashMap;
 import java.util.Map;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Physical inputs before 26.3 (MV2.3 adapter): bindings store GLFW key symbols and GLFW mouse buttons. The keyboard map
@@ -44,8 +45,8 @@ public final class EraInputs {
             110, InputConstants.KEY_F19, 111, InputConstants.KEY_F20, 112, InputConstants.KEY_F21,
             113, InputConstants.KEY_F22, 114, InputConstants.KEY_F23, 115, InputConstants.KEY_F24,
             220, InputConstants.KEY_NUMPADCOMMA, 224, InputConstants.KEY_LCONTROL, 225, InputConstants.KEY_LSHIFT,
-            226, InputConstants.KEY_LALT, 227, InputConstants.KEY_LSUPER, 228, InputConstants.KEY_RCONTROL,
-            229, InputConstants.KEY_RSHIFT, 230, InputConstants.KEY_RALT, 231, InputConstants.KEY_RSUPER
+            226, InputConstants.KEY_LALT, 227, GLFW.GLFW_KEY_LEFT_SUPER, 228, InputConstants.KEY_RCONTROL,
+            229, InputConstants.KEY_RSHIFT, 230, InputConstants.KEY_RALT, 231, GLFW.GLFW_KEY_RIGHT_SUPER
     };
     /** Where the numbers of raw system scancodes start, going down; key symbols stay well below 100,000. */
     private static final int RAW = -100_000;

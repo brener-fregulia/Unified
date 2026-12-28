@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
+import unified.qol.core.era.EraTooltip;
 
 /**
  * Vanilla's text field with the match count drawn inside its right end (inventory-search-v1.md §5). The text area is
@@ -63,7 +64,7 @@ final class InventorySearchBox extends EditBox {
             int y = getY() + (getHeight() - 8) / 2;
             graphics.text(font, countText, x, y, countColor);
             if (mouseX >= x - 2 && isMouseOver(mouseX, mouseY)) {
-                graphics.setTooltipForNextFrame(font, breakdown, Optional.empty(), mouseX, mouseY);
+                EraTooltip.set(graphics, font, breakdown, Optional.empty(), mouseX, mouseY);
             }
         }
     }

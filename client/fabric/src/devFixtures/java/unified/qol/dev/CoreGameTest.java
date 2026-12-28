@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import net.minecraft.client.input.KeyEvent;
 import unified.client.era.ClientEra;
 import unified.test.era.TestEra;
 import unified.qol.core.era.EraWidgets;
@@ -317,7 +318,7 @@ public final class CoreGameTest implements FabricClientGameTest {
 
     private java.util.Optional<double[]> locate(String key) {
         return ctx.computeOnClient(mc -> widget(mc, key).filter(AbstractWidget::isActive).map(w -> {
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         }));
     }
@@ -382,7 +383,7 @@ public final class CoreGameTest implements FabricClientGameTest {
             boxes.removeIf(b -> ClientEra.screen(mc).children().contains(b));
             check(boxes.size() == 1, "one integer field");
             boxes.getFirst().setValue(text);
-            boxes.getFirst().keyPressed(TestEra.key(InputConstants.KEY_RETURN, 0, 0));
+            pressKey(boxes.getFirst(), InputConstants.KEY_RETURN);
         });
         ctx.waitTicks(3);
     }
@@ -427,5 +428,11 @@ public final class CoreGameTest implements FabricClientGameTest {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }
+    }
+
+    /** A key press on one widget; the name table splits an event only when it is a variable. */
+    private static boolean pressKey(net.minecraft.client.gui.components.events.GuiEventListener widget, int key) {
+        KeyEvent event = TestEra.key(key, 0, 0);
+        return widget.keyPressed(event);
     }
 }

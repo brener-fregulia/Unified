@@ -80,7 +80,7 @@ final class ModMenuGameTest {
                     .filter(ModListWidget.class::isInstance).findFirst().orElseThrow();
             ModListEntry entry = list.children().stream().filter(e -> e.getMod().getId().equals(MOD_ID))
                     .findFirst().orElseThrow(() -> new AssertionError("Unified is not listed"));
-            return center(mc, entry.getX(), entry.getY(), entry.getWidth(), entry.getHeight());
+            return EraTest.rowCenter(mc, list, entry);
         }));
         check(ctx.computeOnClient(mc -> ((ModsScreen) mods).getSelectedEntry().getMod().getId().equals(MOD_ID)),
                 "Unified selected in Mod Menu");
@@ -99,7 +99,7 @@ final class ModMenuGameTest {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
                     && row.getRow().moduleId().equals("qol_unified")
                     && "hud_information".equals(row.getRow().categoryId())) {
-                w.keyPressed(TestEra.key(hudOpen ? InputConstants.KEY_LEFT : InputConstants.KEY_RIGHT, 0, 0));
+                pressKey(w, hudOpen ? InputConstants.KEY_LEFT : InputConstants.KEY_RIGHT);
             }
         }));
         ctx.waitTicks(2);
@@ -131,7 +131,7 @@ final class ModMenuGameTest {
             if (w instanceof NavList.RowButton row && row.getRow().kind() == WorkspaceNavigation.Kind.CATEGORY
                     && row.getRow().moduleId().equals("qol_unified")
                     && "hud_information".equals(row.getRow().categoryId())) {
-                w.keyPressed(TestEra.key(hudOpen ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT, 0, 0));
+                pressKey(w, hudOpen ? InputConstants.KEY_RIGHT : InputConstants.KEY_LEFT);
             }
         }));
         ctx.waitTicks(2);
@@ -158,7 +158,7 @@ final class ModMenuGameTest {
     }
 
     private static double[] center(Minecraft mc, int x, int y, int width, int height) {
-        int scale = mc.getWindow().getGuiScale();
+        int scale = (int) mc.getWindow().getGuiScale(); // a whole number
         return new double[] {(x + width / 2.0) * scale, (y + height / 2.0) * scale};
     }
 
@@ -193,7 +193,7 @@ final class ModMenuGameTest {
                 }
             });
             AbstractWidget w = found.getFirst();
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         });
         ctx.getInput().setCursorPos(at[0], at[1]);
@@ -231,5 +231,11 @@ final class ModMenuGameTest {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }
+    }
+
+    /** A key press on one widget; the name table splits an event only when it is a variable. */
+    private static boolean pressKey(net.minecraft.client.gui.components.events.GuiEventListener widget, int key) {
+        KeyEvent event = TestEra.key(key, 0, 0);
+        return widget.keyPressed(event);
     }
 }

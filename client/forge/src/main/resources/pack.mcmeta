@@ -1,7 +1,6 @@
 {
   "pack": {
     "description": "Unified",
-    "min_format": ${pack},
-    "max_format": ${pack}
+    ${format}
   }
 }

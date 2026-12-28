@@ -25,7 +25,6 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.forgespi.language.IModInfo;
@@ -119,7 +118,8 @@ public final class SettingsForgeRuntimeTest {
                 unified.client.era.EraControls.init(screen); // re-init: the button is replaced, not duplicated
                 optionsButton(screen, "after resize");
                 // Press it as the keyboard does (Enter on the focused button).
-                ((Button) buttons(screen).getFirst()).onPress(key(InputConstants.KEY_RETURN, 0, 0));
+                KeyEvent enter = key(InputConstants.KEY_RETURN, 0, 0);
+                ((Button) buttons(screen).getFirst()).onPress(enter);
                 next(2);
             }
             case 2 -> {
@@ -149,7 +149,7 @@ public final class SettingsForgeRuntimeTest {
                 check(screen instanceof TitleScreen, "back on the title screen");
                 KeyMapping key = SettingsEntry.getOpenKey();
                 InputConstants.Key bound = InputConstants.getKey(key.saveString());
-                ScreenEvent.KeyPressed.Post.BUS.post(new ScreenEvent.KeyPressed.Post(screen, key(bound.getValue(), 0, 0)));
+                TestMods.pressed(screen, key(bound.getValue(), 0, 0));
                 next(2);
             }
             case 5 -> {

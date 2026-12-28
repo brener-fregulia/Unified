@@ -10,6 +10,7 @@ import unified.client.era.ClientEra;
 import unified.qol.core.color.Rgb;
 import unified.qol.core.debug.DebugMetrics;
 import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraProjection;
 
 /**
  * One label above the targeted group (enhanced-debug-v1.md §7.4): the block's top center, above the tallest counted
@@ -41,12 +42,12 @@ final class EntityCountLabel {
         }
         Vec3 anchor = new Vec3(result.pos().getX() + 0.5, result.top() + 0.3, result.pos().getZ() + 0.5);
         Camera camera = EraClient.camera(mc);
-        Vec3 offset = anchor.subtract(camera.position());
+        Vec3 offset = anchor.subtract(EraProjection.position(camera));
         var forward = camera.forwardVector();
         if (offset.x * forward.x() + offset.y * forward.y() + offset.z * forward.z() <= 0.05) {
             return; // behind the camera: a projection would mirror it
         }
-        Vec3 ndc = mc.gameRenderer.projectPointToScreen(anchor);
+        Vec3 ndc = EraProjection.toScreen(mc, anchor);
         int screenWidth = g.guiWidth();
         int screenHeight = g.guiHeight();
         String text = EntityCountMetric.label(result);

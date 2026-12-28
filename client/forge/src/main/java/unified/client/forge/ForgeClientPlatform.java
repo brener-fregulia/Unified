@@ -1,12 +1,12 @@
 package unified.client.forge;
 
 import java.nio.file.Path;
-import net.minecraft.SharedConstants;
 import net.minecraftforge.fml.loading.FMLLoader;
 import net.minecraftforge.fml.loading.FMLPaths;
 import unified.client.ClientPlatform;
 import unified.client.LoaderHooks;
 import unified.release.Platform;
+import unified.server.common.era.GameVersion;
 
 /** Forge's {@link ClientPlatform}: FML's configuration directory and mod list. */
 final class ForgeClientPlatform implements ClientPlatform {
@@ -48,6 +48,6 @@ final class ForgeClientPlatform implements ClientPlatform {
 
     @Override
     public String minecraftVersion() {
-        return SharedConstants.getCurrentVersion().name();
+        return GameVersion.name();
     }
 }

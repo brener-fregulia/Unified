@@ -5,7 +5,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 
 /** Facade over Forge's tab event. */
 public final class CreativeModeTabEvents {
@@ -18,7 +17,7 @@ public final class CreativeModeTabEvents {
     }
 
     public static void install() {
-        BuildCreativeModeTabContentsEvent.BUS.addListener(event -> {
+        unified.settings.forgetest.TestMods.creativeTabs().addListener(event -> {
             for (Added added : ADDED) {
                 if (added.tab.equals(event.getTabKey())) {
                     added.listener.modifyOutput(new FabricCreativeModeTabOutput(event));

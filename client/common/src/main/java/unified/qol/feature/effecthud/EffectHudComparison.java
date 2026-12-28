@@ -3,13 +3,13 @@ package unified.qol.feature.effecthud;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import unified.qol.core.era.EraClient;
-import unified.qol.core.era.EraGui;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraEffects;
+import unified.qol.core.era.EraGui;
 import unified.qol.ui.FeatureComparisons;
 
 /**
@@ -53,7 +53,7 @@ public final class EffectHudComparison implements FeatureComparisons.Comparison 
         int px = x;
         for (Sample sample : SAMPLES) {
             EraGui.sprite(g, BACKGROUND, px, y, PANEL, PANEL);
-            EraGui.sprite(g, EraClient.effectSprite(sample.effect()), px + 3, y + 3, 18, 18);
+            EraEffects.draw(g, sample.effect(), px + 3, y + 3, 18, 18);
             if (qol) {
                 if (settings.getBoolean(EffectHudSettings.SHOW_DURATION_BAR)) {
                     EffectHudRenderer.drawBar(g, sample.ticks() / SAMPLE_DURATION_TICKS, px, y);

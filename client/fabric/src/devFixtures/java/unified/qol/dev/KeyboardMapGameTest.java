@@ -1,5 +1,6 @@
 package unified.qol.dev;
 
+import net.minecraft.client.input.KeyEvent;
 import unified.client.era.ClientEra;
 import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -72,11 +73,9 @@ final class KeyboardMapGameTest {
             });
             ctx.waitTicks(3);
             ctx.runOnClient(mc -> {
-                var handler = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
-                var event = unified.test.era.TestEra.key(InputConstants.KEY_W, 'w', InputConstants.MOD_CONTROL);
-                handler.invokeKeyPress(mc.getWindow().handle(), InputConstants.PRESS, event);
+                EraTest.key(mc, InputConstants.KEY_W, 'w', EraTest.CONTROL, InputConstants.PRESS);
                 boolean forward = mc.options.keyUp.isDown();
-                handler.invokeKeyPress(mc.getWindow().handle(), InputConstants.RELEASE, event);
+                EraTest.key(mc, InputConstants.KEY_W, 'w', EraTest.CONTROL, InputConstants.RELEASE);
                 check(forward && !mc.options.keyUp.isDown(), "ordinary W remains active with Ctrl held");
             });
             catalogAndOverlaps();
@@ -250,10 +249,8 @@ final class KeyboardMapGameTest {
         });
         // Modified events go through the real handler, as in the inventory search scenario.
         ctx.runOnClient(mc -> {
-            var keyboard = (net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler;
-            var event = unified.test.era.TestEra.key(InputConstants.KEY_F, 'f', InputConstants.MOD_CONTROL);
-            keyboard.invokeKeyPress(mc.getWindow().handle(), InputConstants.PRESS, event);
-            keyboard.invokeKeyPress(mc.getWindow().handle(), InputConstants.RELEASE, event);
+            EraTest.key(mc, InputConstants.KEY_F, 'f', EraTest.CONTROL, InputConstants.PRESS);
+            EraTest.key(mc, InputConstants.KEY_F, 'f', EraTest.CONTROL, InputConstants.RELEASE);
         });
         ctx.getInput().typeChars("key:q");
         ctx.waitTicks(2);
@@ -458,7 +455,7 @@ final class KeyboardMapGameTest {
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> controlsButton(mc) != null), "Controls has a Keyboard Map button");
         shot("13-controls-entry");
-        ctx.runOnClient(mc -> controlsButton(mc).onPress(null));
+        ctx.runOnClient(mc -> activate(controlsButton(mc)));
         ctx.waitTicks(2);
         check(ctx.computeOnClient(mc -> ClientEra.screen(mc) instanceof KeyboardMapScreen), "button opens it");
         ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_ESCAPE));
@@ -467,7 +464,7 @@ final class KeyboardMapGameTest {
         check(FeatureActions.find("keyboard_map").isPresent(), "settings action registered");
         if (FabricLoader.getInstance().isModLoaded("controlling")) {
             // With Controlling: its Key Binds screen opens from ours, and ours still opens from Controls.
-            ctx.runOnClient(mc -> controlsButton(mc).onPress(null));
+            ctx.runOnClient(mc -> activate(controlsButton(mc)));
             ctx.waitTicks(2);
             KeyboardMapScreen open = current();
             pressButton(ctx.computeOnClient(mc -> open.children().stream().filter(c -> c instanceof Button b
@@ -641,5 +638,11 @@ final class KeyboardMapGameTest {
         if (!condition) {
             throw new AssertionError("Check failed: " + message);
         }
+    }
+
+    /** Enter on one button; the name table drops an event only when it is a variable. */
+    private static void activate(net.minecraft.client.gui.components.AbstractButton button) {
+        KeyEvent enter = null;
+        button.onPress(enter);
     }
 }

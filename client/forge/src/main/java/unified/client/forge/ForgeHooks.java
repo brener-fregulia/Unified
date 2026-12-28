@@ -26,12 +26,8 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
@@ -66,21 +62,20 @@ final class ForgeHooks implements LoaderHooks {
     private boolean running;
 
     ForgeHooks() {
-        AddGuiOverlayLayersEvent.BUS.addListener(event -> event.getLayeredDraw().addAbove(
-                ForgeLayeredDraw.PRE_SLEEP_STACK, HUD, ForgeLayeredDraw.BOSS_OVERLAY, (graphics, delta) -> {
-                    if (!EraForge.hudHidden()) {
-                        hud.forEach(element -> element.accept(graphics, delta));
-                    }
-                }));
+        ForgeHud.register(HUD, (graphics, delta) -> {
+            if (!EraForge.hudHidden()) {
+                hud.forEach(element -> element.accept(graphics, delta));
+            }
+        });
         // Forge maps exact classes, collected once: every tooltip data class of the components is named here.
-        RegisterClientTooltipComponentFactoriesEvent.BUS.addListener(event -> {
+        ForgeBuses.tooltips().addListener(event -> {
             event.register(FoodTooltip.class, this::component);
             event.register(ShulkerTooltip.class, this::component);
             event.register(ShulkerSelection.Indicator.class, this::component);
         });
         // Forge collects reload listeners once, before the key mappings with which the components start. Appended, so
         // it runs after vanilla's own listeners, the languages among them.
-        RegisterClientReloadListenersEvent.BUS.addListener(event -> EraForge.addReloadListener(event,
+        ForgeBuses.reloads().addListener(event -> EraForge.addReloadListener(event,
                 (ResourceManagerReloadListener) manager -> reloads.forEach(listener -> listener.accept(manager))));
     }
 

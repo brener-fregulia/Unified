@@ -53,9 +53,12 @@ final class ForgeCompanionChannel implements CompanionChannel {
         if (!context.isClientSide() && sender == null) {
             return;
         }
-        PacketOrder.run(sender == null ? Minecraft.getInstance().packetProcessor()
-                : sender.level().getServer().packetProcessor(), context.getConnection().getPacketListener(),
-                () -> handle(payload, context));
+        Runnable work = () -> handle(payload, context);
+        if (sender == null) {
+            ForgeBuses.clientInOrder(context.getConnection().getPacketListener(), work);
+        } else {
+            PacketOrder.onServer(sender.level().getServer(), context.getConnection().getPacketListener(), work);
+        }
     }
 
     /** On the receiving side's main thread, after every packet that arrived before. */
@@ -128,7 +131,7 @@ final class ForgeCompanionChannel implements CompanionChannel {
                 host.left(player, player.level().getServer());
             }
         });
-        TickEvent.ServerTickEvent.Post.BUS.addListener(event -> host.ticked(event.server()));
+        TickEvent.ServerTickEvent.Post.BUS.addListener(event -> host.ticked(ForgeBuses.server(event)));
         ServerStoppedEvent.BUS.addListener(event -> {
             players.clear();
             host.stopped(event.getServer());

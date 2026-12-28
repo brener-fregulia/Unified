@@ -13,6 +13,7 @@ import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
 import unified.qol.core.era.EraClient;
+import unified.server.common.Players;
 
 /** Brigadier merges sibling completions and does not retain their originating nodes. */
 public final class SuggestionHeads {
@@ -51,7 +52,7 @@ public final class SuggestionHeads {
         var result = new HashMap<String, GameProfile>();
         var seen = new HashMap<String, String>();
         for (var profile : profiles) {
-            String name = profile.name();
+            String name = Players.name(profile);
             if (!NAME.matcher(name).matches()) continue;
             String key = name.toLowerCase(Locale.ROOT);
             var previous = seen.putIfAbsent(key, name);

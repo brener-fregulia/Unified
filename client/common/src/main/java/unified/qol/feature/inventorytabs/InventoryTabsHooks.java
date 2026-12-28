@@ -20,6 +20,8 @@ import net.minecraft.world.phys.HitResult;
 import unified.client.LoaderHooks;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
+import unified.qol.core.era.EraPose;
+import unified.qol.core.era.EraTooltip;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.gui.ContainerViews;
 import unified.qol.core.gui.GuiContribution;
@@ -182,14 +184,14 @@ public final class InventoryTabsHooks {
             return;
         }
         boolean over = quickAt(screen, mx, my) >= 0;
-        g.nextStratum();
+        EraPose.nextLayer(g);
         g.fill(r.x(), r.y(), r.x() + r.width(), r.y() + r.height(), 0xFF000000);
         g.fill(r.x() + 1, r.y() + 1, r.x() + r.width() - 1, r.y() + r.height() - 1, over ? 0xFFFFFFFF : 0xFFC6C6C6);
         // A small tab mark: a raised tab over a base line.
         g.fill(r.x() + 2, r.y() + 2, r.x() + 6, r.y() + 4, 0xFF404040);
         g.fill(r.x() + 2, r.y() + 5, r.x() + 6, r.y() + 6, 0xFF404040);
         if (over) {
-            g.setTooltipForNextFrame(mc.font, Component.translatable(InventoryTabsTexts.QUICK), (int) mx, (int) my);
+            EraTooltip.set(g, mc.font, Component.translatable(InventoryTabsTexts.QUICK), (int) mx, (int) my);
         }
     }
 }

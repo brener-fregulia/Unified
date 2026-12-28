@@ -1,16 +1,9 @@
 package unified.qol.feature.chatheads;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.UUID;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.component.ResolvableProfile;
 
 /**
  * The settings comparison for Chat Heads (settings-ux-v1.md §8; FR1): two fixed chat lines from two players, plain and
@@ -25,7 +18,7 @@ public final class ChatHeadsComparison implements unified.qol.ui.FeatureComparis
     private static final int PAD = 2;
     private static final int BACKGROUND = 0x80000000;
 
-    private record Sample(String name, ResolvableProfile sender, String text) {
+    private record Sample(String name, Component head, String text) {
     }
 
     /** The vanilla default skin of each sample (texture path under {@code textures/}, model). */
@@ -33,8 +26,8 @@ public final class ChatHeadsComparison implements unified.qol.ui.FeatureComparis
     public static final String STEVE_SKIN = "entity/player/wide/steve";
 
     private static final List<Sample> SAMPLES = List.of(
-            new Sample("Alex", profile("Alex", ALEX_SKIN, "slim"), "Meet at the portal?"),
-            new Sample("Steve", profile("Steve", STEVE_SKIN, "wide"), "On my way!"));
+            new Sample("Alex", ChatHeadComponents.sample("Alex", ALEX_SKIN, "slim"), "Meet at the portal?"),
+            new Sample("Steve", ChatHeadComponents.sample("Steve", STEVE_SKIN, "wide"), "On my way!"));
 
     public static void register() {
         unified.qol.ui.FeatureComparisons.register(ChatHeadsSettings.ID, new ChatHeadsComparison());
@@ -43,24 +36,9 @@ public final class ChatHeadsComparison implements unified.qol.ui.FeatureComparis
     private ChatHeadsComparison() {
     }
 
-    /** A resolved offline profile whose skin is the given vanilla default texture (decoded like a player_head). */
-    static ResolvableProfile profile(String name, String texture, String model) {
-        UUID id = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
-        JsonObject json = new JsonObject();
-        json.addProperty("name", name);
-        JsonArray ints = new JsonArray();
-        for (int i : UUIDUtil.uuidToIntArray(id)) {
-            ints.add(i);
-        }
-        json.add("id", ints);
-        json.addProperty("texture", texture);
-        json.addProperty("model", model);
-        return ResolvableProfile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-    }
-
-    /** The profiles shown, for the regression test. */
-    public static List<ResolvableProfile> profilesForDevelopment() {
-        return SAMPLES.stream().map(Sample::sender).toList();
+    /** The heads shown, for the regression test. */
+    public static List<Component> headsForDevelopment() {
+        return SAMPLES.stream().map(Sample::head).toList();
     }
 
     @Override
@@ -95,7 +73,7 @@ public final class ChatHeadsComparison implements unified.qol.ui.FeatureComparis
             return message;
         }
         String position = ChatHeadsFeature.position();
-        return ChatHeadComponents.withHead(message, name, ChatHeadComponents.head(sample.sender()),
+        return ChatHeadComponents.withHead(message, name, sample.head(),
                 position == null ? ChatHeadsSettings.BEFORE_NAME : position);
     }
 }
