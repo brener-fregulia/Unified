@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import unified.protocol.capability.BlockProgress;
 import unified.protocol.server.Extracted;
+import unified.server.common.era.EraSaves;
 
 /**
  * {@code unified:block_progress} (TI-B1) on vanilla servers: Fabric dedicated and the integrated host. Read-only, server
@@ -51,14 +52,14 @@ final class BlockProgressProvider {
         return switch (be) {
             case AbstractFurnaceBlockEntity furnace -> {
                 CompoundTag t = furnace.saveCustomOnly(level.registryAccess());
-                yield BlockProgress.furnace(now, frozen, stalled(level, furnace), t.getIntOr("lit_time_remaining", 0),
-                        t.getIntOr("lit_total_time", 0), t.getIntOr("cooking_time_spent", 0),
-                        t.getIntOr("cooking_total_time", 0));
+                yield BlockProgress.furnace(now, frozen, stalled(level, furnace), EraSaves.intOr(t, "lit_time_remaining", 0),
+                        EraSaves.intOr(t, "lit_total_time", 0), EraSaves.intOr(t, "cooking_time_spent", 0),
+                        EraSaves.intOr(t, "cooking_total_time", 0));
             }
             case BrewingStandBlockEntity stand -> {
                 CompoundTag t = stand.saveCustomOnly(level.registryAccess());
-                yield BlockProgress.brewing(now, frozen, t.getIntOr("Fuel", 0), t.getIntOr("BrewTime", 0),
-                        t.getIntOr("total_brew_time", unified.server.common.era.Brewing.UNSAVED_TOTAL));
+                yield BlockProgress.brewing(now, frozen, EraSaves.intOr(t, "Fuel", 0), EraSaves.intOr(t, "BrewTime", 0),
+                        EraSaves.intOr(t, "total_brew_time", unified.server.common.era.Brewing.UNSAVED_TOTAL));
             }
             case BeehiveBlockEntity hive -> new BlockProgress.Hive(Math.min(BeehiveBlockEntity.MAX_OCCUPANTS,
                     hive.getOccupantCount()), BeehiveBlockEntity.MAX_OCCUPANTS);

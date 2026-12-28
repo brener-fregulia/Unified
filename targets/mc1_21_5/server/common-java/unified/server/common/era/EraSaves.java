@@ -26,4 +26,9 @@ public final class EraSaves {
     public static Object trialState(TrialSpawner spawner) {
         return spawner.getData();
     }
+
+    /** The number saved under this name, or the fallback when there is none. */
+    public static int intOr(CompoundTag saved, String name, int fallback) {
+        return saved.getIntOr(name, fallback);
+    }
 }

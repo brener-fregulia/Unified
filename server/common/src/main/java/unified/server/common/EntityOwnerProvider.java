@@ -4,14 +4,13 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.camel.Camel;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import unified.protocol.capability.EntityOwner;
 import unified.protocol.server.Extracted;
+import unified.server.common.era.Owners;
 
 /**
  * {@code unified:entity_owner} (TI-O1): the owner of one already validated, loaded tamed animal. Read-only; server
@@ -39,12 +38,10 @@ final class EntityOwnerProvider {
             case AbstractHorse horse -> horse.isTamed();
             default -> false;
         };
-        EntityReference<LivingEntity> reference = entity instanceof OwnableEntity ownable
-                ? ownable.getOwnerReference() : null;
-        if (!tame || reference == null) {
+        UUID id = entity instanceof OwnableEntity ownable ? Owners.id(ownable) : null;
+        if (!tame || id == null) {
             return EntityOwner.none();
         }
-        UUID id = reference.getUUID();
         return EntityOwner.of(id, names ? name(server, id) : null);
     }
 
