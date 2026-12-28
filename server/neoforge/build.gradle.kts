@@ -69,7 +69,11 @@ dependencies {
     }
     "gametestImplementation"(sourceSets.main.get().output)
     "gametestImplementation"(shared.output)
-    nested.forEach { jarJar(project(it)) }
+    // Before 26.1 the companion core's published JAR has Fabric's intermediary names; NeoForge runs Mojang's.
+    nested.forEach { path ->
+        jarJar(if (path == ":server:common" && rootProject.extra["legacy"] as Boolean)
+            project(mapOf("path" to path, "configuration" to "namedElements")) else project(path))
+    }
 }
 
 java {

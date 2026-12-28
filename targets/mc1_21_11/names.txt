@@ -52,6 +52,4 @@ name  net.fabricmc.fabric.api.resource.v1.ResourceLoader.addListenerOrdering    
 name  net.minecraft.client.Minecraft.resizeGui                                      resizeDisplay
 type  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents                  net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
 name  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent  modifyEntriesEvent
-name  net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor.invokeKeyPress  invokeOnKey
-name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnButton     invokeOnMouseButton
 name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnScroll     invokeOnMouseScroll
