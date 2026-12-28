@@ -3,8 +3,12 @@ package unified.qol.dev;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import unified.client.era.ClientEra;
 import unified.qol.core.color.ColorPickerScreen;
@@ -87,7 +91,10 @@ final class DebugEntryChecks {
                 ClientEra.screen(mc)).navigation().selected())), "search '" + name + "' finds the F3 text colors");
         ctx.setScreen(() -> null);
         open();
-        EnhancedDebugGameTest.check(test.textOnScreen("qol_unified.debug_entries.section"), "F3 text colors section");
+        String first = "Color of " + name + ":";
+        scrollTo(w -> w instanceof ColorSwatch && w.getMessage().getString().startsWith(first));
+        EnhancedDebugGameTest.check(test.widgetMatches(w -> w instanceof ColorSwatch
+                && w.getMessage().getString().startsWith(first)), "a color for the fps line");
         test.shot("04-settings-entry-colors");
 
         choose(name);
@@ -131,10 +138,28 @@ final class DebugEntryChecks {
         ctx.waitTicks(3);
     }
 
+    /** Scrolls the panel to a widget's row; a row out of view has no place of its own yet in this release. */
+    private void scrollTo(Predicate<AbstractWidget> match) {
+        ctx.runOnClient(mc -> EnhancedDebugGameTest.visitListeners(ClientEra.screen(mc), listener -> {
+            if (listener instanceof AbstractSelectionList<?> list) {
+                for (int i = 0; i < list.children().size(); i++) {
+                    boolean[] found = {false};
+                    EnhancedDebugGameTest.visit((GuiEventListener) list.children().get(i),
+                            w -> found[0] |= match.test(w));
+                    if (found[0]) {
+                        list.setScrollAmount(list.scrollAmount() + list.getRowTop(i) - list.getY()
+                                - list.getHeight() / 2.0);
+                    }
+                }
+            }
+        }));
+        ctx.waitTicks(3);
+    }
+
     /** Scrolls to the line's color and opens its picker, as a player would. */
     private void choose(String name) {
         String swatch = "Color of " + name + ":";
-        test.scrollTo(w -> w instanceof ColorSwatch && w.getMessage().getString().startsWith(swatch));
+        scrollTo(w -> w instanceof ColorSwatch && w.getMessage().getString().startsWith(swatch));
         test.clickWidget(w -> w instanceof ColorSwatch && w.getMessage().getString().startsWith(swatch));
         ctx.waitForScreen(ColorPickerScreen.class);
     }

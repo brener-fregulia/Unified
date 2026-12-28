@@ -1,13 +1,15 @@
 package unified.qol.dev;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.terraformersmc.modmenu.gui.widget.ModListWidget;
 import com.terraformersmc.modmenu.gui.widget.entries.ModListEntry;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.UUID;
 import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.entity.EntityReference;
@@ -48,5 +50,16 @@ final class EraTest {
         int scale = mc.getWindow().getGuiScale();
         return new double[] {(entry.getX() + entry.getWidth() / 2.0) * scale,
                 (entry.getY() + entry.getHeight() / 2.0) * scale};
+    }
+
+    /** A group of mappings this test mod creates itself, so the Keyboard Map finds this mod as their creator. */
+    record Group(KeyMapping.Category category) {
+        static Group of(String namespace, String path) {
+            return new Group(KeyMapping.Category.register(Identifier.fromNamespaceAndPath(namespace, path)));
+        }
+
+        KeyMapping key(String name, InputConstants.Type type, int code) {
+            return new KeyMapping(name, type, code, category);
+        }
     }
 }

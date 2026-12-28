@@ -94,7 +94,7 @@ tasks.register('sharedFacade', Sync) {
 sourceSets {
     // What differs between Minecraft releases (EraForge, the gizmo Mixin): up to 26.1.x, or later.
     main.java.srcDirs = [source('src/main/java'), source(legacy || mc.startsWith('26.1') ? 'src/era26_1/java' : 'src/era26_2/java')]
-    if (legacy) layer(main.java, 'client/forge-java')
+    if (legacy) layer(main.java, 'client/forge-java') // may also stand for a file of src/era26_1
     runtimeTest {
         java.srcDirs = [source('src/runtimeTest/java'), eraTests]
         if (legacy) layer(java, 'client/forge-test-java')

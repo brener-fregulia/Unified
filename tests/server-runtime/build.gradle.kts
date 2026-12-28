@@ -246,6 +246,7 @@ val paperMinecraft = rootProject.extra["paperMinecraft"] as String
 val paperBuilds = when (paperMinecraft) {
     "26.2" -> mapOf("135" to "ef3dbc68b013deafdbbee3bebf1ba351671ebcda94a8f136809b7532d5ba2fe1")
     "26.1.2" -> mapOf("74" to "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7")
+    "1.21.8" -> mapOf("60" to "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e") // checked 2026-12-28
     "1.21.10" -> mapOf("130" to "158703f75a26f842ea656b3dc6d75bf3d1ec176b97a2c36384d0b80b3871af53") // checked 2026-12-27
     "1.21.11" -> mapOf("133" to "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1") // checked 2026-12-27
     else -> mapOf(

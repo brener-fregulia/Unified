@@ -1,5 +1,6 @@
 package unified.client;
 
+import java.util.Collection;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,6 +29,15 @@ public abstract class RowList<E extends WidgetRow<E>> extends ContainerObjectSel
         row.rows = this;
         row.height = height;
         return super.addEntry(row);
+    }
+
+    @Override
+    public void replaceEntries(Collection<E> rows) {
+        for (E row : rows) {
+            row.rows = this;
+            row.height = itemHeight;
+        }
+        super.replaceEntries(rows);
     }
 
     @Override

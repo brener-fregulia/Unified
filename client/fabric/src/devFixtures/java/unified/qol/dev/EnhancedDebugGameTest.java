@@ -60,11 +60,12 @@ final class EnhancedDebugGameTest {
     static final String THIRD_PARTY_LINE = "Sample third-party line";
 
     final ClientGameTestContext ctx;
-    private final DebugEntryChecks entries = new DebugEntryChecks(this);
+    private final DebugEntryChecks entries;
     private TestServerContext server;
 
     EnhancedDebugGameTest(ClientGameTestContext ctx) {
         this.ctx = ctx;
+        entries = new DebugEntryChecks(this);
     }
 
     void run() {
@@ -615,25 +616,6 @@ final class EnhancedDebugGameTest {
         ctx.waitTicks(3);
     }
 
-    /** Scrolls the panel until a matching widget is fully in view. */
-    void scrollTo(Predicate<AbstractWidget> match) {
-        ctx.runOnClient(mc -> visitListeners(ClientEra.screen(mc), l -> {
-            if (l instanceof AbstractScrollArea area) {
-                var found = new ArrayList<AbstractWidget>();
-                visit(area, w -> {
-                    if (match.test(w)) {
-                        found.add(w);
-                    }
-                });
-                if (!found.isEmpty()) {
-                    area.setScrollAmount(area.scrollAmount() + found.getFirst().getY() - area.getY()
-                            - area.getHeight() / 2.0);
-                }
-            }
-        }));
-        ctx.waitTicks(3);
-    }
-
     boolean textOnScreen(String key) {
         return ctx.computeOnClient(mc -> ClientEra.screen(mc) != null && ClientEra.screen(mc).children().stream()
                 .anyMatch(c -> String.valueOf(c).contains(key)));
@@ -731,7 +713,7 @@ final class EnhancedDebugGameTest {
         });
     }
 
-    private static void visitListeners(GuiEventListener listener, Consumer<GuiEventListener> action) {
+    static void visitListeners(GuiEventListener listener, Consumer<GuiEventListener> action) {
         if (listener == null) {
             return;
         }

@@ -56,7 +56,7 @@ val addAdapters = { sources: SourceDirectorySet, kind: String ->
 }
 extra["addAdapters"] = addAdapters
 // The targets with a stable Paper build (plugins/paper/gradle.properties); the others have no Paper JAR in dist/.
-val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11", "1.21.10")
+val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11", "1.21.10", "1.21.8")
 extra["paperTarget"] = paperTarget
 extra["paperMinecraft"] = if (paperTarget) clientTarget else "26.3" // what the Paper module compiles against
 extra["targetAdapters"] = targetAdapters

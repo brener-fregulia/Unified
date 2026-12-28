@@ -22,13 +22,13 @@ for (module in modules) {
     module.tasks.withType<ProcessResources>().configureEach {
         filesMatching("*.mixins.json") { filter { it.replace("\"JAVA_25\"", "\"JAVA_21\"") } }
         // Mixins only some targets need (1.21.10: no gizmos; 1.21.9: no world render events in Fabric API; 1.21.8: no player heads in text).
-        for (extra in listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin")) {
-            if (extra !in absentMixins
-                    && adapters.any { rootProject.file("targets/$it/client/java/unified/qol/mixin/$extra.java").isFile }) {
-                filesMatching("qol_unified.mixins.json") {
-                    filter { it.replace("\"ZoomMouseMixin\"", "\"$extra\",\n    \"ZoomMouseMixin\"") }
-                }
-            }
+        val extraMixins = listOf("LevelExtractionMixin", "WorldQuadsMixin", "FontHeadsMixin").filter { extra ->
+            extra !in absentMixins
+                && adapters.any { rootProject.file("targets/$it/client/java/unified/qol/mixin/$extra.java").isFile }
+        }
+        inputs.property("extraMixins", extraMixins)
+        filesMatching("qol_unified.mixins.json") {
+            filter { line -> line.replace("\"ZoomMouseMixin\"", (extraMixins + "ZoomMouseMixin").joinToString(",\n    ") { "\"$it\"" }) }
         }
         inputs.property("absentMixins", absentMixins)
         // One Mixin per line, never the last one of its list: ZoomMouseMixin ends it.

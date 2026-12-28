@@ -21,13 +21,11 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.input.KeyEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforgespi.language.IModInfo;
@@ -118,8 +116,7 @@ public final class SettingsNeoForgeRuntimeTest {
                 unified.client.era.EraControls.init(screen); // re-init: the button is replaced, not duplicated
                 optionsButton(screen, "after resize");
                 // Press it as the keyboard does (Enter on the focused button).
-                KeyEvent enter = key(InputConstants.KEY_RETURN, 0, 0);
-                ((Button) buttons(screen).getFirst()).onPress(enter);
+                TestKeys.enter((Button) buttons(screen).getFirst());
                 next(2);
             }
             case 2 -> {
@@ -149,7 +146,7 @@ public final class SettingsNeoForgeRuntimeTest {
                 check(screen instanceof TitleScreen, "back on the title screen");
                 KeyMapping key = SettingsEntry.getOpenKey();
                 InputConstants.Key bound = InputConstants.getKey(key.saveString());
-                NeoForge.EVENT_BUS.post(new ScreenEvent.KeyPressed.Post(screen, key(bound.getValue(), 0, 0)));
+                TestKeys.pressed(screen, bound.getValue());
                 next(2);
             }
             case 5 -> {
@@ -173,17 +170,6 @@ public final class SettingsNeoForgeRuntimeTest {
             var constructor = OptionsScreen.class.getConstructors()[0];
             return (OptionsScreen) (constructor.getParameterCount() == 2 ? constructor.newInstance(parent, mc.options)
                     : constructor.newInstance(parent, mc.options, false));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** A key press without modifiers; since 26.4 the event also says whether it is a repeat. */
-    private static KeyEvent key(int key, int scancode, int modifiers) {
-        try {
-            var constructor = KeyEvent.class.getConstructors()[0];
-            return (KeyEvent) (constructor.getParameterCount() == 3 ? constructor.newInstance(key, scancode, modifiers)
-                    : constructor.newInstance(key, scancode, modifiers, false));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

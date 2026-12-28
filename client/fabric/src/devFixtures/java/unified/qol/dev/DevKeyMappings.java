@@ -7,7 +7,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
-import unified.client.KeyCategory;
 import unified.client.era.ClientEra;
 
 /**
@@ -23,7 +22,7 @@ public final class DevKeyMappings implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        KeyCategory category = KeyCategory.of("qol_unified_dev", "samples");
+        EraTest.Group category = EraTest.Group.of("qol_unified_dev", "samples");
         KeyMappingHelper.registerKeyMapping(category.key(ON_Q, ClientEra.KEYBOARD,
                 InputConstants.KEY_Q));
         KeyMappingHelper.registerKeyMapping(category.key(UNBOUND, ClientEra.KEYBOARD,
