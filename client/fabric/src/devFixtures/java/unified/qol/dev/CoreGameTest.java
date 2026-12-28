@@ -318,7 +318,7 @@ public final class CoreGameTest implements FabricClientGameTest {
 
     private java.util.Optional<double[]> locate(String key) {
         return ctx.computeOnClient(mc -> widget(mc, key).filter(AbstractWidget::isActive).map(w -> {
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         }));
     }

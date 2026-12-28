@@ -194,4 +194,9 @@ public final class TestEra {
         ((net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor) mc.keyboardHandler).invokeKeyPress(
                 window(mc), action, key(key, code, modifiers));
     }
+
+    /** Leaves the level of a connection, as Save and Quit does first. */
+    public static void leaveLevel(Minecraft mc, net.minecraft.network.chat.Component reason) {
+        mc.level.disconnect(reason);
+    }
 }

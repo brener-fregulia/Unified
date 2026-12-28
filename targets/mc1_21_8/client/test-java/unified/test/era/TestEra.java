@@ -236,4 +236,9 @@ public final class TestEra {
             throw new AssertionError(e);
         }
     }
+
+    /** Leaves the level of a connection, as Save and Quit does first. */
+    public static void leaveLevel(Minecraft mc, net.minecraft.network.chat.Component reason) {
+        mc.level.disconnect(reason);
+    }
 }

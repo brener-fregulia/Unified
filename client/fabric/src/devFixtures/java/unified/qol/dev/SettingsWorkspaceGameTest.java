@@ -987,7 +987,7 @@ final class SettingsWorkspaceGameTest {
         double[] at = ctx.computeOnClient(mc -> {
             ModuleTab tab = screen(mc).moduleTabs().stream().filter(t -> t.moduleId().equals(moduleId)).findFirst()
                     .orElseThrow(() -> new AssertionError("no tab " + moduleId));
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(tab.getX() + tab.getWidth() / 2.0) * scale, (tab.getY() + tab.getHeight() / 2.0) * scale};
         });
         ctx.getInput().setCursorPos(at[0], at[1]);
@@ -1231,7 +1231,7 @@ final class SettingsWorkspaceGameTest {
                 return "not centered: " + geometry;
             }
             for (AbstractWidget w : others) {
-                if (EraWidgets.visible(w) && b.getRectangle().intersects(w.getRectangle())) {
+                if (EraWidgets.visible(w) && EraTest.overlap(b.getRectangle(), w.getRectangle())) {
                     return "overlaps " + w.getMessage().getString() + ": " + geometry;
                 }
             }
@@ -1593,7 +1593,7 @@ final class SettingsWorkspaceGameTest {
                 }
             });
             return found.stream().findFirst().map(w -> {
-                int scale = mc.getWindow().getGuiScale();
+                int scale = (int) mc.getWindow().getGuiScale(); // a whole number
                 return new double[] {(w.getX() + w.getWidth() / 2.0) * scale,
                     (w.getY() + w.getHeight() / 2.0) * scale};
             });
@@ -1616,7 +1616,7 @@ final class SettingsWorkspaceGameTest {
                 }
             });
             Button b = found.getFirst();
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(b.getX() + b.getWidth() / 2.0) * scale, (b.getY() + b.getHeight() / 2.0) * scale};
         });
         ctx.getInput().setCursorPos(position[0], position[1]);

@@ -1325,7 +1325,8 @@ final class TargetInfoGameTest {
         waitForLine("State: Waiting for players");
         boolean serverHasMob = server.computeOnServer(s -> s.overworld().getBlockEntity(TARGET)
                 instanceof net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity spawner
-                && ((unified.qol.mixin.TrialSpawnerStateDataAccessor) spawner.getTrialSpawner().getStateData())
+                && ((unified.qol.mixin.TrialSpawnerStateDataAccessor) unified.server.common.era.EraSaves.trialState(
+                        spawner.getTrialSpawner()))
                         .qolUnified$nextSpawnData().flatMap(d -> d.entityToSpawn().getString("id")).isPresent());
         LOGGER.info("Target Info TP2: fresh spawner, server spawn data id present={} lines={}", serverHasMob,
                 drawn().lines().stream().map(Component::getString).toList());
@@ -1507,14 +1508,11 @@ final class TargetInfoGameTest {
 
     /** AbstractHorse has no public owner-reference setter; its owner is set from a loaded player or by NBT. */
     private static void ownerReference(AbstractHorse horse, UUID owner) {
-        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput
-                .createWithoutContext(net.minecraft.util.ProblemReporter.DISCARDING);
-        horse.saveWithoutId(out);
-        net.minecraft.nbt.CompoundTag tag = out.buildResult();
+        net.minecraft.nbt.CompoundTag tag = unified.server.common.era.EraSaves.entity(
+                (net.minecraft.server.level.ServerLevel) horse.level(), horse);
         tag.store("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
         tag.putBoolean("Tame", true);
-        horse.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,
-                horse.registryAccess(), tag));
+        EraTest.load(horse, tag);
     }
 
     private void serverOwners() {

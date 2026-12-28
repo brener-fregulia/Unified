@@ -50,7 +50,7 @@ final class EraTest {
 
     /** The middle of a Mod Menu row, in window pixels. */
     static double[] rowCenter(Minecraft mc, ModListWidget list, ModListEntry entry) {
-        int scale = mc.getWindow().getGuiScale();
+        int scale = (int) mc.getWindow().getGuiScale(); // a whole number
         return new double[] {(entry.getX() + entry.getWidth() / 2.0) * scale,
                 (entry.getY() + entry.getHeight() / 2.0) * scale};
     }
@@ -64,5 +64,21 @@ final class EraTest {
         KeyMapping key(String name, InputConstants.Type type, int code) {
             return new KeyMapping(name, type, code, category);
         }
+    }
+
+    /** Plays the sound; whether the engine started it. */
+    static boolean starts(net.minecraft.client.sounds.SoundManager sounds,
+            net.minecraft.client.resources.sounds.SoundInstance sound) {
+        return sounds.play(sound) == net.minecraft.client.sounds.SoundEngine.PlayResult.STARTED;
+    }
+
+    static void load(net.minecraft.world.entity.Entity entity, net.minecraft.nbt.CompoundTag tag) {
+        entity.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,
+                entity.registryAccess(), tag));
+    }
+
+    static boolean overlap(net.minecraft.client.gui.navigation.ScreenRectangle a,
+            net.minecraft.client.gui.navigation.ScreenRectangle b) {
+        return a.intersects(b);
     }
 }

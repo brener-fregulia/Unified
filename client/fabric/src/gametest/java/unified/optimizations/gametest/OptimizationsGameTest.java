@@ -377,7 +377,7 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
 
     /** What Save and Quit does: disconnect the level, then {@code Minecraft.disconnect}. */
     private static void leave(Minecraft mc) {
-        mc.level.disconnect(Component.translatable("menu.savingLevel"));
+        unified.test.era.TestEra.leaveLevel(mc, Component.translatable("menu.savingLevel"));
         mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")), false);
     }
 

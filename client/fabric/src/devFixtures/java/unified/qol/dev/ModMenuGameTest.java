@@ -158,7 +158,7 @@ final class ModMenuGameTest {
     }
 
     private static double[] center(Minecraft mc, int x, int y, int width, int height) {
-        int scale = mc.getWindow().getGuiScale();
+        int scale = (int) mc.getWindow().getGuiScale(); // a whole number
         return new double[] {(x + width / 2.0) * scale, (y + height / 2.0) * scale};
     }
 
@@ -193,7 +193,7 @@ final class ModMenuGameTest {
                 }
             });
             AbstractWidget w = found.getFirst();
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         });
         ctx.getInput().setCursorPos(at[0], at[1]);

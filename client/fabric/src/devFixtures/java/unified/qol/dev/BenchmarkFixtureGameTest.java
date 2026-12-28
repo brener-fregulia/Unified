@@ -76,8 +76,7 @@ final class BenchmarkFixtureGameTest {
             copyTree(save, out.resolve("world"));
             Files.writeString(out.resolve("fixture.properties"), "seed=" + SEED + "\nradius_chunks=" + RADIUS
                     + "\norigin_surface_y=" + surface
-                    + "\ngame_mode=creative\nflying=true\ndifficulty=peaceful\nminecraft=" + net.minecraft.SharedConstants.getCurrentVersion()
-                    .name() + "\n");
+                    + "\ngame_mode=creative\nflying=true\ndifficulty=peaceful\nminecraft=" + unified.server.common.era.GameVersion.name() + "\n");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

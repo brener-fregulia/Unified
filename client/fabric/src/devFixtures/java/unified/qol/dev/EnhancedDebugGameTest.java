@@ -677,7 +677,7 @@ final class EnhancedDebugGameTest {
                 return null;
             }
             AbstractWidget w = found.getFirst();
-            int scale = mc.getWindow().getGuiScale();
+            int scale = (int) mc.getWindow().getGuiScale(); // a whole number
             return new double[] {(w.getX() + w.getWidth() / 2.0) * scale, (w.getY() + w.getHeight() / 2.0) * scale};
         });
         check(position != null, "no widget to click on " + ctx.computeOnClient(mc -> String.valueOf(ClientEra.screen(mc))));
