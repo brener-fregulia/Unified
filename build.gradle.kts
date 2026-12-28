@@ -56,7 +56,7 @@ val addAdapters = { sources: SourceDirectorySet, kind: String ->
 }
 extra["addAdapters"] = addAdapters
 // The targets with a stable Paper build (plugins/paper/gradle.properties); the others have no Paper JAR in dist/.
-val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2")
+val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11")
 extra["paperTarget"] = paperTarget
 extra["paperMinecraft"] = if (paperTarget) clientTarget else "26.3" // what the Paper module compiles against
 extra["targetAdapters"] = targetAdapters
@@ -776,7 +776,11 @@ val collectJars by tasks.registering(Sync::class) {
             from(layout.projectDirectory.file("$module/forge/$targetBuild/libs/$name-$product-forge.jar")) { into("forge") }
         }
     }
-    // NeoForge runs Mojang's names: its JARs are not remapped.
+    // Paper and NeoForge run Mojang's names: their JARs are not remapped.
+    if (legacy && paperTarget) from(project(":plugins:paper").tasks.named("jar")) {
+        into("server")
+        rename("""unified-server-paper-(.+)\.jar""", "unified-server-$1-paper.jar")
+    }
     if (legacy) for ((module, name, folder) in listOf(Triple(":client:neoforge", "unified-client", "."), Triple(":server:neoforge", "unified-server", "server")))
         from(project(module).tasks.named("jar")) {
             into(folder)
@@ -850,7 +854,8 @@ val distContract: List<String> = buildList {
     // R4-S1: the universal Unified Server JAR carries the server product version exactly (no loader suffix).
     val universal = "server/unified-server-${project(":mods:server").version}.jar"
     if (legacy) listOf("unified-client-*-fabric.jar", "server/unified-server-*-fabric.jar",
-        "unified-client-*-neoforge.jar", "server/unified-server-*-neoforge.jar").forEach { addAll(listOf("--expect", it)) }
+        "unified-client-*-neoforge.jar", "server/unified-server-*-neoforge.jar").plus(if (paperTarget) listOf("server/unified-server-*-paper.jar") else listOf())
+        .forEach { addAll(listOf("--expect", it)) }
     else if (!paperTarget) listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", universal).forEach { addAll(listOf("--expect", it)) }
     else listOf("unified-client-*.jar", "server/unified-server-*-fabric.jar", "server/unified-server-*-paper.jar", universal)
         .forEach { addAll(listOf("--expect", it)) }
@@ -1025,6 +1030,30 @@ val distContract: List<String> = buildList {
             "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
             forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
     }
+    // SA4 (A2, PO 2026-12-19): Paper's internals (Minecraft, CraftBukkit) and the companion core may be referenced only
+    // by the Shulker Access adapter, unified/server/paper/shulker/; the API-only Paper classes and the library loader
+    // never; the adapter never references a loader or Mixin; the engine in the core never references Paper.
+    val paperApiOnly = listOf("unified/server/paper/*", "unified/server/paper/boot/**").flatMap { scope ->
+        listOf("net/minecraft/", "com/mojang/", "org/bukkit/craftbukkit/", "unified/server/common/")
+            .flatMap { listOf("--isolate", "$scope=$it") }
+    }
+    val paperAdapter = listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/", "org/spongepowered/")
+        .flatMap { listOf("--isolate", "unified/server/paper/**=$it") }
+    /** The separate Paper JAR, the same contract on every target. */
+    fun paperPlugin() {
+        // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
+        addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
+            "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
+            "--require", "unified/server/paper/shulker/PaperShulkerAccess.class",
+            "--require", "unified/server/common/shulker/ShulkerEngine.class",
+            "--confine", "unified/server/common/=unified/server/common/shulker/",
+            "--forbid", "META-INF/neoforge.mods.toml") + paperAdapter + paperApiOnly +
+            listOf("org/bukkit/", "io/papermc/", "net/fabricmc/").flatMap { listOf("--isolate", "unified/server/common/**=$it") } +
+            listOf("--require", "unified/update/UpdateChecker.class", "--require", "unified/release/trusted-keys.txt") +
+            noSigning + licenseArgs("gpl") +
+            fromArgs(":plugins:paper", ":plugins:paper-shulker", ":server:common", ":libs:protocol", ":libs:updates") +
+            serverOnly)
+    }
     if (legacy) {
         // NeoForge: the same classes under Mojang's names, its adapter, and its own jar-in-jar copies of the libraries.
         val jarJar = listOf("protocol" to protocolDirs, "server-common" to serverCommonDirs,
@@ -1060,21 +1089,13 @@ val distContract: List<String> = buildList {
         for ((jar, module) in listOf("unified-server-fabric-*.jar" to ":mods:server", "unified-server-common-*.jar" to ":server:common"))
             namedArgs.addAll(listOf("--jar", jar, "--mod-id", if (module == ":mods:server") "unified_server" else "unified_server_common") +
                 fromArgs(module) + licenseArgs("apache") + serverOnly)
+        if (paperTarget) paperPlugin()
         return@buildList
     }
     // R4-S1: the universal Unified Server JAR (Q-U2, Q-U6): the Fabric companion unchanged (descriptor, classes,
     // nested protocol and companion core) plus the Paper adapter and its library loader; one integrity manifest
     // covering every nested library; the NeoForge adapter over the same libraries; each adapter isolated from the other platform.
     val universalMetadata = project(":server:universal").layout.buildDirectory.dir("universal-metadata").get().asFile
-    // SA4 (A2, PO 2026-12-19): Paper's internals (Minecraft, CraftBukkit) and the companion core may be referenced only
-    // by the Shulker Access adapter, unified/server/paper/shulker/; the API-only Paper classes and the library loader
-    // never; the adapter never references a loader or Mixin; the engine in the core never references Paper.
-    val paperApiOnly = listOf("unified/server/paper/*", "unified/server/paper/boot/**").flatMap { scope ->
-        listOf("net/minecraft/", "com/mojang/", "org/bukkit/craftbukkit/", "unified/server/common/")
-            .flatMap { listOf("--isolate", "$scope=$it") }
-    }
-    val paperAdapter = listOf("net/fabricmc/", "net/neoforged/", "net/minecraftforge/", "org/spongepowered/")
-        .flatMap { listOf("--isolate", "unified/server/paper/**=$it") }
     addAll(listOf("--jar", universal, "--mod-id", "unified_server",
         "--require", "unified/server/UnifiedServerFabric.class", "--require", "fabric.mod.json",
         "--paper-main", "unified.server.paper.UnifiedServerPaper",
@@ -1095,19 +1116,7 @@ val distContract: List<String> = buildList {
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("gpl") +
         fromArgs(":mods:server", ":server:neoforge", ":plugins:paper", ":plugins:paper-shulker") + serverOnly)
-    if (!paperTarget) return@buildList
-    // SA4: the fallback also carries the Shulker Access adapter and, flattened, only the engine package of the core.
-    addAll(listOf("--jar", "server/unified-server-*-paper.jar", "--paper-main", "unified.server.paper.UnifiedServerPaper",
-        "--require", "unified/protocol/server/CompanionEndpoint.class", "--forbid", "fabric.mod.json",
-        "--require", "unified/server/paper/shulker/PaperShulkerAccess.class",
-        "--require", "unified/server/common/shulker/ShulkerEngine.class",
-        "--confine", "unified/server/common/=unified/server/common/shulker/",
-        "--forbid", "META-INF/neoforge.mods.toml") + paperAdapter + paperApiOnly +
-        listOf("org/bukkit/", "io/papermc/", "net/fabricmc/").flatMap { listOf("--isolate", "unified/server/common/**=$it") } +
-        listOf("--require", "unified/update/UpdateChecker.class", "--require", "unified/release/trusted-keys.txt") +
-        noSigning + licenseArgs("gpl") +
-        fromArgs(":plugins:paper", ":plugins:paper-shulker", ":server:common", ":libs:protocol", ":libs:updates") +
-        serverOnly)
+    if (paperTarget) paperPlugin()
 }
 
 val verifierDir = layout.projectDirectory.dir("gradle/verification")

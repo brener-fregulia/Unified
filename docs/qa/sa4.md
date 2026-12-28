@@ -1435,6 +1435,7 @@ server ([installation](#installation-for-the-po), SA-05 to SA-09).
 | 26.1.2 | 74 (2026-07-06) | `1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7` | Ported, not run on a real server |
 | 26.1.1 | none (`ALPHA` only) | – | Not a target |
 | 26.1 | no Paper release | – | Not applicable |
+| 1.21.11 | 133 (2026-12-12, checked 2026-12-27) | `2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1` | [Ported](#paper-12111-2026-12-27), not run on a real server |
 
 **Ports to 26.2 and 26.1.2.** The plugin compiles against each official build
 without a change, and its 20 classes are identical to those of 26.3. Each target
@@ -1474,3 +1475,16 @@ list differs. Read so far:
 the rest of that review, the linkage audit, the comparison with its development
 bundle and the TCP acceptance. `SA4-PAPER-TCP` runs two clients and a server,
 three JVMs; the laptop session allows two, so it is **deferred** to the desktop.
+
+## Paper 1.21.11 (2026-12-27)
+
+The basic companion is ported to build 133. **It has not run on a real server**:
+that needs the PO's `paper-1.21.11` fixture. Shulker Access is a separate
+question and stays refused, because the adapter accepts Minecraft 26.3 only.
+
+| Topic | Result |
+| --- | --- |
+| API | Before 26.1 Paper publishes no API version per build. The pinned snapshot `1.21.11-R0.1-20261212.192922-92` is byte for byte the API inside build 133 (SHA-256 `c577b181c11a8674310e56c92a91e31c010b7f04c9bd10b91c3be18374401070`) |
+| Plugin | The shared sources compile for Java 21. The one difference is a deprecated getter, `Ageable.getAgeLock` |
+| Shulker Access adapter | Compiled against the development bundle of the same snapshot, with the engine under Mojang's names. Compiling qualifies nothing |
+| Artifact | `unified-server-1.21.11.…-paper.jar`. There is no universal JAR on this target |

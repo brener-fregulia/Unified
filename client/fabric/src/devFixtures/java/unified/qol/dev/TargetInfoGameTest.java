@@ -71,7 +71,7 @@ final class TargetInfoGameTest {
             server = world.getServer();
             TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
-            server.runCommand("gamerule randomTickSpeed 0");
+            server.runCommand("gamerule random_tick_speed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             lookAtTarget();
@@ -208,7 +208,7 @@ final class TargetInfoGameTest {
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
-                        server.runCommand("gamerule randomTickSpeed 0");
+                        server.runCommand("gamerule random_tick_speed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             ctx.runOnClient(mc -> {
@@ -247,7 +247,7 @@ final class TargetInfoGameTest {
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
-            server.runCommand("gamerule randomTickSpeed 0");
+            server.runCommand("gamerule random_tick_speed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             ctx.runOnClient(mc -> {
