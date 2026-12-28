@@ -34,7 +34,8 @@ import javax.tools.ToolProvider;
  *   <li>{@code spread A.m x:type,y:type}: a method m whose first parameter is an event of class A, and calls that pass
  *       such a variable, take the event's parts instead ({@code -}: none). The body starts by building the event again
  *       with {@code of(...)}, a static method of the class A is mapped to; its parts are methods of that class. Parameters
- *       after the event do not exist there: the body sees {@code false}, and calls leave them out.</li>
+ *       after the event do not exist there: the body sees {@code false}, and calls leave them out. A file that imports the
+ *       class A is mapped to already has the target's form.</li>
  * </ul>
  *
  * <p>A class a {@code type} rule maps to may also be one of the target's own adapters ({@code --own}).
@@ -544,6 +545,12 @@ public final class NameTable {
             });
         }
 
+        /** An adapter of an earlier release than the target's, which imports the event's replacement itself. */
+        private boolean alreadyNew(Rule rule) {
+            String to = types.get(rule.owner()).to();
+            return unit.getImports().stream().anyMatch(i -> i.getQualifiedIdentifier().toString().equals(to));
+        }
+
         /** Renaming must not merge two methods of a class. */
         private void checkOverload(MethodTree method, Rule rule) {
             ClassTree type = (ClassTree) getCurrentPath().getParentPath().getLeaf();
@@ -561,7 +568,7 @@ public final class NameTable {
             String name = select instanceof MemberSelectTree member ? member.getIdentifier().toString()
                     : select instanceof IdentifierTree id ? id.getName().toString() : "";
             Rule spread = spreads.get(name);
-            if (spread != null && !tree.getArguments().isEmpty()) {
+            if (spread != null && !tree.getArguments().isEmpty() && !alreadyNew(spread)) {
                 var arguments = tree.getArguments();
                 String type = typeOf(arguments.getFirst());
                 // With no parts nothing of the event is passed, so any mapped event will do (a key event is an input).

@@ -25,6 +25,7 @@ import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.gui.ContainerViews;
+import unified.qol.core.gui.MouseAt;
 import unified.qol.core.item.ShulkerSelection;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 
@@ -297,8 +298,8 @@ public final class ShulkerAccessHooks {
 
     private static int[] mouse() {
         Minecraft mc = Minecraft.getInstance();
-        return new int[] {(int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
-                (int) mc.mouseHandler.getScaledYPos(mc.getWindow())};
+        return new int[] {(int) MouseAt.x(mc),
+                (int) MouseAt.y(mc)};
     }
 
     // ---- Input ----

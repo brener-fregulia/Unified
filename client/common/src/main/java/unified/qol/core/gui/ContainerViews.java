@@ -34,6 +34,7 @@ import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
 import unified.client.era.ClientEra;
 import unified.client.era.EraControls;
+import unified.qol.core.era.EraClicks;
 import unified.qol.core.era.EraTooltip;
 import unified.qol.core.era.SlotLookup;
 import unified.qol.core.item.ClientItemContents;
@@ -408,34 +409,35 @@ public final class ContainerViews {
     }
 
     /** The last line, for a raw container click packet: never send one that addresses a hidden slot. */
-    public static boolean allowPacket(ServerboundContainerClickPacket click) {
+    public static boolean allowPacket(ServerboundContainerClickPacket packet) {
+        EraClicks click = EraClicks.of(packet);
         if (!allowed(click)) {
             return false;
         }
-        clickSent.accept(click.containerId());
+        clickSent.accept(click.container());
         return true;
     }
 
-    private static boolean allowed(ServerboundContainerClickPacket click) {
+    private static boolean allowed(EraClicks click) {
         View v = view;
-        if (v == null || v.screen().getMenu().containerId != click.containerId()) {
+        if (v == null || v.screen().getMenu().containerId != click.container()) {
             return true;
         }
         var menu = v.screen().getMenu();
-        boolean reaches = click.containerInput() == ContainerInput.QUICK_MOVE
-                || click.containerInput() == ContainerInput.PICKUP_ALL || hiddenIndex(menu, click.slotNum());
-        for (int changed : click.changedSlots().keySet()) {
+        boolean reaches = click.input() == ContainerInput.QUICK_MOVE
+                || click.input() == ContainerInput.PICKUP_ALL || hiddenIndex(menu, click.slot());
+        for (int changed : click.changed()) {
             reaches |= hiddenIndex(menu, changed);
         }
         if (SENT.size() >= 512) SENT.removeFirst();
-        SENT.add(click.containerInput() + " " + click.slotNum() + " " + click.changedSlots().keySet()
+        SENT.add(click.input() + " " + click.slot() + " " + click.changed()
                 + (reaches ? " BLOCKED" : ""));
         if (!reaches) {
             return true;
         }
         blockedPackets++;
         LOGGER.warn("[inventory_tabs] a container click packet for hidden slot {} ({}) was not sent: it bypassed the "
-                + "client's click handling", click.slotNum(), click.containerInput());
+                + "client's click handling", click.slot(), click.input());
         return false;
     }
 

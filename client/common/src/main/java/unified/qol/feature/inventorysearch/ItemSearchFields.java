@@ -9,11 +9,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.slf4j.LoggerFactory;
 import unified.qol.core.era.EraCalls;
+import unified.qol.core.era.EraShown;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.search.SearchableText;
 import unified.qol.search.item.ItemSearchResources;
@@ -113,16 +113,15 @@ public final class ItemSearchFields {
             fields.add(name);
         }
         fields.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        TooltipDisplay tooltip = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
-        addEnchantments(fields, stack, tooltip, DataComponents.ENCHANTMENTS);
-        addEnchantments(fields, stack, tooltip, DataComponents.STORED_ENCHANTMENTS);
+        addEnchantments(fields, stack, DataComponents.ENCHANTMENTS);
+        addEnchantments(fields, stack, DataComponents.STORED_ENCHANTMENTS);
         return SearchableText.of(fields);
     }
 
-    private static void addEnchantments(List<String> fields, ItemStack stack, TooltipDisplay tooltip,
+    private static void addEnchantments(List<String> fields, ItemStack stack,
             DataComponentType<ItemEnchantments> type) {
         ItemEnchantments enchantments = stack.get(type);
-        if (enchantments == null || enchantments.isEmpty() || !tooltip.shows(type)) {
+        if (enchantments == null || enchantments.isEmpty() || !EraShown.shows(stack, type)) {
             return;
         }
         for (Holder<Enchantment> enchantment : enchantments.keySet()) {

@@ -196,7 +196,7 @@ final class BlockProviders {
 
     /** The localized name of a registered entity type named by a spawn tag's {@code id}, or null. */
     private static Component mobName(CompoundTag entity) {
-        Optional<EntityType<?>> type = entity.getString("id")
+        Optional<EntityType<?>> type = EraSaves.string(entity, "id")
                 .map(Identifier::tryParse)
                 .flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional);
         return type.map(EntityType::getDescription).orElse(null);

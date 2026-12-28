@@ -1,5 +1,6 @@
 package unified.server.common.era;
 
+import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
@@ -25,5 +26,15 @@ public final class EraSaves {
     /** The spawner's state, whose class differs between versions. */
     public static Object trialState(TrialSpawner spawner) {
         return spawner.getData();
+    }
+
+    /** The number saved under this name, or the fallback when there is none. */
+    public static int intOr(CompoundTag saved, String name, int fallback) {
+        return saved.getIntOr(name, fallback);
+    }
+
+    /** The text saved under this name, if any. */
+    public static Optional<String> string(CompoundTag saved, String name) {
+        return saved.getString(name);
     }
 }

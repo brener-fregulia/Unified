@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import unified.qol.core.era.EraDigest;
 import unified.client.era.ClientEra;
 import unified.protocol.message.Message;
 import unified.protocol.server.ShulkerDesk;
@@ -1087,8 +1088,8 @@ public final class Sa2FabricScenario {
         Message got = ctx.computeOnClient(m -> ShulkerAccessClient.lastMessageForDevelopment());
         long token = got instanceof Message.SaState s && s.status() == ShulkerStatus.OK ? s.token() : 0;
         int id2 = ctx.computeOnClient(m -> ShulkerAccessClient.nextRequestIdForDevelopment());
-        int digest = ctx.computeOnClient(m -> CursorDigest.of(m.player.containerMenu.getCarried(),
-                m.getConnection().decoratedHashOpsGenenerator()));
+        int digest = ctx.computeOnClient(m -> EraDigest.of(m.player.containerMenu.getCarried(),
+                m.getConnection()));
         Message.SaAction action = new Message.SaAction(id2, token == 0 ? 1 : token, state[0], state[1], digest,
                 ShulkerOp.EXTRACT, 0, 4, 0, ShulkerAmount.ALL);
         ctx.runOnClient(m -> CompanionClient.shulker(action));
@@ -1123,8 +1124,8 @@ public final class Sa2FabricScenario {
         int[] now = ctx.computeOnClient(m -> new int[] {m.player.containerMenu.containerId,
                 m.player.containerMenu.getStateId()});
         int id3 = ctx.computeOnClient(m -> ShulkerAccessClient.nextRequestIdForDevelopment());
-        int digest2 = ctx.computeOnClient(m -> CursorDigest.of(m.player.containerMenu.getCarried(),
-                m.getConnection().decoratedHashOpsGenenerator()));
+        int digest2 = ctx.computeOnClient(m -> EraDigest.of(m.player.containerMenu.getCarried(),
+                m.getConnection()));
         ctx.runOnClient(m -> CompanionClient.shulker(new Message.SaAction(id3, fresh == 0 ? 1 : fresh, now[0],
                 now[1], digest2, ShulkerOp.EXTRACT, 0, 4, 0, ShulkerAmount.ALL)));
         ctx.waitTicks(4);

@@ -17,7 +17,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LightLayer;
@@ -327,7 +326,7 @@ final class LightOverlayGameTest {
     private int[] shot(String name) {
         ctx.waitTicks(2);
         AtomicReference<int[]> counted = new AtomicReference<>();
-        ctx.runOnClient(mc -> Screenshot.takeScreenshot(TestEra.renderTarget(mc), image -> {
+        ctx.runOnClient(mc -> EraFixture.screenshot(TestEra.renderTarget(mc), image -> {
             try (image) {
                 Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
                 Files.createDirectories(folder);

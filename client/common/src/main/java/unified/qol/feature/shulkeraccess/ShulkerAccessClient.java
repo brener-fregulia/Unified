@@ -21,7 +21,7 @@ import unified.protocol.shulker.ShulkerOp;
 import unified.protocol.shulker.ShulkerStatus;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.core.era.EraCalls;
-import unified.server.common.shulker.CursorDigest;
+import unified.qol.core.era.EraDigest;
 
 /**
  * The client side of Shulker Access (shulker-access-v1.md §7, SA2). Client thread only. It never writes or predicts
@@ -226,7 +226,7 @@ public final class ShulkerAccessClient {
             return null;
         }
         return new Intent(slot, op, inner, other, amount, current.getStateId(),
-                CursorDigest.of(current.getCarried(), connection.decoratedHashOpsGenenerator()));
+                EraDigest.of(current.getCarried(), connection));
     }
 
     /**

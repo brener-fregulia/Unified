@@ -1,18 +1,11 @@
 package unified.qol.feature.targetinfo;
 
-import java.util.Locale;
-import net.minecraft.resources.Identifier;
-import unified.client.KnownPlayers;
-import unified.qol.core.SettingsSnapshot;
-import unified.qol.feature.targetinfo.ToolAdvice.Category;
-import unified.qol.feature.targetinfo.ToolAdvice.Probe;
-import unified.qol.feature.targetinfo.ToolAdvice.Tier;
-import unified.qol.platform.ModNames;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,8 +15,8 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -32,7 +25,6 @@ import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import unified.protocol.capability.ShulkerBoxSummary;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -40,7 +32,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import unified.client.KnownPlayers;
+import unified.protocol.capability.ShulkerBoxSummary;
+import unified.qol.core.SettingsSnapshot;
+import unified.qol.feature.targetinfo.ToolAdvice.Category;
+import unified.qol.feature.targetinfo.ToolAdvice.Probe;
+import unified.qol.feature.targetinfo.ToolAdvice.Tier;
+import unified.qol.platform.ModNames;
 import unified.server.common.Players;
+import unified.server.common.era.Owners;
 
 /**
  * Builds a {@link TargetView} from the crosshair target vanilla already computed ({@code Minecraft.hitResult}); it
@@ -335,7 +335,7 @@ final class TargetResolver {
      * answer the TP1 wording stays: "Tamed" for the horse family, "Tamed (owner name unavailable)" otherwise.
      */
     private static Component ownerLine(Minecraft mc, Entity entity, OwnableEntity ownable) {
-        EntityReference<LivingEntity> reference = ownable.getOwnerReference();
+        UUID reference = Owners.id(ownable);
         boolean tame = switch (entity) {
             case TamableAnimal tamable -> tamable.isTame();
             // Camels (and camel husks) need no taming: Camel.isTamed() always returns true, so it says nothing.
@@ -349,9 +349,9 @@ final class TargetResolver {
         Level level = mc.level;
         ClientPacketListener connection = mc.getConnection();
         java.util.function.Function<UUID, String> local = id -> OWNER_NAMES.resolve(id,
-                live -> liveName(mc, level, connection, reference, live),
+                live -> liveName(mc, level, connection, ownable, live),
                 stored -> KnownPlayers.name(mc, stored));
-        Optional<UUID> owner = Optional.ofNullable(reference).map(EntityReference::getUUID);
+        Optional<UUID> owner = Optional.ofNullable(reference);
         String localName = owner.map(local).orElse(null);
         if (localName == null && (entity instanceof TamableAnimal || entity instanceof AbstractHorse)) {
             Optional<unified.protocol.capability.EntityOwner> server = ServerOwners.INSTANCE.lookup(entity,
@@ -379,7 +379,7 @@ final class TargetResolver {
 
     /** The local player, a player or owner entity loaded on this client, or the player list; never a network lookup. */
     private static String liveName(Minecraft mc, Level level, ClientPacketListener connection,
-            EntityReference<LivingEntity> reference, UUID id) {
+            OwnableEntity ownable, UUID id) {
         if (mc.player != null && id.equals(mc.player.getUUID())) {
             return Players.name(mc.player.getGameProfile());
         }
@@ -387,8 +387,7 @@ final class TargetResolver {
         if (player != null) {
             return Players.name(player.getGameProfile());
         }
-        LivingEntity loaded = reference != null && reference.getUUID().equals(id)
-                ? reference.getEntity(level, LivingEntity.class) : null;
+        LivingEntity loaded = id.equals(Owners.id(ownable)) ? Owners.loaded(ownable, level) : null;
         if (loaded instanceof Player p) {
             return Players.name(p.getGameProfile());
         }

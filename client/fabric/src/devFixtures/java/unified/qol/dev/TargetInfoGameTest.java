@@ -540,7 +540,7 @@ final class TargetInfoGameTest {
         server.runOnServer(s -> {
             ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
             for (Wolf wolf : s.overworld().getEntitiesOfClass(Wolf.class, p.getBoundingBox().inflate(8))) {
-                wolf.setOwnerReference(EraTest.owner(UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd")));
+                EraFixture.owner(wolf, UUID.fromString("2b6c4c1e-0000-4000-8000-00000000abcd"));
             }
         });
         ctx.waitTicks(5);
@@ -552,7 +552,7 @@ final class TargetInfoGameTest {
         server.runOnServer(s -> {
             ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
             for (Wolf wolf : s.overworld().getEntitiesOfClass(Wolf.class, p.getBoundingBox().inflate(8))) {
-                wolf.setOwnerReference(null);
+                EraFixture.owner(wolf, null);
             }
         });
         ctx.waitTicks(5);
@@ -1327,7 +1327,8 @@ final class TargetInfoGameTest {
                 instanceof net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity spawner
                 && ((unified.qol.mixin.TrialSpawnerStateDataAccessor) unified.server.common.era.EraSaves.trialState(
                         spawner.getTrialSpawner()))
-                        .qolUnified$nextSpawnData().flatMap(d -> d.entityToSpawn().getString("id")).isPresent());
+                        .qolUnified$nextSpawnData().flatMap(d -> unified.server.common.era.EraSaves.string(
+                                d.entityToSpawn(), "id")).isPresent());
         LOGGER.info("Target Info TP2: fresh spawner, server spawn data id present={} lines={}", serverHasMob,
                 drawn().lines().stream().map(Component::getString).toList());
         check(!serverHasMob && drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Mob:")),
@@ -1498,10 +1499,10 @@ final class TargetInfoGameTest {
     private static void ownedBy(net.minecraft.world.entity.Entity e, UUID owner) {
         if (e instanceof TamableAnimal t) {
             t.setTame(true, false);
-            t.setOwnerReference(EraTest.owner(owner));
+            EraFixture.owner(t, owner);
         } else if (e instanceof AbstractHorse h) {
             h.setTamed(true);
-            h.setOwner(null);
+            EraFixture.disown(h);
             ownerReference(h, owner);
         }
     }
@@ -1510,7 +1511,7 @@ final class TargetInfoGameTest {
     private static void ownerReference(AbstractHorse horse, UUID owner) {
         net.minecraft.nbt.CompoundTag tag = unified.server.common.era.EraSaves.entity(
                 (net.minecraft.server.level.ServerLevel) horse.level(), horse);
-        tag.store("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
+        EraFixture.saveOwner(tag, owner);
         tag.putBoolean("Tame", true);
         EraTest.load(horse, tag);
     }

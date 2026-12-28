@@ -7,10 +7,10 @@ import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.jspecify.annotations.Nullable;
 import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraShown;
 
 /**
  * What the client knows about the items inside a container item, read only from the stack's own data components
@@ -81,6 +81,6 @@ public final class ClientItemContents {
     }
 
     private static boolean shows(ItemStack stack, net.minecraft.core.component.DataComponentType<?> type) {
-        return stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT).shows(type);
+        return EraShown.shows(stack, type);
     }
 }

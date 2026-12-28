@@ -11,10 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.EntityEquipment;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.PlayerEquipment;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.level.block.ChestBlock;
@@ -38,9 +35,6 @@ final class VanillaStorage {
     private static final VarHandle ITEMS = field(Inventory.class, "items", NonNullList.class);
     private static final VarHandle LIST = field(NonNullList.class, "list", List.class);
     private static final VarHandle CURSOR = field(AbstractContainerMenu.class, "carried", ItemStack.class);
-    /** SA3.5: the offhand lives in {@code Inventory.equipment}'s {@code EntityEquipment.items}, a private EnumMap. */
-    private static final VarHandle EQUIPMENT = field(Inventory.class, "equipment", EntityEquipment.class);
-    private static final VarHandle EQUIPMENT_ITEMS = field(EntityEquipment.class, "items", EnumMap.class);
 
     private static final VarHandle ENDER = field(SimpleContainer.class, "items", NonNullList.class);
     private static final VarHandle ACTIVE = field(PlayerEnderChestContainer.class, "activeChest", EnderChestBlockEntity.class);
@@ -51,11 +45,11 @@ final class VanillaStorage {
 
     /** SA4: every publication primitive resolved (Paper's patched classes keep them; checked before attaching). */
     static boolean available() {
-        return ITEMS != null && LIST != null && CURSOR != null && EQUIPMENT != null && EQUIPMENT_ITEMS != null
+        return ITEMS != null && LIST != null && CURSOR != null && OffhandCell.available()
                 && ENDER != null && ACTIVE != null && CHEST != null && BARREL != null && FIRST != null && SECOND != null;
     }
 
-    private static VarHandle field(Class<?> owner, String name, Class<?> type) {
+    static VarHandle field(Class<?> owner, String name, Class<?> type) {
         try {
             return MethodHandles.privateLookupIn(owner, MethodHandles.lookup()).findVarHandle(owner, name, type);
         } catch (ReflectiveOperationException | SecurityException unavailable) {
@@ -64,7 +58,7 @@ final class VanillaStorage {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<ItemStack> fixed(Object items, int size) {
+    static List<ItemStack> fixed(Object items, int size) {
         if (items == null || items.getClass() != NonNullList.class || LIST == null) return null;
         Object list = LIST.get(items);
         if (list == null || list.getClass() != FIXED) return null;
@@ -81,8 +75,8 @@ final class VanillaStorage {
     private final AbstractContainerMenu menu;
     private final Cell[] cells;
     private final ItemStack cursor;
-    /** SA3.5: the player's exact equipment map and its offhand stack when resolved; else null. */
-    private EnumMap<EquipmentSlot, ItemStack> equipment;
+    /** SA3.5: where the player's offhand is stored, and its stack, when resolved; else null. */
+    private OffhandCell equipment;
     private Inventory inventory;
     /** The offhand entry as found; null when the map holds none (a player who never used the offhand: empty). */
     private ItemStack offhand;
@@ -104,7 +98,8 @@ final class VanillaStorage {
     /** The stack this storage would publish over at {@code index}: a menu slot's, or the offhand's. */
     ItemStack stack(int index) {
         if (index == offhandIndex()) {
-            return equipment == null ? null : equipment.getOrDefault(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            ItemStack held = equipment == null ? null : equipment.get();
+            return equipment != null && held == null ? ItemStack.EMPTY : held;
         }
         return menu.getSlot(index).getItem();
     }
@@ -208,25 +203,14 @@ final class VanillaStorage {
     }
 
     /**
-     * SA3.5: the offhand cell, only on the exact vanilla classes with the exact JDK {@code EnumMap} and an unaliased
-     * entry. The map starts empty, so an absent entry is an empty offhand (vanilla reads it with {@code getOrDefault});
-     * it is published with {@code put} and, on rollback, removed again. Otherwise the offhand is simply not a
-     * supported cell. A player's equipment is vanilla's
-     * {@code PlayerEquipment}, which redirects only {@code MAINHAND} and leaves {@code OFFHAND} to
-     * {@code EntityEquipment.set}, itself exactly {@code items.put(slot, stack)} (26.3 and 26.4 bytecode).
+     * SA3.5: the offhand cell, only where {@link OffhandCell} knows the exact storage, and with an unaliased entry.
+     * Otherwise the offhand is simply not a supported cell.
      */
-    @SuppressWarnings("unchecked")
     private void resolveOffhand(Inventory owner, IdentityHashMap<ItemStack, Boolean> seen) {
-        if (EQUIPMENT == null || EQUIPMENT_ITEMS == null) return;
-        Object holder = EQUIPMENT.get(owner);
-        if (holder == null || holder.getClass() != PlayerEquipment.class) {
-            return;
-        }
-        Object map = EQUIPMENT_ITEMS.get(holder);
-        if (map == null || map.getClass() != EnumMap.class) return;
-        var items = (EnumMap<EquipmentSlot, ItemStack>) map;
-        ItemStack stack = items.get(EquipmentSlot.OFFHAND);
-        if (stack == null ? items.containsKey(EquipmentSlot.OFFHAND) || !owner.getItem(Inventory.SLOT_OFFHAND).isEmpty()
+        OffhandCell cell = OffhandCell.of(owner);
+        if (cell == null) return;
+        ItemStack stack = cell.get();
+        if (stack == null ? cell.holdsNull() || !owner.getItem(Inventory.SLOT_OFFHAND).isEmpty()
                 : owner.getItem(Inventory.SLOT_OFFHAND) != stack) return;
         if (stack != null && !stack.isEmpty() && seen.containsKey(stack)) {
             // Only the inventory menu's own offhand slot may show the same reference.
@@ -239,7 +223,7 @@ final class VanillaStorage {
             }
             if (!own) return;
         }
-        equipment = items;
+        equipment = cell;
         inventory = owner;
         offhand = stack;
     }
@@ -271,7 +255,8 @@ final class VanillaStorage {
     }
 
     boolean sameStorage(VanillaStorage other) {
-        if (other == null || other.menu != menu || cells.length != other.cells.length || equipment != other.equipment
+        if (other == null || other.menu != menu || cells.length != other.cells.length
+                || (equipment == null ? other.equipment != null : !equipment.same(other.equipment))
                 || inventory != other.inventory) return false;
         for (int i = 0; i < cells.length; i++) {
             if (cells[i] == null ? other.cells[i] != null : !cells[i].same(other.cells[i])) return false;
@@ -289,7 +274,7 @@ final class VanillaStorage {
             if (!supports(indices[i]) || values[i] == null) return false;
             for (int j = 0; j < i; j++) if (indices[j] == indices[i]) return false;
             if (indices[i] == off) {
-                if (equipment.get(EquipmentSlot.OFFHAND) != offhand) return false;
+                if (equipment.get() != offhand) return false;
                 continue;
             }
             Cell cell = cells[indices[i]];
@@ -322,16 +307,11 @@ final class VanillaStorage {
     }
 
     /**
-     * A plain array store, or (offhand) the exact JDK EnumMap's put of a non-null value, or its remove when restoring
-     * an entry that was absent: no callbacks either way.
+     * A plain array store, or (offhand) {@link OffhandCell#set}: no callbacks either way.
      */
     private void store(int index, ItemStack value) {
         if (index == offhandIndex()) {
-            if (value == null) {
-                equipment.remove(EquipmentSlot.OFFHAND);
-            } else {
-                equipment.put(EquipmentSlot.OFFHAND, value);
-            }
+            equipment.set(value);
             return;
         }
         Cell cell = cells[index];
@@ -339,7 +319,7 @@ final class VanillaStorage {
     }
 
     private ItemStack load(int index) {
-        if (index == offhandIndex()) return equipment.get(EquipmentSlot.OFFHAND);
+        if (index == offhandIndex()) return equipment.get();
         Cell cell = cells[index];
         return cell.storage.get(cell.index);
     }

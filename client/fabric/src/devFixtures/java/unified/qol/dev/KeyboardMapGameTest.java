@@ -365,8 +365,7 @@ final class KeyboardMapGameTest {
     private void noGameplayInput(TestSingleplayerContext world) {
         world.getServer().runCommand("give @a minecraft:dirt 8");
         ctx.waitTicks(5);
-        var before = ctx.computeOnClient(mc -> new Object[] {mc.player.position(), mc.player.getInventory()
-                .getSelectedSlot(), mc.player.getInventory().getSelectedItem().getCount()});
+        var before = ctx.computeOnClient(mc -> new Object[] {mc.player.position(), EraFixture.slot(mc.player.getInventory()), EraFixture.held(mc.player.getInventory()).getCount()});
         ctx.getInput().holdKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_W));
         ctx.waitTicks(20);
         ctx.getInput().releaseKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_W));
@@ -376,8 +375,8 @@ final class KeyboardMapGameTest {
         ctx.waitTicks(10);
         ctx.computeOnClient(mc -> {
             check(mc.player.position().distanceTo((net.minecraft.world.phys.Vec3) before[0]) < 0.01, "did not move");
-            check(mc.player.getInventory().getSelectedSlot() == (int) before[1], "hotbar slot unchanged");
-            ItemStack held = mc.player.getInventory().getSelectedItem();
+            check(EraFixture.slot(mc.player.getInventory()) == (int) before[1], "hotbar slot unchanged");
+            ItemStack held = EraFixture.held(mc.player.getInventory());
             check(held.getCount() == (int) before[2], "nothing dropped");
             check(ClientEra.screen(mc) instanceof KeyboardMapScreen, "screen still open");
             return null;

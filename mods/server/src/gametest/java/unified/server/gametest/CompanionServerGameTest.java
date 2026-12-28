@@ -118,7 +118,7 @@ public class CompanionServerGameTest {
         h.setBlock(SPAWNER, Blocks.TRIAL_SPAWNER.defaultBlockState()
                 .setValue(TrialSpawnerBlock.STATE, TrialSpawnerState.COOLDOWN)
                 .setValue(TrialSpawnerBlock.OMINOUS, ominous));
-        TrialSpawnerBlockEntity spawner = h.getBlockEntity(SPAWNER, TrialSpawnerBlockEntity.class);
+        TrialSpawnerBlockEntity spawner = Checks.blockEntity(h, SPAWNER, TrialSpawnerBlockEntity.class);
         ((TrialSpawnerCooldownSetter) unified.server.common.era.EraSaves.trialState(spawner.getTrialSpawner()))
                 .unifiedServerTest$setCooldownEndsAt(h.getLevel().getGameTime() + ticks);
         return h.absolutePos(SPAWNER);
@@ -232,7 +232,7 @@ public class CompanionServerGameTest {
         FakePlayer player = player(h, "cooldown", pos, 2);
         hello(h, companion, player);
 
-        TrialSpawnerBlockEntity spawner = h.getBlockEntity(SPAWNER, TrialSpawnerBlockEntity.class);
+        TrialSpawnerBlockEntity spawner = Checks.blockEntity(h, SPAWNER, TrialSpawnerBlockEntity.class);
         CompoundTag before = spawner.saveWithoutMetadata(level.registryAccess());
         BlockState stateBefore = level.getBlockState(pos);
 

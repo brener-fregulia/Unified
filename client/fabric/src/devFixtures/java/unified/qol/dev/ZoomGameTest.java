@@ -127,10 +127,10 @@ final class ZoomGameTest {
         lock();
         checkHint("Zoom locked — Press %s to exit");
         check(config().equals(before), "lock is transient");
-        int slot = ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+        int slot = ctx.computeOnClient(mc -> EraFixture.slot(mc.player.getInventory()));
         ctx.getInput().scroll(-1);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> slot != mc.player.getInventory().getSelectedSlot()
+        check(ctx.computeOnClient(mc -> slot != EraFixture.slot(mc.player.getInventory())
                 && ZoomHooks.locked() && ZoomHooks.level() == 5), "hotbar while locked");
         server.runCommand("title @a actionbar 'Server message'");
         ctx.waitTicks(3);
@@ -188,7 +188,7 @@ final class ZoomGameTest {
 
     // Z-AC-5, Z-AC-6.
     private void scroll() {
-        int slot = ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+        int slot = ctx.computeOnClient(mc -> EraFixture.slot(mc.player.getInventory()));
         ctx.getInput().holdKey(ZoomHooks.key());
         ctx.waitTicks(10);
         ctx.getInput().scroll(1);
@@ -204,14 +204,14 @@ final class ZoomGameTest {
         check(Math.abs(ZoomHooks.level() - 16) < 1e-6, "upper bound 16×");
         log("FOV at 16×", fov());
         shot("02-zoomed-16x");
-        check(slot == (int) ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()),
+        check(slot == (int) ctx.computeOnClient(mc -> EraFixture.slot(mc.player.getInventory())),
                 "Z-AC-6: hotbar unchanged while zoomed");
         ctx.getInput().releaseKey(ZoomHooks.key());
         ctx.waitTicks(8);
         check(state().equals("IDLE"), "released without lock");
         ctx.getInput().scroll(-1);
         ctx.waitTicks(1);
-        check(slot != (int) ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()),
+        check(slot != (int) ctx.computeOnClient(mc -> EraFixture.slot(mc.player.getInventory())),
                 "the wheel scrolls the hotbar again after zoom");
         ctx.getInput().holdKey(ZoomHooks.key());
         ctx.waitTicks(2);
@@ -332,10 +332,10 @@ final class ZoomGameTest {
         setEnabled(false);
         ctx.waitTicks(1);
         check(Math.abs(fov() - vanillaFov) < 0.01, "FOV back at once → " + fov());
-        int slot = ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot());
+        int slot = ctx.computeOnClient(mc -> EraFixture.slot(mc.player.getInventory()));
         ctx.getInput().scroll(-1);
         ctx.waitTicks(1);
-        check(slot != (int) ctx.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()),
+        check(slot != (int) ctx.computeOnClient(mc -> EraFixture.slot(mc.player.getInventory())),
                 "the wheel is vanilla while disabled");
         ctx.getInput().releaseKey(ZoomHooks.key());
         setEnabled(true);

@@ -9,11 +9,11 @@ import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import unified.protocol.capability.EntityTimers;
 import unified.protocol.server.Extracted;
 import unified.protocol.time.TimedSnapshot;
 import unified.server.common.era.EraSaves;
+import unified.server.common.era.Villagers;
 
 /**
  * {@code unified:entity_timers} (TI-E1) on vanilla servers: Fabric dedicated and the integrated host. Read-only, server
@@ -70,21 +70,20 @@ final class EntityTimersProvider {
             lay = EntityTimers.at(now, chicken.eggTime, frozen);
         }
         if (entity instanceof Armadillo armadillo && armadillo.isAlive()) {
-            int scute = saved(level, armadillo).getIntOr("scute_time", 0);
+            int scute = EraSaves.intOr(saved(level, armadillo), "scute_time", 0);
             if (scute > 0) {
                 lay = EntityTimers.at(now, scute, frozen);
             }
         }
         if (entity instanceof ZombieVillager zombie && zombie.isConverting()) {
-            int time = saved(level, zombie).getIntOr("ConversionTime", -1);
+            int time = EraSaves.intOr(saved(level, zombie), "ConversionTime", -1);
             if (time > 0) {
                 conversion = EntityTimers.at(now, time, frozen);
             }
         }
         if (entity instanceof Villager villager) {
-            var profession = villager.getVillagerData().profession();
-            if (!profession.is(VillagerProfession.NONE) && !profession.is(VillagerProfession.NITWIT)) {
-                restocks = Math.clamp(saved(level, villager).getIntOr("RestocksToday", 0), 0, 255);
+            if (Villagers.trades(villager.getVillagerData())) {
+                restocks = Math.clamp(EraSaves.intOr(saved(level, villager), "RestocksToday", 0), 0, 255);
             }
         }
         return new EntityTimers(growUp, breed, love, conversion, lay, restocks, locked);

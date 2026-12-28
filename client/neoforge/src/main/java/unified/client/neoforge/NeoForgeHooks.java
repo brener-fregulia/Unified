@@ -34,7 +34,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent;
 import net.neoforged.neoforge.client.resources.VanillaClientListeners;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
@@ -138,7 +137,7 @@ final class NeoForgeHooks implements LoaderHooks {
 
     @Override
     public void onStarted(Consumer<Minecraft> listener) {
-        NeoForge.EVENT_BUS.addListener((ClientStartedEvent event) -> listener.accept(Minecraft.getInstance()));
+        ClientLifecycle.started(listener);
     }
 
     @Override

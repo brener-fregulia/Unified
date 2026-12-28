@@ -11,6 +11,7 @@ version = "0.0.0"
 // The client as one mod: its adapter, the common classes and the nested libraries of its JAR.
 val background = ":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else ""
 evaluationDependsOn(background)
+val backgroundMain = project(background).the<SourceSetContainer>()["main"]
 val clientParts = listOf(":client:neoforge", ":client:common", ":libs:protocol", ":libs:updates", ":server:common")
 clientParts.forEach { evaluationDependsOn(it) }
 val clientVersion = project(":client").property("mod_version${project.extra["targetSuffix"]}") as String
@@ -36,15 +37,25 @@ neoForge {
 
 // AT4: the test window never takes focus; the Fabric tests load the same Mixin as a mod of its own.
 val addAdapters: (SourceDirectorySet, String) -> Unit by rootProject.extra
+/** A target whose NeoForge creates the window in its own handler has its own form of the Mixin (1.21.4). */
+@Suppress("UNCHECKED_CAST")
+val ownWindowMixin = (rootProject.extra["targetAdapters"] as List<String>).any {
+    rootProject.file("targets/$it/client/neoforge-window-java/unified/test/background/mixin/GlfwWindowMixin.java").exists()
+}
 sourceSets.main {
     addAdapters(java, "client/neoforge-test-java")
+    addAdapters(java, "client/neoforge-window-java")
     resources.srcDir(tasks.register<Sync>("backgroundWindow") {
-        from(project(background).the<SourceSetContainer>()["main"].output) { exclude("fabric.mod.json") }
+        from(backgroundMain.output) {
+            exclude("fabric.mod.json")
+            if (ownWindowMixin) exclude("**/GlfwWindowMixin.class")
+        }
         into(layout.buildDirectory.dir("background-window"))
     })
 }
 
 dependencies {
+    if (ownWindowMixin) compileOnly(backgroundMain.output)
     // Development client: the client's class directories, grouped as one mod above. The packaged test installs the
     // universal Unified Client JAR next to this one instead.
     clientSets.forEach { implementation(it.output) }
