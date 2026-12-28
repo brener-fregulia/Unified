@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
+import unified.server.common.OperatorLevel;
 
 /** Permission checks through Fabric API: a named permission, or an operator level without a permissions mod (MV2.3). */
 final class EraPermissions {
@@ -14,7 +15,7 @@ final class EraPermissions {
 
     private EraPermissions() {}
 
-    static Predicate<CommandSourceStack> require(Identifier permission, PermissionLevel fallback) {
-        return PermissionPredicates.require(permission, fallback);
+    static Predicate<CommandSourceStack> require(Identifier permission, OperatorLevel fallback) {
+        return PermissionPredicates.require(permission, PermissionLevel.byId(fallback.id()));
     }
 }

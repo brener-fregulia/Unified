@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -15,8 +16,8 @@ import net.minecraft.world.item.enchantment.effects.AddValue;
 import net.minecraft.world.item.enchantment.effects.AllOf;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
 import net.minecraft.world.item.enchantment.effects.MultiplyValue;
-import net.minecraft.world.item.enchantment.effects.ScaleExponentially;
 import net.minecraft.world.item.enchantment.effects.SetValue;
+import unified.qol.core.era.EraEnchantments;
 
 /**
  * Reads the {@code minecraft:damage} effects of a stack's enchantments from their registered definitions
@@ -60,8 +61,6 @@ final class EnchantmentDamage {
                     multiply.factor().calculate(level)));
             case SetValue set -> steps.add(new AttackDamageBonus.Step(AttackDamageBonus.Kind.SET,
                     set.value().calculate(level)));
-            case ScaleExponentially scale -> steps.add(new AttackDamageBonus.Step(AttackDamageBonus.Kind.MULTIPLY,
-                    (float) Math.pow(scale.base().calculate(level), scale.exponent().calculate(level))));
             case AllOf.ValueEffects all -> {
                 for (EnchantmentValueEffect child : all.effects()) {
                     if (!add(steps, child, level)) {
@@ -70,6 +69,11 @@ final class EnchantmentDamage {
                 }
             }
             default -> {
+                OptionalDouble factor = EraEnchantments.factor(effect, level);
+                if (factor.isPresent()) {
+                    steps.add(new AttackDamageBonus.Step(AttackDamageBonus.Kind.MULTIPLY, (float) factor.getAsDouble()));
+                    return true;
+                }
                 return false; // remove_binomial (random) or a kind this code does not know.
             }
         }

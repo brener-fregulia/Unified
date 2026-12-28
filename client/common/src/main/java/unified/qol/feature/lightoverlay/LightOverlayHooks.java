@@ -5,7 +5,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import unified.client.LoaderHooks;
 import unified.client.era.ClientEra;
@@ -13,6 +12,7 @@ import unified.qol.core.FeatureContext;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraClient;
+import unified.qol.core.era.EraWorldQuads;
 import unified.qol.ui.screen.SettingsKeyBinding;
 
 /**
@@ -30,7 +30,7 @@ public final class LightOverlayHooks {
     private static boolean visible;
     private static ClientLevel level;
     private static LightSampler sampler;
-    private static LightGizmo gizmo;
+    private static LightPicture picture;
     private static View drawn;
     private static long ticks;
 
@@ -60,11 +60,11 @@ public final class LightOverlayHooks {
                 drawn = null;
             }
         });
-        // Runs inside vanilla's per-frame gizmo collection, just before it is handed to the renderer.
+        // Runs while vanilla collects the frame's level state, before its debug drawing.
         LoaderHooks.get().onLevelExtraction(shown -> {
-            LightGizmo current = gizmo;
+            LightPicture current = picture;
             if (current != null && shown == level && !EraClient.hudHidden(Minecraft.getInstance())) {
-                Gizmos.addGizmo(current);
+                EraWorldQuads.show(current);
             }
         });
     }
@@ -77,7 +77,7 @@ public final class LightOverlayHooks {
         SECTIONS.clear();
         level = null;
         sampler = null;
-        gizmo = null;
+        picture = null;
         drawn = null;
     }
 
@@ -105,7 +105,7 @@ public final class LightOverlayHooks {
         boolean block = settings.getBoolean(LightOverlaySettings.BLOCK);
         boolean sky = settings.getBoolean(LightOverlaySettings.SKY);
         if (!block && !sky) {
-            gizmo = null;
+            picture = null;
             drawn = null;
             return;
         }
@@ -119,10 +119,10 @@ public final class LightOverlayHooks {
             return;
         }
         boolean hint = settings.getBoolean(LightOverlaySettings.HINT);
-        LightGizmo.Builder builder = new LightGizmo.Builder(view.quadrant, block, sky);
+        LightPicture.Builder builder = new LightPicture.Builder(view.quadrant, block, sky);
         SECTIONS.visit(at.getX(), at.getY(), at.getZ(), horizontal, vertical, MAX_LABELS,
                 (x, y, z, label) -> builder.add(x, y, z, label, hint));
-        gizmo = builder.build();
+        picture = builder.build();
         drawn = view;
     }
 
@@ -155,7 +155,7 @@ public final class LightOverlayHooks {
 
     /** Numbers in the current picture. */
     public static int labels() {
-        return gizmo == null ? 0 : gizmo.labels();
+        return picture == null ? 0 : picture.labels();
     }
 
     public static int cachedSections() {

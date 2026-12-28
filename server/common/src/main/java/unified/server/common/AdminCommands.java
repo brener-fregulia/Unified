@@ -13,7 +13,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.server.level.ServerPlayer;
 import unified.protocol.server.AdminCommand;
 import unified.protocol.server.ConfigKey;
@@ -29,10 +28,10 @@ import unified.server.common.era.EraCommands;
  */
 public final class AdminCommands {
     static final Identifier PERMISSION = Identifier.fromNamespaceAndPath("unified", "admin");
-    static final PermissionLevel FALLBACK_LEVEL = PermissionLevel.ADMINS;
+    static final OperatorLevel FALLBACK_LEVEL = OperatorLevel.ADMINS;
     /** Changing the configuration (SC9.1, Q-SC19). */
     static final Identifier CONFIG_PERMISSION = Identifier.fromNamespaceAndPath("unified", "admin.config");
-    static final PermissionLevel CONFIG_FALLBACK_LEVEL = PermissionLevel.OWNERS;
+    static final OperatorLevel CONFIG_FALLBACK_LEVEL = OperatorLevel.OWNERS;
     static final String NAMESPACED = CompanionHost.MOD_ID + ":" + AdminCommand.LABEL;
 
     private final CompanionHost host;

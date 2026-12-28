@@ -15,7 +15,23 @@ val modules = listOf(":client:common", ":client:fabric", ":client:neoforge", ":s
 for (module in modules) {
     module.tasks.withType<ProcessResources>().configureEach {
         filesMatching("*.mixins.json") { filter { it.replace("\"JAVA_25\"", "\"JAVA_21\"") } }
+        // A Mixin only this target needs (1.21.10: no gizmos).
+        if (own.resolve("client/java/unified/qol/mixin/WorldQuadsMixin.java").isFile) {
+            filesMatching("qol_unified.mixins.json") {
+                filter { it.replace("\"ZoomMouseMixin\"", "\"WorldQuadsMixin\",\n    \"ZoomMouseMixin\"") }
+            }
+        }
         filesMatching("fabric.mod.json") { filter { it.replace("\"java\": \">=25\"", "\"java\": \">=21\"") } }
+    }
+}
+
+// The shared sources use JSpecify's @Nullable, which Minecraft brings only since 1.21.11. 1.21.10 compiles against the
+// same version and never packages it; an annotation whose class is missing at run time is ignored.
+if (target == "1.21.10") {
+    for (module in modules) {
+        module.extensions.getByType<SourceSetContainer>().forEach { set ->
+            module.dependencies.add(set.compileOnlyConfigurationName, "org.jspecify:jspecify:1.0.0")
+        }
     }
 }
 

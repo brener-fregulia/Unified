@@ -11,8 +11,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -41,6 +39,7 @@ import unified.protocol.wire.FrameCarrier;
 import unified.release.Platform;
 import unified.server.common.AdminCommands;
 import unified.server.common.CompanionHost;
+import unified.server.common.OperatorLevel;
 import unified.server.common.CompanionPayload;
 
 /**
@@ -110,10 +109,9 @@ public final class UnifiedServerForge {
         private volatile Channel<CustomPacketPayload> channel;
         private volatile boolean receiving;
 
-        private static PermissionNode<Boolean> node(Identifier name, PermissionLevel fallback) {
-            Permission level = new Permission.HasCommandLevel(fallback);
+        private static PermissionNode<Boolean> node(Identifier name, OperatorLevel fallback) {
             return new PermissionNode<>(name, PermissionTypes.BOOLEAN,
-                    (player, id, context) -> player != null && player.permissions().hasPermission(level));
+                    (player, id, context) -> player != null && EraCommandPermissions.has(player, fallback));
         }
 
         @Override
@@ -179,20 +177,19 @@ public final class UnifiedServerForge {
          * command source itself carries (also for the console and for commands run as another source).
          */
         @Override
-        public Predicate<CommandSourceStack> permission(Identifier permission, PermissionLevel fallback) {
+        public Predicate<CommandSourceStack> permission(Identifier permission, OperatorLevel fallback) {
             PermissionNode<Boolean> node = nodes.get(permission);
-            Permission level = new Permission.HasCommandLevel(fallback);
             return source -> {
                 ServerPlayer player = source.getPlayer();
                 Identifier handler = PermissionAPI.getActivePermissionHandler();
                 return player == null || handler == null || handler.equals(DefaultPermissionHandler.IDENTIFIER)
-                        ? source.permissions().hasPermission(level) : PermissionAPI.getPermission(player, node);
+                        ? EraCommandPermissions.has(source, fallback) : PermissionAPI.getPermission(player, node);
             };
         }
 
         @Override
-        public Predicate<CommandSourceStack> commandPermission(Identifier permission, PermissionLevel fallback) {
-            return EraCommandPermissions.of(permission(permission, fallback), new Permission.HasCommandLevel(fallback));
+        public Predicate<CommandSourceStack> commandPermission(Identifier permission, OperatorLevel fallback) {
+            return EraCommandPermissions.of(permission(permission, fallback), fallback);
         }
 
         @Override

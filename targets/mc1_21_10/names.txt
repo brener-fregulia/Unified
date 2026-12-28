@@ -10,14 +10,13 @@ call      net.minecraft.client.gui.GuiGraphicsExtractor.textWithWordWrap       d
 call      net.minecraft.client.gui.GuiGraphicsExtractor.item                   renderItem
 call      net.minecraft.client.gui.GuiGraphicsExtractor.fakeItem               renderFakeItem
 call      net.minecraft.client.gui.GuiGraphicsExtractor.itemDecorations        renderItemDecorations
-call      net.minecraft.client.gui.GuiGraphicsExtractor.outline                renderOutline
+call      net.minecraft.client.gui.GuiGraphicsExtractor.outline                submitOutline
 call      net.minecraft.client.gui.GuiGraphicsExtractor.horizontalLine         hLine
 call      net.minecraft.client.gui.GuiGraphicsExtractor.verticalLine           vLine
 
 # What draws with it.
 override  net.minecraft.client.gui.components.Renderable.extractRenderState                 render
 override  net.minecraft.client.gui.components.AbstractWidget.extractWidgetRenderState       renderWidget
-override  net.minecraft.client.gui.components.AbstractButton.extractContents                renderContents
 override  net.minecraft.client.gui.components.AbstractSelectionList.Entry.extractContent    renderContent
 override  net.minecraft.client.gui.screens.Screen.extractMenuBackground                     renderMenuBackground
 override  net.minecraft.client.gui.screens.Screen.extractBlurredBackground                  renderBlurredBackground
@@ -48,13 +47,10 @@ name  net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay 
 name  net.fabricmc.fabric.api.resource.v1.ResourceLoader.registerReloadListener     registerReloader
 name  net.fabricmc.fabric.api.resource.v1.ResourceLoader.addListenerOrdering        addReloaderOrdering
 
-# Test code only.
+# Test code only. The input accessors of the client game tests have other class names: adapters.
 name  net.minecraft.client.Minecraft.resizeGui                                      resizeDisplay
 type  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents                  net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
 name  net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent  modifyEntriesEvent
-name  net.fabricmc.fabric.mixin.client.gametest.input.KeyboardHandlerAccessor.invokeKeyPress  invokeOnKey
-name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnButton     invokeOnMouseButton
-name  net.fabricmc.fabric.mixin.client.gametest.input.MouseHandlerAccessor.invokeOnScroll     invokeOnMouseScroll
 
 # ---- Names that 1.21.11 changed: the sources above and the 1.21.11 adapters both use the newer ones. ----
 type      net.minecraft.resources.Identifier                                        net.minecraft.resources.ResourceLocation
@@ -73,3 +69,5 @@ type      net.minecraft.world.entity.npc.villager.VillagerProfession            
 type      net.minecraft.world.level.gamerules.GameRules                             net.minecraft.world.level.GameRules
 name      net.minecraft.resources.ResourceKey.identifier                            location
 name      net.minecraft.client.resources.sounds.SoundInstance.getIdentifier         getLocation
+name      net.minecraft.world.entity.player.Player.isWithinEntityInteractionRange   canInteractWithEntity
+name      net.minecraft.world.entity.player.Player.isWithinBlockInteractionRange    canInteractWithBlock

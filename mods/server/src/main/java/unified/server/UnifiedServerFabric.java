@@ -16,7 +16,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionLevel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.protocol.NamespacedId;
@@ -26,6 +25,7 @@ import unified.protocol.wire.FrameCarrier;
 import unified.release.Platform;
 import unified.server.common.AdminCommands;
 import unified.server.common.CompanionHost;
+import unified.server.common.OperatorLevel;
 import unified.server.common.CompanionPayload;
 
 /**
@@ -146,7 +146,7 @@ public final class UnifiedServerFabric implements ModInitializer {
         }
 
         @Override
-        public Predicate<CommandSourceStack> permission(Identifier permission, PermissionLevel fallback) {
+        public Predicate<CommandSourceStack> permission(Identifier permission, OperatorLevel fallback) {
             return EraPermissions.require(permission, fallback);
         }
 

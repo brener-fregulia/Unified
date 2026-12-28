@@ -2,15 +2,15 @@ package unified.qol.feature.lightoverlay;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.gizmos.Gizmo;
-import net.minecraft.gizmos.GizmoPrimitives;
 import net.minecraft.world.phys.Vec3;
+import unified.qol.core.era.WorldQuads;
 
 /**
- * An immutable picture of every visible number: flat rectangles just above each surface, drawn by vanilla's gizmo
- * renderer with its normal depth test, so blocks in front hide them. Built when something changes, not per frame.
+ * An immutable picture of every visible number: flat rectangles just above each surface, drawn by vanilla's own debug
+ * drawing (EraWorldQuads: gizmos since 1.21.11) with its normal depth test, so blocks in front hide them. Built when
+ * something changes, not per frame.
  */
-final class LightGizmo implements Gizmo {
+final class LightPicture implements WorldQuads {
     // Vanilla draws opaque gizmos before the others and lets neither hide the other by depth, so the plate is opaque
     // and the ink just short of it: the ink always ends up on top.
     static final int BLOCK_COLOR = 0xFEFFE08A;
@@ -24,7 +24,7 @@ final class LightGizmo implements Gizmo {
     private final int[] colors;
     private final int labels;
 
-    private LightGizmo(List<Vec3> corners, List<Integer> colors, int labels) {
+    private LightPicture(List<Vec3> corners, List<Integer> colors, int labels) {
         this.corners = corners.toArray(Vec3[]::new);
         this.colors = colors.stream().mapToInt(Integer::intValue).toArray();
         this.labels = labels;
@@ -35,9 +35,9 @@ final class LightGizmo implements Gizmo {
     }
 
     @Override
-    public void emit(GizmoPrimitives out, float alpha) {
+    public void emit(Sink out) {
         for (int i = 0; i < colors.length; i++) {
-            out.addQuad(corners[4 * i], corners[4 * i + 1], corners[4 * i + 2], corners[4 * i + 3], colors[i]);
+            out.quad(corners[4 * i], corners[4 * i + 1], corners[4 * i + 2], corners[4 * i + 3], colors[i]);
         }
     }
 
@@ -107,8 +107,8 @@ final class LightGizmo implements Gizmo {
             return new Vec3(plane.x + v * upX - u * upZ, plane.y + lift, plane.z + v * upZ + u * upX);
         }
 
-        LightGizmo build() {
-            return new LightGizmo(corners, colors, labels);
+        LightPicture build() {
+            return new LightPicture(corners, colors, labels);
         }
     }
 

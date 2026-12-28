@@ -12,7 +12,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionLevel;
 import org.slf4j.Logger;
 import unified.protocol.NamespacedId;
 import unified.protocol.ProtocolLimits;
@@ -41,9 +40,9 @@ public final class CompanionHost {
     /** The companion's own policy file in the loader's configuration directory (Q-SC11). */
     public static final String CONFIG_FILE = "unified-server.json";
     static final Identifier SHULKER_PERMISSION = Identifier.fromNamespaceAndPath("unified", "shulker_access");
-    static final PermissionLevel SHULKER_FALLBACK = PermissionLevel.GAMEMASTERS;
+    static final OperatorLevel SHULKER_FALLBACK = OperatorLevel.GAMEMASTERS;
     /** Every permission the companion asks for, with its operator level, for loaders that register them ahead. */
-    public static final Map<Identifier, PermissionLevel> PERMISSIONS = Map.of(
+    public static final Map<Identifier, OperatorLevel> PERMISSIONS = Map.of(
             AdminCommands.PERMISSION, AdminCommands.FALLBACK_LEVEL,
             AdminCommands.CONFIG_PERMISSION, AdminCommands.CONFIG_FALLBACK_LEVEL,
             SHULKER_PERMISSION, SHULKER_FALLBACK);
@@ -87,10 +86,10 @@ public final class CompanionHost {
         void send(ServerPlayer player, byte[] frame);
 
         /** A named permission, or an operator level without a permissions mod. */
-        Predicate<CommandSourceStack> permission(Identifier permission, PermissionLevel fallback);
+        Predicate<CommandSourceStack> permission(Identifier permission, OperatorLevel fallback);
 
         /** The same for a node of the command tree, where a loader may need a predicate type of its own (NeoForge 26.4). */
-        default Predicate<CommandSourceStack> commandPermission(Identifier permission, PermissionLevel fallback) {
+        default Predicate<CommandSourceStack> commandPermission(Identifier permission, OperatorLevel fallback) {
             return permission(permission, fallback);
         }
 
