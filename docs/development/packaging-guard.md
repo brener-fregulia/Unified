@@ -115,8 +115,9 @@ universal JAR: Fabric JARs are remapped and NeoForge and Forge JARs are not. It
 holds `unified-client-…-fabric.jar`, `-neoforge.jar` and `forge/…-forge.jar`, and
 the same three for the server. A remapped JAR may not name Minecraft classes in
 Mojang's names; `verifyNamedJars` applies the client-class rule to the server
-before remapping. `verifyDistNegative` runs the `legacy` suite. There is no Paper
-JAR for this target yet.
+before remapping. `verifyDistNegative` runs the `legacy` suite. Since 2026-12-27
+`server/unified-server-…-paper.jar` is there too, under the same contract as on
+26.x: Paper runs Mojang's names, so it is not remapped.
 
 Every target also checks the Java level (`--java N`): no class of a JAR, nested
 JARs included, may need a Java newer than the target's (21 for 1.21.11, 25

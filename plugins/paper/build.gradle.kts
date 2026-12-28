@@ -36,6 +36,9 @@ val shulkerBundled: Configuration by configurations.creating {
     isTransitive = false
 }
 
+@Suppress("UNCHECKED_CAST")
+val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> ProjectDependency
+
 dependencies {
     compileOnly("io.papermc.paper:paper-api:${property("paper_api_version$targetSuffix")}")
     implementation(project(":libs:protocol"))
@@ -46,7 +49,7 @@ dependencies {
     compileOnly(project(":plugins:paper-shulker", "apiElements"))
     // Explicit: paperweight also publishes a "reobf" variant, which 26.x never uses.
     shulkerBundled(project(":plugins:paper-shulker", "runtimeElements"))
-    shulkerBundled(project(":server:common"))
+    shulkerBundled(minecraftProject(":server:common")) // Paper runs Mojang's names on every target
 
     testImplementation("io.papermc.paper:paper-api:${property("paper_api_version$targetSuffix")}")
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
@@ -59,7 +62,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 25
+    options.release = rootProject.extra["javaRelease"] as Int
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all,-processing,-classfile", "-Werror"))
 }

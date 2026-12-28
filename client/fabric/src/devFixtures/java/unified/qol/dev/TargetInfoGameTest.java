@@ -71,7 +71,7 @@ final class TargetInfoGameTest {
             server = world.getServer();
             TestEra.waitForChunks(world);
             server.runCommand("gamemode survival @a");
-            server.runCommand("gamerule randomTickSpeed 0");
+            server.runCommand("gamerule random_tick_speed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             lookAtTarget();
@@ -208,7 +208,7 @@ final class TargetInfoGameTest {
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
-                        server.runCommand("gamerule randomTickSpeed 0");
+                        server.runCommand("gamerule random_tick_speed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             ctx.runOnClient(mc -> {
@@ -247,7 +247,7 @@ final class TargetInfoGameTest {
             server.runCommand("gamemode survival @a");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
-            server.runCommand("gamerule randomTickSpeed 0");
+            server.runCommand("gamerule random_tick_speed 0");
             server.runCommand("fill -3 99 -3 3 99 5 stone");
             server.runCommand("fill -3 100 -3 3 103 5 air");
             ctx.runOnClient(mc -> {
@@ -1632,9 +1632,16 @@ final class TargetInfoGameTest {
         remove("cow");
 
         server.runCommand("summon cow 0.5 100 2.5 {NoAI:1b,Silent:1b,Age:-24000,AgeLocked:1b,Rotation:[180f,0f]}");
-        check(waitFor(() -> hasLineStarting("Age locked")), "age locked: " + drawn().lines());
-        queriesWhileWatching(40);
-        check(!hasLineStarting("Grows up in "), "locked: no countdown " + drawn().lines());
+        if (TestEra.AGE_LOCK) {
+            check(waitFor(() -> hasLineStarting("Age locked")), "age locked: " + drawn().lines());
+            queriesWhileWatching(40);
+            check(!hasLineStarting("Grows up in "), "locked: no countdown " + drawn().lines());
+        } else {
+            // This Minecraft ignores the tag: the calf grows, and nothing may claim a lock.
+            check(waitFor(() -> hasLineStarting("Grows up in ")), "no age lock, countdown: " + drawn().lines());
+            queriesWhileWatching(40);
+            check(!hasLineStarting("Age locked"), "no age lock: " + drawn().lines());
+        }
         remove("cow");
 
         start = queriesSent();

@@ -26,9 +26,13 @@ final class TimersScenario {
         command.accept(KILL);
 
         command.accept("summon minecraft:cow" + AT + "{NoAI:1b,Silent:1b,Age:-24000,AgeLocked:1b,Tags:[\"at3t\"]}");
-        check(waitFor(ctx, lines, l -> l.equals("Age locked")), where + ": age locked, lines " + lines.get());
+        // Before 26.1 only Paper has an age lock (Bukkit's own, under the same tag); vanilla ignores the tag.
+        boolean locks = unified.test.era.TestEra.AGE_LOCK || where.equals("paper");
+        String expected = locks ? "Age locked" : "Grows up in ";
+        String absent = locks ? "Grows up in " : "Age locked";
+        check(waitFor(ctx, lines, l -> l.startsWith(expected)), where + ": age lock, lines " + lines.get());
         ctx.waitTicks(40);
-        check(lines.get().stream().noneMatch(l -> l.startsWith("Grows up in ")), where + ": locked, no countdown");
+        check(lines.get().stream().noneMatch(l -> l.startsWith(absent)), where + ": age lock, not " + absent);
         command.accept(KILL);
 
         command.accept("summon minecraft:villager" + AT + "{NoAI:1b,Silent:1b,Tags:[\"at3t\"],VillagerData:"
