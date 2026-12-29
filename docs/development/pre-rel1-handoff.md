@@ -385,10 +385,21 @@ The driver works on every version since this session (before, not on 1.21.4 and 
 
 | Minecraft | NeoForge | Forge |
 | --- | --- | --- |
-| 1.21.10 | Inventory Tabs, Settings, Unified Search PASS | Not run |
-| 1.21.4 | Chat Heads, Inventory Tabs PASS | Chat Heads PASS |
-| 1.21.3 | Chat Heads, Inventory Tabs PASS | Not run |
-| 1.21.1 | Chat Heads PASS | Not run |
+| 1.21.10 | Inventory Tabs, Settings, Unified Search, Inventory Search, Light Overlay, Container Access, Food HUD, Chat Heads, Enhanced Debug PASS | Not run |
+| 1.21.4 | Chat Heads, Inventory Tabs, Target Info, Settings PASS | Chat Heads, Inventory Tabs, Target Info PASS |
+| 1.21.3 | Chat Heads, Inventory Tabs PASS | Chat Heads, Inventory Tabs PASS |
+| 1.21.1 | Chat Heads, Inventory Tabs, Target Info PASS | Chat Heads, Inventory Tabs, Target Info PASS |
+| 1.21 | Not yet: see "Continue here" | Chat Heads, Inventory Tabs PASS |
+
+Target Info takes longer than nine minutes when the machine is busy; do not set a shorter limit than the default.
+
+**Defect found and fixed: Forge with both products**
+
+Forge did not start with Unified Client and Unified Server in the same `mods` folder, on any version: both JARs held
+the shared libraries unpacked, and Forge refuses two mods with the same packages. The libraries are nested now, as on
+Fabric and NeoForge. Checks: `MC=<version> bash tests/packaged/settings.sh start forge|neoforge with-server` PASS on
+Forge 26.3, 1.21.7 and 1.21 and on NeoForge 26.3 and 1.21.7; the unchanged Forge server game tests PASS on 26.3 (53),
+1.21.7 (53) and 1.21 (52); two new negative packaging cases (F15, F16).
 
 **Also checked**
 
@@ -404,7 +415,6 @@ The driver works on every version since this session (before, not on 1.21.4 and 
 
 1. NeoForge and Forge client scenarios on 1.21.10 and earlier, one at a time (Fabric has the focused set):
    `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
-   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`. They work on
-   1.21.4 and earlier too since 2026-12-29.
+   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`.
 2. Fixtures (PO), then the dedicated TCP cases of every 1.21.x target.
 3. The questions of the [completion audit](development-completion-audit-2026-12-29.md#4-decisions-for-the-po).
