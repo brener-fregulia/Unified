@@ -166,6 +166,32 @@ tasks.withType<net.neoforged.nfrtgradle.NeoFormRuntimeTask>().configureEach {
         .map { it.executablePath.asFile.absolutePath }
 }
 
+// NeoForge 21.0 nests MixinExtras 0.3.5, which skips @WrapMethod without a word: Fabric's test module needs it. Tests
+// only: a JAR in mods/ nests 0.4.1, and NeoForge loads the newest copy. Unified's own Mixins use nothing newer than
+// 0.3.5, and the packaged start runs with what NeoForge brings.
+if (providers.gradleProperty("unified.mc").orNull == "1.21") {
+    val mixinExtras = configurations.create("newerMixinExtras") { isTransitive = false }
+    dependencies { mixinExtras("io.github.llamalad7:mixinextras-neoforge:0.4.1") }
+    val holder = tasks.register<Jar>("mixinExtrasHolder") {
+        archiveFileName = "mixinextras-holder.jar"
+        destinationDirectory = layout.buildDirectory.dir("holder")
+        manifest.attributes("FMLModType" to "GAMELIBRARY", "Automatic-Module-Name" to "unified.test.holder")
+        from(mixinExtras) { into("META-INF/jarjar") }
+        from(resources.text.fromString("""{"jars": [{"identifier": {"group": "io.github.llamalad7", "artifact": "mixinextras-neoforge"},
+            "version": {"range": "[0.4.1,)", "artifactVersion": "0.4.1"},
+            "path": "META-INF/jarjar/mixinextras-neoforge-0.4.1.jar", "isObfuscated": false}]}""")) {
+            into("META-INF/jarjar")
+            rename { "metadata.json" }
+        }
+    }
+    tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach {
+        val jar = holder.flatMap { it.archiveFile }
+        inputs.file(jar)
+        val mods = gameDirectory.map { it.dir("mods").asFile }
+        doFirst { jar.get().asFile.copyTo(mods.get().resolve("mixinextras-holder.jar"), overwrite = true) }
+    }
+}
+
 // No early loading window: it is not the game's own window, so the test window rules (focus, placement) and the
 // game-test Mixins do not cover it. No version check: a test run needs no network.
 tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach {
