@@ -368,6 +368,9 @@ so playing sounds return to vanilla volume.
   disable. No Mixin. It receives every sound that resolves, **including
   muted ones**, because listeners are notified before the zero-volume
   check (§3.2).
+  Minecraft 1.21 to 1.21.5 check the volume first and tell no listener
+  about a silent sound; only there an observing Mixin at that check
+  records it, so the list is the same on every version (2026-12-29).
 - **Bounded.** At most 128 distinct event ids (Q-SC6), least recently
   heard evicted first. One entry per id, not per play.
 - **Per entry:** event id, category of the last play, last-heard time

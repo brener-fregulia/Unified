@@ -44,9 +44,10 @@ public final class SoundControlHooks {
 
     private static final RecentSounds<Identifier, SoundSource> RECENT =
             new RecentSounds<>(SoundControlSettings.RECENT_CAPACITY);
-    // Vanilla notifies listeners before its zero-volume check, so muted sounds are recorded too (§3.2).
-    private static final SoundEventListener LISTENER = unified.qol.core.era.EraClient.soundListener(sound ->
-            RECENT.record(sound.getIdentifier(), sound.getSource(), System.nanoTime() / 1_000_000L));
+    // Vanilla notifies listeners before its zero-volume check, so muted sounds are recorded too (§3.2). Up to 1.21.5
+    // it checks first; there SkippedSoundMixin reports them to skipped().
+    private static final SoundEventListener LISTENER =
+            unified.qol.core.era.EraClient.soundListener(SoundControlHooks::record);
     private static boolean historyWanted;
     private static SoundManager listeningTo;
 
@@ -87,6 +88,17 @@ public final class SoundControlHooks {
                         e);
             }
             return 1f;
+        }
+    }
+
+    private static void record(SoundInstance sound) {
+        RECENT.record(sound.getIdentifier(), sound.getSource(), System.nanoTime() / 1_000_000L);
+    }
+
+    /** A sound the game skipped for its zero volume without telling its listeners (up to 1.21.5). */
+    public static void skipped(SoundInstance sound) {
+        if (listeningTo != null) {
+            record(sound);
         }
     }
 
