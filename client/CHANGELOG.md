@@ -51,6 +51,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   order and shortcuts are unchanged, and the switch takes effect at once. In REI, choose "Unified" once as its input
   method; the Unified Search page in Unified Settings explains how. Both viewers stay optional (RV3).
 - With JEI, the experimental Inventory Tabs can again stand beside a tall chest; JEI moves its bookmarks aside (RV3).
+- JEI and REI also work with Unified on NeoForge, and JEI on Forge for 1.21.1, wherever the viewer has an official build
+  with the needed API (RV4).
+- On Minecraft 1.21 and 1.21.1, EMI's panels leave room for Unified's search field and tabs. EMI keeps its own search,
+  because its API does not allow a live switch, and keeps `Ctrl+F` (RV4).
 - Enhanced Debug (ED0–ED2): a color swatch beside each text entry of the F3 + F6 debug options opens a color
   picker (presets, hex, sliders, reset, restore palette defaults); the F3 overlay uses a restrained semantic
   palette by default. Vanilla modes and profiles are unchanged; turning the feature off restores vanilla colors and

@@ -390,10 +390,23 @@ final class SettingsWorkspaceGameTest {
         ctx.waitTicks(2);
         check(confirmedLink().endsWith("/en-US/features/target_info/"), "Enter opens the same confirmation");
         dismissConfirmation();
-        // A feature the website does not document (a development sample) gets no button.
-        selectFeature("dev_live_toggle");
-        check(locate(WorkspaceKeys.DOCS_FEATURE).isEmpty() && locate(WorkspaceKeys.BACK).isPresent(),
-                "no documentation button for an undocumented feature");
+        // A feature the website does not document (a development sample) gets no button. A packaged Production client
+        // has no sample at all: there every feature a player can open must have its button.
+        boolean packaged = "packaged".equals(System.getProperty("unified.test.instance"));
+        check(QolUnifiedClient.core().registry().find("dev_live_toggle").isPresent() != packaged,
+                "the development samples exist in development only (packaged: " + packaged + ")");
+        if (packaged) {
+            for (unified.qol.core.Feature feature : QolUnifiedClient.core().registry().features()) {
+                String id = feature.descriptor().id();
+                selectFeature(id);
+                check(id.equals(selected()) && locate(WorkspaceKeys.DOCS_FEATURE).isPresent(),
+                        "documentation button for " + id + ", selected " + selected());
+            }
+        } else {
+            selectFeature("dev_live_toggle");
+            check(locate(WorkspaceKeys.DOCS_FEATURE).isEmpty() && locate(WorkspaceKeys.BACK).isPresent(),
+                    "no documentation button for an undocumented feature");
+        }
         back();
         // Portuguese maps to pt-BR.
         language("pt_br");

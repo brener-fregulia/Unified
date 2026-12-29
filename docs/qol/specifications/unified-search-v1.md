@@ -986,8 +986,8 @@ same results. No tooltip-local search or change to ranking or settings.
 
 **[Approved 2026-12-22]** by the PO: Q-USR13 option 0 and Q-RV1 to Q-RV4
 ([decisions](../../discovery/rm3-recipe-viewers.md#recommendation-for-q-usr13-and-rv3rv4)).
-**[Implemented 2026-12-22]** for Fabric 26.3 and 26.4. NeoForge has no
-client yet. Release qualification is RV4.
+**[Implemented 2026-12-22]** for Fabric 26.3 and 26.4. The other loaders and
+EMI are §18. Release qualification is RV4.
 
 ### 17.1 Contract
 
@@ -1008,8 +1008,8 @@ client yet. Release qualification is RV4.
 
 | Class | Role |
 | --- | --- |
-| `unified.client.fabric.UnifiedJeiPlugin` | The `jei_mod_plugin` entry point. Wraps JEI's default storage of names and adds elements by name; reports the tabs column as an extra GUI area |
-| `unified.client.fabric.UnifiedReiPlugin` | The `rei_client` entry point. Offers the input method `unified_client:unified_search`; focuses REI's field |
+| `unified.qol.viewer.UnifiedJeiPlugin` | The `jei_mod_plugin` entry point. Wraps JEI's default storage of names and adds elements by name; reports the tabs column as an extra GUI area |
+| `unified.qol.viewer.UnifiedReiPlugin` | The `rei_client` entry point. Offers the input method `unified_client:unified_search`; focuses REI's field |
 | `unified.qol.core.gui.RecipeViewers` | Core registry that the features ask. It names no viewer type |
 | `ViewerSearch`, `TermNames`, `ViewerNotices` in `unified.qol.feature.unifiedsearch` | Live state per viewer, matching one word against item names, and the lines in Unified Settings |
 
@@ -1066,3 +1066,54 @@ Suite `rv3` on the packaged client with the official viewer JARs, real input,
 Portuguese and English: `RV3-NONE`, `RV3-JEI`, `RV3-REI`, `RV3-JEI-REI` and
 `RV3-JEI-REPLACED` (another mod replaces JEI's storage). Results are in the
 [RV3 record](../../discovery/rm3-recipe-viewers.md#rv3-implementation-2026-12-22).
+
+## 18. EMI and the other loaders (RV4, 2026-12-29)
+
+Scope **[Approved 2026-12-29]**: EMI on Minecraft 1.21 and 1.21.1, and JEI
+and REI on NeoForge and Forge wherever an official build exists. The contract
+of §17.1 stays the same for every viewer and loader.
+
+### 18.1 One adapter, every loader
+
+The adapters are in `:client:common` (`unified.qol.viewer`) and are compiled
+once. Only the way a viewer finds them differs.
+
+| Viewer | Fabric | NeoForge | Forge |
+| --- | --- | --- | --- |
+| JEI | entry point `jei_mod_plugin` | `@JeiPlugin` | `@JeiPlugin`, 1.21.1 only |
+| REI | entry point `rei_client` | `@REIPluginClient`, in `UnifiedReiNeoForge` | No official build |
+| EMI | entry point `emi`, 1.21 and 1.21.1 | `@EmiEntrypoint`, 1.21 and 1.21.1 | No official build |
+
+- Nothing is bundled and nothing is required. Without the viewer its adapter
+  class is never loaded.
+- JEI's search needs the API of the JEI builds for 1.21.1, 1.21.11 and
+  26.1.2 or later. JEI builds for other releases lack it: there JEI keeps its
+  own search, and Unified has no JEI adapter.
+
+### 18.2 EMI keeps its own search
+
+EMI's public API lets a mod add search aliases only while EMI reloads
+(`EmiRegistry.addAlias`), and offers no way to remove them. The contract's
+live switch (§17.1, points 2 and 3) cannot be met with it, and Unified uses no
+EMI internals. So, as decided in Q-USR13:
+
+- EMI's search is EMI's own. Unified Settings says that the integration is not
+  available for EMI. Unified Search still works in every Unified field.
+- Unified tells EMI which areas its own widgets use, so EMI's panels do not
+  cover them.
+- **Ctrl+F belongs to EMI** whenever it is installed. EMI's API does not tell
+  whether its panel is hidden, so Inventory Search does not take the key back
+  then, unlike with JEI and REI.
+
+### 18.3 REI on Fabric 1.21.2 and 1.21.3
+
+REI 17.0.807 needs Architectury, whose version for Minecraft 1.21.2 and
+1.21.3 is 14.0.4. Its Fabric build announces a key **release** as a second key
+press (`MixinKeyboardHandler.wrapKeyReleased` fires `KEY_PRESSED_PRE`; 15.0.3,
+for 1.21.4, fires `KEY_RELEASED_PRE`). REI's Ctrl+O, which shows or hides its
+panel, therefore undoes itself as soon as the key is released.
+
+The cause is in Architectury and does not involve Unified. Unified does not
+work around it: that would mean changing how Architectury or REI handle keys,
+and no public API offers it. **On Fabric 1.21.2 and 1.21.3** Ctrl+O does not
+keep REI's panel hidden. Search, the panel itself and Unified's fields work.

@@ -11,7 +11,8 @@ the player and tested independently. No dependency is authorized by RM3.
 contract and Q-RV1 to Q-RV4 on 2026-12-22; Unified Client now carries
 optional JEI and REI adapters
 ([specification](../qol/specifications/unified-search-v1.md#17-recipe-viewers-rv3-2026-12-22)).
-RV4, the release qualification, has not started.
+RV4 started on 2026-12-29 (EMI on 1.21 and 1.21.1, NeoForge and Forge:
+[specification §18](../qol/specifications/unified-search-v1.md#18-emi-and-the-other-loaders-rv4-2026-12-29)).
 
 - [RV1 inventory](#rv1-inventory-2026-12-22)
 - [RV2 evaluation in the game](#rv2-evaluation-in-the-game-2026-12-22)

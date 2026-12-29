@@ -268,7 +268,7 @@ Numbers follow the R1a brief.
 | 20d | Missing Mod Menu entry point class (FR1.1) | Client | `missing required unified/client/fabric/UnifiedModMenu.class` |
 | 20e | REI bundled in the client (RV3) | Client | `contains forbidden me/shedaniel/rei/api/client/plugins/REIClientPlugin.class` |
 | 20f | JEI declared as a dependency (RV3) | Client | `fabric.mod.json depends forbidden mod jei` |
-| 20g | Missing JEI adapter (RV3) | Client | `missing required unified/client/fabric/UnifiedJeiPlugin.class` |
+| 20g | Missing JEI adapter (RV3) | Client | `missing required unified/qol/viewer/UnifiedJeiPlugin.class` |
 | 24a | Suspended Inventory Sort class in the client (SA3.3) | Client | `contains forbidden unified/qol/feature/inventorysort/InventorySort.class` (or the development-content rule) |
 | 24b | A production class registering Inventory Sort (SA3.3) | Client | `references unified/qol/feature/inventorysort/` |
 | 24c | Inventory Sort translations in the client (SA3.3) | Client | `contains forbidden text qol_unified.feature.inventory_sort.` |
@@ -372,6 +372,11 @@ Mixin configurations and entry points.
 - Since 2026-12-24 the client in `dist/` is one JAR for Fabric and NeoForge
   and the universal client rules apply to it. No server artifact has NeoForge
   metadata.
+- Since RV4 (2026-12-29) the viewer adapters are `unified/qol/viewer/` in every
+  client JAR: `UnifiedJeiPlugin` and `UnifiedReiPlugin` where the viewer has the
+  needed API, `UnifiedEmiPlugin` on 1.21 and 1.21.1 only, and
+  `UnifiedReiNeoForge` in the NeoForge JAR. Forge carries only the JEI adapter,
+  on 1.21.1. No JAR contains a viewer class or declares a viewer.
 - A passing contract is no stability claim. The NeoForge JAR for 1.21.2 is
   built and tested against NeoForge **21.2.1-beta**, because upstream has only
   betas for that release. It is distributed as **beta** [Approved 2026-12-29].
