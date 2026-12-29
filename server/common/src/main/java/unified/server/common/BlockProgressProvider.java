@@ -51,10 +51,9 @@ final class BlockProgressProvider {
         boolean frozen = level.tickRateManager().isFrozen() && !level.tickRateManager().isSteppingForward();
         return switch (be) {
             case AbstractFurnaceBlockEntity furnace -> {
-                CompoundTag t = furnace.saveCustomOnly(level.registryAccess());
-                yield BlockProgress.furnace(now, frozen, stalled(level, furnace), EraSaves.intOr(t, "lit_time_remaining", 0),
-                        EraSaves.intOr(t, "lit_total_time", 0), EraSaves.intOr(t, "cooking_time_spent", 0),
-                        EraSaves.intOr(t, "cooking_total_time", 0));
+                FurnaceTimes t = FurnaceTimes.of(level, furnace);
+                yield BlockProgress.furnace(now, frozen, stalled(level, furnace), t.fuelLeft(), t.fuelTotal(), t.cooked(),
+                        t.cookTotal());
             }
             case BrewingStandBlockEntity stand -> {
                 CompoundTag t = stand.saveCustomOnly(level.registryAccess());
