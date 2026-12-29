@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,6 +87,28 @@ public abstract class RowList<E extends WidgetRow<E>> extends ContainerObjectSel
     @Override
     public Optional<GuiEventListener> getChildAt(double x, double y) {
         return Optional.ofNullable(rowAt(x, y));
+    }
+
+    /** As vanilla's, which looks for the row as if all had one height, in a method nobody may change (until 1.21.4). */
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        if (!isValidMouseClick(button)) {
+            return false;
+        }
+        updateScrollingState(x, y, button);
+        if (!isMouseOver(x, y)) {
+            return false;
+        }
+        E row = rowAt(x, y);
+        if (row != null && row.mouseClicked(x, y, button)) {
+            if (getFocused() != row && getFocused() instanceof ContainerEventHandler before) {
+                before.setFocused(null);
+            }
+            setFocused(row);
+            setDragging(true);
+            return true;
+        }
+        return button == 0 && x >= scrollBarX() && x < scrollBarX() + 6; // the bar's own width
     }
 
     @Override

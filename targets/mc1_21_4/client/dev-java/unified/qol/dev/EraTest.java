@@ -1,11 +1,10 @@
 package unified.qol.dev;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.terraformersmc.modmenu.gui.widget.ModListWidget;
-import com.terraformersmc.modmenu.gui.widget.entries.ModListEntry;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.server.packs.PackType;
 import org.lwjgl.glfw.GLFW;
@@ -36,8 +35,8 @@ final class EraTest {
         return new ChatScreen("");
     }
 
-    /** The middle of a Mod Menu row, in window pixels. */
-    static double[] rowCenter(Minecraft mc, ModListWidget list, ModListEntry entry) {
+    /** The middle of a Mod Menu row, in window pixels. Without its types: scenarios run without Mod Menu too. */
+    static double[] rowCenter(Minecraft mc, AbstractSelectionList<?> list, Object entry) {
         int scale = (int) mc.getWindow().getGuiScale(); // a whole number
         int index = list.children().indexOf(entry);
         return new double[] {(list.getRowLeft() + list.getRowRight()) / 2.0 * scale,

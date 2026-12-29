@@ -440,7 +440,8 @@ final class InventorySearchGameTest {
         check(visible(), "on again without a restart");
         ctrlF();
         type("stone");
-        check(matches().count() >= 1, "and it searches");
+        check(matches().count() >= 1, "and it searches: \"" + text() + "\", focused " + focused() + ", stone "
+                + countOf(0, 27, "stone"));
         close();
     }
 
@@ -455,7 +456,8 @@ final class InventorySearchGameTest {
         check(ctx.computeOnClient(mc -> mc.getWindow().getGuiScaledHeight()) == 240, "smallest auto height");
         clear();
         server.runCommand("setblock " + BLOCK2 + " chest[facing=north,type=right]");
-        openBlock("chest[facing=north,type=left]", "{CustomName:\"Renamed storage chest for every spare block\","
+        openBlock("chest[facing=north,type=left]", "{CustomName:" + unified.test.era.EraData.text(
+                "\"Renamed storage chest for every spare block\"") + ","
                 + "Items:[{Slot:0b,id:\"stone\",count:1},{Slot:20b,id:\"diamond\",count:1}]}");
         check(ctx.computeOnClient(mc -> mc.player.containerMenu.slots.size()) == 90, "double chest");
         check(!iconVisible() && !visible() && placement() == SearchFieldLayout.Placement.NONE,
@@ -1174,6 +1176,7 @@ final class InventorySearchGameTest {
     }
 
     private void openBlock(String block, String nbt) {
+        server.runCommand("setblock " + BLOCK + " air"); // before 1.21.5 the same block again would stay empty
         server.runCommand("setblock " + BLOCK + " " + block + nbt);
         server.runCommand("tp @a 0.5 100 0.5 0 35");
         ctx.waitTicks(3);
