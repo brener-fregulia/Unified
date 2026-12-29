@@ -83,7 +83,7 @@ def save(directory, plan):
 
 
 def is_runner(command):
-    return any(part.endswith("tests/acceptance/runner.py") or part == "runner.py" for part in command)
+    return any(part.replace("\\", "/").endswith("tests/acceptance/runner.py") or part == "runner.py" for part in command)
 
 
 def attempt_state(attempt):

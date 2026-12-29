@@ -672,6 +672,11 @@ class ValidationPlanTest(Directory):
         counts = validation_plan.summary(plan)["scenario_counts"]
         self.assertEqual((1, 1), (counts["PASS"], counts["FAIL"]))
 
+    def test_the_runner_is_recognised_with_either_path_separator(self):
+        self.assertTrue(validation_plan.is_runner(["python", r"D:\a\Unified\tests\acceptance\runner.py"]))
+        self.assertTrue(validation_plan.is_runner(["python3", "tests/acceptance/runner.py"]))
+        self.assertFalse(validation_plan.is_runner(["python3", "tests/other/runner_check.py"]))
+
     def test_eta_lists_unknown_tasks_instead_of_guessing(self):
         self.cli("create", "m")
         self.cli("add", "m", "done", *self.py("pass"))

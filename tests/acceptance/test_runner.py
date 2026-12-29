@@ -584,6 +584,8 @@ class ParallelAcceptanceTest(unittest.TestCase):
         self.assertEqual("critical host pressure (test)", runner.CURRENT.stats["interrupted"])
         runner.CURRENT.stats = None
 
+    @unittest.skipUnless(runner.sys.platform == "linux", "process groups; on Windows the job ends with the runner "
+                         "(KILL_ON_JOB_CLOSE, checked by AT1-TIMEOUT)")
     def test_an_interrupted_run_stops_launches_running_in_worker_threads(self):
         """AT4.2 finding: a signal reaches the main thread; owned games in worker threads must still be stopped
         before the runner exits, never left running."""
@@ -667,6 +669,7 @@ class ParallelAcceptanceTest(unittest.TestCase):
         results = runner.schedule([self.game("A", ":a"), self.game("B", ":b")], 2, run, lambda c, r: None)
         self.assertEqual(["FAIL", "FAIL"], [r["status"] for r in results])
 
+    @unittest.skipUnless(runner.sys.platform == "linux", "flock; the runner takes scenario slots on Linux only")
     def test_scenario_slots_are_machine_wide_and_released(self):
         with tempfile.TemporaryDirectory() as directory:
             slots = Path(directory)

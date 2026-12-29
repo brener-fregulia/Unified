@@ -135,6 +135,7 @@ class At4Test(unittest.TestCase):
             self.assertNotIn(silent.name, blind.loaded, "a guard that cannot report is unloaded at once")
             self.assertFalse((tmp / "registry" / silent.name).exists())
 
+    @unittest.skipUnless(at4.sys.platform == "linux", "KWin focus guard: a Linux desktop only")
     def test_stale_guards_of_dead_runners_are_unloaded_and_live_ones_kept(self):
         with tempfile.TemporaryDirectory() as tmp:
             registry = Path(tmp) / "registry"
