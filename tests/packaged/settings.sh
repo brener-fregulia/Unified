@@ -176,7 +176,9 @@ forge_game() {
   local port=; [ "$mc" = 26.3 ] || port="/$mc"
   base="$(instance forge)"
   case "$scenario" in fastipping|fastquit)
-    entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;; esac
+    entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;;
+  # RV4: viewers-jei (1.21.1, the only official Forge build with the search API) and viewers-none.
+  viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run ;; esac
   # Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
   [ "$scenario" != fastipping ] || probe=("--jvm-arg=-Xbootclasspath/a:$root/client/fabric/build$port/classes/java/dnsprobe:$root/client/fabric/build$port/resources/dnsprobe")
   case "$mc" in 26.3|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.3 only" >&2; exit 2 ;; esac
@@ -190,13 +192,19 @@ forge_game() {
   rm -f "$dir"/mods/*.jar
   cp "$(one "$root/client/forge/build$port/test-libs/forge-gametest-*.jar")" \
     "$(one "$root/client/forge/build$port/libs/unified-client-*-forge.jar")" "$dir/mods/" || return 1 # never launch without them
+  # The case name tells the viewer scenario what to expect; the official JARs are pinned test mods.
+  local case="FORGE-$scenario"
+  case "$scenario" in
+    viewers-none) case=RV3-NONE ;;
+    viewers-*) case="RV4-$(tr '[:lower:]' '[:upper:]' <<< "${scenario#viewers-}")"
+      python3 "$root/tests/acceptance/compat_mods.py" "${scenario#viewers-}-forge" "$mc" "$dir/mods" || return 1 ;; esac
   python3 -I "$here/mclaunch.py" --instance "$dir" --version "$mc-forge-$FORGE" --java "$java" --username UnifiedTest \
     --asset-cache "$asset_cache" --timeout 600 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
     --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
     --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" \
-    "--jvm-arg=-D$property=$scenario" "--jvm-arg=-Dunified.acceptance.case=FORGE-$scenario" || code=$?
+    "--jvm-arg=-D$property=$scenario" "--jvm-arg=-Dunified.acceptance.case=$case" || code=$?
   cat "$dir/evidence/verdict.txt" 2>/dev/null || echo "(no verdict)"
-  [ "$code" = 0 ] && grep -qx "FORGE-$scenario PASS" "$dir/evidence/verdict.txt"
+  [ "$code" = 0 ] && grep -qx "$case PASS" "$dir/evidence/verdict.txt"
 }
 
 start() {
