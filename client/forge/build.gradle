@@ -164,13 +164,15 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+apply from: new File(root, 'gradle/forge-nested.gradle')
 def notForForge = ['fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF']
 jar {
     archiveClassifier = 'forge'
     preserveFileTimestamps = false
     reproducibleFileOrder = true
-    from(sharedClasses)
-    from(sharedResources) { exclude notForForge }
+    from(new File(built('client/common'), 'classes/java/main'))
+    from(new File(built('client/common'), 'resources/main')) { exclude notForForge }
+    nestShared(it, ownMixinExtras ? new File(root, 'gradle/licensing/mixinextras/META-INF/jarjar/metadata.json') : null)
     from(new File(root, 'gradle/licensing/apache'))
     if (ownMixinExtras) {
         // Forge's own jar-in-jar: of all copies the installed mods carry, Forge loads the newest once. The official
@@ -182,7 +184,7 @@ jar {
                 if (digest != mixinExtrasSha256) throw new GradleException("unexpected MixinExtras: $digest")
             }
         }
-        from(new File(root, 'gradle/licensing/mixinextras'))
+        from(new File(root, 'gradle/licensing/mixinextras')) { exclude 'META-INF/jarjar/**' }
     }
     duplicatesStrategy = DuplicatesStrategy.FAIL
     // Forge's Mixin 0.8.7 knows levels up to JAVA_21; the level only gates language features, which it supports.

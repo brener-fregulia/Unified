@@ -1,0 +1,43 @@
+// Forge's jar-in-jar of client/forge and server/forge. The libraries both products share are nested, never flattened:
+// of all copies the installed mods carry Forge then loads one. Unpacked, the same package would be in two mods, and
+// Forge refuses to start with both installed. The JARs are the ones the main build nests for NeoForge.
+def root = file('../..')
+def mc = findProperty('mc') ?: '26.3'
+def legacy = mc.startsWith('1.')
+def port = mc == '26.3' ? '' : "/$mc"
+def shared = [
+    protocol: "libs/protocol/build${legacy ? port : ''}/libs/unified-protocol-",
+    updates: 'libs/updates/build/libs/unified-updates-',
+    // An obfuscated target's JAR under libs/ is remapped to Fabric's names; Forge runs Mojang's.
+    common: legacy ? "server/common/build$port/devlibs/unified-server-common-" : "server/common/build$port/libs/unified-server-common-",
+]
+
+/** Packs the shared libraries into {@code jar}; {@code others} describes what the JAR nests besides (a metadata.json). */
+ext.nestShared = { Jar jar, File others = null ->
+    def files = shared.collectEntries { artifact, path ->
+        def start = new File(root, path)
+        [artifact, provider {
+            def found = (start.parentFile.listFiles() ?: []).findAll { it.name ==~ /\Q${start.name}\E\d[^\/]*\.jar/ && !it.name.contains('-sources') }
+            if (found.size() != 1) throw new GradleException("expected one $path*.jar, found ${found*.name}; build the main project's JARs first")
+            found[0]
+        }]
+    }
+    def metadata = layout.buildDirectory.file('jarjar/metadata.json')
+    def describe = tasks.register('describeNested') {
+        inputs.files(files.values())
+        if (others != null) inputs.file(others)
+        outputs.file(metadata)
+        doLast {
+            def jars = others == null ? [] : new groovy.json.JsonSlurper().parse(others).jars
+            files.each { artifact, file ->
+                def version = (file.get().name =~ /-(\d+\.\d+\.\d+(?:-SNAPSHOT|-[a-z]+\.\d+)?)(?:-dev)?\.jar$/)[0][1]
+                jars << [identifier: [group: 'io.github.brener_fregulia', artifact: artifact],
+                    version: [range: "[$version,)".toString(), artifactVersion: version],
+                    path: "META-INF/jarjar/${file.get().name}".toString(), isObfuscated: false]
+            }
+            metadata.get().asFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: jars])) + '\n'
+        }
+    }
+    jar.from(files.values()) { into 'META-INF/jarjar' }
+    jar.from(describe) { into 'META-INF/jarjar' }
+}

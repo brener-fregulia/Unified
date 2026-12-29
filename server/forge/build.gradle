@@ -73,7 +73,6 @@ def shared = ['libs/protocol', 'libs/updates', 'server/common']
 // The libraries are shared by all targets, except that a legacy target has its own Java 21 build of the protocol.
 def built = { String project -> new File(root, "$project/build${project.startsWith('libs') && !(legacy && project == 'libs/protocol') ? '' : port}") }
 def sharedClasses = files(shared.collect { new File(built(it), 'classes/java/main') })
-def sharedResources = shared.collect { new File(built(it), 'resources/main') }
 def mixins = new File(built('mods/server'), 'classes/java/main')
 def mixinConfig = new File(root, 'mods/server/src/main/resources/unified_server.mixins.json')
 /** The server game tests, compiled by :mods:server:gametestClasses. */
@@ -130,12 +129,12 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+apply from: new File(root, 'gradle/forge-nested.gradle')
 jar {
+    nestShared(it)
     archiveClassifier = 'forge'
     preserveFileTimestamps = false
     reproducibleFileOrder = true
-    from(sharedClasses)
-    from(sharedResources) { exclude 'fabric.mod.json', 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF' }
     from(mixins) { include 'unified/server/mixin/**' }
     from(mixinConfig)
     from(new File(root, 'gradle/licensing/apache'))

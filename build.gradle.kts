@@ -813,6 +813,7 @@ val forgeMixinExtras = legacy && "mc1_21_9" in targetAdapters
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."
     dependsOn(compiled.map { "$it:classes" })
+    dependsOn(":libs:protocol:jar", ":libs:updates:jar", ":server:common:jar") // nested (gradle/forge-nested.gradle)
     val windows = System.getProperty("os.name").startsWith("Windows")
     commandLine((if (windows) listOf("cmd", "/c", "gradlew.bat") else listOf("./gradlew")) +
         listOf("-p", "$module/forge", "-Pmc=$clientTarget", "--quiet", "jar"))
@@ -1087,8 +1088,8 @@ val distContract: List<String> = buildList {
         protocolDirs.flatMap { listOf("--nested-from", "unified-protocol-*.jar=${it.path}") } + serverCommon +
         nestedLicense("unified-protocol-*.jar") + updates + noSigning + licenseArgs("apache") +
         fromArgs(":mods:server") + remapped + serverOnly)
-    // R4: the Forge JARs. Forge gets the libraries and the companion core unpacked (one mod file, no jar-in-jar), its
-    // descriptor, a pack.mcmeta and Mixin configurations declared in the manifest; only its adapter names Forge.
+    // R4: the Forge JARs. like everywhere else the libraries and the companion core are nested, so that Forge
+    // starts with client and server installed (gradle/forge-nested.gradle). Forge has its own descriptor, a pack.mcmeta and Mixin configurations declared in the manifest; only its adapter names Forge.
     if (withForge) {
         fun forgeOutputs(module: String) = listOf("classes/java/main", "resources/main")
             .flatMap { listOf("--from", layout.projectDirectory.file("$module/forge/$targetBuild/$it").asFile.path) }
@@ -1096,15 +1097,18 @@ val distContract: List<String> = buildList {
             "--forbid", "META-INF/neoforge.mods.toml", "--forbid", "paper-plugin.yml", "--forbid", "plugin.yml",
             "--forbid-prefix", "META-INF/jars/", "--forbid-reference", "kotlin/") +
             listOf("net/fabricmc/", "net/neoforged/", "org/bukkit/", "io/papermc/").flatMap { listOf("--forbid-reference", it) } +
-            listOf("unified/protocol/ProtocolLimits", "unified/release/Platform", "unified/update/UpdateChecker",
-                "unified/server/common/shulker/ShulkerEngine").flatMap { listOf("--require", "$it.class") } +
-            listOf("--isolate", "unified/server/common/**=net/minecraftforge/") + noSigning + licenseArgs("apache") +
-            fromArgs(":libs:protocol", ":libs:updates", ":server:common")
-        val nestsNothing = listOf("--forbid-prefix", "META-INF/jarjar/")
+            listOf("unified/protocol/", "unified/release/", "unified/update/", "unified/core/version/", "unified/server/common/")
+                .flatMap { listOf("--forbid-prefix", it) } +
+            listOf("--isolate", "unified/server/common/**=net/minecraftforge/", "--require", "META-INF/jarjar/metadata.json",
+                "--allow", "META-INF/jarjar/metadata.json") + noSigning + licenseArgs("apache") +
+            listOf("protocol" to protocolDirs, "server-common" to serverCommonDirs,
+                "updates" to project(":libs:updates").sourceSets()["main"].outputDirs()).flatMap { (name, dirs) ->
+                val glob = "unified-$name-*.jar"
+                listOf("--nested", glob) + dirs.flatMap { listOf("--nested-from", "$glob=${it.path}") } + nestedLicense(glob)
+            }
         // Below Forge 60 exactly MixinExtras' official artifact (client/forge/build.gradle checks its SHA-256).
         val nestsMixinExtras = licensing.resolve("mixinextras").let { extras -> listOf("--nested", "mixinextras-forge-0.5.5.jar",
-            "--from", extras.path) + listOf("META-INF/jarjar/metadata.json", "META-INF/LICENSE_MixinExtras")
-            .flatMap { listOf("--same", "$it=${extras.resolve(it).path}") } }
+            "--from", extras.path) + listOf("--same", "META-INF/LICENSE_MixinExtras=${extras.resolve("META-INF/LICENSE_MixinExtras").path}") }
         addAll(listOf("--jar", "forge/unified-client-*-forge.jar", "--mod-id", "unified_client",
             "--forge-mod", "unified.client.forge.UnifiedClientForge",
             "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
@@ -1114,7 +1118,7 @@ val distContract: List<String> = buildList {
             "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
             "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
             "--forbid-prefix", "unified/test/") + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
-            (if (forgeMixinExtras) nestsMixinExtras else nestsNothing) +
+            (if (forgeMixinExtras) nestsMixinExtras else listOf()) +
             listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
                 "unified/client/*").flatMap { listOf("--isolate", "$it=net/minecraftforge/", "--isolate", "$it=unified/client/forge/") })
         addAll(listOf("--jar", "forge/unified-server-*-forge.jar", "--mod-id", "unified_server",
@@ -1122,7 +1126,7 @@ val distContract: List<String> = buildList {
             "--require", "unified/server/mixin/ServerMenuMixin.class", "--forbid", "unified/server/UnifiedServerFabric.class",
             "--forbid-prefix", "unified/server/neoforge/", "--forbid-prefix", "unified/server/paper/",
             "--forbid-prefix", "unified/client/", "--isolate", "unified/server/mixin/**=net/minecraftforge/") +
-            forgeOnly + nestsNothing + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
+            forgeOnly + fromArgs(":mods:server") + forgeOutputs("server") + serverOnly)
     }
     // SA4 (A2, PO 2026-12-19): Paper's internals (Minecraft, CraftBukkit) and the companion core may be referenced only
     // by the Shulker Access adapter, unified/server/paper/shulker/; the API-only Paper classes and the library loader

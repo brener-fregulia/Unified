@@ -442,12 +442,18 @@ public final class ArchiveVerifierTest {
                         e -> e.remove("unified/server/forge/UnifiedServerForge.class"),
                         "missing Forge mod class unified.server.forge.UnifiedServerForge"),
                 Scenario.jar("F12 the companion core names Forge", FORGE_SERVER,
-                        e -> e.append("unified/server/common/CompanionHost.class", "net/minecraftforge/event/Any"),
+                        e -> e.edit(e.first("META-INF/jarjar/unified-server-common-"),
+                                inner -> inner.append("unified/server/common/CompanionHost.class", "net/minecraftforge/event/Any")),
                         "unified/server/common/CompanionHost.class references net/minecraftforge/"),
                 Scenario.jar("F13 server game tests in the server", FORGE_SERVER,
                         e -> e.add("unified/server/forgetest/GameTests.class", "x"), NOT_PRODUCED),
                 Scenario.dir("F14 missing Forge client", d -> delete(single(d, FORGE_CLIENT)),
-                        "exactly one forge/unified-client-"));
+                        "exactly one forge/unified-client-"),
+                // Two mods with the same package: Forge does not start with both products installed.
+                Scenario.jar("F15 shared library unpacked in the client", FORGE_CLIENT,
+                        e -> e.add("unified/protocol/ProtocolLimits.class", "x"), "unified/protocol/ProtocolLimits.class"),
+                Scenario.jar("F16 shared library not nested in the server", FORGE_SERVER,
+                        e -> e.remove(e.first("META-INF/jarjar/unified-protocol-")), "missing nested JAR unified-protocol-"));
     }
 
     /** R4-S1: the universal Unified Server JAR (integrity manifest, adapter isolation, descriptors). */

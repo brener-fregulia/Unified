@@ -60,7 +60,7 @@ import java.util.zip.ZipInputStream;
  * <li>{@code --library-manifest ENTRY} (R4-S1, Q-U6): ENTRY lists every nested JAR ({@code <sha256> <length> <name>
  * <platforms>}); each digest and length is recomputed, and duplicates, omissions, extra libraries and unsafe names
  * are rejected.</li>
- * <li>{@code --isolate GLOB=PREFIX} (R4-S1): no class whose entry matches GLOB ({@code *} within a directory,
+ * <li>{@code --isolate GLOB=PREFIX} (R4-S1): no class, nested ones included, whose entry matches GLOB ({@code *} within a directory,
  * {@code **} across directories) references a class name starting with PREFIX, e.g. the Paper adapter and Fabric.</li>
  * <li>{@code --confine PREFIX=ALLOWED} (SA4): every entry under PREFIX lies under ALLOWED, e.g. only the Shulker Access
  * engine of the companion core in the Paper plugin.</li>
@@ -332,6 +332,12 @@ public final class ArchiveVerifier {
                     String text = new String(innerContent.get(inner), StandardCharsets.ISO_8859_1);
                     for (String prefix : c.forbidReference) {
                         if (text.contains(prefix)) problems.add(name + ": nested " + n + ": " + inner + " references " + prefix + "*");
+                    }
+                    for (Map.Entry<String, String> rule : c.isolate) {
+                        if (glob(rule.getKey()).matcher(inner).matches() && text.contains(rule.getValue())) {
+                            problems.add(name + ": nested " + n + ": " + inner + " references " + rule.getValue()
+                                    + "* (isolated from " + rule.getKey() + ")");
+                        }
                     }
                 }
                 String nestedFile = n.substring(n.lastIndexOf('/') + 1);
