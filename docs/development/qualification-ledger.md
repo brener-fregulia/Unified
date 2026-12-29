@@ -20,12 +20,12 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
 | 1.21 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 3 (**FAIL settings**) | build 2<br>(1 blocked) |
-| 1.21.1 | build 2<br>client 8<br>viewers 6<br>(10 blocked) | build 2<br>client 4<br>viewers 4 | build 2<br>client 4<br>viewers 1 | build 2<br>(1 blocked) |
+| 1.21.1 | build 2<br>client 8<br>viewers 6<br>(10 blocked) | build 2<br>client 4<br>viewers 4 | build 2<br>client 5<br>viewers 1 | build 2<br>(1 blocked) |
 | 1.21.2 | client 8<br>viewers 1<br>(10 blocked) | — | — | — |
 | 1.21.3 | client 8<br>viewers 1<br>(10 blocked) | — | client 3 | (1 blocked) |
-| 1.21.4 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2 | build 2<br>client 3 | build 2<br>(1 blocked) |
-| 1.21.5 | build 2<br>client 6<br>viewers 1<br>(10 blocked) | build 2<br>client 20 | build 2<br>client 21 | — |
-| 1.21.6 | client 8<br>viewers 1<br>(10 blocked) | viewers 1 | client 15 | (1 blocked) |
+| 1.21.4 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 3 | build 2<br>(1 blocked) |
+| 1.21.5 | build 2<br>client 6<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
+| 1.21.6 | client 8<br>viewers 1<br>(10 blocked) | viewers 1 | client 20 | (1 blocked) |
 | 1.21.7 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.8 | build 2<br>client 33 (1 blocked)<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 20 | build 2<br>(1 blocked) |
 | 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 19<br>viewers 1 | build 2<br>client 21 | — |
@@ -53,8 +53,8 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | 1.21.1 | EMI | 1.1.24: PASS | 1.1.24: PASS | n/a |
 | 1.21.2 | REI | 17.0.807: PASS | 17.0.807: *not run* | n/a |
 | 1.21.3 | REI | 17.0.807: PASS | 17.0.807: *not run* | n/a |
-| 1.21.4 | REI | 18.0.815: PASS | 18.0.815: *not run* | n/a |
-| 1.21.5 | REI | 19.0.809: PASS | 19.0.809: *not run* | n/a |
+| 1.21.4 | REI | 18.0.815: PASS | 18.0.815: PASS | n/a |
+| 1.21.5 | REI | 19.0.809: PASS | 19.0.809: PASS | n/a |
 | 1.21.6 | REI | 20.0.811: PASS | 20.0.811: PASS | n/a |
 | 1.21.7 | REI | 20.0.811: PASS | 20.0.811: PASS | n/a |
 | 1.21.8 | REI | 20.0.811: PASS | 20.0.811: PASS | n/a |
@@ -140,6 +140,7 @@ file has them in full.
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `f30a78fb6641`, `06054d7f0a04` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorytabs, targetinfo | `c9951c31` | `a8a76888cc13` | packaged Forge game a8a76888, 2026-12-29 10:45. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: settings | `2397eb2a` | `f30a78fb6641` | packaged Forge game f30a78fb, 2026-12-29 13:58. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhanceddebug | `21061c2a` | `d5246b536007` | packaged Forge game d5246b53, 2026-12-29 15:37. commit the JAR was built from, by the reflog of its checkout |
 | forge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `2397eb2a` | `f30a78fb6641` | packaged Forge game f30a78fb, 2026-12-29 13:53. commit the JAR was built from, by the reflog of its checkout |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `6c3e19b3e44f` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `6c3e19b3e44f` | two new checkouts, identical bytes, 2026-12-29 13:47 |
@@ -186,6 +187,7 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `b134fc1f` | `b9aa80b8d590` | run-sd9ba08_, 2026-12-29 09:45 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.4 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `2f96fe0d72dc`, `af8d875aa751` | two new checkouts, identical bytes, 2026-12-29 13:47 |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `af70a8672106` | packaged NeoForge game af70a867, 2026-12-29 15:35. commit the JAR was built from, by the reflog of its checkout |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `581ba40ed9aa`, `c4771c11f40f` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads | `602c13c5` | `ed8e5de907fe` | packaged Forge game ed8e5de9, 2026-12-29 10:29. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs, targetinfo | `62f83093` | `ed8e5de907fe` | packaged Forge game ed8e5de9, 2026-12-29 10:40. commit the JAR was built from, by the reflog of its checkout |
@@ -203,18 +205,20 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0e61d05a` | `84eed9f801e8` | run-3k893za5, 2026-12-29 09:54 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.5 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `bcf9b35488e2`, `0f9f6ad07e81` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, inventorysearch, unifiedsearch, soundcontrol, chatheads, shulkerpreview, lightoverlay, containeraccess, enhanceddebug, keyboardmap, foodhud, effecthud, armorhud, itemtooltip, zoom, enhancedstats, fastquit; FAIL: mousetweaks, fastipping | `21061c2a` | — | NeoForge lane-r42, 2026-12-29 14:38. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, inventorysearch, unifiedsearch, soundcontrol, chatheads, shulkerpreview, lightoverlay, containeraccess, enhanceddebug, keyboardmap, foodhud, effecthud, armorhud, itemtooltip, zoom, enhancedstats, fastquit, settings, settingsrestart; FAIL: mousetweaks, fastipping | `21061c2a` | — | NeoForge lane-r42, 2026-12-29 14:38. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: soundcontrol | `21061c2a` | — | NeoForge Sound Control reruns, 2026-12-29 14:55. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: mousetweaks | `5b08c8ba` | — | NeoForge 1.21.5 Mouse Tweaks rerun, 2026-12-29 14:56. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c22c5c62` | `8979623736a6` | packaged NeoForge game 89796237, 2026-12-29 15:27. commit the JAR was built from, by the reflog of its checkout |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `8979623736a6` | packaged NeoForge game 89796237, 2026-12-29 15:29. commit the JAR was built from, by the reflog of its checkout |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `3a8ad3f5c46b`, `fd4e492fbd48` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, enhancedstats, foodhud | `2e02f7a6` | `64d0af586b32` | packaged Forge game 64d0af58, 2026-12-28 16:06. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhanceddebug | `2e02f7a6` | `502c0582b321` | packaged Forge game 502c0582, 2026-12-28 16:10. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: itemtooltip | `c870677b` | `502c0582b321` | packaged Forge game 502c0582, 2026-12-28 16:19. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: containeraccess, inventorysearch, mousetweaks | `7e8bafba` | `502c0582b321` | packaged Forge game 502c0582, 2026-12-28 16:48. commit the JAR was built from, by the reflog of its checkout |
-| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, effecthud, fastipping, fastquit, inventorytabs, keyboardmap, lightoverlay, settings, shulkerpreview, targetinfo, unifiedsearch, zoom; FAIL: soundcontrol | `1dc53720` | `3a8ad3f5c46b` | packaged Forge game 3a8ad3f5, 2026-12-29 14:36. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo | `d6df260f` | `3a8ad3f5c46b` | packaged Forge game 3a8ad3f5, 2026-12-29 13:59. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, effecthud, fastipping, fastquit, inventorytabs, keyboardmap, lightoverlay, shulkerpreview, unifiedsearch, zoom; FAIL: soundcontrol | `ce7564aa` | `3a8ad3f5c46b` | packaged Forge game 3a8ad3f5, 2026-12-29 14:32. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `087f7a15` | `b351b79d5798` | packaged Forge game b351b79d, 2026-12-29 14:38. commit the JAR was built from, by the reflog of its checkout |
-| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: soundcontrol | `21061c2a` | `b351b79d5798` | packaged Forge game b351b79d, 2026-12-29 14:43. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: settings, soundcontrol | `21061c2a` | `b351b79d5798` | packaged Forge game b351b79d, 2026-12-29 15:34. commit the JAR was built from, by the reflog of its checkout |
 
 ### 1.21.6
 
@@ -226,7 +230,7 @@ file has them in full.
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.6 (PO), 2026-12-29 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `9d6789ed2123` | packaged NeoForge game 9d6789ed, 2026-12-29 15:24. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, enhanceddebug, enhancedstats, foodhud, inventorytabs, targetinfo | `80a52473` | `1bfc9fb36bb9` | packaged Forge game 1bfc9fb3, 2026-12-28 15:53. commit the JAR was built from, by the reflog of its checkout |
-| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: containeraccess, effecthud, inventorysearch, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, unifiedsearch | `ce7564aa` | `c3d9b7018213` | packaged Forge game c3d9b701, 2026-12-29 15:26. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, containeraccess, effecthud, fastipping, fastquit, inventorysearch, itemtooltip, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, unifiedsearch, zoom | `ce7564aa` | `c3d9b7018213` | packaged Forge game c3d9b701, 2026-12-29 15:33. commit the JAR was built from, by the reflog of its checkout |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21.6 (PO), 2026-12-29 |
 
 ### 1.21.7
@@ -241,7 +245,7 @@ file has them in full.
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `e6ec03ba730f`, `6a9b1c82cf70` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, mousetweaks, inventorysearch, unifiedsearch, chatheads, shulkerpreview, lightoverlay, containeraccess, enhanceddebug, keyboardmap, soundcontrol, foodhud, effecthud, armorhud, itemtooltip, zoom, fastquit, settings, settingsrestart; FAIL: enhancedstats, fastipping | `ce7564aa` | — | NeoForge lane-q2, 2026-12-29 14:29. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `c979589e` | — | NeoForge statistics reruns, 2026-12-29 15:03. development launch: the commit's compiled classes, not the packaged JAR |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c22c5c62` | `e3ab88e2df74` | packaged NeoForge game e3ab88e2, 2026-12-29 15:21. commit the JAR was built from, by the reflog of its checkout |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats, fastipping | `c22c5c62` | `e3ab88e2df74` | packaged NeoForge game e3ab88e2, 2026-12-29 15:30. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `e3ab88e2df74` | packaged NeoForge game e3ab88e2, 2026-12-29 15:17. commit the JAR was built from, by the reflog of its checkout |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `5bd996022d3f`, `63c9b30fff10` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, containeraccess, effecthud, enhanceddebug, foodhud, inventorysearch, inventorytabs, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, targetinfo, unifiedsearch | `2518c764` | `bbb4135e0017` | packaged Forge game bbb4135e, 2026-12-29 13:50. commit the JAR was built from, by the reflog of its checkout |
