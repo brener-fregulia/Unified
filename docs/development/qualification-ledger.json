@@ -462,6 +462,21 @@
   },
   {
    "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "2397eb2a6b3b9e2f081ab0e0d4658c47ef0e1f6b",
+   "date": "2026-12-29 13:55",
+   "evidence": "NeoForge viewers none",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV3-NONE"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -493,6 +508,23 @@
      "chatheads",
      "inventorytabs",
      "targetinfo"
+    ]
+   },
+   "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "forge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "2397eb2a6b3b",
+   "date": "2026-12-29 13:53",
+   "evidence": "packaged Forge game f30a78fb",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-forge.jar": "f30a78fb66414344f5cd823b623b4b72b315bc194566eb5e6830f3c795c2465c"
+   },
+   "results": {
+    "PASS": [
+     "RV4-JEI"
     ]
    },
    "note": "commit from the checkout's reflog at that time"
@@ -1129,23 +1161,6 @@
    "note": "commit from the checkout's reflog at that time"
   },
   {
-   "minecraft": "1.21.5",
-   "loader": "forge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "63381645d462",
-   "date": "2026-12-29 08:29",
-   "evidence": "packaged Forge game 49f74cfe",
-   "artifacts": {
-    "unified-client-1.21.5.0-alpha.1-SNAPSHOT-forge.jar": "49f74cfea5359dfa0519c1586216101e787f64175fd92053987310add6129c1f"
-   },
-   "results": {
-    "PASS": [
-     "targetinfo"
-    ]
-   },
-   "note": "commit from the checkout's reflog at that time"
-  },
-  {
    "minecraft": "1.21.6",
    "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
@@ -1299,7 +1314,7 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "2518c7642616",
-   "date": "2026-12-29 13:48",
+   "date": "2026-12-29 13:50",
    "evidence": "packaged Forge game bbb4135e",
    "artifacts": {
     "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "bbb4135e00173a5addf95b8a6c78c1895260ca34606d30f1057f2e59bc82f444"
@@ -1308,7 +1323,9 @@
     "PASS": [
      "chatheads",
      "containeraccess",
+     "effecthud",
      "enhanceddebug",
+     "foodhud",
      "inventorysearch",
      "inventorytabs",
      "keyboardmap",
@@ -1318,6 +1335,23 @@
      "soundcontrol",
      "targetinfo",
      "unifiedsearch"
+    ]
+   },
+   "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "d6df260f836c",
+   "date": "2026-12-29 13:54",
+   "evidence": "packaged Forge game 5bd99602",
+   "artifacts": {
+    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "5bd996022d3f1c12bdb66f71dadb0129d67bf585bdb27203a97041ebee8c305b"
+   },
+   "results": {
+    "PASS": [
+     "armorhud"
     ]
    },
    "note": "commit from the checkout's reflog at that time"
@@ -1816,7 +1850,7 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "2518c7642616",
-   "date": "2026-12-29 13:41",
+   "date": "2026-12-29 13:50",
    "evidence": "packaged Forge game c3066e9f",
    "artifacts": {
     "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "c3066e9fd34a416a40123d342e34bc279e82f6c64c17410c5565c64d6717561e"
@@ -1826,10 +1860,46 @@
      "chatheads",
      "inventorysearch",
      "inventorytabs",
+     "lightoverlay",
      "mousetweaks",
      "shulkerpreview",
      "targetinfo",
      "unifiedsearch"
+    ]
+   },
+   "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "1dc5372024c6",
+   "date": "2026-12-29 13:53",
+   "evidence": "packaged Forge game 02331080",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "023310803d68316ac658f3b40e5dfc0aa6e524d3f65a300180b6e0b03b1660ff"
+   },
+   "results": {
+    "PASS": [
+     "containeraccess"
+    ]
+   },
+   "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "d6df260f836c",
+   "date": "2026-12-29 13:55",
+   "evidence": "packaged Forge game 02331080",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "023310803d68316ac658f3b40e5dfc0aa6e524d3f65a300180b6e0b03b1660ff"
+   },
+   "results": {
+    "PASS": [
+     "enhanceddebug",
+     "keyboardmap"
     ]
    },
    "note": "commit from the checkout's reflog at that time"

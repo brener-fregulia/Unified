@@ -14,10 +14,10 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Minecraft 26.1 to 26.4.1 | Fabric, NeoForge and Forge clients build and start |
 | Minecraft 1.21 to 1.21.11 | All 12 releases build for Fabric, NeoForge and Forge, except Forge on 1.21.2, which upstream never released |
 | Features | Every feature of the [release scope](release-plan.md#2-first-release-scope) is implemented; Inventory Sort stays absent |
-| Server companions | Fabric, NeoForge and Forge on the same versions as the client; Paper where a stable build and the needed API exist (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.4) |
+| Server companions | Fabric, NeoForge and Forge on the same versions as the client; Paper where a stable build and the needed API exist (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.4; since the decision in §4 also 1.21.3, 1.21.1 and 1.21, without one capability) |
 | Shulker Access on Paper | Only 26.3 builds 273, 277 and 278 |
-| Recipe viewers on Fabric | REI on every version; JEI on 1.21.1, 1.21.11 and 26.1.2 and later; no EMI adapter |
-| Known product defects | One found and fixed on 2026-12-29 (Forge did not start with both products installed). None open in the scenarios that ran. That is not the same as none existing: see §2 |
+| Recipe viewers | Each official build with the needed API, by version and loader, with its verdict: [ledger](qualification-ledger.md#recipe-viewers) |
+| Known product defects | Two found and fixed on 2026-12-29 (Forge did not start with both products installed; REI on NeoForge attached Unified again at every reload). None open in the scenarios that ran. That is not the same as none existing: see §2 |
 
 ## 2. What is missing before release qualification
 
@@ -28,7 +28,7 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Recipe viewers on NeoForge and Forge, and EMI | AC-5 | Adapters built on 2026-12-29; their scenarios are running ([ledger](qualification-ledger.md)) |
 | Windows | AC-11 | Work: hosted or local runs |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
-| Rebuild with identical bytes on the legacy targets: shown for 1.21.6 only, from two checkouts on one machine | AC-8 | Work |
+| Rebuild with identical bytes: shown for 26.3 on two machines (hosted runner and desktop), and from two new checkouts on one machine for 26.4.1, 1.21.11, 1.21.8, 1.21.6, 1.21.4, 1.21.1 and 1.21; the other targets are missing | AC-8 | Work |
 | Consolidated manual QA | AC-19 | PO, deferred by the PO |
 | BL-LIC1, BL-LIC2 | AC-18 | PO |
 
