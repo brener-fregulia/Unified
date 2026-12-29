@@ -14,7 +14,7 @@ public final class EraProjection {
     /** Normalized: x and y from -1 to 1, y up. */
     public static Vec3 toScreen(Minecraft mc, Vec3 point) {
         var camera = mc.gameRenderer.getMainCamera();
-        float fov = ((GameRendererFovAccessor) mc.gameRenderer).qolUnified$fov(camera, 0, true);
+        float fov = (float) ((GameRendererFovAccessor) mc.gameRenderer).qolUnified$fov(camera, 0, true);
         var matrix = mc.gameRenderer.getProjectionMatrix(fov).rotate(camera.rotation().conjugate(new Quaternionf()));
         return new Vec3(matrix.transformProject(point.subtract(camera.getPosition()).toVector3f()));
     }
