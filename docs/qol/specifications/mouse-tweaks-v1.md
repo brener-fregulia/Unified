@@ -168,7 +168,8 @@ fake or inactive slots, and slots for which `allowModification` is false.
 
 Only with an empty cursor, over a non-excluded slot. Vanilla wheel actions
 take precedence: if a vanilla `ItemSlotMouseAction` matches the slot (the
-**bundle** scroll), vanilla handles it.
+**bundle** scroll), vanilla handles it. Minecraft 1.21 and 1.21.1 have no
+such action: there a bundle moves whole, like any item that does not stack.
 
 - **Sections:** the player's inventory (`slot.container` is the player
   `Inventory`) versus the other container. In the player inventory screen the
