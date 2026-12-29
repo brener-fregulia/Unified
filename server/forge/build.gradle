@@ -183,7 +183,7 @@ tasks.register('runGameTestServer', JavaExec) {
     args '--gameDir', '.', '--launchTarget', 'forge_userdev_server_gametest'
     // Forge 56 and earlier choose the game-test server by this property; later ones by the launch target.
     jvmArgs '-Dunified.test.instance=forgeGameTestServer', '-Dforge.gameTestServer=true', '-Xmx2G'
-    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(release) } // the players' Java
     doFirst {
         if (!System.getenv('UNIFIED_GOVERNOR_RESERVED') && !System.getenv('CI')) {
             throw new GradleException('start it through tests/packaged/gated.py: it reserves the test slot')

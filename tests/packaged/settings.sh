@@ -106,7 +106,7 @@ case "$mc" in
   1.21.11) FORGE=61.2.6; forge_sha1=fb64edda26b4bb58b6d2aac5c874c23f78db17e3 ;;  # 2026-12-26
   26.1) FORGE=62.0.9; forge_sha1=c056b14c0f11226a0b6a03ed5e27452310353404 ;;
 esac
-FORGE_INSTALLER="https://maven.minecraftforge.net/net/minecraftforge/forge/$mc-$FORGE/forge-$mc-$FORGE-installer.jar|$forge_sha1"
+FORGE_INSTALLER="https://maven.minecraftforge.net/net/minecraftforge/forge/$mc-${FORGE:-none}/forge-$mc-${FORGE:-none}-installer.jar|${forge_sha1:-}"
 FABRIC_INSTALLER="https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar|74685b5a0178c4dabd4be741a276d35c59b5ec96"
 FABRIC_LOADER=0.20.1
 FABRIC_API="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.166.2+26.3/fabric-api-0.166.2+26.3.jar|65636253571429971f25f5619692e6c1a6362028"

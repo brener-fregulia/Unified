@@ -740,7 +740,7 @@ dependencies {
 // leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
 // The client's Mixins need MixinExtras, which Forge brings since 60 (1.21.10); before that its Forge JAR carries the
 // official artifact (approved 2026-12-28, PO), and only there.
-val withForge = providers.gradleProperty("unified.forge").orNull != "false"
+val withForge = providers.gradleProperty("unified.forge").orNull != "false" && clientTarget != "1.21.2" // Forge never released for 1.21.2
 val forgeMixinExtras = legacy && "mc1_21_9" in targetAdapters
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."
