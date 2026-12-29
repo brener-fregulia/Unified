@@ -23,6 +23,9 @@ public interface RecipeBookComponentAccess {
     @Invoker("checkSearchStringUpdate")
     void qolDev$checkSearchStringUpdate();
 
+    @Invoker("updateCollections")
+    void qolDev$updateCollections(boolean resetPage);
+
     @Invoker("toggleFiltering")
     boolean qolDev$toggleFiltering();
 

@@ -27,4 +27,11 @@ final class RecipeBooks {
         return collection.getRecipes().stream()
                 .map(recipe -> recipe.value().getResultItem(mc.level.registryAccess())).toList();
     }
+
+    /** As vanilla's own button: the list is made again at once, or it would hold collections with nothing to draw. */
+    static void toggleFiltering(Minecraft mc) {
+        RecipeBookComponentAccess book = (RecipeBookComponentAccess) open(mc);
+        book.qolDev$toggleFiltering();
+        book.qolDev$updateCollections(false);
+    }
 }

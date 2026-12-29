@@ -1330,6 +1330,7 @@ final class TargetInfoGameTest {
         check(drawn().lines().stream().noneMatch(l -> l.getString().matches(".*[0-9].*")), "cooldown: no time or number");
         shot("31-trial-spawner-ominous-cooldown");
         server.runCommand("setblock 0 100 2 air");
+        ctx.waitTicks(3); // or the client of 1.21.4 keeps the block entity, and vanilla draws the old mob
         place("trial_spawner[trial_spawner_state=waiting_for_players]");
         waitForLine("State: Waiting for players");
         boolean serverHasMob = server.computeOnServer(s -> s.overworld().getBlockEntity(TARGET)
