@@ -603,6 +603,22 @@
   {
    "minecraft": "1.21.4",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "2397eb2a6b3b",
+   "date": "2026-12-29 13:40",
+   "evidence": "run-updxn5qi",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "92608480db859c6643968560d786a8a72d82e57f5d36ed3b631e1749d3f17b3a"
+   },
+   "results": {
+    "PASS": [
+     "AT1-SETTINGS"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "b134fc1fb639",
    "date": "2026-12-29 09:45",

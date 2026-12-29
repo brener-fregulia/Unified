@@ -23,7 +23,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.1 | client 8<br>viewers 6 | — | client 3 | — |
 | 1.21.2 | client 8<br>viewers 1 | — | — | — |
 | 1.21.3 | client 8<br>viewers 1 | — | client 2 | — |
-| 1.21.4 | client 7 (**FAIL AT1-SETTINGS**)<br>viewers 1 | — | client 3 | — |
+| 1.21.4 | client 8<br>viewers 1 | — | client 3 | — |
 | 1.21.5 | client 6<br>viewers 1 | — | client 10 | — |
 | 1.21.6 | client 8<br>viewers 1 | — | client 6 | — |
 | 1.21.7 | client 8<br>viewers 2 | — | client 11 | — |
@@ -95,6 +95,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-INVENTORY-SEARCH, AT2-TABS; FAIL: AT2-TARGET | `442d90b9` | `b05d949ea485` | run-s422r4_r, 2026-12-29 08:58 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TARGET | `ed3a960c` | `b9aa80b8d590` | run-8sw9oxx1, 2026-12-29 09:09 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET | `fcfedb5e` | `b9aa80b8d590` | run-x7x7nvkr, 2026-12-29 09:20 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS | `2397eb2a` | `92608480db85` | run-updxn5qi, 2026-12-29 13:40 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `b134fc1f` | `b9aa80b8d590` | run-sd9ba08_, 2026-12-29 09:45 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads | `602c13c5` | `ed8e5de907fe` | packaged Forge game ed8e5de9, 2026-12-29 10:29. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs, targetinfo | `62f83093` | `ed8e5de907fe` | packaged Forge game ed8e5de9, 2026-12-29 10:40. commit from the checkout's reflog at that time |

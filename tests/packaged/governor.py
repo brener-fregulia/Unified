@@ -35,6 +35,7 @@ Design (docs/architecture/autonomous-acceptance.md, "AT4 resource governor"):
 Standard library only; development only.
 """
 
+import getpass
 import json
 import os
 import pathlib
@@ -84,7 +85,7 @@ CRITICAL_MEM_AVAILABLE = 2 * GIB
 
 def state_directory():
     base = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
-    user = os.environ.get("USER") or str(os.getuid())
+    user = os.environ.get("USER") or getpass.getuser()  # Windows has no os.getuid
     return base / f"unified-governor-{user}"
 
 

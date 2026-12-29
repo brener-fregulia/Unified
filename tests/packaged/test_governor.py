@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import governor  # noqa: E402
@@ -274,6 +275,22 @@ class HoldTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             governor.main(["ceiling"])
         self.assertIn(out.getvalue().strip(), ("3", "6"))
+
+
+class OtherSystemsTest(unittest.TestCase):
+    def test_the_runner_can_create_a_governor_without_posix_calls(self):
+        """Windows has no os.getuid, sets USERNAME instead of USER and no XDG_RUNTIME_DIR (hosted run, 2026-12-29)."""
+        environment = {"USERNAME": "tester", "LOGNAME": "tester"}
+        getuid = governor.os.__dict__.get("getuid")
+        try:
+            if getuid:
+                del governor.os.getuid
+            with unittest.mock.patch.dict(governor.os.environ, environment, clear=True):
+                created = governor.Governor({"ceiling": 3, "scenarios": 1})
+        finally:
+            if getuid:
+                governor.os.getuid = getuid
+        self.assertEqual("unified-governor-tester", created.directory.name)
 
 
 class PressureTest(unittest.TestCase):
