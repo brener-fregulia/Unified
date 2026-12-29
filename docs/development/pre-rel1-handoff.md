@@ -385,11 +385,11 @@ The driver works on every version since this session (before, not on 1.21.4 and 
 
 | Minecraft | NeoForge | Forge |
 | --- | --- | --- |
-| 1.21.10 | Inventory Tabs, Settings, Unified Search, Inventory Search, Light Overlay, Container Access, Food HUD, Chat Heads, Enhanced Debug PASS | Not run |
+| 1.21.10 | Inventory Tabs, Settings, Unified Search, Inventory Search, Light Overlay, Container Access, Food HUD, Chat Heads, Enhanced Debug, Target Info PASS | Chat Heads, Inventory Tabs, Enhanced Debug PASS |
 | 1.21.4 | Chat Heads, Inventory Tabs, Target Info, Settings PASS | Chat Heads, Inventory Tabs, Target Info PASS |
-| 1.21.3 | Chat Heads, Inventory Tabs PASS | Chat Heads, Inventory Tabs PASS |
+| 1.21.3 | Chat Heads, Inventory Tabs, Target Info PASS | Chat Heads, Inventory Tabs PASS |
 | 1.21.1 | Chat Heads, Inventory Tabs, Target Info PASS | Chat Heads, Inventory Tabs, Target Info PASS |
-| 1.21 | Not yet: see "Continue here" | Chat Heads, Inventory Tabs PASS |
+| 1.21 | Chat Heads, Inventory Tabs PASS | Chat Heads, Inventory Tabs PASS |
 
 Target Info takes longer than nine minutes when the machine is busy; do not set a shorter limit than the default.
 
@@ -400,6 +400,8 @@ the shared libraries unpacked, and Forge refuses two mods with the same packages
 Fabric and NeoForge. Checks: `MC=<version> bash tests/packaged/settings.sh start forge|neoforge with-server` PASS on
 Forge 26.3, 1.21.7 and 1.21 and on NeoForge 26.3 and 1.21.7; the unchanged Forge server game tests PASS on 26.3 (53),
 1.21.7 (53) and 1.21 (52); two new negative packaging cases (F15, F16).
+Real servers, 26.3, one Fabric client over loopback TCP, with the new JARs: `AT3-FORGE-TCP` PASS. With the JARs
+before it: `AT3-FABRIC-TCP`, `SA4-PAPER-UNQUALIFIED` and the integrated `SA3-STORAGE` PASS.
 
 **Also checked**
 

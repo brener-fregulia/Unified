@@ -58,6 +58,8 @@ val intermediary = Regex("""net/minecraft/class_\d+(\$(class_)?\d+)*|(method|fie
 
 val contents by tasks.registering(Sync::class) {
     inputs.property("adaptation", 3) // raise when a filter below changes: Gradle does not track filters
+    // Only there: the actions that translate cannot be stored in the configuration cache, which 1.21.x does not use.
+    val translate = rootProject.extra["legacy"] == true
     into(layout.buildDirectory.dir("contents"))
     from({ gametestJar.map { zipTree(it) } }) {
         exclude("fabric.mod.json", "META-INF/**")
@@ -67,7 +69,7 @@ val contents by tasks.registering(Sync::class) {
         filesMatching("fabric-client-gametest-api-v1.mixins.json") {
             filter { it.replace("\"requireAnnotations\": true", "\"requireAnnotations\": false") }
         }
-        filesMatching("*refmap.json") {
+        if (translate) filesMatching("*refmap.json") {
             filter { line -> intermediary.replace(line) { gametestNames[it.value] ?: it.value } }
         }
     }
@@ -83,9 +85,8 @@ val contents by tasks.registering(Sync::class) {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE // tests/acceptance/java is compiled into several scenario sets
     // Loom leaves the intermediary name of a member that a Mixin of that module only reaches through its target.
     val module = layout.buildDirectory.dir("contents/net/fabricmc")
-    val translate = rootProject.extra["legacy"] == true
-    doLast {
-        if (translate) module.get().asFile.walkTopDown().filter { it.extension == "class" }.forEach { file ->
+    if (translate) doLast {
+        module.get().asFile.walkTopDown().filter { it.extension == "class" }.forEach { file ->
             val writer = org.objectweb.asm.ClassWriter(0)
             org.objectweb.asm.ClassReader(file.readBytes()).accept(org.objectweb.asm.commons.ClassRemapper(writer,
                 object : org.objectweb.asm.commons.Remapper(org.objectweb.asm.Opcodes.ASM9) {

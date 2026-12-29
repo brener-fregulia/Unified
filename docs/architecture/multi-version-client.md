@@ -738,6 +738,7 @@ One set of adapters (`targets/mc1_21_3`) serves both. The older game differs as 
 | The mouse handler counts the wheel, and `GameRenderer` computes both fields of view | `ZoomMouseMixin`, `ZoomCameraFovMixin` |
 | The cursor packet raises the menu's state number, which the client does not take over | `OwnerSlots.cursorChanged` sends the whole content after Shulker Access changed the cursor. The check for stale requests is unchanged |
 | Only a menu itself may tell where a list draws a row; a container is locked with a key's name | Test adapters (`EraRows`, `EraData.lock`) |
+| 1.21 on NeoForge 21.0 brings MixinExtras 0.3.5, which skips newer annotations such as `@WrapMethod` without an error | Unified's Mixins use nothing newer than 0.3.5: keep it so. For Fabric's test module the scenarios load 0.4.1 |
 | 1.21 on NeoForge 21.0: attribute lines are Minecraft's own | The loader's `AttackDamageLineMixin` is left out |
 | 1.21 on Forge 51: its game-test server does not fire the event that starts servers | A test Mixin fires it; real servers have it |
 | 1.21.6 on Forge 56: its game-test launch starts an ordinary server | A test Mixin starts Minecraft's game-test server, as Forge 57 does (`server/forge/src/gametest56`) |

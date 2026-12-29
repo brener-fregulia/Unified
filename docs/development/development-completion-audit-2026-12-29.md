@@ -17,7 +17,7 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Server companions | Fabric, NeoForge and Forge on the same versions as the client; Paper where a stable build and the needed API exist (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.4) |
 | Shulker Access on Paper | Only 26.3 builds 273, 277 and 278 |
 | Recipe viewers on Fabric | REI on every version; JEI on 1.21.1, 1.21.11 and 26.1.2 and later; no EMI adapter |
-| Known product defects | None open in the scenarios that ran. That is not the same as none existing: see §2 |
+| Known product defects | One found and fixed on 2026-12-29 (Forge did not start with both products installed). None open in the scenarios that ran. That is not the same as none existing: see §2 |
 
 ## 2. What is missing before release qualification
 

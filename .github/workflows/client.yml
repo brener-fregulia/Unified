@@ -138,8 +138,8 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Compile the shared classes
-        run: ./gradlew :client:common:classes :server:common:classes :tests:neoforge-gametest:contents
+      - name: Compile the shared classes and build the libraries the Forge JAR nests
+        run: ./gradlew :client:common:classes :libs:protocol:jar :libs:updates:jar :server:common:jar :tests:neoforge-gametest:contents
       - name: Build the Forge client and its runtime tests
         run: ./gradlew -p client/forge jar runtimeTestJar gameTestJar
 
