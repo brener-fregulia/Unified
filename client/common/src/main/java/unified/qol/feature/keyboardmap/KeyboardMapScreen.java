@@ -894,7 +894,7 @@ public final class KeyboardMapScreen extends Screen {
         if (rows.isEmpty()) {
             Component empty = visibility == Visibility.FREE ? km("free_help", highlighted.size())
                     : Component.translatable(KeyboardMapTexts.NO_MATCHES);
-            g.textWithWordWrap(font, empty, x + 4, top + 4, w - 8, TEXT_DIM, false);
+            g.textWithWordWrap(font, empty, x + 4, top + 4, w - 8, TEXT_DIM);
             return;
         }
         g.enableScissor(x, top, x + w, bottom);
@@ -948,7 +948,7 @@ public final class KeyboardMapScreen extends Screen {
         g.horizontalLine(x + 2, x + w - 3, top + CARD_HEADER - 2, LINE_FREE);
         if (bindings.isEmpty()) {
             g.textWithWordWrap(font, Component.translatable(KeyboardMapTexts.EMPTY_INPUT), x + 4, top + CARD_HEADER + 4,
-                    w - 8, TEXT_DIM, false);
+                    w - 8, TEXT_DIM);
             return;
         }
         int rowsShown = Math.min(cardRowsFit(), bindings.size() - cardScroll);

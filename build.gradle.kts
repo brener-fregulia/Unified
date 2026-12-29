@@ -14,10 +14,47 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
+/**
+ * Fabric's client game-test module of 1.21.4 for an older target (tests only, never distributed): a copy under build/
+ * without what the older game lacks. Its only class for 1.21.4's check of a minimized window is not applied; before
+ * 1.21.2 two methods have other names (intermediary, compared on 2026-12-29 with both releases' mappings).
+ */
+fun olderGameTestModule(version: String): File {
+    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.jar")
+    if (copy.isFile) return copy
+    // Resolved by the root project: Loom's own repositories may not be used this early.
+    repositories { maven("https://maven.fabricmc.net/") { name = "FabricGameTest" } }
+    val official = configurations.detachedConfiguration(
+        dependencies.create("net.fabricmc.fabric-api:fabric-client-gametest-api-v1:$version")).apply { isTransitive = false }.singleFile
+    val names = if (clientTarget.split(".").getOrElse(2) { "0" }.toInt() >= 2) mapOf()
+        else mapOf("method_63588" to "method_18858", "method_61945" to "method_30132") // tell; the cursor's own event again
+    copy.parentFile.mkdirs()
+    val part = File(copy.path + ".part")
+    java.util.zip.ZipFile(official).use { source ->
+        java.util.zip.ZipOutputStream(part.outputStream()).use { out ->
+            for (entry in source.entries()) {
+                var bytes = source.getInputStream(entry).readBytes()
+                if (entry.name == "fabric-client-gametest-api-v1.mixins.json") {
+                    val text = bytes.decodeToString()
+                    check("\"input.MinecraftClientMixin\"," in text) { "another game-test module: $official" }
+                    bytes = text.replace("\"input.MinecraftClientMixin\",", "").encodeToByteArray()
+                } else if (entry.name.endsWith("refmap.json")) {
+                    bytes = names.entries.fold(bytes.decodeToString()) { text, (from, to) -> text.replace(from, to) }.encodeToByteArray()
+                }
+                out.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                out.write(bytes)
+                out.closeEntry()
+            }
+        }
+    }
+    check(part.renameTo(copy)) { "cannot write $copy" }
+    return copy
+}
+val olderGameTests = providers.gradleProperty("client_gametest$targetSuffix").orNull?.let(::olderGameTestModule)
 /**
  * The version adapters a target compiles with: directories under targets/, from the most general to the most specific
  * (MV2.3). A class or patch in a later directory replaces the one with the same path before it, so a target holds only
@@ -74,6 +111,11 @@ subprojects {
         extra["targetSuffix"] = targetSuffix
         extra["targetAdapters"] = targetAdapters
         extra["clientMinecraft"] = clientTarget
+        // Development only: Fabric API has its client game-test module since 1.21.4; an older target takes that one alone.
+        olderGameTests?.let { module ->
+            if (path in setOf(":client:fabric", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers"))
+                plugins.withId("fabric-loom") { dependencies.add("modImplementation", files(module)) }
+        }
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
         extra["neoforge"] = providers.gradleProperty("neoforge_version$suffix").get()
         extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
@@ -807,6 +849,9 @@ if (legacy) {
     val fabricApi = configurations.create("legacyFabricApi")
     dependencies.add(fabricApi.name,
         "net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version$targetSuffix").get()}")
+    providers.gradleProperty("client_gametest$targetSuffix").orNull?.let {
+        dependencies.add(fabricApi.name, "net.fabricmc.fabric-api:fabric-client-gametest-api-v1:$it")
+    }
     extra["legacyClasses"] = files(project(":client:fabric").extensions
         .getByType<net.fabricmc.loom.api.LoomGradleExtensionAPI>().namedMinecraftJars, fabricApi)
     apply(from = "targets/legacy.gradle.kts")

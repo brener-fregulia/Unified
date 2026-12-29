@@ -3,9 +3,7 @@ package unified.settings.transfer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import java.io.IOException;
@@ -14,6 +12,7 @@ import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.Nullable;
+import unified.core.StrictReader;
 
 /** Strict reading of untrusted JSON: valid UTF-8, one object, nothing after it (Gson bounds the nesting itself). */
 final class StrictJson {
@@ -22,10 +21,9 @@ final class StrictJson {
 
     /** The object, or null for anything else. */
     static @Nullable JsonObject object(byte[] bytes) {
-        try (JsonReader reader = new JsonReader(new StringReader(
+        try (JsonReader reader = StrictReader.of(new StringReader(
                 StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()))) {
-            reader.setStrictness(Strictness.STRICT);
-            JsonElement element = JsonParser.parseReader(reader);
+            JsonElement element = StrictReader.parse(reader);
             return element.isJsonObject() && reader.peek() == JsonToken.END_DOCUMENT ? element.getAsJsonObject() : null;
         } catch (IOException | JsonParseException | IllegalStateException e) {
             return null;

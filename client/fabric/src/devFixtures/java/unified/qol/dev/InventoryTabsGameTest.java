@@ -261,7 +261,8 @@ final class InventoryTabsGameTest {
         cmd("item replace block " + at(MT_CHEST) + " container.3 with " + NEARLY_FULL_BOX);
         cmd("setblock " + at(TRAPPED) + " trapped_chest[facing=north]");
         cmd("item replace block " + at(TRAPPED) + " container.0 with minecraft:shulker_box");
-        cmd("setblock " + at(NAMED) + " chest[facing=north]{CustomName:{text:\"My Storage\",color:\"gold\"}}");
+        cmd("setblock " + at(NAMED) + " chest[facing=north]{CustomName:" + unified.test.era.EraData.text(
+                "{\"text\":\"My Storage\",\"color\":\"gold\"}") + "}");
         cmd("item replace block " + at(NAMED) + " container.0 with minecraft:shulker_box");
         cmd("setblock " + at(NO_BOX) + " chest[facing=north]");
         cmd("item replace block " + at(NO_BOX) + " container.0 with minecraft:stone 3");

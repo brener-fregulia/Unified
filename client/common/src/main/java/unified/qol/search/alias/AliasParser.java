@@ -6,7 +6,6 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
-import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import java.io.IOException;
@@ -20,6 +19,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import unified.client.text.SearchFold;
+import unified.core.StrictReader;
 
 /**
  * Reads and validates one alias file (unified-search-v1.md §8), schema version 1:
@@ -178,8 +178,7 @@ public final class AliasParser {
     }
 
     private static @Nullable JsonObject readObject(String file, Reader text, List<AliasProblem> problems) {
-        try (JsonReader reader = new JsonReader(text)) {
-            reader.setStrictness(Strictness.STRICT);
+        try (JsonReader reader = StrictReader.of(text)) {
             JsonElement element = read(reader);
             if (reader.peek() != JsonToken.END_DOCUMENT || !element.isJsonObject()) {
                 problems.add(new AliasProblem(file, "not a single JSON object; file rejected"));

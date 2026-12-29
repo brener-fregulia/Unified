@@ -5,16 +5,9 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
-import unified.qol.core.Feature;
-import unified.qol.core.FeatureDescriptor;
-import unified.qol.core.FeatureRegistry;
-import unified.qol.core.SettingDescriptor;
-import unified.qol.core.SettingsSnapshot;
 import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigDecimal;
@@ -34,6 +27,12 @@ import java.util.Objects;
 import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.core.StrictReader;
+import unified.qol.core.Feature;
+import unified.qol.core.FeatureDescriptor;
+import unified.qol.core.FeatureRegistry;
+import unified.qol.core.SettingDescriptor;
+import unified.qol.core.SettingsSnapshot;
 
 /**
  * Loads, validates, migrates and saves the global configuration file (CFG-P1–P8, CFG-1–CFG-6).
@@ -490,9 +489,8 @@ public final class ConfigurationService {
         } catch (CharacterCodingException e) {
             return null;
         }
-        try (JsonReader reader = new JsonReader(new StringReader(text))) {
-            reader.setStrictness(Strictness.STRICT);
-            JsonElement element = JsonParser.parseReader(reader);
+        try (JsonReader reader = StrictReader.of(new StringReader(text))) {
+            JsonElement element = StrictReader.parse(reader);
             if (reader.peek() != JsonToken.END_DOCUMENT || !element.isJsonObject()) {
                 return null;
             }

@@ -35,6 +35,7 @@ import net.minecraft.world.phys.HitResult;
 import unified.client.KnownPlayers;
 import unified.protocol.capability.ShulkerBoxSummary;
 import unified.qol.core.SettingsSnapshot;
+import unified.qol.core.era.EraItems;
 import unified.qol.feature.targetinfo.ToolAdvice.Category;
 import unified.qol.feature.targetinfo.ToolAdvice.Probe;
 import unified.qol.feature.targetinfo.ToolAdvice.Tier;
@@ -123,7 +124,7 @@ final class TargetResolver {
 
     private TargetView block(Minecraft mc, Level level, BlockPos pos, BlockState state, SettingsSnapshot settings) {
         Block block = state.getBlock();
-        ItemStack icon = state.getCloneItemStack(level, pos, false);
+        ItemStack icon = EraItems.of(level, pos, state);
         if (icon.isEmpty()) {
             icon = new ItemStack(block.asItem());
         }
