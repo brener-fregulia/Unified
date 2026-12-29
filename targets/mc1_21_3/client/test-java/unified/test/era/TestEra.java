@@ -146,7 +146,7 @@ public final class TestEra {
             var method = net.minecraft.client.renderer.GameRenderer.class.getDeclaredMethod("getFov",
                     net.minecraft.client.Camera.class, float.class, boolean.class);
             method.setAccessible(true);
-            return (float) method.invoke(mc.gameRenderer, mc.gameRenderer.getMainCamera(), 1.0f, true);
+            return ((Number) method.invoke(mc.gameRenderer, mc.gameRenderer.getMainCamera(), 1.0f, true)).floatValue(); // a double up to 1.21.1
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
