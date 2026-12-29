@@ -611,16 +611,19 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "aca2e65b6f18",
-   "date": "2026-12-29 16:16",
+   "date": "2026-12-29 16:23",
    "evidence": "packaged NeoForge game 150cf9f1",
    "artifacts": {
     "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "150cf9f166ac287bcddc5e0b96db6c1c39d98716f0bca04c19a61b99c5a3f153"
    },
    "results": {
     "PASS": [
+     "inventorysearch",
      "inventorytabs",
      "mousetweaks",
-     "targetinfo"
+     "soundcontrol",
+     "targetinfo",
+     "unifiedsearch"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
@@ -1095,6 +1098,24 @@
   {
    "minecraft": "1.21.2",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.2.0-alpha.1-SNAPSHOT-fabric.jar": "8bd57ef3f6822d4d8a8628eb202bdc5923e31c49554e648f2dfce86b11913de5",
+    "unified-client-1.21.2.0-alpha.1-SNAPSHOT-fabric.jar": "c2a2d15a03322e57135e95b3870f71bf16991c4aa4b1794333277ee8a4ab6e1b"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.2",
+   "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "3b5b538cdb14",
    "date": "2026-12-29 09:21",
@@ -1175,6 +1196,24 @@
   {
    "minecraft": "1.21.2",
    "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.2.0-alpha.1-SNAPSHOT-neoforge.jar": "74ceb1007d14ecc551f1e8dd65196614fdd3c84b1d218cda8c12651f7568438a",
+    "unified-client-1.21.2.0-alpha.1-SNAPSHOT-neoforge.jar": "0156b44fdc47572d63852dbc9e16b711a9da0bb12adfce69754a887a23c736e2"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.2",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:46",
@@ -1188,6 +1227,24 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.3.0-alpha.1-SNAPSHOT-fabric.jar": "13aae2d0b6027b68fca162016bed184ac523411f59d685653c7aec6282a4a284",
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-fabric.jar": "c9c2f554a41aa488c135999804a3b704c07a30ed263e79bd7e0afb4dd8ef4620"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.3",
@@ -1368,6 +1425,24 @@
   {
    "minecraft": "1.21.3",
    "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.3.0-alpha.1-SNAPSHOT-neoforge.jar": "7b193b612ab30842a0c10357ac8ff7c17f242dd3399accac43865f826cc55c72",
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-neoforge.jar": "f25df6a600ce59cb2a9320f283d3d3afcefc1148f4799644ed276b8553f5eae2"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:40",
@@ -1381,6 +1456,24 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-forge.jar": "ab65834f75808cd61e15f920bc1a7378368ec5150f53d4b58b93dc2832ae7424",
+    "unified-server-1.21.3.0-alpha.1-SNAPSHOT-forge.jar": "a501a087fba3cc2eb5eb29ad19fb763e889acdf779119fe43a627acde375bcbb"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.3",
@@ -1416,6 +1509,23 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.3.0-alpha.1-SNAPSHOT-paper.jar": "a1cafa09659f7c15a64e429c88cccff2054d484f2fa9f79c4f153123d37d7501"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.3",
@@ -2847,7 +2957,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1172e6836346",
-   "date": "2026-12-29 16:16",
+   "date": "2026-12-29 16:22",
    "evidence": "packaged NeoForge game fe8a2dc3",
    "artifacts": {
     "unified-client-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "fe8a2dc3ef12419fba02c1fbe1e3dc28b8e80f71f23e2e4b5bf623a598895ce3"
@@ -2856,11 +2966,15 @@
     "PASS": [
      "chatheads",
      "containeraccess",
+     "enhanceddebug",
+     "foodhud",
      "inventorysearch",
      "inventorytabs",
+     "keyboardmap",
      "lightoverlay",
      "mousetweaks",
      "shulkerpreview",
+     "soundcontrol",
      "targetinfo",
      "unifiedsearch"
     ]
@@ -3491,6 +3605,24 @@
   {
    "minecraft": "1.21.10",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "d683231bac8e79338531d1d3c4378744275a4e26da75dc34ba605111cc1c100a",
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "91b17d9872c3160a561f87ef4020628cef2c3a6e6eb4c4edf99addfd826abbdd"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "0f0b9fca945d",
    "date": "2026-12-28 09:39",
@@ -3734,6 +3866,24 @@
   {
    "minecraft": "1.21.10",
    "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-neoforge.jar": "14b1b89eab9b6bef5e2fe95df600074e905686167143093af5989aa95f18184e",
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-neoforge.jar": "2109bc94d39f3dde2ae9852ee4e0327016e27c883badc8fbc2cba68ae3ad74c2"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:00",
@@ -3747,6 +3897,24 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-forge.jar": "6a4782c47bdc58cc848e45ab4e11598f9b7ce0eeec959dd8a537358391effc7e",
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-forge.jar": "7d5e78c6fb1ceac8429cd39647916116e938c168c58b0f4cc8a5802a9e3dadb3"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.10",
@@ -3766,6 +3934,23 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-paper.jar": "95e89b217cbe8bebc04cfe1f6902425300b998b3c8681d48ddab56d3b4eaae00"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.10",
@@ -4261,6 +4446,25 @@
   {
    "minecraft": "26.1",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.0-alpha.1-SNAPSHOT-fabric.jar": "13f43be97cc492112c9b4efc6bd726bb1ca51c675bec1cc6c32ad6eb5dd1c277",
+    "unified-server-26.1.0-alpha.1-SNAPSHOT.jar": "04f54f37a0755897ad4666a065ee90340de0c82e679b8964a455da138b37a496",
+    "unified-client-26.1.0-alpha.1-SNAPSHOT.jar": "520d157ad8da1c778de3bdb245413725831897c7132160b62f998d01760e572e"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1",
+   "loader": "fabric",
    "state": "BLOCKED",
    "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
    "date": "2026-12-29",
@@ -4278,6 +4482,61 @@
      "SA3-TCP",
      "SA34-VANILLA",
      "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.0-alpha.1-SNAPSHOT.jar": "04f54f37a0755897ad4666a065ee90340de0c82e679b8964a455da138b37a496",
+    "unified-client-26.1.0-alpha.1-SNAPSHOT.jar": "520d157ad8da1c778de3bdb245413725831897c7132160b62f998d01760e572e"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-26.1.0-alpha.1-SNAPSHOT-forge.jar": "ca0b968b6f692300bff56f812212d2989dff5f5b975c26cab7864c2d03d41b0d",
+    "unified-server-26.1.0-alpha.1-SNAPSHOT-forge.jar": "548e1879fefac7fcda83204661f1c3d173e5ec1c284ebeec0d7f4426727e7c97"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.1",
+   "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.1.0-alpha.1-SNAPSHOT-fabric.jar": "4f699762a46b632ce65a6920bfede9e220f5fa61d70a24f04abab4656bf128a9",
+    "unified-server-26.1.1.0-alpha.1-SNAPSHOT.jar": "ca41ab40ec896bb1bfb2d3531a83afd9dcb439ef48ad62382d5b5660f1f68220",
+    "unified-client-26.1.1.0-alpha.1-SNAPSHOT.jar": "c70f9613d8e7718333c9dc26fef43089ff00f35eed93869e1c89513b726b21b5"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },
@@ -4305,6 +4564,61 @@
    }
   },
   {
+   "minecraft": "26.1.1",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.1.0-alpha.1-SNAPSHOT.jar": "ca41ab40ec896bb1bfb2d3531a83afd9dcb439ef48ad62382d5b5660f1f68220",
+    "unified-client-26.1.1.0-alpha.1-SNAPSHOT.jar": "c70f9613d8e7718333c9dc26fef43089ff00f35eed93869e1c89513b726b21b5"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.1",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-26.1.1.0-alpha.1-SNAPSHOT-forge.jar": "7e439229c66bdcfa0094372a80936cc6ffd1e66d0e5ceebc061a90227caf47dd",
+    "unified-server-26.1.1.0-alpha.1-SNAPSHOT-forge.jar": "c29f38a9723d5df99430a3e12554e492763fb650751e4df9b471fa92fae13854"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT-fabric.jar": "13f04c5a989b70161f5ce24a28d9b668707417ea6d3fc154d96ac49df87cc929",
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT.jar": "933f45c12d16bb78eda0c174047ee7c7a86ebeab8548acc5ff5e809cd428c8c1",
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5fa3edd59cc497e5659d5314dae3a71275dd0022f1c903e56b950ccbe015e059"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
    "minecraft": "26.1.2",
    "loader": "fabric",
    "state": "BLOCKED",
@@ -4324,6 +4638,77 @@
      "SA3-TCP",
      "SA34-VANILLA",
      "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT.jar": "933f45c12d16bb78eda0c174047ee7c7a86ebeab8548acc5ff5e809cd428c8c1",
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5fa3edd59cc497e5659d5314dae3a71275dd0022f1c903e56b950ccbe015e059"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "c979589ebe49",
+   "date": "2026-12-29 16:23",
+   "evidence": "packaged NeoForge game 4ceecb3d",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "4ceecb3d58d4904157995327c0c45e3b5bca758ab59eecda2198a74cb43aadee"
+   },
+   "results": {
+    "PASS": [
+     "RV4-JEI",
+     "RV4-REI"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT-forge.jar": "7f8fce330033ea60dd9645c46f2c8c769600a1138a6b35736ba0256f5df33a86",
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT-forge.jar": "1dd0050a6b2dea4a0c61989739a90df4967e3d4dbde540cb31ac7b7c45f4c6f4"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT-paper.jar": "24a78141a45a9bdc1b137bc857c75ff80daabc2bf3d42276317f3c0e643096e8"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },
@@ -4364,6 +4749,25 @@
   {
    "minecraft": "26.2",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.2.0-alpha.1-SNAPSHOT-fabric.jar": "4f6462c98eb13c8c9e4d288df818d320a3d7ae4e75c18dacdaa1c97d7f25828f",
+    "unified-server-26.2.0-alpha.1-SNAPSHOT.jar": "e96e1dd6c60b754390167e4d1b43c3d6c50d541a18cd4d23dede005c7d7e9fb6",
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "1bc5986c5d89e25bdb50de48fd01410dd0551179f30798c8c3c4a1d2cfbef0eb"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "fabric",
    "state": "BLOCKED",
    "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
    "date": "2026-12-29",
@@ -4387,6 +4791,24 @@
   {
    "minecraft": "26.2",
    "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.2.0-alpha.1-SNAPSHOT.jar": "e96e1dd6c60b754390167e4d1b43c3d6c50d541a18cd4d23dede005c7d7e9fb6",
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "1bc5986c5d89e25bdb50de48fd01410dd0551179f30798c8c3c4a1d2cfbef0eb"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 16:13",
@@ -4400,6 +4822,41 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT-forge.jar": "94878b80e7684ab5515351eb1b6b1b88c10e67b88155b38b94075ac9ac0bab9a",
+    "unified-server-26.2.0-alpha.1-SNAPSHOT-forge.jar": "e83bcb31a1bdc660d6b44f7ee346c0c6cd4674e41425645aeaec44aa0d660098"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.2.0-alpha.1-SNAPSHOT-paper.jar": "dda96aaaffd95c6d47b24d2217156788c8da4ce1497ac99e293b8cf760b3d86e"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "26.3",
