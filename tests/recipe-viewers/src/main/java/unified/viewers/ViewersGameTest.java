@@ -557,8 +557,18 @@ public final class ViewersGameTest implements FabricClientGameTest {
         openAt("chest");
     }
 
+    /**
+     * Architectury 14 (Minecraft 1.21.2 and 1.21.3) reports a key's release as one more press, so there REI's own Ctrl+O
+     * undoes itself (its MixinKeyboardHandler, 14.0.4; 15 is right). The scenario then sends the press alone.
+     */
     private void toggleViewers() {
-        control(InputConstants.KEY_O, 'o');
+        boolean releaseIsPress = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("architectury")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString().startsWith("14.")).orElse(false);
+        if (releaseIsPress) {
+            control(InputConstants.KEY_O, 'o', InputConstants.PRESS);
+        } else {
+            control(InputConstants.KEY_O, 'o');
+        }
         ctx.waitTicks(10);
     }
 
@@ -568,10 +578,10 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     /** Fabric's test input sends no modifiers, so the chord goes through the game's keyboard handler directly. */
-    private void control(int key, int keycode) {
+    private void control(int key, int keycode, int... actions) {
         ctx.getInput().holdControl();
         ctx.runOnClient(mc -> {
-            for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
+            for (int action : actions.length > 0 ? actions : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) {
                 TestEra.key(mc, key, keycode, InputConstants.MOD_CONTROL, action);
             }
         });
