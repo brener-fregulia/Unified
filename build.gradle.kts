@@ -657,19 +657,21 @@ fun Project.backgroundWindow(task: JavaExec) {
     task.environment("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
     task.environment.remove("XDG_ACTIVATION_TOKEN")
     task.environment.remove("DESKTOP_STARTUP_ID")
-    if (plugins.hasPlugin("fabric-loom")) {
+    val fabric = plugins.hasPlugin("fabric-loom")
+    // X11 keeps the window hints on Linux; SDL on Windows and macOS has no such driver and would not start.
+    val linux = System.getProperty("os.name").startsWith("Linux")
+    if (linux && (fabric || path == ":tests:neoforge-gametest")) { // both test mods carry the same window Mixin
         task.environment("SDL_VIDEO_DRIVER", "x11")
         task.environment("SDL_VIDEO_FORCE_EGL", "1")
-        if (legacy) { // its GLFW follows the session type; the activation hints are X11's
+    }
+    if (fabric) {
+        if (legacy && linux) { // its GLFW follows the session type; the activation hints are X11's
             task.environment("XDG_SESSION_TYPE", "x11")
             task.environment.remove("WAYLAND_DISPLAY")
         }
         val jar = rootProject.project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "").tasks.named<Jar>("jar")
         task.dependsOn(jar)
         task.classpath(jar.flatMap { it.archiveFile })
-    } else if (path == ":tests:neoforge-gametest") { // its test mod carries the same window Mixin
-        task.environment("SDL_VIDEO_DRIVER", "x11")
-        task.environment("SDL_VIDEO_FORCE_EGL", "1")
     }
 }
 
