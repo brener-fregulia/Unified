@@ -75,6 +75,7 @@ commit message or the document.
 | `docs/development/packaging-guard.md` | `verifyDist` contracts, universal-artifact checks, negative tests (R1a) |
 | `docs/development/repository-audit-2026-12.md` | Documentation and architecture consistency audit (2026-12-05) |
 | `docs/development/release-readiness-audit-2026-12-22.md` | Website and REL1 readiness audit (2026-12-22, record only): scope contradictions, stale records, decisions Q-RR1–Q-RR5 |
+| `docs/development/development-completion-audit-2026-12-29.md` | What REL1 still needs after every version in range builds; proposed freeze and PO decisions (2026-12-29, [Proposed]) |
 | `docs/development/linux-setup.md` | Linux / WSL development setup |
 | `docs/development/cachyos-environment-audit.md` | CachyOS environment audit (2026-11-28) |
 | `docs/qol/product/vision.md` | Unified: QoL goals, principles, milestones |

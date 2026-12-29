@@ -292,7 +292,7 @@ Development targets, not support claims. "Start" is the packaged JAR's own start
 
 - **1.21.9 on Forge** builds with MixinExtras inside and passes the packaging
   checks. Its first packaged start failed: a Mixin named the block outline method by a signature that Forge changes. Fixed; start, server game tests (53 of 53) and Light Overlay PASS.
-- **Open defect, Fabric 1.21.5, `AT2-TABS`** (two runs of two): "right-drag placed one in cell 1: 0
+- **Fixed 2026-12-29 (was open): Fabric 1.21.5, `AT2-TABS`** (two runs of two): "right-drag placed one in cell 1: 0
   minecraft:air". The same scenario passes on NeoForge and Forge 1.21.5, so look at
   Fabric's drag path (`ScreenDragMixin`, `ScreenInput`) and at the test's mouse first.
   The cause is not known, so Shulker Access and Inventory Tabs are not accepted on
@@ -300,7 +300,7 @@ Development targets, not support claims. "Start" is the packaged JAR's own start
 - Forge 1.21.5 Target Info stopped after 42 screenshots while the server was 42 ticks
   behind: the crosshair met the block, the new horse was not there yet. Repeat it on
   a quiet machine. It passes on NeoForge.
-- MixinExtras beside another mod's copy: not tested.
+- MixinExtras beside another mod's copy: tested on 2026-12-29 (below).
 - **NeoForge JARs of 1.21.x before `c870677b` were broken** where the client or
   server first used the companion. Starts recorded before that commit for
   1.21.9 to 1.21.11 passed without showing it; with the corrected JARs the three start again, and 1.21.8 to 1.21.4 as noted above.
@@ -322,20 +322,7 @@ printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/$id/eula.txt
 python3 tests/acceptance/runner.py --minecraft 1.21.11 --suite at3 --online
 ```
 
-**Continue here**, in order:
-
-1. The open defect of `AT2-TABS` on Fabric 1.21.5:
-   `python3 tests/acceptance/runner.py --minecraft 1.21.5 --online AT2-TABS`.
-2. 1.21.3: `git switch wip/legacy-1.21.3`. Give Block Progress the furnace's own
-   data ([what is missing](../architecture/multi-version-client.md#1213-work-in-progress)),
-   then `./gradlew --no-configuration-cache -Punified.mc=1.21.3 collectJars verifyDist test :mods:server:runGameTest`.
-3. Client scenarios on Fabric 1.21.5 and 1.21.4:
-   `python3 tests/acceptance/runner.py --minecraft 1.21.5 --suite at2 --online`.
-4. NeoForge scenarios, one at a time:
-   `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
-   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`.
-5. 1.21.2, 1.21.1 and 1.21, each on the folder of the version above it.
-6. Paper 1.21.4 build 232.
+**Next:** see the [session of 2026-12-29](#desktop-session-of-2026-12-29), which closed the points listed here.
 
 **Earlier next actions** (morning of 2026-12-28):
 
@@ -356,15 +343,15 @@ the server game tests on Fabric, NeoForge and Forge. "Start" is the packaged JAR
 
 | Minecraft | Branch | Gate | Server | Start | Fabric scenarios of this session |
 | --- | --- | --- | --- | --- | --- |
-| 1.21.8 | `main` | PASS | [earlier](#legacy-targets-2026-12-28-afternoon) | earlier | @R8@ |
+| 1.21.8 | `main` | PASS | [earlier](#legacy-targets-2026-12-28-afternoon) | earlier | `RV3-REI`, `RV3-NONE` PASS |
 | 1.21.7 | `main` | earlier | earlier | earlier | `AT1-SETTINGS`, `AT2-TABS`, `RV3-NONE`, `RV3-REI` PASS |
-| 1.21.6 | `main` | earlier | @F6@ | earlier | None |
-| 1.21.5 | `main` | PASS | earlier | earlier | `AT2-TABS` PASS |
-| 1.21.4 | `main` | PASS, Paper included | earlier | earlier | Focused set PASS; @R4@ |
-| 1.21.3 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; @R3@ |
-| 1.21.2 | `main` | PASS | 52 of 52 on Fabric and NeoForge; no Forge release | PASS on NeoForge | Focused set PASS except @T2@ |
-| 1.21.1 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; @R1@ |
-| 1.21 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set: @S0@ |
+| 1.21.6 | `main` | earlier | Forge 53 of 53, the first result there; the others earlier | earlier | `AT1-SETTINGS`, `AT2-TARGET`, `AT2-CHAT`, `AT2-TOOLTIP`, `ED-DEBUG`, `RV3-REI` PASS |
+| 1.21.5 | `main` | PASS | earlier | earlier | `AT2-TABS`, `AT2-TARGET`, `AT2-INVENTORY-SEARCH`, `AT2-UNIFIED-SEARCH`, `ED-DEBUG` PASS |
+| 1.21.4 | `main` | PASS, Paper included | earlier | earlier | Focused set PASS; `RV3-REI` PASS |
+| 1.21.3 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-REI` PASS |
+| 1.21.2 | `main` | PASS | 52 of 52 on Fabric and NeoForge; no Forge release | PASS on NeoForge | Focused set PASS |
+| 1.21.1 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-NONE`, `RV3-JEI`, `RV3-REI`, `RV3-JEI-REI`, `RV3-JEI-REPLACED` PASS |
+| 1.21 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-REI` PASS |
 
 The focused set is `AT1-SETTINGS AT2-TABS AT2-TARGET AT2-INVENTORY-SEARCH AT2-UNIFIED-SEARCH AT2-CHAT AT2-TOOLTIP
 ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28-afternoon).
@@ -402,4 +389,11 @@ ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28
 - JEI on 1.21.1 has the search API that Unified Search uses, so its plugin is built there. It is not on 1.21: the
   MezzConfig that JEI requires accepts 1.21.1 only.
 
-@NEXT@
+**Continue here**, in order:
+
+1. NeoForge and Forge client scenarios on 1.21.10 and earlier, one at a time (Fabric has the focused set):
+   `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
+   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`. Fabric's test module for
+   1.21.4 and earlier does not load on NeoForge, so those need another driver first.
+2. Fixtures (PO), then the dedicated TCP cases of every 1.21.x target.
+3. The questions of the [completion audit](development-completion-audit-2026-12-29.md#4-decisions-for-the-po).

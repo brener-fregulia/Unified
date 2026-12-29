@@ -254,6 +254,27 @@ Runs: `run-gkjy4576` and `run-c7rf0azs` (26.3), `run-356f1qqa` and
 - **Both installed:** each viewer's search follows Unified. Their panels cover
   one another and both answer `Ctrl+O`.
 
+### Minecraft 1.21 to 1.21.10 on Fabric (2026-12-29)
+
+Official releases on Modrinth, and what the scenarios showed (development checks, not release qualification):
+
+| Minecraft | REI | JEI | EMI |
+| --- | --- | --- | --- |
+| 1.21.10, 1.21.9 | 21.9.813 | 1.21.10 only, beta 26.3.0.31, no search API to extend | None |
+| 1.21.8, 1.21.7, 1.21.6 | 20.0.811 | None | None |
+| 1.21.5 | 19.0.809 | None | None |
+| 1.21.4 | 18.0.815 | None | None |
+| 1.21.3, 1.21.2 | 17.0.807 | None | None |
+| 1.21.1 | 16.0.799 | 19.76.1.484: same search API as 27.x, so Unified's plugin is built there | 1.1.24 |
+| 1.21 | 16.0.799 | The same file names 1.21, but the MezzConfig it requires accepts 1.21.1 only: it cannot load | 1.1.12 |
+
+Results are in the [handoff](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-29).
+
+- **Architectury 14.0.4** (Minecraft 1.21.2 and 1.21.3), which REI needs there, reports every key release as one more
+  key press (`MixinKeyboardHandler.wrapKeyReleased` fires the pressed event; 15.0.3 is right). REI's own `Ctrl+O`
+  therefore undoes itself for every player, with or without Unified. The scenario sends the press alone there.
+- **EMI** has no adapter in Unified; whether it gets one for two versions is open ([restrictions](#api-evidence-and-restrictions)).
+
 ### Not covered
 
 NeoForge, large modpacks, screen readers, search speed (benchmarks are

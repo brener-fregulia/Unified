@@ -1,0 +1,55 @@
+# Development completion audit, 2026-12-29
+
+A technical review of what REL1 still needs after every Minecraft version in its range got a build. It
+**qualifies nothing**: a development target is not a support claim, and the consolidated PO regression has not
+started. The freeze in §3 is **[Proposed]**.
+
+Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
+[compatibility matrix](../discovery/mv0-compatibility.md), [release plan](release-plan.md#3-first-release-acceptance-criteria).
+
+## 1. What exists
+
+| Area | State |
+| --- | --- |
+| Minecraft 26.1 to 26.4.1 | Fabric, NeoForge and Forge clients build and start |
+| Minecraft 1.21 to 1.21.11 | All 12 releases build for Fabric, NeoForge and Forge, except Forge on 1.21.2, which upstream never released |
+| Features | Every feature of the [release scope](release-plan.md#2-first-release-scope) is implemented; Inventory Sort stays absent |
+| Server companions | Fabric, NeoForge and Forge on the same versions as the client; Paper where a stable build and the needed API exist (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.4) |
+| Shulker Access on Paper | Only 26.3 builds 273, 277 and 278 |
+| Recipe viewers on Fabric | REI on every version; JEI on 1.21.1, 1.21.11 and 26.1.2 and later; no EMI adapter |
+| Known product defects | None open in the scenarios that ran. That is not the same as none existing: see §2 |
+
+## 2. What is missing before release qualification
+
+| Gap | Criterion | Blocked by |
+| --- | --- | --- |
+| Client scenarios on NeoForge and Forge below 1.21.11 are partial; none ran on 1.21.4 and earlier | AC-2, AC-4 | Work; a test driver for NeoForge 1.21.4 and earlier |
+| No 1.21.x target ran against a real dedicated server, except Paper 1.21.11 | AC-3, AC-12 | PO: EULA fixtures |
+| Recipe viewers on NeoForge and Forge | AC-5 | Work: no adapter there |
+| EMI on 1.21.1 and 1.21 | AC-5 | PO: question 1 |
+| Windows | AC-11 | Work: hosted or local runs |
+| Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
+| Rebuild with identical bytes on the legacy targets | AC-8 | Work |
+| Consolidated manual QA | AC-19 | PO, deferred by the PO |
+| BL-LIC1, BL-LIC2 | AC-18 | PO |
+
+## 3. Feature freeze for REL1 [Proposed]
+
+From the commit the PO names, until REL1:
+
+- **Accepted:** defect fixes, compatibility work for versions and loaders already in scope, tests, packaging,
+  documentation, translations and release infrastructure.
+- **Not accepted without a new PO decision:** new features, new settings, new dependencies, protocol changes and
+  configuration schema changes.
+- **Unchanged:** Protocol V1, the benchmark suspension, the Paper build allowlist, Shulker Access's safety scope, and
+  Inventory Sort's absence.
+
+The PO revoked an earlier freeze on 2026-12-11, so this one takes effect only when the PO approves it.
+
+## 4. Decisions for the PO
+
+1. EMI is mandatory "where applicable" and has official builds for 1.21.1 and 1.21 only. Write an adapter for those two
+   versions, or record EMI as not applicable?
+2. Paper 1.21.3 and earlier lack the public API for one Target Info provider. Offer a JAR without that provider, or no JAR?
+3. NeoForge for 1.21.2 exists only as a beta. Advertise it with that label, or leave the combination out?
+4. Approve the freeze in §3, and from which commit?
