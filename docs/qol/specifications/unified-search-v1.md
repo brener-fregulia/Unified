@@ -1136,6 +1136,10 @@ the key mappings with which Unified starts. The loader adapter therefore adds
 one listener in the mod's constructor and forwards to the listeners that the
 components register later (§9; Forge does the same).
 
+REI 26.3.825 on NeoForge 26.3 opens NeoForge's "loaded with 1 warning" screen
+at every start, because REI uses the annotation `@OnlyIn`, which NeoForge
+ignores there. The player continues with a click; Unified changes nothing about it.
+
 ### 18.5 Qualification
 
 The table of every pinned viewer build, Minecraft release and loader, with the

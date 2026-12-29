@@ -239,6 +239,10 @@ tasks.matching { it.name == "runGameTestViewers" }.configureEach {
         // The scenario chooses Unified's method in REI; a run must not start with the choice of the one before. This runs
         // before the action above, which writes fml.toml.
         configs.deleteRecursively()
+        configs.mkdirs()
+        // NeoForge 26.x puts a screen before the title for REI's @OnlyIn. Only here: a warning about Unified alone still
+        // stops every other scenario.
+        configs.resolve("neoforge-client.toml").writeText("showLoadWarnings = false\n")
         mods.deleteRecursively()
         mods.mkdirs()
         if (group != "none") {
