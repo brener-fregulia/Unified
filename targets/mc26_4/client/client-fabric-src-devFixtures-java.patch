@@ -94,7 +94,7 @@
 +++ b/unified/qol/dev/UnifiedSearchGameTest.java
 @@ -481,7 +481,7 @@
          ctx.runOnClient(mc -> {
-             RecipeBookComponentAccess book = (RecipeBookComponentAccess) book(mc);
+             RecipeBookComponentAccess book = (RecipeBookComponentAccess) RecipeBooks.open(mc);
              book.qolDev$searchBox().setValue(query);
 -            book.qolDev$checkSearchStringUpdate();
 +            book.qolDev$checkSearchStringUpdate(query);
