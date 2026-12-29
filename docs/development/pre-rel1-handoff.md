@@ -484,8 +484,8 @@ given to anyone.
 - `verifyDist` compares a JAR with the build folder, not with the sources: an old build folder can hide a removed class.
   Release builds need a new checkout ([release metadata](release-metadata.md)).
 
-**MixinExtras on Forge:** beside a mod that nests 0.4.1, Unified also starts on 1.21.5, 1.21.7 and 1.21.9 (packaged
-runtime test `with-mixinextras`, `46169683`), as on 1.21.1 before.
+**MixinExtras on Forge:** beside a mod that nests 0.4.1, Unified also starts on 1.21, 1.21.3 to 1.21.9 (packaged runtime
+test `with-mixinextras`, `46169683` and `b9b64eb8`), as on 1.21.1 before: every Forge target on which Unified brings its own.
 
 **Unexplained:** Mouse Tweaks on NeoForge 1.21.5 (development launch) ended once with exit code 1 in the middle of a
 step, without an exception, a crash report or a kernel message; the same scenario passed when repeated. No cause was found.
