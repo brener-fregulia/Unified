@@ -154,7 +154,10 @@ JAR. Two new verifier options: `--library-manifest ENTRY` and
 `@Mod` class are required (`--forge-mod`), Mixin configurations are read from the
 manifest, only the adapter may name Forge, and no Fabric, NeoForge, Paper, test,
 preview, Inventory Sort, signing or (in the server) client code may ship.
-`verifyDistNegative` breaks them in F1–F14 (101 scenarios on 26.3).
+Since 2026-12-29 the libraries and the companion core are nested, never unpacked
+(`gradle/forge-nested.gradle`): unpacked, both products held the same packages and
+Forge refused to start with the two installed. `verifyDistNegative` breaks the JARs
+in F1–F16.
 `-Punified.forge=false` leaves Forge out of `dist/` and its contract for work that
 does not touch it; never use it for a release.
 

@@ -2185,9 +2185,11 @@ safety gates, the configuration and `/unified` are the same code.
 ### 27.1 Shape
 
 - `server/forge` is its own Gradle build, like `client/forge`, so ForgeGradle
-  never shares a class path with Loom. It packs the classes that the main build
-  compiled: the libraries, the companion core and the two menu Mixins of
-  `:mods:server`, which name no loader.
+  never shares a class path with Loom. It packs what the main build compiled: the
+  two menu Mixins of `:mods:server`, which name no loader, and, nested, the
+  libraries and the companion core. Until 2026-12-29 those were unpacked; with
+  Unified Client installed too, Forge then refused to start, because two mods held
+  the same packages (`settings.sh start forge with-server` is the check).
 - The JAR is separate: `unified-server-<version>-forge.jar` in `dist/forge/`.
   Forge reads another descriptor (`META-INF/mods.toml`), needs a `pack.mcmeta` and
   takes Mixin configurations from the manifest, which in the universal JAR is

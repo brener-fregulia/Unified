@@ -42,6 +42,7 @@ released yet.
 
 ### Fixed
 
+- Forge: the game did not start with Unified Server and Unified Client both installed.
 - NeoForge on Minecraft 1.21.x: the companion library inside the JAR was built with Fabric's internal names, so the
   packaged companion could not work. It now has NeoForge's, and the packaging check refuses such a library.
 - On Fabric and Forge (Minecraft 1.21.9 and later) a companion request could be handled before a container click that
