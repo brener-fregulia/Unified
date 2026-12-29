@@ -170,6 +170,8 @@ tasks.withType<net.neoforged.nfrtgradle.NeoFormRuntimeTask>().configureEach {
 // game-test Mixins do not cover it. No version check: a test run needs no network.
 tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach {
     dependsOn(dnsProbe.output)
+    // The Java the target's players have, as for the server game tests: NeoForge 21.0 cannot read Java 25's classes.
+    javaLauncher = toolchains.launcherFor { languageVersion = JavaLanguageVersion.of(rootProject.extra["javaRelease"].toString()) }
     val config = gameDirectory.map { it.file("config/fml.toml").asFile }
     doFirst {
         config.get().apply { parentFile.mkdirs() }.writeText("earlyWindowControl = false\nversionCheck = false\n")
