@@ -87,6 +87,12 @@ val olderGameTests = providers.gradleProperty("client_gametest$targetSuffix").or
  * validated separately.
  */
 val targetAdapters: List<String> = providers.gradleProperty("adapters$targetSuffix").get().split(',')
+/**
+ * JEI has the search API that Unified's plugin implements since 1.21.11, and in its maintained line for 1.21.1. That line
+ * also names 1.21, but the MezzConfig it requires accepts 1.21.1 only (checked 2026-12-29).
+ */
+val jeiSearch = "mc1_21_10" !in targetAdapters || clientTarget == "1.21.1"
+extra["jeiSearch"] = jeiSearch
 val targetBuild = if (port) "build/$clientTarget" else "build"
 /** Before 26.1: Minecraft is obfuscated, runs on Java 21 and uses other names (targets/legacy.gradle.kts). */
 val legacy = clientTarget.startsWith("1.")
@@ -118,7 +124,7 @@ val addAdapters = { sources: SourceDirectorySet, kind: String ->
 }
 extra["addAdapters"] = addAdapters
 // The targets with a stable Paper build (plugins/paper/gradle.properties); the others have no Paper JAR in dist/.
-val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.6")
+val paperTarget = clientTarget in setOf("26.3", "26.2", "26.1.2", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.6", "1.21.4")
 extra["paperTarget"] = paperTarget
 extra["paperMinecraft"] = if (paperTarget) clientTarget else "26.3" // what the Paper module compiles against
 extra["targetAdapters"] = targetAdapters
@@ -969,8 +975,8 @@ val distContract: List<String> = buildList {
         "--forbid-dependency", "modmenu",
         // RV3: the optional JEI and REI adapters are present; no viewer class (nor a library of theirs) is bundled and
         // no descriptor relationship names a viewer.
-        // 1.21.10's JEI (and 1.21.9's) lacks the search API the adapter implements: built without it.
-        if ("mc1_21_10" in targetAdapters) "--forbid-prefix" else "--require", "unified/client/fabric/UnifiedJeiPlugin.class",
+        // JEI of 1.21.2 to 1.21.10 lacks the search API the adapter implements: built without it.
+        if (jeiSearch) "--require" else "--forbid-prefix", "unified/client/fabric/UnifiedJeiPlugin.class",
         "--require", "unified/client/fabric/UnifiedReiPlugin.class",
         "--forbid-prefix", "me/shedaniel/", "--forbid-prefix", "dev/architectury/", "--forbid-prefix", "dev/emi/",
         "--forbid-dependency", "jei", "--forbid-dependency", "roughlyenoughitems",

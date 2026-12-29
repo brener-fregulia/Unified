@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "SA3.3 test-only compatibility mods: InventoryProfilesNext and its required libraries, loaded only by the cases that name the group (never by other cases, never in a distributed artifact or a personal installation). Approved as a pinned local test dependency for SA3.3 (PO, 2026-12-17, Q-SA32-2). Files are fetched only with --online from the official Modrinth CDN into ~/.cache/unified/test-mods/ (outside the repository; nothing is redistributed) and verified by SHA-256 and SHA-512 before every run. RV2 (2026-12-22, PO brief \"Pre-release Technical Preparation\"): the recipe viewers JEI and REI with their required libraries, for the isolated prototype in tests/recipe-viewers only. EMI has no official build for these targets.",
-  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; architectury-api 23.3.5+fabric is a separate build for 26.4.1; 26.1, 26.1.1, 26.1.2 and 26.2 (2026-12-23): the latest build the publisher lists for each, except JEI on 26.1 and 26.1.1: 29.4.0.23, the last one whose own dependencies those releases meet",
+  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; architectury-api 23.3.5+fabric is a separate build for 26.4.1; 26.1, 26.1.1, 26.1.2 and 26.2 (2026-12-23): the latest build the publisher lists for each, except JEI on 26.1 and 26.1.1: 29.4.0.23, the last one whose own dependencies those releases meet; REI with its libraries for 1.21 to 1.21.8 (2026-12-29): the latest release the publisher lists for each; JEI for 1.21.1 the same way (2026-12-29), none for 1.21, which its MezzConfig refuses",
   "groups": {
     "ipn": "InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and Fabric Language Kotlin 1.14.4 (Fabric API is already loaded)",
     "jei": "Just Enough Items with its required MezzConfig (Fabric API is already loaded); JEI publishes every build as beta",
@@ -1944,6 +1944,615 @@
         "26.4.1"
       ],
       "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.8",
+      "title": "Roughly Enough Items (REI)",
+      "version": "20.0.811+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-20.0.811-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/hoEFy7aF/RoughlyEnoughItems-20.0.811-fabric.jar",
+      "sha256": "7b6b750e429c442085fa0745b03c273b24224f1ce7805d839eb52a99f2b0253a",
+      "sha512": "13c50f7e95930bc013fed7e50d8240e376ab8e0e3b2b73ce103a0df60c0010debc3f412a09a7c14e4c03b89d1006f58a6f395617f28512fd35a095be929de785",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.8",
+      "title": "Cloth Config API",
+      "version": "19.0.167+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-19.0.167-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/upGPG2WC/cloth-config-19.0.167-fabric.jar",
+      "sha256": "2726f48aee83b6859c753f21938d9939821a05459f25ae3990f63ee197d81432",
+      "sha512": "229c4801f8638b5ffb4db787c6a0095e2e34e0d76d6da5ee5582cae0cb496f246a4d6d017557f08bb34553cdc05910211b00e2f4ac18816338f0a7bc0c4a8947",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.8",
+      "title": "Architectury API",
+      "version": "17.0.8+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-17.0.8-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/XcJm5LH4/architectury-17.0.8-fabric.jar",
+      "sha256": "b5d051f8effe8f9476f9375e11e48dfafb821791435b8fe368869900397f05d5",
+      "sha512": "7965ed7140c9f50cfcf8cf9b415de90497ae44ea4fb6dfe21704c6eba4210d0a34a4a0b0b6baf8b3e9d3b1cb70d0df79ef1ba93d04b5557f09a754959ac9c8b0",
+      "game_versions": [
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.7",
+      "title": "Roughly Enough Items (REI)",
+      "version": "20.0.811+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-20.0.811-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/hoEFy7aF/RoughlyEnoughItems-20.0.811-fabric.jar",
+      "sha256": "7b6b750e429c442085fa0745b03c273b24224f1ce7805d839eb52a99f2b0253a",
+      "sha512": "13c50f7e95930bc013fed7e50d8240e376ab8e0e3b2b73ce103a0df60c0010debc3f412a09a7c14e4c03b89d1006f58a6f395617f28512fd35a095be929de785",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.7",
+      "title": "Cloth Config API",
+      "version": "19.0.167+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-19.0.167-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/upGPG2WC/cloth-config-19.0.167-fabric.jar",
+      "sha256": "2726f48aee83b6859c753f21938d9939821a05459f25ae3990f63ee197d81432",
+      "sha512": "229c4801f8638b5ffb4db787c6a0095e2e34e0d76d6da5ee5582cae0cb496f246a4d6d017557f08bb34553cdc05910211b00e2f4ac18816338f0a7bc0c4a8947",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.7",
+      "title": "Architectury API",
+      "version": "17.0.8+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-17.0.8-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/XcJm5LH4/architectury-17.0.8-fabric.jar",
+      "sha256": "b5d051f8effe8f9476f9375e11e48dfafb821791435b8fe368869900397f05d5",
+      "sha512": "7965ed7140c9f50cfcf8cf9b415de90497ae44ea4fb6dfe21704c6eba4210d0a34a4a0b0b6baf8b3e9d3b1cb70d0df79ef1ba93d04b5557f09a754959ac9c8b0",
+      "game_versions": [
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.6",
+      "title": "Roughly Enough Items (REI)",
+      "version": "20.0.811+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-20.0.811-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/hoEFy7aF/RoughlyEnoughItems-20.0.811-fabric.jar",
+      "sha256": "7b6b750e429c442085fa0745b03c273b24224f1ce7805d839eb52a99f2b0253a",
+      "sha512": "13c50f7e95930bc013fed7e50d8240e376ab8e0e3b2b73ce103a0df60c0010debc3f412a09a7c14e4c03b89d1006f58a6f395617f28512fd35a095be929de785",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.6",
+      "title": "Cloth Config API",
+      "version": "19.0.167+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-19.0.167-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/upGPG2WC/cloth-config-19.0.167-fabric.jar",
+      "sha256": "2726f48aee83b6859c753f21938d9939821a05459f25ae3990f63ee197d81432",
+      "sha512": "229c4801f8638b5ffb4db787c6a0095e2e34e0d76d6da5ee5582cae0cb496f246a4d6d017557f08bb34553cdc05910211b00e2f4ac18816338f0a7bc0c4a8947",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7",
+        "1.21.8"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.6",
+      "title": "Architectury API",
+      "version": "17.0.6+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-17.0.6-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/VxCkJjz7/architectury-17.0.6-fabric.jar",
+      "sha256": "85e8578a6629fbde45f2315f9fc3cc3ff21b3e22ab29fb07a0858c52a93a93a2",
+      "sha512": "5abc7591f6f4c538b8f52c4b9fceab057d84d24d3044efa6aa6455a061689c9be39439c260b62231f1b963156dd8f4447c147bb2eea45e16b4f8266a4bde988b",
+      "game_versions": [
+        "1.21.6",
+        "1.21.7"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.5",
+      "title": "Roughly Enough Items (REI)",
+      "version": "19.0.809+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-19.0.809-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/WAWJTRYA/RoughlyEnoughItems-19.0.809-fabric.jar",
+      "sha256": "d28b88191f22f63ad552b04c498454a39724a701cfc7814b054adc7982facf23",
+      "sha512": "d5378f18bdd49cbe94b1741a271aef2d3eb36ba5350404a6737b6864fbe205048a4e30b2468b63abaa25aead0c7548f349bc37f497aaa8a2e368fc4846b2b834",
+      "game_versions": [
+        "1.21.5"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.5",
+      "title": "Cloth Config API",
+      "version": "18.0.145+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-18.0.145-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/qA00xo1O/cloth-config-18.0.145-fabric.jar",
+      "sha256": "ec67012761aee86c140a910358c49ddbc24b852e980707940705721e1bff5e7f",
+      "sha512": "2752215fdc303598f0e98208a3ddae404c413aa3de22f5e2db2f2cc2c7813f08a1731da6778a6b9056a6ebe3b74919fce67abd14332269ad0a353bdc6e9e92c4",
+      "game_versions": [
+        "1.21.5"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.5",
+      "title": "Architectury API",
+      "version": "16.1.4+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-16.1.4-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/ImZUcNzP/architectury-16.1.4-fabric.jar",
+      "sha256": "a9d53c7c4f6aa3329c27f2b882b9cae9e38706fd6b61cc922e4b8529e8ab031b",
+      "sha512": "2edf94af0b6fc9e72e91b4a094e7168b4c2fedbdc0c0713b01d817e4294e297a75fdd8cd89e6e50a9a559d7bf0ad75fcb93d35e1b0beb62c9d1d814f94b53cdf",
+      "game_versions": [
+        "1.21.5"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.4",
+      "title": "Roughly Enough Items (REI)",
+      "version": "18.0.815+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-18.0.815-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/rZEvtmwe/RoughlyEnoughItems-18.0.815-fabric.jar",
+      "sha256": "e84d1efcc071aa36ff76621a54fde2ed5a41e10e53d23fe41c1b2e86bc707cce",
+      "sha512": "d546f155a9915930d62b35bf838c445d679f67bc899302631b43eb81feb37ec130655039329cdfa6035846882a8ee53e8ddb7b19cb2ea48757a87bccd3aa8064",
+      "game_versions": [
+        "1.21.4"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.4",
+      "title": "Cloth Config API",
+      "version": "17.0.144+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-17.0.144-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/TJ6o2sr4/cloth-config-17.0.144-fabric.jar",
+      "sha256": "1fda0c4a89d4f075e51b3eb5570a4912870656d252d806ea3091d2bbc06781ea",
+      "sha512": "ecc59da51149250284b0752475c7b328e0b0325888948391597afc638d6e67fa436297af12d2067376de0098ffa6ca86aa3b8d6011356c179222404c701c6345",
+      "game_versions": [
+        "1.21.4"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.4",
+      "title": "Architectury API",
+      "version": "15.0.3+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-15.0.3-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/73nlw3WM/architectury-15.0.3-fabric.jar",
+      "sha256": "9e11f81ee786401a26de486a9798687559a5329fec3cd415e94fa3c3958352f3",
+      "sha512": "6acc7cfccfc6e93fd8c1895fb2c489cbabd27265f38f7cbad98ddaab2cb2e6d1601633bd12cf26fc0bb100a87949ee06b872f333cf7b8490cccc0082ac586dcb",
+      "game_versions": [
+        "1.21.4"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.3",
+      "title": "Roughly Enough Items (REI)",
+      "version": "17.0.807+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-17.0.807-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/fdNZHMkH/RoughlyEnoughItems-17.0.807-fabric.jar",
+      "sha256": "3c995d2eaf40612443af34d01195065d813b782538579021d758178782cf8b5d",
+      "sha512": "748fc970aa5a32aceea50b94cf615298a89bee6ee1379013aad9160b2f222be751b75d0f501441169e8b85052f7ff06b1de3a5027c8b168312ca1e863881cb40",
+      "game_versions": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.3",
+      "title": "Cloth Config API",
+      "version": "16.0.143+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-16.0.143-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/FgXq8Sfo/cloth-config-16.0.143-fabric.jar",
+      "sha256": "f488e4817c543388a3e881de7d8e37ba2a8955626ddecb53216b9164c8921173",
+      "sha512": "16c7e2a0cfc39fd42f71cd913729343f7d3b63356e4382ef92f0d939cc18bf7ae15e916b8674af09d5cfc0ca003148d8fa9bd7b16254c86aa34ff32f6624929a",
+      "game_versions": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.3",
+      "title": "Architectury API",
+      "version": "14.0.4+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-14.0.4-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/i3y5Sm14/architectury-14.0.4-fabric.jar",
+      "sha256": "2528e2d6b7d36803ebd78a2e9a84b0f3b54b59addaaa7369af4521602a44337a",
+      "sha512": "81e4d80ee4cca362b795ad2b0e673a663d4370c9ff8a5a8eddb2e15775cff4b609ba7b48a165dd0b2f3193ee3ffc64e2b7db1353ec3dee7696d10c526f1f65f3",
+      "game_versions": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.2",
+      "title": "Roughly Enough Items (REI)",
+      "version": "17.0.807+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-17.0.807-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/fdNZHMkH/RoughlyEnoughItems-17.0.807-fabric.jar",
+      "sha256": "3c995d2eaf40612443af34d01195065d813b782538579021d758178782cf8b5d",
+      "sha512": "748fc970aa5a32aceea50b94cf615298a89bee6ee1379013aad9160b2f222be751b75d0f501441169e8b85052f7ff06b1de3a5027c8b168312ca1e863881cb40",
+      "game_versions": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.2",
+      "title": "Cloth Config API",
+      "version": "16.0.143+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-16.0.143-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/FgXq8Sfo/cloth-config-16.0.143-fabric.jar",
+      "sha256": "f488e4817c543388a3e881de7d8e37ba2a8955626ddecb53216b9164c8921173",
+      "sha512": "16c7e2a0cfc39fd42f71cd913729343f7d3b63356e4382ef92f0d939cc18bf7ae15e916b8674af09d5cfc0ca003148d8fa9bd7b16254c86aa34ff32f6624929a",
+      "game_versions": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.2",
+      "title": "Architectury API",
+      "version": "14.0.4+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-14.0.4-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/i3y5Sm14/architectury-14.0.4-fabric.jar",
+      "sha256": "2528e2d6b7d36803ebd78a2e9a84b0f3b54b59addaaa7369af4521602a44337a",
+      "sha512": "81e4d80ee4cca362b795ad2b0e673a663d4370c9ff8a5a8eddb2e15775cff4b609ba7b48a165dd0b2f3193ee3ffc64e2b7db1353ec3dee7696d10c526f1f65f3",
+      "game_versions": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21.1",
+      "title": "Roughly Enough Items (REI)",
+      "version": "16.0.799+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-16.0.799-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/aWzTESNC/RoughlyEnoughItems-16.0.799-fabric.jar",
+      "sha256": "098c840780940010f2ba48cb758b77c1b991e69ab3fbec8725af099351653c9d",
+      "sha512": "e4b16c69dc3cc4f7a13c1e285ff0914fd065ca1973450244ac0551f59bcd1247febedbef73c3f89ee4e684f037e3225a7b0d49138292df9303742c12f30010b6",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21.1",
+      "title": "Cloth Config API",
+      "version": "15.0.166+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-15.0.166-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/cJ3qekXn/cloth-config-15.0.166-fabric.jar",
+      "sha256": "3ddd4363fc38e024253a70ed838cc38f9cb5fff351498eabe29908c6dd0bce65",
+      "sha512": "f6f45ffb35a534d86cffd04131109c5011843ce910a17599485a9658e0697528e2735e8f2253fd7fc3ec8f46d7e0404275ff1bac2327644ed7219961aeaf9551",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21.1",
+      "title": "Architectury API",
+      "version": "13.0.12+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-13.0.12-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/WklfM1A0/architectury-13.0.12-fabric.jar",
+      "sha256": "6caac47b3cdae0bcc6ccfbe31dbecc87dab5f43ac461a87f21c63498e8e90ca5",
+      "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "rei",
+      "minecraft": "1.21",
+      "title": "Roughly Enough Items (REI)",
+      "version": "16.0.799+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-16.0.799-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/aWzTESNC/RoughlyEnoughItems-16.0.799-fabric.jar",
+      "sha256": "098c840780940010f2ba48cb758b77c1b991e69ab3fbec8725af099351653c9d",
+      "sha512": "e4b16c69dc3cc4f7a13c1e285ff0914fd065ca1973450244ac0551f59bcd1247febedbef73c3f89ee4e684f037e3225a7b0d49138292df9303742c12f30010b6",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config",
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "rei",
+      "id": "cloth-config",
+      "minecraft": "1.21",
+      "title": "Cloth Config API",
+      "version": "15.0.166+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-15.0.166-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/cJ3qekXn/cloth-config-15.0.166-fabric.jar",
+      "sha256": "3ddd4363fc38e024253a70ed838cc38f9cb5fff351498eabe29908c6dd0bce65",
+      "sha512": "f6f45ffb35a534d86cffd04131109c5011843ce910a17599485a9658e0697528e2735e8f2253fd7fc3ec8f46d7e0404275ff1bac2327644ed7219961aeaf9551",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei",
+      "id": "architectury-api",
+      "minecraft": "1.21",
+      "title": "Architectury API",
+      "version": "13.0.12+fabric",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-13.0.12-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/WklfM1A0/architectury-13.0.12-fabric.jar",
+      "sha256": "6caac47b3cdae0bcc6ccfbe31dbecc87dab5f43ac461a87f21c63498e8e90ca5",
+      "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "jei",
+      "id": "jei",
+      "minecraft": "1.21.1",
+      "title": "Just Enough Items (JEI)",
+      "version": "19.76.1.484",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-1.21.1-fabric-19.76.1.484.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/VCxABAyw/jei-1.21.1-fabric-19.76.1.484.jar",
+      "sha256": "5d39ca877a54e5dc647faa8482bdd4270fc6de3038a71e46f6ca71ff3cebacff",
+      "sha512": "8751468c71ff32b9e6f34a9826cefb971ba84981965e76e6cec10fa65aaa22fb2daaded42aa3a8983077917c1e3dd716b180be47ea8b7a4f0b70bc2a2a98edb2",
+      "game_versions": [
+        "1.21",
+        "1.21.1"
+      ],
+      "requires": [
+        "fabric-api",
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei",
+      "id": "mezzconfig",
+      "minecraft": "1.21.1",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-1.21.1-fabric-0.7.6.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/PX8ilsBA/mezz_config-1.21.1-fabric-0.7.6.jar",
+      "sha256": "0cc46cf212c4162d5fc6f9bbdd96df60ec11d5cae559fc6886570cadccb907f6",
+      "sha512": "282826b74c87e2e6d5d15ae56de8d38f10474f16d42c20e437ccbcc1690fd5394fc655e6fad7c9c813089661a40e3417290bae192e22cfea4d6c0de6326cf7cf",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
     }
   ]
 }
