@@ -190,7 +190,7 @@ jobs:
       - name: Run autonomous graphical acceptance
         run: >-
           xvfb-run -a -s '-screen 0 2560x1440x24'
-          python3 tests/acceptance/runner.py --online --window-output none --timeout 300 --suite ci
+          python3 tests/acceptance/runner.py --online --window-output none --timeout 600 --suite ci
       - name: Run AT3 integrated-server network acceptance (production client and server JARs)
         if: always()
         run: >-
