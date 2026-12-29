@@ -20,11 +20,13 @@ require(clientTarget in setOf("1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", 
  * without what the older game lacks. Its only class for 1.21.4's check of a minimized window is not applied; before
  * 1.21.2 two methods have other names (intermediary, compared on 2026-12-29 with both releases' mappings).
  */
-fun olderGameTestModule(project: Project, version: String): File {
+fun olderGameTestModule(version: String): File {
     val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.jar")
     if (copy.isFile) return copy
-    val official = project.configurations.detachedConfiguration(
-        project.dependencies.create("net.fabricmc.fabric-api:fabric-client-gametest-api-v1:$version")).apply { isTransitive = false }.singleFile
+    // Resolved by the root project: Loom's own repositories may not be used this early.
+    repositories { maven("https://maven.fabricmc.net/") { name = "FabricGameTest" } }
+    val official = configurations.detachedConfiguration(
+        dependencies.create("net.fabricmc.fabric-api:fabric-client-gametest-api-v1:$version")).apply { isTransitive = false }.singleFile
     val names = if (clientTarget.split(".").getOrElse(2) { "0" }.toInt() >= 2) mapOf()
         else mapOf("method_63588" to "method_18858", "method_61945" to "method_30132") // tell; the cursor's own event again
     copy.parentFile.mkdirs()
@@ -111,7 +113,7 @@ subprojects {
         // Development only: Fabric API has its client game-test module since 1.21.4; an older target takes that one alone.
         providers.gradleProperty("client_gametest$suffix").orNull?.let { module ->
             if (path in setOf(":client:fabric", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers"))
-                plugins.withId("fabric-loom") { dependencies.add("modImplementation", files(olderGameTestModule(this@subprojects, module))) }
+                plugins.withId("fabric-loom") { dependencies.add("modImplementation", files(olderGameTestModule(module))) }
         }
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
         extra["neoforge"] = providers.gradleProperty("neoforge_version$suffix").get()
