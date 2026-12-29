@@ -40,8 +40,13 @@ class ClientDescriptorTest {
         // Neither has any release from 1.21.2 to 1.21.10 with the search API that Unified Search uses, nor one that loads on 1.21.
         boolean jei = !List.of("26.1", "26.1.1", "1.21", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10")
                 .contains(mod.getAsJsonObject("depends").get("minecraft").getAsString());
-        assertEquals(jei ? List.of("client", "modmenu", "jei_mod_plugin", "rei_client")
-                : List.of("client", "modmenu", "rei_client"), List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
+        // RV4: the last releases with an official EMI.
+        boolean emi = List.of("1.21", "1.21.1").contains(mod.getAsJsonObject("depends").get("minecraft").getAsString());
+        var expected = new java.util.ArrayList<>(List.of("client", "modmenu"));
+        if (jei) expected.add("jei_mod_plugin");
+        if (emi) expected.add("emi");
+        expected.add("rei_client");
+        assertEquals(expected, List.copyOf(entrypoints.keySet()), "no unified-settings entry point");
         assertEquals(1, entrypoints.getAsJsonArray("client").size());
         assertEquals(UnifiedClientFabric.class.getName(), entrypoints.getAsJsonArray("client").get(0).getAsString());
         assertEquals(List.of("unified.client.fabric.UnifiedModMenu"), entrypoints.getAsJsonArray("modmenu").asList()

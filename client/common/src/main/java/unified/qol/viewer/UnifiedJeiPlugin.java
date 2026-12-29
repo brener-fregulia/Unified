@@ -1,4 +1,4 @@
-package unified.client.fabric;
+package unified.qol.viewer;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.ingredients.IIngredientHelper;
@@ -31,15 +32,16 @@ import unified.qol.core.gui.RecipeViewers.SearchUse;
 import unified.qol.feature.unifiedsearch.ViewerSearch;
 
 /**
- * Optional JEI integration (RV3; unified-search-v1.md §17). Declared only as the {@code jei_mod_plugin} entry point, so
- * without JEI this class, and every JEI type it names, is never loaded; JEI is compile-only, never bundled, never
- * required.
+ * Optional JEI integration (RV3; unified-search-v1.md §17). Found only by JEI, through the {@code jei_mod_plugin}
+ * entry point on Fabric and {@link JeiPlugin} on NeoForge and Forge, so without JEI this class, and every JEI type it
+ * names, is never loaded; JEI is compile-only, never bundled, never required.
  *
  * <p>Search: {@code registerAdvancedSearch} wraps JEI's default storage of names. JEI's own results stay; for each term
  * the wrapper adds the elements whose name Unified Search also finds. JEI's grammar, order and every other index
  * ({@code @mod}, {@code #tag}, ...) are its own. JEI keeps one replacement: if another mod installs its storage after
  * Unified's, this one is simply not used and Unified Settings says so.
  */
+@JeiPlugin
 public final class UnifiedJeiPlugin implements IModPlugin, RecipeViewers.Viewer, ViewerSearch.Host {
     /** JEI's documented id of the index that plain terms are looked up in. */
     private static final String NAMES = "unprefixed";

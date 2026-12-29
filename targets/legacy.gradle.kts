@@ -54,8 +54,8 @@ if ("mc1_21_10" in adapters) {
 // The target's own adapters are written in its names already; everything else goes through its name table.
 // client/fabric/build.gradle.kts does not register the JEI plugin where JEI's API lacks what the plugin implements.
 if (!(rootProject.extra["jeiSearch"] as Boolean)) {
-    project(":client:fabric").extensions.getByType<SourceSetContainer>()["main"].java
-        .exclude("unified/client/fabric/UnifiedJeiPlugin.java", "unified/client/fabric/EraJei.java")
+    for (module in listOf(":client:common", ":client:fabric")) project(module).extensions.getByType<SourceSetContainer>()["main"].java
+        .exclude("unified/qol/viewer/UnifiedJeiPlugin.java", "unified/qol/viewer/EraJei.java")
 }
 val sourceSets = modules.flatMap { module -> module.extensions.getByType<SourceSetContainer>().map { module to it } }
 // client/forge and server/forge are builds of their own, which compile these copies of their sources. Forge's client

@@ -19,6 +19,9 @@ public interface FabricLoader {
 
     boolean isModLoaded(String id);
 
+    /** Not Fabric's: what {@code ModMetadata.getVersion} answers here. */
+    String version(String id);
+
     String[] getLaunchArguments(boolean sanitize);
 
     Optional<ModContainer> getModContainer(String id);
@@ -36,6 +39,11 @@ public interface FabricLoader {
         @Override
         public Path getConfigDir() {
             return FMLPaths.CONFIGDIR.get();
+        }
+
+        @Override
+        public String version(String id) {
+            return "unknown"; // no Forge scenario depends on another mod's version
         }
 
         @Override

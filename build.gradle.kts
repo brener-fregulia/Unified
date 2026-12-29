@@ -93,6 +93,8 @@ val targetAdapters: List<String> = providers.gradleProperty("adapters$targetSuff
  */
 val jeiSearch = "mc1_21_10" !in targetAdapters || clientTarget == "1.21.1"
 extra["jeiSearch"] = jeiSearch
+/** RV4: an official EMI exists for 1.21 and 1.21.1 only. */
+val emi = providers.gradleProperty("emi_version$targetSuffix").isPresent
 val targetBuild = if (port) "build/$clientTarget" else "build"
 /** Before 26.1: Minecraft is obfuscated, runs on Java 21 and uses other names (targets/legacy.gradle.kts). */
 val legacy = clientTarget.startsWith("1.")
@@ -153,6 +155,7 @@ subprojects {
         extra["jeiApi"] = providers.gradleProperty("jei_api$suffix").get()
         extra["reiApi"] = providers.gradleProperty("rei_api$suffix").get()
         extra["reiMath"] = providers.gradleProperty("rei_math").get()
+        extra["emiVersion"] = providers.gradleProperty("emi_version$suffix").orNull // RV4: only two targets have an official EMI
         // MV2.1 artifact integrity: the acceptance runner passes a read-only copy of the verified distribution JAR,
         // made once per run. Games then load those bytes, never the build output a later build could rewrite.
         extra["frozenClientJar"] = providers.gradleProperty("unified.acceptance.clientJar").orNull
@@ -974,13 +977,15 @@ val distContract: List<String> = buildList {
         // descriptor relationship (depends, recommends, ...) names it.
         "--require", "unified/client/fabric/UnifiedModMenu.class", "--forbid-prefix", "com/terraformersmc/",
         "--forbid-dependency", "modmenu",
-        // RV3: the optional JEI and REI adapters are present; no viewer class (nor a library of theirs) is bundled and
+        // RV3 and RV4: the optional JEI, REI and EMI adapters are present; no viewer class (nor a library of theirs) is bundled and
         // no descriptor relationship names a viewer.
         // JEI of 1.21.2 to 1.21.10 lacks the search API the adapter implements: built without it.
-        if (jeiSearch) "--require" else "--forbid-prefix", "unified/client/fabric/UnifiedJeiPlugin.class",
-        "--require", "unified/client/fabric/UnifiedReiPlugin.class",
+        if (jeiSearch) "--require" else "--forbid-prefix", "unified/qol/viewer/UnifiedJeiPlugin.class",
+        "--require", "unified/qol/viewer/UnifiedReiPlugin.class",
+        if (emi) "--require" else "--forbid-prefix", "unified/qol/viewer/UnifiedEmiPlugin.class",
         "--forbid-prefix", "me/shedaniel/", "--forbid-prefix", "dev/architectury/", "--forbid-prefix", "dev/emi/",
         "--forbid-dependency", "jei", "--forbid-dependency", "roughlyenoughitems",
+        "--forbid-dependency", "emi",
         // Unified Search (US2): the feature, its three Mixins and the bundled alias catalog; JEI is never bundled.
         "--require", "unified/qol/feature/unifiedsearch/UnifiedSearchFeature.class",
         "--require", "unified/qol/mixin/CreativeSearchMixin.class",
@@ -1058,6 +1063,7 @@ val distContract: List<String> = buildList {
         "--neoforge-mod", "unified.client.neoforge.UnifiedClientNeoForge", "--require", "META-INF/neoforge.mods.toml",
         "--require", "META-INF/jarjar/metadata.json", "--loader-only", "neoforge=unified_client.neoforge.mixins.json",
         "--isolate", "unified/client/neoforge/**=net/fabricmc/",
+        "--require", "unified/client/neoforge/viewer/UnifiedReiNeoForge.class",
         "--from", project(":client:universal").layout.buildDirectory.dir("jarjar").get().asFile.path) +
         fromArgs(":client:neoforge")
     // R3 (docs/development/build-profiles.md): the production profile marker, no preview class, class that names one,
@@ -1109,6 +1115,11 @@ val distContract: List<String> = buildList {
         // Below Forge 60 exactly MixinExtras' official artifact (client/forge/build.gradle checks its SHA-256).
         val nestsMixinExtras = licensing.resolve("mixinextras").let { extras -> listOf("--nested", "mixinextras-forge-0.5.5.jar",
             "--from", extras.path) + listOf("--same", "META-INF/LICENSE_MixinExtras=${extras.resolve("META-INF/LICENSE_MixinExtras").path}") }
+        // RV4: the only recipe viewer with a Forge build in range is JEI for 1.21.1.
+        val forgeViewers = listOf("mezz/", "me/shedaniel/", "dev/emi/").flatMap { listOf("--forbid-prefix", it) } +
+            (if (clientTarget == "1.21.1") listOf("--require", "unified/qol/viewer/UnifiedJeiPlugin.class",
+                "--forbid-prefix", "unified/qol/viewer/UnifiedRei", "--forbid-prefix", "unified/qol/viewer/UnifiedEmi")
+            else listOf("--forbid-prefix", "unified/qol/viewer/"))
         addAll(listOf("--jar", "forge/unified-client-*-forge.jar", "--mod-id", "unified_client",
             "--forge-mod", "unified.client.forge.UnifiedClientForge",
             "--require", "assets/unified_client/lang/en_us.json", "--require", "assets/unified_client/lang/pt_br.json",
@@ -1117,7 +1128,7 @@ val distContract: List<String> = buildList {
             "--forbid-prefix", "unified/client/fabric/", "--forbid-prefix", "unified/client/neoforge/",
             "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
             "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
-            "--forbid-prefix", "unified/test/") + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
+            "--forbid-prefix", "unified/test/") + forgeViewers + profile("main") + forgeOnly + fromArgs(":client:common") + forgeOutputs("client") +
             (if (forgeMixinExtras) nestsMixinExtras else listOf()) +
             listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
                 "unified/client/*").flatMap { listOf("--isolate", "$it=net/minecraftforge/", "--isolate", "$it=unified/client/forge/") })
@@ -1172,7 +1183,12 @@ val distContract: List<String> = buildList {
             "--forbid-prefix", "unified/client/fabric/", "--forbid-prefix", "unified/client/forge/",
             "--forbid-prefix", "unified/qol/feature/inventorysort/", "--forbid-text", "inventorysort",
             "--forbid-text", "qol_unified.feature.inventory_sort.", "--forbid-prefix", "unified/qol/preview/",
-            "--forbid-prefix", "unified/test/") + profile("main") + neoforgeOnly + fromArgs(":client:common", ":client:neoforge") +
+            "--forbid-prefix", "unified/test/",
+            // RV4: the same adapters as on Fabric, plus the class REI finds by its annotation; no viewer bundled.
+            "--forbid-prefix", "mezz/", "--forbid-prefix", "me/shedaniel/", "--forbid-prefix", "dev/emi/",
+            if (jeiSearch) "--require" else "--forbid-prefix", "unified/qol/viewer/UnifiedJeiPlugin.class",
+            if (emi) "--require" else "--forbid-prefix", "unified/qol/viewer/UnifiedEmiPlugin.class",
+            "--require", "unified/client/neoforge/viewer/UnifiedReiNeoForge.class") + profile("main") + neoforgeOnly + fromArgs(":client:common", ":client:neoforge") +
             listOf("unified/qol/**", "unified/optimizations/**", "unified/serversettings/**", "unified/settings/**",
                 "unified/client/*").flatMap { listOf("--isolate", "$it=net/neoforged/", "--isolate", "$it=unified/client/neoforge/") })
         val sharedServer = project(":server:neoforge").sourceSets()["shared"].outputDirs()

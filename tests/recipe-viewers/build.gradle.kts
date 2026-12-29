@@ -34,6 +34,10 @@ repositories {
         forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
         filter { includeGroup("me.shedaniel"); includeGroup("me.shedaniel.cloth") }
     }
+    exclusiveContent {
+        forRepository { maven("https://maven.terraformersmc.com/") { name = "EMI" } }
+        filter { includeGroup("dev.emi") }
+    }
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -49,6 +53,7 @@ dependencies {
     for ((configuration, api) in listOf("compileOnly" to "jeiApi", mod("compileOnly") to "reiApi", "compileOnly" to "reiMath")) {
         (add(configuration, project.extra[api] as String) as ModuleDependency).isTransitive = false
     }
+    (project.extra["emiVersion"] as String?)?.let { add(mod("compileOnly"), "dev.emi:emi-fabric:$it:api") }
 }
 
 java {

@@ -115,6 +115,10 @@ repositories {
         forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
         filter { includeGroup("me.shedaniel"); includeGroup("me.shedaniel.cloth") }
     }
+    exclusiveContent {
+        forRepository { maven("https://maven.terraformersmc.com/") { name = "EMI" } }
+        filter { includeGroup("dev.emi") }
+    }
 }
 val modMenuRuntime: Configuration by configurations.creating {
     isTransitive = false // Mod Menu nests its own Fabric API modules and Text Placeholder API
@@ -325,6 +329,7 @@ dependencies {
     for ((configuration, api) in listOf("compileOnly" to "jeiApi", mod("compileOnly") to "reiApi")) {
         (add(configuration, project.extra[api] as String) as ModuleDependency).isTransitive = false
     }
+    (project.extra["emiVersion"] as String?)?.let { add(mod("compileOnly"), "dev.emi:emi-fabric:$it:api") }
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -419,10 +424,13 @@ tasks.processResources {
     val jei = rootProject.extra["jeiSearch"] as Boolean &&
         (rootProject.extra["legacy"] as Boolean || "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>)
     inputs.properties(props)
+    val emi = project.extra["emiVersion"] != null // RV4: no official EMI elsewhere
     inputs.property("jei", jei)
+    inputs.property("emi", emi)
     filesMatching("fabric.mod.json") {
         expand(props)
         if (!jei) filter { line -> if ("\"jei_mod_plugin\"" in line) null else line }
+        if (!emi) filter { line -> if ("\"emi\": [" in line) null else line }
     }
 }
 

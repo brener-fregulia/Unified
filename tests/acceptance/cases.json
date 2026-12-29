@@ -1655,6 +1655,23 @@
       ]
     },
     {
+      "id": "RV4-EMI",
+      "kind": "game",
+      "task": ":tests:recipe-viewers:runGameTestViewers",
+      "module": "tests/recipe-viewers",
+      "expected": "PASS",
+      "suites": [
+        "rv4"
+      ],
+      "compat_mods": [
+        "emi"
+      ],
+      "references": [
+        "docs/qol/specifications/unified-search-v1.md#18-emi-and-the-other-loaders-rv4-2026-12-29",
+        "EMI alone, on Minecraft 1.21 and 1.21.1 only (no official build elsewhere)"
+      ]
+    },
+    {
       "id": "RV3-JEI-REPLACED",
       "kind": "game",
       "task": ":tests:recipe-viewers:runGameTestViewers",
@@ -2082,8 +2099,8 @@
           "RV3-JEI-REPLACED"
         ],
         "paths": [
-          "client/fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java",
-          "client/fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java",
+          "client/common/src/main/java/unified/qol/viewer/",
+          "client/neoforge/src/main/java/unified/client/neoforge/viewer/",
           "client/common/src/main/java/unified/qol/core/gui/RecipeViewers.java",
           "client/common/src/main/java/unified/qol/feature/unifiedsearch/",
           "tests/recipe-viewers/"

@@ -9,11 +9,11 @@ plugins {
 version = "0.0.0"
 
 val clientProjects = listOf(":client:neoforge", ":client:common", ":libs:protocol", ":libs:updates", ":server:common")
-(clientProjects + ":client:fabric" + ":tests:settings-runtime").forEach { evaluationDependsOn(it) }
+(clientProjects + ":client:fabric" + ":tests:settings-runtime" + ":tests:recipe-viewers").forEach { evaluationDependsOn(it) }
 fun sources(path: String, set: String = "main") = project(path).the<SourceSetContainer>()[set]
 val clientSets = clientProjects.map { sources(it) }
 val scenarios = listOf("devFixtures", "gametest", "preview").map { sources(":client:fabric", it) } +
-    sources(":tests:settings-runtime")
+    sources(":tests:settings-runtime") + sources(":tests:recipe-viewers")
 
 val dnsProbe = sources(":client:fabric", "dnsprobe")
 
@@ -25,12 +25,17 @@ repositories {
         forRepository { maven("https://maven.fabricmc.net/") { name = "Fabric" } }
         filter { includeGroupByRegex("net\\.fabricmc.*") }
     }
+    exclusiveContent { // RV4: the annotation REI finds its plugins by on NeoForge
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter { includeGroup("me.shedaniel") }
+    }
 }
 dependencies {
     // The version Unified's Fabric build already uses; its other modules are not loaded.
     gametestApi("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}")
     clientSets.forEach { implementation(it.output) }
     scenarios.forEach { compileOnly(it.output) }
+    compileOnly((project.extra["reiApi"] as String).replace("-api:", "-api-neoforge:")) { isTransitive = false }
 }
 // Before 26.1 the published module names Minecraft in Fabric's intermediary; Loom's copy for :client:fabric has Mojang's
 // names, its Mixin targets included, and NeoForge and Forge run those.
@@ -114,9 +119,17 @@ val runsOf = listOf("main", "restart", "newer", "corrupt", "foodhud", "effecthud
     "companiontcp")
     .associateWith { core to "qol_unified.dev.scenario" } +
     listOf("fastipping", "fastquit").associateWith {
-        "unified.optimizations.gametest.OptimizationsGameTest" to "unified_optimizations.test.scenario" }
+        "unified.optimizations.gametest.OptimizationsGameTest" to "unified_optimizations.test.scenario" } +
+    // RV4: the recipe viewer scenario; -Punified.viewers=<none|jei|rei|emi> names the viewer (see below).
+    mapOf("viewers" to ("unified.viewers.ViewersGameTest" to "unified.viewers.run"))
 val restarts = mapOf("restart" to "main", "soundcontrolrestart" to "soundcontrol", "settingsrestart" to "settings",
     "enhanceddebugrestart" to "enhanceddebug")
+
+/**
+ * RV4: the recipe viewer of this run, from the pinned and verified test mods (tests/acceptance/compatibility-mods.json,
+ * group <viewer>-neoforge); tests/acceptance/compat_mods.py fetches and checks them.
+ */
+val viewerGroup = providers.gradleProperty("unified.viewers").orElse("none").get()
 
 neoForge {
     version = project.extra["neoforge"] as String
@@ -138,6 +151,9 @@ neoForge {
                 }
                 systemProperty("unified.test.entry", entry.first)
                 systemProperty(entry.second, scenario)
+                if (scenario == "viewers") {
+                    systemProperty("unified.acceptance.case", if (viewerGroup == "none") "RV3-NONE" else "RV4-" + viewerGroup.uppercase())
+                }
                 // A game that crashed ends; NeoForge would open an error window on the desktop and wait for a click.
                 environment("CI", "true")
                 // Named here, so the configuration cache follows it (tests/packaged/dedicated.py picks a free port).
@@ -202,5 +218,18 @@ tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach 
     val config = gameDirectory.map { it.file("config/fml.toml").asFile }
     doFirst {
         config.get().apply { parentFile.mkdirs() }.writeText("earlyWindowControl = false\nversionCheck = false\n")
+    }
+}
+tasks.matching { it.name == "runGameTestViewers" }.configureEach {
+    val mods = layout.buildDirectory.dir("run-gametest-viewers/mods").get().asFile
+    val script = rootProject.file("tests/acceptance/compat_mods.py").path
+    val command = listOf("python3", "-I", script, viewerGroup + "-neoforge", project.extra["clientMinecraft"] as String, mods.path)
+    val group = viewerGroup
+    doFirst {
+        mods.deleteRecursively()
+        mods.mkdirs()
+        if (group != "none") {
+            check(ProcessBuilder(command).inheritIO().start().waitFor() == 0) { "no verified $group for this target" }
+        }
     }
 }

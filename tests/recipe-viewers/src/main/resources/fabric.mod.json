@@ -6,6 +6,7 @@
   "environment": "client",
   "entrypoints": {
     "jei_mod_plugin": ["unified.viewers.JeiProbe"],
+    "emi": ["unified.viewers.EmiProbe"],
     "rei_client": ["unified.viewers.ReiProbe"],
     "fabric-client-gametest": ["unified.viewers.ViewersGameTest"]
   },

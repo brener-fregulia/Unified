@@ -5,7 +5,12 @@
   "groups": {
     "ipn": "InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and Fabric Language Kotlin 1.14.4 (Fabric API is already loaded)",
     "jei": "Just Enough Items with its required MezzConfig (Fabric API is already loaded); JEI publishes every build as beta",
-    "rei": "Roughly Enough Items with its required Architectury API and Cloth Config API"
+    "rei": "Roughly Enough Items with its required Architectury API and Cloth Config API",
+    "emi": "EMI 1.1.12 (1.21) and 1.1.24 (1.21.1), its last official releases (RV4; Fabric API is already loaded)",
+    "jei-neoforge": "Just Enough Items for NeoForge with its required MezzConfig (RV4)",
+    "rei-neoforge": "Roughly Enough Items for NeoForge with Architectury API and Cloth Config API (RV4); the publisher marks these builds beta",
+    "emi-neoforge": "EMI for NeoForge (RV4)",
+    "jei-forge": "Just Enough Items for Forge 1.21.1 with its required MezzConfig (RV4): the only recipe viewer with a Forge build in range"
   },
   "mods": [
     {
@@ -2547,6 +2552,1355 @@
       "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/PX8ilsBA/mezz_config-1.21.1-fabric-0.7.6.jar",
       "sha256": "0cc46cf212c4162d5fc6f9bbdd96df60ec11d5cae559fc6886570cadccb907f6",
       "sha512": "282826b74c87e2e6d5d15ae56de8d38f10474f16d42c20e437ccbcc1690fd5394fc655e6fad7c9c813089661a40e3417290bae192e22cfea4d6c0de6326cf7cf",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "1.21.1",
+      "title": "Just Enough Items (JEI)",
+      "version": "19.76.1.484",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-1.21.1-neoforge-19.76.1.484.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/Eynzc0hl/jei-1.21.1-neoforge-19.76.1.484.jar",
+      "sha256": "792672a26e6f301916d2e234ca90311a3d9bc4ca2681fb2e4b967b07a97f0554",
+      "sha512": "ba1534370217b888f4cec4381139029745ff99339fe8b0a787c10d9aa1544d178fa621766a26b01a4ea6503a249e1a3ae20275de5787aa107dff4ac007d9a9e8",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "1.21.1",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/SRjy4ICI/mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+      "sha256": "f84cc83e968e7b7afd024eff0d2281249a81c0d7940554f3499188648f92d5b5",
+      "sha512": "66c19ab4325f1e1291ec9e1c8b3c8b66c6f8deac45084eba4d2b8a4b9d1e22e4365da68963e489cf66a6fc9a8c8858b2eb09ef0ab8c18bd9ccd5d507dbd10396",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "1.21.11",
+      "title": "Just Enough Items (JEI)",
+      "version": "27.55.0.122",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-1.21.11-neoforge-27.55.0.122.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/Svi1xiWk/jei-1.21.11-neoforge-27.55.0.122.jar",
+      "sha256": "ad5a53542d5e09af9a040a99d23d2f54e28330ae7dd4403f7b3f4bf21d5e54ae",
+      "sha512": "48ed630525742cd3a365d4ef24db87fd623ec40c7df169d69528394c6cf69d92c787206a703423b436e9f6fd0fd9613d683375773a4edabad4dc872483e8e130",
+      "game_versions": [
+        "1.21.11"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "1.21.11",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-1.21.11-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/c7amd8qk/mezz_config-1.21.11-neoforge-0.7.6-standalone.jar",
+      "sha256": "76ac6956b9f030e445e81e4a1f3c27bb66b88269e35db8724cfbbe7368b051cc",
+      "sha512": "369d78a675108037fe10dc3cfbc662a2516fb2f48e505adf347997308ab7298b94f1957d00053d8a7bde2c78c96851164cb8cdccb299c55b7761d2d0046ec5b5",
+      "game_versions": [
+        "1.21.11"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "26.1.2",
+      "title": "Just Enough Items (JEI)",
+      "version": "29.54.0.123",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.1.2-neoforge-29.54.0.123.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/dptdI3yM/jei-26.1.2-neoforge-29.54.0.123.jar",
+      "sha256": "dd62c0bfa92d50c74e437ae959d9f83ae146f0c160614887db454d90ac7a59f9",
+      "sha512": "9ce3a996bbf87d167a3d718dd45eef6ba17bbb632a4cfad158c73877c87e93e78bd3bc94e632d259dfe158714c3ec181482f9b91f98a6e79f2c048fade1cdea8",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "26.1.2",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.1.2-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/lAPeodig/mezz_config-26.1.2-neoforge-0.7.6-standalone.jar",
+      "sha256": "1771725cca89e9fa2282b139a6921ae6cc2f312cdebb47dfddf443baaa0ddfb2",
+      "sha512": "d2c409dccdcb98ced8fe5aec0bf9230653f7c4ae957d88bcedab4f39623506b669800a346dfa0f162dafdc2fc00ea8435bc0134f1313956e7d4d744711e9a11d",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "26.2",
+      "title": "Just Enough Items (JEI)",
+      "version": "30.48.0.244",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.2-neoforge-30.48.0.244.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/lU7Sz0zI/jei-26.2-neoforge-30.48.0.244.jar",
+      "sha256": "ae38959f21743ef9516511120f68ea44bc89cf7c3926a2710629fc8bb99d4e67",
+      "sha512": "eb9c66808518b5f78e624dfd38c8a541daa19948f0269e42c3d9e6c24f72a8f401124572c1f6be8c711c491301df7a441c7d9db12da1943b8717971e73ede5a9",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "26.2",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.2-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/DWQiujwW/mezz_config-26.2-neoforge-0.7.6-standalone.jar",
+      "sha256": "57a98315998fe699b7d842b572840febcf166e62e7788abbdf20096e8d841455",
+      "sha512": "40c5e57abed73e3c1712f80b54d9bcc6da43f63c42388d3ce099f965ec4b647a9e5a028e4b9f9468533aa354274aec8bb152ece629badf325b09233b5b42605c",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "26.3",
+      "title": "Just Enough Items (JEI)",
+      "version": "31.25.0.136",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.3-neoforge-31.25.0.136.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/h0ChCCm1/jei-26.3-neoforge-31.25.0.136.jar",
+      "sha256": "5f9044dfe9be8496857075a505efb8dc8393dc73ba86917aa39db598d4ce12e0",
+      "sha512": "58d914a72d7d7f3b95af5ddfafbda95c4ac6b7c7927f10dbba6d944adff26ec00560410a05008ab790ce51e2edde06c575f2641149ba57f6c7569b9b8f264855",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "26.3",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.3-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/3aAMrfKx/mezz_config-26.3-neoforge-0.7.6-standalone.jar",
+      "sha256": "bbcd5f16329fe9dc7162940ad728ca37d37123a1688a177cd08e13844ff221a5",
+      "sha512": "afafecae67aa50d6cebdbe4c40928734365f327626f5bab8b41c79de257f3b83c0c589a50b44c10d6e8288a0fe452da8e2621fc9da08b951001d1060216d6fe6",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "26.4",
+      "title": "Just Enough Items (JEI)",
+      "version": "32.5.0.18",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.4.1-neoforge-32.5.0.18.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/dxwMsmOi/jei-26.4.1-neoforge-32.5.0.18.jar",
+      "sha256": "ae5669105d44e05e694433035717cbc97b38c80b6c3d5a01b141fb9a8fef06fc",
+      "sha512": "666b56c414d6dfa06b593bc3141be277be05de0260a4d8d3d35fbb82e301093348edd2a556b77990b34674acd8d84822b7fec1ea672f200a33db4de0a515e2b6",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "26.4",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.4.1-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/kfdIZlNI/mezz_config-26.4.1-neoforge-0.7.6-standalone.jar",
+      "sha256": "28bf391066c7a8f7ee14da007f3022d33f1f4425934c5a720c17b97dd6fbaedf",
+      "sha512": "7b9ee1e4f470fdb7fd5183855fa875d20a4db0d8eca440df499f70af64610127a21fc68258137b09df69134eb421abb9cc52f01aef718f838f1ea0ce39494d4d",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "jei",
+      "minecraft": "26.4.1",
+      "title": "Just Enough Items (JEI)",
+      "version": "32.5.0.18",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-26.4.1-neoforge-32.5.0.18.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/dxwMsmOi/jei-26.4.1-neoforge-32.5.0.18.jar",
+      "sha256": "ae5669105d44e05e694433035717cbc97b38c80b6c3d5a01b141fb9a8fef06fc",
+      "sha512": "666b56c414d6dfa06b593bc3141be277be05de0260a4d8d3d35fbb82e301093348edd2a556b77990b34674acd8d84822b7fec1ea672f200a33db4de0a515e2b6",
+      "game_versions": [
+        "26.4.1"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-neoforge",
+      "id": "mezzconfig",
+      "minecraft": "26.4.1",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-26.4.1-neoforge-0.7.6-standalone.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/kfdIZlNI/mezz_config-26.4.1-neoforge-0.7.6-standalone.jar",
+      "sha256": "28bf391066c7a8f7ee14da007f3022d33f1f4425934c5a720c17b97dd6fbaedf",
+      "sha512": "7b9ee1e4f470fdb7fd5183855fa875d20a4db0d8eca440df499f70af64610127a21fc68258137b09df69134eb421abb9cc52f01aef718f838f1ea0ce39494d4d",
+      "game_versions": [
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21",
+      "title": "Roughly Enough Items (REI)",
+      "version": "16.0.799+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-16.0.799-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/b8gfS9Je/RoughlyEnoughItems-16.0.799-neoforge.jar",
+      "sha256": "dae9610fd6da7bbd55c7836fcce4bb25e86e7bd000d383c9caa54b506141e2ee",
+      "sha512": "9b7fb8071813c348d07283b8651aa589ec334dc060d076422b988eae9e0f6e9598c721cbe39462daf68b93e0f88c2f70e5a655ff24bc644abfe5eb2b1099812c",
+      "game_versions": [
+        "1.21"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21",
+      "title": "Architectury API",
+      "version": "13.0.12+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-13.0.12-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/xGfBrBzj/architectury-13.0.12-neoforge.jar",
+      "sha256": "aa558d884c9d35399bf5471e042d6be30c32e4a1cf0a5d06a4480ad49dba3ac0",
+      "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f",
+      "game_versions": [
+        "1.21"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21",
+      "title": "Cloth Config API",
+      "version": "15.0.166+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-15.0.166-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/hKRoaPL6/cloth-config-15.0.166-neoforge.jar",
+      "sha256": "a9e5a11956b9e1600a7a11565987e2903cf20ef1208554c2daf8e6bba73c130f",
+      "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac",
+      "game_versions": [
+        "1.21"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.1",
+      "title": "Roughly Enough Items (REI)",
+      "version": "16.0.799+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-16.0.799-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/b8gfS9Je/RoughlyEnoughItems-16.0.799-neoforge.jar",
+      "sha256": "dae9610fd6da7bbd55c7836fcce4bb25e86e7bd000d383c9caa54b506141e2ee",
+      "sha512": "9b7fb8071813c348d07283b8651aa589ec334dc060d076422b988eae9e0f6e9598c721cbe39462daf68b93e0f88c2f70e5a655ff24bc644abfe5eb2b1099812c",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.1",
+      "title": "Architectury API",
+      "version": "13.0.12+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-13.0.12-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/xGfBrBzj/architectury-13.0.12-neoforge.jar",
+      "sha256": "aa558d884c9d35399bf5471e042d6be30c32e4a1cf0a5d06a4480ad49dba3ac0",
+      "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.1",
+      "title": "Cloth Config API",
+      "version": "15.0.166+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-15.0.166-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/hKRoaPL6/cloth-config-15.0.166-neoforge.jar",
+      "sha256": "a9e5a11956b9e1600a7a11565987e2903cf20ef1208554c2daf8e6bba73c130f",
+      "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.2",
+      "title": "Roughly Enough Items (REI)",
+      "version": "17.0.807+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-17.0.807-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/AeeGalhF/RoughlyEnoughItems-17.0.807-neoforge.jar",
+      "sha256": "fe543aab3614e4074224cd4c7b5f53cb082ab464ee930ab4c5f241918889f0a3",
+      "sha512": "38c1027f0bd9ac47251cc81a0118815a5b3a52b8fa5b59348d500f0281c8993a0656ee0d75753ab6fdb4e01be3181f424b1b896f0a27b63041538ded5ecfae17",
+      "game_versions": [
+        "1.21.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.2",
+      "title": "Architectury API",
+      "version": "14.0.4+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-14.0.4-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/avlNAUxs/architectury-14.0.4-neoforge.jar",
+      "sha256": "95342fdf991ef4db2aecd2d1ba63939d2cc1575bd305462e936fd240664cea55",
+      "sha512": "cb19d97cf0be6124530cebc88d3cef5eefa38f787195175a018bf8cca702aa41dd9b2c426ed8a5e1684b82635e4641172e864018c18cbb629bfa39dc0c988109",
+      "game_versions": [
+        "1.21.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.2",
+      "title": "Cloth Config API",
+      "version": "16.0.143+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-16.0.143-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/h06GalE6/cloth-config-16.0.143-neoforge.jar",
+      "sha256": "fc26cdbc53371bff9b274cda270e96a856752f1b16a43e7e42bb8e46e1f65ea4",
+      "sha512": "2449d512c35f3d182875f020e806bcc9a73b593509433d1a3b485bbb1c8ca77cebfbddec4ec5fdb7f48238803809161d7f618857ac850c99b49e232368c4c06d",
+      "game_versions": [
+        "1.21.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.3",
+      "title": "Roughly Enough Items (REI)",
+      "version": "17.0.807+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-17.0.807-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/AeeGalhF/RoughlyEnoughItems-17.0.807-neoforge.jar",
+      "sha256": "fe543aab3614e4074224cd4c7b5f53cb082ab464ee930ab4c5f241918889f0a3",
+      "sha512": "38c1027f0bd9ac47251cc81a0118815a5b3a52b8fa5b59348d500f0281c8993a0656ee0d75753ab6fdb4e01be3181f424b1b896f0a27b63041538ded5ecfae17",
+      "game_versions": [
+        "1.21.3"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.3",
+      "title": "Architectury API",
+      "version": "14.0.4+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-14.0.4-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/avlNAUxs/architectury-14.0.4-neoforge.jar",
+      "sha256": "95342fdf991ef4db2aecd2d1ba63939d2cc1575bd305462e936fd240664cea55",
+      "sha512": "cb19d97cf0be6124530cebc88d3cef5eefa38f787195175a018bf8cca702aa41dd9b2c426ed8a5e1684b82635e4641172e864018c18cbb629bfa39dc0c988109",
+      "game_versions": [
+        "1.21.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.3",
+      "title": "Cloth Config API",
+      "version": "16.0.143+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-16.0.143-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/h06GalE6/cloth-config-16.0.143-neoforge.jar",
+      "sha256": "fc26cdbc53371bff9b274cda270e96a856752f1b16a43e7e42bb8e46e1f65ea4",
+      "sha512": "2449d512c35f3d182875f020e806bcc9a73b593509433d1a3b485bbb1c8ca77cebfbddec4ec5fdb7f48238803809161d7f618857ac850c99b49e232368c4c06d",
+      "game_versions": [
+        "1.21.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.4",
+      "title": "Roughly Enough Items (REI)",
+      "version": "18.0.815+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-18.0.815-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/OI8dVs3y/RoughlyEnoughItems-18.0.815-neoforge.jar",
+      "sha256": "8cbc6bd8e3d0f87862f21cb5ea160b73a1828b4673769c6bd1fd1b4707c0b7db",
+      "sha512": "641369296303e376a364b189fcea8d895b522a3cfa987cc429b2b801ec608b5793871c4c0bb1bbd1f8de90c4e3ecdc396f18308a813755c1392b4b0e2f23ff5f",
+      "game_versions": [
+        "1.21.4"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.4",
+      "title": "Architectury API",
+      "version": "15.0.3+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-15.0.3-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/qOJoTaPQ/architectury-15.0.3-neoforge.jar",
+      "sha256": "2bfefce2f9c3af117aa8bb22ecc83fe38a244efdb161b4da3d7286662f03b076",
+      "sha512": "f844f220b5547b6b4ff14ec605da08853b56e051fa6f7ff817282ffebadd999f77a24df3991df22ac0149448b7acbb5a1ec094d5aad4ff0c302f7d5f8161cb69",
+      "game_versions": [
+        "1.21.4"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.4",
+      "title": "Cloth Config API",
+      "version": "17.0.144+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-17.0.144-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/dWfheG9X/cloth-config-17.0.144-neoforge.jar",
+      "sha256": "6b3549bd2ffb3ebc6e1e297543684d1bdaf38469d759c066d59857103f87f5bf",
+      "sha512": "0e16e28cc181aa95bfc4e700affc2d3c95068958e144214620502ee1307fa239a92175a121f96ec16e6abface042f030987833a231a5b60bdb81d80cb669b2ca",
+      "game_versions": [
+        "1.21.4"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.5",
+      "title": "Roughly Enough Items (REI)",
+      "version": "19.0.809+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-19.0.809-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/CuxZMDTS/RoughlyEnoughItems-19.0.809-neoforge.jar",
+      "sha256": "d4280a4a3585648f5b6b3c0fcd54d7af2bcf710e98c9324e48eddfbda488d77e",
+      "sha512": "ba859ae1d09fd2fa3085dc7b71deeddcfe6de1a33998b8aa8f9539a869cb3ed9dd30dd9bf77215cb9be9b657cb351126b38c176c57e75873a2a56d2a3b2f5677",
+      "game_versions": [
+        "1.21.5"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.5",
+      "title": "Architectury API",
+      "version": "16.1.4+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-16.1.4-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/sqGCUsVI/architectury-16.1.4-neoforge.jar",
+      "sha256": "410d26d4eb7d8480ba4132dadf564f36ad37cf2cb4bab9b4dd2d97334cb7ca6c",
+      "sha512": "9bb30b46b28c00edc8af819014bd0a6341a264ed2a2939aba474a3b6e91597baa16d1ff5e14888ed7e4b8ae352dfeb7c3796ce01f88dd0edcfc2eded520584e1",
+      "game_versions": [
+        "1.21.5"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.5",
+      "title": "Cloth Config API",
+      "version": "18.0.145+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-18.0.145-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/jjrPm6iW/cloth-config-18.0.145-neoforge.jar",
+      "sha256": "4977fdd970fbb6be04fa137c74119b363ed9074b98c3624436a8cd8f03eaf14c",
+      "sha512": "25bece4bbfaed4f74d6e5bdb0909c627adbc1fc368c17883a2b016c42e134cf71fefe1c2a69a080d3f6311540d3a268e3b738ff8b6987e85092a216616a85b74",
+      "game_versions": [
+        "1.21.5"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.6",
+      "title": "Roughly Enough Items (REI)",
+      "version": "20.0.811+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-20.0.811-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/qG2hQxtJ/RoughlyEnoughItems-20.0.811-neoforge.jar",
+      "sha256": "32b077cd74b1bc95449752b4ead17f69c1309a0267bf9b59766c04f19ace0565",
+      "sha512": "25df66e340f67eb7d86df545a293e19fc81036d82fad60dd0d04a43ccf10db841da8153ed0cc595576f8e9e38ac94aaf01023d0912c4348dd6d689bdd9ba6695",
+      "game_versions": [
+        "1.21.6"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.6",
+      "title": "Architectury API",
+      "version": "17.0.6+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-17.0.6-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/KFBGyMei/architectury-17.0.6-neoforge.jar",
+      "sha256": "a967d522738de3e957fc2ff13683490d91f84c3d08dc81477f71ceb1f46b27e5",
+      "sha512": "c64f75d901f0e61f1aef46547142cccef16ce524664a425540b8804d969325afe1d80d77adc4ccb7ee521ac64cf895a5f7eb7181463496eb0005c88b25115eea",
+      "game_versions": [
+        "1.21.6"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.6",
+      "title": "Cloth Config API",
+      "version": "19.0.167+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-19.0.167-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/LmCAQsIL/cloth-config-19.0.167-neoforge.jar",
+      "sha256": "40fc1714fdd0d19300041371a53a37d433dcdfecb8977de10078821c5329154f",
+      "sha512": "c62037c94b2935c3ba8278036261399a812033d12960a0b6e43bdbcd35e19fc6900d077ecdd3fcf27a5cc5cafb0c3d13f0f95e1bd0898c2adb281addf0316112",
+      "game_versions": [
+        "1.21.6"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.7",
+      "title": "Roughly Enough Items (REI)",
+      "version": "20.0.811+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-20.0.811-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/qG2hQxtJ/RoughlyEnoughItems-20.0.811-neoforge.jar",
+      "sha256": "32b077cd74b1bc95449752b4ead17f69c1309a0267bf9b59766c04f19ace0565",
+      "sha512": "25df66e340f67eb7d86df545a293e19fc81036d82fad60dd0d04a43ccf10db841da8153ed0cc595576f8e9e38ac94aaf01023d0912c4348dd6d689bdd9ba6695",
+      "game_versions": [
+        "1.21.7"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.7",
+      "title": "Architectury API",
+      "version": "17.0.8+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-17.0.8-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/L9u1QLTx/architectury-17.0.8-neoforge.jar",
+      "sha256": "98ad15b0710a22f4e1874bf7b5eb9dd633ee530bd0e0b16d33504dc669830ebc",
+      "sha512": "089f10acd12634791817362a50c7eae6383c26ac648f785b0e4faa1e387acd6a552d2ef39ef8be59fb26d31badcfaaa886c0f8bf6d37ce218d14530ba354c5bc",
+      "game_versions": [
+        "1.21.7"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.7",
+      "title": "Cloth Config API",
+      "version": "19.0.167+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-19.0.167-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/LmCAQsIL/cloth-config-19.0.167-neoforge.jar",
+      "sha256": "40fc1714fdd0d19300041371a53a37d433dcdfecb8977de10078821c5329154f",
+      "sha512": "c62037c94b2935c3ba8278036261399a812033d12960a0b6e43bdbcd35e19fc6900d077ecdd3fcf27a5cc5cafb0c3d13f0f95e1bd0898c2adb281addf0316112",
+      "game_versions": [
+        "1.21.7"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.8",
+      "title": "Roughly Enough Items (REI)",
+      "version": "20.0.811+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-20.0.811-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/qG2hQxtJ/RoughlyEnoughItems-20.0.811-neoforge.jar",
+      "sha256": "32b077cd74b1bc95449752b4ead17f69c1309a0267bf9b59766c04f19ace0565",
+      "sha512": "25df66e340f67eb7d86df545a293e19fc81036d82fad60dd0d04a43ccf10db841da8153ed0cc595576f8e9e38ac94aaf01023d0912c4348dd6d689bdd9ba6695",
+      "game_versions": [
+        "1.21.8"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.8",
+      "title": "Architectury API",
+      "version": "17.0.8+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-17.0.8-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/L9u1QLTx/architectury-17.0.8-neoforge.jar",
+      "sha256": "98ad15b0710a22f4e1874bf7b5eb9dd633ee530bd0e0b16d33504dc669830ebc",
+      "sha512": "089f10acd12634791817362a50c7eae6383c26ac648f785b0e4faa1e387acd6a552d2ef39ef8be59fb26d31badcfaaa886c0f8bf6d37ce218d14530ba354c5bc",
+      "game_versions": [
+        "1.21.8"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.8",
+      "title": "Cloth Config API",
+      "version": "19.0.167+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-19.0.167-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/LmCAQsIL/cloth-config-19.0.167-neoforge.jar",
+      "sha256": "40fc1714fdd0d19300041371a53a37d433dcdfecb8977de10078821c5329154f",
+      "sha512": "c62037c94b2935c3ba8278036261399a812033d12960a0b6e43bdbcd35e19fc6900d077ecdd3fcf27a5cc5cafb0c3d13f0f95e1bd0898c2adb281addf0316112",
+      "game_versions": [
+        "1.21.8"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.9",
+      "title": "Roughly Enough Items (REI)",
+      "version": "21.9.813+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-21.9.813-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/l1P3vLwo/RoughlyEnoughItems-21.9.813-neoforge.jar",
+      "sha256": "505bd0b69b59e5506f6bf8ae9ff7132f0a18d11ff3ee8ed4ea24ccf203fa8b56",
+      "sha512": "d1b728df6f42372c6537633d431bcf5bbb4b56d7f2e624a6095844fa9a87c54afbd1184ec0db7767e89f4f30cb551abfa9bd72c9b5ecacaad1a86f4d426d49c7",
+      "game_versions": [
+        "1.21.9"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.9",
+      "title": "Architectury API",
+      "version": "18.0.5+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-18.0.5-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/54QMD2an/architectury-18.0.5-neoforge.jar",
+      "sha256": "401d0796787875737933553683e6817485be5f5be5ba939b58a9957f803e6429",
+      "sha512": "b63f8cacaf6f39d69411db6ed09f5e1f833a5839bbe54d7f3b51e62a65eb3e740fbd6083444697532c02f5aea2413d9f367e6cfd75b673f37a31a08c8ebb4d8b",
+      "game_versions": [
+        "1.21.9"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.9",
+      "title": "Cloth Config API",
+      "version": "20.0.168+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-20.0.168-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/mIq7XkpI/cloth-config-20.0.168-neoforge.jar",
+      "sha256": "0b838d36df8feaea4ef5a3578beef527db02d359ad0b85fdaf93b086825412f7",
+      "sha512": "96a9772dd1f84fba1594d25cf1f90f5a1df150347e21c7c4547144e879d42e78d848dbbb4a53ea65ce6161171bb0d87f2cf60db2642585bc66ca7096c48be6e4",
+      "game_versions": [
+        "1.21.9"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.10",
+      "title": "Roughly Enough Items (REI)",
+      "version": "21.9.813+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-21.9.813-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/l1P3vLwo/RoughlyEnoughItems-21.9.813-neoforge.jar",
+      "sha256": "505bd0b69b59e5506f6bf8ae9ff7132f0a18d11ff3ee8ed4ea24ccf203fa8b56",
+      "sha512": "d1b728df6f42372c6537633d431bcf5bbb4b56d7f2e624a6095844fa9a87c54afbd1184ec0db7767e89f4f30cb551abfa9bd72c9b5ecacaad1a86f4d426d49c7",
+      "game_versions": [
+        "1.21.10"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.10",
+      "title": "Architectury API",
+      "version": "18.0.8+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-18.0.8-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/Z4ZAg0kG/architectury-18.0.8-neoforge.jar",
+      "sha256": "33b7daf0d67cc5a648fc3fc220aa9427fa770cc6a8d40cd35f0e53a1f3fd6134",
+      "sha512": "d86630cb62a0bc9248adcfb4fdd92bab5a864179672b139d9a0d40a68b881125a0d4d0a593a190fdbbef5490e101fca5c6b5c9ff90eef95de6316ccf7a6b4efe",
+      "game_versions": [
+        "1.21.10"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.10",
+      "title": "Cloth Config API",
+      "version": "20.0.168+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-20.0.168-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/mIq7XkpI/cloth-config-20.0.168-neoforge.jar",
+      "sha256": "0b838d36df8feaea4ef5a3578beef527db02d359ad0b85fdaf93b086825412f7",
+      "sha512": "96a9772dd1f84fba1594d25cf1f90f5a1df150347e21c7c4547144e879d42e78d848dbbb4a53ea65ce6161171bb0d87f2cf60db2642585bc66ca7096c48be6e4",
+      "game_versions": [
+        "1.21.10"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "1.21.11",
+      "title": "Roughly Enough Items (REI)",
+      "version": "21.11.816+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "RoughlyEnoughItems-21.11.816-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/p0bsGl2I/RoughlyEnoughItems-21.11.816-neoforge.jar",
+      "sha256": "33afec41ce525623b8251606f02748954880818b0bf689a7c9440b59503fb768",
+      "sha512": "2b027bdd23f77bb88e88863538949d78c8bd68f6819df24bc847329cb3ddbd54c830ad7cd86af1c886f60a30bdb1c62dac648003a1e81a4c2fa51eaeb76ca876",
+      "game_versions": [
+        "1.21.11"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "1.21.11",
+      "title": "Architectury API",
+      "version": "19.0.1+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-19.0.1-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/EvL9NK2R/architectury-19.0.1-neoforge.jar",
+      "sha256": "ce3e44b04edf63bde1d92b8b667eefb771c723bedcbf984426b3c3e1a68ae42d",
+      "sha512": "9862cd53bdcdb01abcf18789dd9ceb11f492e2189577c5a15538f726db0dc5b38591ff3a8f5e59c616422c4e85e46cba9d94bb25bd3d697c5689155d5cd958e2",
+      "game_versions": [
+        "1.21.11"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "1.21.11",
+      "title": "Cloth Config API",
+      "version": "21.11.169+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-21.11.169-neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/hw4iXujV/cloth-config-21.11.169-neoforge.jar",
+      "sha256": "bdcd223b5db4ba38ea48d71873de51c21b1b4377546e3105ef9c3d3064f809b7",
+      "sha512": "c7f99a57f4b280b53dc3bc3e00ac0aa4e5bf44ba151f4b8c54c3d91f6077fb2964a7a0cc0cd03d40d59797413fd73defcd6691b628057179fa7b9f89031a9c38",
+      "game_versions": [
+        "1.21.11"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "26.1.2",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.1.819+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "neoforge-RoughlyEnoughItems-26.1.819.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/isd1MxO2/RoughlyEnoughItems-26.1.819.jar",
+      "sha256": "3744421b94005d9c14ed2949c4c6d6ae085f4e52ecfe19cd97b47cb1dce80d1a",
+      "sha512": "86c792fb1e34f8f78b48a613d394a868a94dfa1c59fab67b1d499d44f588339c211c38a3ca33a99347fcb332b7e17fc08f8bc34721a399c02c0e4356ce0e6e37",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "26.1.2",
+      "title": "Architectury API",
+      "version": "20.2.21+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-neoforge-20.2.21.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/x44X7Ymh/architectury-neoforge-20.2.21.jar",
+      "sha256": "6e425e5ff37c9de9b80a93916f69416acafd4221e03382cfe5004a7c2418555b",
+      "sha512": "7ef7e1b3cf33e42a62fd247083703e3107b0da6251cdd4aeb04cc5bcb394bca45830a81a55cd0a6af8258f1e4e219ed31403522f2d91615f7aa9eeeb4d7e1956",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "26.1.2",
+      "title": "Cloth Config API",
+      "version": "26.1.170+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "neoforge-cloth-config-26.1.170.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/EacS3VTc/cloth-config-26.1.170.jar",
+      "sha256": "de412e006560fb1bf69f0c66b1b48294fe809fe80132b305360ce6d37dc363b3",
+      "sha512": "db31e3bf1b2a33d715f055e695679ec925f3d5bb3d52ea00a7972dc5034060fd5611f033ce0d02b51c6b2daeb6e7c076584d908ae516944c8032eabd28fd9393",
+      "game_versions": [
+        "26.1.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "26.2",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.2.820+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "neoforge-RoughlyEnoughItems-26.2.820.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/BoY0Dky0/RoughlyEnoughItems-26.2.820.jar",
+      "sha256": "d46284ac4d8b0d714cba03f62178ab57d8ca6805acf700855db0ab1e84dfebad",
+      "sha512": "f674095e009274852b1a392221d900b3b1f553f520c8b930fa34b064761fb2d3fed33a0216c32cb5951b70208cf2f505122229fe6109039306d5108f38927939",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "26.2",
+      "title": "Architectury API",
+      "version": "21.2.16+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-neoforge-21.2.16.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/Ry6Eb1fC/architectury-neoforge-21.2.16.jar",
+      "sha256": "ee02be73e69cae1a37dc1a5374042e3aeb576d85dd87a932838d9e4ca57c3f7b",
+      "sha512": "4fcf634a35f1f1d519dfb98fe848d8d9cc93dd9d881a3272063cfe1e829a4121dcf4f72741984059c0375772031b700bfada3ea18db4fe74c2ac4b0f21b9dd15",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "26.2",
+      "title": "Cloth Config API",
+      "version": "26.2.171+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "neoforge-cloth-config-26.2.171.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/KhUVeFdc/cloth-config-26.2.171.jar",
+      "sha256": "f7e28aa92b238ed5c309eda9c191e2bdc2c22ccc91ac2e6317238f309bf82216",
+      "sha512": "a550e8e2fe8ebf5dc70a5f03e7564bac85434353e3db6a5f40e8892d006536213f9a7db7adf296a45494a0fd6d0d2d2862cd30adba711d71176b90a4d902ba43",
+      "game_versions": [
+        "26.2"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "26.3",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.3.825+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "neoforge-RoughlyEnoughItems-26.3.825.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/I2vNgo07/RoughlyEnoughItems-26.3.825.jar",
+      "sha256": "c44afb0b8cbb83cf077fc0482f8dcb1c9a53897dff2801ff55d30038ccf040fe",
+      "sha512": "674ad627fb11c926a4fedb27ff3113ee04a084b66fc587494bab8a2e139bbac98494326066f44a1990aa5027ea60f13357cfee3c62e491481dc3b1f0f35518c4",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "26.3",
+      "title": "Architectury API",
+      "version": "22.1.9+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-neoforge-22.1.9.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/KU2QedXQ/architectury-neoforge-22.1.9.jar",
+      "sha256": "dbe23b6f179c525a6c9c851e6525d2ce5348fa47ea9006c0dfa57cd6b4321b0e",
+      "sha512": "bdf9441279d743289b41d457e85af647ceb4f30f9b230aa74444ff5238b45a6cbecca2031661763072066eba2358271da4b842c986ae85ca16475440b0ffd35f",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "26.3",
+      "title": "Cloth Config API",
+      "version": "26.3.172+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-neoforge-26.3.172.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/me0X3Hfe/cloth-config-neoforge-26.3.172.jar",
+      "sha256": "fe2b7b9d2ba13657f324cff564397f10c06c8c78303d7cd7f082e8cd58334cc9",
+      "sha512": "36a20748f056c3dbed229a8c96c752a7d67c0ef8b70af108ccc31b5ce17164fd3c796cd32f98f06e0d02ac5ed0e48e84870f8febda21189b1e7a306df229984b",
+      "game_versions": [
+        "26.3"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "26.4",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.4.827+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "neoforge-RoughlyEnoughItems-26.4.827.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/sqdaRdMs/RoughlyEnoughItems-26.4.827.jar",
+      "sha256": "632a9e24cac4a2b82de5b5d563677597f42c9432382253e731610eb42cd0a9c5",
+      "sha512": "6f11550fc4f2b82fd60281e06b8ed5cd8805c4e3915ab1d2eaa7275684a64fb5f496a8893d952f04634d5a4da2748ce0a05cfc4cd7d10230d24497791d6a7402",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "26.4",
+      "title": "Architectury API",
+      "version": "23.2.3+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-neoforge-23.2.3.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/RKQKFDWj/architectury-neoforge-23.2.3.jar",
+      "sha256": "6a1c2b7a0f419daf535d815c62d7089e798cb2333c23e970c12ab85de9ad2f9c",
+      "sha512": "617797a4aab899b7ba4bcf271fd754713c98caa6175197f786cab389d8eeadad9b5ddb821c3dfebd6c48e6fff2505b77a2cf9ecb7ca7a466ed73be1b4fd82077",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "26.4",
+      "title": "Cloth Config API",
+      "version": "26.4.173+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-neoforge-26.4.173.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/6W1CjOUZ/cloth-config-neoforge-26.4.173.jar",
+      "sha256": "0e83b5796066ce5d5dad9406dfa4944fb642251a1d9eeeb71527fd6ba9c34b2a",
+      "sha512": "271ec8c04b34c7c10f603817056b255cd322fe5bdef45a5d762a0b65d865ee29d6251c1c9a3b9ddbb25c1fff6c7094685dc6d45a611624d0e7fdd18a03bd7def",
+      "game_versions": [
+        "26.4"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "rei",
+      "minecraft": "26.4.1",
+      "title": "Roughly Enough Items (REI)",
+      "version": "26.4.827+neoforge",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/shedaniel/RoughlyEnoughItems",
+      "file": "neoforge-RoughlyEnoughItems-26.4.827.jar",
+      "url": "https://cdn.modrinth.com/data/nfn13YXA/versions/sqdaRdMs/RoughlyEnoughItems-26.4.827.jar",
+      "sha256": "632a9e24cac4a2b82de5b5d563677597f42c9432382253e731610eb42cd0a9c5",
+      "sha512": "6f11550fc4f2b82fd60281e06b8ed5cd8805c4e3915ab1d2eaa7275684a64fb5f496a8893d952f04634d5a4da2748ce0a05cfc4cd7d10230d24497791d6a7402",
+      "game_versions": [
+        "26.4.1"
+      ],
+      "requires": [
+        "architectury-api",
+        "cloth-config"
+      ]
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "architectury-api",
+      "minecraft": "26.4.1",
+      "title": "Architectury API",
+      "version": "23.3.6+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/architectury/architectury",
+      "file": "architectury-neoforge-23.3.6.jar",
+      "url": "https://cdn.modrinth.com/data/lhGA9TYQ/versions/4NnMLIWV/architectury-neoforge-23.3.6.jar",
+      "sha256": "051e158d928350ec0e37a3c32a23fd8607cd696294792e837449ccc9a419d9d9",
+      "sha512": "e80413bb5ebad2dcbbaa78682d023752e7b7e4c4dcafeba73cc50097e7e70c06210b0afd48c14d125aeccf62d12579e9564bb85de9c673ac79b835bdef7bc3ca",
+      "game_versions": [
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "rei-neoforge",
+      "id": "cloth-config",
+      "minecraft": "26.4.1",
+      "title": "Cloth Config API",
+      "version": "26.4.173+neoforge",
+      "version_type": "release",
+      "license": "LGPL-3.0-only",
+      "source": "https://github.com/shedaniel/ClothConfig/",
+      "file": "cloth-config-neoforge-26.4.173.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/6W1CjOUZ/cloth-config-neoforge-26.4.173.jar",
+      "sha256": "0e83b5796066ce5d5dad9406dfa4944fb642251a1d9eeeb71527fd6ba9c34b2a",
+      "sha512": "271ec8c04b34c7c10f603817056b255cd322fe5bdef45a5d762a0b65d865ee29d6251c1c9a3b9ddbb25c1fff6c7094685dc6d45a611624d0e7fdd18a03bd7def",
+      "game_versions": [
+        "26.4.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "emi-neoforge",
+      "id": "emi",
+      "minecraft": "1.21",
+      "title": "EMI",
+      "version": "1.1.12+1.21+neoforge",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/emilyploszaj/emi/",
+      "file": "emi-1.1.12+1.21+neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/fRiHVvU7/versions/IKIYLKyP/emi-1.1.12%2B1.21%2Bneoforge.jar",
+      "sha256": "0c0d61585e2acd405e0598a4b806b457914eed8b73872d28e163ad65be5946bd",
+      "sha512": "3ebff26a10e59dc5713528cb1fcf8c0d9d399f8a9de2482cf7565d18da4bd8d41fa314b10c112d0b22ddfa6844ec13abe9fc3a342246fe4cad2512b494182b7d",
+      "game_versions": [
+        "1.21"
+      ],
+      "requires": []
+    },
+    {
+      "group": "emi-neoforge",
+      "id": "emi",
+      "minecraft": "1.21.1",
+      "title": "EMI",
+      "version": "1.1.24+1.21.1+neoforge",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/emilyploszaj/emi/",
+      "file": "emi-1.1.24+1.21.1+neoforge.jar",
+      "url": "https://cdn.modrinth.com/data/fRiHVvU7/versions/5sIPA1To/emi-1.1.24%2B1.21.1%2Bneoforge.jar",
+      "sha256": "b68691f94f0727fc517cac2ab55bd6658d1179cc8cc715fe610b60c37469bc4c",
+      "sha512": "f4c45ed686fe617311d6debadcb6ace5963e66f8cfe0cfed398231f081f87407070efc7a73c8b695d158f1d87a97180737b9107a46771e77df2bc9a7dc715ebd",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "jei-forge",
+      "id": "jei",
+      "minecraft": "1.21.1",
+      "title": "Just Enough Items (JEI)",
+      "version": "19.76.1.484",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/mezz/JustEnoughItems",
+      "file": "jei-1.21.1-forge-19.76.1.484.jar",
+      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/K0i4bPez/jei-1.21.1-forge-19.76.1.484.jar",
+      "sha256": "f6b48751a774c5a7ac03522caab9181502704abb741d2a087cf9ed9b6d4237c7",
+      "sha512": "328f138ccf32f9a663802aa22dd1d169985e3516eb33072b67f365426bddb12e19a66fdd268cf950fd8c6f772d69d43d7100f9cce8daf4737392a7c29572a643",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": [
+        "mezzconfig"
+      ]
+    },
+    {
+      "group": "jei-forge",
+      "id": "mezzconfig",
+      "minecraft": "1.21.1",
+      "title": "MezzConfig",
+      "version": "0.7.6",
+      "version_type": "beta",
+      "license": "MIT",
+      "source": "https://github.com/mezz/MezzConfig",
+      "file": "mezz_config-1.21.1-forge-0.7.6.jar",
+      "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/tA95CO6H/mezz_config-1.21.1-forge-0.7.6.jar",
+      "sha256": "a4eb5821b40bf3607d17837bb25a8dcf96ba355dca1603ecba59c889f40ad1a8",
+      "sha512": "f53dc0e80aa9280d69f776b08ec7936929a69e47c0ce58d0d7da9cecef2e21b1b4ca31f820fcb6089097b17ea41d184dfa6ea50b59f5051989616637159cb1f4",
+      "game_versions": [
+        "1.21.1"
+      ],
+      "requires": []
+    },
+    {
+      "group": "emi",
+      "id": "emi",
+      "minecraft": "1.21",
+      "title": "EMI",
+      "version": "1.1.12+1.21+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/emilyploszaj/emi/",
+      "file": "emi-1.1.12+1.21+fabric.jar",
+      "url": "https://cdn.modrinth.com/data/fRiHVvU7/versions/uZ7UbDHM/emi-1.1.12%2B1.21%2Bfabric.jar",
+      "sha256": "4bb6d0bb394581ca02c8750f6bf752f4e2c8b5c0895176b6c94ee5ad811d8486",
+      "sha512": "b228d7e63c466deb0b0923c2bf9ed5be097c94f79fbfb951974e1d9440141094a96bd03a8b561cd63ae215bf171cf56a1f1ad2add3ba584540dd9f67fabbc7c4",
+      "game_versions": [
+        "1.21"
+      ],
+      "requires": [
+        "fabric-api"
+      ]
+    },
+    {
+      "group": "emi",
+      "id": "emi",
+      "minecraft": "1.21.1",
+      "title": "EMI",
+      "version": "1.1.24+1.21.1+fabric",
+      "version_type": "release",
+      "license": "MIT",
+      "source": "https://github.com/emilyploszaj/emi/",
+      "file": "emi-1.1.24+1.21.1+fabric.jar",
+      "url": "https://cdn.modrinth.com/data/fRiHVvU7/versions/on5GT1qh/emi-1.1.24%2B1.21.1%2Bfabric.jar",
+      "sha256": "56ecd418e988cba23dd653d498309fd7b886265708253d5ca7a8fb621dcc5db4",
+      "sha512": "2680e7b0a93152d4220afdc30a0452c911dc4b5c9ce1db1b7246c21b777bc2a1945fe97c98c09941d31b7478ae357135a1ef51cd3ba92d08dce35202a830b70d",
       "game_versions": [
         "1.21.1"
       ],

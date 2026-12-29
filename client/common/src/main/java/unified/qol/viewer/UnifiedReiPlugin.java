@@ -1,4 +1,4 @@
-package unified.client.fabric;
+package unified.qol.viewer;
 
 import java.util.List;
 import java.util.Set;
@@ -21,15 +21,15 @@ import unified.qol.core.gui.RecipeViewers.SearchUse;
 import unified.qol.feature.unifiedsearch.ViewerSearch;
 
 /**
- * Optional REI integration (RV3; unified-search-v1.md §17). Declared only as the {@code rei_client} entry point, so
- * without REI this class, and every REI type it names, is never loaded; REI is compile-only, never bundled, never
- * required.
+ * Optional REI integration (RV3; unified-search-v1.md §17). Found only by REI, through the {@code rei_client} entry point
+ * on Fabric and an annotated subclass on NeoForge, so without REI this class, and every REI type it names, is never
+ * loaded; REI is compile-only, never bundled, never required.
  *
  * <p>Search: an {@link InputMethod} the player may choose in REI (Q-RV2); Unified never writes REI's configuration. It
  * matches what REI's default method matches and, with Unified Search on, also the names Unified Search finds. REI's
  * grammar, order and other filters are its own.
  */
-public final class UnifiedReiPlugin implements REIClientPlugin, RecipeViewers.Viewer, ViewerSearch.Host {
+public class UnifiedReiPlugin implements REIClientPlugin, RecipeViewers.Viewer, ViewerSearch.Host {
     public static final Identifier METHOD = Identifier.fromNamespaceAndPath("unified_client", "unified_search");
 
     private final ViewerSearch search = ViewerSearch.attach("REI", this);

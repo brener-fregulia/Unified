@@ -2,6 +2,7 @@ package unified.viewers;
 
 import java.util.List;
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.runtime.IJeiRuntime;
@@ -14,6 +15,7 @@ import unified.qol.core.gui.GuiRect;
  * Observes JEI through its public API. 1.21.10's JEI cannot give its own search storage back,
  * so the replaced-storage case does not exist there.
  */
+@JeiPlugin // how JEI finds it on NeoForge and Forge
 public final class JeiProbe implements IModPlugin, Viewer {
     private volatile IJeiRuntime runtime;
     private volatile int starts;

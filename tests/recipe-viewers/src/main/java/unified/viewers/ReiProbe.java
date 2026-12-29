@@ -19,7 +19,7 @@ import unified.client.era.ClientEra;
 import unified.qol.core.gui.GuiRect;
 
 /** Observes REI through its public API. */
-public final class ReiProbe implements REIClientPlugin, Viewer {
+public class ReiProbe implements REIClientPlugin, Viewer {
     private volatile int starts;
 
     public ReiProbe() {

@@ -67,7 +67,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void run() {
         String id = System.getProperty("unified.acceptance.case", "");
-        for (String mod : List.of("minecraft", "jei", "roughlyenoughitems", "mezz_config", "architectury",
+        for (String mod : List.of("minecraft", "jei", "roughlyenoughitems", "mezz_config", "architectury", "emi",
                 "cloth-config", "sodium", "unified_client")) {
             FabricLoader.getInstance().getModContainer(mod).ifPresent(m -> log("loaded {} {}", mod,
                     m.getMetadata().getVersion().getFriendlyString()));
@@ -154,7 +154,8 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void none() {
         check(notices().isEmpty(), "Unified Settings names no viewer: " + notices());
-        for (String type : List.of("mezz.jei.api.IModPlugin", "me.shedaniel.rei.api.client.plugins.REIClientPlugin")) {
+        for (String type : List.of("mezz.jei.api.IModPlugin", "me.shedaniel.rei.api.client.plugins.REIClientPlugin",
+                "dev.emi.emi.api.EmiPlugin")) {
             try {
                 Class.forName(type);
                 throw new AssertionError(type + " is on the class path");
@@ -197,8 +198,12 @@ public final class ViewersGameTest implements FabricClientGameTest {
         Map<String, List<String>> alone = nativeResults();
         chooseInputMethod(alone);
         int starts = viewer.starts();
-        liveSearch(alone);
-        grammar(alone);
+        if (emi()) {
+            searchStaysNative(alone);
+        } else {
+            liveSearch(alone);
+            grammar(alone);
+        }
         check(viewer.starts() == starts, "the live switch restarted nothing: " + starts + " / " + viewer.starts());
         placement();
         keys();
@@ -219,10 +224,20 @@ public final class ViewersGameTest implements FabricClientGameTest {
         return viewer.name().equals("JEI");
     }
 
+    /** EMI's public API does not let Unified Search take part in its search (unified-search-v1.md §18). */
+    private boolean emi() {
+        return viewer.name().equals("EMI");
+    }
+
+    /** A word that finds the flint and steel in this viewer while Unified Search is on: its alias, or its own name. */
+    private String word() {
+        return emi() ? "pederneira" : "isqueiro";
+    }
+
     // ---- Search ----
 
     private List<String> grammarQueries() {
-        String tag = jei() ? "#logs" : "$logs";
+        String tag = jei() || emi() ? "#logs" : "$logs";
         return List.of("", "pederneira", "diamante", tag, "@minecraft isqueiro", "@nomod isqueiro", "isqueiro -isqueiro",
                 "pederneira -pederneira", "elyrta | isqueiro", "\"picareta diamond\"", "maca", "minecraft:elytra");
     }
@@ -250,6 +265,12 @@ public final class ViewersGameTest implements FabricClientGameTest {
             check(before.stream().anyMatch(n -> n.contains("mesmos nomes")), "JEI needs no choice: " + before);
             return;
         }
+        if (emi()) {
+            check(before.size() == 1 && before.getFirst().contains("não permite"), "the settings say what EMI lacks: " + before);
+            settingsShot();
+            openAt("chest");
+            return;
+        }
         check(before.stream().anyMatch(n -> n.contains("Meios de Entrada")), "the settings explain the choice: " + before);
         settingsShot();
         openAt("chest");
@@ -274,6 +295,22 @@ public final class ViewersGameTest implements FabricClientGameTest {
         ready();
         settle();
         check(results().contains("minecraft:flint_and_steel"), "the search already typed follows the choice: " + results());
+    }
+
+    /** EMI answers every query, its grammar included, exactly as it does alone, whatever the Unified Search switch says. */
+    private void searchStaysNative(Map<String, List<String>> alone) {
+        for (boolean on : new boolean[] {false, true}) {
+            setEnabled(on);
+            alone.forEach((query, own) -> {
+                List<String> found = search(query);
+                log("native '{}' {}: {} {}", query, on, found.size(), head(found));
+                check(found.equals(own), "'" + query + "' with the switch " + on + " is EMI's own result: " + head(own)
+                        + " / " + head(found));
+            });
+        }
+        check(alone.get("pederneira").contains("minecraft:flint_and_steel"), "EMI finds the Portuguese name");
+        check(!alone.get("#logs").isEmpty(), "and its tags");
+        shot("native-search");
     }
 
     private void liveSearch(Map<String, List<String>> alone) {
@@ -334,7 +371,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
 
     private void languageAndReload() {
         openAt("chest");
-        search("isqueiro");
+        search(word());
         close();
         language("en_us");
         openAt("chest");
@@ -346,7 +383,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         language("pt_br");
         openAt("chest");
         ready();
-        check(search("isqueiro").contains("minecraft:flint_and_steel"), "back to Portuguese");
+        check(search(word()).contains("minecraft:flint_and_steel"), "back to Portuguese");
         reload();
         ready();
         check(results().contains("minecraft:flint_and_steel"), "the open search survives a resource reload: " + results());
@@ -380,7 +417,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
             Map<String, GuiRect> own = unifiedAreas(ClientEra.screen(mc));
             List<String> overlaps = new ArrayList<>();
             own.forEach((name, r) -> {
-                if (panel != null && panel.intersects(r)) {
+                if (viewer.covers(r)) {
                     overlaps.add(name + " and the panel");
                 }
                 if (!jei() && viewer.otherAreas().getFirst().intersects(r)) {
@@ -470,7 +507,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
             openAt(stand);
             ctx.waitTicks(5);
             clear(stand);
-            check(search("isqueiro").contains("minecraft:flint_and_steel"), stand + ": the viewer's search uses Unified");
+            check(search(word()).contains("minecraft:flint_and_steel"), stand + ": the viewer's search works");
             search("");
             boolean box = stand.equals("shulker");
             check(tabsShown() != box, stand + ": tabs " + tabsShown());
@@ -488,7 +525,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         }
         openInventory(InventoryScreen.class);
         clear("survival inventory");
-        check(search("isqueiro").contains("minecraft:flint_and_steel"), "survival inventory: search");
+        check(search(word()).contains("minecraft:flint_and_steel"), "survival inventory: search");
         search("");
         shot("screen-inventory");
         ctrlF();
@@ -497,7 +534,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         cmd("gamemode creative @a");
         ctx.waitTicks(10);
         openInventory(CreativeModeInventoryScreen.class);
-        check(search("isqueiro").contains("minecraft:flint_and_steel"), "creative inventory: search");
+        check(search(word()).contains("minecraft:flint_and_steel"), "creative inventory: search");
         search("");
         shot("screen-creative");
         close();
@@ -543,14 +580,17 @@ public final class ViewersGameTest implements FabricClientGameTest {
         if (Viewer.ALL.size() > 1) {
             return; // both answer Ctrl+O and may undo each other: their own conflict, not Unified's
         }
-        // With the viewer's panel hidden (Ctrl+O), Ctrl+F is Inventory Search's again.
+        // With the viewer's panel hidden (Ctrl+O), Ctrl+F is Inventory Search's again. EMI's API does not tell that it is
+        // hidden, so there the key stays EMI's.
         toggleViewers();
         check(ctx.computeOnClient(mc -> viewer.panel()) == null, "Ctrl+O hides the panel");
-        hover(slot(0));
-        ctrlF();
-        check(inventorySearchFocused(), "Ctrl+F focuses Inventory Search while no viewer is shown");
-        offhandKept();
-        ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        if (!emi()) {
+            hover(slot(0));
+            ctrlF();
+            check(inventorySearchFocused(), "Ctrl+F focuses Inventory Search while no viewer is shown");
+            offhandKept();
+            ctx.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        }
         toggleViewers();
         check(ctx.computeOnClient(mc -> viewer.panel()) != null, "Ctrl+O shows it again");
         close();

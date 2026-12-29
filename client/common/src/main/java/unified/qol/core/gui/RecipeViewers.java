@@ -16,8 +16,9 @@ import unified.client.LoaderHooks;
 public final class RecipeViewers {
     public static final String JEI = "jei";
     public static final String REI = "roughlyenoughitems";
+    public static final String EMI = "emi";
     /** Fabric mod ids of the recipe viewers (inventory-search specification, unchanged). */
-    public static final List<String> IDS = List.of(JEI, REI, "emi");
+    public static final List<String> IDS = List.of(JEI, REI, EMI);
 
     /** What one viewer's public API answers; client thread. */
     public interface Viewer {

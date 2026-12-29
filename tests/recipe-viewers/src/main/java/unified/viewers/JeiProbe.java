@@ -2,6 +2,7 @@ package unified.viewers;
 
 import java.util.List;
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.registration.IAdvancedSearchRegistration;
@@ -15,6 +16,7 @@ import unified.qol.core.gui.GuiRect;
  * Observes JEI through its public API. With {@code -Dunified.viewers.replaceStorage=true} it also plays another mod that
  * replaces JEI's search storage after Unified (JEI keeps the last replacement; the run loads this mod last).
  */
+@JeiPlugin // how JEI finds it on NeoForge and Forge
 public final class JeiProbe implements IModPlugin, Viewer {
     private volatile IJeiRuntime runtime;
     private volatile int starts;

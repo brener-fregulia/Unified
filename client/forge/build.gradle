@@ -170,7 +170,11 @@ jar {
     archiveClassifier = 'forge'
     preserveFileTimestamps = false
     reproducibleFileOrder = true
-    from(new File(built('client/common'), 'classes/java/main'))
+    from(new File(built('client/common'), 'classes/java/main')) {
+        // RV4: of the recipe viewers only JEI has a Forge build in range, for 1.21.1; it finds its plugin by annotation.
+        if (mc == '1.21.1') exclude 'unified/qol/viewer/UnifiedRei*', 'unified/qol/viewer/UnifiedEmi*'
+        else exclude 'unified/qol/viewer/**'
+    }
     from(new File(built('client/common'), 'resources/main')) { exclude notForForge }
     nestShared(it, ownMixinExtras ? new File(root, 'gradle/licensing/mixinextras/META-INF/jarjar/metadata.json') : null)
     from(new File(root, 'gradle/licensing/apache'))

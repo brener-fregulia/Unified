@@ -13,8 +13,9 @@
   "entrypoints": {
     "client": ["unified.client.fabric.UnifiedClientFabric"],
     "modmenu": ["unified.client.fabric.UnifiedModMenu"],
-    "jei_mod_plugin": ["unified.client.fabric.UnifiedJeiPlugin"],
-    "rei_client": ["unified.client.fabric.UnifiedReiPlugin"]
+    "jei_mod_plugin": ["unified.qol.viewer.UnifiedJeiPlugin"],
+    "emi": ["unified.qol.viewer.UnifiedEmiPlugin"],
+    "rei_client": ["unified.qol.viewer.UnifiedReiPlugin"]
   },
   "mixins": ["qol_unified.mixins.json", "unified_optimizations.mixins.json"],
   "depends": {

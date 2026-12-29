@@ -28,6 +28,12 @@ interface Viewer {
     /** The rectangle of the item panel, or null when it is not shown. */
     GuiRect panel();
 
+    /** Whether the viewer's item panel lies under this rectangle. */
+    default boolean covers(GuiRect area) {
+        GuiRect panel = panel();
+        return panel != null && panel.intersects(area);
+    }
+
     /** Everything else the viewer keeps beside the container that its public API tells: search field, bookmarks. */
     List<GuiRect> otherAreas();
 

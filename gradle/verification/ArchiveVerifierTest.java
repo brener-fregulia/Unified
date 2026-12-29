@@ -80,7 +80,7 @@ public final class ArchiveVerifierTest {
             default -> throw new IllegalArgumentException("unknown suite " + suite);
         };
         // 1.21.10 is built without the JEI adapter: there the contract forbids the class instead of requiring it.
-        String jei = "unified/client/fabric/UnifiedJeiPlugin.class";
+        String jei = "unified/qol/viewer/UnifiedJeiPlugin.class";
         int rule = Arrays.asList(contract).indexOf(jei);
         if (rule > 0 && contract[rule - 1].equals("--forbid-prefix")) {
             scenarios = scenarios.stream().map(s -> !s.name().startsWith("20g ") ? s : Scenario.jar(
@@ -271,8 +271,8 @@ public final class ArchiveVerifierTest {
                                 "\"depends\": {\"jei\": \"*\", "),
                         "fabric.mod.json depends forbidden mod jei"),
                 Scenario.jar("20g missing JEI adapter (RV3)", CLIENT,
-                        e -> e.remove("unified/client/fabric/UnifiedJeiPlugin.class"),
-                        "missing required unified/client/fabric/UnifiedJeiPlugin.class"),
+                        e -> e.remove("unified/qol/viewer/UnifiedJeiPlugin.class"),
+                        "missing required unified/qol/viewer/UnifiedJeiPlugin.class"),
                 Scenario.jar("21 foreign class inside the nested Protocol", CLIENT,
                         e -> e.edit(e.first("META-INF/jars/unified-protocol-"),
                                 inner -> inner.add("unified/protocol/Injected.class", "x")),

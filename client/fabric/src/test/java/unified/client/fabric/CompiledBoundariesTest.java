@@ -57,6 +57,8 @@ class CompiledBoundariesTest {
     }
 
     /** Uses of {@code to} by {@code from}, as "from -> to". */
+    private static final String VIEWERS = "unified.qol.viewer.";
+
     private static List<String> offending(List<String> from, String... to) {
         return uses.stream().filter(u -> in(u.from(), from.toArray(String[]::new)) && in(u.to(), to))
                 .map(u -> u.from() + " -> " + u.to()).toList();
@@ -100,21 +102,21 @@ class CompiledBoundariesTest {
      */
     @Test
     void optionalIntegrationsStayInTheirEntryPoint() {
-        for (var rule : List.of(List.of("com.terraformersmc", "UnifiedModMenu"), List.of("mezz.jei", "UnifiedJeiPlugin"),
-                List.of("me.shedaniel", "UnifiedReiPlugin"))) {
+        for (var rule : List.of(List.of("com.terraformersmc", "unified.client.fabric.UnifiedModMenu"),
+                List.of("mezz.jei", VIEWERS + "UnifiedJeiPlugin"), List.of("me.shedaniel", VIEWERS + "UnifiedReiPlugin"),
+                List.of("dev.emi", VIEWERS + "UnifiedEmiPlugin"))) {
             var users = new TreeSet<String>();
             uses.stream().filter(u -> in(u.to(), rule.get(0))).forEach(u -> users.add(u.from().replaceAll("\\$.*", "")));
-            if (rule.get(1).equals("UnifiedJeiPlugin") && users.isEmpty()
-                    && getClass().getResource("/unified/client/fabric/UnifiedJeiPlugin.class") == null) {
-                continue; // 1.21.10 is built without it (client/fabric/build.gradle.kts)
+            if (users.isEmpty() && getClass().getResource("/" + rule.get(1).replace('.', '/') + ".class") == null) {
+                continue; // no JEI with the search API (1.21.2 to 1.21.10), or no official EMI: built without it
             }
-            if (rule.get(1).equals("UnifiedJeiPlugin")) {
-                assertTrue(users.remove("unified.client.fabric.EraJei"));
-                assertEquals(Set.of("unified.client.fabric.UnifiedJeiPlugin"), uses.stream()
-                        .filter(u -> u.to().equals("unified.client.fabric.EraJei")).map(Use::from)
+            if (rule.get(1).endsWith("UnifiedJeiPlugin")) {
+                assertTrue(users.remove(VIEWERS + "EraJei"));
+                assertEquals(Set.of(rule.get(1)), uses.stream()
+                        .filter(u -> u.to().equals(VIEWERS + "EraJei")).map(Use::from)
                         .collect(java.util.stream.Collectors.toSet()));
             }
-            assertEquals(List.of("unified.client.fabric." + rule.get(1)), List.copyOf(users));
+            assertEquals(List.of(rule.get(1)), List.copyOf(users));
         }
     }
 

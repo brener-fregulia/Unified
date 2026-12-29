@@ -32,7 +32,23 @@ neoForge {
     }
 }
 
+// RV4: REI's API in NeoForge's form, for the one class REI finds by its annotation; compile-only.
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter { includeGroup("me.shedaniel") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.fabricmc.net/") { name = "Fabric" } }
+        filter { includeGroup("net.fabricmc") }
+    }
+}
+
 dependencies {
+    compileOnly((project.extra["reiApi"] as String).replace("-api:", "-api-neoforge:")) { isTransitive = false }
+    // REI's classes carry Fabric's @Environment, an annotation javac wants to see (-Werror). Any use of Fabric by this
+    // module still fails: verifyDist rejects a reference to net/fabricmc from it.
+    compileOnly("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}") { isTransitive = false }
     implementation(commonMain.output)
     nestedMain.forEach { implementation(it.output) }
     // Before 26.1 the companion core's published JAR has Fabric's intermediary names; NeoForge runs Mojang's.

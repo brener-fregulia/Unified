@@ -141,11 +141,11 @@ class ComponentBoundariesTest {
                 .flatMap(pkg -> Stream.concat(client(pkg).stream(),
                         sources("common/src/main", pkg).stream()))
                 .distinct().toList();
-        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedJeiPlugin.java",
-                        "../targets/mc26_2/client/fabric-java/unified/client/fabric/EraJei.java", // called by it alone
-                        "../targets/mc26_3/client/fabric-java/unified/client/fabric/EraJei.java"),
+        assertEquals(List.of("common/src/main/java/unified/qol/viewer/UnifiedJeiPlugin.java",
+                        "../targets/mc26_2/client/common-java/unified/qol/viewer/EraJei.java", // called by it alone
+                        "../targets/mc26_3/client/common-java/unified/qol/viewer/EraJei.java"),
                 offending(all, "mezz.jei").stream().map(f -> f.replace('\\', '/')).toList());
-        assertEquals(List.of("fabric/src/main/java/unified/client/fabric/UnifiedReiPlugin.java"),
+        assertEquals(List.of("common/src/main/java/unified/qol/viewer/UnifiedReiPlugin.java"),
                 offending(all, "me.shedaniel").stream().map(f -> f.replace('\\', '/')).toList());
     }
 }

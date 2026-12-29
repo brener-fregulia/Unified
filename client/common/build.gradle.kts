@@ -35,6 +35,25 @@ loom {
     clientOnlyMinecraftJar()
 }
 
+// RV3 and RV4: the recipe viewers' public APIs, compile-only, each from its publisher's own repository and nothing else
+// from there. The adapters (unified.qol.viewer) are compiled here, so NeoForge and Forge package the same classes.
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://maven.blamejared.com/") { name = "BlameJared" } }
+        filter { includeGroup("mezz.jei") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.shedaniel.me/") { name = "shedaniel" } }
+        filter { includeGroup("me.shedaniel"); includeGroup("me.shedaniel.cloth") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.terraformersmc.com/") { name = "EMI" } }
+        filter { includeGroup("dev.emi") }
+    }
+}
+
+@Suppress("UNCHECKED_CAST")
+val mod = rootProject.extra["modConfiguration"] as (String) -> String
 @Suppress("UNCHECKED_CAST")
 val minecraftProject = rootProject.extra["minecraftProject"] as (String) -> Dependency
 dependencies {
@@ -47,6 +66,11 @@ dependencies {
     compileOnly("io.github.llamalad7:mixinextras-fabric:${providers.gradleProperty("mixinextras_version").get()}") {
         isTransitive = false
     }
+    // JEI publishes its API under Mojang's names; REI's and EMI's need remapping where Minecraft is obfuscated.
+    for ((configuration, api) in listOf("compileOnly" to "jeiApi", mod("compileOnly") to "reiApi")) {
+        (add(configuration, project.extra[api] as String) as ModuleDependency).isTransitive = false
+    }
+    (project.extra["emiVersion"] as String?)?.let { add(mod("compileOnly"), "dev.emi:emi-fabric:$it:api") }
 
     testImplementation(platform("org.junit:junit-bom:${providers.gradleProperty("junit_version").get()}"))
     testImplementation("org.junit.jupiter:junit-jupiter")
