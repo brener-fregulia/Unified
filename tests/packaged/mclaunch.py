@@ -650,6 +650,8 @@ def main():
     with open(instance / "launch.log", "w") as log:
         proc = subprocess.Popen(command, cwd=instance, stdout=log, stderr=subprocess.STDOUT, env=env,
                                 start_new_session=True)
+        if reservation:
+            governor.follow(reservation, os.getpid())
         try:
             pathlib.Path(f"/proc/{proc.pid}/autogroup").write_text("10")  # owned session only
         except OSError:

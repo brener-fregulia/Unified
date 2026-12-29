@@ -351,6 +351,30 @@ class ReservationTest(unittest.TestCase):
             self.assertIn("ceiling 3 (3 held)", why)
             first.close()
 
+    def test_a_launch_is_measured_once_its_game_holds_half_of_its_demand(self):
+        with tempfile.TemporaryDirectory() as directory:
+            g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot, jvms=no_jvms)
+            held, _ = g.try_admit("me", {"client": 1})
+            used = [0.2 * held.record["demand"]["ram"]]
+            with unittest.mock.patch.object(governor, "games_rss", lambda root: used[0]):
+                thread = governor.follow(held, 1, poll=0.01)
+                time.sleep(0.1)
+                self.assertFalse(governor.live_reservations(pathlib.Path(directory))[0]["measured"], "still starting")
+                used[0] = 0.6 * held.record["demand"]["ram"]
+                thread.join(5)
+            self.assertTrue(governor.live_reservations(pathlib.Path(directory))[0]["measured"])
+            held.close()
+
+    def test_a_closed_reservation_is_not_written_again(self):
+        with tempfile.TemporaryDirectory() as directory:
+            g = governor.Governor(DESKTOP, pathlib.Path(directory), sampler=snapshot, jvms=no_jvms)
+            held, _ = g.try_admit("me", {"client": 1})
+            with unittest.mock.patch.object(governor, "games_rss", lambda root: 1e12):
+                thread = governor.follow(held, 1, poll=0.05)
+                held.close()
+                thread.join(5)
+            self.assertEqual([], list(pathlib.Path(directory).glob("res-*.json")))
+
     def test_a_killed_holder_leaves_no_live_reservation(self):
         with tempfile.TemporaryDirectory() as directory:
             ready, release = multiprocessing.Event(), multiprocessing.Event()

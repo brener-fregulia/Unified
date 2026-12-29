@@ -42,6 +42,7 @@ import pathlib
 import platform
 import sys
 import tempfile
+import threading
 import time
 
 try:
@@ -540,11 +541,35 @@ def hold(owner, instances, root, wait=1800, out=sys.stdout, stdin=sys.stdin):
             last = why
         time.sleep(2)
     print(f"ADMITTED {reason_text(policy)}", file=out, flush=True)
+    follow(reservation, root)
     try:
         stdin.read()  # until the launcher closes the pipe or dies
     finally:
         reservation.close()
     return 0
+
+
+def follow(reservation, root, poll=2.0):
+    """Marks the reservation measured once the games below `root` hold half of the memory reserved for them, as the
+    acceptance runner does for its own. Until then a game is still starting, and its whole demand is kept free besides
+    what it uses; without the mark that would last until it ends and count its memory twice."""
+    def watch():
+        while reservation.handle:
+            time.sleep(poll)
+            if reservation.handle and games_rss(root) >= 0.5 * reservation.record["demand"]["ram"]:
+                reservation.mark_measured()
+                return
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    return thread
+
+
+def games_rss(root):
+    """Resident memory of the marked test JVMs below `root`; a Gradle daemon and its workers do not count."""
+    page, rss = os.sysconf("SC_PAGE_SIZE"), 0
+    for pid in set(test_jvms()) & set(owned_tree(root)):
+        rss += int((_read(f"/proc/{pid}/statm") or "0 0").split()[1]) * page
+    return rss
 
 
 def _alive(pid):
