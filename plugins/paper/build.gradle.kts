@@ -62,6 +62,7 @@ val spawnerTimer = paperMinecraft !in setOf("1.21.3", "1.21.1", "1.21")
 sourceSets.main {
     java.srcDir(if (spawnerTimer) "src/timer/java" else "src/noTimer/java")
     java.srcDir(if (paperMinecraft in setOf("1.21.1", "1.21")) "src/playerRange/java" else "src/range/java")
+    java.srcDir(if (paperMinecraft == "1.21") "src/noBrewTotal/java" else "src/brewTotal/java")
 }
 
 java {

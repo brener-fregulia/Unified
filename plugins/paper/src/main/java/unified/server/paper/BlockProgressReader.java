@@ -44,7 +44,7 @@ final class BlockProgressReader {
             case Furnace f -> BlockProgress.furnace(now, frozen, stalled(f), f.getBurnTime(), 0, f.getCookTime(),
                     f.getCookTimeTotal());
             case BrewingStand s -> BlockProgress.brewing(now, frozen, s.getFuelLevel(), s.getBrewingTime(),
-                    s.getRecipeBrewTime());
+                    BrewTotal.of(s));
             case Beehive h -> {
                 int capacity = Math.clamp(h.getMaxEntities(), 1, 255);
                 yield new BlockProgress.Hive(Math.clamp(h.getEntityCount(), 0, capacity), capacity);
