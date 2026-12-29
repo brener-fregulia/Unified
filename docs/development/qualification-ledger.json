@@ -530,22 +530,6 @@
    "minecraft": "1.21.1",
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
-   "date": "2026-12-29",
-   "evidence": "NeoForge Sound Control reruns",
-   "artifacts": {},
-   "results": {
-    "PASS": [
-     "soundcontrol",
-     "enhancedstats"
-    ]
-   },
-   "note": "development launch: the commit's compiled classes, not the packaged JAR"
-  },
-  {
-   "minecraft": "1.21.1",
-   "loader": "neoforge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "21e1339d12b366bd94f4358a3fb7be0b676f816f",
    "date": "2026-12-29",
    "evidence": "NeoForge reload listener fix",
@@ -554,6 +538,22 @@
     "PASS": [
      "unifiedsearch",
      "inventorysearch"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
+   "date": "2026-12-29 14:55",
+   "evidence": "NeoForge Sound Control reruns",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "soundcontrol",
+     "enhancedstats"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
@@ -1621,36 +1621,6 @@
    "minecraft": "1.21.5",
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "5b08c8badb4a67cf37298630f2552ed1b0e6a0ea",
-   "date": "2026-12-29",
-   "evidence": "NeoForge 1.21.5 Mouse Tweaks rerun",
-   "artifacts": {},
-   "results": {
-    "PASS": [
-     "mousetweaks"
-    ]
-   },
-   "note": "development launch: the commit's compiled classes, not the packaged JAR"
-  },
-  {
-   "minecraft": "1.21.5",
-   "loader": "neoforge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
-   "date": "2026-12-29",
-   "evidence": "NeoForge Sound Control reruns",
-   "artifacts": {},
-   "results": {
-    "PASS": [
-     "soundcontrol"
-    ]
-   },
-   "note": "development launch: the commit's compiled classes, not the packaged JAR"
-  },
-  {
-   "minecraft": "1.21.5",
-   "loader": "neoforge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
    "date": "2026-12-29 14:38",
    "evidence": "NeoForge lane-r42",
@@ -1670,9 +1640,40 @@
      "keyboardmap",
      "foodhud",
      "effecthud",
-     "armorhud"
+     "armorhud",
+     "itemtooltip"
     ],
     "FAIL": [
+     "mousetweaks"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
+   "date": "2026-12-29 14:55",
+   "evidence": "NeoForge Sound Control reruns",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "soundcontrol"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "5b08c8badb4a67cf37298630f2552ed1b0e6a0ea",
+   "date": "2026-12-29 14:56",
+   "evidence": "NeoForge 1.21.5 Mouse Tweaks rerun",
+   "artifacts": {},
+   "results": {
+    "PASS": [
      "mousetweaks"
     ]
    },
@@ -1922,14 +1923,17 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "ce7564aada55",
-   "date": "2026-12-29 15:15",
+   "date": "2026-12-29 15:19",
    "evidence": "packaged Forge game c3d9b701",
    "artifacts": {
     "unified-client-1.21.6.0-alpha.1-SNAPSHOT-forge.jar": "c3d9b701821354f527a010b5d9db694c8342f402a74f47262b6d84c23975a719"
    },
    "results": {
     "PASS": [
-     "mousetweaks"
+     "inventorysearch",
+     "mousetweaks",
+     "shulkerpreview",
+     "unifiedsearch"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
@@ -2066,21 +2070,6 @@
    "minecraft": "1.21.7",
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "c979589ebe49096a9af1e73ff6723bb3e92e5bdd",
-   "date": "2026-12-29",
-   "evidence": "NeoForge statistics reruns",
-   "artifacts": {},
-   "results": {
-    "PASS": [
-     "enhancedstats"
-    ]
-   },
-   "note": "development launch: the commit's compiled classes, not the packaged JAR"
-  },
-  {
-   "minecraft": "1.21.7",
-   "loader": "neoforge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "ce7564aada558f3ad8cbb4fd4f072f024fd05495",
    "date": "2026-12-29 14:29",
    "evidence": "NeoForge lane-q2",
@@ -2114,6 +2103,38 @@
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "c979589ebe49096a9af1e73ff6723bb3e92e5bdd",
+   "date": "2026-12-29 15:03",
+   "evidence": "NeoForge statistics reruns",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "enhancedstats"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "c979589ebe49",
+   "date": "2026-12-29 15:17",
+   "evidence": "packaged NeoForge game e3ab88e2",
+   "artifacts": {
+    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-neoforge.jar": "e3ab88e2df74d3b8b340ba593987be87f7f179b446fdcb3177599bbc659266c8"
+   },
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.7",
@@ -2825,21 +2846,6 @@
    "minecraft": "1.21.9",
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "c979589ebe49096a9af1e73ff6723bb3e92e5bdd",
-   "date": "2026-12-29",
-   "evidence": "NeoForge statistics reruns",
-   "artifacts": {},
-   "results": {
-    "PASS": [
-     "enhancedstats"
-    ]
-   },
-   "note": "development launch: the commit's compiled classes, not the packaged JAR"
-  },
-  {
-   "minecraft": "1.21.9",
-   "loader": "neoforge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "ce7564aada558f3ad8cbb4fd4f072f024fd05495",
    "date": "2026-12-29 14:41",
    "evidence": "NeoForge lane-p2",
@@ -2857,7 +2863,23 @@
      "containeraccess",
      "enhanceddebug",
      "keyboardmap",
-     "soundcontrol"
+     "soundcontrol",
+     "foodhud"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "c979589ebe49096a9af1e73ff6723bb3e92e5bdd",
+   "date": "2026-12-29 15:03",
+   "evidence": "NeoForge statistics reruns",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "enhancedstats"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
