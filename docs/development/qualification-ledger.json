@@ -10,6 +10,24 @@
   {
    "minecraft": "1.21",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "0b149d316f87044aed94503765a563fe4839fffb7af02890e4f25e48b3c76304",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "c90928d0f544f5b36287a211d9c842b29f17661235faf6036bb272a66162da9b"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "45141d81f367",
    "date": "2026-12-29 09:31",
@@ -44,6 +62,42 @@
     "PASS": [
      "RV3-NONE",
      "RV3-REI"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-neoforge.jar": "1ee0ffb23b667074f8f6386dc5bc02a7fbad3b264d8f7f22a04f9965c67aa220",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-neoforge.jar": "4bc3fa49f9df0dfdcaaf6b3a010df71dab19263c08e87c1b7ffa6ed9baad1c19"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-forge.jar": "f6ff0dfd95b85e184d71489fb81c08b61ab486b0a8ca717c832674c22954e22b",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-forge.jar": "5c8d766edf9edab8b5bddc3ee799d014c3148224af1fca78039f7b886c48d2be"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },
@@ -84,6 +138,41 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-paper.jar": "bb28d426c5c852d503fd6a7b7c068494e07d67d177fc2baae93f388447b67c19"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "e5297570652f85df9625d18ca7e617db37f4c83e292d4dd3c19f71bec6c4c6ce",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.1",
@@ -265,6 +354,42 @@
   },
   {
    "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "c144570d6ae768ef32bb038ec1eb26db47645472901531897b4ac73172f992b3",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "238af906a40c872fc007efb750a48ef16fb716bbcf9d793bca6d01d4f4c74c29"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-forge.jar": "f30a78fb66414344f5cd823b623b4b72b315bc194566eb5e6830f3c795c2465c",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-forge.jar": "06054d7f0a04ce8e9f9fd4f463054f05cf843ceeb8434ffe33c6b537a095bc87"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "c9951c311255",
@@ -281,6 +406,23 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-paper.jar": "6c3e19b3e44fa35e5dee5b329ff21a057e94471e7f457da683df93b18ec69905"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.2",
@@ -513,6 +655,24 @@
   {
    "minecraft": "1.21.4",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "92608480db859c6643968560d786a8a72d82e57f5d36ed3b631e1749d3f17b3a",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "5f98140b2fe2cab5bdd38d850b847deb8ab3ea1cf500f81afbac954041038b95"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "63381645d462",
    "date": "2026-12-29 08:33",
@@ -634,6 +794,42 @@
   },
   {
    "minecraft": "1.21.4",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-neoforge.jar": "2f96fe0d72dcbf8957ed99f853ae81a7ab24faffa6f5a993cba9739f8f4804d9",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-neoforge.jar": "af8d875aa75174363c087c897ec0e137895dab321599c1996415f38d2586a7dd"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-forge.jar": "581ba40ed9aa8a42f69658523021859b539bb748fb53370158687f04b5e02fd8",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-forge.jar": "c4771c11f40fb8217cb7da39c899f5c05cf3b3f9be40756f627032b9c729170d"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "602c13c55171",
@@ -666,6 +862,23 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-paper.jar": "019d2c91bee6fd5bebcb77b4c3383f863f46d6d78fb143594c95bbb0fc7583e0"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.5",
@@ -1003,6 +1216,24 @@
   {
    "minecraft": "1.21.8",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.8.0-alpha.1-SNAPSHOT-fabric.jar": "62bc0f2504d8bc4de4aa1caa1042c34fb47d781ab1ca78349067e84469e7f2ad",
+    "unified-server-1.21.8.0-alpha.1-SNAPSHOT-fabric.jar": "0e87f701ffbcacd3467e8293c571e0d67c9e86202ac4597253ab20dc808162df"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "9fbfa715763c",
    "date": "2026-12-28 14:54",
@@ -1130,6 +1361,42 @@
     "PASS": [
      "RV3-NONE",
      "RV3-REI"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "afde8c5349016418750f00d81cdf8eec97a459aac7cab37da78b7a0e2c5c29d0",
+    "unified-server-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "6e4e82006943e4483f765793825d0790d90a051862544d751a2d52d6f045d4b5"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.8.0-alpha.1-SNAPSHOT-forge.jar": "c281ac55427c31e3557a59fefc5196d8b4169e0072df4ba9d8917ff001284859",
+    "unified-server-1.21.8.0-alpha.1-SNAPSHOT-forge.jar": "24b6a6c67892fe5e7a6432fbd1b0fbc3b8a0b1f2b7b0472d639c20ca3612c037"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },
@@ -1280,6 +1547,23 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.8.0-alpha.1-SNAPSHOT-paper.jar": "18e0fac5479a1072c16e7d49e6523fb87d10aa682ff3195313206bf9803dd417"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.9",
@@ -1683,6 +1967,24 @@
   {
    "minecraft": "1.21.11",
    "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "26c6bf5a72549d0fb12378e773932d9b135cf02bad79352a0cc319c6c2e105f8",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "f5a42f84d335ea711f48613c0221e3be4f1c80d4088ac77e1fa372d6442888bb"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "051fb6312b34",
    "date": "2026-12-27 12:33",
@@ -1982,6 +2284,42 @@
   },
   {
    "minecraft": "1.21.11",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-neoforge.jar": "0dee2f89e69390689002f97ae7f8a945a32d911708a92c71b44dd9ab326f7da9",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-neoforge.jar": "af9eca6240bdf9f0fb60db9dcc7b3aec252259ea3b005cbfc05227a42b6f6ab0"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-forge.jar": "08bb951061a250096b3e03a2d153361eb1a0981b0d82eb373c0a8c9940b20efb",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-forge.jar": "55d0297062597f795d64fe36eb817d53daa7381103c82b4011d0204b615e864d"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "69b148758c4c",
@@ -1996,6 +2334,23 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-paper.jar": "cfd66441014895419dd0017c1c98b144eaea0c22398d6b90a97bea3128985449"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "1.21.11",
@@ -2045,6 +2400,25 @@
    "results": {
     "PASS": [
      "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT.jar": "59f394b48b4cff52f44a87a17d724c205303b676f853606bcfb72ad869e51cfe",
+    "unified-server-26.3.0-alpha.1-SNAPSHOT-fabric.jar": "365e28da8c9b7b1fb007617a4066883fdc4f4411204a8ddf68a7f873117bf8c3",
+    "unified-server-26.3.0-alpha.1-SNAPSHOT.jar": "876afca2022e8faa399ed01d8d4a71c6e4d5c163ee4eee11bf89fad800690215"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },
@@ -2247,6 +2621,24 @@
   {
    "minecraft": "26.3",
    "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT.jar": "59f394b48b4cff52f44a87a17d724c205303b676f853606bcfb72ad869e51cfe",
+    "unified-server-26.3.0-alpha.1-SNAPSHOT.jar": "876afca2022e8faa399ed01d8d4a71c6e4d5c163ee4eee11bf89fad800690215"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "neoforge",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "9725885f8343",
    "date": "2026-12-29 11:05",
@@ -2275,6 +2667,24 @@
    "results": {
     "PASS": [
      "AT3-NEOFORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT-forge.jar": "1ae8bc1ebb9096a508eee1a399f821f9b6b9ca0809d65a9b4de7ededb9aa8696",
+    "unified-server-26.3.0-alpha.1-SNAPSHOT-forge.jar": "eb6c851c6d20ddb892d6f2781d1aac2be36732942c8d0a34f053ce010e4c04f3"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },
@@ -2326,6 +2736,23 @@
    "results": {
     "PASS": [
      "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
+   "artifacts": {
+    "unified-server-26.3.0-alpha.1-SNAPSHOT-paper.jar": "6c7f53d2a41f6e4de9fa132b2dfb003ecbaea93473845bb3113af1735ea5f251"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
     ]
    }
   },

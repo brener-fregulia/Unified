@@ -37,6 +37,14 @@ class LedgerTest(unittest.TestCase):
         cases = {c for e in entries for ids in e["results"].values() for c in ids}
         self.assertFalse({"AT2-ZOOM", "distribution"} & cases, "neither tested anything")
 
+    def test_the_viewer_table_names_what_was_not_run_and_what_does_not_exist(self):
+        entry = {"minecraft": "1.21.1", "loader": "neoforge", "state": "VIEWER_INTEGRATION_QUALIFIED", "date": "1",
+                 "results": {"PASS": ["RV4-EMI"]}}
+        table = ledger.viewer_table([entry])
+        emi = next(line for line in table if line.startswith("| 1.21.1 | EMI"))
+        self.assertRegex(emi, r"\| 1\.1\.24: \*not run\* \| 1\.1\.24: PASS \| n/a \|$")
+        self.assertFalse([line for line in table if line.startswith("| 26.3 | EMI")])
+
     def test_the_latest_verdict_wins_in_both_directions(self):
         with tempfile.TemporaryDirectory() as folder:
             runs = [run(folder, "run-a", 1_800_000_000, [("AT2-CHAT", "FAIL", "client"), ("AT2-TABS", "PASS", "client")]),

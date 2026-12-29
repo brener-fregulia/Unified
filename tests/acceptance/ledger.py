@@ -34,6 +34,9 @@ VERDICTS = ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")
 # BLOCKED_RESOURCES and RESOURCE_INTERRUPTED never tested anything: the machine was busy. They are not evidence.
 
 
+VIEWERS = ("jei", "rei", "emi")
+
+
 def version_key(text):
     return [int(part) for part in re.findall(r"\d+", text)]
 
@@ -114,6 +117,33 @@ def latest(entries):
     return verdicts
 
 
+def viewer_table(entries):
+    """One line for each Minecraft release and viewer: the pinned build of each loader, and its latest verdict."""
+    mods = json.loads((ROOT / "tests/acceptance/compatibility-mods.json").read_text(encoding="utf-8"))
+    pinned = {(m["minecraft"], m["group"]): m["version"] for m in mods["mods"] if m["id"] == m["group"].split("-")[0]}
+    absent = mods.get("not_applicable", {})
+    lines = ["## Recipe viewers", "",
+             "The pinned official build and the latest verdict of its scenario (native search, input, panels, and the live",
+             "search switch where the viewer's API allows one; EMI's does not). *Not run* is no verdict. n/a: no official",
+             "build, or one without the API that the integration needs. Loader builds: [compatibility census](../discovery/"
+             "mv0-compatibility.md).", "",
+             "| Minecraft | Viewer | Fabric | NeoForge | Forge |", "| --- | --- | --- | --- | --- |"]
+    for version in sorted({v for v, group in pinned if group.split("-")[0] in VIEWERS}, key=version_key):
+        for viewer in VIEWERS:
+            cells = []
+            for loader in ("fabric", "neoforge", "forge"):
+                build = pinned.get((version, viewer if loader == "fabric" else f"{viewer}-{loader}"))
+                verdicts = latest([e for e in entries if (e["minecraft"], e["loader"], e["state"])
+                                   == (version, loader, "VIEWER_INTEGRATION_QUALIFIED")])
+                verdict = next((v for case, v in verdicts.items() if case in (f"RV3-{viewer}".upper(),
+                                                                              f"RV4-{viewer}".upper())), "*not run*")
+                cells.append("n/a" if build is None or version in absent.get(viewer, {}).get("minecraft", [])
+                             else f"{build.split('+')[0]}: {verdict}")
+            if set(cells) != {"n/a"}:
+                lines.append(f"| {version} | {viewer.upper()} | " + " | ".join(cells) + " |")
+    return [*lines, ""]
+
+
 def render(ledger):
     entries = ledger["entries"]
     versions = sorted({e["minecraft"] for e in entries}, key=version_key)
@@ -146,7 +176,8 @@ def render(ledger):
                 parts.append(" ".join(filter(None, [text or SHORT[state], f"({'; '.join(extra)})" if extra else ""])))
             cells.append("<br>".join(parts) or "—")
         lines.append(f"| {version} | " + " | ".join(cells) + " |")
-    lines += ["", "## Evidence", "",
+    lines += ["", *viewer_table(entries)]
+    lines += ["## Evidence", "",
               "`run-…` is a runner folder on the desktop (`build/acceptance/`). Artifacts are SHA-256 prefixes; the JSON",
               "file has them in full.", ""]
     for version in versions:

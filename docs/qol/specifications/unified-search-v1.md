@@ -1122,3 +1122,18 @@ The cause is in Architectury and does not involve Unified. Unified does not
 work around it: that would mean changing how Architectury or REI handle keys,
 and no public API offers it. **On Fabric 1.21.2 and 1.21.3** Ctrl+O does not
 keep REI's panel hidden. Search, the panel itself and Unified's fields work.
+
+### 18.4 REI on NeoForge: one plugin object
+
+On Fabric REI's entry point is one object for the whole game. On NeoForge REI
+creates the annotated class again for every reload and every kind of plugin.
+Unified therefore gives REI a `REIPluginProvider` that always answers with the
+same plugin (2026-12-29). Before that, each reload attached another search
+from REI's own thread while the client tick read the list: a leak, and a
+possible crash. No released version had it.
+
+### 18.5 Qualification
+
+The table of every pinned viewer build, Minecraft release and loader, with the
+latest verdict, is generated from the evidence:
+[Recipe viewers](../../development/qualification-ledger.md#recipe-viewers).
