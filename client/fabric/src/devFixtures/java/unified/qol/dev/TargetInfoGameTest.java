@@ -627,7 +627,7 @@ final class TargetInfoGameTest {
         server.runCommand("difficulty easy");
         server.runCommand("summon zombie_villager 0.5 100 2.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,"
                 + "ConversionTime:6000,VillagerData:{type:\"minecraft:plains\",profession:\"minecraft:librarian\","
-                + "level:3},equipment:{head:{id:\"minecraft:diamond_helmet\",count:1}}}");
+                + "level:3}," + unified.test.era.EraData.helmet("{id:\"minecraft:diamond_helmet\",count:1}") + "}");
         ctx.waitTicks(5);
         expectLine("Profession: Librarian");
         expectLine("Converting to a villager");
@@ -706,7 +706,7 @@ final class TargetInfoGameTest {
         server.runCommand("fill -2 99 0 2 99 100 stone");
         server.runCommand("fill -2 100 0 2 106 100 air");
         server.runCommand("summon horse 0.5 100 3.5 {Tame:1b,Silent:1b,Rotation:[0f,0f],"
-                + "equipment:{saddle:{id:\"minecraft:saddle\",count:1}},attributes:["
+                + unified.test.era.EraData.saddle("{id:\"minecraft:saddle\",count:1}") + ",attributes:["
                 + "{id:\"minecraft:movement_speed\",base:" + speed + "},{id:\"minecraft:jump_strength\",base:"
                 + jump + "}]}");
         server.runCommand("tp @a 0.5 100 3.5 0 0");
@@ -908,7 +908,7 @@ final class TargetInfoGameTest {
                 check(drawn().name().getString().equals(name), tag + " " + type + ": custom name " + name + " -> \""
                         + drawn().name().getString() + "\"");
             }
-            server.runCommand("data remove entity @e[type=" + type + ",limit=1] CustomName");
+            removeName(type);
             ctx.waitTicks(5);
             check(drawn().name().getString().equals(text), tag + " " + type + ": removed name -> \""
                     + drawn().name().getString() + "\"");
@@ -1037,6 +1037,15 @@ final class TargetInfoGameTest {
                         + "|custom=" + e.getCustomName() + "|name=" + e.getName().getString()).toList().toString());
     }
 
+    /** Directly: before 1.21.4 vanilla ignores that saved data no longer has a name. */
+    private void removeName(String type) {
+        server.runOnServer(s -> s.overworld().getAllEntities().forEach(e -> {
+            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(type)) {
+                e.setCustomName(null);
+            }
+        }));
+    }
+
     private void nameFallback(String type, String language) {
         String expected = vanilla(type, language);
         String tag = type + " [" + language + "]";
@@ -1056,7 +1065,7 @@ final class TargetInfoGameTest {
         server.runCommand("data merge entity @e[type=" + type + ",limit=1] {CustomName:\"" + type + "\"}");
         ctx.waitTicks(5);
         check(drawn().name().getString().equals(type), tag + ": identifier-like custom name is kept");
-        server.runCommand("data remove entity @e[type=" + type + ",limit=1] CustomName");
+        removeName(type);
         ctx.waitTicks(5);
         check(drawn().name().getString().equals(expected), tag + ": removed name -> type name");
         if (type.equals("wolf") || type.equals("skeleton_horse")) {
