@@ -5880,6 +5880,43 @@
   },
   {
    "minecraft": "26.4",
+   "loader": "fabric",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "two builds of an emptied checkout on the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.4.0-alpha.1-SNAPSHOT-fabric.jar": "7ba6948c61f189043f359c1e7bc0d81a4093b89def3ea03bfdbf030eb8c88eac",
+    "unified-server-26.4.0-alpha.1-SNAPSHOT.jar": "be45348ba8b847953f3be1c53f68f202aeadd4093499b3220bd6d7fd68e909a9",
+    "unified-client-26.4.0-alpha.1-SNAPSHOT.jar": "5fc4a23c472fb39a10f7676f5ae5fd78e64df89c786d18772f647793ec103d35"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4",
+   "loader": "neoforge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "two builds of an emptied checkout on the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-26.4.0-alpha.1-SNAPSHOT.jar": "be45348ba8b847953f3be1c53f68f202aeadd4093499b3220bd6d7fd68e909a9",
+    "unified-client-26.4.0-alpha.1-SNAPSHOT.jar": "5fc4a23c472fb39a10f7676f5ae5fd78e64df89c786d18772f647793ec103d35"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4",
    "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
@@ -5894,6 +5931,24 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "26.4",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "two builds of an emptied checkout on the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-26.4.0-alpha.1-SNAPSHOT-forge.jar": "03c143fed15f8d3bd2ea569671cb35dcfd903b9980f5502b02a7afa28244df23",
+    "unified-server-26.4.0-alpha.1-SNAPSHOT-forge.jar": "9bb318cd5f31fc64ffc623901872b38b7265cb28a4dc415e771c681a0a9c8326"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
   },
   {
    "minecraft": "26.4.1",

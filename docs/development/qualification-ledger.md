@@ -36,7 +36,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.1.2 | build 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
 | 26.2 | build 2<br>(10 blocked) | build 2<br>viewers 1 | build 2 | build 2 |
 | 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2 | build 2<br>TCP 1<br>viewers 1 (**FAIL RV4-REI**) | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
-| 26.4 | — | viewers 1 | — | — |
+| 26.4 | build 2 | build 2<br>viewers 1 | build 2 | — |
 | 26.4.1 | build 2<br>(10 blocked) | build 2<br>viewers 1 | build 2 | — |
 
 ## Recipe viewers
@@ -484,7 +484,10 @@ file has them in full.
 
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
+| fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `7ba6948c61f1`, `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
+| neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `c979589e` | `1ca848b12530` | packaged NeoForge game 1ca848b1, 2026-12-29 16:08. commit the JAR was built from, by the reflog of its checkout |
+| forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `03c143fed15f`, `9bb318cd5f31` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
 
 ### 26.4.1
 
