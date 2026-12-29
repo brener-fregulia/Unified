@@ -140,7 +140,7 @@
      "inventorytabs"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21",
@@ -160,7 +160,7 @@
      "targetinfo"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21",
@@ -573,6 +573,51 @@
   },
   {
    "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "3198aea8fb5195e5f42d6c4d419d3a2ca0e2d22a",
+   "date": "2026-12-29 14:02",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "3198aea8fb5195e5f42d6c4d419d3a2ca0e2d22a",
+   "date": "2026-12-29 14:15",
+   "evidence": "NeoForge viewers emi",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-EMI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "3198aea8fb5195e5f42d6c4d419d3a2ca0e2d22a",
+   "date": "2026-12-29 14:15",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -624,7 +669,24 @@
      "targetinfo"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "2397eb2a6b3b",
+   "date": "2026-12-29 13:58",
+   "evidence": "packaged Forge game f30a78fb",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-forge.jar": "f30a78fb66414344f5cd823b623b4b72b315bc194566eb5e6830f3c795c2465c"
+   },
+   "results": {
+    "PASS": [
+     "settings"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.1",
@@ -641,7 +703,7 @@
      "RV4-JEI"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.1",
@@ -963,13 +1025,13 @@
      "inventorytabs"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.3",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "2397eb2a6b3b",
+   "commit": "acdf6b4e40a8",
    "date": "2026-12-29 13:47",
    "evidence": "packaged Forge game d57f201b",
    "artifacts": {
@@ -980,7 +1042,7 @@
      "settings"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.3",
@@ -1210,7 +1272,7 @@
      "chatheads"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.4",
@@ -1228,7 +1290,7 @@
      "targetinfo"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.4",
@@ -1423,7 +1485,7 @@
      "foodhud"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.5",
@@ -1440,7 +1502,7 @@
      "enhanceddebug"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.5",
@@ -1457,7 +1519,7 @@
      "itemtooltip"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.5",
@@ -1473,11 +1535,27 @@
     "PASS": [
      "containeraccess",
      "inventorysearch",
-     "inventorytabs",
      "mousetweaks"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "1dc5372024c6",
+   "date": "2026-12-29 13:59",
+   "evidence": "packaged Forge game 3a8ad3f5",
+   "artifacts": {
+    "unified-client-1.21.5.0-alpha.1-SNAPSHOT-forge.jar": "3a8ad3f5c46bfe7c1b22e962f195b5c29d7f8924ff64df491bf5443ef238a961"
+   },
+   "results": {
+    "PASS": [
+     "targetinfo"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.6",
@@ -1577,7 +1655,7 @@
      "targetinfo"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.6",
@@ -1740,7 +1818,7 @@
      "enhancedstats"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.7",
@@ -1770,24 +1848,25 @@
      "unifiedsearch"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.7",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "d6df260f836c",
-   "date": "2026-12-29 13:54",
+   "commit": "1dc5372024c6",
+   "date": "2026-12-29 13:55",
    "evidence": "packaged Forge game 5bd99602",
    "artifacts": {
     "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "5bd996022d3f1c12bdb66f71dadb0129d67bf585bdb27203a97041ebee8c305b"
    },
    "results": {
     "PASS": [
-     "armorhud"
+     "armorhud",
+     "itemtooltip"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.7",
@@ -2047,7 +2126,7 @@
      "zoom"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2065,7 +2144,7 @@
      "keyboardmap"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2083,7 +2162,7 @@
      "soundcontrol"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2101,7 +2180,7 @@
      "shulkerpreview"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2119,7 +2198,7 @@
      "inventorytabs"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2138,7 +2217,7 @@
      "unifiedsearch"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2156,7 +2235,7 @@
      "fastipping"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2176,7 +2255,7 @@
      "mousetweaks"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2410,7 +2489,7 @@
    "minecraft": "1.21.9",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "6b1c9ad0f557",
+   "commit": "e8d1739f5c3f",
    "date": "2026-12-28 17:12",
    "evidence": "packaged Forge game e6aa0679",
    "artifacts": {
@@ -2421,7 +2500,7 @@
      "lightoverlay"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.9",
@@ -2445,30 +2524,13 @@
      "unifiedsearch"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.9",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1dc5372024c6",
-   "date": "2026-12-29 13:53",
-   "evidence": "packaged Forge game 02331080",
-   "artifacts": {
-    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "023310803d68316ac658f3b40e5dfc0aa6e524d3f65a300180b6e0b03b1660ff"
-   },
-   "results": {
-    "PASS": [
-     "containeraccess"
-    ]
-   },
-   "note": "commit from the checkout's reflog at that time"
-  },
-  {
-   "minecraft": "1.21.9",
-   "loader": "forge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "d6df260f836c",
    "date": "2026-12-29 13:55",
    "evidence": "packaged Forge game 02331080",
    "artifacts": {
@@ -2476,11 +2538,12 @@
    },
    "results": {
     "PASS": [
+     "containeraccess",
      "enhanceddebug",
      "keyboardmap"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.10",
@@ -2742,7 +2805,7 @@
      "inventorytabs"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.10",
@@ -3150,7 +3213,7 @@
      "inventorytabs"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.11",
@@ -3653,7 +3716,7 @@
      "inventorytabs"
     ]
    },
-   "note": "commit from the checkout's reflog at that time"
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "26.3",
