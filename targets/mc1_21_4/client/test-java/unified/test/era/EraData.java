@@ -10,6 +10,11 @@ public final class EraData {
         return "'" + json + "'";
     }
 
+    /** A container that opens only with the item in the hand, as its whole data. */
+    public static String lock(String item) {
+        return "{lock:{items:\"" + item + "\"}}";
+    }
+
     /** A mob's helmet, as a part of its data. */
     public static String helmet(String item) {
         return "ArmorItems:[{},{},{}," + item + "]";
@@ -18,5 +23,10 @@ public final class EraData {
     /** A mount's saddle, as a part of its data. */
     public static String saddle(String item) {
         return "SaddleItem:" + item;
+    }
+
+    /** An entity attribute's name in commands and saved data. */
+    public static String attribute(String name) {
+        return "minecraft:" + name;
     }
 }

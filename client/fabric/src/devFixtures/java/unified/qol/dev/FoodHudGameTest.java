@@ -292,7 +292,7 @@ final class FoodHudGameTest {
         java.util.Map<ItemStack, String> customNames = new java.util.IdentityHashMap<>();
         for (float saturation : new float[] {0.3f, 0.4f, 1.0f, 1.2f, 1.8f}) {
             ItemStack custom = new ItemStack(Items.APPLE);
-            custom.set(net.minecraft.core.component.DataComponents.FOOD, new FoodProperties(7, saturation, false));
+            custom.set(net.minecraft.core.component.DataComponents.FOOD, EraParts.food(7, saturation));
             customNames.put(custom, "-custom-sat" + String.valueOf(saturation).replace('.', '_'));
             foods.add(custom);
         }

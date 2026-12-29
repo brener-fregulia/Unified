@@ -273,7 +273,7 @@ final class ContainerAccessGameTest {
     /** The server refuses: one interaction, no menu, no second try. */
     private void refused() {
         clear();
-        command("setblock 0 101 0 chest[facing=south]{lock:{items:\"minecraft:stick\"}}");
+        command("setblock 0 101 0 chest[facing=south]" + unified.test.era.EraData.lock("minecraft:stick"));
         command("setblock 0 101 1 oak_wall_sign[facing=south]");
         click(new Vec3(0.5, 100, 3.5), new Vec3(0.5, 101.5, 1.1));
         ctx.waitTicks(20);
@@ -330,7 +330,7 @@ final class ContainerAccessGameTest {
         double yaw = Math.toDegrees(Math.atan2(-d.x, d.z));
         double pitch = -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
         // Held in place without a floor: the cases need free heights.
-        command("attribute @p gravity base set 0");
+        command("attribute @p " + unified.test.era.EraData.attribute("gravity") + " base set 0");
         command(String.format(java.util.Locale.ROOT, "tp @a %.4f %.4f %.4f %.4f %.4f", feet.x, feet.y, feet.z, yaw,
                 pitch));
         ctx.waitTicks(8);

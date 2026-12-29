@@ -80,7 +80,8 @@ public final class EraClient {
     }
 
     public static Item shulkerBox(DyeColor color) {
-        return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(color.getName() + "_shulker_box"));
+        return BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(color.getName() + "_shulker_box"))
+                .orElseThrow();
     }
 
     /** Every slot of a container item in order, empty ones included. */

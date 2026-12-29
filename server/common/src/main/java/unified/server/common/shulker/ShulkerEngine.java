@@ -617,6 +617,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         };
         SaProfile.end(SaProfile.Section.REVALIDATE, phase);
         phase = SaProfile.start();
+        boolean cursorChanged = !ItemStack.matches(menu.getCarried(), expectedCursor);
         boolean published = current.publish(indices, values, carried, abortAt);
         SaProfile.end(SaProfile.Section.PUBLISH, phase);
         if (!published) {
@@ -631,6 +632,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             SaProfile.end(SaProfile.Section.NOTIFY, phase);
             phase = SaProfile.start();
             if (remote) menu.sendAllDataToRemote();
+            else if (cursorChanged) OwnerSlots.cursorChanged(menu);
             SaProfile.end(SaProfile.Section.RESYNC, phase);
             phase = SaProfile.start();
             Binding next = Binding.capture(host, player, menu, slot, binding.slotIndex());
@@ -644,8 +646,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             if (offhandChanged && menu != player.inventoryMenu) {
                 // A chest menu never synchronizes the offhand (vanilla broadcasts only the open menu): tell the owner,
                 // as vanilla's own inventory slot packet does. The inventory menu's offhand slot syncs by itself.
-                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket(
-                        Inventory.SLOT_OFFHAND, player.getInventory().getItem(Inventory.SLOT_OFFHAND).copy()));
+                OwnerSlots.send(player, Inventory.SLOT_OFFHAND);
             }
             SaProfile.end(SaProfile.Section.READBACK, phase);
             return new ShulkerDesk.Outcome(ShulkerStatus.OK, 0, menu.getStateId(), next);

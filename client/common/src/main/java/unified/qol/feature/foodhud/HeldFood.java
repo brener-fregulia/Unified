@@ -1,7 +1,5 @@
 package unified.qol.feature.foodhud;
 
-import unified.qol.feature.foodhud.HandSelection.Hand;
-import unified.qol.feature.foodhud.HandSelection.Use;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -11,6 +9,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.phys.HitResult;
+import unified.qol.core.era.EraStacks;
+import unified.qol.feature.foodhud.HandSelection.Hand;
+import unified.qol.feature.foodhud.HandSelection.Use;
 
 /** Reads, without changing anything, which held food the player would eat on "use" (§11). */
 public final class HeldFood {
@@ -34,7 +35,7 @@ public final class HeldFood {
             return Use.EMPTY;
         }
         FoodProperties food = stack.get(DataComponents.FOOD);
-        boolean consumable = stack.has(DataComponents.CONSUMABLE);
+        boolean consumable = EraStacks.consumable(stack);
         if (food != null && consumable) {
             return player.canEat(food.canAlwaysEat()) ? Use.EDIBLE_FOOD : Use.INEDIBLE_FOOD;
         }

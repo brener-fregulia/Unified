@@ -1,0 +1,2 @@
+# NeoForge 21.0 leaves attribute lines to Minecraft, so the shared ItemStackAttackDamageMixin is enough there.
+unified/client/neoforge/mixin/AttackDamageLineMixin.java

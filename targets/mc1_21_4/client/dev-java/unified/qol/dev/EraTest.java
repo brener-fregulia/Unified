@@ -40,7 +40,7 @@ final class EraTest {
         int scale = (int) mc.getWindow().getGuiScale(); // a whole number
         int index = list.children().indexOf(entry);
         return new double[] {(list.getRowLeft() + list.getRowRight()) / 2.0 * scale,
-                (list.getRowTop(index) + list.getRowBottom(index)) / 2.0 * scale};
+                EraRows.middle(list, index) * scale};
     }
 
     /** A group of mappings this test mod creates itself, so the Keyboard Map finds this mod as their creator. */

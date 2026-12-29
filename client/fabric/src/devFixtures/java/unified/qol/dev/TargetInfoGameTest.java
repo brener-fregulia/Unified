@@ -656,7 +656,8 @@ final class TargetInfoGameTest {
         remove("sheep");
 
         server.runCommand("summon horse 0.5 100 2.5 {NoAI:1b,Silent:1b,attributes:["
-                + "{id:\"minecraft:movement_speed\",base:0.3},{id:\"minecraft:jump_strength\",base:0.9}]}");
+                + "{id:\"" + unified.test.era.EraData.attribute("movement_speed") + "\",base:0.3},{id:\""
+                + unified.test.era.EraData.attribute("jump_strength") + "\",base:0.9}]}");
         ctx.waitTicks(5);
         expectLine(String.format(java.util.Locale.ROOT, "Speed: %s blocks/s", rounded(EntityInfo.horseSpeed(0.3))));
         expectLine(String.format(java.util.Locale.ROOT, "Jump: %s blocks", rounded(EntityInfo.jumpHeight(0.9, 0.08))));
@@ -707,7 +708,8 @@ final class TargetInfoGameTest {
         server.runCommand("fill -2 100 0 2 106 100 air");
         server.runCommand("summon horse 0.5 100 3.5 {Tame:1b,Silent:1b,Rotation:[0f,0f],"
                 + unified.test.era.EraData.saddle("{id:\"minecraft:saddle\",count:1}") + ",attributes:["
-                + "{id:\"minecraft:movement_speed\",base:" + speed + "},{id:\"minecraft:jump_strength\",base:"
+                + "{id:\"" + unified.test.era.EraData.attribute("movement_speed") + "\",base:" + speed + "},{id:\""
+                + unified.test.era.EraData.attribute("jump_strength") + "\",base:"
                 + jump + "}]}");
         server.runCommand("tp @a 0.5 100 3.5 0 0");
         ctx.waitTicks(5);
@@ -832,8 +834,8 @@ final class TargetInfoGameTest {
                 check(effective(key).isBlank(), "vanilla language keeps the blank " + key + ": \"" + effective(key)
                         + "\"");
             }
-            check(ctx.computeOnClient(mc -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
-                    net.minecraft.resources.Identifier.withDefaultNamespace("horse")).getDescription().getString())
+            check(ctx.computeOnClient(mc -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
+                    net.minecraft.resources.Identifier.withDefaultNamespace("horse")).orElseThrow().getDescription().getString())
                     .equals("\u2000"), "vanilla horse description keeps the pack's U+2000");
 
             int builds = recoveryBuilds();
@@ -1472,7 +1474,7 @@ final class TargetInfoGameTest {
         place("minecraft:air");
         place("minecraft:blue_shulker_box" + CONTENTS);
         openAndClose();
-        server.runCommand("data merge block 0 100 2 {lock:{items:\"minecraft:diamond\"}}");
+        server.runCommand("data merge block 0 100 2 " + unified.test.era.EraData.lock("minecraft:diamond"));
         lookAway();
         lookAtTarget();
         check(waitFor(() -> drawn().contents().isEmpty() && drawn().bars() == null

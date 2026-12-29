@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.jetbrains.annotations.Nullable;
+import unified.client.era.MouseButtonEvent;
 
 /**
  * A scrolling list whose rows may differ in height. Vanilla's lists before 1.21.9 have one height for all rows, so this
@@ -89,7 +90,10 @@ public abstract class RowList<E extends WidgetRow<E>> extends ContainerObjectSel
         return Optional.ofNullable(rowAt(x, y));
     }
 
-    /** As vanilla's, which looks for the row as if all had one height, in a method nobody may change (until 1.21.4). */
+    /**
+     * As vanilla's, which looks for the row as if all had one height, in a method nobody may change (until 1.21.4).
+     * It takes the parts of a {@link MouseButtonEvent}.
+     */
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (!isValidMouseClick(button)) {

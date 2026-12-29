@@ -19,6 +19,8 @@ def targets = [
     '1.21.11': [forge: '61.2.6', pack: 94], // 2026-12-26
     '1.21.10': [forge: '60.1.18', pack: 88], // 2026-12-27
     '1.21.9': [forge: '59.0.5', pack: 88], // 2026-12-28
+    '1.21': [forge: '51.0.33', pack: 34, data: 48], // 2026-12-29
+    '1.21.1': [forge: '52.1.22', pack: 34, data: 48], // 2026-12-29
     '1.21.3': [forge: '53.1.16', pack: 42, data: 57], // 2026-12-28
     '1.21.4': [forge: '54.1.22', pack: 46, data: 61], // 2026-12-28
     '1.21.5': [forge: '55.1.18', pack: 55, data: 71], // 2026-12-28
@@ -148,6 +150,10 @@ def testData = tasks.register('gameTestData', JavaExec) {
     args out.get().asFile.path
 }
 
+// Forge 51's module bootstrap asks for the module jopt.simple, which is 5.0.4, the version Minecraft 1.21 comes with; the
+// dependency graph would take a 6.0 alpha, whose module has another name.
+if (mc == '1.21') configurations.configureEach { resolutionStrategy.force 'net.sf.jopt-simple:jopt-simple:5.0.4' }
+
 tasks.register('gameTestJar', Jar) {
     archiveBaseName = 'server-forge-gametest'
     archiveVersion = '0.0.0'
@@ -182,7 +188,7 @@ tasks.register('runGameTestServer', JavaExec) {
     args '--gameDir', '.', '--launchTarget', 'forge_userdev_server_gametest'
     // Forge 56 and earlier choose the game-test server by this property; later ones by the launch target.
     jvmArgs '-Dunified.test.instance=forgeGameTestServer', '-Dforge.gameTestServer=true', '-Xmx2G'
-    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(release) } // the players' Java
     doFirst {
         if (!System.getenv('UNIFIED_GOVERNOR_RESERVED') && !System.getenv('CI')) {
             throw new GradleException('start it through tests/packaged/gated.py: it reserves the test slot')

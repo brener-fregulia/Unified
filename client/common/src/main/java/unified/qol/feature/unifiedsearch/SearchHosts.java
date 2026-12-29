@@ -3,7 +3,6 @@ package unified.qol.feature.unifiedsearch;
 import java.util.List;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.Level;
 import unified.qol.search.item.SearchLanguage;
 
@@ -25,7 +24,7 @@ public final class SearchHosts {
     /** The recipe book now holds {@code collections}. */
     public void recipesChanged(List<RecipeCollection> collections, Level level) {
         List<RecipeCollection> copy = List.copyOf(collections);
-        recipes.changed(language -> HostEntries.recipes(copy, SlotDisplayContext.fromLevel(level), language));
+        recipes.changed(language -> HostEntries.recipes(copy, new RecipeResults(level), language));
     }
 
     void drop() {

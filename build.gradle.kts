@@ -14,17 +14,37 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
+/** The two calls of the game-test module that have another form before 1.21.2: a registry's entry and a buffer's size. */
+fun before2Calls(bytes: ByteArray): ByteArray {
+    val text = String(bytes, Charsets.ISO_8859_1)
+    if ("method_46747" !in text && "method_1234" !in text) return bytes
+    val objects = java.lang.classfile.ClassHierarchyResolver.ClassHierarchyInfo.ofClass(java.lang.constant.ConstantDescs.CD_Object)
+    val files = java.lang.classfile.ClassFile.of(java.lang.classfile.ClassFile.ClassHierarchyResolverOption.of(
+        java.lang.classfile.ClassHierarchyResolver.defaultResolver().orElse { objects }))
+    return files.transformClass(files.parse(bytes), java.lang.classfile.ClassTransform.transformingMethodBodies { code, element ->
+        val call = element as? java.lang.classfile.instruction.InvokeInstruction
+        val target = call?.let { it.owner().asInternalName() + "." + it.name().stringValue() + it.type().stringValue() }
+        if (target == "net/minecraft/class_276.method_1234(II)V") {
+            code.iconst_1() // whether to check for errors
+            code.invokevirtual(call.owner().asSymbol(), "method_1234", java.lang.constant.MethodTypeDesc.ofDescriptor("(IIZ)V"))
+        } else if (call != null && target!!.startsWith("net/minecraft/class_2378.method_46747(")) {
+            code.invokeinterface(call.owner().asSymbol(), "method_40290", call.typeSymbol())
+        } else {
+            code.with(element)
+        }
+    })
+}
 /**
  * Fabric's client game-test module of 1.21.4 for an older target (tests only, never distributed): a copy under build/
  * without what the older game lacks. Its class for 1.21.4's check of a minimized window is not applied; before 1.21.2
  * neither is the one that prepares worlds for dedicated test servers, and two methods have other names (intermediary, compared on 2026-12-29 with both releases' mappings).
  */
 fun olderGameTestModule(version: String): File {
-    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.2.jar")
+    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.3.jar")
     if (copy.isFile) return copy
     // Resolved by the root project: Loom's own repositories may not be used this early.
     repositories { maven("https://maven.fabricmc.net/") { name = "FabricGameTest" } }
@@ -49,7 +69,7 @@ fun olderGameTestModule(version: String): File {
                     bytes = kept.encodeToByteArray()
                 } else if (entry.name.endsWith("refmap.json")) {
                     bytes = names.entries.fold(bytes.decodeToString()) { text, (from, to) -> text.replace(from, to) }.encodeToByteArray()
-                }
+                } else if (before2 && entry.name.endsWith(".class")) bytes = before2Calls(bytes)
                 out.putNextEntry(java.util.zip.ZipEntry(entry.name))
                 out.write(bytes)
                 out.closeEntry()
@@ -782,7 +802,7 @@ dependencies {
 // leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
 // The client's Mixins need MixinExtras, which Forge brings since 60 (1.21.10); before that its Forge JAR carries the
 // official artifact (approved 2026-12-28, PO), and only there.
-val withForge = providers.gradleProperty("unified.forge").orNull != "false"
+val withForge = providers.gradleProperty("unified.forge").orNull != "false" && clientTarget != "1.21.2" // Forge never released for 1.21.2
 val forgeMixinExtras = legacy && "mc1_21_9" in targetAdapters
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."

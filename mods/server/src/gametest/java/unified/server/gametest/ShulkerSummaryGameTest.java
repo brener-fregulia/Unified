@@ -173,7 +173,7 @@ public class ShulkerSummaryGameTest {
         h.getLevel().getServer().getCommands().performPrefixedCommand(
                 h.getLevel().getServer().createCommandSourceStack(),
                 "data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
-                        + " {lock:{items:\"minecraft:diamond\"}}");
+                        + " " + EraFixtures.DIAMOND_LOCK);
         ShulkerBoxBlockEntity box = Checks.blockEntity(h, BOX, ShulkerBoxBlockEntity.class);
         assertTrue(h, EraFixtures.locked(box), "the box is locked");
         assertValueEqual(h, Status.DENIED, ask(h, companion, player, 2, open.revision()).status(),
