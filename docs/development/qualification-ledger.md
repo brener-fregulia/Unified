@@ -37,7 +37,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.2 | build 2<br>(10 blocked) | build 2<br>viewers 1 | build 2 | build 2 |
 | 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 1 (**FAIL RV4-REI**) | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
 | 26.4 | build 2 | build 2<br>viewers 1 | build 2 | — |
-| 26.4.1 | build 2<br>(10 blocked) | build 2<br>client 4<br>viewers 1 | build 2 | — |
+| 26.4.1 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>client 4<br>viewers 1 | build 2 | — |
 
 ## Recipe viewers
 
@@ -75,8 +75,8 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | 26.3 | REI | 26.3.825: PASS | 26.3.825: FAIL | n/a |
 | 26.4 | JEI | 32.5.0.18: *not run* | 32.5.0.18: PASS | n/a |
 | 26.4 | REI | 26.4.827: *not run* | 26.4.827: *not run* | n/a |
-| 26.4.1 | JEI | 32.5.0.18: *not run* | 32.5.0.18: PASS | n/a |
-| 26.4.1 | REI | 26.4.827: *not run* | 26.4.827: *not run* | n/a |
+| 26.4.1 | JEI | 32.5.0.18: PASS | 32.5.0.18: PASS | n/a |
+| 26.4.1 | REI | 26.4.827: PASS | 26.4.827: *not run* | n/a |
 
 ## Evidence
 
@@ -495,6 +495,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `a399d6885ce4`, `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | `c530267f9aed` | run-kzs6co0z, 2026-12-29 16:36 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.4.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorysearch, mousetweaks, soundcontrol, unifiedsearch | `1961b0a7` | `c530267f9aed` | packaged NeoForge game c530267f, 2026-12-29 16:38. commit the JAR was built from, by the reflog of its checkout |
