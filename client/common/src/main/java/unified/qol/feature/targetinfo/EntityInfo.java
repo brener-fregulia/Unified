@@ -4,6 +4,7 @@ import static unified.qol.feature.targetinfo.TargetInfoTexts.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import unified.qol.core.era.EraRiding;
 
 /**
  * TP4 entity lines from values the client already has (target-info-v1.md §24): synced entity data and synced
@@ -28,9 +29,14 @@ public final class EntityInfo {
      * Top speed in blocks per second of a ridden horse on ordinary ground, holding forward: each tick adds
      * {@code speed × 0.98} and the ground keeps {@code 0.546} of the velocity, so it settles at
      * {@code speed × 0.98 / (1 − 0.546)} blocks per tick. Slippery blocks, effects on the rider and water differ.
+     * Until 1.21.4 a ridden horse keeps less ({@link EraRiding}).
      */
     public static double horseSpeed(double movementSpeed) {
-        return movementSpeed * INPUT_FRICTION / (1.0 - GROUND_DRAG) * TICKS_PER_SECOND;
+        return horseSpeed(movementSpeed, EraRiding.KEPT);
+    }
+
+    static double horseSpeed(double movementSpeed, double kept) {
+        return movementSpeed * INPUT_FRICTION / (1.0 - GROUND_DRAG * kept) * TICKS_PER_SECOND;
     }
 
     /**
@@ -39,13 +45,17 @@ public final class EntityInfo {
      * effects are not synced to other clients).
      */
     public static double jumpHeight(double jumpStrength, double gravity) {
+        return jumpHeight(jumpStrength, gravity, EraRiding.KEPT);
+    }
+
+    static double jumpHeight(double jumpStrength, double gravity, double kept) {
         double y = 0.0;
         double peak = 0.0;
         double velocity = jumpStrength;
         for (int tick = 0; tick < 400 && velocity > 0.0; tick++) {
             y += velocity;
             peak = Math.max(peak, y);
-            velocity = (velocity - gravity) * VERTICAL_DRAG;
+            velocity = (velocity - gravity) * VERTICAL_DRAG * kept;
         }
         return peak;
     }
