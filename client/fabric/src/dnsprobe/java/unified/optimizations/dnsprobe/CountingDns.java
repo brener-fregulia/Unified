@@ -16,6 +16,19 @@ public final class CountingDns extends InetAddressResolverProvider {
     public static final String REVERSE = "unified_optimizations.test.dns.reverse";
     public static final String FORWARD = "unified_optimizations.test.dns.forward";
 
+    /**
+     * As a Java agent (NeoForge and Forge runs). The JDK chooses its resolver once, at the first lookup, with the context
+     * class loader of the thread that happens to ask; a mod loader's threads can have one that does not find this class.
+     */
+    public static void premain(String arguments) throws UnknownHostException {
+        Thread.currentThread().setContextClassLoader(ClassLoader.getSystemClassLoader());
+        InetAddress.getByName("localhost");
+        if (counter(FORWARD).get() == 0) {
+            throw new IllegalStateException("the JDK did not take the counting resolver");
+        }
+        reset();
+    }
+
     @Override
     public InetAddressResolver get(Configuration configuration) {
         InetAddressResolver builtin = configuration.builtinResolver();

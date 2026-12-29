@@ -76,6 +76,12 @@ val gametest: SourceSet by sourceSets.creating {
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
+val dnsprobeJar by tasks.registering(Jar::class) { // the same as a Java agent, for the NeoForge and Forge runs
+    archiveFileName = "dnsprobe.jar"
+    destinationDirectory = layout.buildDirectory.dir("test-libs")
+    manifest.attributes("Premain-Class" to "unified.optimizations.dnsprobe.CountingDns")
+    from(dnsprobe.output)
+}
 sourceSets.test { addAdapters(java, "client/test-java"); addAdapters(java, "client/unit-java"); java.srcDir("../common/src/mixinTest/java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
 
 val productionJar = rootProject.extra["productionJar"] as (String) -> TaskProvider<out AbstractArchiveTask>

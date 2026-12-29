@@ -469,7 +469,8 @@ given to anyone.
 - The statistics scenario needed distances that games before 1.21.11 do not have.
 - A recipe viewer run on NeoForge started with REI's settings of the run before it.
 - The recipe viewer scenario read REI's list before REI had finished its search on a busy computer.
-- Fast IP Ping's packaged scenario started without the resolver that counts lookups when nothing had built it.
+- Fast IP Ping's lookup counter was missing when nothing had built it, and on NeoForge the JDK did not always take it:
+  the first thread that looks a name up decides, with its class loader. A Java agent brings it in now, before the game.
 - REI cannot start in the development game of NeoForge 1.21.11. NeoForge scenarios now run on an installed game too
   (all targets but 1.21): `MC=<version> bash tests/packaged/settings.sh start neoforge game-<scenario>`, after
   `install neoforge` and `./gradlew -Punified.mc=<version> collectJars :tests:neoforge-gametest:jar`.

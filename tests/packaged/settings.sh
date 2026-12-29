@@ -170,6 +170,11 @@ seed() { # seed <dir>: fresh options and an existing Settings configuration
     "$2" "$3" > "$dir/config/unified_settings/config.json"
 }
 
+dns_agent() { # Fast IP Ping counts reverse lookups with a resolver that a Java agent brings in before the game starts
+  agent="$root/client/fabric/build$port/test-libs/dnsprobe.jar"
+  [ -f "$agent" ] || { echo "build :client:fabric:dnsprobeJar for this target first" >&2; exit 2; }
+}
+
 # forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest, or OptimizationsGameTest for
 # fastipping and fastquit) on the packaged Forge game (26.3, or 1.21.x from 1.21.3), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
 forge_game() {
@@ -180,11 +185,7 @@ forge_game() {
     entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;;
   # RV4: viewers-jei (1.21.1, the only official Forge build with the search API) and viewers-none.
   viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run ;; esac
-  # Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
-  [ "$scenario" != fastipping ] || probe=("--jvm-arg=-Xbootclasspath/a:$root/client/fabric/build$port/classes/java/dnsprobe:$root/client/fabric/build$port/resources/dnsprobe")
-  if [ "$scenario" = fastipping ] && [ ! -d "$root/client/fabric/build$port/classes/java/dnsprobe" ]; then
-    echo "the resolver that counts lookups is not built: run :client:fabric:dnsprobeClasses for this target" >&2; exit 2
-  fi
+  if [ "$scenario" = fastipping ]; then dns_agent; probe=("--jvm-arg=-javaagent:$agent"); fi
   case "$mc" in 26.3|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.3 only" >&2; exit 2 ;; esac
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge${port:+-$mc}/run-gametest-${scenario%restart}"
@@ -213,7 +214,7 @@ forge_game() {
 
 # neoforge_game <scenario>: the same scenarios on the installed NeoForge game with the packaged client. Some mods name
 # lambdas of the installed game that the development game does not have (Architectury, so REI, on 1.21.11). Build
-# collectJars :tests:neoforge-gametest:jar :client:fabric:dnsprobeClasses. The 1.21 game needs a newer MixinExtras: not here.
+# collectJars :tests:neoforge-gametest:jar :client:fabric:dnsprobeJar. The 1.21 game needs a newer MixinExtras: not here.
 neoforge_game() {
   local scenario="$1" base dir code=0 entry=unified.qol.dev.CoreGameTest property=qol_unified.dev.scenario value probe=()
   local port= suffix=; [ "$mc" = 26.3 ] || port="/$mc"
@@ -222,11 +223,7 @@ neoforge_game() {
   case "$scenario" in
     fastipping|fastquit) entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;;
     viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run value=viewers ;; esac
-  if [ "$scenario" = fastipping ]; then
-    local dns="$root/client/fabric/build$port"
-    [ -d "$dns/classes/java/dnsprobe" ] || { echo "build :client:fabric:dnsprobeClasses for this target first" >&2; exit 2; }
-    probe=("--jvm-arg=-Xbootclasspath/a:$dns/classes/java/dnsprobe:$dns/resources/dnsprobe")
-  fi
+  if [ "$scenario" = fastipping ]; then dns_agent; probe=("--jvm-arg=-javaagent:$agent"); fi
   [ -d "$base/versions" ] || { echo "run 'install neoforge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-neoforge${port:+-$mc}/run-gametest-${scenario%restart}"
   case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac

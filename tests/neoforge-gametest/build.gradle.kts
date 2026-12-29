@@ -15,7 +15,7 @@ val clientSets = clientProjects.map { sources(it) }
 val scenarios = listOf("devFixtures", "gametest", "preview").map { sources(":client:fabric", it) } +
     sources(":tests:settings-runtime") + sources(":tests:recipe-viewers")
 
-val dnsProbe = sources(":client:fabric", "dnsprobe")
+val dnsProbe = project(":client:fabric").tasks.named<Jar>("dnsprobeJar")
 
 val backgroundMain = project(":tests:background-window" + if (rootProject.extra["glfw"] == true) "-glfw" else "")
     .the<SourceSetContainer>()["main"]
@@ -161,10 +161,9 @@ neoForge {
                 // Named here, so the configuration cache follows it (tests/packaged/dedicated.py picks a free port).
                 providers.environmentVariable("UNIFIED_TEST_SERVER_PORT").orNull
                     ?.let { environment("UNIFIED_TEST_SERVER_PORT", it) }
-                // Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
+                // Fast IP Ping counts reverse lookups with a resolver that a Java agent brings in before the game starts.
                 if (scenario == "fastipping") {
-                    jvmArgument("-Xbootclasspath/a:" + (dnsProbe.output.classesDirs.files + dnsProbe.output.resourcesDir!!)
-                        .joinToString(File.pathSeparator))
+                    jvmArgument("-javaagent:" + dnsProbe.get().archiveFile.get().asFile.path)
                 }
                 ideName = ""
             }
@@ -221,7 +220,7 @@ tasks.matching { it.name == "runGameTestViewers" }.configureEach {
     }
 }
 tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach {
-    dependsOn(dnsProbe.output)
+    dependsOn(dnsProbe)
     // The Java the target's players have, as for the server game tests: NeoForge 21.0 cannot read Java 25's classes.
     javaLauncher = toolchains.launcherFor { languageVersion = JavaLanguageVersion.of(rootProject.extra["javaRelease"].toString()) }
     val config = gameDirectory.map { it.file("config/fml.toml").asFile }
