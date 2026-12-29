@@ -2,7 +2,7 @@
 
 A technical review of what REL1 still needs after every Minecraft version in its range got a build. It
 **qualifies nothing**: a development target is not a support claim, and the consolidated PO regression has not
-started. The freeze in §3 is **[Proposed]**.
+started. The PO accepted this audit and answered §4 the same day; the freeze in §3 is **[Approved 2026-12-29]**.
 
 Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 [compatibility matrix](../discovery/mv0-compatibility.md), [release plan](release-plan.md#3-first-release-acceptance-criteria).
@@ -26,27 +26,31 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Client scenarios on NeoForge and Forge below 1.21.11 are partial | AC-2, AC-4 | Work: machine time, the driver works on every version |
 | No 1.21.x target ran against a real dedicated server, except Paper 1.21.11 | AC-3, AC-12 | PO: EULA fixtures |
 | Recipe viewers on NeoForge and Forge | AC-5 | Work: no adapter there |
-| EMI on 1.21.1 and 1.21 | AC-5 | PO: question 1 |
+| EMI on 1.21.1 and 1.21 | AC-5 | Work: adapter approved 2026-12-29 |
 | Windows | AC-11 | Work: hosted or local runs |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
 | Rebuild with identical bytes on the legacy targets: shown for 1.21.6 only, from two checkouts on one machine | AC-8 | Work |
 | Consolidated manual QA | AC-19 | PO, deferred by the PO |
 | BL-LIC1, BL-LIC2 | AC-18 | PO |
 
-## 3. Feature freeze for REL1 [Proposed]
+## 3. Feature freeze for REL1 [Approved 2026-12-29]
 
-From the commit the PO names, until REL1:
+From commit `2518c764`, until REL1 (the full text is in the [release plan](release-plan.md#2-first-release-scope)):
 
-- **Accepted:** defect fixes, compatibility work for versions and loaders already in scope, tests, packaging,
+- **Accepted:** defect fixes, compatibility work for versions and loaders already in scope, RV4, Paper adapters, tests, packaging,
   documentation, translations and release infrastructure.
 - **Not accepted without a new PO decision:** new features, new settings, new dependencies, protocol changes and
   configuration schema changes.
 - **Unchanged:** Protocol V1, the benchmark suspension, the Paper build allowlist, Shulker Access's safety scope, and
   Inventory Sort's absence.
 
-The PO revoked an earlier freeze on 2026-12-11, so this one takes effect only when the PO approves it.
+The PO revoked an earlier freeze on 2026-12-11; this one is new.
 
-## 4. Decisions for the PO
+## 4. Decisions of the PO [Approved 2026-12-29]
+
+The questions are kept as asked. Answers: (1) write the EMI adapter for both versions; EMI is not applicable elsewhere.
+(2) Offer the Paper JAR without that provider, and advertise only what the server can answer. (3) Keep NeoForge 1.21.2,
+labelled beta, naming the tested build 21.2.1-beta. (4) Freeze approved from `2518c764`.
 
 1. EMI is mandatory "where applicable" and has official builds for 1.21.1 and 1.21 only. Write an adapter for those two
    versions, or record EMI as not applicable?

@@ -281,6 +281,14 @@ speed.
 - Follow the [roadmap](ROADMAP.md) and the
   [release plan](docs/development/release-plan.md); each milestone still
   needs its own PO brief.
+- **REL1 feature freeze [Approved 2026-12-29], in effect from `2518c764`:**
+  only defect fixes, approved compatibility work, completing existing
+  requirements, RV4, Paper adapters, qualification, packaging, localization,
+  documentation and release infrastructure. New features, unrelated
+  dependencies, protocol or configuration schema changes and post-REL1 work
+  need separate PO approval
+  ([release plan](docs/development/release-plan.md#2-first-release-scope)).
+  It narrows the policy below until REL1.
 - **Pre-release development policy [Approved 2026-12-11]** (supersedes the
   feature freeze of 2026-12-10): Unified stays in pre-release development
   and follows the release roadmap, and the PO may approve additional

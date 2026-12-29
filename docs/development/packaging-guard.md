@@ -372,5 +372,8 @@ Mixin configurations and entry points.
 - Since 2026-12-24 the client in `dist/` is one JAR for Fabric and NeoForge
   and the universal client rules apply to it. No server artifact has NeoForge
   metadata.
+- A passing contract is no stability claim. The NeoForge JAR for 1.21.2 is
+  built and tested against NeoForge **21.2.1-beta**, because upstream has only
+  betas for that release. It is distributed as **beta** [Approved 2026-12-29].
 - The universal server stays **unverified on dedicated servers**
   (Minecraft EULA, Q-U4); the guard is static evidence only.

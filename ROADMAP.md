@@ -346,7 +346,19 @@ See the [lifecycle policy](docs/development/versioning.md#minecraft-support-life
 The RM0 order of the same day (RM0 → V1 → R3 → R4 → US0 → US1 → US2 → RM1
 → RM2 → QA1 → REL1) is **superseded** by this table.
 
-**Pre-release development policy [Approved 2026-12-11].** The feature
+**REL1 feature freeze [Approved 2026-12-29], in effect** from commit
+`2518c764` (`44048d4c` is the last code checkpoint hosted CI validated before
+it). Until REL1 only these enter: defect fixes, compatibility work already
+approved, completing existing requirements, the recipe viewer integrations
+(RV4), Paper adapters, testing and qualification, packaging and build fixes,
+localization, documentation and release infrastructure. New features,
+unrelated dependencies, protocol changes, configuration schema changes and
+post-REL1 development each need their own PO approval. Finishing development
+is not release qualification. It replaces the policy of 2026-12-11 below as
+to what may enter ([release plan §2](docs/development/release-plan.md#2-first-release-scope)).
+
+**Pre-release development policy [Approved 2026-12-11; superseded as to scope by the freeze of
+2026-12-29].** The feature
 freeze below is **revoked**. Unified stays in pre-release development with
 no public release or tag authorised, and keeps following this release path
 (licensing and provenance review, RM1, Engineering documentation, V1, R3,

@@ -124,7 +124,33 @@ the existing product scope.
 sources, tests, specification and stored preferences are kept outside the
 distributed client ([RM3 briefs](../qol/specifications/rm3-features.md#inventory-sort)).
 
-**Pre-release development policy [Approved 2026-12-11].** The PO revoked
+**REL1 feature freeze [Approved 2026-12-29], in effect.** It starts at commit
+`2518c764`; `44048d4c` is the last code checkpoint that hosted CI validated
+before it.
+
+- **Permitted:** defect fixes; compatibility work already approved;
+  completing existing requirements; recipe viewer integrations (RV4); Paper
+  adapters; testing and qualification; packaging and build fixes;
+  localization; documentation; release infrastructure.
+- **Needs its own PO approval:** new features, unrelated dependencies,
+  protocol changes, configuration schema changes, post-REL1 development.
+- Development completion is not release qualification: the evidence per
+  target is in the [qualification ledger](qualification-ledger.md).
+
+**Platform decisions [Approved 2026-12-29].**
+
+1. **EMI** gets an adapter on Minecraft 1.21 and 1.21.1, through its public
+   API. Everywhere else EMI is NOT_APPLICABLE: no official build exists.
+2. **Paper on 1.21.3 and earlier** gets the companion wherever a stable Paper
+   build and the basic APIs exist (1.21.3, 1.21.1 and 1.21; 1.21.2 has no
+   stable build). A provider the server's API cannot answer is not offered,
+   the client keeps its fallback, and nothing is made up.
+3. **NeoForge for 1.21.2** stays, labelled **beta**: upstream published only
+   beta builds, and the one compiled and tested is **21.2.1-beta**. It is
+   never presented as stable production support.
+
+**Pre-release development policy [Approved 2026-12-11; superseded as to scope
+by the freeze of 2026-12-29].** The PO revoked
 the feature freeze described below; it no longer restricts scope. Unified
 remains in pre-release development (no public release or tag authorised)
 and keeps following the roadmap: licensing and provenance review, the
@@ -191,10 +217,10 @@ preserves historical QA evidence.
 | # | Criterion | Notes |
 | --- | --- | --- |
 | AC-1 | Validated Minecraft 1.21–26.4, and 26.4.1 once qualified (2026-12-23) | Track all 18 releases in the MV0 census, plus 26.4.1. Keep 1.20.x as optional historical research |
-| AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification. Advertise only combinations that pass autonomous acceptance |
+| AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification (NeoForge 1.21.2, build 21.2.1-beta). Advertise only combinations that pass autonomous acceptance |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
-| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 implemented on Fabric 26.3 and 26.4, RV4 pending |
+| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 on Fabric; RV4 (NeoForge, Forge and EMI) in progress. EMI applies to 1.21 and 1.21.1 only [Approved 2026-12-29] |
 | AC-6 | Inventory Sort, and every other feature a profile excludes, physically absent from distributed artifacts | Demonstrated by packaging verification (§4). Until 2026-12-23 this criterion named Inventory Tabs |
 | AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
 | AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |
