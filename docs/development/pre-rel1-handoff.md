@@ -370,7 +370,8 @@ ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28
 
 - 1.21.2: no Forge and no Paper release; NeoForge has beta releases only. Entity Culling and FerriteCore have no
   release for it, so the Fast profile runs without them there.
-- Paper: 1.21.4 (build 232) builds and passes the packaging guard. No JAR for 1.21.3 and older: the public
+- Paper: 1.21.4 (build 232) builds and passes the packaging guard. That morning there was no JAR for 1.21.3 and older
+  (there is since the afternoon): the public
   API gives the end of a trial spawner's cooldown only since 1.21.4. A JAR without that provider is possible, but
   which providers a target may lack is the PO's decision. The builds to use are STABLE 83 (1.21.3), 133 (1.21.1) and 130 (1.21).
   Shulker Access stays off on every build that is not on the allowlist (26.3 builds 273, 277 and 278).
@@ -393,8 +394,9 @@ The driver works on every version since this session (before, not on 1.21.4 and 
 | 1.21 | Chat Heads, Inventory Tabs, Target Info, Settings PASS | Chat Heads, Inventory Tabs, Target Info PASS |
 
 Target Info takes longer than nine minutes when the machine is busy; do not set a shorter limit than the default.
-The Settings scenario fails on packaged Forge (`Unknown feature: dev_live_toggle`): it needs the sample features of a
-development run, which that install does not have. It is a gap of the test, not of the client.
+The Settings scenario failed on packaged Forge that morning (`Unknown feature: dev_live_toggle`): it needed the sample
+features of a development run. The scenario now checks the real features there and passes
+([afternoon](#desktop-session-of-2026-12-29-afternoon-qualification)).
 
 **Defect found and fixed: Forge with both products**
 
@@ -427,4 +429,40 @@ version. After changing a Gradle script, run the 26.3 commands of `client.yml` l
    `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
    Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`.
 2. Fixtures (PO), then the dedicated TCP cases of every 1.21.x target.
-3. The questions of the [completion audit](development-completion-audit-2026-12-29.md#4-decisions-for-the-po).
+3. The questions of the [completion audit](development-completion-audit-2026-12-29.md#4-decisions-of-the-po-approved-2026-12-29).
+
+## Desktop session of 2026-12-29, afternoon: qualification
+
+Starting HEAD `2518c764`, with the REL1 feature freeze in effect. Every verdict of this session, with its commit and
+artifact, is in the [qualification ledger](qualification-ledger.md); this section says only what the ledger cannot.
+
+**Approved by the PO at the start** ([audit](development-completion-audit-2026-12-29.md#4-decisions-of-the-po-approved-2026-12-29)): the
+freeze, EMI on 1.21 and 1.21.1, a reduced Paper companion for 1.21.3 and older, and NeoForge 1.21.2 as a beta target.
+
+**Built**
+
+- EMI on 1.21 and 1.21.1 on Fabric and NeoForge; JEI and REI on NeoForge; JEI on Forge 1.21.1
+  ([specification §18](../qol/specifications/unified-search-v1.md#18-emi-and-the-other-loaders-rv4-2026-12-29)).
+- Paper 1.21.3, 1.21.1 and 1.21. They do not offer the trial spawner's cooldown, whose end that API does not tell, and
+  say so at start; 1.21 also reports no total brewing time. No real server has run them: the fixtures are missing.
+
+**Product defects found and fixed**
+
+| Defect | Where |
+| --- | --- |
+| Every reload of REI attached another Unified search from REI's own thread: a leak, and a possible crash | NeoForge with REI, never released |
+
+**Test and tool defects found and fixed**
+
+- A game started by `mclaunch.py` or by Gradle counted its memory twice in the resource governor until it ended.
+- The runner did not start on Windows: `os.getuid` in the governor, and paths with backslashes in the validation plan.
+- A NeoForge game whose test failed stayed open until the time limit.
+- The packaged Settings scenario needed features that only a development run has.
+- `verifyDist` compares a JAR with the build folder, not with the sources: an old build folder can hide a removed class.
+  Release builds need a new checkout ([release metadata](release-metadata.md)).
+
+**Limits set by others**
+
+- EMI 1.1.24 can fail its own search (`EmiTagKey`, two threads on one cache); typing again works.
+- Architectury 14.0.4 on Fabric 1.21.2 and 1.21.3 announces a key release as a key press: REI's Ctrl+O undoes itself.
+- FORGE-003 is closed as a client matter ([record](../qa/r4-neoforge-client.md)).

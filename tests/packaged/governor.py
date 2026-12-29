@@ -550,13 +550,16 @@ def hold(owner, instances, root, wait=1800, out=sys.stdout, stdin=sys.stdin):
 
 
 def follow(reservation, root, poll=2.0):
-    """Marks the reservation measured once the games below `root` hold half of the memory reserved for them, as the
+    """Marks the reservation measured once the games below `root` hold half of an instance's memory floor, as the
     acceptance runner does for its own. Until then a game is still starting, and its whole demand is kept free besides
-    what it uses; without the mark that would last until it ends and count its memory twice."""
+    what it uses; without the mark that would last until it ends and count its memory twice. The floor, not the learned
+    demand: that one also holds the runner's Gradle process (5.3 GiB, where a game alone holds about 2)."""
+    enough = 0.5 * sum(COST_FLOORS[kind]["ram"] * count for kind, count in reservation.record["instances"].items())
+
     def watch():
         while reservation.handle:
             time.sleep(poll)
-            if reservation.handle and games_rss(root) >= 0.5 * reservation.record["demand"]["ram"]:
+            if reservation.handle and games_rss(root) >= enough:
                 reservation.mark_measured()
                 return
     thread = threading.Thread(target=watch, daemon=True)
