@@ -241,7 +241,8 @@ Forge install (JAR `e09563f1ec91f3ea713f6b628a15770545134927042329c1420f7040c23f
 | Enhanced Statistics, Enhanced Debug, Sound Control, the last two also after a restart | PASS |
 | Fast Quit, Fast IP Ping | PASS |
 | Inventory Tabs | FAIL in four runs of four (FORGE-003); PASS in two of two after the fix below |
-| Core, restart, newer, corrupt, Settings and its restart | Not applicable: they use sample features that a production JAR does not have |
+| Core, restart, newer, corrupt | Not applicable: they use sample features that a production JAR does not have |
+| Settings | Failed for the same reason until 2026-12-29; the scenario now checks a production client by itself |
 
 **FORGE-003 (fixed, 2026-12-28).** With a Shulker Box shown and writable, the first
 Shulker Access click after moving other stacks was refused as `STALE`; the same
@@ -272,6 +273,14 @@ Fabric 26.3 (`run-tgdnw5b3`, 5 of 5). Forge passes the whole
 scenario with both fixes: two runs of two on 1.21.11
 (JAR `38b1cc0ce34c3c1a8d4dbbd723def0a2c7e31d013ee3f50c94270a0a4720b3a9`) and one of one on 26.3 (Forge 66.1.13, JAR
 `dffafcc330e9b0caac4778683f925a8ee2135b8788499f84abbbaf0dfda3f676`).
+
+**Final disposition of FORGE-003 (2026-12-29): closed as a client defect.** Both
+causes are fixed and the regression step runs in every Inventory Tabs scenario.
+On Forge that scenario has passed since the fix on 26.3, 1.21.11, 1.21.10, 1.21.9,
+1.21.7, 1.21.6, 1.21.4, 1.21.3, 1.21.1 and 1.21. Two things stay open and are not
+part of it: Shulker Access transactions of a **Forge client or a Forge server over a
+real connection** have never run, so Forge is not transaction-qualified; and no
+client scenario isolates the second cause, which only its server game test covers.
 
 Logs, screenshots and the diagnostic patch are on the PO's desktop, in the main
 checkout's `build/acceptance/loaders-1.21.11-2026-12-28/`.

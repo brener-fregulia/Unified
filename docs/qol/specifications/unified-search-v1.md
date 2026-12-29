@@ -1105,6 +1105,11 @@ EMI internals. So, as decided in Q-USR13:
   whether its panel is hidden, so Inventory Search does not take the key back
   then, unlike with JEI and REI.
 
+- EMI 1.1.24 can log `Error when attempting to search` with a
+  `ConcurrentModificationException` in its own `EmiTagKey`, on Fabric and
+  NeoForge: two of its threads fill one cache. EMI catches it, and typing again
+  searches again. No Unified code is involved.
+
 ### 18.3 REI on Fabric 1.21.2 and 1.21.3
 
 REI 17.0.807 needs Architectury, whose version for Minecraft 1.21.2 and

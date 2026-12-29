@@ -25,8 +25,7 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | --- | --- | --- |
 | Client scenarios on NeoForge and Forge below 1.21.11 are partial | AC-2, AC-4 | Work: machine time, the driver works on every version |
 | No 1.21.x target ran against a real dedicated server, except Paper 1.21.11 | AC-3, AC-12 | PO: EULA fixtures |
-| Recipe viewers on NeoForge and Forge | AC-5 | Work: no adapter there |
-| EMI on 1.21.1 and 1.21 | AC-5 | Work: adapter approved 2026-12-29 |
+| Recipe viewers on NeoForge and Forge, and EMI | AC-5 | Adapters built on 2026-12-29; their scenarios are running ([ledger](qualification-ledger.md)) |
 | Windows | AC-11 | Work: hosted or local runs |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
 | Rebuild with identical bytes on the legacy targets: shown for 1.21.6 only, from two checkouts on one machine | AC-8 | Work |
@@ -57,3 +56,10 @@ labelled beta, naming the tested build 21.2.1-beta. (4) Freeze approved from `25
 2. Paper 1.21.3 and earlier lack the public API for one Target Info provider. Offer a JAR without that provider, or no JAR?
 3. NeoForge for 1.21.2 exists only as a beta. Advertise it with that label, or leave the combination out?
 4. Approve the freeze in §3, and from which commit?
+
+## 5. Question that followed [Open]
+
+- **Q-BETA:** seven other targets also use a NeoForge beta, because upstream had no stable build on 2026-12-29: 1.21.6
+  (21.6.20-beta), 1.21.7 (21.7.25-beta), 1.21.9 (21.9.16-beta), 26.1 (26.1.0.19-beta), 26.1.1 (26.1.1.15-beta), 26.4
+  (26.4.0.34-beta) and 26.4.1 (26.4.1.5-beta). The decision of 2026-12-29 names 1.21.2 only. Recommendation
+  **[Proposed]**: the same beta label for each of them, until a stable NeoForge build exists.
