@@ -76,7 +76,7 @@ val gametest: SourceSet by sourceSets.creating {
 // DNS probe for the fastipping game test: a counting java.net resolver provider. The JDK loads resolver providers
 // through the system class loader, so it goes on the boot class path of that run only.
 val dnsprobe: SourceSet by sourceSets.creating
-sourceSets.test { addAdapters(java, "client/test-java"); java.srcDir("../common/src/mixinTest/java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
+sourceSets.test { addAdapters(java, "client/test-java"); addAdapters(java, "client/unit-java"); java.srcDir("../common/src/mixinTest/java"); java.srcDir(suspendedJava); resources.srcDir("src/suspended/resources") }
 
 val productionJar = rootProject.extra["productionJar"] as (String) -> TaskProvider<out AbstractArchiveTask>
 // MV2.1 acceptance runs the production archive alongside the development test mod; since MV2.2 on every target, so
