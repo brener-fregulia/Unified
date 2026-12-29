@@ -18,13 +18,33 @@ require(clientTarget in setOf("1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", 
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
+/** The two calls of the game-test module that have another form before 1.21.2: a registry's entry and a buffer's size. */
+fun before2Calls(bytes: ByteArray): ByteArray {
+    val text = String(bytes, Charsets.ISO_8859_1)
+    if ("method_46747" !in text && "method_1234" !in text) return bytes
+    val objects = java.lang.classfile.ClassHierarchyResolver.ClassHierarchyInfo.ofClass(java.lang.constant.ConstantDescs.CD_Object)
+    val files = java.lang.classfile.ClassFile.of(java.lang.classfile.ClassFile.ClassHierarchyResolverOption.of(
+        java.lang.classfile.ClassHierarchyResolver.defaultResolver().orElse { objects }))
+    return files.transformClass(files.parse(bytes), java.lang.classfile.ClassTransform.transformingMethodBodies { code, element ->
+        val call = element as? java.lang.classfile.instruction.InvokeInstruction
+        val target = call?.let { it.owner().asInternalName() + "." + it.name().stringValue() + it.type().stringValue() }
+        if (target == "net/minecraft/class_276.method_1234(II)V") {
+            code.iconst_1() // whether to check for errors
+            code.invokevirtual(call.owner().asSymbol(), "method_1234", java.lang.constant.MethodTypeDesc.ofDescriptor("(IIZ)V"))
+        } else if (call != null && target!!.startsWith("net/minecraft/class_2378.method_46747(")) {
+            code.invokeinterface(call.owner().asSymbol(), "method_40290", call.typeSymbol())
+        } else {
+            code.with(element)
+        }
+    })
+}
 /**
  * Fabric's client game-test module of 1.21.4 for an older target (tests only, never distributed): a copy under build/
  * without what the older game lacks. Its class for 1.21.4's check of a minimized window is not applied; before 1.21.2
  * neither is the one that prepares worlds for dedicated test servers, and two methods have other names (intermediary, compared on 2026-12-29 with both releases' mappings).
  */
 fun olderGameTestModule(version: String): File {
-    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.2.jar")
+    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.3.jar")
     if (copy.isFile) return copy
     // Resolved by the root project: Loom's own repositories may not be used this early.
     repositories { maven("https://maven.fabricmc.net/") { name = "FabricGameTest" } }
@@ -49,7 +69,7 @@ fun olderGameTestModule(version: String): File {
                     bytes = kept.encodeToByteArray()
                 } else if (entry.name.endsWith("refmap.json")) {
                     bytes = names.entries.fold(bytes.decodeToString()) { text, (from, to) -> text.replace(from, to) }.encodeToByteArray()
-                }
+                } else if (before2 && entry.name.endsWith(".class")) bytes = before2Calls(bytes)
                 out.putNextEntry(java.util.zip.ZipEntry(entry.name))
                 out.write(bytes)
                 out.closeEntry()
