@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import unified.client.era.ClientEra;
+import unified.qol.dev.mixin.RecipeBookComponentAccess;
 import unified.qol.dev.mixin.RecipeBookScreenAccess;
 
 /** The open screen's recipe book, whose Minecraft form is another one in 1.21.1. */
@@ -16,6 +17,10 @@ final class RecipeBooks {
 
     static RecipeBookComponent<?> open(Minecraft mc) {
         return ((RecipeBookScreenAccess) ClientEra.screen(mc)).qolDev$recipeBook();
+    }
+
+    static boolean filtering(Minecraft mc) {
+        return ((RecipeBookComponentAccess) open(mc)).qolDev$isFiltering();
     }
 
     static List<ItemStack> results(Minecraft mc, RecipeCollection collection) {
