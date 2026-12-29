@@ -107,9 +107,11 @@ final class EnhancedStatsGameTest {
         EnhancedStatsScreen screen = screen();
         check(screen.prefs().tab() == StatsTab.GENERAL, "opens on General");
         StatsData data = screen.data();
-        long movement = ctx.computeOnClient(mc -> StatsData.MOVEMENT_IDS.stream().mapToLong(id ->
-                mc.player.getStats().getValue(Stats.CUSTOM, net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT
-                        .getOptional(net.minecraft.resources.Identifier.parse(id)).orElseThrow())).sum()); // the registered instance
+        // The registered instances; an older game has no distance by happy ghast or nautilus.
+        long movement = ctx.computeOnClient(mc -> StatsData.MOVEMENT_IDS.stream().flatMap(id ->
+                net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT
+                        .getOptional(net.minecraft.resources.Identifier.parse(id)).stream())
+                .mapToLong(id -> mc.player.getStats().getValue(Stats.CUSTOM, id)).sum());
         check(data.movement().sum() == movement && movement >= 173_450, "travel total = the 16 distances: "
                 + data.movement().sum());
         check(data.movement().sum() < movement + 900 || movement == 0, "falling is not in the travel total");
