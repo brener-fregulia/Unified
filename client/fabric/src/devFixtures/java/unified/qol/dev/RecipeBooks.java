@@ -27,4 +27,8 @@ final class RecipeBooks {
         var context = SlotDisplayContext.fromLevel(mc.level);
         return collection.getRecipes().stream().flatMap(recipe -> recipe.resultItems(context).stream()).toList();
     }
+
+    static void toggleFiltering(Minecraft mc) {
+        ((RecipeBookComponentAccess) open(mc)).qolDev$toggleFiltering();
+    }
 }

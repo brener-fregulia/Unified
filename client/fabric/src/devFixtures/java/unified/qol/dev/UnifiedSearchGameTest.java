@@ -459,9 +459,8 @@ final class UnifiedSearchGameTest {
 
     private void setFiltering(boolean craftableOnly) {
         ctx.runOnClient(mc -> {
-            RecipeBookComponentAccess book = (RecipeBookComponentAccess) RecipeBooks.open(mc);
             if (RecipeBooks.filtering(mc) != craftableOnly) {
-                book.qolDev$toggleFiltering();
+                RecipeBooks.toggleFiltering(mc);
             }
         });
         ctx.waitTicks(3);

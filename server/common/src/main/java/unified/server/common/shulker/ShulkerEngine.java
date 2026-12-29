@@ -617,6 +617,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
         };
         SaProfile.end(SaProfile.Section.REVALIDATE, phase);
         phase = SaProfile.start();
+        boolean cursorChanged = !ItemStack.matches(menu.getCarried(), expectedCursor);
         boolean published = current.publish(indices, values, carried, abortAt);
         SaProfile.end(SaProfile.Section.PUBLISH, phase);
         if (!published) {
@@ -631,6 +632,7 @@ public final class ShulkerEngine implements ShulkerDesk.Backend<ServerPlayer> {
             SaProfile.end(SaProfile.Section.NOTIFY, phase);
             phase = SaProfile.start();
             if (remote) menu.sendAllDataToRemote();
+            else if (cursorChanged) OwnerSlots.cursorChanged(menu);
             SaProfile.end(SaProfile.Section.RESYNC, phase);
             phase = SaProfile.start();
             Binding next = Binding.capture(host, player, menu, slot, binding.slotIndex());
