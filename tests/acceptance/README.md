@@ -231,7 +231,7 @@ verified cache, clean exit. The suite is part of the release profile only
    | `fabric-26.3` | `~/.local/share/unified/acceptance/eula/fabric-26.3/` | AT1-EULA, AT3-FABRIC-*, R4S0-FABRIC |
    | `paper-26.3` | `~/.local/share/unified/acceptance/eula/paper-26.3/` | AT3-PAPER-*, R4S0-PAPER |
    | `paper-26.2`, `paper-26.1.2` | the same folder, by that name | AT3-PAPER-TCP with `--minecraft 26.2` or `26.1.2` |
-   | `paper-1.21.11` | `~/.local/share/unified/acceptance/eula/paper-1.21.11/` | AT3-PAPER-TCP with `--minecraft 1.21.11` |
+   | `paper-1.21.11`, and the other Paper versions listed below | the same folder, by that name | AT3-PAPER-TCP with `--minecraft` and that version |
    | `fabric-26.4` | `~/.local/share/unified/acceptance/eula/fabric-26.4/` | AT3-FABRIC-* with `--minecraft 26.4` (MV2.2: Minecraft 26.4, Fabric Loader 0.20.1, Fabric API 0.169.3+26.4) |
    | `fabric-1.21.11` | `~/.local/share/unified/acceptance/eula/fabric-1.21.11/` | The dedicated Fabric cases with `--minecraft 1.21.11` (AT3-FABRIC-*, TI-PLAYERLIST-TCP, CA-TCP, SA3-TCP, SA34-VANILLA) |
    | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | AT3-NEOFORGE-TCP, R4S0-NEOFORGE |
@@ -254,6 +254,32 @@ verified cache, clean exit. The suite is part of the release profile only
      printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/$id/eula.txt
    done
    ```
+
+   **Missing fixtures (2026-12-29).** With these, every dedicated case the
+   runner has can run:
+
+   | Fixtures | What they allow |
+   | --- | --- |
+   | `fabric-<version>` for 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.4.1 | The dedicated Fabric cases of that version (the list in the `fabric-1.21.11` row) |
+   | `paper-<version>` for 1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.6, 1.21.7, 1.21.8, 1.21.10 | AT3-PAPER-TCP on the pinned stable Paper build; start with `paper-1.21.4` |
+
+   Only the PO may run this, after reading the
+   [Minecraft EULA](https://www.minecraft.net/en-us/eula) and agreeing to it. It
+   leaves existing fixtures alone:
+
+   ```sh
+   cd ~/.local/share/unified/acceptance/eula && for id in \
+     fabric-{1.21,1.21.1,1.21.2,1.21.3,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1,26.1.1,26.1.2,26.2,26.4.1} \
+     paper-{1.21,1.21.1,1.21.3,1.21.4,1.21.6,1.21.7,1.21.8,1.21.10}; do
+     [ -e "$id" ] || { mkdir "$id" && printf 'eula=true\n' > "$id/eula.txt"; }
+   done
+   ```
+
+   The block is for bash or zsh. Then
+   `python3 tests/acceptance/runner.py --minecraft 1.21.4 --online --suite at3`
+   runs one version. No fixture is defined for NeoForge and Forge servers
+   outside 26.3: the runner has no case for them yet.
+
    AT3-NEOFORGE-TCP and AT3-FORGE-TCP also need the official server install,
    made once by `tests/packaged/settings.sh server neoforge` (or `forge`).
 3. Run `python3 tests/acceptance/runner.py AT1-EULA` to check discovery.

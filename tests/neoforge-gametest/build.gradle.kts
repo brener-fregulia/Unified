@@ -130,6 +130,7 @@ val restarts = mapOf("restart" to "main", "soundcontrolrestart" to "soundcontrol
  * group <viewer>-neoforge); tests/acceptance/compat_mods.py fetches and checks them.
  */
 val viewerGroup = providers.gradleProperty("unified.viewers").orElse("none").get()
+val viewerEvidence: File = layout.buildDirectory.dir("viewer-evidence/$viewerGroup").get().asFile
 
 neoForge {
     version = project.extra["neoforge"] as String
@@ -153,6 +154,7 @@ neoForge {
                 systemProperty(entry.second, scenario)
                 if (scenario == "viewers") {
                     systemProperty("unified.acceptance.case", if (viewerGroup == "none") "RV3-NONE" else "RV4-" + viewerGroup.uppercase())
+                    environment("UNIFIED_ACCEPTANCE_PROFILE", viewerEvidence.path) // verdict.txt
                 }
                 // A game that crashed ends; NeoForge would open an error window on the desktop and wait for a click.
                 environment("CI", "true")
@@ -211,6 +213,13 @@ if (providers.gradleProperty("unified.mc").orNull == "1.21") {
 
 // No early loading window: it is not the game's own window, so the test window rules (focus, placement) and the
 // game-test Mixins do not cover it. No version check: a test run needs no network.
+tasks.matching { it.name == "runGameTestViewers" }.configureEach {
+    val evidence = viewerEvidence
+    doFirst {
+        evidence.deleteRecursively() // each run writes its own verdict
+        evidence.mkdirs()
+    }
+}
 tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach {
     dependsOn(dnsProbe.output)
     // The Java the target's players have, as for the server game tests: NeoForge 21.0 cannot read Java 25's classes.
