@@ -51,18 +51,18 @@ import unified.qol.feature.shulkerpreview.ShulkerTooltip;
  */
 final class NeoForgeHooks implements LoaderHooks {
     private static final Identifier HUD = Identifier.fromNamespaceAndPath(ClientBootstrap.MOD_ID, "hud");
+    private static final Identifier RELOAD = Identifier.fromNamespaceAndPath(ClientBootstrap.MOD_ID, "reload");
 
-    private final IEventBus modBus;
     private final NeoForgeCompanionChannel companion;
     private final NeoForgeScreens screens = new NeoForgeScreens();
     private final List<Consumer<Minecraft>> ticks = new CopyOnWriteArrayList<>();
+    private final List<Consumer<ResourceManager>> reloads = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<GuiGraphicsExtractor, DeltaTracker>> hud = new CopyOnWriteArrayList<>();
     private final Map<Class<?>, Function<? super TooltipComponent, ClientTooltipComponent>> tooltips = new IdentityHashMap<>();
     /** Set only while NeoForge collects key mappings, which is when the client starts. */
     private @Nullable RegisterKeyMappingsEvent keys;
 
     NeoForgeHooks(IEventBus modBus) {
-        this.modBus = modBus;
         companion = new NeoForgeCompanionChannel(modBus);
         EraNeoForge.hudAfterBossBars(modBus, HUD, (graphics, delta) ->
                 hud.forEach(element -> element.accept(graphics, delta)));
@@ -73,6 +73,9 @@ final class NeoForgeHooks implements LoaderHooks {
             event.register(ShulkerTooltip.class, this::component);
             event.register(ShulkerSelection.Indicator.class, this::component);
         });
+        // NeoForge collects reload listeners once; up to 1.21.4 that is before the key mappings with which the
+        // components start, so the one listener is added here and asks what they registered.
+        EraReload.onReload(modBus, RELOAD, manager -> reloads.forEach(listener -> listener.accept(manager)));
     }
 
     /** Runs {@code start} while NeoForge collects key mappings. */
@@ -234,7 +237,7 @@ final class NeoForgeHooks implements LoaderHooks {
 
     @Override
     public void onReload(Identifier id, Consumer<ResourceManager> listener) {
-        EraReload.onReload(modBus, id, listener);
+        reloads.add(listener);
     }
 
     @Override

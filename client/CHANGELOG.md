@@ -122,6 +122,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Fixed
 
 - Forge on Minecraft 1.21.9: the game no longer fails to start with Unified Client.
+- NeoForge on Minecraft 1.21 to 1.21.4: Unified Search and Inventory Search now follow a change of language or resource
+  packs; before, they kept the names and aliases of the former language until the game was restarted.
 - NeoForge on Minecraft 1.21.x: the companion library inside the JAR was built with Fabric's internal names, so the game
   failed as soon as it was used. It now has NeoForge's, and the packaging check refuses such a library.
 - **Shulker Access:** a click on a shown Shulker Box right after placing or picking up another stack could be refused.

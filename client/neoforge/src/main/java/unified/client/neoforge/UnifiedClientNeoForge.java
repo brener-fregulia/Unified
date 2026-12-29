@@ -14,9 +14,10 @@ import unified.serversettings.UnifiedServerSettingsComponent;
  * The one NeoForge entry point of Unified Client (R4): the same components, in the same order, as on Fabric.
  *
  * <p>NeoForge constructs mods on worker threads (MDA1b §20.4), so the constructor only adds listeners. The client
- * starts when NeoForge asks for key mappings: the first event on the client thread, while Minecraft reads its options,
- * which is also when Fabric starts it (the options file does not exist for a feature yet, and every key mapping of a
- * component is registered in time). Client only ({@code dist = CLIENT}).
+ * starts when NeoForge asks for key mappings, on the client thread: every key mapping of a component is registered in
+ * time. From 1.21.5 that is while Minecraft reads its options, which is also when Fabric starts it; up to 1.21.4 it is
+ * at the end of the game's constructor, after other registrations, so {@link NeoForgeHooks} makes those by itself.
+ * Client only ({@code dist = CLIENT}).
  */
 @Mod(value = ClientBootstrap.MOD_ID, dist = Dist.CLIENT)
 public final class UnifiedClientNeoForge {
