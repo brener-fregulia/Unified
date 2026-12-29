@@ -87,8 +87,11 @@ val olderGameTests = providers.gradleProperty("client_gametest$targetSuffix").or
  * validated separately.
  */
 val targetAdapters: List<String> = providers.gradleProperty("adapters$targetSuffix").get().split(',')
-/** JEI has the search API that Unified's plugin implements since 1.21.11, and in its maintained line for 1.21 and 1.21.1. */
-val jeiSearch = "mc1_21_10" !in targetAdapters || "mc1_21_1" in targetAdapters
+/**
+ * JEI has the search API that Unified's plugin implements since 1.21.11, and in its maintained line for 1.21.1. That line
+ * also names 1.21, but the MezzConfig it requires accepts 1.21.1 only (checked 2026-12-29).
+ */
+val jeiSearch = "mc1_21_10" !in targetAdapters || clientTarget == "1.21.1"
 extra["jeiSearch"] = jeiSearch
 val targetBuild = if (port) "build/$clientTarget" else "build"
 /** Before 26.1: Minecraft is obfuscated, runs on Java 21 and uses other names (targets/legacy.gradle.kts). */
