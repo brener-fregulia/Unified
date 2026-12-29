@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "unified.server.forgetest.mixin56",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ServerMainMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
