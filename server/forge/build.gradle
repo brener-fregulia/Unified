@@ -88,6 +88,10 @@ sourceSets {
     gametest {
         java.srcDirs = [source('src/gametest/java')]
         if (legacy) layer(java, 'server/forge-test-java') // may also stand for a file of src/gametest
+        if (mc == '1.21.6') { // Forge 56 starts no game-test server by itself (ServerMainMixin)
+            java.srcDir 'src/gametest56/java'
+            resources.srcDir 'src/gametest56/resources'
+        }
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
@@ -166,7 +170,8 @@ tasks.register('gameTestJar', Jar) {
     // Forge's Mixin 0.8.7 knows levels up to JAVA_21; the level only gates language features, which it supports.
     filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
     duplicatesStrategy = DuplicatesStrategy.FAIL
-    manifest.attributes('MixinConfigs': 'unified_server_gametest.mixins.json,unified_server_forge_gametest.mixins.json')
+    manifest.attributes('MixinConfigs': 'unified_server_gametest.mixins.json,unified_server_forge_gametest.mixins.json'
+        + (mc == '1.21.6' ? ',unified_server_forge56_gametest.mixins.json' : ''))
 }
 
 /**
