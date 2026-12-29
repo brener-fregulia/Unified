@@ -150,6 +150,10 @@ def testData = tasks.register('gameTestData', JavaExec) {
     args out.get().asFile.path
 }
 
+// Forge 51's module bootstrap asks for the module jopt.simple, which is 5.0.4, the version Minecraft 1.21 comes with; the
+// dependency graph would take a 6.0 alpha, whose module has another name.
+if (mc == '1.21') configurations.configureEach { resolutionStrategy.force 'net.sf.jopt-simple:jopt-simple:5.0.4' }
+
 tasks.register('gameTestJar', Jar) {
     archiveBaseName = 'server-forge-gametest'
     archiveVersion = '0.0.0'
