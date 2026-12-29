@@ -24,12 +24,12 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.2 | client 8<br>viewers 1<br>(10 blocked) | — | — | — |
 | 1.21.3 | client 8<br>viewers 1<br>(10 blocked) | — | client 3 | (1 blocked) |
 | 1.21.4 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2 | build 2<br>client 3 | build 2<br>(1 blocked) |
-| 1.21.5 | build 2<br>client 6<br>viewers 1<br>(10 blocked) | build 2<br>client 4 (**FAIL mousetweaks**) | build 2<br>client 21 | — |
+| 1.21.5 | build 2<br>client 6<br>viewers 1<br>(10 blocked) | build 2<br>client 5 (**FAIL mousetweaks**) | build 2<br>client 21 | — |
 | 1.21.6 | client 8<br>viewers 1<br>(10 blocked) | — | client 6 | (1 blocked) |
-| 1.21.7 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>client 9 | build 2<br>client 21 | build 2<br>(1 blocked) |
+| 1.21.7 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>client 15 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.8 | build 2<br>client 33 (1 blocked)<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2 | build 2<br>client 20 | build 2<br>(1 blocked) |
-| 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 2 | build 2<br>client 20 (**FAIL fastipping**) | — |
-| 1.21.10 | client 38<br>viewers 2 (3 blocked)<br>(10 blocked) | — | client 3 | (1 blocked) |
+| 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 6 | build 2<br>client 21 | — |
+| 1.21.10 | client 38<br>viewers 2 (3 blocked)<br>(10 blocked) | viewers 1 | client 3 | (1 blocked) |
 | 1.21.11 | build 2<br>client 38<br>TCP (6 blocked)<br>transactions (2 blocked)<br>viewers 5<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 1 | build 2<br>TCP 1 |
 | 26.1 | (10 blocked) | — | — | — |
 | 26.1.1 | (10 blocked) | — | — | — |
@@ -59,7 +59,7 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | 1.21.7 | REI | 20.0.811: PASS | 20.0.811: *not run* | n/a |
 | 1.21.8 | REI | 20.0.811: PASS | 20.0.811: *not run* | n/a |
 | 1.21.9 | REI | 21.9.813: PASS | 21.9.813: *not run* | n/a |
-| 1.21.10 | REI | 21.9.813: PASS | 21.9.813: *not run* | n/a |
+| 1.21.10 | REI | 21.9.813: PASS | 21.9.813: PASS | n/a |
 | 1.21.11 | JEI | 27.55.0.122: PASS | 27.55.0.122: PASS | n/a |
 | 1.21.11 | REI | 21.11.816: PASS | 21.11.816: PASS | n/a |
 | 26.1 | JEI | 29.4.0.23: *not run* | n/a | n/a |
@@ -205,7 +205,7 @@ file has them in full.
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `bcf9b35488e2`, `0f9f6ad07e81` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: mousetweaks | `5b08c8ba` | — | NeoForge 1.21.5 Mouse Tweaks rerun, 2026-12-29. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: soundcontrol | `21061c2a` | — | NeoForge Sound Control reruns, 2026-12-29. development launch: the commit's compiled classes, not the packaged JAR |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, inventorysearch; FAIL: mousetweaks | `21061c2a` | — | NeoForge lane-r42, 2026-12-29 14:38. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, inventorysearch, unifiedsearch, soundcontrol; FAIL: mousetweaks | `21061c2a` | — | NeoForge lane-r42, 2026-12-29 14:38. development launch: the commit's compiled classes, not the packaged JAR |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `3a8ad3f5c46b`, `fd4e492fbd48` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, enhancedstats, foodhud | `2e02f7a6` | `64d0af586b32` | packaged Forge game 64d0af58, 2026-12-28 16:06. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhanceddebug | `2e02f7a6` | `502c0582b321` | packaged Forge game 502c0582, 2026-12-28 16:10. commit the JAR was built from, by the reflog of its checkout |
@@ -235,7 +235,8 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.7 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `e6ec03ba730f`, `6a9b1c82cf70` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, mousetweaks, inventorysearch, unifiedsearch, chatheads, shulkerpreview, lightoverlay, containeraccess | `ce7564aa` | — | NeoForge lane-q2, 2026-12-29 14:29. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `c979589e` | — | NeoForge statistics reruns, 2026-12-29. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, mousetweaks, inventorysearch, unifiedsearch, chatheads, shulkerpreview, lightoverlay, containeraccess, enhanceddebug, keyboardmap, soundcontrol, foodhud, effecthud | `ce7564aa` | — | NeoForge lane-q2, 2026-12-29 14:29. development launch: the commit's compiled classes, not the packaged JAR |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `5bd996022d3f`, `63c9b30fff10` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, containeraccess, effecthud, enhanceddebug, foodhud, inventorysearch, inventorytabs, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, targetinfo, unifiedsearch | `2518c764` | `bbb4135e0017` | packaged Forge game bbb4135e, 2026-12-29 13:50. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, fastipping, fastquit, itemtooltip, settings, zoom; FAIL: enhancedstats | `1dc53720` | `5bd996022d3f` | packaged Forge game 5bd99602, 2026-12-29 14:29. commit the JAR was built from, by the reflog of its checkout |
@@ -279,12 +280,14 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.9 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `d814a418de21`, `dbe833d09ee4` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs | `ce7564aa` | — | NeoForge lane-p2, 2026-12-29 14:41. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `c979589e` | — | NeoForge statistics reruns, 2026-12-29. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, mousetweaks, inventorysearch, unifiedsearch | `ce7564aa` | — | NeoForge lane-p2, 2026-12-29 14:41. development launch: the commit's compiled classes, not the packaged JAR |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `2d8bfd34da43`, `973655f28f82` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: lightoverlay | `e8d1739f` | `e6aa0679e941` | packaged Forge game e6aa0679, 2026-12-28 17:12. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorysearch, inventorytabs, lightoverlay, mousetweaks, shulkerpreview, targetinfo, unifiedsearch | `2518c764` | `c3066e9fd34a` | packaged Forge game c3066e9f, 2026-12-29 13:50. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, containeraccess, effecthud, enhanceddebug, fastquit, foodhud, itemtooltip, keyboardmap, settings, soundcontrol, zoom; FAIL: enhancedstats, fastipping | `1dc53720` | `023310803d68` | packaged Forge game 02331080, 2026-12-29 14:41. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `21061c2a` | `269d0e612b7c` | packaged Forge game 269d0e61, 2026-12-29 14:53. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c979589e` | `269d0e612b7c` | packaged Forge game 269d0e61, 2026-12-29 14:59. commit the JAR was built from, by the reflog of its checkout |
 
 ### 1.21.10
 
@@ -301,6 +304,7 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE; BLOCKED: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED | `30f58435` | `83d77e371c22` | run-tfhqx2y1, 2026-12-28 10:08 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `c5ac8ddf` | `83d77e371c22` | run-my9hua48, 2026-12-28 10:18 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.10 (PO), 2026-12-29 |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `6529f6d45efc` | packaged NeoForge game 6529f6d4, 2026-12-29 15:00. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, enhanceddebug, inventorytabs | `9725885f` | `a5265c984de9` | packaged Forge game a5265c98, 2026-12-29 11:15. commit the JAR was built from, by the reflog of its checkout |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21.10 (PO), 2026-12-29 |
 
