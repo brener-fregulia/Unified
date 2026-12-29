@@ -611,13 +611,15 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "aca2e65b6f18",
-   "date": "2026-12-29 16:10",
+   "date": "2026-12-29 16:16",
    "evidence": "packaged NeoForge game 150cf9f1",
    "artifacts": {
     "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "150cf9f166ac287bcddc5e0b96db6c1c39d98716f0bca04c19a61b99c5a3f153"
    },
    "results": {
     "PASS": [
+     "inventorytabs",
+     "mousetweaks",
      "targetinfo"
     ]
    },
@@ -2194,7 +2196,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "a2d5f8f25198",
-   "date": "2026-12-29 16:11",
+   "date": "2026-12-29 16:15",
    "evidence": "packaged NeoForge game 9d6789ed",
    "artifacts": {
     "unified-client-1.21.6.0-alpha.1-SNAPSHOT-neoforge.jar": "9d6789ed2123f42727961eec47d276842a72a975ce4b4b701bb2c6b9e14f0670"
@@ -2207,6 +2209,8 @@
      "effecthud",
      "enhanceddebug",
      "enhancedstats",
+     "fastipping",
+     "fastquit",
      "foodhud",
      "inventorysearch",
      "inventorytabs",
@@ -2843,7 +2847,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1172e6836346",
-   "date": "2026-12-29 16:11",
+   "date": "2026-12-29 16:16",
    "evidence": "packaged NeoForge game fe8a2dc3",
    "artifacts": {
     "unified-client-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "fe8a2dc3ef12419fba02c1fbe1e3dc28b8e80f71f23e2e4b5bf623a598895ce3"
@@ -2851,8 +2855,10 @@
    "results": {
     "PASS": [
      "chatheads",
+     "containeraccess",
      "inventorysearch",
      "inventorytabs",
+     "lightoverlay",
      "mousetweaks",
      "shulkerpreview",
      "targetinfo",
