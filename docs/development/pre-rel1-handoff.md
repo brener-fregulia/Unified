@@ -500,3 +500,50 @@ step, without an exception, a crash report or a kernel message; the same scenari
 - EMI 1.1.24 can fail its own search (`EmiTagKey`, two threads on one cache); typing again works.
 - Architectury 14.0.4 on Fabric 1.21.2 and 1.21.3 announces a key release as a key press: REI's Ctrl+O undoes itself.
 - FORGE-003 is closed as a client matter ([record](../qa/r4-neoforge-client.md)).
+
+**State at the end (17:15).** All client scenarios have passed on Forge 1.21.1 and 1.21.4 to 1.21.10 (21 each) and on
+NeoForge 1.21.1 and 1.21.5 to 1.21.9 (22 each). These are latest results from several commits, not one run of one
+candidate: the release still needs the whole matrix on a frozen commit. The Inventory Tabs scenario includes Shulker
+Access in single player; between a Forge or NeoForge client and a dedicated server it is not tested, and its restrictions
+stay. JEI and REI passed on Fabric 26.1.2, 26.2, 26.3 and 26.4.1. Two runs were stopped at the deadline without a verdict:
+Target Info on NeoForge 1.21.4 and Shulker Preview on Forge 1.21; the first start on NeoForge 1.21.10 was still being built.
+
+**Remaining commands**, one checkout per version, with `UNIFIED_JDK_21` set for 1.21.x and
+`UNIFIED_TEST_OUTPUT=HDMI-A-1`. The scenarios are `targetinfo inventorytabs mousetweaks inventorysearch unifiedsearch
+soundcontrol chatheads shulkerpreview lightoverlay containeraccess enhanceddebug keyboardmap foodhud effecthud armorhud
+itemtooltip zoom enhancedstats fastquit fastipping settings`, and on NeoForge `settingsrestart` straight after `settings`.
+
+NeoForge: all of them on 1.21.2, 1.21.3, 1.21.4, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 and 26.4; on 26.4.1
+`chatheads shulkerpreview enhanceddebug keyboardmap foodhud effecthud armorhud itemtooltip zoom enhancedstats`.
+
+```
+export MC=<version>
+./gradlew --no-daemon --no-configuration-cache -Punified.mc=$MC collectJars :tests:neoforge-gametest:jar :client:fabric:dnsprobeJar
+bash tests/packaged/settings.sh install neoforge
+bash tests/packaged/settings.sh start neoforge game-<scenario>
+```
+
+NeoForge 1.21 runs from the development launch only: all scenarios, with
+`./gradlew --no-configuration-cache -Punified.mc=1.21 -Punified.test.windowOutput=HDMI-A-1 :tests:neoforge-gametest:runGameTest<Scenario>`
+(first letter in upper case, `runGameTestTargetinfo`).
+
+Forge: on 1.21 `shulkerpreview` and those after it in the list except `chatheads` and `enhanceddebug`; on 1.21.3 all but
+`inventorytabs chatheads settings`; on 1.21.11 and 26.3 all but `inventorytabs`; on 26.1, 26.1.1, 26.1.2, 26.2, 26.4 and
+26.4.1 all.
+
+```
+export MC=<version>
+./gradlew --no-daemon --no-configuration-cache -Punified.mc=$MC collectJars :tests:neoforge-gametest:contents :client:fabric:dnsprobeJar :tests:background-window-glfw:jar
+./gradlew --no-daemon --no-configuration-cache -p client/forge -Pmc=$MC jar runtimeTestJar gameTestJar
+bash tests/packaged/settings.sh install forge
+bash tests/packaged/settings.sh start forge game-<scenario>
+```
+
+Fabric recipe viewers on 26.1, 26.1.1 and 26.4:
+`python3 tests/acceptance/runner.py --minecraft <version> RV3-JEI RV3-REI`.
+
+Dedicated servers: the PO creates the missing fixtures first ([commands](../../tests/acceptance/README.md)).
+
+Nothing of this session is left unpushed or running. Its evidence folders are in the checkouts under
+`~/.cache/unified/worktrees/` on the desktop; `x` (rebuild comparison) and `y` (checks of single corrections) were added
+today and may be removed once their evidence is no longer wanted.
