@@ -10,7 +10,7 @@ fun isOwn(file: File) = own.any { file.startsWith(it) }
 /** Classes the target has nothing for (absent.txt of any adapter), by package and class: neither compiled nor applied. */
 val absent = adapters.map { rootProject.file("targets/$it/absent.txt") }.filter { it.isFile }.flatMap { it.readLines() }
     .map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
-val absentMixins = absent.filter { it.startsWith("unified/qol/mixin/") }.map { it.substringAfterLast('/').removeSuffix(".java") }
+val absentMixins = absent.filter { "/mixin/" in it }.map { it.substringAfterLast('/').removeSuffix(".java") }
 val repository = rootProject.projectDir
 val target = project(":client:fabric").extra["clientMinecraft"] as String
 
@@ -34,7 +34,7 @@ for (module in modules) {
         }
         inputs.property("absentMixins", absentMixins)
         // One Mixin per line, never the last one of its list: ZoomMouseMixin ends it.
-        filesMatching("qol_unified.mixins.json") {
+        filesMatching("*.mixins.json") {
             filter { line -> if (line.trim().trimEnd(',').trim('"') in absentMixins) "" else line }
         }
         filesMatching("fabric.mod.json") { filter { it.replace("\"java\": \">=25\"", "\"java\": \">=21\"") } }

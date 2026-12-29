@@ -155,6 +155,7 @@ val serverSha1 = mapOf("26.3" to "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
     "26.4" to "61082a6d523bb729ae1e775a0c3c74bdee576c27",
     // MV2.3: Mojang's version manifests, checked 2026-12-23.
     "1.21.11" to "64bb6d763bed0a9f1d632ec347938594144943ed", // checked 2026-12-26
+    "1.21" to "450698d1863ab5180c25d7c804ef0fe6369dd1ba", // checked 2026-12-29
     "1.21.1" to "59353fb40c36d304f2035d51e7d6e6baa98dc05c", // checked 2026-12-29
     "1.21.2" to "7bf95409b0d9b5388bfea3704ec92012d273c14c", // checked 2026-12-29
     "1.21.3" to "45810d238246d90e811d896f87b14695b7fb6839", // checked 2026-12-28
