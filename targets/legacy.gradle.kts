@@ -52,8 +52,8 @@ if ("mc1_21_10" in adapters) {
 }
 
 // The target's own adapters are written in its names already; everything else goes through its name table.
-// client/fabric/build.gradle.kts does not register the JEI plugin on 1.21.10; its API lacks what the plugin implements.
-if ("mc1_21_10" in adapters) {
+// client/fabric/build.gradle.kts does not register the JEI plugin where JEI's API lacks what the plugin implements.
+if (!(rootProject.extra["jeiSearch"] as Boolean)) {
     project(":client:fabric").extensions.getByType<SourceSetContainer>()["main"].java
         .exclude("unified/client/fabric/UnifiedJeiPlugin.java", "unified/client/fabric/EraJei.java")
 }
