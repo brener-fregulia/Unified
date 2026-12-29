@@ -1223,6 +1223,8 @@ final class TargetInfoGameTest {
         place("note_block[note=12,instrument=basedrum]");
         expectLine("Note: F♯ (12)");
         expectLine("Instrument: Bass Drum");
+        // Until 1.21.3 setblock gives a note block the instrument of the block below, whatever the command says.
+        server.runCommand("setblock 0 99 2 dirt");
         place("note_block[note=0,instrument=harp]");
         expectLine("Note: F♯ (0)");
         expectLine("Instrument: Harp");
@@ -1234,6 +1236,7 @@ final class TargetInfoGameTest {
         expectLine("Instrument: Zombie Head");
         check(drawn().lines().stream().noneMatch(l -> l.getString().startsWith("Note:")), "head sound: no note row");
         server.runCommand("setblock 0 101 2 air");
+        server.runCommand("setblock 0 99 2 stone");
 
         place("composter[level=0]");
         expectLine("Compost: 0/7");
