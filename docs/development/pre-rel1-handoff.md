@@ -476,6 +476,9 @@ given to anyone.
 - `verifyDist` compares a JAR with the build folder, not with the sources: an old build folder can hide a removed class.
   Release builds need a new checkout ([release metadata](release-metadata.md)).
 
+**Unexplained:** Mouse Tweaks on NeoForge 1.21.5 (development launch) ended once with exit code 1 in the middle of a
+step, without an exception, a crash report or a kernel message; the same scenario passed when repeated. No cause was found.
+
 **Limits set by others**
 
 - GitHub's hosted Windows machines offer no OpenGL context that Minecraft accepts: there the client builds, `verifyDist`
