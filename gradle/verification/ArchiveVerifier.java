@@ -245,9 +245,9 @@ public final class ArchiveVerifier {
     }
 
     private static List<Path> match(Path dir, String glob) {
-        Path direct = dir.resolve(glob);
-        if (!glob.contains("*") && Files.isRegularFile(direct)) {
-            return List.of(direct);
+        // Windows refuses a path with a '*', so a pattern is never resolved as one.
+        if (!glob.contains("*") && Files.isRegularFile(dir.resolve(glob))) {
+            return List.of(dir.resolve(glob));
         }
         Pattern pattern = glob(glob);
         try (Stream<Path> walk = Files.walk(dir)) {
