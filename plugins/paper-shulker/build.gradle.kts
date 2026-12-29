@@ -30,7 +30,7 @@ group = providers.gradleProperty("maven_group").get()
 // (docs.papermc.io/paper/dev/userdev, MOJANG_PRODUCTION).
 paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
 // The tools of the bundles up to 1.21.8 read the JDK they run on and stop at Java 24: their set-up runs on Java 21.
-if (rootProject.extra["paperMinecraft"] in setOf("1.21.8", "1.21.7", "1.21.6", "1.21.4", "1.21.3")) {
+if (rootProject.extra["paperMinecraft"] in setOf("1.21.8", "1.21.7", "1.21.6", "1.21.4", "1.21.3", "1.21.1", "1.21")) {
     paperweight.javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 

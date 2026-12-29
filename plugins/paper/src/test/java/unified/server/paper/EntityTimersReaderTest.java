@@ -23,6 +23,7 @@ import unified.protocol.capability.EntityTimers;
 
 /** TI-E1 on Paper, against fake Bukkit objects: the same entities and timers as the Fabric provider (REV-009). */
 class EntityTimersReaderTest {
+    private static final java.util.Set<String> OLD_DOLPHINS = java.util.Set.of("1.21", "1.21.1");
     private final Fakes fakes = new Fakes();
     private final ServerTickManager ticks = fakes.of(ServerTickManager.class, Map.of());
 
@@ -37,7 +38,9 @@ class EntityTimersReaderTest {
     @Test
     void onlyMobsWithAVanillaAgeOrACureAreAnswered() {
         assertTrue(EntityTimersReader.eligible(baby(Cow.class, -24_000)));
-        assertTrue(EntityTimersReader.eligible(baby(Dolphin.class, -24_000)));
+        // Dolphins have an age since Minecraft 1.21.2; before it Bukkit does not call them Ageable either.
+        assertEquals(!OLD_DOLPHINS.contains(System.getProperty("unified.test.minecraft")),
+                EntityTimersReader.eligible(baby(Dolphin.class, -24_000)));
         assertTrue(EntityTimersReader.eligible(baby(ZombieVillager.class, -1)));
         assertFalse(EntityTimersReader.eligible(baby(Zombie.class, -1)));
         assertFalse(EntityTimersReader.eligible(baby(Piglin.class, -1)));

@@ -2,7 +2,6 @@ package unified.server.paper;
 
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
@@ -75,7 +74,7 @@ final class PaperTargetChecks implements TargetChecks {
     @Override
     public boolean withinReach(Target target) {
         if (target instanceof Target.Entity) {
-            AttributeInstance range = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+            AttributeInstance range = player.getAttribute(InteractionRange.ENTITY);
             if (entity == null || range == null) {
                 return false;
             }
@@ -87,7 +86,7 @@ final class PaperTargetChecks implements TargetChecks {
         if (!(target instanceof Target.Block b)) {
             return false;
         }
-        AttributeInstance range = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
+        AttributeInstance range = player.getAttribute(InteractionRange.BLOCK);
         if (range == null) {
             return false;
         }

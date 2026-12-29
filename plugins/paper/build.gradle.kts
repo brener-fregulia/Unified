@@ -57,6 +57,13 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// Paper's public API tells the trial spawner timer since 1.21.4; without it that provider is not offered.
+val spawnerTimer = paperMinecraft !in setOf("1.21.3", "1.21.1", "1.21")
+sourceSets.main {
+    java.srcDir(if (spawnerTimer) "src/timer/java" else "src/noTimer/java")
+    java.srcDir(if (paperMinecraft in setOf("1.21.1", "1.21")) "src/playerRange/java" else "src/range/java")
+}
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
@@ -160,6 +167,7 @@ sourceSets.test {
 
 tasks.test {
     useJUnitPlatform()
+    systemProperty("unified.test.minecraft", paperMinecraft) // what each Paper API can tell differs
 }
 
 // A legacy target without a stable Paper build has no Paper JAR; the current release's API needs a newer Java there.

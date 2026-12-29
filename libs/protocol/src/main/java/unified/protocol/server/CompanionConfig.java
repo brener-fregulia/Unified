@@ -295,6 +295,13 @@ public record CompanionConfig(boolean enabled, boolean trialSpawnerCooldown, boo
                 shulkerAccessTickMicros, updatesCheck);
     }
 
+    /** This configuration with the trial spawner provider on or off (a server whose API cannot answer it). */
+    public CompanionConfig withTrialSpawnerCooldown(boolean on) {
+        return new CompanionConfig(enabled, on, shulkerSummary, requestsPerSecond, burst, requestsPerTick,
+                maxTickMicros, logRejections, entityOwner, entityOwnerNames, blockProgress, entityTimers, shulkerAccess,
+                shulkerAccessTickMicros, updatesCheck);
+    }
+
     public String toJson() {
         return """
                 {

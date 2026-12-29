@@ -42,7 +42,7 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
 
     PaperCompanion(Plugin owner, CompanionConfig config, Logger logger, MonotonicClock clock) {
         this.owner = owner;
-        this.config = config;
+        this.config = available(config);
         RateLimitedLog log = new RateLimitedLog(new RateLimitedLog.Sink() {
             @Override
             public void warn(String line) {
@@ -54,7 +54,7 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
                 logger.info(line);
             }
         }, config.logRejections(), MonotonicClock.system());
-        this.endpoint = new CompanionEndpoint<>(config, clock, log, this);
+        this.endpoint = new CompanionEndpoint<>(this.config, clock, log, this);
     }
 
     /** SC9.2: deferred OFFER_CHANGED frames, once per tick (returns at once when none is pending). */
@@ -91,8 +91,13 @@ final class PaperCompanion implements PluginMessageListener, Listener, Companion
 
     /** A configuration changed live (SC9.1): provider checks and the endpoint use it from the next frame. */
     void reconfigure(CompanionConfig config) {
-        this.config = config;
-        endpoint.reconfigure(config);
+        this.config = available(config);
+        endpoint.reconfigure(this.config);
+    }
+
+    /** What this server can really answer: a provider its Paper API lacks is not offered, whatever the file says. */
+    static CompanionConfig available(CompanionConfig config) {
+        return TrialSpawnerTimer.AVAILABLE ? config : config.withTrialSpawnerCooldown(false);
     }
 
     /** Ends every session with a BYE (live disable). */

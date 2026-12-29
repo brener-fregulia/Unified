@@ -12,6 +12,30 @@
     "emi-neoforge": "EMI for NeoForge (RV4)",
     "jei-forge": "Just Enough Items for Forge 1.21.1 with its required MezzConfig (RV4): the only recipe viewer with a Forge build in range"
   },
+  "not_applicable": {
+    "emi": {
+      "minecraft": [
+        "1.21.2",
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3",
+        "26.4",
+        "26.4.1"
+      ],
+      "reason": "no official EMI for this Minecraft release: 1.21.1 is the last (checked 2026-12-29)"
+    }
+  },
   "mods": [
     {
       "group": "ipn",

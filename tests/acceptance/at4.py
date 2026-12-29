@@ -326,6 +326,14 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def not_applicable(group, minecraft, manifest=None):
+    """Why a compatibility group cannot exist for a target (checked upstream and recorded in the manifest), or None. A
+    group that is merely not pinned stays BLOCKED."""
+    manifest = manifest or json.loads(COMPAT_MANIFEST.read_text(encoding="utf-8"))
+    record = manifest.get("not_applicable", {}).get(group, {})
+    return record.get("reason") if minecraft in record.get("minecraft", ()) else None
+
+
 def compatibility_mods(group, minecraft, online=False, cache=None, manifest=None):
     """(paths, problem): the verified JARs of one compatibility group (SA3.3) for one target, fetched and checked
     exactly like the optimization mods."""

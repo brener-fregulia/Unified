@@ -113,6 +113,17 @@ class PaperAdminCommandTest {
         }
     }
 
+    private static final String SPAWNER =
+            TrialSpawnerTimer.AVAILABLE ? "unified:trial_spawner_cooldown (schema 1), " : "";
+
+    @Test
+    void theTrialSpawnerTimerExistsExactlySincePaper1214() {
+        assertEquals(!Set.of("1.21", "1.21.1", "1.21.3").contains(System.getProperty("unified.test.minecraft")),
+                TrialSpawnerTimer.AVAILABLE);
+        assertEquals(TrialSpawnerTimer.AVAILABLE,
+                PaperCompanion.available(CompanionConfig.defaults()).trialSpawnerCooldown());
+    }
+
     @Test
     void consoleStatusReportsTheRuntime() {
         List<String> lines = runAsConsole("status");
@@ -121,7 +132,8 @@ class PaperAdminCommandTest {
         assertTrue(has(lines, "Companion: enabled and running"), lines::toString);
         assertTrue(has(lines, "Channel unified:companion: incoming registered, outgoing registered"),
                 lines::toString);
-        assertTrue(has(lines, "Capabilities: unified:trial_spawner_cooldown (schema 1)"), lines::toString);
+        // The file switches the provider on; a Paper API without the timer still never offers it.
+        assertTrue(has(lines, "Capabilities: " + SPAWNER + "unified:entity_owner (schema 1)"), lines::toString);
     }
 
     @Test
@@ -135,9 +147,11 @@ class PaperAdminCommandTest {
     @Test
     void validatePassesLocallyAndFailsAMissingChannel() {
         List<String> healthy = runAsConsole("validate");
-        assertTrue(has(healthy, "Summary: 8 PASS, 0 WARN, 0 FAIL"), healthy::toString);
-        assertTrue(has(healthy, "[PASS] Provider trial_spawner_cooldown: Paper trial spawner API present"),
-                healthy::toString);
+        assertTrue(has(healthy, TrialSpawnerTimer.AVAILABLE ? "Summary: 8 PASS, 0 WARN, 0 FAIL"
+                : "Summary: 7 PASS, 1 WARN, 0 FAIL"), healthy::toString);
+        assertTrue(has(healthy, TrialSpawnerTimer.AVAILABLE
+                ? "[PASS] Provider trial_spawner_cooldown: Paper trial spawner API present"
+                : "[WARN] Provider trial_spawner_cooldown: not offered: "), healthy::toString);
         assertTrue(has(healthy, "[PASS] Runtime dependency Gson"), healthy::toString);
         assertTrue(has(healthy, "no client connection was tested"), healthy::toString);
 
@@ -171,7 +185,7 @@ class PaperAdminCommandTest {
         companion.onPluginMessageReceived(ProtocolLimits.CHANNEL, alex,
                 Codec.encode(new Message.Hello(1, 1), Direction.SERVERBOUND));
         assertEquals(List.of("Alex: negotiated Unified session", "Protocol: 1",
-                "Granted capabilities: unified:trial_spawner_cooldown (schema 1), unified:entity_owner (schema 1), unified:block_progress (schema 1), unified:entity_timers (schema 1)",
+                "Granted capabilities: " + SPAWNER + "unified:entity_owner (schema 1), unified:block_progress (schema 1), unified:entity_timers (schema 1)",
                 "Shulker Access now: unavailable, the provider is off (providers.shulker_access)",
                 "Client channel: announced unified:companion"), runAsConsole("player", "Alex"));
 

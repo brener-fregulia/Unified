@@ -146,6 +146,10 @@ final class PaperDiagnostics implements CompanionDiagnostics.Source {
     /** The Paper API calls {@link TrialSpawnerReader} makes exist in the running server (no block is read). */
     static Check trialSpawnerApi() {
         String name = "Provider trial_spawner_cooldown";
+        if (!TrialSpawnerTimer.AVAILABLE) {
+            return Check.warn(name, "not offered: Paper's API has no trial spawner timer before 1.21.4; clients show "
+                    + "what they show without a companion");
+        }
         try {
             TrialSpawner.class.getMethod("getCooldownEnd");
             org.bukkit.block.data.type.TrialSpawner.class.getMethod("getTrialSpawnerState");

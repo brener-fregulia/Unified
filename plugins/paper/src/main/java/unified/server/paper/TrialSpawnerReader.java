@@ -26,12 +26,15 @@ final class TrialSpawnerReader {
         if (data.getTrialSpawnerState() != org.bukkit.block.data.type.TrialSpawner.State.COOLDOWN) {
             return of(false, 0, 0, false);
         }
+        if (!TrialSpawnerTimer.AVAILABLE) {
+            return null; // never offered there (PaperCompanion.available); nothing is made up
+        }
         if (!(block.getState(false) instanceof TrialSpawner spawner)) {
             return null;
         }
         // Frozen and not stepping: game time does not advance, so the client must not count down.
         boolean frozen = ticks.isFrozen() && !ticks.isStepping();
-        return of(true, block.getWorld().getGameTime(), spawner.getCooldownEnd(), frozen);
+        return of(true, block.getWorld().getGameTime(), TrialSpawnerTimer.end(spawner), frozen);
     }
 
     /** The protocol answer, kept apart from the Bukkit reads so both platforms' encodings can be compared in tests. */

@@ -1661,6 +1661,7 @@
       "module": "tests/recipe-viewers",
       "expected": "PASS",
       "suites": [
+        "at2",
         "rv4"
       ],
       "compat_mods": [
@@ -1741,6 +1742,54 @@
       "minecraft": "26.3",
       "role": "server working directory (AT3-FORGE-TCP)",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.10": {
+      "platform": "Paper 1.21.10 build 130 (separate process, Java 21)",
+      "minecraft": "1.21.10",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.10)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.8": {
+      "platform": "Paper 1.21.8 build 60 (separate process, Java 21)",
+      "minecraft": "1.21.8",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.8)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.7": {
+      "platform": "Paper 1.21.7 build 32 (separate process, Java 21)",
+      "minecraft": "1.21.7",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.7)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.6": {
+      "platform": "Paper 1.21.6 build 48 (separate process, Java 21)",
+      "minecraft": "1.21.6",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.6)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.4": {
+      "platform": "Paper 1.21.4 build 232 (separate process, Java 21)",
+      "minecraft": "1.21.4",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.4)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.3": {
+      "platform": "Paper 1.21.3 build 83 (separate process, Java 21)",
+      "minecraft": "1.21.3",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.3)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21.1": {
+      "platform": "Paper 1.21.1 build 133 (separate process, Java 21)",
+      "minecraft": "1.21.1",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "paper-1.21": {
+      "platform": "Paper 1.21 build 130 (separate process, Java 21)",
+      "minecraft": "1.21",
+      "role": "Paper working directory (AT3-PAPER-TCP on 1.21)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     }
   },
   "server_adapters": {
@@ -1806,7 +1855,8 @@
       "launcher": "java -jar paper-26.3-277.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
       "companion": "universal unified-server production JAR (or the unified-server-<v>-paper fallback) copied into plugins/",
       "note": "Qualified for Shulker Access 2026-12-22 (docs/qa/sa4.md#build-277-qualification-2026-12-22)."
-    },    "paper-process-26.3-278": {
+    },
+    "paper-process-26.3-278": {
       "status": "implemented",
       "fixture": "paper-26.3",
       "launcher": "java -jar paper-26.3-278.jar --nogui in the fixture; Paperclip cache outside it (bundlerRepoDir)",
@@ -1880,6 +1930,54 @@
       "fixture": "fabric-26.4",
       "launcher": "as fabric-inprocess-26.3 on 26.4 (MV2.2)",
       "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "paper-process-1.21.10-130": {
+      "status": "implemented",
+      "fixture": "paper-1.21.10",
+      "launcher": "java -jar paper-1.21.10-130.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21.8-60": {
+      "status": "implemented",
+      "fixture": "paper-1.21.8",
+      "launcher": "java -jar paper-1.21.8-60.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21.7-32": {
+      "status": "implemented",
+      "fixture": "paper-1.21.7",
+      "launcher": "java -jar paper-1.21.7-32.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21.6-48": {
+      "status": "implemented",
+      "fixture": "paper-1.21.6",
+      "launcher": "java -jar paper-1.21.6-48.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21.4-232": {
+      "status": "implemented",
+      "fixture": "paper-1.21.4",
+      "launcher": "java -jar paper-1.21.4-232.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21.3-83": {
+      "status": "implemented",
+      "fixture": "paper-1.21.3",
+      "launcher": "java -jar paper-1.21.3-83.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21.1-133": {
+      "status": "implemented",
+      "fixture": "paper-1.21.1",
+      "launcher": "java -jar paper-1.21.1-133.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
+    },
+    "paper-process-1.21-130": {
+      "status": "implemented",
+      "fixture": "paper-1.21",
+      "launcher": "java -jar paper-1.21-130.jar --nogui in the fixture, on Java 21; Paperclip cache outside it (bundlerRepoDir)",
+      "companion": "unified-server-<v>-paper production JAR copied into plugins/"
     }
   },
   "fast": {

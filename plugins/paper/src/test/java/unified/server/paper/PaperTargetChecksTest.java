@@ -118,7 +118,16 @@ class PaperTargetChecksTest {
     }
 
     @Test
+    void withoutATimerInTheApiNothingIsAnswered() {
+        org.junit.jupiter.api.Assumptions.assumeFalse(TrialSpawnerTimer.AVAILABLE);
+        PaperTargetChecks c = checks(CompanionConfig.defaults());
+        c.isLoaded(SPAWNER);
+        assertNull(c.extract(SPAWNER, TrialSpawnerCooldown.GRANT, null), "no time is made up");
+    }
+
+    @Test
     void coolingDownReadsTheAuthoritativeEndAndNothingIsWritten() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(TrialSpawnerTimer.AVAILABLE);
         PaperTargetChecks c = checks(CompanionConfig.defaults());
         c.isLoaded(SPAWNER);
         Extracted e = TrialSpawnerReader.read(fakes.of(Block.class, Map.of()), ticks());
@@ -131,6 +140,7 @@ class PaperTargetChecksTest {
 
     @Test
     void otherStatesAreNotCoolingDownAndFrozenTimeStopsTheCountdown() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(TrialSpawnerTimer.AVAILABLE);
         Block[] holder = new Block[1];
         World[] world = new World[1];
         world[0] = fakes.of(World.class, Map.of("getGameTime", a -> 1_000L));

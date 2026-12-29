@@ -48,7 +48,8 @@ OPENAL_VERSIONS = {"1.21": "3.3.3", "1.21.1": "3.3.3", "1.21.2": "3.3.3", "1.21.
 # MV2.3: the Fabric client targets and the data version of each (world_version in the client JAR's version.json).
 DEFAULT_TARGET = "26.3"
 # Ports with a stable Paper build, the one tests/server-runtime pins; only AT3-PAPER-TCP runs there.
-PAPER_PORTS = {"26.2": "135", "26.1.2": "74", "1.21.11": "133"}
+PAPER_PORTS = {"26.2": "135", "26.1.2": "74", "1.21.11": "133", "1.21.10": "130", "1.21.8": "60", "1.21.7": "32",
+               "1.21.6": "48", "1.21.4": "232", "1.21.3": "83", "1.21.1": "133", "1.21": "130"}
 DATA_VERSIONS = {"1.21": 3953, "1.21.1": 3955, "1.21.2": 4080, "1.21.3": 4082, "1.21.4": 4189, "1.21.5": 4325, "1.21.6": 4435, "1.21.7": 4438, "1.21.8": 4440, "1.21.9": 4554, "1.21.10": 4556, "1.21.11": 4671, "26.1": 4786, "26.1.1": 4788, "26.1.2": 4790, "26.2": 4903, "26.3": 5023, "26.4": 5136,
                  "26.4.1": 5141}
 EULA_FIXTURE = Path.home() / ".local/share/unified/acceptance/eula/fabric-26.3"
@@ -1537,7 +1538,11 @@ def main():
         else:
             RUN["extra_mods"]["optimized"] = mods
             print(f"Optimization mods ({args.minecraft or '26.3'}): " + ", ".join(m.name for m in mods), flush=True)
+    inapplicable = {}
     for group in dict.fromkeys(g for c in selected for g in c.get("compat_mods", ())):
+        if reason := at4.not_applicable(group, args.minecraft or "26.3"):
+            inapplicable[group] = reason
+            continue
         mods, problem = at4.compatibility_mods(group, args.minecraft or "26.3", args.online)
         if problem:
             at4_blocked["compat:" + group] = f"compatibility mods unavailable: {problem}"
@@ -1664,6 +1669,7 @@ def main():
         CURRENT.stats = {}
         CURRENT.reservation = RUN["reservations"].get(case["id"])
         try:
+            missing = next((inapplicable[g] for g in case.get("compat_mods", ()) if g in inapplicable), None)
             blocked = at4_blocked.get(case.get("environment")) or next(
                 (at4_blocked["compat:" + g] for g in case.get("compat_mods", ()) if "compat:" + g in at4_blocked),
                 None) or (at4_blocked.get("graphical") if at4.instances(case).get("client") else None)
@@ -1674,7 +1680,9 @@ def main():
                 # SA4.1: no graphical case starts unless the focus monitor demonstrably works right now.
                 if problem := RUN["guard"].locked() or RUN["guard"].verify():
                     blocked = f"focus monitor unavailable before the case ({problem}); not started"
-            if blocked:
+            if missing:
+                status, detail = "NOT_APPLICABLE", missing
+            elif blocked:
                 status, detail = "BLOCKED", blocked
             elif case["kind"] == "game":
                 status, detail = run_game(case, evidence, args.timeout, args.window_output, args.online, adapters)

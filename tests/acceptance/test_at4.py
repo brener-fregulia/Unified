@@ -196,6 +196,15 @@ class At4Test(unittest.TestCase):
             self.assertEqual([], paths)
             self.assertIn("SHA-256 differs", problem)
 
+    def test_a_viewer_without_an_official_build_is_not_applicable(self):
+        self.assertIn("no official EMI", at4.not_applicable("emi", "26.3"))
+        self.assertIsNone(at4.not_applicable("emi", "1.21.1"), "1.21.1 has one")
+        self.assertIsNone(at4.not_applicable("jei", "1.21.9"), "not recorded: stays BLOCKED")
+        manifest = json.loads(at4.COMPAT_MANIFEST.read_text(encoding="utf-8"))
+        for group, record in manifest["not_applicable"].items():
+            pinned = {m["minecraft"] for m in manifest["mods"] if m["group"] == group}
+            self.assertFalse(pinned & set(record["minecraft"]), group)
+
     def test_compatibility_manifest_is_pinned_for_both_targets(self):
         manifest = json.loads(at4.COMPAT_MANIFEST.read_text(encoding="utf-8"))
         for minecraft in ("26.3", "26.4"):
