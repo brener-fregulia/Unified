@@ -35,7 +35,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.1.1 | (10 blocked) | — | — | — |
 | 26.1.2 | (10 blocked) | — | — | TCP 1 |
 | 26.2 | (10 blocked) | — | — | — |
-| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2 | build 2<br>TCP 1 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 4<br>transactions 3 |
+| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2 | build 2<br>TCP 1 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
 | 26.4.1 | (10 blocked) | — | — | — |
 
 ## Recipe viewers
@@ -367,6 +367,7 @@ file has them in full.
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `6c7f53d2a41f` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-LUCKPERMS-278, AT3-PAPER-TCP-278, SA32-PAPER-278, SA4-PAPER-UNQUALIFIED | `dde17dc8` | `d63b724636b7`, `86ada680b96a` | run-e_wdvpp5, 2026-12-28 09:48 |
 | paper | DEDICATED_TCP_VERIFIED | PASS: SA4-PAPER-UNQUALIFIED | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP, AT3-PAPER-TCP-277, SA4-PAPER-UNQUALIFIED | `1ad6454f` | `4f1cf911779f`, `876afca2022e` | run-5j9w1eq7, 2026-12-29 13:49 |
 | paper | TRANSACTION_QUALIFIED | BLOCKED: SA4-PAPER-TCP-278 | `dde17dc8` | — | run-evckczaw, 2026-12-28 08:50 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-mjzf6ymt, 2026-12-28 08:57 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-he7qgp2z, 2026-12-28 09:08 |
@@ -374,6 +375,7 @@ file has them in full.
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-277 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-avpwtr_t, 2026-12-28 09:55 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-h9ii4rsd, 2026-12-28 10:00 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `9725885f` | `27bfc6a9b24a`, `db098f5583a6`, `1402f5b36c39` | run-3hr84q3b, 2026-12-29 11:19 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP, SA4-PAPER-TCP-277 | `1ad6454f` | `4f1cf911779f`, `db098f5583a6`, `876afca2022e` | run-5j9w1eq7, 2026-12-29 13:49 |
 
 ### 26.4.1
 
