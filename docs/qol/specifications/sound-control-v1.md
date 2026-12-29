@@ -347,6 +347,10 @@ feature publishes the new rule table and calls
 `SoundManager.refreshCategoryVolume(SoundSource.MASTER)` on the client
 thread. This vanilla method recomputes the gain of every playing instance
 through the hooked `calculateVolume(SoundInstance)`.
+Up to Minecraft 1.21.5 that method stops a sound whose gain becomes zero;
+there Unified sets the recomputed gain itself, so that a muted sound can be
+unmuted (2026-12-29). Moving a vanilla volume slider still stops a sound
+that is muted at that moment on those versions.
 
 | Sound kind | Already playing when the rule changes | Next playback |
 | --- | --- | --- |
