@@ -704,14 +704,41 @@ nested `unified-server-common` as Loom remaps it for Fabric. Such a JAR passes
 `verifyDist` and the game tests, which run from class folders, and fails only when
 the game first uses the companion. The guard now reads nested libraries too.
 
-### 1.21.3: work in progress
+### 1.21.3 and 1.21.2 (2026-12-29)
 
-It compiles on the three loaders, test sources included, and is not in `main`
-(`wip/legacy-1.21.3`). What 1.21.4 introduced and 1.21.3 lacks:
+One set of adapters (`targets/mc1_21_3`) serves both. The older game differs as follows:
 
-- a strict mode in Gson (`StrictReader`), named HUD layers in Fabric API
-  (`EraHooks` draws after the whole HUD) and one base class for scrolling widgets;
-- the furnace's fuel duration in its saved data: Block Progress reads it there,
-  so three server game tests fail. It needs an accessor for the furnace's own data;
-- Fabric's client game-test module: it starts at 1.21.4. The branch uses the
-  1.21.4 build of it; whether it runs on 1.21.3 is not known.
+| Difference from 1.21.4 | Handled by |
+| --- | --- |
+| Gson has no strict mode; Fabric API has no named HUD layers; scrolling widgets have no common base class | `StrictReader`, `EraHooks`, the adapters of the widgets |
+| The furnace keeps its fuel duration in its own data only | An accessor for the furnace's data; Block Progress shows the same rows |
+| A list looks up the clicked row as if every row had the same height | `RowList.mouseClicked`: rows of different heights are clicked where they are drawn |
+| Fabric's client game-test module starts at 1.21.4 | `olderGameTestModule` in the root build script makes a copy at build time, for tests only: without the Mixins whose targets are missing |
+| 1.21.2 has no Forge and no Paper release | Two JARs for that target: Fabric and NeoForge |
+| Paper's public API has the end of a trial spawner's cooldown only since 1.21.4 | No Paper JAR for 1.21.3 and older |
+
+**Found on the way.** These were defects of the product, not of the ports:
+
+- *1.21.4 and older:* Minecraft slows a ridden mount by 2 % each tick, so Target Info
+  showed 2 % too much speed and up to 9 % too much jump height. `EraRiding.KEPT` holds
+  the factor; the scenario compares both with a real ride.
+- *1.21.4 on Fabric:* the game did not start, because a Mixin asked for a local
+  variable by its type, and Fabric's older game JARs carry no variable names. NeoForge and Forge
+  do. A Mixin for these targets remembers the value with `@Share` instead.
+
+### 1.21.1 and 1.21 (2026-12-29)
+
+`targets/mc1_21_1` serves both; 1.21 adds only `targets/mc1_21/absent.txt` and a test adapter.
+
+| Difference from 1.21.2 | Handled by |
+| --- | --- |
+| Screens and HUD are drawn at once with a global color; sprites have no render type | `EraGui`, `EraEffects`, `HudEraMixin`, `TooltipPart` |
+| The client has the recipes themselves | `RecipeResults`, `RecipeBookSearchMixin` |
+| The mouse handler counts the wheel, and `GameRenderer` computes both fields of view | `ZoomMouseMixin`, `ZoomCameraFovMixin` |
+| The cursor packet raises the menu's state number, which the client does not take over | `OwnerSlots.cursorChanged` sends the whole content after Shulker Access changed the cursor. The check for stale requests is unchanged |
+| Only a menu itself may tell where a list draws a row; a container is locked with a key's name | Test adapters (`EraRows`, `EraData.lock`) |
+| 1.21 on NeoForge 21.0: attribute lines are Minecraft's own | The loader's `AttackDamageLineMixin` is left out |
+| 1.21 on Forge 51: its game-test server does not fire the event that starts servers | A test Mixin fires it; real servers have it |
+
+A Mixin handler with the wrong parameters is found only when its class loads. The
+name check of `MixinTargetsTest` does not see it, so each target also needs a packaged start.
