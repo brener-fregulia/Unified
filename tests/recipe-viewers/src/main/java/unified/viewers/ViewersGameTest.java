@@ -782,7 +782,10 @@ public final class ViewersGameTest implements FabricClientGameTest {
     }
 
     private void settle() {
-        ctx.waitTicks(15); // REI searches on its own threads
+        ctx.waitTicks(15);
+        // REI searches on its own threads; on a busy computer the list is still that of the former text.
+        ctx.waitFor(mc -> !viewer.stillSearching(), 400);
+        ctx.waitTicks(2);
     }
 
     private void ready() {

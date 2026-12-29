@@ -57,6 +57,25 @@ public class ReiProbe implements REIClientPlugin, Viewer {
         field().setText(text);
     }
 
+    /** REI's API does not tell, so this looks at its search manager; a version without these names has the fixed wait. */
+    @Override
+    public boolean stillSearching() {
+        try {
+            Class<?> list = Class.forName("me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListSearchManager");
+            Object manager = read(list.getField("INSTANCE").get(null), "searchManager");
+            Object running = read(manager, "executor");
+            return running != null && !((java.util.concurrent.Future<?>) read(running, "future")).isDone();
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            return false;
+        }
+    }
+
+    private static Object read(Object owner, String field) throws ReflectiveOperationException {
+        var f = owner.getClass().getDeclaredField(field);
+        f.setAccessible(true);
+        return f.get(owner);
+    }
+
     private static TextField field() {
         return REIRuntime.getInstance().getSearchTextField();
     }

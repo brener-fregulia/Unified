@@ -20,6 +20,11 @@ interface Viewer {
 
     String searchText();
 
+    /** Whether a search still runs, so that {@link #results} are those of the text before; false when it cannot tell. */
+    default boolean stillSearching() {
+        return false;
+    }
+
     /** The items the viewer lists for the current search, in its order. */
     List<ItemStack> results();
 

@@ -181,6 +181,9 @@ forge_game() {
   viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run ;; esac
   # Fast IP Ping counts reverse lookups with a resolver on the boot class path, as on Fabric.
   [ "$scenario" != fastipping ] || probe=("--jvm-arg=-Xbootclasspath/a:$root/client/fabric/build$port/classes/java/dnsprobe:$root/client/fabric/build$port/resources/dnsprobe")
+  if [ "$scenario" = fastipping ] && [ ! -d "$root/client/fabric/build$port/classes/java/dnsprobe" ]; then
+    echo "the resolver that counts lookups is not built: run :client:fabric:dnsprobeClasses for this target" >&2; exit 2
+  fi
   case "$mc" in 26.3|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.3 only" >&2; exit 2 ;; esac
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge${port:+-$mc}/run-gametest-${scenario%restart}"
