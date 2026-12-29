@@ -3163,23 +3163,6 @@
   {
    "minecraft": "1.21.9",
    "loader": "neoforge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "a2d5f8f25198",
-   "date": "2026-12-29 15:40",
-   "evidence": "packaged NeoForge game b3da462e",
-   "artifacts": {
-    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-neoforge.jar": "b3da462e8d599d7675c5aaf28a844cf3f6b882cf5724cdd2a1bdc1cac4ca1fd5"
-   },
-   "results": {
-    "FAIL": [
-     "nosuchscenario"
-    ]
-   },
-   "note": "commit the JAR was built from, by the reflog of its checkout"
-  },
-  {
-   "minecraft": "1.21.9",
-   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:04",

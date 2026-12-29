@@ -28,7 +28,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.6 | client 8<br>viewers 1<br>(10 blocked) | client 3<br>viewers 1 | client 21 | (1 blocked) |
 | 1.21.7 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.8 | build 2<br>client 33 (1 blocked)<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
-| 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 22 (**FAIL nosuchscenario**)<br>viewers 1 | build 2<br>client 21 | — |
+| 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
 | 1.21.10 | client 38<br>viewers 2 (3 blocked)<br>(10 blocked) | viewers 1 | client 3 | (1 blocked) |
 | 1.21.11 | build 2<br>client 38<br>TCP (6 blocked)<br>transactions (2 blocked)<br>viewers 5<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 1 | build 2<br>TCP 1 |
 | 26.1 | (10 blocked) | — | — | — |
@@ -299,7 +299,6 @@ file has them in full.
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo, inventorytabs, mousetweaks, inventorysearch, unifiedsearch, chatheads, shulkerpreview, lightoverlay, containeraccess, enhanceddebug, keyboardmap, soundcontrol, foodhud, effecthud, armorhud, itemtooltip, zoom, fastquit, fastipping, settings, settingsrestart; FAIL: enhancedstats | `ce7564aa` | — | NeoForge lane-p2, 2026-12-29 14:41. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `c979589e` | — | NeoForge statistics reruns, 2026-12-29 15:03. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c22c5c62` | `b3da462e8d59` | packaged NeoForge game b3da462e, 2026-12-29 15:24. commit the JAR was built from, by the reflog of its checkout |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | FAIL: nosuchscenario | `a2d5f8f2` | `b3da462e8d59` | packaged NeoForge game b3da462e, 2026-12-29 15:40. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `b3da462e8d59` | packaged NeoForge game b3da462e, 2026-12-29 15:04. commit the JAR was built from, by the reflog of its checkout |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `2d8bfd34da43`, `973655f28f82` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: lightoverlay | `6b1c9ad0` | `e6aa0679e941` | packaged Forge game e6aa0679, 2026-12-28 17:12. commit the JAR was built from, by the reflog of its checkout |
