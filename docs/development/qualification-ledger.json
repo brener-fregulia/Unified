@@ -515,6 +515,22 @@
    "minecraft": "1.21.1",
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
+   "date": "2026-12-29",
+   "evidence": "NeoForge Sound Control reruns",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "soundcontrol",
+     "enhancedstats"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "21e1339d12b366bd94f4358a3fb7be0b676f816f",
    "date": "2026-12-29",
    "evidence": "NeoForge reload listener fix",
@@ -1603,6 +1619,22 @@
   },
   {
    "minecraft": "1.21.5",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
+   "date": "2026-12-29 14:38",
+   "evidence": "NeoForge lane-r42",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "targetinfo",
+     "inventorytabs"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.5",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -1981,7 +2013,9 @@
      "targetinfo",
      "inventorytabs",
      "mousetweaks",
-     "inventorysearch"
+     "inventorysearch",
+     "unifiedsearch",
+     "chatheads"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
@@ -2657,6 +2691,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "ce7564aada558f3ad8cbb4fd4f072f024fd05495",
+   "date": "2026-12-29 14:41",
+   "evidence": "NeoForge lane-p2",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "targetinfo"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
   },
   {
    "minecraft": "1.21.9",

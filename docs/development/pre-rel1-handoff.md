@@ -468,6 +468,11 @@ given to anyone.
 - Automated clients asked SDL for `x11` on Windows too, so none started there.
 - The statistics scenario needed distances that games before 1.21.11 do not have.
 - A recipe viewer run on NeoForge started with REI's settings of the run before it.
+- The recipe viewer scenario read REI's list before REI had finished its search on a busy computer.
+- Fast IP Ping's packaged scenario started without the resolver that counts lookups when nothing had built it.
+- REI cannot start in the development game of NeoForge 1.21.11. NeoForge scenarios now run on an installed game too
+  (all targets but 1.21): `MC=<version> bash tests/packaged/settings.sh start neoforge game-<scenario>`, after
+  `install neoforge` and `./gradlew -Punified.mc=<version> collectJars :tests:neoforge-gametest:jar`.
 - `verifyDist` compares a JAR with the build folder, not with the sources: an old build folder can hide a removed class.
   Release builds need a new checkout ([release metadata](release-metadata.md)).
 
