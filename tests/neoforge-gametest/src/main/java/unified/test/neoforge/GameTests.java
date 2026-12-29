@@ -26,17 +26,24 @@ public final class GameTests {
     private static void endWithTheGame() {
         Thread watcher = new Thread(() -> {
             try {
-                boolean seen = false;
-                while (true) {
-                    Thread.sleep(2_000);
-                    boolean running = Thread.getAllStackTraces().keySet().stream()
-                            .anyMatch(thread -> thread.getName().equals("Render thread"));
-                    if (seen && !running) {
-                        Thread.sleep(15_000); // the evidence is written
-                        Runtime.getRuntime().halt(1);
-                    }
-                    seen |= running;
+                Thread game = null;
+                while (game == null) {
+                    Thread.sleep(200);
+                    game = Thread.getAllStackTraces().keySet().stream()
+                            .filter(thread -> thread.getName().equals("Render thread")).findFirst().orElse(null);
                 }
+                while (game.isAlive()) {
+                    Thread.sleep(200);
+                    // NeoForge 21.9 to 21.11 show a failed game's error in a window whatever CI says, and wait there for a
+                    // click. The failure is already in the log.
+                    for (StackTraceElement frame : game.getStackTrace()) {
+                        if (frame.getClassName().endsWith(".FatalErrorReporting")) {
+                            Runtime.getRuntime().halt(1);
+                        }
+                    }
+                }
+                Thread.sleep(15_000); // the evidence is written
+                Runtime.getRuntime().halt(1);
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
             }
