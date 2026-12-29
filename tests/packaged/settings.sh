@@ -4,7 +4,7 @@
 #   tests/packaged/settings.sh install neoforge|fabric|forge     official installer into tests/packaged/run/settings-<loader>/
 #   tests/packaged/settings.sh server neoforge|forge             official server install into tests/packaged/run/server-<loader>/
 #   tests/packaged/settings.sh start neoforge [client|legacy|no-kotlin|with-kotlin]
-#   tests/packaged/settings.sh start forge
+#   tests/packaged/settings.sh start forge [client|with-mixinextras]
 #   tests/packaged/settings.sh start fabric [client|upgrade|old|legacy|no-kotlin|with-kotlin|no-fabric-api|with-modmenu|preview]
 #
 # Since R2.4 Unified needs no Kotlin runtime: client, upgrade and no-fabric-api run without Fabric Language Kotlin or
@@ -16,6 +16,8 @@
 #   mod, which registers a synthetic provider; "legacy" adds the former standalone unified-settings-neoforge JAR from
 #   $LEGACY_DIR (NeoForge must refuse: incompatible). The test mod writes unified_settings_neoforge_test-report.txt
 #   (see SettingsNeoForgeRuntimeTest).
+# forge: the separate Forge JAR and its runtime test mod. with-mixinextras (below Forge 60, where Unified brings its own
+#   MixinExtras) adds a mod that nests an older one; Forge must take one copy and Unified must start.
 # fabric: Fabric API, the production client JAR from dist/ and the Fabric runtime game test (tests/settings-runtime,
 #   scenario Client), plus the fabric-client-gametest-api-v1 module that production Fabric API does not ship (from the
 #   Gradle cache).
@@ -223,6 +225,7 @@ start() {
       printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
       cp "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/settings-forge-runtime-*.jar")" \
         "$(one "$root/client/forge/build$([ "$mc" = 26.3 ] || echo "/$mc")/libs/unified-client-*-forge.jar")" "$dir/mods/"
+      [ "$scenario" != with-mixinextras ] || python3 -I "$here/neighbour_mod.py" "$dir/mods"
       ;;
     fabric)
       version="fabric-loader-$FABRIC_LOADER-26.3"
