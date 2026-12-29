@@ -20,13 +20,13 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
 | 1.21 | build 2<br>client 8<br>viewers 2 | build 2 | build 2<br>client 3 (**FAIL settings**) | build 2 |
-| 1.21.1 | build 2<br>client 8<br>viewers 6 | build 2 | build 2<br>client 3 | build 2 |
+| 1.21.1 | build 2<br>client 8<br>viewers 6 | build 2<br>viewers 1 (**FAIL RV4-EMI, RV4-REI**) | build 2<br>client 3 | build 2 |
 | 1.21.2 | client 8<br>viewers 1 | — | — | — |
-| 1.21.3 | client 8<br>viewers 1 | — | client 2 | — |
+| 1.21.3 | client 8<br>viewers 1 | — | client 3 | — |
 | 1.21.4 | build 2<br>client 8<br>viewers 1 | build 2 | build 2<br>client 3 | build 2 |
 | 1.21.5 | client 6<br>viewers 1 | — | client 10 | — |
 | 1.21.6 | client 8<br>viewers 1 | — | client 6 | — |
-| 1.21.7 | client 8<br>viewers 2 | — | client 11 | — |
+| 1.21.7 | client 8<br>viewers 2 | — | client 13 | — |
 | 1.21.8 | build 2<br>client 33 (1 blocked)<br>viewers 2 (3 blocked) | build 2 | build 2<br>client 20 | build 2 |
 | 1.21.9 | client 38<br>viewers 2 | — | client 8 | — |
 | 1.21.10 | client 38<br>viewers 2 (3 blocked) | — | client 3 | — |
@@ -44,9 +44,9 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | --- | --- | --- | --- | --- |
 | 1.21 | REI | 16.0.799: PASS | 16.0.799: *not run* | n/a |
 | 1.21 | EMI | 1.1.12: *not run* | 1.1.12: *not run* | n/a |
-| 1.21.1 | JEI | 19.76.1.484: PASS | 19.76.1.484: *not run* | 19.76.1.484: *not run* |
-| 1.21.1 | REI | 16.0.799: PASS | 16.0.799: *not run* | n/a |
-| 1.21.1 | EMI | 1.1.24: PASS | 1.1.24: *not run* | n/a |
+| 1.21.1 | JEI | 19.76.1.484: PASS | 19.76.1.484: PASS | 19.76.1.484: *not run* |
+| 1.21.1 | REI | 16.0.799: PASS | 16.0.799: FAIL | n/a |
+| 1.21.1 | EMI | 1.1.24: PASS | 1.1.24: FAIL | n/a |
 | 1.21.2 | REI | 17.0.807: PASS | 17.0.807: *not run* | n/a |
 | 1.21.3 | REI | 17.0.807: PASS | 17.0.807: *not run* | n/a |
 | 1.21.4 | REI | 18.0.815: PASS | 18.0.815: *not run* | n/a |
@@ -106,6 +106,12 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `81c8365f` | `bbff2f2557bf` | run-rymmkj33, 2026-12-29 09:44 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-NONE, RV3-REI, RV4-EMI | `4c4829be` | `36c8388a0b42` | run-gg29fza8, 2026-12-29 13:18 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `c144570d6ae7`, `238af906a40c` | two new checkouts, identical bytes, 2026-12-29 13:47 |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-EMI | `f5acb3f4` | — | NeoForge viewers emi, 2026-12-29 13:40. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-EMI | `2397eb2a` | — | NeoForge viewers emi, 2026-12-29 13:40. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `f5acb3f4` | — | NeoForge viewers rei, 2026-12-29 13:44. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `2397eb2a` | — | NeoForge viewers rei, 2026-12-29 13:44. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `f5acb3f4` | — | NeoForge viewers jei, 2026-12-29 13:47. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `2397eb2a` | — | NeoForge viewers jei, 2026-12-29 13:47. development launch: the commit's compiled classes, not the packaged JAR |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `f30a78fb6641`, `06054d7f0a04` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorytabs, targetinfo | `c9951c31` | `a8a76888cc13` | packaged Forge game a8a76888, 2026-12-29 10:45. commit from the checkout's reflog at that time |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `6c3e19b3e44f` | two new checkouts, identical bytes, 2026-12-29 13:47 |
@@ -132,6 +138,7 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV3-REI | `20dd4d1f` | `7c343ea9401e` | run-tr9q1un1, 2026-12-29 09:45 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `acdf6b4e` | `332365397ea4` | run-o3aajdt0, 2026-12-29 13:31 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorytabs | `9ff237f5` | `c18c44df12a9` | packaged Forge game c18c44df, 2026-12-29 10:59. commit from the checkout's reflog at that time |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: settings | `2397eb2a` | `d57f201b07cf` | packaged Forge game d57f201b, 2026-12-29 13:47. commit from the checkout's reflog at that time |
 
 ### 1.21.4
 
@@ -181,8 +188,8 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-TABS | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `c79c94cec81b` | run-lc8wtima, 2026-12-29 10:20 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
-| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhanceddebug, enhancedstats, foodhud | `281ed061` | `ddacfccf79cd` | packaged Forge game ddacfccf, 2026-12-28 15:32. commit from the checkout's reflog at that time |
-| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorysearch, inventorytabs, lightoverlay, mousetweaks, shulkerpreview, targetinfo, unifiedsearch | `2518c764` | `bbb4135e0017` | packaged Forge game bbb4135e, 2026-12-29 13:40. commit from the checkout's reflog at that time |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `281ed061` | `ddacfccf79cd` | packaged Forge game ddacfccf, 2026-12-28 15:32. commit from the checkout's reflog at that time |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, containeraccess, enhanceddebug, inventorysearch, inventorytabs, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, targetinfo, unifiedsearch | `2518c764` | `bbb4135e0017` | packaged Forge game bbb4135e, 2026-12-29 13:48. commit from the checkout's reflog at that time |
 
 ### 1.21.8
 

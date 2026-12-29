@@ -372,6 +372,96 @@
   },
   {
    "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "f5acb3f488c2e189f1151892e1b4fe8142e3f159",
+   "date": "2026-12-29 13:40",
+   "evidence": "NeoForge viewers emi",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-EMI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "2397eb2a6b3b9e2f081ab0e0d4658c47ef0e1f6b",
+   "date": "2026-12-29 13:40",
+   "evidence": "NeoForge viewers emi",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-EMI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "f5acb3f488c2e189f1151892e1b4fe8142e3f159",
+   "date": "2026-12-29 13:44",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "2397eb2a6b3b9e2f081ab0e0d4658c47ef0e1f6b",
+   "date": "2026-12-29 13:44",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "f5acb3f488c2e189f1151892e1b4fe8142e3f159",
+   "date": "2026-12-29 13:47",
+   "evidence": "NeoForge viewers jei",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-JEI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "2397eb2a6b3b9e2f081ab0e0d4658c47ef0e1f6b",
+   "date": "2026-12-29 13:47",
+   "evidence": "NeoForge viewers jei",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-JEI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -648,6 +738,23 @@
     "PASS": [
      "chatheads",
      "inventorytabs"
+    ]
+   },
+   "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "2397eb2a6b3b",
+   "date": "2026-12-29 13:47",
+   "evidence": "packaged Forge game d57f201b",
+   "artifacts": {
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-forge.jar": "d57f201b07cfa450dae63f6164915a69870413a26c2202ca8b6a2cf848274f55"
+   },
+   "results": {
+    "PASS": [
+     "settings"
     ]
    },
    "note": "commit from the checkout's reflog at that time"
@@ -1182,9 +1289,7 @@
    },
    "results": {
     "PASS": [
-     "enhanceddebug",
-     "enhancedstats",
-     "foodhud"
+     "enhancedstats"
     ]
    },
    "note": "commit from the checkout's reflog at that time"
@@ -1194,7 +1299,7 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "2518c7642616",
-   "date": "2026-12-29 13:40",
+   "date": "2026-12-29 13:48",
    "evidence": "packaged Forge game bbb4135e",
    "artifacts": {
     "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "bbb4135e00173a5addf95b8a6c78c1895260ca34606d30f1057f2e59bc82f444"
@@ -1202,11 +1307,15 @@
    "results": {
     "PASS": [
      "chatheads",
+     "containeraccess",
+     "enhanceddebug",
      "inventorysearch",
      "inventorytabs",
+     "keyboardmap",
      "lightoverlay",
      "mousetweaks",
      "shulkerpreview",
+     "soundcontrol",
      "targetinfo",
      "unifiedsearch"
     ]
