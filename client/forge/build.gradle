@@ -94,7 +94,7 @@ def sharedFacade = layout.buildDirectory.dir('shared-facade')
 def eraTests = legacy ? [] : file('src/runtimeTestMods26/java')
 tasks.register('sharedFacade', Sync) {
     from(facade) { exclude { !it.directory && (it.path.startsWith('unified/') || new File(ownFacade, it.path).exists()) } }
-    if (legacy) from(adapters('client/neoforge-gametest')) { include 'net/**' } // Fabric API's older names
+    if (legacy) from(adapters('client/neoforge-gametest/net')) { into 'net' } // Fabric API's older names
     into sharedFacade
 }
 
