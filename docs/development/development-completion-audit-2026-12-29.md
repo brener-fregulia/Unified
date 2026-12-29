@@ -28,7 +28,7 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Recipe viewers on NeoForge and Forge, and EMI | AC-5 | Adapters built on 2026-12-29; their scenarios are running ([ledger](qualification-ledger.md)) |
 | Windows | AC-11 | Work: hosted or local runs |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
-| Rebuild with identical bytes: hosted runner and desktop agree on 26.3, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.10, 1.21.9, 1.21.7, 1.21.5, 1.21.3, 1.21.2 and 1.21.1; two new checkouts on one machine agree on 26.4.1, 1.21.11, 1.21.8, 1.21.6, 1.21.4 and 1.21. 26.4 is missing, and the release candidate itself must be rebuilt | AC-8 | Work |
+| Rebuild with identical bytes: hosted runner and desktop agree on every target except 26.4, whose hosted job publishes no hashes (26.3 at `acdf6b4e`, the others at `1ad6454f`). The release candidate itself must be rebuilt | AC-8 | Work |
 | Consolidated manual QA | AC-19 | PO, deferred by the PO |
 | BL-LIC1, BL-LIC2 | AC-18 | PO |
 
