@@ -18,6 +18,7 @@
 #   (see SettingsNeoForgeRuntimeTest).
 # forge: the separate Forge JAR and its runtime test mod. with-mixinextras (below Forge 60, where Unified brings its own
 #   MixinExtras) adds a mod that nests an older one; Forge must take one copy and Unified must start.
+# start forge|neoforge game-<scenario>: a client game scenario on the installed game with the packaged client.
 # with-server: Unified Server in the same mods folder, as a player who hosts could have it; Unified must start.
 # fabric: Fabric API, the production client JAR from dist/ and the Fabric runtime game test (tests/settings-runtime,
 #   scenario Client), plus the fabric-client-gametest-api-v1 module that production Fabric API does not ship (from the
@@ -210,9 +211,51 @@ forge_game() {
   [ "$code" = 0 ] && grep -qx "$case PASS" "$dir/evidence/verdict.txt"
 }
 
+# neoforge_game <scenario>: the same scenarios on the installed NeoForge game with the packaged client. Some mods name
+# lambdas of the installed game that the development game does not have (Architectury, so REI, on 1.21.11). Build
+# collectJars :tests:neoforge-gametest:jar :client:fabric:dnsprobeClasses. The 1.21 game needs a newer MixinExtras: not here.
+neoforge_game() {
+  local scenario="$1" base dir code=0 entry=unified.qol.dev.CoreGameTest property=qol_unified.dev.scenario value probe=()
+  local port= suffix=; [ "$mc" = 26.3 ] || port="/$mc"
+  case "$mc" in 1.21) echo "the packaged NeoForge game scenarios do not cover 1.21" >&2; exit 2 ;; 1.*) suffix=-neoforge ;; esac
+  base="$(instance neoforge)"; value="$scenario"
+  case "$scenario" in
+    fastipping|fastquit) entry=unified.optimizations.gametest.OptimizationsGameTest property=unified_optimizations.test.scenario ;;
+    viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run value=viewers ;; esac
+  if [ "$scenario" = fastipping ]; then
+    local dns="$root/client/fabric/build$port"
+    [ -d "$dns/classes/java/dnsprobe" ] || { echo "build :client:fabric:dnsprobeClasses for this target first" >&2; exit 2; }
+    probe=("--jvm-arg=-Xbootclasspath/a:$dns/classes/java/dnsprobe:$dns/resources/dnsprobe")
+  fi
+  [ -d "$base/versions" ] || { echo "run 'install neoforge' first" >&2; exit 2; }
+  dir="$here/run/run-gametest-neoforge${port:+-$mc}/run-gametest-${scenario%restart}"
+  case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac
+  rm -rf "$dir/evidence"; mkdir -p "$dir/mods" "$dir/config" "$dir/evidence"
+  for d in versions libraries; do ln -sfn "$base/$d" "$dir/$d"; done
+  printf 'onboardAccessibility:false\nshowSubtitles:true\n' > "$dir/options.txt"
+  printf 'earlyWindowControl = false\nversionCheck = false\n' > "$dir/config/fml.toml"
+  rm -f "$dir"/mods/*.jar
+  cp "$(one "$(module_build neoforge-gametest)/libs/neoforge-gametest-*.jar")" \
+    "$(one "$dist/unified-client-*$suffix.jar")" "$dir/mods/" || return 1
+  local case="NEOFORGE-$scenario"
+  case "$scenario" in
+    viewers-none) case=RV3-NONE ;;
+    viewers-*) case="RV4-$(tr '[:lower:]' '[:upper:]' <<< "${scenario#viewers-}")"
+      printf 'showLoadWarnings = false\n' > "$dir/config/neoforge-client.toml" # as in the development viewer runs
+      python3 "$root/tests/acceptance/compat_mods.py" "${scenario#viewers-}-neoforge" "$mc" "$dir/mods" || return 1 ;; esac
+  python3 -I "$here/mclaunch.py" --instance "$dir" --version "neoforge-$NEOFORGE" --java "$java" --username UnifiedTest \
+    --asset-cache "$asset_cache" --timeout 600 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
+    --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
+    --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" \
+    "--jvm-arg=-D$property=$value" "--jvm-arg=-Dunified.acceptance.case=$case" || code=$?
+  cat "$dir/evidence/verdict.txt" 2>/dev/null || echo "(no verdict)"
+  [ "$code" = 0 ] && grep -qx "$case PASS" "$dir/evidence/verdict.txt"
+}
+
 start() {
   local loader="$1" scenario="$2" dir version timeout=300; dir="$(instance "$loader")"
-  case "$loader/$scenario" in forge/game-*) forge_game "${scenario#game-}"; return ;; esac
+  case "$loader/$scenario" in forge/game-*) forge_game "${scenario#game-}"; return ;;
+    neoforge/game-*) neoforge_game "${scenario#game-}"; return ;; esac
   [ -d "$dir/versions" ] || { echo "run 'install $loader' first" >&2; exit 2; }
   local suffix=; case "$mc" in 1.*) suffix="-$loader" ;; esac  # no universal JAR where Minecraft is obfuscated
   local client_jar="$dist/unified-client-*$suffix.jar" expected="$client_version"
