@@ -449,7 +449,9 @@ freeze, EMI on 1.21 and 1.21.1, a reduced Paper companion for 1.21.3 and older, 
 **Product defects found and fixed:** on NeoForge 1.21 to 1.21.4, Unified Search and Inventory Search kept the names and
 aliases of the former language after a change of language or resource packs. NeoForge collects reload listeners there
 before Unified starts, so Unified's was added too late (fixed in `21e1339d`; NeoForge from 1.21.5, Forge and Fabric were not
-affected).
+affected). On Minecraft 1.21 to 1.21.5, on every loader, Sound Control did not list a muted sound under Recent
+(`b53cfe21`), and muting a playing loop, music or record ended it, so unmuting could not bring it back (`087f7a15`):
+those versions check the volume before they tell the listeners, and stop a sound at zero volume.
 
 The message of `d85bdcd0` claims a leak and a possible
 crash with REI on NeoForge. That was a misreading of REI: it creates two plugin objects while mods load and none later,
@@ -463,11 +465,17 @@ given to anyone.
 - A NeoForge game whose test failed stayed open until the time limit.
 - `verifyDist` did not run on Windows: it used a pattern with `*` as a path.
 - The packaged Settings scenario needed features that only a development run has.
+- Automated clients asked SDL for `x11` on Windows too, so none started there.
+- The statistics scenario needed distances that games before 1.21.11 do not have.
+- A recipe viewer run on NeoForge started with REI's settings of the run before it.
 - `verifyDist` compares a JAR with the build folder, not with the sources: an old build folder can hide a removed class.
   Release builds need a new checkout ([release metadata](release-metadata.md)).
 
 **Limits set by others**
 
+- GitHub's hosted Windows machines offer no OpenGL context that Minecraft accepts: there the client builds, `verifyDist`
+  passes and the game starts up to its window, and the graphical cases are BLOCKED. They need a Windows machine with a GPU.
+- REI 26.3.825 makes NeoForge 26.3 show a warning screen at every start (`@OnlyIn`).
 - EMI 1.1.24 can fail its own search (`EmiTagKey`, two threads on one cache); typing again works.
 - Architectury 14.0.4 on Fabric 1.21.2 and 1.21.3 announces a key release as a key press: REI's Ctrl+O undoes itself.
 - FORGE-003 is closed as a client matter ([record](../qa/r4-neoforge-client.md)).
