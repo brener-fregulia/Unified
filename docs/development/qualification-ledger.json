@@ -682,7 +682,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "aca2e65b6f18",
-   "date": "2026-12-29 16:28",
+   "date": "2026-12-29 16:34",
    "evidence": "packaged NeoForge game 150cf9f1",
    "artifacts": {
     "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "150cf9f166ac287bcddc5e0b96db6c1c39d98716f0bca04c19a61b99c5a3f153"
@@ -690,8 +690,11 @@
    "results": {
     "PASS": [
      "chatheads",
+     "containeraccess",
+     "enhanceddebug",
      "inventorysearch",
      "inventorytabs",
+     "keyboardmap",
      "lightoverlay",
      "mousetweaks",
      "shulkerpreview",
@@ -1926,7 +1929,7 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1961b0a76a21",
-   "date": "2026-12-29 16:29",
+   "date": "2026-12-29 16:34",
    "evidence": "packaged Forge game 6f87dcd2",
    "artifacts": {
     "unified-client-1.21.4.0-alpha.1-SNAPSHOT-forge.jar": "6f87dcd2f56b23da6c3cabd8cfb9e93d20b5db7b507cf5cf759a2d61f4122463"
@@ -1934,7 +1937,9 @@
    "results": {
     "PASS": [
      "enhanceddebug",
-     "mousetweaks"
+     "inventorysearch",
+     "mousetweaks",
+     "unifiedsearch"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
@@ -3229,7 +3234,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1172e6836346",
-   "date": "2026-12-29 16:30",
+   "date": "2026-12-29 16:35",
    "evidence": "packaged NeoForge game fe8a2dc3",
    "artifacts": {
     "unified-client-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "fe8a2dc3ef12419fba02c1fbe1e3dc28b8e80f71f23e2e4b5bf623a598895ce3"
@@ -3241,6 +3246,9 @@
      "containeraccess",
      "effecthud",
      "enhanceddebug",
+     "enhancedstats",
+     "fastipping",
+     "fastquit",
      "foodhud",
      "inventorysearch",
      "inventorytabs",
@@ -5498,6 +5506,21 @@
   },
   {
    "minecraft": "26.3",
+   "loader": "fabric",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "5a9b8d5befe0",
+   "date": "2026-12-29 16:30",
+   "evidence": "run-bbwejzz2",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV3-JEI",
+     "RV3-REI"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -6009,6 +6032,25 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "1961b0a76a21",
+   "date": "2026-12-29 16:36",
+   "evidence": "packaged NeoForge game c530267f",
+   "artifacts": {
+    "unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar": "c530267f9aed1012554fcb261772f1d14eb2db4d163ddaa4047a93185df6b989"
+   },
+   "results": {
+    "PASS": [
+     "inventorysearch",
+     "mousetweaks",
+     "unifiedsearch"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "26.4.1",
