@@ -575,6 +575,7 @@ final class SoundControlGameTest {
     /** SC-AC-18: the TNT fuse is its own event; TNT and Creeper explosions share one. */
     private void tntAndCreeper() {
         var heard = new LinkedHashMap<String, Float>();
+        var before = new LinkedHashMap<String, Integer>();
         SoundEventListener probe = (sound, events, range) ->
                 heard.putIfAbsent(sound.getIdentifier().toString(), SoundControlHooks.factor(sound));
         commit(Map.of(TNT_PRIMED, new SoundRule(100, true)));
@@ -584,26 +585,30 @@ final class SoundControlGameTest {
             server.runCommand("gamemode creative @a");
             server.runCommand("time set noon");
             server.runCommand("difficulty easy");
-            ctx.runOnClient(mc -> mc.getSoundManager().addListener(probe));
+            ctx.runOnClient(mc -> {
+                mc.getSoundManager().addListener(probe);
+                before.putAll(recentCounts());
+            });
             // TNT eight blocks away, primed by a redstone block: fuse sound, then the explosion.
             server.runCommand("execute at @p run setblock ~8 ~ ~ tnt");
             server.runCommand("execute at @p run setblock ~8 ~1 ~ redstone_block");
             ctx.waitTicks(100);
             ctx.runOnClient(mc -> {
                 if (audio) {
-                    check(heard.containsKey(TNT_PRIMED) && heard.get(TNT_PRIMED) == 0f, "TNT fuse muted: " + heard);
+                    check(silent(TNT_PRIMED, heard, before), "TNT fuse muted: " + heard);
                     check(heard.containsKey(EXPLODE) && heard.get(EXPLODE) == 1f, "TNT explosion audible: " + heard);
                 }
             });
             commit(Map.of(EXPLODE, new SoundRule(100, true)));
             heard.clear();
+            ctx.runOnClient(mc -> before.putAll(recentCounts()));
             server.runCommand("execute at @p run summon creeper ~ ~ ~-8 {ignited:1b,Fuse:20s,NoAI:1b}");
             ctx.waitTicks(60);
             ctx.runOnClient(mc -> {
                 if (audio) {
                     check(heard.get(CREEPER_PRIMED) != null && heard.get(CREEPER_PRIMED) == 1f,
                             "Creeper hiss is not the TNT fuse: " + heard);
-                    check(heard.get(EXPLODE) != null && heard.get(EXPLODE) == 0f,
+                    check(silent(EXPLODE, heard, before),
                             "muting the explosion event also mutes the Creeper explosion: " + heard);
                 }
                 mc.getSoundManager().removeListener(probe);
@@ -616,6 +621,23 @@ final class SoundControlGameTest {
         } else {
             skip("TNT/Creeper sound assertions (no audio device)");
         }
+    }
+
+    private static Map<String, Integer> recentCounts() {
+        var counts = new LinkedHashMap<String, Integer>();
+        SoundControlHooks.recent().forEach(e -> counts.put(e.id().toString(), e.count()));
+        return counts;
+    }
+
+    /**
+     * Whether the game was asked for the sound since {@code before} and it was silent. Up to 1.21.5 the game tells no
+     * listener about such a sound; there it is in the recent sounds once more, and nobody heard it.
+     */
+    private static boolean silent(String id, Map<String, Float> heard, Map<String, Integer> before) {
+        if (EraTest.TELLS_SILENT_SOUNDS) {
+            return heard.containsKey(id) && heard.get(id) == 0f;
+        }
+        return !heard.containsKey(id) && recentCounts().getOrDefault(id, 0) > before.getOrDefault(id, 0);
     }
 
     // ---- Scenario "soundcontrolrestart" ----

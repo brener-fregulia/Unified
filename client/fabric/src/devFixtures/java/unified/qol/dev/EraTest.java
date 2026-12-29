@@ -17,6 +17,9 @@ import unified.test.era.TestEra;
 
 /** What the scenarios ask of Minecraft in a form that differs between releases (version adapter). */
 final class EraTest {
+    /** Whether the game tells its sound listeners about a sound of volume zero; it does from 1.21.6 on. */
+    static final boolean TELLS_SILENT_SOUNDS = true;
+
     static final int SHIFT = InputConstants.MOD_SHIFT;
     static final int CONTROL = InputConstants.MOD_CONTROL;
 
