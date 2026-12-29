@@ -124,6 +124,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - Forge on Minecraft 1.21.9: the game no longer fails to start with Unified Client.
 - Minecraft 1.21 to 1.21.5: the "Recent" list of Sound Control now also shows the sounds you muted, as on newer versions,
   and muting a playing loop, music or record no longer ends it: it is heard again when you unmute it.
+- Minecraft 1.21 and 1.21.1: turning the wheel over a bundle in an inventory no longer takes an item out of it and leaves
+  the bundle on the cursor. The bundle stays where it is.
 - NeoForge on Minecraft 1.21 to 1.21.4: Unified Search and Inventory Search now follow a change of language or resource
   packs; before, they kept the names and aliases of the former language until the game was restarted.
 - NeoForge on Minecraft 1.21.x: the companion library inside the JAR was built with Fabric's internal names, so the game

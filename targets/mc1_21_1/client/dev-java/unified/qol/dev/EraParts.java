@@ -14,9 +14,6 @@ import net.minecraft.world.item.enchantment.Enchantment;
 
 /** Small things the scenarios make or read whose Minecraft form is another one in 1.21.1. */
 final class EraParts {
-    /** Whether the wheel over a bundle chooses among its contents; the game has that from 1.21.2 on. */
-    static final boolean BUNDLE_WHEEL = false;
-
     private EraParts() {
     }
 

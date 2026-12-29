@@ -328,11 +328,8 @@ final class MouseTweaksGameTest {
         check(count(10) == 0 && count(43) == 1, "a nonstackable moves whole, to the next free hotbar slot");
         int bundleBefore = count(11);
         scrollOver(11, -1);
-        if (EraParts.BUNDLE_WHEEL) {
-            check(count(11) == bundleBefore, "the bundle keeps vanilla's wheel");
-        } else {
-            check(count(11) == 0 && count(42) == 1, "without a vanilla wheel a bundle moves whole like any nonstackable");
-        }
+        check(count(11) == bundleBefore, "the bundle keeps vanilla's wheel");
+        check(carried() == 0, "and nothing is on the cursor");
         setSetting("wheel_direction", "inverted");
         int before = count(9);
         scrollOver(9, 1);

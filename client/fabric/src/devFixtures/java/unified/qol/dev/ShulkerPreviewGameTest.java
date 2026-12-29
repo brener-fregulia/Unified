@@ -81,7 +81,9 @@ final class ShulkerPreviewGameTest {
             entry(2, "{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:mending\":1}}}"),
             entry(3, "{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:efficiency\":4}}}"),
             entry(4, "{id:\"minecraft:enchanted_book\",count:1,components:{\"minecraft:stored_enchantments\":{\"minecraft:unbreaking\":3}}}"),
-            entry(10, "{id:\"minecraft:diamond\",count:1,components:{\"minecraft:custom_name\":\"Lucky gem\",\"minecraft:lore\":[\"From a test\"]}}"),
+            entry(10, "{id:\"minecraft:diamond\",count:1,components:{\"minecraft:custom_name\":"
+                    + unified.test.era.EraData.text("\"Lucky gem\"") + ",\"minecraft:lore\":["
+                    + unified.test.era.EraData.text("\"From a test\"") + "]}}"),
             entry(26, item("ender_pearl", 16))));
     private static final String TIE = box("white", List.of(entry(1, item("gold_ingot", 32)),
             entry(2, item("iron_ingot", 32))));

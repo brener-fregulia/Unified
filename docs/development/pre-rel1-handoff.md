@@ -451,7 +451,10 @@ aliases of the former language after a change of language or resource packs. Neo
 before Unified starts, so Unified's was added too late (fixed in `21e1339d`; NeoForge from 1.21.5, Forge and Fabric were not
 affected). On Minecraft 1.21 to 1.21.5, on every loader, Sound Control did not list a muted sound under Recent
 (`b53cfe21`), and muting a playing loop, music or record ended it, so unmuting could not bring it back (`087f7a15`):
-those versions check the volume before they tell the listeners, and stop a sound at zero volume.
+those versions check the volume before they tell the listeners, and stop a sound at zero volume. On Minecraft 1.21 and
+1.21.1, on every loader, the wheel over a bundle took one item out of it, put that in another slot and left the bundle on
+the cursor; nothing was lost. Unified leaves bundles alone there now. `a0857f8c` had changed the test and the
+specification to call that behaviour right; that was a mistake and is reverted.
 
 The message of `d85bdcd0` claims a leak and a possible
 crash with REI on NeoForge. That was a misreading of REI: it creates two plugin objects while mods load and none later,

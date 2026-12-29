@@ -1,6 +1,7 @@
 package unified.qol.core.era;
 
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BundleItem;
 import unified.qol.mixin.ContainerScreenEraAccessor;
 import unified.qol.mixin.ContainerScreenSlotsAccessor;
 
@@ -12,9 +13,12 @@ public final class SlotLookup {
         return ((ContainerScreenEraAccessor) screen).qolUnified$slotAt(x, y);
     }
 
-    /** Whether vanilla handles the wheel over this slot itself: never before bundles got their selection in 1.21.2. */
+    /**
+     * Whether the wheel over this slot is left to vanilla: bundles, as in later releases. Vanilla has no wheel for them
+     * before 1.21.2, but a transfer places one item with a right click, and that takes an item out of a carried bundle.
+     */
     public static boolean vanillaWheel(ContainerScreenSlotsAccessor screen, Slot slot) {
-        return false;
+        return slot.getItem().getItem() instanceof BundleItem;
     }
 
     /** Slot positions are read while drawing and hit testing: nothing to rebuild after they change. */
