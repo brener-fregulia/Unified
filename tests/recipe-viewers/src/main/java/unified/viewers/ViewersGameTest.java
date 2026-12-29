@@ -737,9 +737,34 @@ public final class ViewersGameTest implements FabricClientGameTest {
     // ---- Helpers ----
 
     private List<String> search(String text) {
+        long failures = emiSearchFailures();
         ctx.runOnClient(mc -> viewer.search(text));
         settle();
+        // Two threads of EMI 1.1.24 fill one tag cache (EmiTagKey): now and then its search dies, EMI logs that and keeps
+        // the old results. Only then, type again as a player would; any other wrong result still fails.
+        for (int again = 0; again < 3 && emiSearchFailures() > failures; again++) {
+            failures = emiSearchFailures();
+            log("EMI's own search failed for '{}'; typing it again", text);
+            ctx.runOnClient(mc -> viewer.search(""));
+            settle();
+            ctx.runOnClient(mc -> viewer.search(text));
+            settle();
+        }
         return results();
+    }
+
+    /** How often EMI logged that its own search thread failed; 0 without EMI. */
+    private long emiSearchFailures() {
+        if (!FabricLoader.getInstance().isModLoaded("emi")) {
+            return 0;
+        }
+        java.nio.file.Path file = ctx.computeOnClient(mc -> mc.gameDirectory.toPath().resolve("logs/latest.log"));
+        try (var lines = new java.io.BufferedReader(new java.io.InputStreamReader(
+                java.nio.file.Files.newInputStream(file), java.nio.charset.StandardCharsets.UTF_8)).lines()) {
+            return lines.filter(line -> line.contains("Error when attempting to search")).count();
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
     }
 
     private List<String> results() {

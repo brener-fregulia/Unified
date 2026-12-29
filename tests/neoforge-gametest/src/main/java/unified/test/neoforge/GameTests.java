@@ -19,8 +19,35 @@ import unified.qol.preview.PreviewFeatures;
 public final class GameTests {
     private boolean registered;
 
+    /**
+     * A failed test ends the render thread with an exception, and any other thread that is no daemon then keeps the
+     * process, and its memory, until the time limit. End it once that thread is gone.
+     */
+    private static void endWithTheGame() {
+        Thread watcher = new Thread(() -> {
+            try {
+                boolean seen = false;
+                while (true) {
+                    Thread.sleep(2_000);
+                    boolean running = Thread.getAllStackTraces().keySet().stream()
+                            .anyMatch(thread -> thread.getName().equals("Render thread"));
+                    if (seen && !running) {
+                        Thread.sleep(15_000); // the evidence is written
+                        Runtime.getRuntime().halt(1);
+                    }
+                    seen |= running;
+                }
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            }
+        }, "unified-test-end");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
+
     public GameTests(IEventBus modBus) {
         GameTestSync.register(modBus);
+        endWithTheGame();
         if (System.getProperty("qol_unified.dev.scenario") != null) {
             DevelopmentAdditions.add("qol_unified:dev_features", new DevFixtures());
             DevelopmentAdditions.add("qol_unified:preview_features", new PreviewFeatures());
