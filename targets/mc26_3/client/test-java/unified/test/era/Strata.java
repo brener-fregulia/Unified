@@ -11,4 +11,10 @@ public final class Strata {
     public static void next(GuiGraphicsExtractor g) {
         g.nextStratum();
     }
+
+    /** The cursor in GUI coordinates. */
+    public static int[] mouse(net.minecraft.client.Minecraft mc) {
+        return new int[] {(int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+                (int) mc.mouseHandler.getScaledYPos(mc.getWindow())};
+    }
 }

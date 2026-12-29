@@ -109,9 +109,7 @@ public final class PanelPrototype {
 
     /** The cursor in GUI coordinates (both eras: MouseHandler#getScaledXPos). */
     static int[] mouse(AbstractContainerScreen<?> screen) {
-        Minecraft mc = Minecraft.getInstance();
-        return new int[] {(int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
-                (int) mc.mouseHandler.getScaledYPos(mc.getWindow())};
+        return unified.test.era.Strata.mouse(Minecraft.getInstance());
     }
 
     static boolean overBox(AbstractContainerScreen<?> screen) {

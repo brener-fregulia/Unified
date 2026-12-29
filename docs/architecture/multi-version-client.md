@@ -684,3 +684,34 @@ The PO decided on 2026-12-28 to keep both features before 1.21.9 **[Approved]**:
 | Forge has one event bus per mod and no MixinExtras; NeoForge loads differently | `ForgeBuses`, `EraFml`, nested MixinExtras |
 | `pack.mcmeta` without `pack_format` is ignored | The Forge JARs write `pack_format` and `supported_formats` |
 | Classes of later versions with nothing to adapt | `absent.txt` leaves them out |
+
+### 1.21.5 and 1.21.4 (2026-12-28)
+
+Each has its own folder and name table on top of 1.21.8's.
+
+| Difference | Handled by |
+| --- | --- |
+| 1.21.5 draws its screens at once, without render states or layers | `EraGui`, `EraPose`, `HudEraMixin`, `LateTooltipMixin` |
+| 1.21.5's F3 text passes its color without an alpha | `DebugTextEraMixin` writes it in full: the same color |
+| 1.21.5's Forge has the old event bus: one per mod, events are not typed buses | `ForgeBuses`, `ModEvents` in the tests |
+| 1.21.4 sends whole stacks in container clicks, not hashes | `EraDigest`, `EraClicks`, `CursorDigest`; `OffhandCell` and `ObservedMenuMixin` for the server |
+| 1.21.4's saved data and effects are asked for differently | `EraSaves`, `Owners`, `Villagers` |
+| 1.21.4 has another form of `@GameTest` | The tests' own annotation and `EraTests` |
+| 1.21.4's NeoForge creates the game window in its own handler (tests only) | `GlfwWindowMixin` in `client/neoforge-window-java` |
+
+**A library in the wrong names.** Until `c870677b` every NeoForge JAR for 1.21.x
+nested `unified-server-common` as Loom remaps it for Fabric. Such a JAR passes
+`verifyDist` and the game tests, which run from class folders, and fails only when
+the game first uses the companion. The guard now reads nested libraries too.
+
+### 1.21.3: work in progress
+
+It compiles on the three loaders, test sources included, and is not in `main`
+(`wip/legacy-1.21.3`). What 1.21.4 introduced and 1.21.3 lacks:
+
+- a strict mode in Gson (`StrictReader`), named HUD layers in Fabric API
+  (`EraHooks` draws after the whole HUD) and one base class for scrolling widgets;
+- the furnace's fuel duration in its saved data: Block Progress reads it there,
+  so three server game tests fail. It needs an accessor for the furnace's own data;
+- Fabric's client game-test module: it starts at 1.21.4. The branch uses the
+  1.21.4 build of it; whether it runs on 1.21.3 is not known.

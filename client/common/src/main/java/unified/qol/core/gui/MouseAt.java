@@ -8,10 +8,10 @@ public final class MouseAt {
     }
 
     public static double x(Minecraft mc) {
-        return mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
+        return mc.mouseHandler.getScaledXPos(mc.getWindow());
     }
 
     public static double y(Minecraft mc) {
-        return mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
+        return mc.mouseHandler.getScaledYPos(mc.getWindow());
     }
 }

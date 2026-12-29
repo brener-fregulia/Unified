@@ -19,8 +19,9 @@ record FabricScreen(Screen screen) implements ScreenHooks {
     private static final ResourceLocation FIRST = ResourceLocation.fromNamespaceAndPath("unified_client", "first");
     private static final ResourceLocation VIEW = ResourceLocation.fromNamespaceAndPath("unified_client", "view");
 
-    FabricScreen {
-        ScreenDrags.reset(screen); // one of these per screen and init, as Fabric's own events
+    static {
+        // Fabric's own events start empty with every init; each feature makes its own FabricScreen after it.
+        ScreenEvents.BEFORE_INIT.register((minecraft, opened, width, height) -> ScreenDrags.beforeInit());
     }
 
     private static <T> void add(Event<T> event, Order order, T listener) {

@@ -1,9 +1,7 @@
 package unified.qol.mixin;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.state.LevelRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,9 +15,8 @@ abstract class LevelExtractionMixin {
     @Shadow
     private ClientLevel level;
 
-    @Inject(method = "extractBlockOutline(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/state/LevelRenderState;)V",
-            at = @At("RETURN"))
-    private void qolUnified$afterBlockOutline(Camera camera, LevelRenderState state, CallbackInfo ci) {
+    @Inject(method = "extractBlockOutline", at = @At("RETURN")) // Forge gives the method one more parameter
+    private void qolUnified$afterBlockOutline(CallbackInfo ci) {
         if (level != null) {
             LevelExtraction.run(level);
         }

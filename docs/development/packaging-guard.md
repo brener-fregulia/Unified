@@ -75,6 +75,7 @@ Always checked, for every JAR:
 | Mixin metadata | Every configuration a descriptor declares exists; every declared Mixin class and config plugin exists; every packaged `*.mixins.json` is declared by some descriptor; no loader declares one twice; loader-only configurations (`--loader-only`) are declared only by that loader; server artifacts may forbid `client` Mixins (`--no-client-mixins`) |
 | Nested libraries | `META-INF/jars/` and `META-INF/jarjar/` hold exactly the expected JARs; no library nested twice (name without version); no class both nested and flattened; every `fabric.mod.json` `jars` file and JarJar `path` exists |
 | Distribution layout | `--expect` globs: exactly one file each, nothing else in the directory |
+| Forbidden references | `--forbid-reference` rejects a class name prefix in every class, nested libraries included (2026-12-28): on 1.21.x a NeoForge JAR may hold no `net/minecraft/class_` name (negative case N1) |
 | Forbidden text (SA3.3) | `--forbid-text` rejects a string in any non-class entry (resources, descriptors, Mixin configurations; nested `.jar` and `.png` skipped). The client forbids `qol_unified.feature.inventory_sort.` and `inventorysort`, beside the forbidden class prefix and references `unified/qol/feature/inventorysort/`: suspended Inventory Sort stays out of every distributed client |
 
 Archive validity does not prove that Mixins apply at run time; the

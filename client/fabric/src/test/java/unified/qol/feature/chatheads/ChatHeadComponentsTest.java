@@ -11,13 +11,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
+import unified.test.era.EraEvents;
 
 class ChatHeadComponentsTest {
     private static final GameProfile STEVE = new GameProfile(UUID.fromString("8667ba71-b85a-4004-af54-457a9734eed7"),
@@ -25,8 +24,8 @@ class ChatHeadComponentsTest {
 
     private static MutableComponent name() {
         return Component.literal("Steve").withStyle(s -> s
-                .withClickEvent(new ClickEvent.SuggestCommand("/tell Steve "))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Steve"))));
+                .withClickEvent(EraEvents.suggest("/tell Steve "))
+                .withHoverEvent(EraEvents.text(Component.literal("Steve"))));
     }
 
     /** Vanilla {@code chat.type.text}: translatable "<%s> %s" with the bound name and the content. */
@@ -122,7 +121,7 @@ class ChatHeadComponentsTest {
     @Test
     void hoverAndClickContentsAreNotSearched() {
         MutableComponent name = name();
-        Component original = Component.literal("x").withStyle(s -> s.withHoverEvent(new HoverEvent.ShowText(name)));
+        Component original = Component.literal("x").withStyle(s -> s.withHoverEvent(EraEvents.text(name)));
         assertNull(ChatHeadComponents.insertBefore(original, name, HEAD));
     }
 }

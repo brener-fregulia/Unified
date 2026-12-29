@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import unified.client.ScreenDrags;
+import unified.client.era.MouseButtonEvent;
 
 /**
  * A drag asks {@link ScreenDrags} first. NeoForge and Forge have their own events around their own form of this call, so
@@ -18,6 +19,7 @@ abstract class ScreenDragMixin {
             target = "Lnet/minecraft/client/gui/screens/Screen;mouseDragged(DDIDD)Z"))
     private boolean unifiedClient$allowDrag(Screen screen, double x, double y, int button, double dx, double dy,
             Operation<Boolean> original) {
-        return !ScreenDrags.allowed(screen, x, y, button) || original.call(screen, x, y, button, dx, dy);
+        return !ScreenDrags.allowed(screen, MouseButtonEvent.of(x, y, button))
+                || original.call(screen, x, y, button, dx, dy);
     }
 }

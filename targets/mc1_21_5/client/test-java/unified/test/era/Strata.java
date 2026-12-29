@@ -12,4 +12,10 @@ public final class Strata {
         g.flush();
         g.pose().translate(0, 0, 500);
     }
+
+    /** The cursor in GUI coordinates. */
+    public static int[] mouse(net.minecraft.client.Minecraft mc) {
+        return new int[] {(int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+                (int) mc.mouseHandler.getScaledYPos(mc.getWindow())};
+    }
 }

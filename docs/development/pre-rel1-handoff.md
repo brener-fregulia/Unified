@@ -271,15 +271,73 @@ Mixins. Before a merge, run `assemblePreview` too:
   collectJars verifyDist verifyDistNegative assemblePreview
 ```
 
-**Open questions for the PO:**
+**Answered by the PO on 2026-12-28:** Enhanced Debug and Chat Heads stay before
+1.21.9, with their own drawing; MixinExtras may be bundled for Forge where Forge
+lacks it; JSpecify stays compile-only.
 
-1. What Enhanced Debug and Chat Heads offer before 1.21.9, where Minecraft has
-   neither the F3 options screen nor player heads in text. 1.21.8 waits for this.
-2. Whether Unified may bundle MixinExtras to offer Forge on 1.21.9.
-3. Whether the compile-only `org.jspecify:jspecify:1.0.0` on 1.21.10 and 1.21.9 is
-   accepted. It is in no JAR.
+## Legacy targets, 2026-12-28 (afternoon)
 
-**Next actions**, in order:
+Development targets, not support claims. "Start" is the packaged JAR's own start;
+"scenarios" are client scenarios.
+
+| Minecraft | In `main` | Server game tests (Fabric, NeoForge, Forge) | Start | Scenarios |
+| --- | --- | --- | --- | --- |
+| 1.21.8 | Yes | 53 of 53 on each | PASS on NeoForge and Forge | Fabric: every applicable case, five BLOCKED (no JEI or REI pinned). Forge: 20. NeoForge: 13 |
+| 1.21.7 | Yes | 53 of 53 on each | PASS on both | Forge: Food HUD, Chat Heads, Enhanced Debug, Enhanced Statistics. NeoForge: Chat Heads |
+| 1.21.6 | Yes | 53 of 53 on Fabric and NeoForge; Forge: no result, the last run started a plain server and no test | PASS on both | Forge: Food HUD, Chat Heads, Enhanced Debug, Enhanced Statistics, Inventory Tabs, Target Info. NeoForge: Chat Heads |
+| 1.21.5 | Yes | 53 of 53 on each | PASS on both | Fabric: `AT1-SETTINGS`, `AT2-CHAT` PASS, **`AT2-TABS` FAIL**. NeoForge: 9 PASS. Forge: 9 PASS, Target Info not (see below) |
+| 1.21.4 | Yes | 52 of 52 on each (the 53rd elsewhere is Minecraft's own) | PASS on both | None yet. Fabric's test module 4.1 does not load on NeoForge: its `onRunServer` Mixin names an intermediary method |
+| 1.21.3 | No (`wip/legacy-1.21.3`) | Fabric: 49 of 52 | Not run | Not run |
+| 1.21.2, 1.21.1, 1.21 | Not started | | | |
+
+- **1.21.9 on Forge** builds with MixinExtras inside and passes the packaging
+  checks. Its first packaged start failed: a Mixin named the block outline method by a signature that Forge changes. Fixed; start, server game tests (53 of 53) and Light Overlay PASS.
+- **Open defect, Fabric 1.21.5, `AT2-TABS`** (two runs of two): "right-drag placed one in cell 1: 0
+  minecraft:air". The same scenario passes on NeoForge and Forge 1.21.5, so look at
+  Fabric's drag path (`ScreenDragMixin`, `ScreenInput`) and at the test's mouse first.
+  The cause is not known, so Shulker Access and Inventory Tabs are not accepted on
+  this target until it passes.
+- Forge 1.21.5 Target Info stopped after 42 screenshots while the server was 42 ticks
+  behind: the crosshair met the block, the new horse was not there yet. Repeat it on
+  a quiet machine. It passes on NeoForge.
+- MixinExtras beside another mod's copy: not tested.
+- **NeoForge JARs of 1.21.x before `c870677b` were broken** where the client or
+  server first used the companion. Starts recorded before that commit for
+  1.21.9 to 1.21.11 passed without showing it; with the corrected JARs the three start again, and 1.21.8 to 1.21.4 as noted above.
+- Two NeoForge results recorded earlier as scenarios for 1.21.6 and 1.21.7 only
+  started the game. The scenarios are the Gradle runs named below.
+- Paper: 1.21.8 build 60, 1.21.7 build 32 and 1.21.6 build 48 compile and pass
+  their tests; none ran on a real server. 1.21.4 build 232 (STABLE) is not wired
+  yet; 1.21.5 and 1.21.9 have ALPHA builds only.
+
+**Dedicated servers.** No fixture exists for a 1.21.x Fabric, NeoForge or Forge
+server, nor for Paper before 1.21.11: those cases are BLOCKED. After reading the
+[Minecraft EULA](https://www.minecraft.net/en-us/eula), and only if they agree, the
+PO creates a fixture like this, and then runs its cases:
+
+```sh
+id=fabric-1.21.11   # also: neoforge-1.21.11 forge-1.21.11 and the same three for 1.21.10, 1.21.9
+mkdir -p ~/.local/share/unified/acceptance/eula/$id
+printf 'eula=true\n' > ~/.local/share/unified/acceptance/eula/$id/eula.txt
+python3 tests/acceptance/runner.py --minecraft 1.21.11 --suite at3 --online
+```
+
+**Continue here**, in order:
+
+1. The open defect of `AT2-TABS` on Fabric 1.21.5:
+   `python3 tests/acceptance/runner.py --minecraft 1.21.5 --online AT2-TABS`.
+2. 1.21.3: `git switch wip/legacy-1.21.3`. Give Block Progress the furnace's own
+   data ([what is missing](../architecture/multi-version-client.md#1213-work-in-progress)),
+   then `./gradlew --no-configuration-cache -Punified.mc=1.21.3 collectJars verifyDist test :mods:server:runGameTest`.
+3. Client scenarios on Fabric 1.21.5 and 1.21.4:
+   `python3 tests/acceptance/runner.py --minecraft 1.21.5 --suite at2 --online`.
+4. NeoForge scenarios, one at a time:
+   `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
+   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`.
+5. 1.21.2, 1.21.1 and 1.21, each on the folder of the version above it.
+6. Paper 1.21.4 build 232.
+
+**Earlier next actions** (morning of 2026-12-28):
 
 1. FORGE-003 is fixed. Shulker Access on Forge still needs a real server.
 2. The PO creates the `fabric-1.21.11` fixture; then
