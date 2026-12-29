@@ -9,6 +9,9 @@ import unified.server.common.Players;
 
 /** What the fixtures of these tests ask of Minecraft in a form that differs between releases (version adapter). */
 final class EraFixtures {
+    /** The saved data of a container that opens only with a diamond in the hand. */
+    static final String DIAMOND_LOCK = "{lock:{items:\"minecraft:diamond\"}}";
+
     private EraFixtures() {
     }
 

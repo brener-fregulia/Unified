@@ -15,6 +15,9 @@ plugins {
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
 require(clientTarget in setOf("1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+val port = clientTarget != "26.3"
+/** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
+val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
 /**
  * Fabric's client game-test module of 1.21.4 for an older target (tests only, never distributed): a copy under build/
  * without what the older game lacks. Its only class for 1.21.4's check of a minimized window is not applied; before
@@ -51,9 +54,7 @@ fun olderGameTestModule(version: String): File {
     check(part.renameTo(copy)) { "cannot write $copy" }
     return copy
 }
-val port = clientTarget != "26.3"
-/** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
-val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
+val olderGameTests = providers.gradleProperty("client_gametest$targetSuffix").orNull?.let(::olderGameTestModule)
 /**
  * The version adapters a target compiles with: directories under targets/, from the most general to the most specific
  * (MV2.3). A class or patch in a later directory replaces the one with the same path before it, so a target holds only
@@ -111,9 +112,9 @@ subprojects {
         extra["targetAdapters"] = targetAdapters
         extra["clientMinecraft"] = clientTarget
         // Development only: Fabric API has its client game-test module since 1.21.4; an older target takes that one alone.
-        providers.gradleProperty("client_gametest$suffix").orNull?.let { module ->
+        olderGameTests?.let { module ->
             if (path in setOf(":client:fabric", ":tests:settings-runtime", ":tests:server-runtime", ":tests:recipe-viewers"))
-                plugins.withId("fabric-loom") { dependencies.add("modImplementation", files(olderGameTestModule(module))) }
+                plugins.withId("fabric-loom") { dependencies.add("modImplementation", files(module)) }
         }
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
         extra["neoforge"] = providers.gradleProperty("neoforge_version$suffix").get()
