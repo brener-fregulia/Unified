@@ -88,7 +88,8 @@ final class ShulkerPreviewGameTest {
     private static final String MANY;
     private static final String HALF = box("black", repeat(14, item("oak_log", 64)));
     private static final String EMPTY = box("lime", List.of());
-    private static final String NAMED = "green_shulker_box[custom_name=\"Farm drops\",lore=[\"Keep in base\"],"
+    private static final String NAMED = "green_shulker_box[custom_name="
+            + unified.test.era.EraData.text("\"Farm drops\"") + ",lore=[" + unified.test.era.EraData.text("\"Keep in base\"") + "],"
             + "container=[" + entry(0, item("wheat", 64)) + "," + entry(1, item("carrot", 20)) + "]]";
 
     // SP1 capacity bars: the PO's bamboo example, every slot partial, non-stackables, mixed limits, a few slots.
