@@ -231,10 +231,14 @@ tasks.withType<net.neoforged.moddevgradle.internal.RunGameTask>().configureEach 
 }
 tasks.matching { it.name == "runGameTestViewers" }.configureEach {
     val mods = layout.buildDirectory.dir("run-gametest-viewers/mods").get().asFile
+    val configs = mods.resolveSibling("config")
     val script = rootProject.file("tests/acceptance/compat_mods.py").path
     val command = listOf("python3", "-I", script, viewerGroup + "-neoforge", project.extra["clientMinecraft"] as String, mods.path)
     val group = viewerGroup
     doFirst {
+        // The scenario chooses Unified's method in REI; a run must not start with the choice of the one before. This runs
+        // before the action above, which writes fml.toml.
+        configs.deleteRecursively()
         mods.deleteRecursively()
         mods.mkdirs()
         if (group != "none") {
