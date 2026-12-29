@@ -472,6 +472,10 @@ given to anyone.
 - The statistics scenario needed distances that games before 1.21.11 do not have.
 - A recipe viewer run on NeoForge started with REI's settings of the run before it.
 - The recipe viewer scenario read REI's list before REI had finished its search on a busy computer.
+- The scenarios on an installed Forge or NeoForge 1.21.x game ran with the test module's network synchronizer, which can
+  stop such a game after ten seconds; the Gradle runs already switched it off.
+- Shulker Preview and Container Access gave Minecraft 1.21 to 1.21.4 item names and a command sign in the newer format.
+- A failed game on NeoForge 1.21.9 to 1.21.11 opened an error window on the desktop and waited for a click.
 - Fast IP Ping's lookup counter was missing when nothing had built it, and on NeoForge the JDK did not always take it:
   the first thread that looks a name up decides, with its class loader. A Java agent brings it in now, before the game.
 - REI cannot start in the development game of NeoForge 1.21.11. NeoForge scenarios now run on an installed game too

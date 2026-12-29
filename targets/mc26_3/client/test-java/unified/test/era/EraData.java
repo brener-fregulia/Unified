@@ -15,6 +15,12 @@ public final class EraData {
         return "{lock:{items:\"" + item + "\"}}";
     }
 
+    /** The texts of a sign that runs a command when it is used, as a part of its data. */
+    public static String commandSign(String text, String command) {
+        return "messages:[{text:\"" + text + "\",click_event:{action:\"run_command\",command:\"" + command
+                + "\"}},\"\",\"\",\"\"]";
+    }
+
     /** A mob's helmet, as a part of its data. */
     public static String helmet(String item) {
         return "equipment:{head:" + item + "}";

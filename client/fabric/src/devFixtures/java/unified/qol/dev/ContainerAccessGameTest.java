@@ -253,8 +253,8 @@ final class ContainerAccessGameTest {
         vanillaSign("a furnace is not in scope", "0, 101, 1");
         clear();
         command("setblock 0 101 0 chest[facing=south]");
-        command("setblock 0 101 1 oak_wall_sign[facing=south]{is_waxed:1b,front_text:{messages:[{text:\"Buy\","
-                + "click_event:{action:\"run_command\",command:\"/seed\"}},\"\",\"\",\"\"]}}");
+        command("setblock 0 101 1 oak_wall_sign[facing=south]{is_waxed:1b,front_text:{"
+                + unified.test.era.EraData.commandSign("Buy", "/seed") + "}}");
         click(new Vec3(0.5, 100, 3.5), new Vec3(0.5, 101.5, 1.1));
         check(!containerOpen() && uses.equals(List.of("block 0, 101, 1 MAIN_HAND")), "a command sign: " + uses);
     }

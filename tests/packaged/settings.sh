@@ -175,6 +175,9 @@ dns_agent() { # Fast IP Ping counts reverse lookups with a resolver that a Java 
   [ -f "$agent" ] || { echo "build :client:fabric:dnsprobeJar for this target first" >&2; exit 2; }
 }
 
+# As the Gradle runs: the test module's network synchronizer gives up on a busy computer before 26.1.
+sync=(); case "$mc" in 1.*) sync=(--jvm-arg=-Dfabric.client.gametest.disableNetworkSynchronizer=true) ;; esac
+
 # forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest, or OptimizationsGameTest for
 # fastipping and fastquit) on the packaged Forge game (26.3, or 1.21.x from 1.21.3), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
 forge_game() {
@@ -206,7 +209,7 @@ forge_game() {
   python3 -I "$here/mclaunch.py" --instance "$dir" --version "$mc-forge-$FORGE" --java "$java" --username UnifiedTest \
     --asset-cache "$asset_cache" --timeout 600 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
     --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
-    --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" \
+    --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" "${sync[@]}" \
     "--jvm-arg=-D$property=$scenario" "--jvm-arg=-Dunified.acceptance.case=$case" || code=$?
   cat "$dir/evidence/verdict.txt" 2>/dev/null || echo "(no verdict)"
   [ "$code" = 0 ] && grep -qx "$case PASS" "$dir/evidence/verdict.txt"
@@ -243,7 +246,7 @@ neoforge_game() {
   python3 -I "$here/mclaunch.py" --instance "$dir" --version "neoforge-$NEOFORGE" --java "$java" --username UnifiedTest \
     --asset-cache "$asset_cache" --timeout 600 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
     --env ALSOFT_DRIVERS=null --env "UNIFIED_ACCEPTANCE_PROFILE=$dir/evidence" --env CI=true \
-    --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" \
+    --jvm-arg=-Dfabric.client.gametest=true "--jvm-arg=-Dunified.test.entry=$entry" "${probe[@]}" "${sync[@]}" \
     "--jvm-arg=-D$property=$value" "--jvm-arg=-Dunified.acceptance.case=$case" || code=$?
   cat "$dir/evidence/verdict.txt" 2>/dev/null || echo "(no verdict)"
   [ "$code" = 0 ] && grep -qx "$case PASS" "$dir/evidence/verdict.txt"
