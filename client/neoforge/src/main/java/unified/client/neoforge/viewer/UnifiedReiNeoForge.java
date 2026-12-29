@@ -4,16 +4,16 @@ import java.util.Collection;
 import java.util.List;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.common.plugins.REIPluginProvider;
-import me.shedaniel.rei.forge.REIPluginClient;
+import me.shedaniel.rei.forge.REIPluginLoaderClient;
 import unified.qol.viewer.UnifiedReiPlugin;
 
 /**
  * REI finds its plugins on NeoForge by this annotation alone (RV4); without REI nothing loads the class.
  *
- * <p>A provider, not the plugin itself: on NeoForge REI creates the annotated class again for every reload and every kind
- * of plugin, while Fabric's entry point is one object. There is one Unified plugin per game on both.
+ * <p>A provider, not the plugin itself: REI creates an annotated plugin twice while mods load, once for each of its two
+ * plugin lists, while Fabric's entry point is one object. This way there is one Unified plugin on both.
  */
-@REIPluginClient
+@REIPluginLoaderClient
 public final class UnifiedReiNeoForge implements REIPluginProvider<REIClientPlugin> {
     private static final class Holder {
         private static final Collection<REIClientPlugin> PLUGIN = List.of(new UnifiedReiPlugin());

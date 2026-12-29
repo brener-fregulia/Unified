@@ -446,17 +446,17 @@ freeze, EMI on 1.21 and 1.21.1, a reduced Paper companion for 1.21.3 and older, 
 - Paper 1.21.3, 1.21.1 and 1.21. They do not offer the trial spawner's cooldown, whose end that API does not tell, and
   say so at start; 1.21 also reports no total brewing time. No real server has run them: the fixtures are missing.
 
-**Product defects found and fixed**
-
-| Defect | Where |
-| --- | --- |
-| Every reload of REI attached another Unified search from REI's own thread: a leak, and a possible crash | NeoForge with REI, never released |
+**Product defects found and fixed:** none so far in this session. The message of `d85bdcd0` claims a leak and a possible
+crash with REI on NeoForge. That was a misreading of REI: it creates two plugin objects while mods load and none later,
+and the second one was idle. That commit also hid Unified from REI on NeoForge until the next change; no build of it was
+given to anyone.
 
 **Test and tool defects found and fixed**
 
 - A game started by `mclaunch.py` or by Gradle counted its memory twice in the resource governor until it ended.
 - The runner did not start on Windows: `os.getuid` in the governor, and paths with backslashes in the validation plan.
 - A NeoForge game whose test failed stayed open until the time limit.
+- `verifyDist` did not run on Windows: it used a pattern with `*` as a path.
 - The packaged Settings scenario needed features that only a development run has.
 - `verifyDist` compares a JAR with the build folder, not with the sources: an old build folder can hide a removed class.
   Release builds need a new checkout ([release metadata](release-metadata.md)).

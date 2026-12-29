@@ -46,7 +46,7 @@ public final class ViewerSearch {
     private record State(boolean active, long generation, long items) {
     }
 
-    /** A viewer may attach on its own thread while the client ticks. */
+    /** A viewer attaches on whatever thread creates its plugin. */
     private static final List<ViewerSearch> ALL = new CopyOnWriteArrayList<>();
 
     private final String name;
@@ -170,7 +170,7 @@ public final class ViewerSearch {
         return prepared;
     }
 
-    /** How many searches are attached: one for each viewer, however often it reloads (game tests). */
+    /** How many searches are attached: one for each viewer (game tests). */
     public static int attached() {
         return ALL.size();
     }

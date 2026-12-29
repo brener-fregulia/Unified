@@ -112,7 +112,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         }
         check(Viewer.ALL.size() == RecipeViewers.installed().size(), "every viewer called its probe: "
                 + Viewer.ALL.stream().map(Viewer::name).toList() + " for " + RecipeViewers.installed());
-        // Opening the world has started the viewers more than once by now (REI on NeoForge: a new plugin object each time).
+        // REI on NeoForge would create an annotated plugin twice; Unified gives it one object.
         long searches = Viewer.ALL.stream().filter(v -> !v.modId().equals(RecipeViewers.EMI)).count();
         check(ViewerSearch.attached() == searches, "one search for each viewer: " + ViewerSearch.attached());
         close();

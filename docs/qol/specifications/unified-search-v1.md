@@ -1081,7 +1081,7 @@ once. Only the way a viewer finds them differs.
 | Viewer | Fabric | NeoForge | Forge |
 | --- | --- | --- | --- |
 | JEI | entry point `jei_mod_plugin` | `@JeiPlugin` | `@JeiPlugin`, 1.21.1 only |
-| REI | entry point `rei_client` | `@REIPluginClient`, in `UnifiedReiNeoForge` | No official build |
+| REI | entry point `rei_client` | `@REIPluginLoaderClient`, in `UnifiedReiNeoForge` | No official build |
 | EMI | entry point `emi`, 1.21 and 1.21.1 | `@EmiEntrypoint`, 1.21 and 1.21.1 | No official build |
 
 - Nothing is bundled and nothing is required. Without the viewer its adapter
@@ -1126,11 +1126,10 @@ keep REI's panel hidden. Search, the panel itself and Unified's fields work.
 ### 18.4 REI on NeoForge: one plugin object
 
 On Fabric REI's entry point is one object for the whole game. On NeoForge REI
-creates the annotated class again for every reload and every kind of plugin.
-Unified therefore gives REI a `REIPluginProvider` that always answers with the
-same plugin (2026-12-29). Before that, each reload attached another search
-from REI's own thread while the client tick read the list: a leak, and a
-possible crash. No released version had it.
+creates a class annotated `@REIPluginClient` twice while mods load, once for
+each of its two plugin lists, and the first object would stay idle. Unified
+therefore uses REI's annotation for providers, `@REIPluginLoaderClient`, whose
+`REIPluginProvider` always answers with the same plugin (2026-12-29).
 
 ### 18.5 Qualification
 
