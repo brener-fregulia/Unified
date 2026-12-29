@@ -381,6 +381,10 @@ Mixin configurations and entry points.
   2026-12-29 an old folder still held the classes of a moved package, and they
   entered a local JAR unnoticed; `CompiledBoundariesTest` found them. Hosted CI
   builds from nothing. Release artifacts must come from a new checkout.
+  Since the same day `verifyDist` refuses a nested class that its outer class
+  no longer names (scenario 14i): three had stayed in a local 1.21.9 build and
+  made its client JARs differ from the hosted ones. A leftover top-level class
+  is still not detected.
 - A passing contract is no stability claim. The NeoForge JAR for 1.21.2 is
   built and tested against NeoForge **21.2.1-beta**, because upstream has only
   betas for that release. It is distributed as **beta** [Approved 2026-12-29].

@@ -396,6 +396,16 @@ public final class ArchiveVerifier {
                 problems.add(name + ": " + entry + " is not produced by the production source sets");
             }
         }
+        // A build folder can keep a nested class whose source is gone; its outer class no longer names it (NestMembers).
+        for (String entry : files) {
+            int nest = entry.indexOf('$');
+            if (nest < 0 || !entry.startsWith("unified/") || !entry.endsWith(".class")) continue;
+            byte[] outer = content.get(entry.substring(0, nest) + ".class");
+            if (outer == null || !new String(outer, StandardCharsets.ISO_8859_1)
+                    .contains(entry.substring(0, entry.length() - ".class".length()))) {
+                problems.add(name + ": " + entry + " is not a nested class of its outer class (left over from an older build?)");
+            }
+        }
         for (String entry : c.require) {
             if (!files.contains(entry)) problems.add(name + ": missing required " + entry);
         }
