@@ -67,6 +67,29 @@
   },
   {
    "minecraft": "1.21",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -157,15 +180,29 @@
    }
   },
   {
+   "minecraft": "1.21",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
    "minecraft": "1.21.1",
    "loader": "fabric",
    "state": "BUILD_VERIFIED",
-   "commit": "15c4c714a9b4",
-   "date": "2026-12-29 13:47",
-   "evidence": "two new checkouts, identical bytes",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
-    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "e5297570652f85df9625d18ca7e617db37f4c83e292d4dd3c19f71bec6c4c6ce",
-    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369"
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369",
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "bfaef5d2754d5b542c496fae03008798f98ef07df65abfb2daa78f19eed5130b"
    },
    "results": {
     "PASS": [
@@ -178,12 +215,12 @@
    "minecraft": "1.21.1",
    "loader": "fabric",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
-   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
    "artifacts": {
-    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369",
-    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "bfaef5d2754d5b542c496fae03008798f98ef07df65abfb2daa78f19eed5130b"
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "e5297570652f85df9625d18ca7e617db37f4c83e292d4dd3c19f71bec6c4c6ce",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369"
    },
    "results": {
     "PASS": [
@@ -372,14 +409,37 @@
   },
   {
    "minecraft": "1.21.1",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.1 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
-   "commit": "15c4c714a9b4",
-   "date": "2026-12-29 13:47",
-   "evidence": "two new checkouts, identical bytes",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
-    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "c144570d6ae768ef32bb038ec1eb26db47645472901531897b4ac73172f992b3",
-    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "238af906a40c872fc007efb750a48ef16fb716bbcf9d793bca6d01d4f4c74c29"
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "238af906a40c872fc007efb750a48ef16fb716bbcf9d793bca6d01d4f4c74c29",
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "30445f7e659e4e0e13150a2539df2936928019ea1a5473e4b4e82c495205aadb"
    },
    "results": {
     "PASS": [
@@ -392,12 +452,12 @@
    "minecraft": "1.21.1",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
-   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "commit": "15c4c714a9b4",
+   "date": "2026-12-29 13:47",
+   "evidence": "two new checkouts, identical bytes",
    "artifacts": {
-    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "238af906a40c872fc007efb750a48ef16fb716bbcf9d793bca6d01d4f4c74c29",
-    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "30445f7e659e4e0e13150a2539df2936928019ea1a5473e4b4e82c495205aadb"
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "c144570d6ae768ef32bb038ec1eb26db47645472901531897b4ac73172f992b3",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "238af906a40c872fc007efb750a48ef16fb716bbcf9d793bca6d01d4f4c74c29"
    },
    "results": {
     "PASS": [
@@ -515,6 +575,24 @@
    "minecraft": "1.21.1",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-forge.jar": "19469c2ff38c216c3fbd734df9211784827d0750505546a7af6e4474c8ccb3cd",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-forge.jar": "06054d7f0a04ce8e9f9fd4f463054f05cf843ceeb8434ffe33c6b537a095bc87"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
    "date": "2026-12-29 13:47",
    "evidence": "two new checkouts, identical bytes",
@@ -569,6 +647,23 @@
    "minecraft": "1.21.1",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-paper.jar": "6c3e19b3e44fa35e5dee5b329ff21a057e94471e7f457da683df93b18ec69905"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
    "date": "2026-12-29 13:47",
    "evidence": "two new checkouts, identical bytes",
@@ -579,6 +674,20 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.1 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
     ]
    }
   },
@@ -636,6 +745,29 @@
    "results": {
     "PASS": [
      "RV3-REI"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.2",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.2 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
     ]
    }
   },
@@ -794,6 +926,29 @@
   },
   {
    "minecraft": "1.21.3",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.3 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.3",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "9ff237f57ca9",
@@ -826,6 +981,20 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.3 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21.4",
@@ -969,6 +1138,29 @@
   },
   {
    "minecraft": "1.21.4",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.4 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -1056,11 +1248,25 @@
    }
   },
   {
+   "minecraft": "1.21.4",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.4 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
    "minecraft": "1.21.5",
    "loader": "fabric",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
    "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
     "unified-server-1.21.5.0-alpha.1-SNAPSHOT-fabric.jar": "0fd64b55690e9814c03301aaf1a9421183b274872843773f527ea50f5be57bf3",
@@ -1143,14 +1349,55 @@
   },
   {
    "minecraft": "1.21.5",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.5 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.5",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
    "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
     "unified-server-1.21.5.0-alpha.1-SNAPSHOT-neoforge.jar": "bcf9b35488e24cb8aa7b1296cc63023a7bf39c75744900a7e4091bbe7dc0e8a3",
     "unified-client-1.21.5.0-alpha.1-SNAPSHOT-neoforge.jar": "0f9f6ad07e81ffea3d69935e885e3ec86674aa22871f261ae73107831655d5c2"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.5.0-alpha.1-SNAPSHOT-forge.jar": "3a8ad3f5c46bfe7c1b22e962f195b5c29d7f8924ff64df491bf5443ef238a961",
+    "unified-server-1.21.5.0-alpha.1-SNAPSHOT-forge.jar": "fd4e492fbd48d9ed6ac98007d43b74d96cecc26ee0d91cdadc55235f97dc6d81"
    },
    "results": {
     "PASS": [
@@ -1289,6 +1536,29 @@
   },
   {
    "minecraft": "1.21.6",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.6 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.6",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "80a52473775e",
@@ -1310,11 +1580,25 @@
    "note": "commit from the checkout's reflog at that time"
   },
   {
+   "minecraft": "1.21.6",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.6 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
    "minecraft": "1.21.7",
    "loader": "fabric",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
    "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
     "unified-server-1.21.7.0-alpha.1-SNAPSHOT-fabric.jar": "5bba01dabf5f81ae4a312f3452654c1754cb26d6b5cd58df2da00f072dc835fc",
@@ -1384,14 +1668,55 @@
   },
   {
    "minecraft": "1.21.7",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.7 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.7",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
    "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
     "unified-server-1.21.7.0-alpha.1-SNAPSHOT-neoforge.jar": "e6ec03ba730fd717895c04d7cb803aad95004760035f27046c6672148747cc9d",
     "unified-client-1.21.7.0-alpha.1-SNAPSHOT-neoforge.jar": "6a9b1c82cf7057c6ace4e958a5e5f14dde49c6e201d9c57c32061241012640b2"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "5bd996022d3f1c12bdb66f71dadb0129d67bf585bdb27203a97041ebee8c305b",
+    "unified-server-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "63c9b30fff10cc7aef2c88971475702cd30d9cde9dd470c798563d0775e364cc"
    },
    "results": {
     "PASS": [
@@ -1463,6 +1788,37 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "paper",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-server-1.21.7.0-alpha.1-SNAPSHOT-paper.jar": "f3b84121750c24a878e715d7c1357b4a82a9a6a71ce7db1699dc736c31408f0d"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.7 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21.8",
@@ -1612,6 +1968,29 @@
     "PASS": [
      "RV3-NONE",
      "RV3-REI"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.8 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
     ]
    }
   },
@@ -1817,11 +2196,25 @@
    }
   },
   {
+   "minecraft": "1.21.8",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.8 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
    "minecraft": "1.21.9",
    "loader": "fabric",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
    "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
     "unified-server-1.21.9.0-alpha.1-SNAPSHOT-fabric.jar": "21955035fcdfbf914e20d1dbbbc93732730784fde453c2963218870704ccd5ef",
@@ -1956,14 +2349,55 @@
   },
   {
    "minecraft": "1.21.9",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.9 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.9",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
-   "commit": "1ad6454f1bd4",
-   "date": "2026-12-29 14:10",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
    "evidence": "hosted run 52567693685 and the desktop, identical bytes",
    "artifacts": {
     "unified-server-1.21.9.0-alpha.1-SNAPSHOT-neoforge.jar": "d814a418de21d6af0405f314aac78981ebff112331797f97f710c15951851867",
     "unified-client-1.21.9.0-alpha.1-SNAPSHOT-neoforge.jar": "dbe833d09ee43b7b0aa207edd573e0f52c070a6c43ba9685c2c2c5a952548243"
+   },
+   "results": {
+    "PASS": [
+     "reproducible",
+     "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "forge",
+   "state": "BUILD_VERIFIED",
+   "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
+   "date": "2026-12-29",
+   "evidence": "hosted run 52567693685 and the desktop, identical bytes",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "2d8bfd34da437c0fc567f9298f02f5c47e108b1111d227a27cabfc83c87a34fe",
+    "unified-server-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "973655f28f82496f7850896206e4d893bb291a3a57225d4b0bbef6d7d25d67f3"
    },
    "results": {
     "PASS": [
@@ -2270,6 +2704,29 @@
   },
   {
    "minecraft": "1.21.10",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.10 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "9725885f8343",
@@ -2286,6 +2743,20 @@
     ]
    },
    "note": "commit from the checkout's reflog at that time"
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "paper",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture paper-1.21.10 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-PAPER-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21.11",
@@ -2607,6 +3078,29 @@
   },
   {
    "minecraft": "1.21.11",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-1.21.11 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
    "loader": "neoforge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -2693,6 +3187,75 @@
    }
   },
   {
+   "minecraft": "26.1",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-26.1 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.1",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-26.1.1 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-26.1.2 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
    "minecraft": "26.1.2",
    "loader": "paper",
    "state": "DEDICATED_TCP_VERIFIED",
@@ -2723,6 +3286,29 @@
    "results": {
     "PASS": [
      "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-26.2 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
     ]
    }
   },
@@ -3276,6 +3862,29 @@
    "results": {
     "PASS": [
      "SA4-PAPER-TCP-278"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "fabric",
+   "state": "BLOCKED",
+   "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
+   "date": "2026-12-29",
+   "evidence": "missing fixture fabric-26.4.1 (PO)",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "R4S0-FABRIC",
+     "R4S1-FABRIC",
+     "SA3-TCP",
+     "SA34-VANILLA",
+     "TI-PLAYERLIST-TCP"
     ]
    }
   }

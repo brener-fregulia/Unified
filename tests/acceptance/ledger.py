@@ -28,7 +28,7 @@ STATES = ("IMPLEMENTED", "BUILD_VERIFIED", "PACKAGED_START_VERIFIED", "CLIENT_AC
 SHORT = {"BUILD_VERIFIED": "build", "PACKAGED_START_VERIFIED": "start", "CLIENT_ACCEPTANCE_VERIFIED": "client",
          "SERVER_GAME_TEST_VERIFIED": "server tests", "DEDICATED_TCP_VERIFIED": "TCP",
          "TRANSACTION_QUALIFIED": "transactions", "VIEWER_INTEGRATION_QUALIFIED": "viewers",
-         "IMPLEMENTED": "implemented", "BLOCKED": "blocked", "NOT_APPLICABLE": "n/a", "MANUAL_QA_PENDING": "manual"}
+         "IMPLEMENTED": "implemented", "BLOCKED": "", "NOT_APPLICABLE": "", "MANUAL_QA_PENDING": "manual"}
 LOADERS = ("fabric", "neoforge", "forge", "paper")
 VERDICTS = ("PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE")
 # BLOCKED_RESOURCES and RESOURCE_INTERRUPTED never tested anything: the machine was busy. They are not evidence.
