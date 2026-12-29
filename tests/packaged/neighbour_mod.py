@@ -41,6 +41,8 @@ def main(folder: pathlib.Path) -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as jar:
         jar.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n\r\n")
         jar.writestr("META-INF/mods.toml", MODS_TOML)
+        # Without it Forge stops at its own warning screen (broken resources).
+        jar.writestr("pack.mcmeta", '{"pack": {"pack_format": 34, "description": "Test fixture"}}')
         jar.writestr("META-INF/jarjar/metadata.json", json.dumps(metadata, indent=2))
         jar.writestr(path, library)
     print(target)
