@@ -1,4 +1,4 @@
-package unified.qol.core.era;
+package unified.core;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;

@@ -1,4 +1,4 @@
-package unified.qol.core.era;
+package unified.client.era;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;

@@ -1,22 +1,6 @@
 package unified.qol.dev;
 
-import net.minecraft.client.input.KeyEvent;
-import unified.client.era.ClientEra;
-import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
-import unified.qol.QolUnifiedClient;
-import unified.qol.core.CoreRuntime;
-import unified.qol.core.FeatureState;
-import unified.qol.feature.keyboardmap.InputId;
-import unified.qol.feature.keyboardmap.InputState;
-import unified.qol.feature.keyboardmap.KeyCap;
-import unified.qol.feature.keyboardmap.KeyboardMapHooks;
-import unified.qol.feature.keyboardmap.KeyboardMapScreen;
-import unified.qol.feature.keyboardmap.KeyboardMapTexts;
-import unified.qol.feature.keyboardmap.RemapSession;
-import unified.qol.feature.keyboardmap.Selection;
-import unified.qol.ui.FeatureActions;
-import unified.test.era.TestEra;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,8 +15,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import unified.client.era.ClientEra;
+import unified.qol.QolUnifiedClient;
+import unified.qol.core.CoreRuntime;
+import unified.qol.core.FeatureState;
+import unified.qol.core.era.EraWidgets;
+import unified.qol.feature.keyboardmap.InputId;
+import unified.qol.feature.keyboardmap.InputState;
+import unified.qol.feature.keyboardmap.KeyCap;
+import unified.qol.feature.keyboardmap.KeyboardMapHooks;
+import unified.qol.feature.keyboardmap.KeyboardMapScreen;
+import unified.qol.feature.keyboardmap.KeyboardMapTexts;
+import unified.qol.feature.keyboardmap.RemapSession;
+import unified.qol.feature.keyboardmap.Selection;
+import unified.qol.ui.FeatureActions;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for the keyboard map (keymap-v1.md §13). Runs in the disposable
@@ -488,7 +488,7 @@ final class KeyboardMapGameTest {
         ctx.waitTicks(3);
         check(ctx.computeOnClient(mc -> controlsButton(mc) == null), "no Controls button while disabled");
         ctx.setScreen(() -> null);
-        ctx.runOnClient(mc -> unified.qol.core.era.EraKeys.get(KeyboardMapTexts.KEY_OPEN).setKey(
+        ctx.runOnClient(mc -> unified.client.era.EraKeys.get(KeyboardMapTexts.KEY_OPEN).setKey(
                 ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8)));
         ctx.runOnClient(mc -> KeyMapping.resetMapping());
         ctx.getInput().pressKey(ClientEra.KEYBOARD.getOrCreate(InputConstants.KEY_F8));
@@ -541,7 +541,7 @@ final class KeyboardMapGameTest {
     }
 
     private String mappingKey(String id) {
-        return ctx.computeOnClient(mc -> unified.qol.core.era.EraKeys.get(id).saveString());
+        return ctx.computeOnClient(mc -> unified.client.era.EraKeys.get(id).saveString());
     }
 
     private boolean optionsFileContains(String line) {

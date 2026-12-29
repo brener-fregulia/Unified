@@ -27,12 +27,12 @@ import java.util.Objects;
 import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import unified.core.StrictReader;
 import unified.qol.core.Feature;
 import unified.qol.core.FeatureDescriptor;
 import unified.qol.core.FeatureRegistry;
 import unified.qol.core.SettingDescriptor;
 import unified.qol.core.SettingsSnapshot;
-import unified.qol.core.era.StrictReader;
 
 /**
  * Loads, validates, migrates and saves the global configuration file (CFG-P1–P8, CFG-1–CFG-6).

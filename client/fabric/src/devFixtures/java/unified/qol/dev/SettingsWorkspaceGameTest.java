@@ -1,26 +1,6 @@
 package unified.qol.dev;
 
-import unified.client.era.ClientEra;
-import unified.test.era.TestEra;
-import unified.qol.core.era.EraWidgets;
 import com.mojang.blaze3d.platform.InputConstants;
-import unified.qol.QolUnifiedClient;
-import unified.qol.core.FeatureCategory;
-import unified.qol.feature.keyboardmap.KeyboardMapScreen;
-import unified.qol.feature.keyboardmap.KeyboardMapTexts;
-import unified.qol.ui.FeatureComparisons;
-import unified.qol.ui.UiKeys;
-import unified.qol.ui.screen.FeatureSwitch;
-import unified.qol.ui.screen.QolWorkspace;
-import unified.settings.api.ExperimentalFeatures;
-import unified.settings.config.OpeningBehavior;
-import unified.settings.config.WorkspacePreferences;
-import unified.settings.transfer.ConfigTransfers;
-import unified.settings.ui.ConfigTransferScreen;
-import unified.settings.ui.ModuleTab;
-import unified.client.ClientUpdates;
-import unified.settings.ui.UnifiedSettingsScreen;
-import unified.settings.ui.WorkspaceKeys;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +22,26 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import unified.client.ClientUpdates;
+import unified.client.era.ClientEra;
+import unified.qol.QolUnifiedClient;
+import unified.qol.core.FeatureCategory;
+import unified.qol.core.era.EraWidgets;
+import unified.qol.feature.keyboardmap.KeyboardMapScreen;
+import unified.qol.feature.keyboardmap.KeyboardMapTexts;
+import unified.qol.ui.FeatureComparisons;
+import unified.qol.ui.UiKeys;
+import unified.qol.ui.screen.FeatureSwitch;
+import unified.qol.ui.screen.QolWorkspace;
+import unified.settings.api.ExperimentalFeatures;
+import unified.settings.config.OpeningBehavior;
+import unified.settings.config.WorkspacePreferences;
+import unified.settings.transfer.ConfigTransfers;
+import unified.settings.ui.ConfigTransferScreen;
+import unified.settings.ui.ModuleTab;
+import unified.settings.ui.UnifiedSettingsScreen;
+import unified.settings.ui.WorkspaceKeys;
+import unified.test.era.TestEra;
 
 /**
  * Development-only client game test for the unified settings workspace (settings-ux-v1.md), in the disposable
@@ -483,7 +483,7 @@ final class SettingsWorkspaceGameTest {
     }
 
     private static void setZoomKey(Minecraft mc, String key) {
-        unified.qol.core.era.EraKeys.get(ZOOM_KEY).setKey(InputConstants.getKey(key));
+        unified.client.era.EraKeys.get(ZOOM_KEY).setKey(InputConstants.getKey(key));
         net.minecraft.client.KeyMapping.resetMapping();
         mc.options.save();
     }

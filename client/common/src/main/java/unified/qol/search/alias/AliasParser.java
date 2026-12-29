@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import unified.client.text.SearchFold;
-import unified.qol.core.era.StrictReader;
+import unified.core.StrictReader;
 
 /**
  * Reads and validates one alias file (unified-search-v1.md §8), schema version 1:

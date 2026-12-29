@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.Nullable;
-import unified.qol.core.era.StrictReader;
+import unified.core.StrictReader;
 
 /** Strict reading of untrusted JSON: valid UTF-8, one object, nothing after it (Gson bounds the nesting itself). */
 final class StrictJson {

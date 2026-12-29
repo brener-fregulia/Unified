@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import unified.qol.core.era.EraKeys;
+import unified.client.era.EraKeys;
 
 /** The running client's {@link ConfigTransfer}, the start of a waiting import, and Unified's own key bindings. */
 public final class ConfigTransfers {

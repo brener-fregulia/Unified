@@ -28,7 +28,7 @@ public final class DevKeyMappings implements ClientModInitializer {
         KeyMappingHelper.registerKeyMapping(category.key(UNBOUND, ClientEra.KEYBOARD,
                 InputConstants.UNKNOWN.getValue()));
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
-            KeyMapping zoom = unified.qol.core.era.EraKeys.get("qol_unified.key.zoom");
+            KeyMapping zoom = unified.client.era.EraKeys.get("qol_unified.key.zoom");
             if (zoom != null) {
                 ZOOM_KEYS.add(zoom.saveString());
             }
