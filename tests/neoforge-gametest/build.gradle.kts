@@ -41,8 +41,23 @@ dependencies {
     compileOnly(backgroundMain.output)
 }
 
+/**
+ * Fabric's module for 1.21.4 and earlier finds its Mixin targets through a reference map in Fabric's intermediary names.
+ * Fabric Loader translates those names when a development game starts; NeoForge does not, so they are translated here,
+ * with the mappings Loom already made for :client:fabric.
+ */
+val gametestNames: Map<String, String> by lazy {
+    val loom = project(":client:fabric").extensions.getByType<net.fabricmc.loom.api.LoomGradleExtensionAPI>()
+        as net.fabricmc.loom.LoomGradleExtension
+    loom.mappingConfiguration.tinyMappings.toFile().useLines { lines ->
+        lines.map { it.split('\t').filter { part -> part.isNotEmpty() } }.filter { it.size >= 4 }
+            .filter { it[0] == "c" || it[0] == "m" || it[0] == "f" }.map { it[it.size - 2] to it.last() }.toMap()
+    }
+}
+val intermediary = Regex("""net/minecraft/class_\d+(\$(class_)?\d+)*|(method|field)_\d+""")
+
 val contents by tasks.registering(Sync::class) {
-    inputs.property("adaptation", 1) // raise when a filter below changes: Gradle does not track filters
+    inputs.property("adaptation", 3) // raise when a filter below changes: Gradle does not track filters
     into(layout.buildDirectory.dir("contents"))
     from({ gametestJar.map { zipTree(it) } }) {
         exclude("fabric.mod.json", "META-INF/**")
@@ -51,6 +66,9 @@ val contents by tasks.registering(Sync::class) {
         // NeoForge's KeyMapping already has the public getKey() that the module's accessor adds: same body.
         filesMatching("fabric-client-gametest-api-v1.mixins.json") {
             filter { it.replace("\"requireAnnotations\": true", "\"requireAnnotations\": false") }
+        }
+        filesMatching("*refmap.json") {
+            filter { line -> intermediary.replace(line) { gametestNames[it.value] ?: it.value } }
         }
     }
     for (set in scenarios) from(set.output) { exclude("fabric.mod.json") }
@@ -63,6 +81,20 @@ val contents by tasks.registering(Sync::class) {
             }) exclude("**/GlfwWindowMixin.class")
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE // tests/acceptance/java is compiled into several scenario sets
+    // Loom leaves the intermediary name of a member that a Mixin of that module only reaches through its target.
+    val module = layout.buildDirectory.dir("contents/net/fabricmc")
+    val translate = rootProject.extra["legacy"] == true
+    doLast {
+        if (translate) module.get().asFile.walkTopDown().filter { it.extension == "class" }.forEach { file ->
+            val writer = org.objectweb.asm.ClassWriter(0)
+            org.objectweb.asm.ClassReader(file.readBytes()).accept(org.objectweb.asm.commons.ClassRemapper(writer,
+                object : org.objectweb.asm.commons.Remapper(org.objectweb.asm.Opcodes.ASM9) {
+                    override fun mapMethodName(owner: String, name: String, descriptor: String) = gametestNames[name] ?: name
+                    override fun mapFieldName(owner: String, name: String, descriptor: String) = gametestNames[name] ?: name
+                }), 0)
+            file.writeBytes(writer.toByteArray())
+        }
+    }
 }
 @Suppress("UNCHECKED_CAST")
 val addAdapters = rootProject.extra["addAdapters"] as (SourceDirectorySet, String) -> Unit
