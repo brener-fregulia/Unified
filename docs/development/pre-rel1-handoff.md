@@ -476,6 +476,8 @@ given to anyone.
 - GitHub's hosted Windows machines offer no OpenGL context that Minecraft accepts: there the client builds, `verifyDist`
   passes and the game starts up to its window, and the graphical cases are BLOCKED. They need a Windows machine with a GPU.
 - REI 26.3.825 makes NeoForge 26.3 show a warning screen at every start (`@OnlyIn`).
+- REI 26.2.820, 26.3.825 and 26.4.827 end the game on NeoForge when a submenu of REI's filter button opens; that is where
+  a player chooses Unified's search (Q-REI in the [audit](development-completion-audit-2026-12-29.md)).
 - EMI 1.1.24 can fail its own search (`EmiTagKey`, two threads on one cache); typing again works.
 - Architectury 14.0.4 on Fabric 1.21.2 and 1.21.3 announces a key release as a key press: REI's Ctrl+O undoes itself.
 - FORGE-003 is closed as a client matter ([record](../qa/r4-neoforge-client.md)).

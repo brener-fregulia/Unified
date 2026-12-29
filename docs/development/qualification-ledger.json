@@ -123,6 +123,21 @@
   },
   {
    "minecraft": "1.21",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "95fc5effc4f611a7459a014ebbf927adda806015",
+   "date": "2026-12-29 14:26",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -484,6 +499,22 @@
   {
    "minecraft": "1.21.1",
    "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21e1339d12b366bd94f4358a3fb7be0b676f816f",
+   "date": "2026-12-29",
+   "evidence": "NeoForge reload listener fix",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "unifiedsearch",
+     "inventorysearch"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "f5acb3f488c2e189f1151892e1b4fe8142e3f159",
    "date": "2026-12-29 13:40",
@@ -667,6 +698,21 @@
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "38d0b313e9af339a85c2014f98d7be7edd1e7887",
    "date": "2026-12-29 14:22",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "21e1339d12b366bd94f4358a3fb7be0b676f816f",
+   "date": "2026-12-29 14:25",
    "evidence": "NeoForge viewers rei",
    "artifacts": {},
    "results": {
@@ -1605,14 +1651,27 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1dc5372024c6",
-   "date": "2026-12-29 13:59",
+   "date": "2026-12-29 14:32",
    "evidence": "packaged Forge game 3a8ad3f5",
    "artifacts": {
     "unified-client-1.21.5.0-alpha.1-SNAPSHOT-forge.jar": "3a8ad3f5c46bfe7c1b22e962f195b5c29d7f8924ff64df491bf5443ef238a961"
    },
    "results": {
     "PASS": [
-     "targetinfo"
+     "armorhud",
+     "effecthud",
+     "fastipping",
+     "fastquit",
+     "inventorytabs",
+     "keyboardmap",
+     "lightoverlay",
+     "shulkerpreview",
+     "targetinfo",
+     "unifiedsearch",
+     "zoom"
+    ],
+    "FAIL": [
+     "soundcontrol"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
@@ -1867,23 +1926,6 @@
    "minecraft": "1.21.7",
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
-   "commit": "281ed061496e",
-   "date": "2026-12-28 15:32",
-   "evidence": "packaged Forge game ddacfccf",
-   "artifacts": {
-    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "ddacfccf79cde361646ead9e9847fc6bc529f267c135ce5ab4f2a46ceccc94dd"
-   },
-   "results": {
-    "PASS": [
-     "enhancedstats"
-    ]
-   },
-   "note": "commit the JAR was built from, by the reflog of its checkout"
-  },
-  {
-   "minecraft": "1.21.7",
-   "loader": "forge",
-   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "2518c7642616",
    "date": "2026-12-29 13:50",
    "evidence": "packaged Forge game bbb4135e",
@@ -1915,7 +1957,7 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1dc5372024c6",
-   "date": "2026-12-29 13:55",
+   "date": "2026-12-29 14:29",
    "evidence": "packaged Forge game 5bd99602",
    "artifacts": {
     "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "5bd996022d3f1c12bdb66f71dadb0129d67bf585bdb27203a97041ebee8c305b"
@@ -1923,7 +1965,14 @@
    "results": {
     "PASS": [
      "armorhud",
-     "itemtooltip"
+     "fastipping",
+     "fastquit",
+     "itemtooltip",
+     "settings",
+     "zoom"
+    ],
+    "FAIL": [
+     "enhancedstats"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
@@ -2591,16 +2640,26 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1dc5372024c6",
-   "date": "2026-12-29 13:55",
+   "date": "2026-12-29 14:33",
    "evidence": "packaged Forge game 02331080",
    "artifacts": {
     "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "023310803d68316ac658f3b40e5dfc0aa6e524d3f65a300180b6e0b03b1660ff"
    },
    "results": {
     "PASS": [
+     "armorhud",
      "containeraccess",
+     "effecthud",
      "enhanceddebug",
-     "keyboardmap"
+     "fastquit",
+     "foodhud",
+     "itemtooltip",
+     "keyboardmap",
+     "soundcontrol",
+     "zoom"
+    ],
+    "FAIL": [
+     "enhancedstats"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
@@ -3742,6 +3801,36 @@
      "AT3-NEOFORGE-TCP"
     ]
    }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "95fc5effc4f611a7459a014ebbf927adda806015",
+   "date": "2026-12-29 14:29",
+   "evidence": "NeoForge viewers jei",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-JEI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "95fc5effc4f611a7459a014ebbf927adda806015",
+   "date": "2026-12-29 14:30",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
   },
   {
    "minecraft": "26.3",

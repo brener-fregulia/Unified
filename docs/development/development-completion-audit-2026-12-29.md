@@ -57,9 +57,14 @@ labelled beta, naming the tested build 21.2.1-beta. (4) Freeze approved from `25
 3. NeoForge for 1.21.2 exists only as a beta. Advertise it with that label, or leave the combination out?
 4. Approve the freeze in §3, and from which commit?
 
-## 5. Question that followed [Open]
+## 5. Questions that followed [Open]
 
 - **Q-BETA:** seven other targets also use a NeoForge beta, because upstream had no stable build on 2026-12-29: 1.21.6
   (21.6.20-beta), 1.21.7 (21.7.25-beta), 1.21.9 (21.9.16-beta), 26.1 (26.1.0.19-beta), 26.1.1 (26.1.1.15-beta), 26.4
   (26.4.0.34-beta) and 26.4.1 (26.4.1.5-beta). The decision of 2026-12-29 names 1.21.2 only. Recommendation
   **[Proposed]**: the same beta label for each of them, until a stable NeoForge build exists.
+- **Q-REI:** with REI on NeoForge 26.2, 26.3 and 26.4 the menu in which a player chooses Unified's search ends the game,
+  a defect of REI ([specification §18.4](../qol/specifications/unified-search-v1.md#184-rei-on-neoforge-one-plugin-object)).
+  The Unified settings tell the player to open that menu. Recommendation **[Proposed]**: on those versions the settings say
+  that REI's menu does not work yet, and the release notes list REI search on NeoForge there as unavailable, until REI
+  publishes a corrected build.
