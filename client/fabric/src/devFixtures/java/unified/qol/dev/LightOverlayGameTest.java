@@ -332,7 +332,7 @@ final class LightOverlayGameTest {
                 Files.createDirectories(folder);
                 image.writeToFile(folder.resolve("lightoverlay-" + name + ".png"));
                 int[] counts = new int[3];
-                for (int pixel : image.getPixels()) {
+                for (int pixel : EraParts.pixels(image)) {
                     counts[0] += near(pixel, 0xFFE08A);
                     counts[1] += near(pixel, 0x8AD0FF);
                     counts[2] += near(pixel, 0xE05CFF);

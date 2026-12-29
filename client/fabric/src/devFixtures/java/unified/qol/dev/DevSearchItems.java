@@ -31,7 +31,7 @@ public final class DevSearchItems implements ModInitializer {
         if (!"unifiedsearch".equals(System.getProperty(DevFixtures.SCENARIO_PROPERTY))) {
             return;
         }
-        Item gem = Registry.register(BuiltInRegistries.ITEM, TEST_GEM, new Item(new Item.Properties().setId(TEST_GEM)));
+        Item gem = Registry.register(BuiltInRegistries.ITEM, TEST_GEM, EraParts.item(TEST_GEM));
         ResourceKey<net.minecraft.world.item.CreativeModeTab> ingredients = ResourceKey.create(
                 Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients"));
         CreativeModeTabEvents.modifyOutputEvent(ingredients).register(output -> {

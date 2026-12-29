@@ -170,9 +170,8 @@ final class ItemTooltipGameTest {
 
     private void enchantingTable() {
         server.runCommand("experience set @a 30 levels");
-        if (ctx.computeOnClient(mc -> mc.level.registryAccess()
-                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getValue(net.minecraft.resources.Identifier.parse(offerEnchantments[0]))) == null) {
+        if (ctx.computeOnClient(mc -> EraParts.enchantments(mc)
+                .getOptional(net.minecraft.resources.Identifier.parse(offerEnchantments[0])).isEmpty())) {
             offerEnchantments[0] = "minecraft:wind_burst";
             first = "Wind Burst";
             firstPt = "Rajada de Vento";
@@ -300,9 +299,9 @@ final class ItemTooltipGameTest {
     private void setOffers() {
         ctx.runOnClient(mc -> {
             var menu = (net.minecraft.world.inventory.EnchantmentMenu) mc.player.containerMenu;
-            var registry = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            var registry = EraParts.enchantments(mc);
             for (int i = 0; i < 3; i++) {
-                var enchantment = registry.getValue(net.minecraft.resources.Identifier.parse(offerEnchantments[i]));
+                var enchantment = registry.getOptional(net.minecraft.resources.Identifier.parse(offerEnchantments[i])).orElse(null);
                 check(enchantment != null, "registered: " + offerEnchantments[i]);
                 menu.enchantClue[i] = registry.getId(enchantment);
                 menu.levelClue[i] = OFFER_LEVELS[i];

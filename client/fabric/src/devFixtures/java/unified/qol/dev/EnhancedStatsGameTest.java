@@ -109,7 +109,7 @@ final class EnhancedStatsGameTest {
         StatsData data = screen.data();
         long movement = ctx.computeOnClient(mc -> StatsData.MOVEMENT_IDS.stream().mapToLong(id ->
                 mc.player.getStats().getValue(Stats.CUSTOM, net.minecraft.core.registries.BuiltInRegistries.CUSTOM_STAT
-                        .getValue(net.minecraft.resources.Identifier.parse(id)))).sum()); // the registered instance
+                        .getOptional(net.minecraft.resources.Identifier.parse(id)).orElseThrow())).sum()); // the registered instance
         check(data.movement().sum() == movement && movement >= 173_450, "travel total = the 16 distances: "
                 + data.movement().sum());
         check(data.movement().sum() < movement + 900 || movement == 0, "falling is not in the travel total");
@@ -558,8 +558,8 @@ final class EnhancedStatsGameTest {
     }
 
     private static net.minecraft.world.entity.EntityType<?> entity(String id) {
-        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
-                net.minecraft.resources.Identifier.withDefaultNamespace(id));
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
+                net.minecraft.resources.Identifier.withDefaultNamespace(id)).orElseThrow();
     }
 
     /** Enter on one button; the name table drops an event only when it is a variable. */

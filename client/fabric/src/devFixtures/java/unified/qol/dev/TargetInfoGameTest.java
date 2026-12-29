@@ -832,8 +832,8 @@ final class TargetInfoGameTest {
                 check(effective(key).isBlank(), "vanilla language keeps the blank " + key + ": \"" + effective(key)
                         + "\"");
             }
-            check(ctx.computeOnClient(mc -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
-                    net.minecraft.resources.Identifier.withDefaultNamespace("horse")).getDescription().getString())
+            check(ctx.computeOnClient(mc -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
+                    net.minecraft.resources.Identifier.withDefaultNamespace("horse")).orElseThrow().getDescription().getString())
                     .equals("\u2000"), "vanilla horse description keeps the pack's U+2000");
 
             int builds = recoveryBuilds();

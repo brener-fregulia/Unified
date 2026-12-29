@@ -17,17 +17,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.era.ClientEra;
@@ -37,7 +34,6 @@ import unified.qol.core.FeatureState;
 import unified.qol.dev.mixin.CreativeScreenAccess;
 import unified.qol.dev.mixin.RecipeBookComponentAccess;
 import unified.qol.dev.mixin.RecipeBookPageAccess;
-import unified.qol.dev.mixin.RecipeBookScreenAccess;
 import unified.server.common.Players;
 import unified.test.era.TestEra;
 
@@ -452,31 +448,31 @@ final class UnifiedSearchGameTest {
 
     private void showBook() {
         ctx.runOnClient(mc -> {
-            RecipeBookComponent<?> book = book(mc);
+            var book = RecipeBooks.open(mc);
             if (!book.isVisible()) {
                 book.toggleVisibility();
             }
         });
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> book(mc).isVisible()), "recipe book open");
+        check(ctx.computeOnClient(mc -> RecipeBooks.open(mc).isVisible()), "recipe book open");
     }
 
     private void setFiltering(boolean craftableOnly) {
         ctx.runOnClient(mc -> {
-            RecipeBookComponentAccess book = (RecipeBookComponentAccess) book(mc);
+            RecipeBookComponentAccess book = (RecipeBookComponentAccess) RecipeBooks.open(mc);
             if (book.qolDev$isFiltering() != craftableOnly) {
                 book.qolDev$toggleFiltering();
             }
         });
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> ((RecipeBookComponentAccess) book(mc)).qolDev$isFiltering()) == craftableOnly,
+        check(ctx.computeOnClient(mc -> ((RecipeBookComponentAccess) RecipeBooks.open(mc)).qolDev$isFiltering()) == craftableOnly,
                 "craftable filter " + craftableOnly);
     }
 
     /** Sets the book's search text as typing does and returns the result items of the collections shown. */
     private List<String> recipeSearch(String query) {
         ctx.runOnClient(mc -> {
-            RecipeBookComponentAccess book = (RecipeBookComponentAccess) book(mc);
+            RecipeBookComponentAccess book = (RecipeBookComponentAccess) RecipeBooks.open(mc);
             book.qolDev$searchBox().setValue(query);
             book.qolDev$checkSearchStringUpdate();
         });
@@ -486,15 +482,12 @@ final class UnifiedSearchGameTest {
 
     private List<String> shownIds() {
         return ctx.computeOnClient(mc -> {
-            var context = SlotDisplayContext.fromLevel(mc.level);
             List<String> out = new ArrayList<>();
             for (RecipeCollection collection : shown(mc)) {
-                for (var recipe : collection.getRecipes()) {
-                    for (ItemStack result : recipe.resultItems(context)) {
-                        String id = id(result);
-                        if (!out.contains(id)) {
-                            out.add(id);
-                        }
+                for (ItemStack result : RecipeBooks.results(mc, collection)) {
+                    String id = id(result);
+                    if (!out.contains(id)) {
+                        out.add(id);
                     }
                 }
             }
@@ -525,13 +518,8 @@ final class UnifiedSearchGameTest {
     }
 
     private static List<RecipeCollection> shown(Minecraft mc) {
-        var page = ((RecipeBookComponentAccess) book(mc)).qolDev$page();
+        var page = ((RecipeBookComponentAccess) RecipeBooks.open(mc)).qolDev$page();
         return List.copyOf(((RecipeBookPageAccess) page).qolDev$collections());
-    }
-
-    private static RecipeBookComponent<?> book(Minecraft mc) {
-        AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) ClientEra.screen(mc);
-        return ((RecipeBookScreenAccess) screen).qolDev$recipeBook();
     }
 
     // ---- Language, resource pack, switch ----

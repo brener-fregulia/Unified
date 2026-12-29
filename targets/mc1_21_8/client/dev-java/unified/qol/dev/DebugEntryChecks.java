@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import unified.client.RowList;
 import unified.client.era.ClientEra;
 import unified.qol.core.color.ColorPickerScreen;
 import unified.qol.core.color.ColorSwatch;
@@ -142,7 +142,7 @@ final class DebugEntryChecks {
     /** Scrolls the panel to a widget's row; a row out of view has no place of its own yet in this release. */
     private void scrollTo(Predicate<AbstractWidget> match) {
         ctx.runOnClient(mc -> EnhancedDebugGameTest.visitListeners(ClientEra.screen(mc), listener -> {
-            if (listener instanceof AbstractSelectionList<?> list) {
+            if (listener instanceof RowList<?> list) {
                 for (int i = 0; i < list.children().size(); i++) {
                     boolean[] found = {false};
                     EnhancedDebugGameTest.visit((GuiEventListener) list.children().get(i),
