@@ -1661,7 +1661,16 @@
      "inventorytabs",
      "inventorysearch",
      "unifiedsearch",
-     "soundcontrol"
+     "soundcontrol",
+     "chatheads",
+     "shulkerpreview",
+     "lightoverlay",
+     "containeraccess",
+     "enhanceddebug",
+     "keyboardmap",
+     "foodhud",
+     "effecthud",
+     "armorhud"
     ],
     "FAIL": [
      "mousetweaks"
@@ -1910,6 +1919,23 @@
   },
   {
    "minecraft": "1.21.6",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "ce7564aada55",
+   "date": "2026-12-29 15:15",
+   "evidence": "packaged Forge game c3d9b701",
+   "artifacts": {
+    "unified-client-1.21.6.0-alpha.1-SNAPSHOT-forge.jar": "c3d9b701821354f527a010b5d9db694c8342f402a74f47262b6d84c23975a719"
+   },
+   "results": {
+    "PASS": [
+     "mousetweaks"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.6",
    "loader": "paper",
    "state": "BLOCKED",
    "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
@@ -2074,7 +2100,17 @@
      "keyboardmap",
      "soundcontrol",
      "foodhud",
-     "effecthud"
+     "effecthud",
+     "armorhud",
+     "itemtooltip",
+     "zoom",
+     "fastquit",
+     "settings",
+     "settingsrestart"
+    ],
+    "FAIL": [
+     "enhancedstats",
+     "fastipping"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
@@ -2391,6 +2427,23 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "c979589ebe49",
+   "date": "2026-12-29 15:10",
+   "evidence": "packaged NeoForge game fe8a2dc3",
+   "artifacts": {
+    "unified-client-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "fe8a2dc3ef12419fba02c1fbe1e3dc28b8e80f71f23e2e4b5bf623a598895ce3"
+   },
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.8",
@@ -2797,10 +2850,34 @@
      "inventorytabs",
      "mousetweaks",
      "inventorysearch",
-     "unifiedsearch"
+     "unifiedsearch",
+     "chatheads",
+     "shulkerpreview",
+     "lightoverlay",
+     "containeraccess",
+     "enhanceddebug",
+     "keyboardmap",
+     "soundcontrol"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "c979589ebe49",
+   "date": "2026-12-29 15:04",
+   "evidence": "packaged NeoForge game b3da462e",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-neoforge.jar": "b3da462e8d599d7675c5aaf28a844cf3f6b882cf5724cdd2a1bdc1cac4ca1fd5"
+   },
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
   },
   {
    "minecraft": "1.21.9",
