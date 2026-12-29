@@ -24,15 +24,15 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.2 | client 8<br>viewers 1 | — | — | — |
 | 1.21.3 | client 8<br>viewers 1 | — | client 3 | — |
 | 1.21.4 | build 2<br>client 8<br>viewers 1 | build 2 | build 2<br>client 3 | build 2 |
-| 1.21.5 | client 6<br>viewers 1 | — | client 9 | — |
+| 1.21.5 | build 2<br>client 6<br>viewers 1 | build 2 | client 9 | — |
 | 1.21.6 | client 8<br>viewers 1 | — | client 6 | — |
-| 1.21.7 | client 8<br>viewers 2 | — | client 16 | — |
+| 1.21.7 | build 2<br>client 8<br>viewers 2 | build 2 | client 16 | — |
 | 1.21.8 | build 2<br>client 33 (1 blocked)<br>viewers 2 (3 blocked) | build 2 | build 2<br>client 20 | build 2 |
-| 1.21.9 | client 38<br>viewers 2 | — | client 11 | — |
+| 1.21.9 | build 2<br>client 38<br>viewers 2 | build 2 | client 11 | — |
 | 1.21.10 | client 38<br>viewers 2 (3 blocked) | — | client 3 | — |
 | 1.21.11 | build 2<br>client 38<br>TCP (6 blocked)<br>transactions (2 blocked)<br>viewers 5 | build 2 | build 2<br>client 1 | build 2<br>TCP 1 |
 | 26.1.2 | — | — | — | TCP 1 |
-| 26.3 | build 2<br>client 17<br>TCP 1<br>transactions 2 | build 2<br>TCP 1 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 4<br>transactions 3 |
+| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2 | build 2<br>TCP 1 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 4<br>transactions 3 |
 
 ## Recipe viewers
 
@@ -96,6 +96,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `e5297570652f`, `6182cc2c50a1` | two new checkouts, identical bytes, 2026-12-29 13:47 |
+| fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `6182cc2c50a1`, `bfaef5d2754d` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `acf44042` | `ca7c1c2025ed` | run-hgji2coz, 2026-12-29 08:57 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `744afc20` | `aa2d3e5c5b00` | run-dhd2549m, 2026-12-29 09:03 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS | `8106a85e` | `aa2d3e5c5b00` | run-wgpoi8kf, 2026-12-29 09:08 |
@@ -106,6 +107,7 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `81c8365f` | `bbff2f2557bf` | run-rymmkj33, 2026-12-29 09:44 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-NONE, RV3-REI, RV4-EMI | `4c4829be` | `36c8388a0b42` | run-gg29fza8, 2026-12-29 13:18 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `c144570d6ae7`, `238af906a40c` | two new checkouts, identical bytes, 2026-12-29 13:47 |
+| neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `238af906a40c`, `30445f7e659e` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-EMI | `f5acb3f4` | — | NeoForge viewers emi, 2026-12-29 13:40. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-EMI | `2397eb2a` | — | NeoForge viewers emi, 2026-12-29 13:40. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `f5acb3f4` | — | NeoForge viewers rei, 2026-12-29 13:44. development launch: the commit's compiled classes, not the packaged JAR |
@@ -164,10 +166,12 @@ file has them in full.
 
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
+| fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `0fd64b55690e`, `7070841c92a5` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TABS | `23ee8fd9` | `b2fd05f471fc` | run-qspgx0fw, 2026-12-28 17:14 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS | `63381645` | `090b4dc83519` | run-vc7ppve4, 2026-12-29 08:18 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-INVENTORY-SEARCH, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `84eed9f801e8` | run-3k893za5, 2026-12-29 09:54 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0e61d05a` | `84eed9f801e8` | run-3k893za5, 2026-12-29 09:54 |
+| neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `bcf9b35488e2`, `0f9f6ad07e81` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, enhancedstats, foodhud | `2e02f7a6` | `64d0af586b32` | packaged Forge game 64d0af58, 2026-12-28 16:06. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhanceddebug | `2e02f7a6` | `502c0582b321` | packaged Forge game 502c0582, 2026-12-28 16:10. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: itemtooltip | `c870677b` | `502c0582b321` | packaged Forge game 502c0582, 2026-12-28 16:19. commit from the checkout's reflog at that time |
@@ -186,9 +190,11 @@ file has them in full.
 
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
+| fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `5bba01dabf5f`, `f54be0b7c799` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-TABS | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `c79c94cec81b` | run-lc8wtima, 2026-12-29 10:20 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
+| neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `e6ec03ba730f`, `6a9b1c82cf70` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `281ed061` | `ddacfccf79cd` | packaged Forge game ddacfccf, 2026-12-28 15:32. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, containeraccess, effecthud, enhanceddebug, foodhud, inventorysearch, inventorytabs, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, targetinfo, unifiedsearch | `2518c764` | `bbb4135e0017` | packaged Forge game bbb4135e, 2026-12-29 13:50. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud | `d6df260f` | `5bd996022d3f` | packaged Forge game 5bd99602, 2026-12-29 13:54. commit from the checkout's reflog at that time |
@@ -219,11 +225,13 @@ file has them in full.
 
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
+| fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `21955035fcdf`, `0ec5f2b5fbac` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-FASTQUIT, AT2-FOOD, AT2-INVENTORY-SEARCH, AT2-KEYBOARD, AT2-SHULKER, AT2-TARGET, AT3-INTEGRATED-HOST, LO-OVERLAY; FAIL: ED-DEBUG | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SOUND, AT2-ARMOR, AT2-CONFIG, AT2-CONFIG-CORRUPT, AT2-CONFIG-NEWER, AT2-EFFECT, AT2-FAST-PING, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SETTINGS, AT2-SOUND-RESTART, AT2-STATS, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, AT2-ZOOM, CA-ACCESS, CH2-COEXIST, CH2-CONTROL, ED-DEBUG, IS1-SORT, LO-OVERLAY, SA2-FABRIC, SA3-STORAGE, SA33-IPN | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-VANILLA, AT3-LAN | `604e953c` | `2a0e117d0a9c`, `eb9010e8e27c` | run-phyb4hno, 2026-12-28 11:23 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
+| neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `d814a418de21`, `dbe833d09ee4` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 14:10 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: lightoverlay | `6b1c9ad0` | `e6aa0679e941` | packaged Forge game e6aa0679, 2026-12-28 17:12. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorysearch, inventorytabs, lightoverlay, mousetweaks, shulkerpreview, targetinfo, unifiedsearch | `2518c764` | `c3066e9fd34a` | packaged Forge game c3066e9f, 2026-12-29 13:50. commit from the checkout's reflog at that time |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: containeraccess | `1dc53720` | `023310803d68` | packaged Forge game 02331080, 2026-12-29 13:53. commit from the checkout's reflog at that time |
@@ -288,6 +296,8 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TOOLTIP | `18d10d63` | — | run-43_z14go, 2026-12-28 10:44 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, AT3-LAN, SA2-FABRIC | `2ed29ce7` | `27849ce5227c` | run-tgdnw5b3, 2026-12-28 14:03 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA3-STORAGE | `bfab6723` | `27bfc6a9b24a` | run-kzr4xnho, 2026-12-29 10:32 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT1-SOUND, AT2-ARMOR, AT2-EFFECT, AT2-SETTINGS, AT2-UNIFIED-SEARCH | `dcbd4778` | `59f394b48b4c` | run-3sn5jz8y, 2026-12-29 13:51. hosted Linux runner, software graphics, workflow run 52566626025 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST | `dcbd4778` | `59f394b48b4c`, `876afca2022e` | run-faqq1rww, 2026-12-29 14:02. hosted Linux runner, software graphics, workflow run 52566626025 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP | `2ed29ce7` | `27849ce5227c`, `da9f4b0777cb` | run-tgdnw5b3, 2026-12-28 14:03 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `dde17dc8` | `d63b724636b7`, `86ada680b96a` | run-usamj378, 2026-12-28 10:04 |
