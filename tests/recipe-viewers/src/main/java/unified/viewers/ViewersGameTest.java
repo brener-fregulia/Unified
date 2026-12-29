@@ -381,7 +381,12 @@ public final class ViewersGameTest implements FabricClientGameTest {
         language("en_us");
         openAt("chest");
         ready();
-        check(!results().contains("minecraft:flint_and_steel"), "Portuguese aliases left with the language");
+        List<String> left = results();
+        String text = ctx.computeOnClient(mc -> viewer.searchText());
+        ctx.waitTicks(40);
+        List<String> later = results();
+        check(!left.contains("minecraft:flint_and_steel"), "Portuguese aliases left with the language: '" + text + "' lists "
+                + left.size() + " " + head(left) + ", two seconds later " + later.size() + " " + head(later));
         check(search("elytra").contains("minecraft:elytra"), "English selected");
         close();
         settingsShot();
