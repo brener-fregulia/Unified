@@ -347,3 +347,59 @@ python3 tests/acceptance/runner.py --minecraft 1.21.11 --suite at3 --online
    one scenario at a time. The Forge launcher accepts 26.3 and 1.21.11 only.
 4. Recipe viewers on NeoForge and Forge.
 5. 1.21.8, after question 1.
+
+## Desktop session of 2026-12-29
+
+Every Minecraft version from 1.21 to 1.21.11 now builds. These are development targets, not support claims. "Server" is
+the server game tests on Fabric, NeoForge and Forge. "Start" is the packaged JAR's own start on NeoForge and Forge.
+"Gate" is unit tests, `verifyDist` with its negative scenarios, and the runner's own tests.
+
+| Minecraft | Branch | Gate | Server | Start | Fabric scenarios of this session |
+| --- | --- | --- | --- | --- | --- |
+| 1.21.8 | `main` | PASS | [earlier](#legacy-targets-2026-12-28-afternoon) | earlier | @R8@ |
+| 1.21.7 | `main` | earlier | earlier | earlier | `AT1-SETTINGS`, `AT2-TABS`, `RV3-NONE`, `RV3-REI` PASS |
+| 1.21.6 | `main` | earlier | @F6@ | earlier | None |
+| 1.21.5 | `main` | PASS | earlier | earlier | `AT2-TABS` PASS |
+| 1.21.4 | `main` | PASS, Paper included | earlier | earlier | Focused set PASS; @R4@ |
+| 1.21.3 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; @R3@ |
+| 1.21.2 | `main` | PASS | 52 of 52 on Fabric and NeoForge; no Forge release | PASS on NeoForge | Focused set PASS except @T2@ |
+| 1.21.1 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; @R1@ |
+| 1.21 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set: @S0@ |
+
+The focused set is `AT1-SETTINGS AT2-TABS AT2-TARGET AT2-INVENTORY-SEARCH AT2-UNIFIED-SEARCH AT2-CHAT AT2-TOOLTIP
+ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28-afternoon).
+
+**Product defects found and fixed**
+
+| Defect | Versions |
+| --- | --- |
+| Shulker Access and Inventory Tabs did not see a mouse drag on Fabric (`AT2-TABS`, open since 2026-12-28) | 1.21.6 and older on Fabric |
+| The game did not start: a Mixin asked for a local variable that Fabric's older game JARs do not name | 1.21.4 on Fabric |
+| Target Info showed 2 % too much speed and up to 9 % too much jump height for a horse | 1.21.4 and older |
+| A click in a Unified list with rows of different heights chose another row | 1.21.3 and older |
+| The next Shulker Access action was refused as stale after an item went to the cursor. Nothing was lost; the check is as strict as before | 1.21.1 and 1.21 |
+
+**Limits set by others**
+
+- 1.21.2: no Forge and no Paper release; NeoForge has beta releases only. Entity Culling and FerriteCore have no
+  release for it, so the Fast profile runs without them there.
+- Paper: 1.21.4 (build 232) builds and passes the packaging guard. No JAR for 1.21.3 and older: the public
+  API gives the end of a trial spawner's cooldown only since 1.21.4. A JAR without that provider is possible, but
+  which providers a target may lack is the PO's decision. The builds to use are STABLE 83 (1.21.3), 133 (1.21.1) and 130 (1.21).
+  Shulker Access stays off on every build that is not on the allowlist (26.3 builds 273, 277 and 278).
+- Recipe viewers on Fabric: REI has a release for every version. JEI has one for 1.21.11, 1.21.10, 1.21.1 and 1.21
+  only; EMI for 1.21.1 and 1.21 only.
+- No 1.21.x server fixture exists, so every dedicated-server case is BLOCKED until the PO creates one
+  ([how](#legacy-targets-2026-12-28-afternoon)).
+
+**Also checked**
+
+- 26.3: gate and 53 server game tests PASS. 26.4: gate PASS. 1.21.11 and 1.21.10: gate PASS.
+- MixinExtras: Forge 1.21.1 started with Unified (which nests 0.5.5) beside a mod that nests 0.4.1. Forge took 0.5.5
+  and the runtime test passed: `MC=1.21.1 bash tests/packaged/settings.sh start forge with-mixinextras`.
+- Licences: every built client, server, Paper and Forge JAR, and every JAR nested in them, carries the texts that
+  [licensing](licensing.md) lists. BL-LIC1 and BL-LIC2 stay open.
+- JEI on 1.21.1 has the search API that Unified Search uses, so its plugin is built there. It is not on 1.21: the
+  MezzConfig that JEI requires accepts 1.21.1 only.
+
+@NEXT@

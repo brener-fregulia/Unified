@@ -415,8 +415,8 @@ tasks.processResources {
     )
     // MV2.3: no JEI with the search API the plugin implements runs on 26.1 and 26.1.1 (gradle.properties), so it is not
     // registered there: JEI would fail to load the class.
-    // 1.21.10's JEI (beta) offers neither a name for a storage nor its own storage to wrap: not registered there either.
-    val jei = "mc1_21_10" !in rootProject.extra["targetAdapters"] as List<*> &&
+    // JEI of 1.21.2 to 1.21.10 offers neither a name for a storage nor its own storage to wrap: not registered either.
+    val jei = rootProject.extra["jeiSearch"] as Boolean &&
         (rootProject.extra["legacy"] as Boolean || "mc26_1_0" !in rootProject.extra["targetAdapters"] as List<*>)
     inputs.properties(props)
     inputs.property("jei", jei)

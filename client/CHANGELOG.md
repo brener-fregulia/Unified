@@ -25,7 +25,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   configuration files as on Fabric. JEI and REI work beside it but do not use Unified Search there yet.
 - **Forge** (each supported Minecraft 26.x version): a separate file, `unified-client-<version>-forge.jar`, with the same
   features and configuration files. JEI and REI work beside it but do not use Unified Search there yet.
-- **Minecraft 1.21.11 to 1.21.4** (Java 21) have their own builds, with one file per loader: Fabric, NeoForge and Forge.
+- **Minecraft 1.21.11 to 1.21** (Java 21) have their own builds, with one file per loader: Fabric, NeoForge and Forge.
+  There is no Forge file for 1.21.2, because Forge has no release for it, and NeoForge has only beta releases of it.
   Before 1.21.11 Unified Search does not work inside JEI, whose version there cannot be extended. The Forge file for
   1.21.9 and earlier contains MixinExtras, which Forge does not bring there.
 - **Before Minecraft 1.21.9** Enhanced Debug colors the F3 text from a list in Unified Settings, because the F3 + F6
