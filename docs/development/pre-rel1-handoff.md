@@ -344,14 +344,14 @@ the server game tests on Fabric, NeoForge and Forge. "Start" is the packaged JAR
 | Minecraft | Branch | Gate | Server | Start | Fabric scenarios of this session |
 | --- | --- | --- | --- | --- | --- |
 | 1.21.8 | `main` | PASS | [earlier](#legacy-targets-2026-12-28-afternoon) | earlier | `RV3-REI`, `RV3-NONE` PASS |
-| 1.21.7 | `main` | earlier | earlier | earlier | `AT1-SETTINGS`, `AT2-TABS`, `RV3-NONE`, `RV3-REI` PASS |
+| 1.21.7 | `main` | earlier | earlier | earlier | Focused set PASS; `RV3-NONE`, `RV3-REI` PASS |
 | 1.21.6 | `main` | earlier | Forge 53 of 53, the first result there; the others earlier | earlier | Focused set PASS; `RV3-REI` PASS |
 | 1.21.5 | `main` | PASS | earlier | earlier | `AT2-TABS`, `AT2-TARGET`, `AT2-INVENTORY-SEARCH`, `AT2-UNIFIED-SEARCH`, `AT2-TOOLTIP`, `ED-DEBUG`, `RV3-REI` PASS |
 | 1.21.4 | `main` | PASS, Paper included | earlier | earlier | Focused set PASS; `RV3-REI` PASS |
 | 1.21.3 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-REI` PASS |
 | 1.21.2 | `main` | PASS | 52 of 52 on Fabric and NeoForge; no Forge release | PASS on NeoForge | Focused set PASS; `RV3-REI` PASS |
 | 1.21.1 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-NONE`, `RV3-JEI`, `RV3-REI`, `RV3-JEI-REI`, `RV3-JEI-REPLACED` PASS |
-| 1.21 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-REI` PASS |
+| 1.21 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-NONE`, `RV3-REI` PASS |
 
 The focused set is `AT1-SETTINGS AT2-TABS AT2-TARGET AT2-INVENTORY-SEARCH AT2-UNIFIED-SEARCH AT2-CHAT AT2-TOOLTIP
 ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28-afternoon).
@@ -388,10 +388,13 @@ The driver works on every version since this session (before, not on 1.21.4 and 
 | 1.21.10 | Inventory Tabs, Settings, Unified Search, Inventory Search, Light Overlay, Container Access, Food HUD, Chat Heads, Enhanced Debug, Target Info PASS | Chat Heads, Inventory Tabs, Enhanced Debug PASS |
 | 1.21.4 | Chat Heads, Inventory Tabs, Target Info, Settings PASS | Chat Heads, Inventory Tabs, Target Info PASS |
 | 1.21.3 | Chat Heads, Inventory Tabs, Target Info PASS | Chat Heads, Inventory Tabs PASS |
+| 1.21.2 | Chat Heads, Inventory Tabs PASS (NeoForge beta) | No Forge release |
 | 1.21.1 | Chat Heads, Inventory Tabs, Target Info PASS | Chat Heads, Inventory Tabs, Target Info PASS |
-| 1.21 | Chat Heads, Inventory Tabs PASS | Chat Heads, Inventory Tabs PASS |
+| 1.21 | Chat Heads, Inventory Tabs, Target Info, Settings PASS | Chat Heads, Inventory Tabs, Target Info PASS |
 
 Target Info takes longer than nine minutes when the machine is busy; do not set a shorter limit than the default.
+The Settings scenario fails on packaged Forge (`Unknown feature: dev_live_toggle`): it needs the sample features of a
+development run, which that install does not have. It is a gap of the test, not of the client.
 
 **Defect found and fixed: Forge with both products**
 
@@ -400,7 +403,8 @@ the shared libraries unpacked, and Forge refuses two mods with the same packages
 Fabric and NeoForge. Checks: `MC=<version> bash tests/packaged/settings.sh start forge|neoforge with-server` PASS on
 Forge 26.3, 1.21.7 and 1.21 and on NeoForge 26.3 and 1.21.7; the unchanged Forge server game tests PASS on 26.3 (53),
 1.21.7 (53) and 1.21 (52); two new negative packaging cases (F15, F16).
-Real servers, 26.3, one Fabric client over loopback TCP, with the new JARs: `AT3-FORGE-TCP` PASS. With the JARs
+Real servers, 26.3, one Fabric client over loopback TCP, with the new JARs: `AT3-FORGE-TCP`,
+`AT3-NEOFORGE-TCP`, `SA34-VANILLA`, `SA3-TCP` and `SA4-PAPER-TCP-278` PASS (the last two with two players). With the JARs
 before it: `AT3-FABRIC-TCP`, `SA4-PAPER-UNQUALIFIED` and the integrated `SA3-STORAGE` PASS.
 
 **Also checked**
@@ -413,9 +417,13 @@ before it: `AT3-FABRIC-TCP`, `SA4-PAPER-UNQUALIFIED` and the integrated `SA3-STO
 - JEI on 1.21.1 has the search API that Unified Search uses, so its plugin is built there. It is not on 1.21: the
   MezzConfig that JEI requires accepts 1.21.1 only.
 
+**Hosted CI.** `9725885f` failed the 26.3 jobs `build` and `forge`: a test task could not be stored in Gradle's
+configuration cache, which every local gate turns off. Fixed in `44048d4c`, whose `client` workflow passed on every
+version. After changing a Gradle script, run the 26.3 commands of `client.yml` locally with the cache on.
+
 **Continue here**, in order:
 
-1. NeoForge and Forge client scenarios on 1.21.10 and earlier, one at a time (Fabric has the focused set):
+1. The NeoForge and Forge client scenarios missing in the table above, and 1.21.5 to 1.21.9 (Fabric has the focused set):
    `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
    Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`.
 2. Fixtures (PO), then the dedicated TCP cases of every 1.21.x target.
