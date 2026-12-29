@@ -32,6 +32,7 @@ import unified.qol.feature.inventorysearch.InventorySearchHolder;
 import unified.qol.feature.inventorytabs.InventoryTabsHooks;
 import unified.qol.feature.inventorytabs.TabButton;
 import unified.qol.feature.inventorytabs.TabLayout;
+import unified.qol.feature.unifiedsearch.ViewerSearch;
 import unified.qol.mixin.ContainerScreenLayoutAccessor;
 import unified.qol.ui.FeatureNotices;
 import unified.settings.ui.UnifiedSettingsScreen;
@@ -109,7 +110,11 @@ public final class ViewersGameTest implements FabricClientGameTest {
         for (Viewer v : List.copyOf(Viewer.ALL)) {
             ctx.waitFor(mc -> v.ready(), 1200);
         }
-        check(Viewer.ALL.size() == RecipeViewers.installed().size(), "every viewer called its probe");
+        check(Viewer.ALL.size() == RecipeViewers.installed().size(), "every viewer called its probe: "
+                + Viewer.ALL.stream().map(Viewer::name).toList() + " for " + RecipeViewers.installed());
+        // Opening the world has started the viewers more than once by now (REI on NeoForge: a new plugin object each time).
+        long searches = Viewer.ALL.stream().filter(v -> !v.modId().equals(RecipeViewers.EMI)).count();
+        check(ViewerSearch.attached() == searches, "one search for each viewer: " + ViewerSearch.attached());
         close();
         for (Viewer v : List.copyOf(Viewer.ALL)) {
             viewer = v;

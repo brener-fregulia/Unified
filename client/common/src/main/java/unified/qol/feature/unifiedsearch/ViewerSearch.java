@@ -3,6 +3,7 @@ package unified.qol.feature.unifiedsearch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
@@ -45,7 +46,8 @@ public final class ViewerSearch {
     private record State(boolean active, long generation, long items) {
     }
 
-    private static final List<ViewerSearch> ALL = new ArrayList<>();
+    /** A viewer may attach on its own thread while the client ticks. */
+    private static final List<ViewerSearch> ALL = new CopyOnWriteArrayList<>();
 
     private final String name;
     private final Host host;
@@ -166,6 +168,11 @@ public final class ViewerSearch {
         TermNames prepared = new TermNames(SearchSnapshot.of(entries, new SearchGeneration(generation, version)));
         names = prepared;
         return prepared;
+    }
+
+    /** How many searches are attached: one for each viewer, however often it reloads (game tests). */
+    public static int attached() {
+        return ALL.size();
     }
 
     /** Whether names are prepared now (game tests). */
