@@ -153,6 +153,21 @@
   },
   {
    "minecraft": "1.21",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "f83bce7174360361fb325433dedf160507ce992b",
+   "date": "2026-12-29 14:52",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -1606,6 +1621,21 @@
    "minecraft": "1.21.5",
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "5b08c8badb4a67cf37298630f2552ed1b0e6a0ea",
+   "date": "2026-12-29",
+   "evidence": "NeoForge 1.21.5 Mouse Tweaks rerun",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "mousetweaks"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "21061c2af8e95a8b59ebe659a77f882e540c67dc",
    "date": "2026-12-29",
    "evidence": "NeoForge Sound Control reruns",
@@ -1628,7 +1658,11 @@
    "results": {
     "PASS": [
      "targetinfo",
-     "inventorytabs"
+     "inventorytabs",
+     "inventorysearch"
+    ],
+    "FAIL": [
+     "mousetweaks"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
@@ -2015,7 +2049,10 @@
      "mousetweaks",
      "inventorysearch",
      "unifiedsearch",
-     "chatheads"
+     "chatheads",
+     "shulkerpreview",
+     "lightoverlay",
+     "containeraccess"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
@@ -2088,6 +2125,23 @@
      "zoom"
     ],
     "FAIL": [
+     "enhancedstats"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21061c2af8e9",
+   "date": "2026-12-29 14:57",
+   "evidence": "packaged Forge game b49d5c57",
+   "artifacts": {
+    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-forge.jar": "b49d5c57a8890705945fc2daea2d67707f4af503577ce18f4757bcf395929a3e"
+   },
+   "results": {
+    "PASS": [
      "enhancedstats"
     ]
    },
@@ -2702,7 +2756,8 @@
    "artifacts": {},
    "results": {
     "PASS": [
-     "targetinfo"
+     "targetinfo",
+     "inventorytabs"
     ]
    },
    "note": "development launch: the commit's compiled classes, not the packaged JAR"
@@ -2793,6 +2848,23 @@
     "FAIL": [
      "enhancedstats",
      "fastipping"
+    ]
+   },
+   "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "21061c2af8e9",
+   "date": "2026-12-29 14:53",
+   "evidence": "packaged Forge game 269d0e61",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-forge.jar": "269d0e612b7ccbf9dcffd639a5fdb295119cc418263e664ef96f8bcac720f7f0"
+   },
+   "results": {
+    "PASS": [
+     "enhancedstats"
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
