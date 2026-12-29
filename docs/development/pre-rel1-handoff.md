@@ -345,11 +345,11 @@ the server game tests on Fabric, NeoForge and Forge. "Start" is the packaged JAR
 | --- | --- | --- | --- | --- | --- |
 | 1.21.8 | `main` | PASS | [earlier](#legacy-targets-2026-12-28-afternoon) | earlier | `RV3-REI`, `RV3-NONE` PASS |
 | 1.21.7 | `main` | earlier | earlier | earlier | `AT1-SETTINGS`, `AT2-TABS`, `RV3-NONE`, `RV3-REI` PASS |
-| 1.21.6 | `main` | earlier | Forge 53 of 53, the first result there; the others earlier | earlier | `AT1-SETTINGS`, `AT2-TARGET`, `AT2-CHAT`, `AT2-TOOLTIP`, `ED-DEBUG`, `RV3-REI` PASS |
-| 1.21.5 | `main` | PASS | earlier | earlier | `AT2-TABS`, `AT2-TARGET`, `AT2-INVENTORY-SEARCH`, `AT2-UNIFIED-SEARCH`, `ED-DEBUG` PASS |
+| 1.21.6 | `main` | earlier | Forge 53 of 53, the first result there; the others earlier | earlier | Focused set PASS; `RV3-REI` PASS |
+| 1.21.5 | `main` | PASS | earlier | earlier | `AT2-TABS`, `AT2-TARGET`, `AT2-INVENTORY-SEARCH`, `AT2-UNIFIED-SEARCH`, `AT2-TOOLTIP`, `ED-DEBUG`, `RV3-REI` PASS |
 | 1.21.4 | `main` | PASS, Paper included | earlier | earlier | Focused set PASS; `RV3-REI` PASS |
 | 1.21.3 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-REI` PASS |
-| 1.21.2 | `main` | PASS | 52 of 52 on Fabric and NeoForge; no Forge release | PASS on NeoForge | Focused set PASS |
+| 1.21.2 | `main` | PASS | 52 of 52 on Fabric and NeoForge; no Forge release | PASS on NeoForge | Focused set PASS; `RV3-REI` PASS |
 | 1.21.1 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-NONE`, `RV3-JEI`, `RV3-REI`, `RV3-JEI-REI`, `RV3-JEI-REPLACED` PASS |
 | 1.21 | `main` | PASS | 52 of 52 on the three | PASS on both | Focused set PASS; `RV3-REI` PASS |
 
@@ -379,6 +379,17 @@ ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28
 - No 1.21.x server fixture exists, so every dedicated-server case is BLOCKED until the PO creates one
   ([how](#legacy-targets-2026-12-28-afternoon)).
 
+**NeoForge and Forge client scenarios of this session**
+
+The driver works on every version since this session (before, not on 1.21.4 and earlier).
+
+| Minecraft | NeoForge | Forge |
+| --- | --- | --- |
+| 1.21.10 | Inventory Tabs, Settings, Unified Search PASS | Not run |
+| 1.21.4 | Chat Heads, Inventory Tabs PASS | Chat Heads PASS |
+| 1.21.3 | Chat Heads, Inventory Tabs PASS | Not run |
+| 1.21.1 | Chat Heads PASS | Not run |
+
 **Also checked**
 
 - 26.3: gate and 53 server game tests PASS. 26.4: gate PASS. 1.21.11 and 1.21.10: gate PASS.
@@ -393,7 +404,7 @@ ED-DEBUG`. The record of the other targets is [above](#legacy-targets-2026-12-28
 
 1. NeoForge and Forge client scenarios on 1.21.10 and earlier, one at a time (Fabric has the focused set):
    `./gradlew --no-configuration-cache -Punified.mc=<version> :tests:neoforge-gametest:runGameTestTargetinfo`;
-   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`. Fabric's test module for
-   1.21.4 and earlier does not load on NeoForge, so those need another driver first.
+   Forge: `MC=<version> bash tests/packaged/settings.sh start forge game-targetinfo`. They work on
+   1.21.4 and earlier too since 2026-12-29.
 2. Fixtures (PO), then the dedicated TCP cases of every 1.21.x target.
 3. The questions of the [completion audit](development-completion-audit-2026-12-29.md#4-decisions-for-the-po).

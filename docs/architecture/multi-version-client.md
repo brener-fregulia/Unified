@@ -698,6 +698,7 @@ Each has its own folder and name table on top of 1.21.8's.
 | 1.21.4's saved data and effects are asked for differently | `EraSaves`, `Owners`, `Villagers` |
 | 1.21.4 has another form of `@GameTest` | The tests' own annotation and `EraTests` |
 | 1.21.4's NeoForge creates the game window in its own handler (tests only) | `GlfwWindowMixin` in `client/neoforge-window-java` |
+| 1.21.4 and earlier, tests only: Fabric's game-test module keeps intermediary names, which NeoForge and Forge cannot resolve | `contents` in `tests/neoforge-gametest/build.gradle.kts` translates them with Loom's mappings; `GameTestSync` gives keys that NeoForge adds late their defaults |
 
 **A library in the wrong names.** Until `c870677b` every NeoForge JAR for 1.21.x
 nested `unified-server-common` as Loom remaps it for Fabric. Such a JAR passes
@@ -739,6 +740,8 @@ One set of adapters (`targets/mc1_21_3`) serves both. The older game differs as 
 | Only a menu itself may tell where a list draws a row; a container is locked with a key's name | Test adapters (`EraRows`, `EraData.lock`) |
 | 1.21 on NeoForge 21.0: attribute lines are Minecraft's own | The loader's `AttackDamageLineMixin` is left out |
 | 1.21 on Forge 51: its game-test server does not fire the event that starts servers | A test Mixin fires it; real servers have it |
+| 1.21.6 on Forge 56: its game-test launch starts an ordinary server | A test Mixin starts Minecraft's game-test server, as Forge 57 does (`server/forge/src/gametest56`) |
+| JEI has the search API of 1.21.11 on 1.21.1 only | `jeiSearch` in the root build script |
 
 A Mixin handler with the wrong parameters is found only when its class loads. The
 name check of `MixinTargetsTest` does not see it, so each target also needs a packaged start.

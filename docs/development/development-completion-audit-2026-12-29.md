@@ -23,13 +23,13 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 
 | Gap | Criterion | Blocked by |
 | --- | --- | --- |
-| Client scenarios on NeoForge and Forge below 1.21.11 are partial; none ran on 1.21.4 and earlier | AC-2, AC-4 | Work; a test driver for NeoForge 1.21.4 and earlier |
+| Client scenarios on NeoForge and Forge below 1.21.11 are partial | AC-2, AC-4 | Work: machine time, the driver works on every version |
 | No 1.21.x target ran against a real dedicated server, except Paper 1.21.11 | AC-3, AC-12 | PO: EULA fixtures |
 | Recipe viewers on NeoForge and Forge | AC-5 | Work: no adapter there |
 | EMI on 1.21.1 and 1.21 | AC-5 | PO: question 1 |
 | Windows | AC-11 | Work: hosted or local runs |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
-| Rebuild with identical bytes on the legacy targets | AC-8 | Work |
+| Rebuild with identical bytes on the legacy targets: shown for 1.21.6 only, from two checkouts on one machine | AC-8 | Work |
 | Consolidated manual QA | AC-19 | PO, deferred by the PO |
 | BL-LIC1, BL-LIC2 | AC-18 | PO |
 
