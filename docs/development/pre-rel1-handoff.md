@@ -446,7 +446,12 @@ freeze, EMI on 1.21 and 1.21.1, a reduced Paper companion for 1.21.3 and older, 
 - Paper 1.21.3, 1.21.1 and 1.21. They do not offer the trial spawner's cooldown, whose end that API does not tell, and
   say so at start; 1.21 also reports no total brewing time. No real server has run them: the fixtures are missing.
 
-**Product defects found and fixed:** none so far in this session. The message of `d85bdcd0` claims a leak and a possible
+**Product defects found and fixed:** on NeoForge 1.21 to 1.21.4, Unified Search and Inventory Search kept the names and
+aliases of the former language after a change of language or resource packs. NeoForge collects reload listeners there
+before Unified starts, so Unified's was added too late (fixed in `21e1339d`; NeoForge from 1.21.5, Forge and Fabric were not
+affected).
+
+The message of `d85bdcd0` claims a leak and a possible
 crash with REI on NeoForge. That was a misreading of REI: it creates two plugin objects while mods load and none later,
 and the second one was idle. That commit also hid Unified from REI on NeoForge until the next change; no build of it was
 given to anyone.

@@ -1131,6 +1131,11 @@ each of its two plugin lists, and the first object would stay idle. Unified
 therefore uses REI's annotation for providers, `@REIPluginLoaderClient`, whose
 `REIPluginProvider` always answers with the same plugin (2026-12-29).
 
+NeoForge collects reload listeners once, and up to 1.21.4 it does so before
+the key mappings with which Unified starts. The loader adapter therefore adds
+one listener in the mod's constructor and forwards to the listeners that the
+components register later (§9; Forge does the same).
+
 ### 18.5 Qualification
 
 The table of every pinned viewer build, Minecraft release and loader, with the
