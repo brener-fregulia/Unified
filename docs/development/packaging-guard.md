@@ -377,6 +377,10 @@ Mixin configurations and entry points.
   needed API, `UnifiedEmiPlugin` on 1.21 and 1.21.1 only, and
   `UnifiedReiNeoForge` in the NeoForge JAR. Forge carries only the JEI adapter,
   on 1.21.1. No JAR contains a viewer class or declares a viewer.
+- `verifyDist` compares a JAR with the build folder, not with the sources. On
+  2026-12-29 an old folder still held the classes of a moved package, and they
+  entered a local JAR unnoticed; `CompiledBoundariesTest` found them. Hosted CI
+  builds from nothing. Release artifacts must come from a new checkout.
 - A passing contract is no stability claim. The NeoForge JAR for 1.21.2 is
   built and tested against NeoForge **21.2.1-beta**, because upstream has only
   betas for that release. It is distributed as **beta** [Approved 2026-12-29].

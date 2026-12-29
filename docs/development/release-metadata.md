@@ -74,8 +74,10 @@ Only for a release the PO has authorized. Steps marked **offline** run on the
 machine that holds the key, without network. Every tool command refuses to
 replace an existing file.
 
-1. From the clean release commit, build and accept the artifacts (Release
-   profile) and freeze them. Their SHA-256 are in the acceptance report.
+1. From the clean release commit, **in a new clone or worktree**, build and
+   accept the artifacts (Release profile) and freeze them. An old build folder
+   can keep the class of a renamed source; `verifyDist` compares a JAR with that
+   same folder, so it does not notice (seen once, 2026-12-29, local build only). Their SHA-256 are in the acceptance report.
 2. Build the tool: `./gradlew :libs:release:installDist`. It is
    `libs/release/build/install/unified-release/`; it needs Java 21 or newer
    and nothing else.

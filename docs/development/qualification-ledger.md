@@ -1,0 +1,209 @@
+# Qualification ledger
+
+What was shown, on which commit and with which artifact. Generated from
+[qualification-ledger.json](qualification-ledger.json) by `tests/acceptance/ledger.py render`; do not edit
+this page by hand.
+
+**This is not a support claim.** Development completion, automated evidence, manual QA and publication are
+separate. Evidence of different commits does not add up to the qualification of a final artifact: that needs
+one frozen candidate commit and the full applicable matrix on it.
+
+Runs of a checkout with uncommitted changes are left out, even when they passed. Older evidence, manual QA and
+game-test counts are in the [handoff](pre-rel1-handoff.md), [the client record](../qa/r4-neoforge-client.md) and
+[the Paper record](../qa/sa4.md). Consolidated manual QA is MANUAL_QA_PENDING for every target (deferred by the PO).
+NeoForge for 1.21.2 is **beta** (21.2.1-beta).
+
+## Summary
+
+Each cell counts scenarios whose latest verdict is PASS. Failures are named.
+
+| Minecraft | Fabric | NeoForge | Forge | Paper |
+| --- | --- | --- | --- | --- |
+| 1.21 | client 8<br>viewers 2 | — | — | — |
+| 1.21.1 | client 8<br>viewers 6 | — | — | — |
+| 1.21.2 | client 8<br>viewers 1 | — | — | — |
+| 1.21.3 | client 4 (**FAIL AT1-SETTINGS, AT2-INVENTORY-SEARCH, AT2-TABS, ED-DEBUG**)<br>viewers (**FAIL RV3-REI**) | — | — | — |
+| 1.21.4 | client 7 (**FAIL AT1-SETTINGS**)<br>viewers 1 | — | — | — |
+| 1.21.5 | client 6<br>viewers 1 | — | — | — |
+| 1.21.6 | client 8<br>viewers 1 | — | — | — |
+| 1.21.7 | client 8<br>viewers 2 | — | — | — |
+| 1.21.8 | client 33 (1 blocked)<br>viewers 2 (3 blocked) | — | — | — |
+| 1.21.9 | client 38<br>viewers 2 | — | — | — |
+| 1.21.10 | client 38<br>viewers 2 (3 blocked) | — | — | — |
+| 1.21.11 | client 38<br>TCP (6 blocked)<br>transactions (2 blocked)<br>viewers 5 | — | — | TCP 1 |
+| 26.1.2 | — | — | — | TCP 1 |
+| 26.3 | client 17<br>TCP 1<br>transactions 2 | TCP 1 | TCP 1 | TCP 4<br>transactions 3 |
+
+## Evidence
+
+`run-…` is a runner folder on the desktop (`build/acceptance/`). Artifacts are SHA-256 prefixes; the JSON
+file has them in full.
+
+### 1.21
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `45141d81` | `371500f43e1d` | run-hejxron3, 2026-12-29 09:31 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a30bd4e5` | `371500f43e1d` | run-fpptxs5e, 2026-12-29 09:54 |
+
+### 1.21.1
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `acf44042` | `ca7c1c2025ed` | run-hgji2coz, 2026-12-29 08:57 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `744afc20` | `aa2d3e5c5b00` | run-dhd2549m, 2026-12-29 09:03 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS | `8106a85e` | `aa2d3e5c5b00` | run-wgpoi8kf, 2026-12-29 09:08 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TOOLTIP, ED-DEBUG; FAIL: AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, AT2-UNIFIED-SEARCH | `8106a85e` | `aa2d3e5c5b00` | run-mjes23d6, 2026-12-29 09:09 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-UNIFIED-SEARCH; FAIL: AT2-TARGET | `7e41d84b` | `696e32348e88` | run-ey8s4910, 2026-12-29 09:20 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TARGET | `bed38662` | `696e32348e88` | run-v2st1xm5, 2026-12-29 09:31 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET | `060bd8ad` | `696e32348e88` | run-3mgnh87w, 2026-12-29 09:35 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `81c8365f` | `bbff2f2557bf` | run-rymmkj33, 2026-12-29 09:44 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV4-EMI | `4c4829be` | `36c8388a0b42` | run-gg29fza8, 2026-12-29 13:18 |
+
+### 1.21.2
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG; FAIL: AT2-TARGET | `3b5b538c` | `eb7c7a9fa113` | run-ylcezjql, 2026-12-29 09:21 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET | `6b8f87d2` | `eb7c7a9fa113` | run-jybvbm21, 2026-12-29 09:50 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `d82c7ffc` | `eb7c7a9fa113` | run-0n0ep597, 2026-12-29 09:57 |
+
+### 1.21.3
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS, AT2-CHAT, AT2-TABS, AT2-TARGET, ED-DEBUG | `95a109b4` | — | run-qqu4sf4m, 2026-12-29 08:28 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS | `81c8e753` | — | run-82lrp1u1, 2026-12-29 08:31 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-TOOLTIP, AT2-UNIFIED-SEARCH; FAIL: AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, ED-DEBUG | `8b06df7e` | `00d2c3d345ca` | run-d57ujvbg, 2026-12-29 08:41 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TARGET | `99153ecb` | `0478d0e6629e` | run-a8uvlb1v, 2026-12-29 08:52 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET | `4e19e093` | `7c343ea9401e` | run-gx8davf1, 2026-12-29 09:35 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | BLOCKED: RV3-REI | `4e19e093` | — | run-gx8davf1, 2026-12-29 09:35 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV3-REI | `20dd4d1f` | `7c343ea9401e` | run-tr9q1un1, 2026-12-29 09:45 |
+
+### 1.21.4
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT1-SETTINGS | `63381645` | — | run-0xgx04sx, 2026-12-29 08:33 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG; FAIL: AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET | `84ffe97c` | `c9d6bab48676` | run-4c3774fw, 2026-12-29 08:36 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-INVENTORY-SEARCH, AT2-TABS; FAIL: AT2-TARGET | `442d90b9` | `b05d949ea485` | run-s422r4_r, 2026-12-29 08:58 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TARGET | `ed3a960c` | `b9aa80b8d590` | run-8sw9oxx1, 2026-12-29 09:09 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET | `fcfedb5e` | `b9aa80b8d590` | run-x7x7nvkr, 2026-12-29 09:20 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `b134fc1f` | `b9aa80b8d590` | run-sd9ba08_, 2026-12-29 09:45 |
+
+### 1.21.5
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TABS | `23ee8fd9` | `b2fd05f471fc` | run-qspgx0fw, 2026-12-28 17:14 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS | `63381645` | `090b4dc83519` | run-vc7ppve4, 2026-12-29 08:18 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-INVENTORY-SEARCH, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `84eed9f801e8` | run-3k893za5, 2026-12-29 09:54 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0e61d05a` | `84eed9f801e8` | run-3k893za5, 2026-12-29 09:54 |
+
+### 1.21.6
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS | `63381645` | `b9ee946036c6` | run-hll6hwe7, 2026-12-29 08:18 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `9fdff48b58b0` | run-vzqzol1l, 2026-12-29 09:54 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0e61d05a` | `9fdff48b58b0` | run-vzqzol1l, 2026-12-29 09:54 |
+
+### 1.21.7
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-TABS | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `c79c94cec81b` | run-lc8wtima, 2026-12-29 10:20 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a9b2db82` | `8510d8490446` | run-gummybkx, 2026-12-29 09:32 |
+
+### 1.21.8
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT1-SOUND, AT2-ARMOR, AT2-CHAT, AT2-CONFIG-CORRUPT, AT2-EFFECT, AT2-FAST-PING, AT2-FASTQUIT, AT2-FOOD, AT2-INVENTORY-SEARCH, AT2-KEYBOARD, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SHULKER, AT2-SOUND-RESTART, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, AT2-ZOOM, CH2-CONTROL, ED-DEBUG, IS1-SORT, SA2-FABRIC, SA3-STORAGE; FAIL: AT2-CONFIG, AT2-CONFIG-NEWER, AT2-SETTINGS, AT2-STATS, AT2-TABS, CA-ACCESS, CH2-COEXIST, LO-OVERLAY; BLOCKED: SA33-IPN | `9fbfa715` | `9f80cd5ca1d2` | run-ygzre501, 2026-12-28 14:54 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CONFIG, AT2-CONFIG-NEWER, AT2-SETTINGS, AT2-STATS, CA-ACCESS, CH2-COEXIST, LO-OVERLAY; FAIL: AT2-TABS | `1818217b` | `d513b469806e` | run-rk4q5p93, 2026-12-28 15:24 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS | `d83c11e6` | `d513b469806e` | run-jumxcs1i, 2026-12-28 15:36 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE; BLOCKED: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-REI | `9fbfa715` | `9f80cd5ca1d2` | run-ygzre501, 2026-12-28 14:54 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a9b2db82` | `d916b38d2a7b` | run-pber0qh2, 2026-12-29 09:45 |
+
+### 1.21.9
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-FASTQUIT, AT2-FOOD, AT2-INVENTORY-SEARCH, AT2-KEYBOARD, AT2-SHULKER, AT2-TARGET, AT3-INTEGRATED-HOST, LO-OVERLAY; FAIL: ED-DEBUG | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SOUND, AT2-ARMOR, AT2-CONFIG, AT2-CONFIG-CORRUPT, AT2-CONFIG-NEWER, AT2-EFFECT, AT2-FAST-PING, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SETTINGS, AT2-SOUND-RESTART, AT2-STATS, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, AT2-ZOOM, CA-ACCESS, CH2-COEXIST, CH2-CONTROL, ED-DEBUG, IS1-SORT, LO-OVERLAY, SA2-FABRIC, SA3-STORAGE, SA33-IPN | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-VANILLA, AT3-LAN | `604e953c` | `2a0e117d0a9c`, `eb9010e8e27c` | run-phyb4hno, 2026-12-28 11:23 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
+
+### 1.21.10
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT; FAIL: AT2-FOOD, AT2-TARGET | `0f0b9fca` | `83d77e371c22` | run-ha6mrb_q, 2026-12-28 09:39 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-FOOD, AT2-TARGET | `f80eb053` | `83d77e371c22` | run-ook4hyor, 2026-12-28 09:49 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT1-SOUND, AT2-ARMOR, AT2-CHAT, AT2-CONFIG-CORRUPT, AT2-CONFIG-NEWER, AT2-EFFECT, AT2-FAST-PING, AT2-FASTQUIT, AT2-FOOD, AT2-INVENTORY-SEARCH, AT2-KEYBOARD, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SETTINGS, AT2-SHULKER, AT2-SOUND-RESTART, AT2-STATS, AT2-TABS, AT2-TARGET, AT2-UNIFIED-SEARCH, AT2-ZOOM, CA-ACCESS, IS1-SORT, LO-OVERLAY, SA2-FABRIC, SA3-STORAGE; FAIL: AT2-TOOLTIP; BLOCKED: CH2-COEXIST, CH2-CONTROL, SA33-IPN | `30f58435` | `83d77e371c22` | run-tfhqx2y1, 2026-12-28 10:08 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: CH2-COEXIST, CH2-CONTROL, SA33-IPN | `0b0e1ea5` | `83d77e371c22` | run-fuerqzf2, 2026-12-28 10:30 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TOOLTIP | `18d10d63` | `83d77e371c22` | run-_vsjj0yy, 2026-12-28 10:37 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CONFIG, AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA; FAIL: ED-DEBUG | `18d10d63` | `83d77e371c22`, `d68e4f03bca3` | run-kbupd4n6, 2026-12-28 10:45 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, ED-DEBUG, LO-OVERLAY | `d3106fb2` | `83d77e371c22` | run-c13wroex, 2026-12-28 10:49 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-LAN | `604e953c` | `83d77e371c22` | run-ypn3taj9, 2026-12-28 11:26 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE; BLOCKED: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED | `30f58435` | `83d77e371c22` | run-tfhqx2y1, 2026-12-28 10:08 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `c5ac8ddf` | `83d77e371c22` | run-my9hua48, 2026-12-28 10:18 |
+
+### 1.21.11
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-INVENTORY-SEARCH, CH2-COEXIST, IS1-SORT; FAIL: AT2-CHAT, AT2-TARGET, AT3-LAN | `051fb631` | `843374fbe377` | run-zpsut7_n, 2026-12-27 12:33 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | FAIL: AT2-TARGET | `051fb631` | — | run-bs98bi8d, 2026-12-27 13:03 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT; FAIL: AT2-TARGET | `e628c891` | `843374fbe377` | run-iv01jzl3, 2026-12-28 08:33 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET, AT3-LAN | `f2dc223a` | `843374fbe377` | run-tb9zr7k_, 2026-12-28 08:45 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `c744d8bc` | `843374fbe377`, `fd3a6e86cf4b` | run-9ixx9610, 2026-12-28 08:52 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT1-SOUND, AT2-ARMOR, AT2-CHAT, AT2-CONFIG, AT2-CONFIG-CORRUPT, AT2-CONFIG-NEWER, AT2-EFFECT, AT2-FAST-PING, AT2-FASTQUIT, AT2-FOOD, AT2-INVENTORY-SEARCH, AT2-KEYBOARD, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SETTINGS, AT2-SHULKER, AT2-SOUND-RESTART, AT2-STATS, AT2-TABS, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, AT2-ZOOM, CA-ACCESS, CH2-COEXIST, CH2-CONTROL, ED-DEBUG, IS1-SORT, LO-OVERLAY, SA2-FABRIC, SA3-STORAGE, SA33-IPN | `c744d8bc` | `843374fbe377` | run-6fm5uyqc, 2026-12-28 09:08 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-FASTQUIT, AT2-SETTINGS, AT2-SOUND-RESTART, AT2-TOOLTIP, AT3-INTEGRATED-HOST, ED-DEBUG, LO-OVERLAY | `0880fdbf` | `7d0bb78a0806` | run-ko_swnlx, 2026-12-28 10:20 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TOOLTIP | `18d10d63` | `7d0bb78a0806` | run-nrs7_4tu, 2026-12-28 10:41 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: CA-ACCESS | `75faf6b3` | `7d0bb78a0806` | run-rx6dpqui, 2026-12-28 10:46 |
+| fabric | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `c744d8bc` | — | run-9ixx9610, 2026-12-28 08:52 |
+| fabric | TRANSACTION_QUALIFIED | BLOCKED: SA3-TCP, SA34-VANILLA | `c744d8bc` | — | run-9ixx9610, 2026-12-28 08:52 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI-REI, RV3-REI | `051fb631` | `843374fbe377` | run-zpsut7_n, 2026-12-27 12:33 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV3-JEI-REI, RV3-REI | `051fb631` | `843374fbe377` | run-bs98bi8d, 2026-12-27 13:03 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `c744d8bc` | `843374fbe377` | run-6fm5uyqc, 2026-12-28 09:08 |
+| fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI | `0880fdbf` | `7d0bb78a0806` | run-ko_swnlx, 2026-12-28 10:20 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `c744d8bc` | `843374fbe377`, `58e4f14129e6` | run-9ixx9610, 2026-12-28 08:52 |
+
+### 26.1.2
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| paper | DEDICATED_TCP_VERIFIED | FAIL: AT3-PAPER-TCP | `f2dc223a` | `4568b3a11dd4`, `6fdbc9a69d65` | run-1k95vkah, 2026-12-28 08:50 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `32cb7d55` | `4568b3a11dd4`, `6fdbc9a69d65` | run-sjgka0ab, 2026-12-28 08:58 |
+
+### 26.3
+
+| Loader | State | Verdicts | Commit | Artifacts | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-TARGET, AT3-LAN, MV2-CONFIG, SA2-FABRIC | `705ce146` | `d63b724636b7`, `09aa9ba1332f` | run-7xgq4_le, 2026-12-28 09:20 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-FASTQUIT, AT2-INVENTORY-SEARCH, AT2-KEYBOARD, AT2-SETTINGS, AT2-SOUND-RESTART, AT2-TARGET, AT2-TOOLTIP, AT3-INTEGRATED-HOST, ED-DEBUG, LO-OVERLAY | `30f58435` | `383c4d632c78` | run-qmr4ok06, 2026-12-28 10:09 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TOOLTIP | `18d10d63` | — | run-43_z14go, 2026-12-28 10:44 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, AT3-LAN, SA2-FABRIC | `2ed29ce7` | `27849ce5227c` | run-tgdnw5b3, 2026-12-28 14:03 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA3-STORAGE | `bfab6723` | `27bfc6a9b24a` | run-kzr4xnho, 2026-12-29 10:32 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP | `2ed29ce7` | `27849ce5227c`, `da9f4b0777cb` | run-tgdnw5b3, 2026-12-28 14:03 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `dde17dc8` | `d63b724636b7`, `86ada680b96a` | run-usamj378, 2026-12-28 10:04 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `2ed29ce7` | `27849ce5227c`, `da9f4b0777cb` | run-tgdnw5b3, 2026-12-28 14:03 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `9725885f` | `27bfc6a9b24a` | run-27cs0fpo, 2026-12-29 11:05 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-3hr84q3b, 2026-12-29 11:19 |
+| neoforge | DEDICATED_TCP_VERIFIED | FAIL: AT3-NEOFORGE-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-27cs0fpo, 2026-12-29 11:05 |
+| neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-oleu5fw8, 2026-12-29 11:10 |
+| forge | DEDICATED_TCP_VERIFIED | FAIL: AT3-FORGE-TCP | `9725885f` | `27bfc6a9b24a`, `b759209a92a0` | run-27cs0fpo, 2026-12-29 11:05 |
+| forge | DEDICATED_TCP_VERIFIED | PASS: AT3-FORGE-TCP | `9725885f` | `27bfc6a9b24a`, `b759209a92a0` | run-oleu5fw8, 2026-12-29 11:10 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-LUCKPERMS-278, AT3-PAPER-TCP-278, SA32-PAPER-278, SA4-PAPER-UNQUALIFIED | `dde17dc8` | `d63b724636b7`, `86ada680b96a` | run-e_wdvpp5, 2026-12-28 09:48 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: SA4-PAPER-UNQUALIFIED | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
+| paper | TRANSACTION_QUALIFIED | BLOCKED: SA4-PAPER-TCP-278 | `dde17dc8` | — | run-evckczaw, 2026-12-28 08:50 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-mjzf6ymt, 2026-12-28 08:57 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-he7qgp2z, 2026-12-28 09:08 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-7nicjuqp, 2026-12-28 09:41 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-277 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-avpwtr_t, 2026-12-28 09:55 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-h9ii4rsd, 2026-12-28 10:00 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `9725885f` | `27bfc6a9b24a`, `db098f5583a6`, `1402f5b36c39` | run-3hr84q3b, 2026-12-29 11:19 |
