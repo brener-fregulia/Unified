@@ -14,7 +14,7 @@ plugins {
 
 // MV2.1 keeps production outputs and test classes separate from the default 26.3 build.
 val clientTarget = providers.gradleProperty("unified.mc").orElse("26.3").get()
-require(clientTarget in setOf("1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
+require(clientTarget in setOf("1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"))
 val port = clientTarget != "26.3"
 /** `_26_4_1` for a port, empty for the default target: the suffix of its keys in the gradle.properties files. */
 val targetSuffix = if (port) "_" + clientTarget.replace('.', '_') else ""
@@ -740,7 +740,7 @@ dependencies {
 // leaves them out of dist/ and of its contract, for work that does not touch Forge; a release never does.
 // The client's Mixins need MixinExtras, which Forge brings since 60 (1.21.10); before that its Forge JAR carries the
 // official artifact (approved 2026-12-28, PO), and only there.
-val withForge = providers.gradleProperty("unified.forge").orNull != "false"
+val withForge = providers.gradleProperty("unified.forge").orNull != "false" && clientTarget != "1.21.2" // Forge never released for 1.21.2
 val forgeMixinExtras = legacy && "mc1_21_9" in targetAdapters
 fun forgeJar(module: String, vararg compiled: String) = tasks.registering(Exec::class) {
     description = "Builds the Forge JAR of $module in its own build."

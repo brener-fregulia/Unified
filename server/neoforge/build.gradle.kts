@@ -88,6 +88,13 @@ tasks.withType<JavaCompile>().configureEach {
 }
 tasks.compileJava { options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror")) }
 
+// The tests run on the Java the target's players have: 21 for 1.21.x, whose NeoForge betas cannot read newer classes.
+tasks.withType<JavaExec>().matching { it.name.startsWith("run") }.configureEach {
+    javaLauncher = project.extensions.getByType<JavaToolchainService>().launcherFor {
+        languageVersion = JavaLanguageVersion.of(rootProject.extra["javaRelease"].toString())
+    }
+}
+
 // ModDevGradle runs its NeoForm runtime on a Java 21 toolchain by default; Java 25 runs it fine (MDA1a §19.2).
 val toolchains = extensions.getByType<JavaToolchainService>()
 tasks.withType<net.neoforged.nfrtgradle.NeoFormRuntimeTask>().configureEach {

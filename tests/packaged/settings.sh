@@ -34,7 +34,7 @@
 # ~/.minecraft or a launcher. Installers run headless and accept no licence; clients run offline. On KDE Plasma
 # (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
 # output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
-# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9, 1.21.8, 1.21.7, 1.21.6, 1.21.5, 1.21.4, 1.21.3) runs the NeoForge scenarios on a port target, in an instance of its own;
+# MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9, 1.21.8, 1.21.7, 1.21.6, 1.21.5, 1.21.4, 1.21.3, 1.21.2) runs the NeoForge scenarios on a port target, in an instance of its own;
 #   build with -Punified.mc=$MC --no-configuration-cache. The Fabric scenarios are 26.3 only.
 # Build first: ./gradlew collectJars :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 #   :tests:background-window:jar
@@ -72,6 +72,7 @@ case "$mc" in
   26.1.1) NEOFORGE=26.1.1.15-beta; installer_sha1=2c1372a6ec59f93937796ac54ac97000d91e272c ;;
   1.21.9) NEOFORGE=21.9.16-beta; installer_sha1=bfa8705ec9ed4d030930aa9bb4630e6fe5868a75 ;;  # 2026-12-28
   1.21.7) NEOFORGE=21.7.25-beta; installer_sha1=71498b259814e46684435456ef6e051719546c19 ;;  # 2026-12-28
+  1.21.2) NEOFORGE=21.2.1-beta; installer_sha1=9f740d2b3c82ab783d564bfabf064fd54b4aea74 ;;  # 2026-12-29
   1.21.3) NEOFORGE=21.3.100; installer_sha1=0ce447edb1058de2ab674fa91cbad99b39be7cbd ;;  # 2026-12-28
   1.21.4) NEOFORGE=21.4.161; installer_sha1=e8076536b210e05f74b63b2cbd9b163efe16d630 ;;  # 2026-12-28
   1.21.5) NEOFORGE=21.5.101; installer_sha1=1cf208dfb8ccab00225fd982330eea5972ff746a ;;  # 2026-12-28
@@ -103,7 +104,7 @@ case "$mc" in
   1.21.11) FORGE=61.2.6; forge_sha1=fb64edda26b4bb58b6d2aac5c874c23f78db17e3 ;;  # 2026-12-26
   26.1) FORGE=62.0.9; forge_sha1=c056b14c0f11226a0b6a03ed5e27452310353404 ;;
 esac
-FORGE_INSTALLER="https://maven.minecraftforge.net/net/minecraftforge/forge/$mc-$FORGE/forge-$mc-$FORGE-installer.jar|$forge_sha1"
+FORGE_INSTALLER="https://maven.minecraftforge.net/net/minecraftforge/forge/$mc-${FORGE:-none}/forge-$mc-${FORGE:-none}-installer.jar|${forge_sha1:-}"
 FABRIC_INSTALLER="https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-installer-1.1.2.jar|74685b5a0178c4dabd4be741a276d35c59b5ec96"
 FABRIC_LOADER=0.20.1
 FABRIC_API="https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.166.2+26.3/fabric-api-0.166.2+26.3.jar|65636253571429971f25f5619692e6c1a6362028"
