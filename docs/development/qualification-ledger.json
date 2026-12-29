@@ -682,7 +682,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "aca2e65b6f18",
-   "date": "2026-12-29 16:34",
+   "date": "2026-12-29 16:39",
    "evidence": "packaged NeoForge game 150cf9f1",
    "artifacts": {
     "unified-client-1.21.1.0-alpha.1-SNAPSHOT-neoforge.jar": "150cf9f166ac287bcddc5e0b96db6c1c39d98716f0bca04c19a61b99c5a3f153"
@@ -692,6 +692,7 @@
      "chatheads",
      "containeraccess",
      "enhanceddebug",
+     "foodhud",
      "inventorysearch",
      "inventorytabs",
      "keyboardmap",
@@ -1929,16 +1930,19 @@
    "loader": "forge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1961b0a76a21",
-   "date": "2026-12-29 16:34",
+   "date": "2026-12-29 16:40",
    "evidence": "packaged Forge game 6f87dcd2",
    "artifacts": {
     "unified-client-1.21.4.0-alpha.1-SNAPSHOT-forge.jar": "6f87dcd2f56b23da6c3cabd8cfb9e93d20b5db7b507cf5cf759a2d61f4122463"
    },
    "results": {
     "PASS": [
+     "containeraccess",
      "enhanceddebug",
      "inventorysearch",
+     "lightoverlay",
      "mousetweaks",
+     "shulkerpreview",
      "unifiedsearch"
     ]
    },
@@ -3234,7 +3238,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1172e6836346",
-   "date": "2026-12-29 16:35",
+   "date": "2026-12-29 16:43",
    "evidence": "packaged NeoForge game fe8a2dc3",
    "artifacts": {
     "unified-client-1.21.8.0-alpha.1-SNAPSHOT-neoforge.jar": "fe8a2dc3ef12419fba02c1fbe1e3dc28b8e80f71f23e2e4b5bf623a598895ce3"
@@ -3256,6 +3260,7 @@
      "keyboardmap",
      "lightoverlay",
      "mousetweaks",
+     "settingsrestart",
      "shulkerpreview",
      "soundcontrol",
      "targetinfo",
@@ -6038,7 +6043,7 @@
    "loader": "neoforge",
    "state": "CLIENT_ACCEPTANCE_VERIFIED",
    "commit": "1961b0a76a21",
-   "date": "2026-12-29 16:36",
+   "date": "2026-12-29 16:38",
    "evidence": "packaged NeoForge game c530267f",
    "artifacts": {
     "unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar": "c530267f9aed1012554fcb261772f1d14eb2db4d163ddaa4047a93185df6b989"
@@ -6047,6 +6052,7 @@
     "PASS": [
      "inventorysearch",
      "mousetweaks",
+     "soundcontrol",
      "unifiedsearch"
     ]
    },
