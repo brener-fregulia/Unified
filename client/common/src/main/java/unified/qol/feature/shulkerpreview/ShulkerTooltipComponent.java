@@ -1,16 +1,16 @@
 package unified.qol.feature.shulkerpreview;
 
-import unified.qol.feature.shulkerpreview.ShulkerSummary.Kind;
-import unified.qol.feature.shulkerpreview.ShulkerSummary.Slot;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import unified.qol.core.era.EraGui;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
+import unified.qol.core.era.EraGui;
+import unified.qol.core.era.TooltipPart;
+import unified.qol.feature.shulkerpreview.ShulkerSummary.Kind;
+import unified.qol.feature.shulkerpreview.ShulkerSummary.Slot;
 
 /**
  * Draws the shulker preview inside the vanilla tooltip (shulker-preview-v1.md §6.2, §6.3). The compact layout lists
@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
  * 9×3 grid and the same bars. The box's dye
  * color is a thin accent line; everything else uses vanilla sprites, item rendering and text.
  */
-public final class ShulkerTooltipComponent implements ClientTooltipComponent {
+public final class ShulkerTooltipComponent implements TooltipPart {
     private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
     private static final int SLOT_SIZE = 18;
     private static final int ROW = 18;

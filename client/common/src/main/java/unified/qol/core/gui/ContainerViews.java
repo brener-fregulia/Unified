@@ -30,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import unified.client.HeldKeys;
 import unified.client.LoaderHooks;
+import unified.client.NextFrame;
 import unified.client.ScreenHooks;
 import unified.client.ScreenHooks.Order;
 import unified.client.era.ClientEra;
@@ -312,7 +313,7 @@ public final class ContainerViews {
      */
     private static void relayout(AbstractContainerScreen<?> screen) {
         Minecraft mc = Minecraft.getInstance();
-        mc.schedule(() -> {
+        NextFrame.run(mc, () -> {
             if (ClientEra.screen(mc) == screen) {
                 EraControls.init(screen);
             }

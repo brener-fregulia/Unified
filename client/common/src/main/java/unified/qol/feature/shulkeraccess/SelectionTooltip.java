@@ -2,12 +2,12 @@ package unified.qol.feature.shulkeraccess;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
+import unified.qol.core.era.TooltipPart;
 import unified.qol.core.item.ShulkerSelection;
 
 /** Single selected stack when Shulker Preview is off (Q-SA20). */
-record SelectionTooltip(ShulkerSelection.Indicator selection) implements ClientTooltipComponent {
+record SelectionTooltip(ShulkerSelection.Indicator selection) implements TooltipPart {
     private Component label() {
         return Component.translatable("qol_unified.shulker_access.selected",
                 selection.item().getCount(), selection.item().getHoverName());

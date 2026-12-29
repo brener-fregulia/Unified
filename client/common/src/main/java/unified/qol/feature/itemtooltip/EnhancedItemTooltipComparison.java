@@ -21,6 +21,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import unified.qol.core.SettingsSnapshot;
 import unified.qol.core.era.EraAttributes;
 import unified.qol.core.era.EraGui;
+import unified.qol.core.era.EraStacks;
 import unified.qol.core.item.ItemDurability;
 import unified.qol.ui.FeatureComparisons;
 
@@ -108,7 +109,7 @@ public final class EnhancedItemTooltipComparison implements FeatureComparisons.C
             }
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(sword.getStyledHoverName());
+        lines.add(EraStacks.styledName(sword));
         for (Sample sample : SAMPLES) {
             Holder<Enchantment> holder = registry.getOrThrow(sample.key());
             Component vanilla = Enchantment.getFullname(holder, sample.level());

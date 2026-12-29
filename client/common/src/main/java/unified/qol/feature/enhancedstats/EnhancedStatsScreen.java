@@ -486,6 +486,12 @@ public final class EnhancedStatsScreen extends StatsScreen {
         public int getRowWidth() {
             return rowWidth;
         }
+
+        /** Protected in Minecraft 1.21.1. */
+        @Override
+        public void replaceEntries(java.util.Collection<Row> rows) {
+            super.replaceEntries(rows);
+        }
     }
 
     private abstract class Row extends SelectableRow<Row> {

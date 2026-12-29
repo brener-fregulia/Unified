@@ -136,6 +136,6 @@ public final class ContainerAccess {
 
     /** A redirected click never goes on to the held item or the other hand, whatever the container answered. */
     public static InteractionResult finish(InteractionResult result) {
-        return result instanceof InteractionResult.Success ? result : InteractionResult.CONSUME;
+        return result.consumesAction() ? result : InteractionResult.CONSUME;
     }
 }

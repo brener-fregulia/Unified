@@ -3,15 +3,15 @@ package unified.qol.feature.foodhud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.resources.Identifier;
+import unified.qol.core.era.TooltipPart;
 
 /**
  * Two rows: hunger restored, then saturation restored, each as icons (2 points per icon; a partial icon comes first
  * and shows its silhouette with the exact fraction filled from the right) followed by the exact value, for example {@code +5} and {@code +6.0}. The values come from the
  * stack's own food component, so custom foods show their real numbers.
  */
-final class FoodTooltipComponent implements ClientTooltipComponent {
+final class FoodTooltipComponent implements TooltipPart {
     private static final int SPACING = 8;
     private static final int SIZE = 9;
     private static final int ROW = 10;

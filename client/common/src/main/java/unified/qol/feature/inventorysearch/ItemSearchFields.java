@@ -14,6 +14,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.slf4j.LoggerFactory;
 import unified.qol.core.era.EraCalls;
 import unified.qol.core.era.EraShown;
+import unified.qol.core.era.EraStacks;
 import unified.qol.core.item.ClientItemContents;
 import unified.qol.search.SearchableText;
 import unified.qol.search.item.ItemSearchResources;
@@ -107,7 +108,7 @@ public final class ItemSearchFields {
     static SearchableText words(ItemStack stack) {
         var fields = new ArrayList<String>(6);
         String display = stack.getHoverName().getString();
-        String name = stack.getItemName().getString();
+        String name = EraStacks.itemName(stack).getString();
         fields.add(display);
         if (!name.equals(display)) {
             fields.add(name);

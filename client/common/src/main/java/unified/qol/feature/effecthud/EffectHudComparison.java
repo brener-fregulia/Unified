@@ -32,7 +32,7 @@ public final class EffectHudComparison implements FeatureComparisons.Comparison 
     /** By id: the constants' names differ between releases. */
     private static Holder<MobEffect> effect(String id) {
         return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(
-                BuiltInRegistries.MOB_EFFECT.getValue(Identifier.withDefaultNamespace(id)));
+                BuiltInRegistries.MOB_EFFECT.getOptional(Identifier.withDefaultNamespace(id)).orElseThrow());
     }
 
     public static void register() {

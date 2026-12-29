@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
+import unified.qol.core.era.EraStacks;
 import unified.qol.search.match.SearchEntry;
 
 /**
@@ -21,7 +22,7 @@ public final class ItemTerms {
 
     public static <K> SearchEntry<K> entry(K host, ItemStack stack, SearchLanguage language) {
         String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        Component itemName = stack.getItemName();
+        Component itemName = EraStacks.itemName(stack);
         EnglishNames english = language.english();
         String englishName = english == null ? null : english.resolve(itemName);
         return SearchEntry.of(host, itemId, Arrays.asList(plain(stack.getHoverName()), plain(itemName)), englishName,

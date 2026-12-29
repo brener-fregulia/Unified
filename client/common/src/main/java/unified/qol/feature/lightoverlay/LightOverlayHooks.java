@@ -112,8 +112,8 @@ public final class LightOverlayHooks {
         int horizontal = settings.getInt(LightOverlaySettings.HORIZONTAL);
         int vertical = settings.getInt(LightOverlaySettings.VERTICAL);
         BlockPos at = minecraft.player.blockPosition();
-        boolean changed = SECTIONS.tick(at.getX(), at.getY(), at.getZ(), horizontal, vertical, level.getMinSectionY(),
-                level.getMaxSectionY(), ticks++, sampler);
+        boolean changed = SECTIONS.tick(at.getX(), at.getY(), at.getZ(), horizontal, vertical, level.getSectionYFromSectionIndex(0),
+                level.getSectionYFromSectionIndex(level.getSectionsCount() - 1), ticks++, sampler);
         View view = new View(at, Math.floorMod(Math.round(minecraft.player.getYRot() / 90), 4), settings);
         if (!changed && view.equals(drawn)) {
             return;
