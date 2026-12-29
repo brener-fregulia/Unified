@@ -1140,8 +1140,15 @@ REI 26.3.825 on NeoForge 26.3 opens NeoForge's "loaded with 1 warning" screen
 at every start, because REI uses the annotation `@OnlyIn`, which NeoForge
 ignores there. The player continues with a click; Unified changes nothing about it.
 
-**REI's own menu crashes on NeoForge 26.2 to 26.4** (26.3 seen in the game on
-2026-12-29, the others read from the files). REI 26.2.820, 26.3.825 and
+REI needs Architectury, whose build for 1.21.11 names a lambda by the number it
+has in the installed NeoForge game. The development game is recompiled and
+numbers it differently, so REI cannot start there. Its evidence for 1.21.11
+comes from the installed game with the packaged client
+(`tests/packaged/settings.sh start neoforge game-viewers-rei`).
+
+**REI's own menu crashes on NeoForge 26.2 to 26.4** (26.3 seen on 2026-12-29 in
+the development game and in the installed game with the packaged client, the
+others read from the files). REI 26.2.820, 26.3.825 and
 26.4.827 call a constructor of `GuiGraphicsExtractor.ScissorStack` that is
 private in the game, and their access transformer names one that no longer
 exists. A submenu of the filter button, where the player chooses Unified's
