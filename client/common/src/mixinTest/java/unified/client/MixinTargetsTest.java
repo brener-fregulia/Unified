@@ -145,7 +145,14 @@ class MixinTargetsTest {
             rest = selector.substring(end + 1);
             paren = rest.indexOf('(');
         }
-        return paren < 0 ? rest.equals(name) : rest.substring(0, paren).equals(name) && rest.substring(paren).equals(desc);
+        return paren < 0 ? sameName(rest, name)
+                : sameName(rest.substring(0, paren), name) && rest.substring(paren).equals(desc);
+    }
+
+    /** NeoForge's development game is compiled on this machine, and each compiler numbers lambdas its own way. */
+    private static boolean sameName(String selector, String name) {
+        return selector.startsWith("lambda$") && name.startsWith("lambda$")
+                ? selector.replaceFirst("\\d+$", "").equals(name.replaceFirst("\\d+$", "")) : selector.equals(name);
     }
 
     /** The named member, or Mixin's inference: the text after the prefix and get, set, is, call or invoke. */
