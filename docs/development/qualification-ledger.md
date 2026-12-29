@@ -19,7 +19,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
-| 1.21 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2 | build 2<br>client 3 (**FAIL settings**) | build 2<br>(1 blocked) |
+| 1.21 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 3 (**FAIL settings**) | build 2<br>(1 blocked) |
 | 1.21.1 | build 2<br>client 8<br>viewers 6<br>(10 blocked) | build 2<br>viewers 3 (**FAIL RV4-REI**) | build 2<br>client 4<br>viewers 1 | build 2<br>(1 blocked) |
 | 1.21.2 | client 8<br>viewers 1<br>(10 blocked) | — | — | — |
 | 1.21.3 | client 8<br>viewers 1<br>(10 blocked) | — | client 3 | (1 blocked) |
@@ -47,7 +47,7 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | Minecraft | Viewer | Fabric | NeoForge | Forge |
 | --- | --- | --- | --- | --- |
 | 1.21 | REI | 16.0.799: PASS | 16.0.799: *not run* | n/a |
-| 1.21 | EMI | 1.1.12: *not run* | 1.1.12: *not run* | n/a |
+| 1.21 | EMI | 1.1.12: *not run* | 1.1.12: PASS | n/a |
 | 1.21.1 | JEI | 19.76.1.484: PASS | 19.76.1.484: PASS | 19.76.1.484: PASS |
 | 1.21.1 | REI | 16.0.799: PASS | 16.0.799: FAIL | n/a |
 | 1.21.1 | EMI | 1.1.24: PASS | 1.1.24: PASS | n/a |
@@ -91,6 +91,7 @@ file has them in full.
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a30bd4e5` | `371500f43e1d` | run-fpptxs5e, 2026-12-29 09:54 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `1ee0ffb23b66`, `4bc3fa49f9df` | two new checkouts, identical bytes, 2026-12-29 13:47 |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-EMI | `ce7564aa` | — | NeoForge viewers emi, 2026-12-29 14:22. development launch: the commit's compiled classes, not the packaged JAR |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `f6ff0dfd95b8`, `5c8d766edf9e` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorytabs | `396dccd2` | `34d650ca1882` | packaged Forge game 34d650ca, 2026-12-29 10:53. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | FAIL: settings; PASS: targetinfo | `44048d4c` | `4202899dd701` | packaged Forge game 4202899d, 2026-12-29 11:35. commit the JAR was built from, by the reflog of its checkout |
@@ -123,8 +124,11 @@ file has them in full.
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `2397eb2a` | — | NeoForge viewers jei, 2026-12-29 13:47. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `2397eb2a` | — | NeoForge viewers none, 2026-12-29 13:55. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `3198aea8` | — | NeoForge viewers rei, 2026-12-29 14:02. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `d85bdcd0` | — | NeoForge viewers rei, 2026-12-29 14:02. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-EMI | `3198aea8` | — | NeoForge viewers emi, 2026-12-29 14:15. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-EMI | `d6df260f` | — | NeoForge viewers emi, 2026-12-29 14:15. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `3198aea8` | — | NeoForge viewers rei, 2026-12-29 14:15. development launch: the commit's compiled classes, not the packaged JAR |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `38d0b313` | — | NeoForge viewers rei, 2026-12-29 14:22. development launch: the commit's compiled classes, not the packaged JAR |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `19469c2ff38c`, `06054d7f0a04` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `f30a78fb6641`, `06054d7f0a04` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorytabs, targetinfo | `c9951c31` | `a8a76888cc13` | packaged Forge game a8a76888, 2026-12-29 10:45. commit the JAR was built from, by the reflog of its checkout |

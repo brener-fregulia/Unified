@@ -108,6 +108,21 @@
   },
   {
    "minecraft": "1.21",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "ce7564aada558f3ad8cbb4fd4f072f024fd05495",
+   "date": "2026-12-29 14:22",
+   "evidence": "NeoForge viewers emi",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-EMI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
@@ -590,7 +605,37 @@
    "minecraft": "1.21.1",
    "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "d85bdcd01a5ab8b08c5ce4080d722ed8d6f73cae",
+   "date": "2026-12-29 14:02",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "3198aea8fb5195e5f42d6c4d419d3a2ca0e2d22a",
+   "date": "2026-12-29 14:15",
+   "evidence": "NeoForge viewers emi",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-EMI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "d6df260f836cd315fbfd8cd3a678736e982bad11",
    "date": "2026-12-29 14:15",
    "evidence": "NeoForge viewers emi",
    "artifacts": {},
@@ -607,6 +652,21 @@
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "3198aea8fb5195e5f42d6c4d419d3a2ca0e2d22a",
    "date": "2026-12-29 14:15",
+   "evidence": "NeoForge viewers rei",
+   "artifacts": {},
+   "results": {
+    "FAIL": [
+     "RV4-REI"
+    ]
+   },
+   "note": "development launch: the commit's compiled classes, not the packaged JAR"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "38d0b313e9af339a85c2014f98d7be7edd1e7887",
+   "date": "2026-12-29 14:22",
    "evidence": "NeoForge viewers rei",
    "artifacts": {},
    "results": {
