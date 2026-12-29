@@ -24,4 +24,9 @@ public final class EraData {
     public static String saddle(String item) {
         return "equipment:{saddle:" + item + "}";
     }
+
+    /** An entity attribute's name in commands and saved data. */
+    public static String attribute(String name) {
+        return "minecraft:" + name;
+    }
 }

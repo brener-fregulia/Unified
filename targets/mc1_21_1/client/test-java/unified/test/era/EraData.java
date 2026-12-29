@@ -24,4 +24,9 @@ public final class EraData {
     public static String saddle(String item) {
         return "SaddleItem:" + item;
     }
+
+    /** An entity attribute's name in commands and saved data (1.21.1: every one Unified asks for is a generic one). */
+    public static String attribute(String name) {
+        return "minecraft:generic." + name;
+    }
 }

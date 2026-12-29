@@ -330,7 +330,7 @@ final class ContainerAccessGameTest {
         double yaw = Math.toDegrees(Math.atan2(-d.x, d.z));
         double pitch = -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
         // Held in place without a floor: the cases need free heights.
-        command("attribute @p gravity base set 0");
+        command("attribute @p " + unified.test.era.EraData.attribute("gravity") + " base set 0");
         command(String.format(java.util.Locale.ROOT, "tp @a %.4f %.4f %.4f %.4f %.4f", feet.x, feet.y, feet.z, yaw,
                 pitch));
         ctx.waitTicks(8);
