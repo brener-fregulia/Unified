@@ -575,11 +575,11 @@ final class SoundControlGameTest {
     /** SC-AC-18: the TNT fuse is its own event; TNT and Creeper explosions share one. */
     private void tntAndCreeper() {
         var heard = new LinkedHashMap<String, Float>();
-        var before = new LinkedHashMap<String, Integer>();
         SoundEventListener probe = (sound, events, range) ->
                 heard.putIfAbsent(sound.getIdentifier().toString(), SoundControlHooks.factor(sound));
         commit(Map.of(TNT_PRIMED, new SoundRule(100, true)));
         try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
+            var before = new LinkedHashMap<String, Integer>();
             TestServerContext server = world.getServer();
             TestEra.waitForChunks(world);
             server.runCommand("gamemode creative @a");
