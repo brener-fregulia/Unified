@@ -5852,6 +5852,25 @@
   {
    "minecraft": "1.21.11",
    "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "3bbe3c58a8c8",
+   "date": "2026-12-30 15:55",
+   "evidence": "installed game, packaged client, 12-30 15:55",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-forge.jar": "9956de5a79cad1ee976aab5395d5113e9e60ef30a5bb4bbde92ddee34ec1826f"
+   },
+   "results": {
+    "PASS": [
+     "armorhud",
+     "effecthud",
+     "itemtooltip",
+     "zoom"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "forge",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "1d12fc6fd505",
    "date": "2026-12-30 14:44",

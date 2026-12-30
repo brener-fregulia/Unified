@@ -33,7 +33,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.8 | build 2<br>client 37 (1 blocked)<br>TCP 6<br>transactions 1<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
 | 1.21.10 | build 2<br>client 38<br>TCP 6<br>transactions 1<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
-| 1.21.11 | build 2<br>client 38<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
+| 1.21.11 | build 2<br>client 38<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 5<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.2 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
@@ -450,6 +450,7 @@ file has them in full.
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `c552927a4802`, `55d029706259` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `08bb951061a2`, `55d029706259` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `69b14875` | `64dcc05f33ec` | packaged Forge game 64dcc05f, 2026-12-28 13:56. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, effecthud, itemtooltip, zoom | `3bbe3c58` | `9956de5a79ca` | installed game, packaged client, 12-30 15:55, 2026-12-30 15:55 |
 | forge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FORGE-TCP | `1d12fc6f` | — | run-pzv34_bz, 2026-12-30 14:44 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `cfd664410148` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `cfd664410148` | two new checkouts, identical bytes, 2026-12-29 13:47 |
