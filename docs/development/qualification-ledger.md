@@ -23,7 +23,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
 | 1.21 | build 2<br>client 9<br>viewers 3<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 21 | build 2<br>(1 blocked) |
-| 1.21.1 | build 2<br>client 13<br>TCP 5 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 1<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP (**FAIL AT3-PAPER-TCP**)<br>(1 blocked) |
+| 1.21.1 | build 2<br>client 13<br>TCP 5 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 1<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.2 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | — | — |
 | 1.21.3 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.4 | build 2<br>client 12<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
@@ -170,6 +170,7 @@ file has them in full.
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `6c3e19b3e44f` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | paper | DEDICATED_TCP_VERIFIED | FAIL: AT3-PAPER-TCP | `c11a1db5` | `3804a0c7bbc6`, `6c3e19b3e44f` | run-nj4b8e1x, 2026-12-30 15:25 |
 | paper | DEDICATED_TCP_VERIFIED | FAIL: AT3-PAPER-TCP | `5d6df2ab` | `3804a0c7bbc6`, `8ca5735a5442` | run-d09sf0mo, 2026-12-30 15:40 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `3bbe3c58` | `3804a0c7bbc6`, `8ca5735a5442` | run-y8us9maf, 2026-12-30 15:54 |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21.1 (PO), 2026-12-29 |
 
 ### 1.21.2

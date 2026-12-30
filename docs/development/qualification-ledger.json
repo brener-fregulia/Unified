@@ -1367,6 +1367,23 @@
   {
    "minecraft": "1.21.1",
    "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "3bbe3c58a8c8",
+   "date": "2026-12-30 15:54",
+   "evidence": "run-y8us9maf",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-paper.jar": "8ca5735a54421b8a62bd8cc1e38ca5253f02ae40b13c42af1a536ae0fe60e6a3"
+   },
+   "results": {
+    "PASS": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "paper",
    "state": "BLOCKED",
    "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
    "date": "2026-12-29",
