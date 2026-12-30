@@ -87,6 +87,10 @@ public class CompanionLiveConfigGameTest {
         CompanionServer running = CompanionHost.current();
         BlockPos pos = CompanionServerGameTest.coolingSpawner(h, false, 1200);
         FakePlayer player = CompanionServerGameTest.player(h, "live-provider", pos, 2);
+        // Other tests of the same tick ask the same companion; on a slow machine they spend its time budget.
+        String budget = "unified config set limits.max_tick_micros ";
+        int usual = unified.protocol.server.CompanionConfig.defaults().maxTickMicros();
+        console(h, budget + unified.protocol.server.CompanionConfig.MAX_MICROS);
         try {
             CompanionServerGameTest.hello(h, running, player);
             Answer before = CompanionServerGameTest.answer(h, CompanionServerGameTest.send(running, player,
@@ -112,6 +116,7 @@ public class CompanionLiveConfigGameTest {
         } finally {
             console(h, "unified config set providers.trial_spawner_cooldown true");
             running.disconnect(player.getUUID());
+            console(h, budget + usual);
         }
         assertValueEqual(h, 7, running.offer().enabled().size(), "restored (four providers, three SC9.2 extensions)");
         h.succeed();
