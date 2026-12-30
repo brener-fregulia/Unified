@@ -40,7 +40,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.2 | build 2<br>client 4<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>TCP (1 blocked)<br>viewers 2 | build 2<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
 | 26.4 | build 2 | build 2<br>viewers 2 | build 2 | — |
-| 26.4.1 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 2 | build 2 | — |
+| 26.4.1 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 2 | build 2 | — |
 
 ## Recipe viewers
 
@@ -574,6 +574,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `a399d6885ce4`, `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `e0c07739` | `cf4706c11a73`, `dc7dbd979787` | run-_7iz3qbe, 2026-12-30 16:05 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | `c530267f9aed` | run-kzs6co0z, 2026-12-29 16:36 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.4.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |

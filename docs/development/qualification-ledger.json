@@ -7433,6 +7433,23 @@
   {
    "minecraft": "26.4.1",
    "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "e0c07739b79d",
+   "date": "2026-12-30 16:05",
+   "evidence": "run-_7iz3qbe",
+   "artifacts": {
+    "unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar": "cf4706c11a73bab9a572518f53353cb639961e8527cd944a6b63bc7e973960e3",
+    "unified-server-26.4.1.0-alpha.1-SNAPSHOT.jar": "dc7dbd97978722367dcec621e981113f106bddace7c7ffb7c7c8c1365b6c95fe"
+   },
+   "results": {
+    "PASS": [
+     "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "5a9b8d5befe0",
    "date": "2026-12-29 16:36",

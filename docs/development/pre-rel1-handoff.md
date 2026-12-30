@@ -590,7 +590,7 @@ private KWin session ([guide](../../tests/acceptance/README.md)).
   1.21.4 to 1.21.11, 26.4.1), Forge 10 of 18 (1.21, 1.21.1, 1.21.3 to 1.21.10). Forge 1.21.11 has 8 of 21, Forge 26.3 has 1.
 - Dedicated servers and network, 15 cases on each target below: 12 pass on 1.21.4, 1.21.8, 1.21.10, 1.21.11 and 26.2, and 11 on
   1.21.1. What is left there is `SA3-TCP`, NeoForge and Forge (fixtures of the PO), and on 1.21.1 the case of BL-MP1.
-- `SA3-TCP`: passes on 26.3; fails on 1.21.10 and 1.21.11 (BL-SA1). It passes on 26.2 too.
+- `SA3-TCP`: passes on 26.3; fails on 1.21.10 and 1.21.11 (BL-SA1). It passes on 26.2 and 26.4.1 too.
 - Recipe viewers: JEI and REI on Fabric 26.1, 26.1.1 and 26.4 have not run.
 
 **Next, in this order**
