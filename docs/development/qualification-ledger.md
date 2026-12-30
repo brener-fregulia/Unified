@@ -38,7 +38,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.1.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.2 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
 | 26.2 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2 |
-| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 1 (**FAIL RV4-REI**) | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
+| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
 | 26.4 | build 2 | build 2<br>viewers 2 | build 2 | — |
 | 26.4.1 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 2 | build 2 | — |
 
@@ -75,7 +75,7 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | 26.2 | JEI | 30.48.0.244: PASS | 30.48.0.244: PASS | n/a |
 | 26.2 | REI | 26.2.820: PASS | 26.2.820: PASS | n/a |
 | 26.3 | JEI | 31.25.0.136: PASS | 31.25.0.136: PASS | n/a |
-| 26.3 | REI | 26.3.825: PASS | 26.3.825: FAIL | n/a |
+| 26.3 | REI | 26.3.825: PASS | 26.3.825: PASS | n/a |
 | 26.4 | JEI | 32.5.0.18: *not run* | 32.5.0.18: PASS | n/a |
 | 26.4 | REI | 26.4.827: *not run* | 26.4.827: PASS | n/a |
 | 26.4.1 | JEI | 32.5.0.18: PASS | 32.5.0.18: PASS | n/a |
@@ -528,6 +528,7 @@ file has them in full.
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `95fc5eff` | — | NeoForge viewers jei, 2026-12-29 14:29. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `95fc5eff` | — | NeoForge viewers rei, 2026-12-29 14:30. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `c979589e` | `8188129bf379` | packaged NeoForge game 8188129b, 2026-12-29 15:58. commit the JAR was built from, by the reflog of its checkout |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `e3d5e3a3` | — | packaged NeoForge game, 2026-12-30 13:44, 2026-12-30 15:52. run from the working tree one minute before its changes were committed as this commit |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `1ae8bc1ebb90`, `eb6c851c6d20` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `69b14875` | `dffafcc330e9` | packaged Forge game dffafcc3, 2026-12-28 14:02. commit the JAR was built from, by the reflog of its checkout |
 | forge | DEDICATED_TCP_VERIFIED | FAIL: AT3-FORGE-TCP | `9725885f` | `27bfc6a9b24a`, `b759209a92a0` | run-27cs0fpo, 2026-12-29 11:05 |

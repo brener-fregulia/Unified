@@ -6786,6 +6786,21 @@
   },
   {
    "minecraft": "26.3",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "e3d5e3a35ee5",
+   "date": "2026-12-30 15:52",
+   "evidence": "packaged NeoForge game, 2026-12-30 13:44",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   },
+   "note": "run from the working tree one minute before its changes were committed as this commit"
+  },
+  {
+   "minecraft": "26.3",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "15c4c714a9b4",
