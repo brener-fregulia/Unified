@@ -45,6 +45,7 @@ public final class ServerAdminModel {
     static final long WRITE_SPACING_MILLIS = 1_100;
     /** After BUSY, wait this long before the model asks again on its own. */
     static final long BUSY_RETRY_MILLIS = 1_500;
+    private static final String RELOAD_RETRY = "";
 
     /** The connection as the model needs it. */
     public interface Channel {
@@ -177,6 +178,8 @@ public final class ServerAdminModel {
      * someone else in between is a CONFLICT, not silently overwritten.
      */
     private long batchRevision;
+    /** SC9.3.1: the write sent again after a BUSY ({@link #RELOAD_RETRY} for Reload); a second BUSY is reported. */
+    private @Nullable String busyRetried;
     private boolean reloadRequested;
     private long nextWriteAt;
     private @Nullable Report report;
@@ -373,6 +376,7 @@ public final class ServerAdminModel {
             }
         }
         applying = true;
+        busyRetried = null;
         batchRevision = revision;
         report = null;
         changed.run();
@@ -384,6 +388,7 @@ public final class ServerAdminModel {
             return;
         }
         reloadRequested = true;
+        busyRetried = null;
         report = null;
         changed.run();
     }
@@ -644,6 +649,10 @@ public final class ServerAdminModel {
             }
             case SET -> setResult(result, p, now);
             case RELOAD -> {
+                if (status == AdminStatus.BUSY && retryOnce(RELOAD_RETRY, now)) {
+                    reloadRequested = true;
+                    return;
+                }
                 nextWriteAt = now + WRITE_SPACING_MILLIS * 1_000_000L;
                 if (status == AdminStatus.OK) {
                     revision = result.revision();
@@ -752,10 +761,25 @@ public final class ServerAdminModel {
         if (!applying) {
             return;
         }
+        if (status == AdminStatus.BUSY && retryOnce(key, now)) {
+            queue.addFirst(key);
+            return;
+        }
         finishApply(saved.isEmpty() ? Outcome.NOT_SAVED : Outcome.PARTIAL, key, status, result.detail(), false);
         if (status == AdminStatus.BUSY) {
             nextWriteAt = now + BUSY_RETRY_MILLIS * 1_000_000L;
         }
+    }
+
+    /** Whether a write refused with BUSY (nothing was applied) is sent once more, after the wait of §20. */
+    private boolean retryOnce(String write, long now) {
+        if (write.equals(busyRetried) || link.state() != State.READY && link.state() != State.NEGOTIATING) {
+            return false;
+        }
+        busyRetried = write;
+        nextWriteAt = now + BUSY_RETRY_MILLIS * 1_000_000L;
+        changed.run();
+        return true;
     }
 
     private void finishApply(Outcome outcome, @Nullable String failedKey, @Nullable AdminStatus status,

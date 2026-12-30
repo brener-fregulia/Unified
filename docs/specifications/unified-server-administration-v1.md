@@ -494,6 +494,8 @@ and counters; a guest never does. A Refresh button re-reads everything.
   outcomes are Saved, Partly saved, Not saved, Unknown (no answer within
   5 s).
 - `BUSY` is retried once after 1.5 s **[Approved 2026-12-14, SC9.3.1]**, then reported.
+  Apply and Reload reported it at once until 2026-12-30, when a real 1.21.11 server showed the difference; they now follow this
+  rule. A refused write was never applied, so asking again cannot repeat a change.
 - **Undo** discards unsaved edits only; saved values stay saved.
 - **Reload** sends `RELOAD` and shows its result.
 - After a write the schema is read again; a schema refresh never moves

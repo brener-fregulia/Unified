@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
@@ -527,22 +528,54 @@ class ServerSettingsModelTest {
         assertEquals(revision + 1, model.revision());
     }
 
-    @Test
-    void serverBusyIsReportedAndRetryable() {
-        join(new Player(true, true));
-        loaded();
-        // Spend the session's admin bucket from another path (a second client tab would share the session).
+    /** Spends the session's admin bucket from another path, so that the server answers the next request with BUSY. */
+    private void spendAdminBucket() {
         for (int i = 0; i < 6; i++) {
             link.admin(new AdminOp.Info());
         }
+    }
+
+    @Test
+    void aBusyServerIsAskedOnceMoreByItself() {
+        join(new Player(true, true));
+        loaded();
+        spendAdminBucket();
         model.editText("limits.burst", "12");
         model.apply();
-        runUntil(() -> model.report() != null, 200);
+        runUntil(() -> model.report() != null, 300);
+        assertTrue(results.stream().anyMatch(r -> r.contains("BUSY")), "refused first: " + results);
+        assertEquals(Outcome.SAVED, model.report().outcome(), model.report().toString());
+        assertEquals(12, live.config().burst());
+    }
+
+    @Test
+    void aServerThatStaysBusyIsReportedAndRetryable() {
+        join(new Player(true, true));
+        loaded();
+        model.editText("limits.burst", "12");
+        model.apply();
+        runUntil(() -> {
+            spendAdminBucket();
+            return model.report() != null;
+        }, 300);
         assertEquals(AdminStatus.BUSY, model.report().status(), model.report().toString());
+        assertEquals(Outcome.NOT_SAVED, model.report().outcome());
+        assertEquals(Set.of("limits.burst"), model.drafts().keySet(), "the edit is kept");
         assertTrue(model.retryable());
         clock.advanceMillis(2_000);
         model.apply();
         runUntil(() -> model.report() != null && model.report().outcome() == Outcome.SAVED, 300);
+    }
+
+    @Test
+    void aReloadRefusedAsBusyIsAskedOnceMore() {
+        join(new Player(true, true));
+        loaded();
+        spendAdminBucket();
+        model.reload();
+        runUntil(() -> model.report() != null, 300);
+        assertTrue(results.stream().anyMatch(r -> r.contains("BUSY")), "refused first: " + results);
+        assertEquals(Outcome.SAVED, model.report().outcome(), model.report().toString());
     }
 
     // ---- Connection changes ----

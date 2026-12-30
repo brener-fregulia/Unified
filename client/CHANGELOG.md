@@ -126,6 +126,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Unified Server settings**: when the server answers that it is busy, Apply and Reload now try once more after 1.5 seconds,
+  as specified, before they report it. Unsaved edits are kept either way.
 - Forge on Minecraft 1.21.9: the game no longer fails to start with Unified Client.
 - Minecraft 1.21 to 1.21.5: the "Recent" list of Sound Control now also shows the sounds you muted, as on newer versions,
   and muting a playing loop, music or record no longer ends it: it is heard again when you unmute it.
