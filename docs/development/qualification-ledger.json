@@ -5036,6 +5036,22 @@
   {
    "minecraft": "1.21.11",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "1d12fc6fd505",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-pzv34_bz",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "1ec15234ce09bc6a4f1936d776ce0fbffdb36df046dc5452c87ce62d674847cd"
+   },
+   "results": {
+    "PASS": [
+     "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "c744d8bc4830",
    "date": "2026-12-28 08:52",
@@ -5088,6 +5104,27 @@
     ]
    },
    "note": "a power cut ended the run without results.json, so the verdicts are from its log; the failure is the BUSY answer fixed in 6996ce77"
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "1d12fc6fd505",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-pzv34_bz",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "1ec15234ce09bc6a4f1936d776ce0fbffdb36df046dc5452c87ce62d674847cd",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "f5a42f84d335ea711f48613c0221e3be4f1c80d4088ac77e1fa372d6442888bb"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21.11",
@@ -5282,6 +5319,42 @@
   {
    "minecraft": "1.21.11",
    "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "1d12fc6fd505",
+   "date": "2026-12-30 14:44",
+   "evidence": "installed game, packaged client, 12-30 14:44",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-neoforge.jar": "07ce16483e725b96b180b99f073e16d4133c11fe1c1a937584344677587fbce2"
+   },
+   "results": {
+    "PASS": [
+     "chatheads",
+     "inventorysearch",
+     "lightoverlay",
+     "shulkerpreview",
+     "soundcontrol",
+     "targetinfo",
+     "unifiedsearch"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "neoforge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "1d12fc6fd505",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-pzv34_bz",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-NEOFORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "bb7f4f0f68c04c9481b9a499c8808f402142693b",
    "date": "2026-12-29 14:39",
@@ -5383,6 +5456,20 @@
   },
   {
    "minecraft": "1.21.11",
+   "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "1d12fc6fd505",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-pzv34_bz",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -5445,6 +5532,23 @@
    },
    "results": {
     "FAIL": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "1d12fc6fd505",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-pzv34_bz",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "1ec15234ce09bc6a4f1936d776ce0fbffdb36df046dc5452c87ce62d674847cd",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-paper.jar": "cfd66441014895419dd0017c1c98b144eaea0c22398d6b90a97bea3128985449"
+   },
+   "results": {
+    "PASS": [
      "AT3-PAPER-TCP"
     ]
    }

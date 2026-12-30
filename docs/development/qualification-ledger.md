@@ -33,7 +33,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.8 | build 2<br>client 33 (1 blocked)<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.9 | build 2<br>client 38<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
 | 1.21.10 | build 2<br>client 38<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
-| 1.21.11 | build 2<br>client 38<br>TCP 1 (**FAIL AT3-FABRIC-TCP**; 4 blocked)<br>transactions 1 (1 blocked)<br>viewers 5<br>(10 blocked) | build 2<br>client 2<br>viewers 2 | build 2<br>client 1 | build 2<br>TCP (**FAIL AT3-PAPER-TCP**) |
+| 1.21.11 | build 2<br>client 38<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 5<br>(10 blocked) | build 2<br>client 9<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.2 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
@@ -405,9 +405,11 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: CA-ACCESS | `75faf6b3` | `7d0bb78a0806` | run-rx6dpqui, 2026-12-28 10:46 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `c84c39fb` | `1f8d9d3b752d`, `f5a42f84d335` | run-mqtj5kff, 2026-12-30 13:35 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA | `4670df07` | — | run-c14q1zry, 2026-12-30 14:44. a power cut ended the run without results.json; the verdicts are from its log |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-LAN | `1d12fc6f` | `1ec15234ce09` | run-pzv34_bz, 2026-12-30 14:44 |
 | fabric | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `c744d8bc` | — | run-9ixx9610, 2026-12-28 08:52 |
 | fabric | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `c84c39fb` | — | run-mqtj5kff, 2026-12-30 13:35 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: TI-PLAYERLIST-TCP; FAIL: AT3-FABRIC-TCP | `4670df07` | — | run-c14q1zry, 2026-12-30 14:44. a power cut ended the run without results.json, so the verdicts are from its log; the failure is the BUSY answer fixed in 6996ce77 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP | `1d12fc6f` | `1ec15234ce09`, `f5a42f84d335` | run-pzv34_bz, 2026-12-30 14:44 |
 | fabric | TRANSACTION_QUALIFIED | BLOCKED: SA3-TCP, SA34-VANILLA | `c744d8bc` | — | run-9ixx9610, 2026-12-28 08:52 |
 | fabric | TRANSACTION_QUALIFIED | BLOCKED: SA34-VANILLA | `c84c39fb` | — | run-mqtj5kff, 2026-12-30 13:35 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `4670df07` | — | run-c14q1zry, 2026-12-30 14:44. a power cut ended the run without results.json; the verdict is from its log |
@@ -419,16 +421,20 @@ file has them in full.
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `af9eca6240bd`, `d1d3deba406e` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `0dee2f89e693`, `af9eca6240bd` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs, mousetweaks | `6996ce77` | `07ce16483e72` | installed game, packaged client, 12-30 14:32, 2026-12-30 14:32 |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorysearch, lightoverlay, shulkerpreview, soundcontrol, targetinfo, unifiedsearch | `1d12fc6f` | `07ce16483e72` | installed game, packaged client, 12-30 14:44, 2026-12-30 14:44 |
+| neoforge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-NEOFORGE-TCP | `1d12fc6f` | — | run-pzv34_bz, 2026-12-30 14:44 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `bb7f4f0f` | — | NeoForge viewers jei, 2026-12-29 14:39. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `f83bce71` | `5c93818a99c5` | packaged NeoForge game 5c93818a, 2026-12-29 14:47. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `c979589e` | `5c93818a99c5` | packaged NeoForge game 5c93818a, 2026-12-29 15:55. commit the JAR was built from, by the reflog of its checkout |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `c552927a4802`, `55d029706259` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `08bb951061a2`, `55d029706259` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `69b14875` | `64dcc05f33ec` | packaged Forge game 64dcc05f, 2026-12-28 13:56. commit the JAR was built from, by the reflog of its checkout |
+| forge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FORGE-TCP | `1d12fc6f` | — | run-pzv34_bz, 2026-12-30 14:44 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `cfd664410148` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `cfd664410148` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `c744d8bc` | `843374fbe377`, `58e4f14129e6` | run-9ixx9610, 2026-12-28 08:52 |
 | paper | DEDICATED_TCP_VERIFIED | FAIL: AT3-PAPER-TCP | `c84c39fb` | `1f8d9d3b752d`, `cfd664410148` | run-mqtj5kff, 2026-12-30 13:35 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `1d12fc6f` | `1ec15234ce09`, `cfd664410148` | run-pzv34_bz, 2026-12-30 14:44 |
 
 ### 26.1
 
