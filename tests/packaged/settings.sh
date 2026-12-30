@@ -179,7 +179,7 @@ dns_agent() { # Fast IP Ping counts reverse lookups with a resolver that a Java 
 sync=(); case "$mc" in 1.*) sync=(--jvm-arg=-Dfabric.client.gametest.disableNetworkSynchronizer=true) ;; esac
 
 # forge_game <scenario>: one shared client game test (unified.qol.dev.CoreGameTest, or OptimizationsGameTest for
-# fastipping and fastquit) on the packaged Forge game (26.3, or 1.21.x from 1.21.3), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
+# fastipping and fastquit) on the packaged Forge game (every target; Forge has no 1.21.2), from client/forge/src/gameTest. Build :tests:neoforge-gametest:contents, then -p client/forge jar gameTestJar.
 forge_game() {
   local scenario="$1" base dir code=0 entry=unified.qol.dev.CoreGameTest property=qol_unified.dev.scenario probe=()
   local port=; [ "$mc" = 26.3 ] || port="/$mc"
@@ -189,7 +189,7 @@ forge_game() {
   # RV4: viewers-jei (1.21.1, the only official Forge build with the search API) and viewers-none.
   viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run ;; esac
   if [ "$scenario" = fastipping ]; then dns_agent; probe=("--jvm-arg=-javaagent:$agent"); fi
-  case "$mc" in 26.4.1|26.4|26.3|26.2|26.1.2|26.1.1|26.1|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.3 only" >&2; exit 2 ;; esac
+  case "$mc" in 26.4.1|26.4|26.3|26.2|26.1.2|26.1.1|26.1|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "no Forge game scenarios for Minecraft $mc" >&2; exit 2 ;; esac
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge${port:+-$mc}/run-gametest-${scenario%restart}"
   case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac

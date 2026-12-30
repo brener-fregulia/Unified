@@ -26,7 +26,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.1 | build 2<br>client 9<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>viewers 4 | build 2<br>client 21<br>viewers 1 | build 2<br>(1 blocked) |
 | 1.21.2 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | — | — |
 | 1.21.3 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 3 | build 2<br>(1 blocked) |
-| 1.21.4 | build 2<br>client 12<br>TCP 4 (**FAIL AT3-FABRIC-TCP, AT3-FABRIC-VANILLA**)<br>transactions 1 (1 blocked)<br>viewers 1<br>(10 blocked) | build 2<br>client 20<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
+| 1.21.4 | build 2<br>client 12<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 1<br>(10 blocked) | build 2<br>client 20<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.5 | build 2<br>client 6<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
 | 1.21.6 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.7 | build 2<br>client 8<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
@@ -216,6 +216,7 @@ file has them in full.
 | fabric | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `c84c39fb` | — | run-fk027v91, 2026-12-30 13:28 |
 | fabric | DEDICATED_TCP_VERIFIED | FAIL: AT3-FABRIC-NO-COMPANION; BLOCKED: AT3-FABRIC-VANILLA | `17038b5d` | `8467220eba0b` | run-c11_9qco, 2026-12-30 13:43 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, CA-TCP, TI-PLAYERLIST-TCP; FAIL: AT3-FABRIC-TCP, AT3-FABRIC-VANILLA | `d736c84b` | `7d8763a88542`, `5f98140b2fe2` | run-cb42f75o, 2026-12-30 13:55 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP, AT3-FABRIC-VANILLA | `0903c3eb` | `7d8763a88542`, `5f98140b2fe2` | run-kkx90nh6, 2026-12-30 14:12 |
 | fabric | TRANSACTION_QUALIFIED | BLOCKED: SA3-TCP, SA34-VANILLA | `c84c39fb` | — | run-fk027v91, 2026-12-30 13:28 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `d736c84b` | `7d8763a88542` | run-cb42f75o, 2026-12-30 13:55 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `b134fc1f` | `b9aa80b8d590` | run-sd9ba08_, 2026-12-29 09:45 |

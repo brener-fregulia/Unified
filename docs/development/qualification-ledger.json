@@ -1915,6 +1915,24 @@
   {
    "minecraft": "1.21.4",
    "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "0903c3eb4815",
+   "date": "2026-12-30 14:12",
+   "evidence": "run-kkx90nh6",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "7d8763a8854283e75a92f342d49b13462939a657b292e3162855d0b993dc81d1",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "5f98140b2fe2cab5bdd38d850b847deb8ab3ea1cf500f81afbac954041038b95"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "c84c39fb58f1",
    "date": "2026-12-30 13:28",
