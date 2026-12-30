@@ -6,6 +6,7 @@ import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -13,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import unified.client.era.ClientEra;
 import unified.qol.feature.targetinfo.TargetInfoRenderer;
 import unified.qol.feature.targetinfo.TargetView;
+import unified.server.common.era.GameVersion;
 
 /**
  * BUG-TI-02 / BUG-TI-02.1 over a real multiplayer connection (target-info-v1.md §29): the title of unnamed, empty-named,
@@ -25,6 +27,10 @@ final class EntityTitleScenario {
     private final ClientGameTestContext ctx;
     private final Consumer<String> server;
     private final String where;
+
+    /** Entity.load clears a missing CustomName since 1.21.4 (compared in the games' code). */
+    private static final boolean REMOVES_NAMES = !Set.of("1.21", "1.21.1", "1.21.2", "1.21.3")
+            .contains(GameVersion.name());
 
     private EntityTitleScenario(ClientGameTestContext ctx, Consumer<String> server, String where) {
         this.ctx = ctx;
@@ -76,7 +82,13 @@ final class EntityTitleScenario {
         check(waitTitle("Grumm"), tag + ": custom name gave " + title());
         server.accept("data merge entity " + mob(type) + " {CustomName:" + name(type) + "}");
         check(waitTitle(type), tag + ": identifier-like custom name gave " + title());
-        server.accept("data remove entity " + mob(type) + " CustomName");
+        if (REMOVES_NAMES) {
+            server.accept("data remove entity " + mob(type) + " CustomName");
+        } else { // the game keeps a name its data no longer has: a new mob stands in for the unnamed one
+            server.accept("kill " + mob(type));
+            ctx.waitTicks(30);
+            server.accept("summon " + type + " 0.5 100 2.5 {NoAI:1b,Silent:1b}");
+        }
         check(waitTitle(expected), tag + ": removed name gave " + title());
         String tame = tame(type);
         if (tame != null) {
