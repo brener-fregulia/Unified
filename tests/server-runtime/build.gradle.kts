@@ -110,7 +110,8 @@ val scenarios = mapOf(
     "VanillaDedicatedTabs" to listOf(qolJar),
 ).filterKeys {
     // A port has the plain Paper scenarios where Paper has a stable build; Shulker Access is qualified on 26.3 only.
-    minecraft == "26.3" || it in setOf("Paper", "PaperNoQol") && rootProject.extra["paperTarget"] as Boolean ||
+    // Forge has no release for 1.21.2.
+    minecraft == "26.3" || it == "NeoForgeDedicated" || it == "ForgeDedicated" && minecraft != "1.21.2" || it in setOf("Paper", "PaperNoQol") && rootProject.extra["paperTarget"] as Boolean ||
         !(it.startsWith("Paper") || it == "Sa1Paper" || it.endsWith("ForgeDedicated"))
 }
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
@@ -137,9 +138,11 @@ val serverMods = mapOf(
 /** The distributed server JAR of [loader] in dist/, built by collectJars: named here, looked up only by the game. */
 fun loaderServerJar(loader: String): File {
     val version = project(":mods:server").version
+    val dist = rootProject.file(if (minecraft == "26.3") "dist" else "build/$minecraft/dist")
     return when {
-        loader == "forge" -> rootProject.file("dist/forge/unified-server-$version-forge.jar")
-        else -> frozenServerJar ?: rootProject.file("dist/server/unified-server-$version.jar")
+        loader == "forge" -> dist.resolve("forge/unified-server-$version-forge.jar")
+        minecraft.startsWith("1.") -> dist.resolve("server/unified-server-$version-neoforge.jar") // no universal JAR there
+        else -> frozenServerJar ?: dist.resolve("server/unified-server-$version.jar")
     }
 }
 
@@ -373,7 +376,7 @@ loom {
                     val loader = name.removeSuffix("Dedicated").lowercase()
                     property("unified_server.test.loader", loader)
                     property("unified_server.test.fabric.install",
-                        rootProject.file("tests/packaged/run/server-$loader").absolutePath)
+                        rootProject.file("tests/packaged/run/server-$loader" + if (minecraft == "26.3") "" else "-$minecraft").absolutePath)
                     property("unified_server.test.fabric.dir",
                         acceptanceServerDir ?: layout.buildDirectory.dir("run-$loader-server").get().asFile.absolutePath)
                     property("unified_server.test.fabric.mods", loaderServerJar(loader).absolutePath)

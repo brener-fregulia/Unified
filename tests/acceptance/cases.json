@@ -1845,6 +1845,216 @@
       "role": "server working directory (the Fabric process cases on 26.4.1); client game directory for AT3-FABRIC-MULTIPLAYER on 26.4.1",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     },
+    "neoforge-1.21": {
+      "platform": "NeoForge 21.0.167 dedicated server for 1.21 (separate process, Java 21)",
+      "minecraft": "1.21",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.1": {
+      "platform": "NeoForge 21.1.269 dedicated server for 1.21.1 (separate process, Java 21)",
+      "minecraft": "1.21.1",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.2": {
+      "platform": "NeoForge 21.2.1-beta dedicated server for 1.21.2 (separate process, Java 21)",
+      "minecraft": "1.21.2",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.3": {
+      "platform": "NeoForge 21.3.100 dedicated server for 1.21.3 (separate process, Java 21)",
+      "minecraft": "1.21.3",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.3)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.4": {
+      "platform": "NeoForge 21.4.161 dedicated server for 1.21.4 (separate process, Java 21)",
+      "minecraft": "1.21.4",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.4)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.5": {
+      "platform": "NeoForge 21.5.101 dedicated server for 1.21.5 (separate process, Java 21)",
+      "minecraft": "1.21.5",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.5)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.6": {
+      "platform": "NeoForge 21.6.20-beta dedicated server for 1.21.6 (separate process, Java 21)",
+      "minecraft": "1.21.6",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.6)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.7": {
+      "platform": "NeoForge 21.7.25-beta dedicated server for 1.21.7 (separate process, Java 21)",
+      "minecraft": "1.21.7",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.7)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.8": {
+      "platform": "NeoForge 21.8.57 dedicated server for 1.21.8 (separate process, Java 21)",
+      "minecraft": "1.21.8",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.8)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.9": {
+      "platform": "NeoForge 21.9.16-beta dedicated server for 1.21.9 (separate process, Java 21)",
+      "minecraft": "1.21.9",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.9)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.10": {
+      "platform": "NeoForge 21.10.64 dedicated server for 1.21.10 (separate process, Java 21)",
+      "minecraft": "1.21.10",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.10)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-1.21.11": {
+      "platform": "NeoForge 21.11.48 dedicated server for 1.21.11 (separate process, Java 21)",
+      "minecraft": "1.21.11",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 1.21.11)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.1": {
+      "platform": "NeoForge 26.1.0.19-beta dedicated server for 26.1 (separate process)",
+      "minecraft": "26.1",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 26.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.1.1": {
+      "platform": "NeoForge 26.1.1.15-beta dedicated server for 26.1.1 (separate process)",
+      "minecraft": "26.1.1",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 26.1.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.1.2": {
+      "platform": "NeoForge 26.1.2.130 dedicated server for 26.1.2 (separate process)",
+      "minecraft": "26.1.2",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 26.1.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.2": {
+      "platform": "NeoForge 26.2.0.95 dedicated server for 26.2 (separate process)",
+      "minecraft": "26.2",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 26.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.4": {
+      "platform": "NeoForge 26.4.0.34-beta dedicated server for 26.4 (separate process)",
+      "minecraft": "26.4",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 26.4)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "neoforge-26.4.1": {
+      "platform": "NeoForge 26.4.1.5-beta dedicated server for 26.4.1 (separate process)",
+      "minecraft": "26.4.1",
+      "role": "server working directory (AT3-NEOFORGE-TCP on 26.4.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21": {
+      "platform": "Forge 51.0.33 dedicated server for 1.21 (separate process, Java 21)",
+      "minecraft": "1.21",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.1": {
+      "platform": "Forge 52.1.22 dedicated server for 1.21.1 (separate process, Java 21)",
+      "minecraft": "1.21.1",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.3": {
+      "platform": "Forge 53.1.16 dedicated server for 1.21.3 (separate process, Java 21)",
+      "minecraft": "1.21.3",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.3)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.4": {
+      "platform": "Forge 54.1.22 dedicated server for 1.21.4 (separate process, Java 21)",
+      "minecraft": "1.21.4",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.4)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.5": {
+      "platform": "Forge 55.1.18 dedicated server for 1.21.5 (separate process, Java 21)",
+      "minecraft": "1.21.5",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.5)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.6": {
+      "platform": "Forge 56.0.9 dedicated server for 1.21.6 (separate process, Java 21)",
+      "minecraft": "1.21.6",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.6)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.7": {
+      "platform": "Forge 57.0.3 dedicated server for 1.21.7 (separate process, Java 21)",
+      "minecraft": "1.21.7",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.7)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.8": {
+      "platform": "Forge 58.1.26 dedicated server for 1.21.8 (separate process, Java 21)",
+      "minecraft": "1.21.8",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.8)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.9": {
+      "platform": "Forge 59.0.5 dedicated server for 1.21.9 (separate process, Java 21)",
+      "minecraft": "1.21.9",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.9)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.10": {
+      "platform": "Forge 60.1.18 dedicated server for 1.21.10 (separate process, Java 21)",
+      "minecraft": "1.21.10",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.10)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-1.21.11": {
+      "platform": "Forge 61.2.6 dedicated server for 1.21.11 (separate process, Java 21)",
+      "minecraft": "1.21.11",
+      "role": "server working directory (AT3-FORGE-TCP on 1.21.11)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.1": {
+      "platform": "Forge 62.0.9 dedicated server for 26.1 (separate process)",
+      "minecraft": "26.1",
+      "role": "server working directory (AT3-FORGE-TCP on 26.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.1.1": {
+      "platform": "Forge 63.0.2 dedicated server for 26.1.1 (separate process)",
+      "minecraft": "26.1.1",
+      "role": "server working directory (AT3-FORGE-TCP on 26.1.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.1.2": {
+      "platform": "Forge 64.1.8 dedicated server for 26.1.2 (separate process)",
+      "minecraft": "26.1.2",
+      "role": "server working directory (AT3-FORGE-TCP on 26.1.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.2": {
+      "platform": "Forge 65.1.10 dedicated server for 26.2 (separate process)",
+      "minecraft": "26.2",
+      "role": "server working directory (AT3-FORGE-TCP on 26.2)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.4": {
+      "platform": "Forge 67.0.8 dedicated server for 26.4 (separate process)",
+      "minecraft": "26.4",
+      "role": "server working directory (AT3-FORGE-TCP on 26.4)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "forge-26.4.1": {
+      "platform": "Forge 68.0.2 dedicated server for 26.4.1 (separate process)",
+      "minecraft": "26.4.1",
+      "role": "server working directory (AT3-FORGE-TCP on 26.4.1)",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
     "paper-1.21.10": {
       "platform": "Paper 1.21.10 build 130 (separate process, Java 21)",
       "minecraft": "1.21.10",
@@ -2236,6 +2446,216 @@
       "fixture": "fabric-26.4.1",
       "launcher": "as fabric-inprocess-26.3 on 26.4.1",
       "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "neoforge-process-1.21": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.0.167 (MC=1.21 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.1": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.1",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.1.269 (MC=1.21.1 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.2": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.2",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.2.1-beta (MC=1.21.2 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.3": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.3",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.3.100 (MC=1.21.3 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.4": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.4",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.4.161 (MC=1.21.4 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.5": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.5",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.5.101 (MC=1.21.5 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.6": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.6",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.6.20-beta (MC=1.21.6 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.7": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.7",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.7.25-beta (MC=1.21.7 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.8": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.8",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.8.57 (MC=1.21.8 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.9": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.9",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.9.16-beta (MC=1.21.9 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.10": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.10",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.10.64 (MC=1.21.10 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-1.21.11": {
+      "status": "implemented",
+      "fixture": "neoforge-1.21.11",
+      "launcher": "as neoforge-process-26.3, with NeoForge 21.11.48 (MC=1.21.11 tests/packaged/settings.sh server neoforge), Java 21",
+      "companion": "unified-server-<v>-neoforge production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-26.1": {
+      "status": "implemented",
+      "fixture": "neoforge-26.1",
+      "launcher": "as neoforge-process-26.3, with NeoForge 26.1.0.19-beta (MC=26.1 tests/packaged/settings.sh server neoforge)",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-26.1.1": {
+      "status": "implemented",
+      "fixture": "neoforge-26.1.1",
+      "launcher": "as neoforge-process-26.3, with NeoForge 26.1.1.15-beta (MC=26.1.1 tests/packaged/settings.sh server neoforge)",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-26.1.2": {
+      "status": "implemented",
+      "fixture": "neoforge-26.1.2",
+      "launcher": "as neoforge-process-26.3, with NeoForge 26.1.2.130 (MC=26.1.2 tests/packaged/settings.sh server neoforge)",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-26.2": {
+      "status": "implemented",
+      "fixture": "neoforge-26.2",
+      "launcher": "as neoforge-process-26.3, with NeoForge 26.2.0.95 (MC=26.2 tests/packaged/settings.sh server neoforge)",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-26.4": {
+      "status": "implemented",
+      "fixture": "neoforge-26.4",
+      "launcher": "as neoforge-process-26.3, with NeoForge 26.4.0.34-beta (MC=26.4 tests/packaged/settings.sh server neoforge)",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "neoforge-process-26.4.1": {
+      "status": "implemented",
+      "fixture": "neoforge-26.4.1",
+      "launcher": "as neoforge-process-26.3, with NeoForge 26.4.1.5-beta (MC=26.4.1 tests/packaged/settings.sh server neoforge)",
+      "companion": "universal unified-server production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21": {
+      "status": "implemented",
+      "fixture": "forge-1.21",
+      "launcher": "as forge-process-26.3, with Forge 51.0.33 (MC=1.21 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.1": {
+      "status": "implemented",
+      "fixture": "forge-1.21.1",
+      "launcher": "as forge-process-26.3, with Forge 52.1.22 (MC=1.21.1 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.3": {
+      "status": "implemented",
+      "fixture": "forge-1.21.3",
+      "launcher": "as forge-process-26.3, with Forge 53.1.16 (MC=1.21.3 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.4": {
+      "status": "implemented",
+      "fixture": "forge-1.21.4",
+      "launcher": "as forge-process-26.3, with Forge 54.1.22 (MC=1.21.4 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.5": {
+      "status": "implemented",
+      "fixture": "forge-1.21.5",
+      "launcher": "as forge-process-26.3, with Forge 55.1.18 (MC=1.21.5 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.6": {
+      "status": "implemented",
+      "fixture": "forge-1.21.6",
+      "launcher": "as forge-process-26.3, with Forge 56.0.9 (MC=1.21.6 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.7": {
+      "status": "implemented",
+      "fixture": "forge-1.21.7",
+      "launcher": "as forge-process-26.3, with Forge 57.0.3 (MC=1.21.7 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.8": {
+      "status": "implemented",
+      "fixture": "forge-1.21.8",
+      "launcher": "as forge-process-26.3, with Forge 58.1.26 (MC=1.21.8 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.9": {
+      "status": "implemented",
+      "fixture": "forge-1.21.9",
+      "launcher": "as forge-process-26.3, with Forge 59.0.5 (MC=1.21.9 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.10": {
+      "status": "implemented",
+      "fixture": "forge-1.21.10",
+      "launcher": "as forge-process-26.3, with Forge 60.1.18 (MC=1.21.10 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-1.21.11": {
+      "status": "implemented",
+      "fixture": "forge-1.21.11",
+      "launcher": "as forge-process-26.3, with Forge 61.2.6 (MC=1.21.11 tests/packaged/settings.sh server forge), Java 21",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.1": {
+      "status": "implemented",
+      "fixture": "forge-26.1",
+      "launcher": "as forge-process-26.3, with Forge 62.0.9 (MC=26.1 tests/packaged/settings.sh server forge)",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.1.1": {
+      "status": "implemented",
+      "fixture": "forge-26.1.1",
+      "launcher": "as forge-process-26.3, with Forge 63.0.2 (MC=26.1.1 tests/packaged/settings.sh server forge)",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.1.2": {
+      "status": "implemented",
+      "fixture": "forge-26.1.2",
+      "launcher": "as forge-process-26.3, with Forge 64.1.8 (MC=26.1.2 tests/packaged/settings.sh server forge)",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.2": {
+      "status": "implemented",
+      "fixture": "forge-26.2",
+      "launcher": "as forge-process-26.3, with Forge 65.1.10 (MC=26.2 tests/packaged/settings.sh server forge)",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.4": {
+      "status": "implemented",
+      "fixture": "forge-26.4",
+      "launcher": "as forge-process-26.3, with Forge 67.0.8 (MC=26.4 tests/packaged/settings.sh server forge)",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
+    },
+    "forge-process-26.4.1": {
+      "status": "implemented",
+      "fixture": "forge-26.4.1",
+      "launcher": "as forge-process-26.3, with Forge 68.0.2 (MC=26.4.1 tests/packaged/settings.sh server forge)",
+      "companion": "unified-server-<v>-forge production JAR copied unchanged into mods/"
     },
     "paper-process-1.21.10-130": {
       "status": "implemented",

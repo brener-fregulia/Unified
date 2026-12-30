@@ -683,6 +683,9 @@ def input_blocker(case, online, adapters):
             return f"server adapter {adapter} is {definition.get('status', 'undefined')}, not implemented"
     if case.get("requires_online") and not online:
         return case["requires_online"]
+    for relative in case.get("offline_inputs", ()):
+        if relative.startswith("tests/packaged/run/server-") and not (ROOT / relative).is_dir():
+            return f"{relative} is missing: install the official server once (tests/packaged/settings.sh server)"
     if not online:
         for relative in case.get("offline_inputs", ()):
             path = ROOT / relative
@@ -1129,6 +1132,8 @@ def port_case(case, target):
     if case.get("offline_inputs"):
         ported["offline_inputs"] = [
             path.replace("/build/fabric-server/26.3-0.20.1/", f"/build/{target}/fabric-server/{target}-0.20.1/")
+            .replace("run/server-neoforge/", f"run/server-neoforge-{target}/")
+            .replace("run/server-forge/", f"run/server-forge-{target}/")
             .replace("/build/paper", f"/build/{target}/paper").replace("26.3-273", f"{target}-{PAPER_PORTS.get(target)}")
             for path in case["offline_inputs"]
         ]
@@ -1470,14 +1475,15 @@ def main():
             parser.error(f"{args.minecraft} runs the at1, at2, at3 and rv3 suites or listed cases")
         if not args.cases and not args.profile and args.suite in (None, "at1"):
             selected = [c for c in selected if "at2" in c["suites"]]
-        # Any case served by a Paper (AT3-PAPER*, SA32-PAPER, ...), NeoForge or Forge process is outside a port.
+        # Any other case served by a Paper (AT3-PAPER*, SA32-PAPER, ...), NeoForge or Forge process is outside a port.
         def default_only(c):
-            if c["id"] == "AT3-PAPER-TCP" and args.minecraft in PAPER_PORTS:
+            if c["id"] == "AT3-PAPER-TCP" and args.minecraft in PAPER_PORTS or c["id"] == "AT3-NEOFORGE-TCP" \
+                    or c["id"] == "AT3-FORGE-TCP" and args.minecraft != "1.21.2":  # Forge has no release for it
                 return False
             return c["id"].startswith("AT3-PAPER") or str(c.get("server", "")).startswith(("paper-", "neoforge-", "forge-"))
         selected = [c for c in selected if args.cases or not default_only(c)]
         if any(c["kind"] not in ("game", "lan") or default_only(c) for c in selected):
-            parser.error(f"case outside the {args.minecraft} port (NeoForge and Forge servers run on {DEFAULT_TARGET} only, Paper also in AT3-PAPER-TCP on {', '.join(PAPER_PORTS)}; multi-version cases select "
+            parser.error(f"case outside the {args.minecraft} port (NeoForge and Forge servers run AT3-NEOFORGE-TCP and AT3-FORGE-TCP, Paper AT3-PAPER-TCP on {', '.join(PAPER_PORTS)}; multi-version cases select "
                          "their own targets)")
         source["minecraft"] = args.minecraft
         selected = [port_case(c, args.minecraft) for c in selected]

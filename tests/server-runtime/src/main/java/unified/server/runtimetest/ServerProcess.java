@@ -69,7 +69,8 @@ final class ServerProcess implements AutoCloseable {
         int port = ServerRuntimeGameTest.freePort();
         Files.writeString(dir.resolve("server.properties"), String.join("\n",
                 "online-mode=false", "server-ip=127.0.0.1", "server-port=" + port, "level-type=minecraft\\:flat",
-                "generate-structures=false", "spawn-protection=0", "spawn-monsters=false", "view-distance=4",
+                "generate-structures=false", "spawn-protection=0", "difficulty=peaceful", "view-distance=4",
+                // Not spawn-monsters=false: where Minecraft still has that property, Paper then refuses a summoned monster too.
                 "simulation-distance=4", "max-players=4", "motd=Unified SC4 test", "enable-rcon=false",
                 "enable-query=false", "white-list=false", "") );
         Path plugins = Files.createDirectories(dir.resolve("plugins"));

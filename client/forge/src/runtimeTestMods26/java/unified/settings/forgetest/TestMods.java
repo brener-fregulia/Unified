@@ -10,7 +10,6 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.bus.EventBus;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.forgespi.language.IModInfo;
 import net.minecraftforge.registries.RegisterEvent;
 
@@ -36,7 +35,8 @@ public final class TestMods {
     }
 
     public static EventBus<RegisterEvent> registries() {
-        return RegisterEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup());
+        // Asked while the game-test mod is constructed. Its container: since Forge 67 no context answers without one.
+        return RegisterEvent.getBus(mod("unified_forge_gametest").orElseThrow().getModBusGroup());
     }
 
     public static EventBus<BuildCreativeModeTabContentsEvent> creativeTabs() {

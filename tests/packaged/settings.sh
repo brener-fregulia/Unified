@@ -153,7 +153,7 @@ install() {
 }
 
 install_server() { # for :tests:server-runtime's NeoForgeDedicated and ForgeDedicated; never starts a server
-  local dir="$here/run/server-$1"
+  local dir="$here/run/server-$1"; [ "$mc" = 26.3 ] || dir+="-$mc"
   mkdir -p "$dir"; cd "$dir"
   case "$1" in
     neoforge) "$java" -jar "$(get "$NEOFORGE_INSTALLER")" --install-server . ;;
@@ -189,7 +189,7 @@ forge_game() {
   # RV4: viewers-jei (1.21.1, the only official Forge build with the search API) and viewers-none.
   viewers-*) entry=unified.viewers.ViewersGameTest property=unified.viewers.run ;; esac
   if [ "$scenario" = fastipping ]; then dns_agent; probe=("--jvm-arg=-javaagent:$agent"); fi
-  case "$mc" in 26.3|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.3 only" >&2; exit 2 ;; esac
+  case "$mc" in 26.4.1|26.4|26.3|26.2|26.1.2|26.1.1|26.1|1.21.11|1.21.10|1.21.9|1.21.8|1.21.7|1.21.6|1.21.5|1.21.4|1.21.3|1.21.1|1.21) ;; *) echo "the Forge game scenarios are 26.3 and 1.21.x from 1.21.3 only" >&2; exit 2 ;; esac
   [ -d "$base/versions" ] || { echo "run 'install forge' first" >&2; exit 2; }
   dir="$here/run/run-gametest-forge${port:+-$mc}/run-gametest-${scenario%restart}"
   case "$scenario" in *restart) ;; *) rm -rf "$dir" ;; esac
