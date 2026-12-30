@@ -1805,8 +1805,24 @@
    },
    "results": {
     "PASS": [
+     "armorhud",
+     "containeraccess",
+     "effecthud",
+     "enhanceddebug",
+     "enhancedstats",
+     "fastipping",
+     "fastquit",
+     "foodhud",
+     "inventorysearch",
+     "itemtooltip",
+     "keyboardmap",
+     "lightoverlay",
      "mousetweaks",
-     "targetinfo"
+     "shulkerpreview",
+     "soundcontrol",
+     "targetinfo",
+     "unifiedsearch",
+     "zoom"
     ]
    }
   },
@@ -6274,6 +6290,64 @@
   {
    "minecraft": "26.2",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "d4ab5a4cf786",
+   "date": "2026-12-30 15:41",
+   "evidence": "run-i6l962wd",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "af5c3eabdd2319d1ec2a6bde21e13da4119a093ef389a9e9ea92da9b48ddae92",
+    "unified-server-26.2.0-alpha.1-SNAPSHOT.jar": "80a87b2a8eff334b5dc99ffc7c30f5548e00fda2989f3c7f36f33f91f4a58ac3"
+   },
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA",
+     "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d4ab5a4cf786",
+   "date": "2026-12-30 15:41",
+   "evidence": "run-i6l962wd",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "af5c3eabdd2319d1ec2a6bde21e13da4119a093ef389a9e9ea92da9b48ddae92",
+    "unified-server-26.2.0-alpha.1-SNAPSHOT.jar": "80a87b2a8eff334b5dc99ffc7c30f5548e00fda2989f3c7f36f33f91f4a58ac3"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "d4ab5a4cf786",
+   "date": "2026-12-30 15:41",
+   "evidence": "run-i6l962wd",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "af5c3eabdd2319d1ec2a6bde21e13da4119a093ef389a9e9ea92da9b48ddae92"
+   },
+   "results": {
+    "PASS": [
+     "SA34-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "6d7d5a295afc",
    "date": "2026-12-29 16:46",
@@ -6326,6 +6400,20 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "neoforge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d4ab5a4cf786",
+   "date": "2026-12-30 15:41",
+   "evidence": "run-i6l962wd",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-NEOFORGE-TCP"
     ]
    }
   },
@@ -6399,6 +6487,20 @@
   },
   {
    "minecraft": "26.2",
+   "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d4ab5a4cf786",
+   "date": "2026-12-30 15:41",
+   "evidence": "run-i6l962wd",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -6411,6 +6513,23 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d4ab5a4cf786",
+   "date": "2026-12-30 15:41",
+   "evidence": "run-i6l962wd",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "af5c3eabdd2319d1ec2a6bde21e13da4119a093ef389a9e9ea92da9b48ddae92",
+    "unified-server-26.2.0-alpha.1-SNAPSHOT.jar": "80a87b2a8eff334b5dc99ffc7c30f5548e00fda2989f3c7f36f33f91f4a58ac3"
+   },
+   "results": {
+    "PASS": [
+     "AT3-PAPER-TCP"
     ]
    }
   },
