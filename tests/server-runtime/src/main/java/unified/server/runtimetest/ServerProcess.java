@@ -32,6 +32,8 @@ final class ServerProcess implements AutoCloseable {
     private static final Pattern GAME_TIME = Pattern.compile("The (?:game )?time is (\\d+)");
     /** Newer servers (26.3, not 1.21.4) log command feedback to the console as "System chat: ...". */
     private static final String SYSTEM_CHAT = "System chat: ";
+    /** Marks a warning or error line of a vanilla-style log; Paper's prefix has no "/WARN]". */
+    private static final String PROBLEM = "\0";
 
     private final Process process;
     private final Writer console;
@@ -330,7 +332,8 @@ final class ServerProcess implements AutoCloseable {
         for (String raw : rawSince(mark)) {
             Matcher m = PREFIX.matcher(raw);
             if (m.lookingAt()) {
-                entries.add(new ArrayList<>(List.of(raw.substring(m.end()))));
+                boolean problem = m.group().contains("/WARN]") || m.group().contains("/ERROR]");
+                entries.add(new ArrayList<>(List.of((problem ? PROBLEM : "") + raw.substring(m.end()))));
             } else if (entries.isEmpty()) {
                 entries.add(new ArrayList<>(List.of(raw)));
             } else {
@@ -339,7 +342,8 @@ final class ServerProcess implements AutoCloseable {
         }
         // Newer servers log command feedback as "System chat: ..."; anything else there (a mod's own log lines, such as
         // the companion's audit line) is not part of the reply. Paper and older versions have no such prefix (the
-        // marker's own error shows it), so there the companion's own log lines are known by their text.
+        // marker's own error shows it), so there warnings, which no reply is,
+        // and the companion's two kinds of information lines are left out.
         boolean prefixed = entries.stream().anyMatch(e -> e.getFirst().startsWith(SYSTEM_CHAT + "Unknown or incomplete"));
         List<String> reply = new ArrayList<>();
         for (List<String> entry : entries) {
@@ -349,7 +353,8 @@ final class ServerProcess implements AutoCloseable {
                 break;
             }
             if (prefixed ? !first.startsWith(SYSTEM_CHAT)
-                    : first.startsWith("Unified Server configuration ") || first.startsWith("Update check: ")) {
+                    : first.startsWith(PROBLEM) || first.startsWith("Unified Server configuration ")
+                            || first.startsWith("Update check: ")) {
                 continue;
             }
             reply.add(unwrap(first));
