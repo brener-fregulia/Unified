@@ -23,9 +23,9 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
 | 1.21 | build 2<br>client 9<br>viewers 3<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 21 | build 2<br>(1 blocked) |
-| 1.21.1 | build 2<br>client 13<br>TCP 3 (**FAIL AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-TCP, CA-TCP**)<br>transactions 1<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP (**FAIL AT3-PAPER-TCP**)<br>(1 blocked) |
+| 1.21.1 | build 2<br>client 13<br>TCP 5 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 1<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP (**FAIL AT3-PAPER-TCP**)<br>(1 blocked) |
 | 1.21.2 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | — | — |
-| 1.21.3 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 3 | build 2<br>(1 blocked) |
+| 1.21.3 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 5 | build 2<br>(1 blocked) |
 | 1.21.4 | build 2<br>client 12<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.5 | build 2<br>client 6<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
 | 1.21.6 | build 2<br>client 8<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
@@ -129,6 +129,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-MOUSE | `de9c9705` | `a8472750b4e9` | run-jvai_l93, 2026-12-29 16:11 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `c11a1db5` | `3804a0c7bbc6`, `6182cc2c50a1` | run-nj4b8e1x, 2026-12-30 15:25 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-NO-COMPANION, AT3-FABRIC-VANILLA, TI-PLAYERLIST-TCP; FAIL: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-TCP, CA-TCP | `c11a1db5` | `3804a0c7bbc6`, `6182cc2c50a1` | run-nj4b8e1x, 2026-12-30 15:25 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP, CA-TCP; FAIL: AT3-FABRIC-MULTIPLAYER | `334615d8` | `3804a0c7bbc6`, `6182cc2c50a1` | run-7rjo4co_, 2026-12-30 15:34 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `c11a1db5` | `3804a0c7bbc6` | run-nj4b8e1x, 2026-12-30 15:25 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `81c8365f` | `bbff2f2557bf` | run-rymmkj33, 2026-12-29 09:44 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-NONE, RV3-REI, RV4-EMI | `4c4829be` | `36c8388a0b42` | run-gg29fza8, 2026-12-29 13:18 |
@@ -168,6 +169,7 @@ file has them in full.
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `6c3e19b3e44f` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `6c3e19b3e44f` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | paper | DEDICATED_TCP_VERIFIED | FAIL: AT3-PAPER-TCP | `c11a1db5` | `3804a0c7bbc6`, `6c3e19b3e44f` | run-nj4b8e1x, 2026-12-30 15:25 |
+| paper | DEDICATED_TCP_VERIFIED | FAIL: AT3-PAPER-TCP | `5d6df2ab` | `3804a0c7bbc6`, `8ca5735a5442` | run-d09sf0mo, 2026-12-30 15:40 |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21.1 (PO), 2026-12-29 |
 
 ### 1.21.2
@@ -202,6 +204,7 @@ file has them in full.
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `ab65834f7580`, `a501a087fba3` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, inventorytabs | `9ff237f5` | `c18c44df12a9` | packaged Forge game c18c44df, 2026-12-29 10:59. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: settings | `acdf6b4e` | `d57f201b07cf` | packaged Forge game d57f201b, 2026-12-29 13:47. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: mousetweaks, targetinfo | `334615d8` | `ce7d34706102` | installed game, packaged client, 12-30 15:33, 2026-12-30 15:33 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `a1cafa09659f` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21.3 (PO), 2026-12-29 |
 

@@ -646,6 +646,27 @@
   {
    "minecraft": "1.21.1",
    "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "334615d8a291",
+   "date": "2026-12-30 15:34",
+   "evidence": "run-7rjo4co_",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-TCP",
+     "CA-TCP"
+    ],
+    "FAIL": [
+     "AT3-FABRIC-MULTIPLAYER"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "c11a1db5cdb0",
    "date": "2026-12-30 15:25",
@@ -1329,6 +1350,23 @@
   {
    "minecraft": "1.21.1",
    "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "5d6df2ab3222",
+   "date": "2026-12-30 15:40",
+   "evidence": "run-d09sf0mo",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-paper.jar": "8ca5735a54421b8a62bd8cc1e38ca5253f02ae40b13c42af1a536ae0fe60e6a3"
+   },
+   "results": {
+    "FAIL": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "paper",
    "state": "BLOCKED",
    "commit": "53a015b30ec1533966ed69316ece80bf38625b2d",
    "date": "2026-12-29",
@@ -1754,6 +1792,23 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "334615d8a291",
+   "date": "2026-12-30 15:33",
+   "evidence": "installed game, packaged client, 12-30 15:33",
+   "artifacts": {
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-forge.jar": "ce7d34706102cc77d44e64057af638f2ebf96730aa31207493301ff10783dedc"
+   },
+   "results": {
+    "PASS": [
+     "mousetweaks",
+     "targetinfo"
+    ]
+   }
   },
   {
    "minecraft": "1.21.3",
