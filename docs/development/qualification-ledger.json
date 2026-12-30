@@ -334,6 +334,34 @@
   },
   {
    "minecraft": "1.21",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "4670df07099f",
+   "date": "2026-12-30 14:24",
+   "evidence": "installed game, packaged client, 12-30 14:24",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-forge.jar": "3ed8dba66a03209186e80f5aa7e912f88fa6df961f7ed572733d4e3cd6cb46f4"
+   },
+   "results": {
+    "PASS": [
+     "armorhud",
+     "containeraccess",
+     "effecthud",
+     "enhancedstats",
+     "fastipping",
+     "fastquit",
+     "foodhud",
+     "itemtooltip",
+     "keyboardmap",
+     "lightoverlay",
+     "settings",
+     "shulkerpreview",
+     "zoom"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -2084,6 +2112,23 @@
     ]
    },
    "note": "JAR built at this commit and replaced later by one from 17038b5d, which changed tests only; its hash was not kept"
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "0903c3eb4815",
+   "date": "2026-12-30 14:13",
+   "evidence": "installed game, packaged client, 12-30 14:13",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-neoforge.jar": "57cff98d256eca4354ab4a787af8df29b00ca31aa12257c35ea17c9283dbc8a6"
+   },
+   "results": {
+    "PASS": [
+     "containeraccess",
+     "lightoverlay"
+    ]
+   }
   },
   {
    "minecraft": "1.21.4",
@@ -4585,6 +4630,24 @@
   {
    "minecraft": "1.21.10",
    "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "4670df07099f",
+   "date": "2026-12-30 14:15",
+   "evidence": "installed game, packaged client, 12-30 14:15",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-neoforge.jar": "5d9696980ab4c5f95c9777fc21cce992cc50ab26583967e6e1a421bc2f65d13a"
+   },
+   "results": {
+    "PASS": [
+     "enhanceddebug",
+     "inventorytabs",
+     "targetinfo"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:00",
@@ -5146,6 +5209,23 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6996ce776f9d",
+   "date": "2026-12-30 14:32",
+   "evidence": "installed game, packaged client, 12-30 14:32",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-neoforge.jar": "07ce16483e725b96b180b99f073e16d4133c11fe1c1a937584344677587fbce2"
+   },
+   "results": {
+    "PASS": [
+     "inventorytabs",
+     "mousetweaks"
     ]
    }
   },
