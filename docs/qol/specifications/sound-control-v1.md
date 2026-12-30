@@ -867,6 +867,10 @@ Prism instance or world.
   `SoundControlHooks.factor` (§7.2).
 - `SoundManagerAccessor` (`soundEngine`) and `SoundEngineAccessor`
   (`loaded`): read-only, used to show the no-audio-device message.
+- Minecraft 1.21 to 1.21.5 only (2026-12-29): `SkippedSoundMixin` observes the
+  `canStartSilent()` answer in `play` and returns it unchanged, so a muted sound
+  still reaches the recent list (§5.3). `SoundEngineAccessor` there also reads
+  the playing sounds and their gain, for the volume refresh (§5.2).
 
 ### 15.3 As built, where the design left room
 

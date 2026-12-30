@@ -237,7 +237,7 @@ verified cache, clean exit. The suite is part of the release profile only
    | `neoforge-26.3` | `~/.local/share/unified/acceptance/eula/neoforge-26.3/` | AT3-NEOFORGE-TCP, R4S0-NEOFORGE |
    | `forge-26.3` | `~/.local/share/unified/acceptance/eula/forge-26.3/` | AT3-FORGE-TCP |
 
-   No NeoForge or Forge fixture is defined for 1.21.11 yet. That target needs a Java 21 JDK: set `UNIFIED_JDK_21` to its folder
+   Minecraft 1.21.x needs a Java 21 JDK: set `UNIFIED_JDK_21` to its folder
    (Gradle also finds `JAVA_HOME_21_X64`). Its cases run the `-fabric` client JAR.
 
    For example, after reading the EULA, run
@@ -255,13 +255,18 @@ verified cache, clean exit. The suite is part of the release profile only
    done
    ```
 
-   **Missing fixtures (2026-12-29).** With these, every dedicated case the
-   runner has can run:
+   **State on the desktop, 2026-12-30.** The PO has created every Fabric and
+   Paper fixture. Each `fabric-<version>` runs the dedicated Fabric cases of its
+   version (the list in the `fabric-1.21.11` row), each `paper-<version>` runs
+   AT3-PAPER-TCP on the pinned stable Paper build, all with
+   `python3 tests/acceptance/runner.py --minecraft <version> --online --suite at3`.
+
+   **Missing fixtures.** Only NeoForge and Forge servers outside 26.3:
 
    | Fixtures | What they allow |
    | --- | --- |
-   | `fabric-<version>` for 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.4.1 | The dedicated Fabric cases of that version (the list in the `fabric-1.21.11` row) |
-   | `paper-<version>` for 1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.6, 1.21.7, 1.21.8, 1.21.10 | AT3-PAPER-TCP on the pinned stable Paper build; start with `paper-1.21.4` |
+   | `neoforge-<version>` for 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.4, 26.4.1 | AT3-NEOFORGE-TCP: a Fabric client on a real NeoForge server with the companion |
+   | `forge-<version>` for the same versions without 1.21.2 (Forge has no release for it) | AT3-FORGE-TCP, the same on a real Forge server |
 
    Only the PO may run this, after reading the
    [Minecraft EULA](https://www.minecraft.net/en-us/eula) and agreeing to it. It
@@ -269,19 +274,18 @@ verified cache, clean exit. The suite is part of the release profile only
 
    ```sh
    cd ~/.local/share/unified/acceptance/eula && for id in \
-     fabric-{1.21,1.21.1,1.21.2,1.21.3,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1,26.1.1,26.1.2,26.2,26.4.1} \
-     paper-{1.21,1.21.1,1.21.3,1.21.4,1.21.6,1.21.7,1.21.8,1.21.10}; do
+     neoforge-{1.21,1.21.1,1.21.2,1.21.3,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1,26.1.1,26.1.2,26.2,26.4,26.4.1} \
+     forge-{1.21,1.21.1,1.21.3,1.21.4,1.21.5,1.21.6,1.21.7,1.21.8,1.21.9,1.21.10,1.21.11,26.1,26.1.1,26.1.2,26.2,26.4,26.4.1}; do
      [ -e "$id" ] || { mkdir "$id" && printf 'eula=true\n' > "$id/eula.txt"; }
    done
    ```
 
-   The block is for bash or zsh. Then
-   `python3 tests/acceptance/runner.py --minecraft 1.21.4 --online --suite at3`
-   runs one version. No fixture is defined for NeoForge and Forge servers
-   outside 26.3: the runner has no case for them yet.
+   The block is for bash or zsh. The runner has these cases since 2026-12-30;
+   without fixtures they are BLOCKED, so outside 26.3 they have never run.
 
    AT3-NEOFORGE-TCP and AT3-FORGE-TCP also need the official server install,
-   made once by `tests/packaged/settings.sh server neoforge` (or `forge`).
+   made once by `tests/packaged/settings.sh server neoforge` (or `forge`), with
+   `MC=<version>` in front for a version other than 26.3.
 3. Run `python3 tests/acceptance/runner.py AT1-EULA` to check discovery.
    A valid Fabric fixture gives NOT_APPLICABLE because AT1 only checks the
    prerequisite. Any AT3 command prints `Fixture <id>: AUTHORIZED` or
