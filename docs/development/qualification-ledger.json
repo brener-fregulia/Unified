@@ -4514,6 +4514,64 @@
   {
    "minecraft": "1.21.10",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "7dcee50fc2af",
+   "date": "2026-12-30 14:56",
+   "evidence": "run-vgoutfjy",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "cbdeacf0cc9f7af20baea0d9e4ad2ee3334ef61c57eb5e85965a492487badcaa",
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "d683231bac8e79338531d1d3c4378744275a4e26da75dc34ba605111cc1c100a"
+   },
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA",
+     "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "7dcee50fc2af",
+   "date": "2026-12-30 14:56",
+   "evidence": "run-vgoutfjy",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "cbdeacf0cc9f7af20baea0d9e4ad2ee3334ef61c57eb5e85965a492487badcaa",
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "d683231bac8e79338531d1d3c4378744275a4e26da75dc34ba605111cc1c100a"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "7dcee50fc2af",
+   "date": "2026-12-30 14:56",
+   "evidence": "run-vgoutfjy",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "cbdeacf0cc9f7af20baea0d9e4ad2ee3334ef61c57eb5e85965a492487badcaa"
+   },
+   "results": {
+    "PASS": [
+     "SA34-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "30f584357046",
    "date": "2026-12-28 10:08",
@@ -4648,6 +4706,20 @@
   {
    "minecraft": "1.21.10",
    "loader": "neoforge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "7dcee50fc2af",
+   "date": "2026-12-30 14:56",
+   "evidence": "run-vgoutfjy",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-NEOFORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:00",
@@ -4735,6 +4807,20 @@
   },
   {
    "minecraft": "1.21.10",
+   "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "7dcee50fc2af",
+   "date": "2026-12-30 14:56",
+   "evidence": "run-vgoutfjy",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -4747,6 +4833,23 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "7dcee50fc2af",
+   "date": "2026-12-30 14:56",
+   "evidence": "run-vgoutfjy",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "cbdeacf0cc9f7af20baea0d9e4ad2ee3334ef61c57eb5e85965a492487badcaa",
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-paper.jar": "95e89b217cbe8bebc04cfe1f6902425300b998b3c8681d48ddab56d3b4eaae00"
+   },
+   "results": {
+    "PASS": [
+     "AT3-PAPER-TCP"
     ]
    }
   },
@@ -5328,13 +5431,26 @@
    },
    "results": {
     "PASS": [
+     "armorhud",
      "chatheads",
+     "containeraccess",
+     "effecthud",
+     "enhanceddebug",
+     "enhancedstats",
+     "fastipping",
+     "fastquit",
+     "foodhud",
      "inventorysearch",
+     "itemtooltip",
+     "keyboardmap",
      "lightoverlay",
+     "settings",
+     "settingsrestart",
      "shulkerpreview",
      "soundcontrol",
      "targetinfo",
-     "unifiedsearch"
+     "unifiedsearch",
+     "zoom"
     ]
    }
   },
@@ -6869,6 +6985,24 @@
   {
    "minecraft": "26.4.1",
    "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "1dd1bb12d670",
+   "date": "2026-12-30 15:08",
+   "evidence": "installed game, packaged client, 12-30 15:08",
+   "artifacts": {
+    "unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar": "cf4706c11a73bab9a572518f53353cb639961e8527cd944a6b63bc7e973960e3"
+   },
+   "results": {
+    "PASS": [
+     "chatheads",
+     "enhanceddebug",
+     "shulkerpreview"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 16:03",
@@ -6899,6 +7033,22 @@
     ]
    },
    "note": "REI's own menu ends the game (IllegalAccessError on GuiGraphicsExtractor.ScissorStack), before Unified left its search alone (e3d5e3a3)"
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "1dd1bb12d670",
+   "date": "2026-12-30 15:08",
+   "evidence": "installed game, packaged client, 12-30 15:08",
+   "artifacts": {
+    "unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar": "cf4706c11a73bab9a572518f53353cb639961e8527cd944a6b63bc7e973960e3"
+   },
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   }
   },
   {
    "minecraft": "26.4.1",
