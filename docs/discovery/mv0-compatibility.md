@@ -47,6 +47,13 @@ start is not a support claim.
 | Every module, 1.21.3, 1.21.1 and 1.21 | One JAR per loader passes `verifyDist`; packaged start on NeoForge and Forge; server game tests on the three; focused client scenarios on Fabric, some on NeoForge and Forge ([record](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-29)) | The other client scenarios on NeoForge and Forge; any real server | |
 | Every module, 1.21.2 | **NeoForge is beta here** (tested build 21.2.1-beta, upstream has no stable one; label [Approved 2026-12-29]). Fabric and NeoForge JARs pass `verifyDist`; packaged start on NeoForge; server game tests on both; focused client scenarios on Fabric, two on NeoForge ([record](../development/pre-rel1-handoff.md#desktop-session-of-2026-12-29)) | Forge and Paper: no upstream release; any real server |
 
+**NeoForge beta targets [Approved 2026-12-29 and 2026-12-30, Q-BETA].** Upstream has no stable NeoForge for 1.21.2
+(tested build 21.2.1-beta), 1.21.6 (21.6.20-beta), 1.21.7 (21.7.25-beta), 1.21.9 (21.9.16-beta), 26.1 (26.1.0.19-beta),
+26.1.1 (26.1.1.15-beta), 26.4 (26.4.0.34-beta) and 26.4.1 (26.4.1.5-beta). Compatibility there is **beta**, and so says the
+JAR's description. **REI on NeoForge 26.2, 26.3, 26.4 and 26.4.1 (Q-REI):** confirmed incompatible with Unified Search inside
+REI; the integration is off there and the rest works
+([specification](../qol/specifications/unified-search-v1.md#184-rei-on-neoforge-one-plugin-object)).
+
 ## MV2.2 runtime update [Approved 2026-12-12]
 
 | Minecraft | Unified Server Fabric | Unified Server Paper |

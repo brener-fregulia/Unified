@@ -150,7 +150,11 @@ subprojects {
                 plugins.withId("fabric-loom") { dependencies.add("modImplementation", files(module)) }
         }
         extra["clientApi"] = providers.gradleProperty("fabric_api_version$suffix").get()
-        extra["neoforge"] = providers.gradleProperty("neoforge_version$suffix").get()
+        val neoforge = providers.gradleProperty("neoforge_version$suffix").get()
+        extra["neoforge"] = neoforge
+        // Q-BETA (PO, 2026-12-30): the mod list says so where upstream has no stable NeoForge for this Minecraft release.
+        extra["neoforgeNote"] = if (!neoforge.endsWith("-beta")) "" else
+            " Compatibility on this Minecraft version is beta: NeoForge has no stable build for it. Tested with NeoForge $neoforge."
         extra["clientMenu"] = providers.gradleProperty("modmenu_version$suffix").get()
         extra["jeiApi"] = providers.gradleProperty("jei_api$suffix").get()
         extra["reiApi"] = providers.gradleProperty("rei_api$suffix").get()

@@ -9,7 +9,7 @@ config = "unified_server.mixins.json"
 modId = "unified_server"
 version = "${version}"
 displayName = "Unified Server"
-description = "Optional server companion for Unified Client. Answers Target Info questions that ordinary clients cannot see. Never required by players, worlds or servers."
+description = "Optional server companion for Unified Client. Answers Target Info questions that ordinary clients cannot see. Never required by players, worlds or servers.${neoforge_note}"
 authors = "Brener Fregulia"
 
 [[dependencies.unified_server]]

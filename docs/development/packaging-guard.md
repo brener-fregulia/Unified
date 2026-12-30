@@ -388,5 +388,8 @@ Mixin configurations and entry points.
 - A passing contract is no stability claim. The NeoForge JAR for 1.21.2 is
   built and tested against NeoForge **21.2.1-beta**, because upstream has only
   betas for that release. It is distributed as **beta** [Approved 2026-12-29].
+  The same holds since 2026-12-30 (Q-BETA) for 1.21.6, 1.21.7, 1.21.9, 26.1,
+  26.1.1, 26.4 and 26.4.1. The NeoForge descriptor's description says so and
+  names the build whenever the pinned version ends in `-beta`.
 - The universal server stays **unverified on dedicated servers**
   (Minecraft EULA, Q-U4); the guard is static evidence only.

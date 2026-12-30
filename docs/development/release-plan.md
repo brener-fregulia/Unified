@@ -148,6 +148,14 @@ before it.
 3. **NeoForge for 1.21.2** stays, labelled **beta**: upstream published only
    beta builds, and the one compiled and tested is **21.2.1-beta**. It is
    never presented as stable production support.
+   **[Approved 2026-12-30, Q-BETA]** The same policy covers 1.21.6
+   (21.6.20-beta), 1.21.7 (21.7.25-beta), 1.21.9 (21.9.16-beta), 26.1
+   (26.1.0.19-beta), 26.1.1 (26.1.1.15-beta), 26.4 (26.4.0.34-beta) and
+   26.4.1 (26.4.1.5-beta). Unified itself is not a beta because of them.
+4. **REI on NeoForge 26.2 to 26.4.1 [Approved 2026-12-30, Q-REI]:** Unified
+   Search does not take part in REI's search with REI 26.2.820, 26.3.825 and
+   26.4.827, whose own menu ends the game
+   ([specification](../qol/specifications/unified-search-v1.md#184-rei-on-neoforge-one-plugin-object)).
 
 **Pre-release development policy [Approved 2026-12-11; superseded as to scope
 by the freeze of 2026-12-29].** The PO revoked
@@ -217,7 +225,7 @@ preserves historical QA evidence.
 | # | Criterion | Notes |
 | --- | --- | --- |
 | AC-1 | Validated Minecraft 1.21–26.4, and 26.4.1 once qualified (2026-12-23) | Track all 18 releases in the MV0 census, plus 26.4.1. Keep 1.20.x as optional historical research |
-| AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification (NeoForge 1.21.2, build 21.2.1-beta). Advertise only combinations that pass autonomous acceptance |
+| AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification (NeoForge on 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1, 26.4 and 26.4.1; Q-BETA). Advertise only combinations that pass autonomous acceptance |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
 | AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 on Fabric; RV4 (NeoForge, Forge and EMI) in progress. EMI applies to 1.21 and 1.21.1 only [Approved 2026-12-29] |

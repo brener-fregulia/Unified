@@ -4,7 +4,10 @@
   "Runs of a checkout with uncommitted changes are left out, even when they passed. Older evidence, manual QA and",
   "game-test counts are in the [handoff](pre-rel1-handoff.md), [the client record](../qa/r4-neoforge-client.md) and",
   "[the Paper record](../qa/sa4.md). Consolidated manual QA is MANUAL_QA_PENDING for every target (deferred by the PO).",
-  "NeoForge for 1.21.2 is **beta** (21.2.1-beta)."
+  "NeoForge is **beta** (upstream has no stable build) for 1.21.2 (21.2.1-beta), 1.21.6 (21.6.20-beta), 1.21.7 (21.7.25-beta),",
+  "1.21.9 (21.9.16-beta), 26.1 (26.1.0.19-beta), 26.1.1 (26.1.1.15-beta), 26.4 (26.4.0.34-beta) and 26.4.1 (26.4.1.5-beta);",
+  "Q-BETA, 2026-12-30. **REI on NeoForge 26.2 to 26.4.1** runs without Unified Search inside it (Q-REI, 2026-12-30): there",
+  "the REI scenario checks REI's own search, Unified's explanation and everything else."
  ],
  "entries": [
   {
