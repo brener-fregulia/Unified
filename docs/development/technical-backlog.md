@@ -121,6 +121,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-ED1 | UX | Enhanced Debug metric groups have no title on Minecraft 26.3 (26.3 debug groups take no title or accent; the first line names the metric) | Recorded by the PO 2026-12-22 as a remaining item | Pending | [Enhanced Debug §12](../qol/specifications/enhanced-debug-v1.md#12-remaining-items), [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | **Done** 2026-12-22 (`6925132`; hosted run 51068875410 green) | [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-MP1 | Bug (tests) | `AT3-FABRIC-MULTIPLAYER` cannot run on 1.21 and 1.21.1: Fabric's game-test module starts no in-process dedicated server there; the case answers BLOCKED | Found 2026-12-30 | Pending | [§A14](#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212) |
+| BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it finds the game's fields by names that only development launches have there | Found 2026-12-30, confirmed on dedicated servers; not fixed | **Open, before REL1** | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
 
 ## A1. Inventory Tabs layout
 
@@ -639,3 +640,21 @@ On 1.21 and 1.21.1 the tests use that module's 1.21.4 build without the class th
 (run-7rjo4co_, 1.21.1). The case now answers BLOCKED there. It is a gap of the test, not a defect of Unified; the two
 features' own scenarios pass on 1.21 and 1.21.1. Closing it needs either a small test Mixin that keeps the created
 world for the server, or the same checks against a server in its own process.
+
+## A15. Shulker Access on installed Fabric games before 26.1
+
+Found 2026-12-30 by the first `SA3-TCP` run outside 26.3 (1.21.11, run-hl1jmnhg).
+
+- **Seen:** an ordinary chest is refused as storage that is not supported (`INVALID PARENT`). The refusal comes before any
+  transaction, so no item is at risk. Everything else of the companion works there.
+- **Cause:** `VanillaStorage` looks up private fields of the game by name (`items`, `carried`, `list` and others). Minecraft
+  26.1 and later ship with those names. Before, an installed Fabric game has Fabric's intermediary names instead, so the
+  lookups find nothing and the engine refuses. Checked: the official 1.21.11 server JAR has no class under the name used.
+- **Reach:** the engine of single player uses the same class, so an installed Fabric client of 1.21 to 1.21.11 must be
+  affected too (inferred from the code, not run). The Fabric scenarios did not show it, because they start the client from
+  the development launch, which has the names. NeoForge and Forge use the readable names at run time; their
+  Inventory Tabs scenarios on installed games pass. No other distributed class looks up fields of the game by name.
+- **To fix:** resolve the names for the running game (for example Mixin accessors, which the build renames), without
+  changing any check of the engine. Then run `SA3-TCP` on every Fabric target, and Shulker Access in single player on an
+  **installed** Fabric game of 1.21.x, which no scenario does today. Until then Shulker Access is not qualified on Fabric
+  before 26.1.
