@@ -1833,6 +1833,26 @@
   {
    "minecraft": "1.21.4",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "d736c84b3e1a",
+   "date": "2026-12-30 13:55",
+   "evidence": "run-cb42f75o",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "7d8763a8854283e75a92f342d49b13462939a657b292e3162855d0b993dc81d1",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "5f98140b2fe2cab5bdd38d850b847deb8ab3ea1cf500f81afbac954041038b95"
+   },
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA",
+     "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "c84c39fb58f1",
    "date": "2026-12-30 13:28",
@@ -1871,6 +1891,30 @@
   {
    "minecraft": "1.21.4",
    "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d736c84b3e1a",
+   "date": "2026-12-30 13:55",
+   "evidence": "run-cb42f75o",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "7d8763a8854283e75a92f342d49b13462939a657b292e3162855d0b993dc81d1",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "5f98140b2fe2cab5bdd38d850b847deb8ab3ea1cf500f81afbac954041038b95"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "CA-TCP",
+     "TI-PLAYERLIST-TCP"
+    ],
+    "FAIL": [
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "c84c39fb58f1",
    "date": "2026-12-30 13:28",
@@ -1879,6 +1923,22 @@
    "results": {
     "BLOCKED": [
      "SA3-TCP",
+     "SA34-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "d736c84b3e1a",
+   "date": "2026-12-30 13:55",
+   "evidence": "run-cb42f75o",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "7d8763a8854283e75a92f342d49b13462939a657b292e3162855d0b993dc81d1"
+   },
+   "results": {
+    "PASS": [
      "SA34-VANILLA"
     ]
    }
@@ -1970,7 +2030,25 @@
    },
    "results": {
     "PASS": [
-     "mousetweaks"
+     "armorhud",
+     "chatheads",
+     "effecthud",
+     "enhanceddebug",
+     "enhancedstats",
+     "fastipping",
+     "fastquit",
+     "foodhud",
+     "inventorysearch",
+     "inventorytabs",
+     "itemtooltip",
+     "keyboardmap",
+     "mousetweaks",
+     "settings",
+     "settingsrestart",
+     "shulkerpreview",
+     "soundcontrol",
+     "unifiedsearch",
+     "zoom"
     ]
    }
   },
@@ -1988,6 +2066,20 @@
     ]
    },
    "note": "JAR built at this commit and replaced later by one from 17038b5d, which changed tests only; its hash was not kept"
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "neoforge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d736c84b3e1a",
+   "date": "2026-12-30 13:55",
+   "evidence": "run-cb42f75o",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-NEOFORGE-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21.4",
@@ -2113,6 +2205,20 @@
   },
   {
    "minecraft": "1.21.4",
+   "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d736c84b3e1a",
+   "date": "2026-12-30 13:55",
+   "evidence": "run-cb42f75o",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -2175,6 +2281,23 @@
    },
    "results": {
     "FAIL": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "d736c84b3e1a",
+   "date": "2026-12-30 13:55",
+   "evidence": "run-cb42f75o",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "7d8763a8854283e75a92f342d49b13462939a657b292e3162855d0b993dc81d1",
+    "unified-server-1.21.4.0-alpha.1-SNAPSHOT-paper.jar": "019d2c91bee6fd5bebcb77b4c3383f863f46d6d78fb143594c95bbb0fc7583e0"
+   },
+   "results": {
+    "PASS": [
      "AT3-PAPER-TCP"
     ]
    }
@@ -4416,9 +4539,28 @@
    },
    "results": {
     "PASS": [
+     "armorhud",
+     "chatheads",
+     "containeraccess",
+     "effecthud",
+     "enhancedstats",
+     "fastipping",
+     "fastquit",
+     "foodhud",
+     "inventorysearch",
+     "itemtooltip",
+     "keyboardmap",
+     "lightoverlay",
      "mousetweaks",
+     "settings",
+     "settingsrestart",
+     "shulkerpreview",
      "soundcontrol",
-     "unifiedsearch"
+     "unifiedsearch",
+     "zoom"
+    ],
+    "FAIL": [
+     "enhanceddebug"
     ]
    }
   },
