@@ -52,6 +52,17 @@ public final class GameTests {
         watcher.start();
     }
 
+    /** Since 26.4 the F3 entries are a client registry, open only during its RegisterEvent. */
+    private static boolean debugEntryRegistry() {
+        try {
+            Class.forName("net.minecraft.client.core.registries.BuiltInClientRegistries", false,
+                    GameTests.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException older) {
+            return false;
+        }
+    }
+
     public GameTests(IEventBus modBus) {
         GameTestSync.register(modBus);
         endWithTheGame();
@@ -62,6 +73,9 @@ public final class GameTests {
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             if (System.getProperty("qol_unified.dev.scenario") != null) {
                 new DevKeyMappings().onInitializeClient();
+                if (!debugEntryRegistry()) {
+                    DevFixtures.registerDebugEntry(); // a production client never asks DevFixtures for its features
+                }
             }
         });
         // Every registry is open while NeoForge asks for the first one, as in a Fabric initializer.
