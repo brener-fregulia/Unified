@@ -602,6 +602,66 @@
   {
    "minecraft": "1.21.1",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "run-nj4b8e1x",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369"
+   },
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA",
+     "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "run-nj4b8e1x",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "6182cc2c50a16f2af05cf7000ff3211dc5af30414149848e997ece8615331369"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-VANILLA",
+     "TI-PLAYERLIST-TCP"
+    ],
+    "FAIL": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-TCP",
+     "CA-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "run-nj4b8e1x",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb"
+   },
+   "results": {
+    "PASS": [
+     "SA34-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "81c8365f004d",
    "date": "2026-12-29 09:44",
@@ -766,6 +826,20 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "neoforge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "run-nj4b8e1x",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-NEOFORGE-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21.1",
@@ -1173,6 +1247,20 @@
   {
    "minecraft": "1.21.1",
    "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "run-nj4b8e1x",
+   "artifacts": {},
+   "results": {
+    "BLOCKED": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "forge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "2397eb2a6b3b",
    "date": "2026-12-29 13:53",
@@ -1218,6 +1306,23 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "run-nj4b8e1x",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "3804a0c7bbc608020302d2be1d25c6ac197c574fdf75535f90230d895e121bfb",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-paper.jar": "6c3e19b3e44fa35e5dee5b329ff21a057e94471e7f457da683df93b18ec69905"
+   },
+   "results": {
+    "FAIL": [
+     "AT3-PAPER-TCP"
     ]
    }
   },
@@ -6202,6 +6307,22 @@
     ]
    },
    "note": "REI's own menu ends the game (IllegalAccessError on GuiGraphicsExtractor.ScissorStack), before Unified left its search alone (e3d5e3a3)"
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "884b2af1f382",
+   "date": "2026-12-30 15:30",
+   "evidence": "installed game, packaged client, 12-30 15:30",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "af5c3eabdd2319d1ec2a6bde21e13da4119a093ef389a9e9ea92da9b48ddae92"
+   },
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   }
   },
   {
    "minecraft": "26.2",

@@ -1168,7 +1168,8 @@ submenus must not be opened. REI answers a choice of Unified saved earlier with
 its default method. REI's own search, `Ctrl+F`, the panels and every other
 Unified feature work as before. Unified changes nothing in REI, not even its
 configuration. Another REI version is treated as working, so each new build is
-checked before it is pinned.
+checked before it is pinned. The scenario passes with this on all four games of the
+first row, in the installed game with the packaged client (2026-12-30).
 
 ### 18.5 Qualification
 
