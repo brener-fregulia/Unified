@@ -19,7 +19,6 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import unified.client.era.ClientEra;
 import unified.test.acceptance.AcceptanceEvidence;
 import unified.test.era.TestEra;
 
@@ -416,8 +415,23 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         String address = "127.0.0.1:" + port;
         ctx.runOnClient(mc -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(address),
                 new ServerData("Unified AT3.1", address, ServerData.Type.OTHER), false, null));
-        ctx.waitFor(mc -> mc.player != null && mc.level != null && ClientEra.screen(mc) == null, 20 * 120);
+        ctx.waitFor(mc -> mc.player != null && mc.level != null, 20 * 120);
+        waitForNoScreen(ctx);
         ctx.waitTicks(40);
+    }
+
+    /** Fabric's own screen check, not Unified's: this also runs in a client without Unified. It waits 10 s per call. */
+    private static void waitForNoScreen(ClientGameTestContext ctx) {
+        for (int left = 11; ; left--) {
+            try {
+                ctx.waitForScreen(null);
+                return;
+            } catch (AssertionError stillLoading) {
+                if (left == 0) {
+                    throw stillLoading;
+                }
+            }
+        }
     }
 
     void disconnect() {
@@ -433,7 +447,7 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> unified.test.era.TestEra.disconnect(mc, net.minecraft.network.chat.Component.literal(
                 "Unified acceptance: leaving")));
         ctx.waitFor(mc -> mc.level == null && mc.getConnection() == null, 20 * 30);
-        ctx.runOnClient(mc -> ClientEra.open(mc, new TitleScreen()));
+        ctx.setScreen(TitleScreen::new);
         ctx.waitForScreen(TitleScreen.class);
         ctx.waitTicks(10);
     }
