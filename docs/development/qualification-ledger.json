@@ -4868,6 +4868,23 @@
   {
    "minecraft": "1.21.10",
    "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "6e9a8d8c09c0",
+   "date": "2026-12-30 16:00",
+   "evidence": "run-e1qj3eoc",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "cbdeacf0cc9f7af20baea0d9e4ad2ee3334ef61c57eb5e85965a492487badcaa",
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "d683231bac8e79338531d1d3c4378744275a4e26da75dc34ba605111cc1c100a"
+   },
+   "results": {
+    "FAIL": [
+     "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "30f584357046",
    "date": "2026-12-28 10:08",
@@ -5572,6 +5589,23 @@
   {
    "minecraft": "1.21.11",
    "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "8ce987efdca8",
+   "date": "2026-12-30 15:59",
+   "evidence": "run-hl1jmnhg",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "1ec15234ce09bc6a4f1936d776ce0fbffdb36df046dc5452c87ce62d674847cd",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "f5a42f84d335ea711f48613c0221e3be4f1c80d4088ac77e1fa372d6442888bb"
+   },
+   "results": {
+    "FAIL": [
+     "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "051fb6312b34",
    "date": "2026-12-27 12:33",
@@ -5882,6 +5916,24 @@
      "effecthud",
      "itemtooltip",
      "zoom"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "8ce987efdca8",
+   "date": "2026-12-30 15:59",
+   "evidence": "installed game, packaged client, 12-30 15:59",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-forge.jar": "9956de5a79cad1ee976aab5395d5113e9e60ef30a5bb4bbde92ddee34ec1826f"
+   },
+   "results": {
+    "PASS": [
+     "enhancedstats",
+     "fastipping",
+     "fastquit"
     ]
    }
   },
