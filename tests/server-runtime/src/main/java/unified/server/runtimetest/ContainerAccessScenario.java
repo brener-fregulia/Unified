@@ -7,6 +7,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import unified.client.era.ClientEra;
+import unified.test.era.EraData;
 
 /**
  * CA-AC-10 (container-access-v1.md §8): Container Access on a dedicated server without any Unified mod. The player's
@@ -71,7 +72,7 @@ final class ContainerAccessScenario {
         check(score("ca_barrel") == 1, "one opening, was " + score("ca_barrel"));
 
         // A locked container refuses; one click stays one refusal.
-        server.runChecked("data merge block 100 101 3 {lock:{items:\"minecraft:stick\"}}");
+        server.runChecked("data merge block 100 101 3 " + EraData.lock("minecraft:stick"));
         ctx.waitTicks(10);
         click();
         ctx.waitTicks(20);

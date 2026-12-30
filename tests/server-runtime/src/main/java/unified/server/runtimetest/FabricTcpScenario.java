@@ -1,6 +1,7 @@
 package unified.server.runtimetest;
 
 import unified.client.era.ClientEra;
+import unified.test.era.EraData;
 import unified.test.era.TestEra;
 import static unified.server.runtimetest.ServerRuntimeGameTest.LOGGER;
 import static unified.server.runtimetest.ServerRuntimeGameTest.check;
@@ -120,7 +121,10 @@ final class FabricTcpScenario {
         check(sessionsBecome(1), "reconnect: one session");
         test.shulker("reconnect", true);
         // SC8-04 (3): a locked box shows no contents at all.
-        test.side.command("data merge block 0 100 2 {lock:{items:\"minecraft:diamond\"}}");
+        test.side.command("data merge block 0 100 2 " + EraData.lock("minecraft:diamond"));
+        // The game drops a lock written in another version's format without a word.
+        List<String> box = console("data get block 0 100 2");
+        check(box.stream().anyMatch(l -> l.matches("(?s).*\\b[Ll]ock: .*")), "locked box: the lock was saved, " + box);
         ctx.waitTicks(40);
         check(test.lines().stream().noneMatch(l -> l.startsWith("Contents")), "locked box: no contents, " + test.lines());
         test.coolingSpawner(2_400);
