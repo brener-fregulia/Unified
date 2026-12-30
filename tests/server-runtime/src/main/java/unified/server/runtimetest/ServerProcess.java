@@ -30,7 +30,7 @@ final class ServerProcess implements AutoCloseable {
 
     /** Paper: "The time is N"; vanilla 26.3: "The game time is N tick(s)". */
     private static final Pattern GAME_TIME = Pattern.compile("The (?:game )?time is (\\d+)");
-    /** Vanilla 26.3 logs command feedback to the console as "System chat: ...". */
+    /** Newer servers (26.3, not 1.21.4) log command feedback to the console as "System chat: ...". */
     private static final String SYSTEM_CHAT = "System chat: ";
 
     private final Process process;
@@ -337,9 +337,10 @@ final class ServerProcess implements AutoCloseable {
                 entries.getLast().add(raw);
             }
         }
-        // Vanilla logs command feedback as "System chat: ..."; anything else (a mod's own log lines, such as the
-        // companion's audit line) is not part of the reply. Paper's console replies have no such prefix.
-        boolean vanilla = !label.equals("paper");
+        // Newer servers log command feedback as "System chat: ..."; anything else there (a mod's own log lines, such as
+        // the companion's audit line) is not part of the reply. Paper and older versions have no such prefix (the
+        // marker's own error shows it), so there the companion's own log lines are known by their text.
+        boolean prefixed = entries.stream().anyMatch(e -> e.getFirst().startsWith(SYSTEM_CHAT + "Unknown or incomplete"));
         List<String> reply = new ArrayList<>();
         for (List<String> entry : entries) {
             String first = entry.getFirst();
@@ -347,7 +348,8 @@ final class ServerProcess implements AutoCloseable {
                     || first.startsWith(SYSTEM_CHAT + "Unknown or incomplete command")) {
                 break;
             }
-            if (vanilla && !first.startsWith(SYSTEM_CHAT)) {
+            if (prefixed ? !first.startsWith(SYSTEM_CHAT)
+                    : first.startsWith("Unified Server configuration ") || first.startsWith("Update check: ")) {
                 continue;
             }
             reply.add(unwrap(first));
