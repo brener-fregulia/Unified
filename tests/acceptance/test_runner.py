@@ -242,6 +242,16 @@ class RunnerTest(unittest.TestCase):
         self.assertIn("-Punified.mc=26.4", ported["gradle_args"])
         self.assertEqual("fabric-26.3", case["fixture"], "the manifest case is unchanged")
 
+    def test_every_other_target_has_its_fabric_servers(self):
+        manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
+        cases = [c for c in manifest["cases"] if c["id"] in ("AT3-FABRIC-TCP", "AT3-FABRIC-MULTIPLAYER", "SA3-TCP")]
+        self.assertEqual(3, len(cases))
+        for target in runner.DATA_VERSIONS:
+            for case in cases:
+                ported = case if target == "26.3" else runner.port_case(case, target)
+                self.assertEqual(target, manifest["fixtures"][ported["fixture"]]["minecraft"])
+                self.assertEqual("implemented", manifest["server_adapters"][ported["server"]]["status"])
+
     def test_paper_runs_on_the_ports_with_a_stable_build(self):
         manifest = runner.json.loads((runner.HERE / "cases.json").read_text())
         case = next(c for c in manifest["cases"] if c["id"] == "AT3-PAPER-TCP")

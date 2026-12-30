@@ -1743,6 +1743,108 @@
       "role": "server working directory (AT3-FORGE-TCP)",
       "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
     },
+    "fabric-1.21": {
+      "platform": "Fabric dedicated server for 1.21 (Fabric Loader 0.20.1, Fabric API 0.102.0+1.21, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21",
+      "role": "server working directory (the Fabric process cases on 1.21); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.1": {
+      "platform": "Fabric dedicated server for 1.21.1 (Fabric Loader 0.20.1, Fabric API 0.116.19+1.21.1, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.1",
+      "role": "server working directory (the Fabric process cases on 1.21.1); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.1",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.2": {
+      "platform": "Fabric dedicated server for 1.21.2 (Fabric Loader 0.20.1, Fabric API 0.106.1+1.21.2, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.2",
+      "role": "server working directory (the Fabric process cases on 1.21.2); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.2",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.3": {
+      "platform": "Fabric dedicated server for 1.21.3 (Fabric Loader 0.20.1, Fabric API 0.114.1+1.21.3, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.3",
+      "role": "server working directory (the Fabric process cases on 1.21.3); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.3",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.4": {
+      "platform": "Fabric dedicated server for 1.21.4 (Fabric Loader 0.20.1, Fabric API 0.119.4+1.21.4, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.4",
+      "role": "server working directory (the Fabric process cases on 1.21.4); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.4",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.5": {
+      "platform": "Fabric dedicated server for 1.21.5 (Fabric Loader 0.20.1, Fabric API 0.128.2+1.21.5, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.5",
+      "role": "server working directory (the Fabric process cases on 1.21.5); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.5",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.6": {
+      "platform": "Fabric dedicated server for 1.21.6 (Fabric Loader 0.20.1, Fabric API 0.128.2+1.21.6, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.6",
+      "role": "server working directory (the Fabric process cases on 1.21.6); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.6",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.7": {
+      "platform": "Fabric dedicated server for 1.21.7 (Fabric Loader 0.20.1, Fabric API 0.129.0+1.21.7, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.7",
+      "role": "server working directory (the Fabric process cases on 1.21.7); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.7",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.8": {
+      "platform": "Fabric dedicated server for 1.21.8 (Fabric Loader 0.20.1, Fabric API 0.136.1+1.21.8, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.8",
+      "role": "server working directory (the Fabric process cases on 1.21.8); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.8",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.9": {
+      "platform": "Fabric dedicated server for 1.21.9 (Fabric Loader 0.20.1, Fabric API 0.134.1+1.21.9, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.9",
+      "role": "server working directory (the Fabric process cases on 1.21.9); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.9",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.10": {
+      "platform": "Fabric dedicated server for 1.21.10 (Fabric Loader 0.20.1, Fabric API 0.138.4+1.21.10, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.10",
+      "role": "server working directory (the Fabric process cases on 1.21.10); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.10",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-1.21.11": {
+      "platform": "Fabric dedicated server for 1.21.11 (Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11, Java 21): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "1.21.11",
+      "role": "server working directory (the Fabric process cases on 1.21.11); client game directory for AT3-FABRIC-MULTIPLAYER on 1.21.11",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-26.1": {
+      "platform": "Fabric dedicated server for 26.1 (Fabric Loader 0.20.1, Fabric API 0.145.1+26.1): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "26.1",
+      "role": "server working directory (the Fabric process cases on 26.1); client game directory for AT3-FABRIC-MULTIPLAYER on 26.1",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-26.1.1": {
+      "platform": "Fabric dedicated server for 26.1.1 (Fabric Loader 0.20.1, Fabric API 0.145.4+26.1.1): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "26.1.1",
+      "role": "server working directory (the Fabric process cases on 26.1.1); client game directory for AT3-FABRIC-MULTIPLAYER on 26.1.1",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-26.1.2": {
+      "platform": "Fabric dedicated server for 26.1.2 (Fabric Loader 0.20.1, Fabric API 0.155.5+26.1.2): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "26.1.2",
+      "role": "server working directory (the Fabric process cases on 26.1.2); client game directory for AT3-FABRIC-MULTIPLAYER on 26.1.2",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-26.2": {
+      "platform": "Fabric dedicated server for 26.2 (Fabric Loader 0.20.1, Fabric API 0.161.2+26.2): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "26.2",
+      "role": "server working directory (the Fabric process cases on 26.2); client game directory for AT3-FABRIC-MULTIPLAYER on 26.2",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
+    "fabric-26.4.1": {
+      "platform": "Fabric dedicated server for 26.4.1 (Fabric Loader 0.20.1, Fabric API 0.170.1+26.4.1): its own JVM; the in-process endpoint of AT3-FABRIC-MULTIPLAYER",
+      "minecraft": "26.4.1",
+      "role": "server working directory (the Fabric process cases on 26.4.1); client game directory for AT3-FABRIC-MULTIPLAYER on 26.4.1",
+      "setup": "tests/acceptance/README.md#one-time-eula-setup-for-the-po"
+    },
     "paper-1.21.10": {
       "platform": "Paper 1.21.10 build 130 (separate process, Java 21)",
       "minecraft": "1.21.10",
@@ -1929,6 +2031,210 @@
       "status": "implemented",
       "fixture": "fabric-26.4",
       "launcher": "as fabric-inprocess-26.3 on 26.4 (MV2.2)",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21": {
+      "status": "implemented",
+      "fixture": "fabric-1.21",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.102.0+1.21 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21": {
+      "status": "implemented",
+      "fixture": "fabric-1.21",
+      "launcher": "as fabric-inprocess-26.3 on 1.21",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.1": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.1",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.1 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.116.19+1.21.1 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.1": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.1",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.1",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.2": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.2",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.2 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.106.1+1.21.2 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.2": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.2",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.2",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.3": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.3",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.3 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.114.1+1.21.3 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.3": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.3",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.3",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.4": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.4",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.4 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.119.4+1.21.4 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.4": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.4",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.4",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.5": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.5",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.5 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.128.2+1.21.5 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.5": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.5",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.5",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.6": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.6",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.6 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.128.2+1.21.6 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.6": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.6",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.6",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.7": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.7",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.7 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.129.0+1.21.7 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.7": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.7",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.7",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.8": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.8",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.8 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.136.1+1.21.8 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.8": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.8",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.8",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.9": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.9",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.9 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.134.1+1.21.9 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.9": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.9",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.9",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.10": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.10",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.10 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.138.4+1.21.10 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.10": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.10",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.10",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-1.21.11": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.11",
+      "launcher": "as fabric-process-26.3, with Minecraft 1.21.11 and Loader 0.20.1, Java 21",
+      "companion": "unified-server-<v>-fabric production JAR (the run's frozen copy) and Fabric API 0.141.7+1.21.11 via fabric.addMods"
+    },
+    "fabric-inprocess-1.21.11": {
+      "status": "implemented",
+      "fixture": "fabric-1.21.11",
+      "launcher": "as fabric-inprocess-26.3 on 1.21.11",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-26.1": {
+      "status": "implemented",
+      "fixture": "fabric-26.1",
+      "launcher": "as fabric-process-26.3, with Minecraft 26.1 and Loader 0.20.1",
+      "companion": "universal unified-server production JAR (the run's frozen copy) and Fabric API 0.145.1+26.1 via fabric.addMods"
+    },
+    "fabric-inprocess-26.1": {
+      "status": "implemented",
+      "fixture": "fabric-26.1",
+      "launcher": "as fabric-inprocess-26.3 on 26.1",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-26.1.1": {
+      "status": "implemented",
+      "fixture": "fabric-26.1.1",
+      "launcher": "as fabric-process-26.3, with Minecraft 26.1.1 and Loader 0.20.1",
+      "companion": "universal unified-server production JAR (the run's frozen copy) and Fabric API 0.145.4+26.1.1 via fabric.addMods"
+    },
+    "fabric-inprocess-26.1.1": {
+      "status": "implemented",
+      "fixture": "fabric-26.1.1",
+      "launcher": "as fabric-inprocess-26.3 on 26.1.1",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-26.1.2": {
+      "status": "implemented",
+      "fixture": "fabric-26.1.2",
+      "launcher": "as fabric-process-26.3, with Minecraft 26.1.2 and Loader 0.20.1",
+      "companion": "universal unified-server production JAR (the run's frozen copy) and Fabric API 0.155.5+26.1.2 via fabric.addMods"
+    },
+    "fabric-inprocess-26.1.2": {
+      "status": "implemented",
+      "fixture": "fabric-26.1.2",
+      "launcher": "as fabric-inprocess-26.3 on 26.1.2",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-26.2": {
+      "status": "implemented",
+      "fixture": "fabric-26.2",
+      "launcher": "as fabric-process-26.3, with Minecraft 26.2 and Loader 0.20.1",
+      "companion": "universal unified-server production JAR (the run's frozen copy) and Fabric API 0.161.2+26.2 via fabric.addMods"
+    },
+    "fabric-inprocess-26.2": {
+      "status": "implemented",
+      "fixture": "fabric-26.2",
+      "launcher": "as fabric-inprocess-26.3 on 26.2",
+      "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
+    },
+    "fabric-process-26.4.1": {
+      "status": "implemented",
+      "fixture": "fabric-26.4.1",
+      "launcher": "as fabric-process-26.3, with Minecraft 26.4.1 and Loader 0.20.1",
+      "companion": "universal unified-server production JAR (the run's frozen copy) and Fabric API 0.170.1+26.4.1 via fabric.addMods"
+    },
+    "fabric-inprocess-26.4.1": {
+      "status": "implemented",
+      "fixture": "fabric-26.4.1",
+      "launcher": "as fabric-inprocess-26.3 on 26.4.1",
       "companion": "none (AT3-FABRIC-MULTIPLAYER only)"
     },
     "paper-process-1.21.10-130": {

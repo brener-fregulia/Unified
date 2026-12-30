@@ -47,7 +47,13 @@ final class TimersScenario {
         // REV-009: Bukkit calls zombies ageable; a baby being cured has a cure timer and, on both platforms, no growth.
         command.accept("summon minecraft:zombie_villager" + AT
                 + "{NoAI:1b,Silent:1b,IsBaby:1b,ConversionTime:6000,Tags:[\"at3t\"]}");
-        check(waitFor(ctx, lines, l -> l.startsWith("Cured in at most ")), where + ": cure, lines " + lines.get());
+        boolean cure = waitFor(ctx, lines, l -> l.startsWith("Cured in at most "));
+        if (!cure) { // the server's log then says what became of it
+            command.accept("data get entity @e[tag=at3t,limit=1]");
+            command.accept("execute as @e[distance=..200] run data get entity @s Pos");
+            ctx.waitTicks(20);
+        }
+        check(cure, where + ": cure, lines " + lines.get());
         for (int i = 0; i < 60; i++) {
             check(lines.get().stream().noneMatch(l -> l.startsWith("Grows up in ")), where + ": a baby zombie villager "
                     + "never grows up, lines " + lines.get());

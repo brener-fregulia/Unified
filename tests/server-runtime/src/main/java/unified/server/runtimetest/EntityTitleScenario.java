@@ -53,6 +53,11 @@ final class EntityTitleScenario {
         LOGGER.info("[server-runtime] {}: entity titles (BUG-TI-02.1) passed", where);
     }
 
+    /** Before Minecraft 1.21.5 a name is saved as a string of JSON. */
+    private static String name(String text) {
+        return unified.test.era.EraData.text("\"" + text + "\"");
+    }
+
     private void one(String type, String language) {
         String expected = vanilla(type, language);
         String tag = where + " " + type + " [" + language + "]";
@@ -64,12 +69,12 @@ final class EntityTitleScenario {
             ctx.takeScreenshot("bug-ti-02-1-" + where + "-" + type + "-" + language);
         }
         for (String blank : new String[] {"", "   "}) {
-            server.accept("data merge entity " + mob(type) + " {CustomName:\"" + blank + "\"}");
+            server.accept("data merge entity " + mob(type) + " {CustomName:" + name(blank) + "}");
             check(waitTitle(expected), tag + ": blank custom name \"" + blank + "\" gave " + title());
         }
-        server.accept("data merge entity " + mob(type) + " {CustomName:\"Grumm\"}");
+        server.accept("data merge entity " + mob(type) + " {CustomName:" + name("Grumm") + "}");
         check(waitTitle("Grumm"), tag + ": custom name gave " + title());
-        server.accept("data merge entity " + mob(type) + " {CustomName:\"" + type + "\"}");
+        server.accept("data merge entity " + mob(type) + " {CustomName:" + name(type) + "}");
         check(waitTitle(type), tag + ": identifier-like custom name gave " + title());
         server.accept("data remove entity " + mob(type) + " CustomName");
         check(waitTitle(expected), tag + ": removed name gave " + title());

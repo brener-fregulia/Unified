@@ -269,7 +269,7 @@ def fetch(url, dest, sha1=None):
     if dest.exists() and (sha1 is None or sha1_of(dest) == sha1):
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_name(dest.name + ".part")
+    tmp = dest.with_name(f"{dest.name}.{os.getpid()}.part")  # two first launches may fetch the same library
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=60) as response, open(tmp, "wb") as out:
         shutil.copyfileobj(response, out)

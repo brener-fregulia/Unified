@@ -87,7 +87,20 @@ final class AdminProtocolScenario {
         console.apply("unified config set limits.burst " + burst);
     }
 
+    /**
+     * BUSY asks for another try, with a new id: the first requests on a server that has just started may spend its tick
+     * budget (SC9.2). Every other answer is returned as it is.
+     */
     private static Message.AdminResult request(ClientGameTestContext ctx, AdminOp op, String what) {
+        Message.AdminResult result = once(ctx, op, what);
+        for (int again = 0; again < 5 && result.status() == AdminStatus.BUSY; again++) {
+            ctx.waitTicks(25);
+            result = once(ctx, op, what);
+        }
+        return result;
+    }
+
+    private static Message.AdminResult once(ClientGameTestContext ctx, AdminOp op, String what) {
         int id = ctx.computeOnClient(mc -> QolProbe.admin(op));
         check(id != 0, what + ": sent");
         ctx.waitFor(mc -> QolProbe.adminResult(id) != null, 200);
