@@ -466,6 +466,6 @@ for ((restart, seed) in listOf("Restart" to "Main", "Soundcontrolrestart" to "So
 tasks.matching { it.name == "runGameTestModmenu" }.configureEach {
     dependsOn(prepareModMenuRuntime)
 }
-tasks.matching { it.name == "runGameTestFastipping" }.configureEach {
+tasks.matching { it.name == "runGameTestFastipping" || it.name == "runGameTestMultiplayer" }.configureEach {
     dependsOn(dnsprobe.classesTaskName)
 }
