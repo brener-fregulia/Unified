@@ -24,7 +24,7 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Gap | Criterion | Blocked by |
 | --- | --- | --- |
 | Client scenarios on NeoForge and Forge below 1.21.11 are partial | AC-2, AC-4 | Work: machine time, the driver works on every version |
-| No 1.21.x target ran against a real dedicated server, except Paper 1.21.11 | AC-3, AC-12 | PO: EULA fixtures |
+| Real dedicated servers: Fabric and Paper have fixtures on every target and are being run since 2026-12-30 ([ledger](qualification-ledger.md)); NeoForge and Forge ran on 26.3 only | AC-3, AC-12 | Fabric and Paper: machine time. NeoForge and Forge: PO, EULA fixtures ([list and command](../../tests/acceptance/README.md)) |
 | Recipe viewers on NeoForge and Forge, and EMI | AC-5 | Adapters built on 2026-12-29; their scenarios are running ([ledger](qualification-ledger.md)) |
 | Windows | AC-11 | Work: hosted or local runs |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
@@ -72,3 +72,33 @@ Both were asked on 2026-12-29 and answered by the PO on 2026-12-30.
   and leaves REI and its configuration alone. **Implemented** 2026-12-30, with the evidence for each combination in the
   [specification §18.4](../qol/specifications/unified-search-v1.md#184-rei-on-neoforge-one-plugin-object). A new REI build
   must be checked before it is pinned.
+
+## 6. Qualification of one candidate [Proposed]
+
+The [ledger](qualification-ledger.md) adds up passes from many commits. They show that each target can pass, not that one
+candidate does. This plan needs the PO's approval; nothing of it has started.
+
+**Before the commit is frozen**
+
+1. Every client scenario has passed at least once on every loader and target, and no failure is open.
+2. The dedicated cases have passed at least once on every target with a fixture; the PO has created the NeoForge and Forge
+   fixtures or has decided that those servers are not advertised.
+3. The pinned builds were checked once more: REI (Q-REI), and NeoForge beta builds (Q-BETA).
+4. Hosted CI is green on the commit.
+
+**On the frozen commit**, from new checkouts, with no change to the product in between. A product fix starts a new
+candidate; a fix of a test alone repeats that test on every target it covers, against the same JARs.
+
+| Step | Cases |
+| --- | --- |
+| 1. Build every target twice, on the desktop and hosted; compare the bytes; `verifyDist` | 19 targets |
+| 2. `runner.py --profile release --minecraft <version>` (Fabric, dedicated servers, network) | 19 targets |
+| 3. Client scenarios on the installed games | NeoForge 22 on 19 targets (418, 1.21 from the development launch only), Forge 21 on 18 targets (378) |
+| 4. Recipe viewers | Each combination the [ledger](qualification-ledger.md) lists |
+| 5. Windows with a GPU, and the consolidated manual QA | PO |
+
+**Time.** Step 3 had an average of 119 seconds for each scenario on 2026-12-30 (63 passes, median 65 seconds, waiting for
+free processor time included). At that average its 796 scenarios take about 26 hours one after another on the desktop.
+Steps 2 and 4 have no complete measurement yet.
+
+**Still blocking publication whatever the result:** BL-LIC1, BL-LIC2 and the production signing key (PO).
