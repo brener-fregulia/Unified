@@ -235,6 +235,17 @@ public final class OptimizationsGameTest implements FabricClientGameTest {
             LOGGER.warn("[optimizations-test] multiplayer SKIPPED: no eula.txt accepted by a person in the game dir");
             return;
         }
+        // olderGameTestModule in the root build: the module prepares no world for a dedicated server before 1.21.2.
+        String game = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft").orElseThrow()
+                .getMetadata().getVersion().getFriendlyString();
+        if (game.equals("1.21") || game.equals("1.21.1")) {
+            String reason = "Fabric's game-test module starts no in-process dedicated server before 1.21.2";
+            if (System.getProperty("unified.acceptance.case") != null) {
+                AcceptanceEvidence.blocked(reason);
+            }
+            LOGGER.warn("[optimizations-test] multiplayer SKIPPED: {}", reason);
+            return;
+        }
         int port;
         try (java.net.ServerSocket socket = new java.net.ServerSocket(0, 1,
                 java.net.InetAddress.getLoopbackAddress())) {
