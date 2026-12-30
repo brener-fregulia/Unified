@@ -547,3 +547,73 @@ Dedicated servers: the PO creates the missing fixtures first ([commands](../../t
 Nothing of this session is left unpushed or running. Its evidence folders are in the checkouts under
 `~/.cache/unified/worktrees/` on the desktop; `x` (rebuild comparison) and `y` (checks of single corrections) were added
 today and may be removed once their evidence is no longer wanted.
+
+## Desktop session of 2026-12-30: qualification, continued
+
+Starting HEAD `c84c39fb`. The [ledger](qualification-ledger.md) has every verdict; this section says what it cannot. A
+power cut at about 14:40 ended two runs; the runs were repeated, and nothing committed was lost.
+
+**Product defects found and fixed**
+
+- The Unified Server settings reported an error when a busy server refused a change. The client now asks once more, as
+  specified (`6996ce77`; it passed on a real 1.21.11 server).
+- Unified Server Paper before 1.21.4 named the trial spawner timer in its start-up line although it does not offer it
+  there (`5d6df2ab`; seen corrected on a real 1.21.1 server).
+- Q-REI: choosing Unified's search in REI's menu ended the game on NeoForge 26.2, 26.3, 26.4 and 26.4.1. Unified offers
+  nothing there now (`e3d5e3a3`; the scenario passes on all four).
+
+**Product defect found, open:** Shulker Access refuses every storage on installed Fabric games of 1.21 to 1.21.11 (BL-SA1 in
+the [backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Nothing is moved or lost. It was
+not fixed in the last half hour: the change touches the transaction code and needs its own qualification.
+
+**Test defects found and fixed**
+
+- Locks on containers were written in the format of 1.21.2. On 1.21.1 the game ignored it, so an unlocked Shulker Box
+  showed its contents, which looked like a leak. With a real lock nothing is shown (`b62a5168`).
+- The Paper scenario required the trial spawner timer everywhere (`5d6df2ab`), and expected older games to drop a mob's name
+  with its data (`2f0da4ee`).
+- `AT3-FABRIC-MULTIPLAYER` did not build the DNS probe it starts with (`fbe13f7c`). On 1.21 and 1.21.1 it is BLOCKED: Fabric's
+  module starts no server inside the game there (BL-MP1 in the [backlog](technical-backlog.md)).
+- The scenarios read console replies of older servers wrongly (`d736c84b`, `0903c3eb`), and the vanilla client case used a
+  class of Unified (`0aee6397`).
+
+**Hosted CI.** The Linux Settings case passes again (run 52801748939). The Windows graphical cases stay BLOCKED there: no
+OpenGL.
+
+**How to run it.** A client and one server case at a time use the desktop best. Two clients leave the server cases waiting
+for processor time. `SA3-TCP` needs about 9.5 free cores, so nothing else may run beside it. With the desktop locked, use the
+private KWin session ([guide](../../tests/acceptance/README.md)).
+
+**State at the end (16:06).** Results are the latest pass of each scenario, from several commits, not one candidate.
+
+- Client scenarios on NeoForge and Forge: 20 of 37 suites complete, 439 of 796 scenarios. NeoForge 10 of 19 targets (1.21.1,
+  1.21.4 to 1.21.11, 26.4.1), Forge 10 of 18 (1.21, 1.21.1, 1.21.3 to 1.21.10). Forge 1.21.11 has 8 of 21, Forge 26.3 has 1.
+- Dedicated servers and network, 15 cases on each target below: 12 pass on 1.21.4, 1.21.8, 1.21.10, 1.21.11 and 26.2, and 11 on
+  1.21.1. What is left there is `SA3-TCP`, NeoForge and Forge (fixtures of the PO), and on 1.21.1 the case of BL-MP1.
+- `SA3-TCP`: passes on 26.3; fails on 1.21.10 and 1.21.11 (BL-SA1). It passes on 26.2 too.
+- Recipe viewers: JEI and REI on Fabric 26.1, 26.1.1 and 26.4 have not run.
+
+**Next, in this order**
+
+1. BL-SA1, with its own approval if the PO wants one, then `SA3-TCP` on every Fabric target.
+2. Servers, from a checkout of `main` (all cases of a target; a missing fixture answers BLOCKED):
+
+```
+. ~/.cache/unified/headless-kwin/env   # only with the desktop locked; then --window-output Virtual-0
+python3 tests/acceptance/runner.py --minecraft <version> --online --window-output HDMI-A-1 \
+  AT3-FABRIC-TCP AT3-FABRIC-MULTIPLAYER AT3-FABRIC-NO-COMPANION AT3-FABRIC-VANILLA CA-TCP SA34-VANILLA \
+  TI-PLAYERLIST-TCP AT3-INTEGRATED-COMPANION AT3-INTEGRATED-HOST AT3-INTEGRATED-VANILLA AT3-LAN \
+  AT3-NEOFORGE-TCP AT3-FORGE-TCP AT3-PAPER-TCP
+```
+
+   Left: 26.4.1, 1.21.7, 1.21.6, 1.21.3, 1.21, 26.1.2, 1.21.9, 1.21.5, 1.21.2, 26.4, 26.1.1, 26.1. Leave out `AT3-FORGE-TCP` on 1.21.2,
+   and `AT3-PAPER-TCP` on 1.21.2, 1.21.5, 1.21.9, 26.1, 26.1.1, 26.4 and 26.4.1.
+3. Clients, with the commands of the section above. Forge 1.21.11: `targetinfo mousetweaks inventorysearch unifiedsearch
+   soundcontrol chatheads shulkerpreview lightoverlay containeraccess enhanceddebug keyboardmap foodhud settings`. Forge 26.3:
+   all but `inventorytabs`. Forge 26.1, 26.1.1, 26.1.2, 26.2, 26.4 and 26.4.1: all. NeoForge 1.21.2, 1.21.3, 26.1, 26.1.1, 26.1.2, 26.2,
+   26.3 and 26.4: all; 1.21 from the development launch.
+4. `python3 tests/acceptance/runner.py --minecraft <version> RV3-JEI RV3-REI` on 26.1, 26.1.1 and 26.4.
+
+**Waiting for the PO:** the NeoForge and Forge server fixtures ([list and command](../../tests/acceptance/README.md)); the
+[proposed candidate plan](development-completion-audit-2026-12-29.md#6-qualification-of-one-candidate-proposed); a Windows
+machine with a GPU; the consolidated manual QA; BL-LIC1 and BL-LIC2.
