@@ -584,13 +584,13 @@ OpenGL.
 for processor time. `SA3-TCP` needs about 9.5 free cores, so nothing else may run beside it. With the desktop locked, use the
 private KWin session ([guide](../../tests/acceptance/README.md)).
 
-**State at the end (16:06).** Results are the latest pass of each scenario, from several commits, not one candidate.
+**State at the end (16:15).** Results are the latest pass of each scenario, from several commits, not one candidate.
 
 - Client scenarios on NeoForge and Forge: 20 of 37 suites complete, 439 of 796 scenarios. NeoForge 10 of 19 targets (1.21.1,
   1.21.4 to 1.21.11, 26.4.1), Forge 10 of 18 (1.21, 1.21.1, 1.21.3 to 1.21.10). Forge 1.21.11 has 8 of 21, Forge 26.3 has 1.
-- Dedicated servers and network, 15 cases on each target below: 12 pass on 1.21.4, 1.21.8, 1.21.10, 1.21.11 and 26.2, and 11 on
-  1.21.1. What is left there is `SA3-TCP`, NeoForge and Forge (fixtures of the PO), and on 1.21.1 the case of BL-MP1.
-- `SA3-TCP`: passes on 26.3; fails on 1.21.10 and 1.21.11 (BL-SA1). It passes on 26.2 and 26.4.1 too.
+- Dedicated servers and network, 15 cases on each target below: 13 pass on 26.2, 12 on 1.21.4, 1.21.8, 1.21.10 and 1.21.11, and 11 on
+  1.21.1. What is left there is `SA3-TCP` before 26.1, NeoForge and Forge (fixtures of the PO), and on 1.21.1 the case of BL-MP1.
+- `SA3-TCP` passes on 26.1.2, 26.2, 26.3 and 26.4.1. It fails on 1.21.10 and 1.21.11 (BL-SA1).
 - Recipe viewers: JEI and REI on Fabric 26.1, 26.1.1 and 26.4 have not run.
 
 **Next, in this order**

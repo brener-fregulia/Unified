@@ -653,7 +653,7 @@ Found 2026-12-30 by the first `SA3-TCP` run outside 26.3 (1.21.11, run-hl1jmnhg)
 - **Reach:** the engine of single player uses the same class, so an installed Fabric client of 1.21 to 1.21.11 must be
   affected too (inferred from the code, not run). The Fabric scenarios did not show it, because they start the client from
   the development launch, which has the names. NeoForge and Forge use the readable names at run time; their
-  Inventory Tabs scenarios on installed games pass. No other distributed class looks up fields of the game by name.
+  Inventory Tabs scenarios on installed games pass. `SA3-TCP` passes on Fabric 26.1.2, 26.2, 26.3 and 26.4.1. No other distributed class looks up fields of the game by name.
 - **To fix:** resolve the names for the running game (for example Mixin accessors, which the build renames), without
   changing any check of the engine. Then run `SA3-TCP` on every Fabric target, and Shulker Access in single player on an
   **installed** Fabric game of 1.21.x, which no scenario does today. Until then Shulker Access is not qualified on Fabric
