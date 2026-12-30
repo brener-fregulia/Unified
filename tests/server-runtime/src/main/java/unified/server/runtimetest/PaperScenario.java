@@ -6,6 +6,7 @@ import static unified.server.runtimetest.ServerRuntimeGameTest.check;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import unified.client.era.ClientEra;
+import unified.server.common.era.GameVersion;
 import unified.test.era.TestEra;
 
 /**
@@ -35,6 +37,8 @@ final class PaperScenario {
     final Path paperJar = Path.of(System.getProperty("unified_server.test.paper.server"));
     final Path plugin = Path.of(System.getProperty("unified_server.test.paper.plugin"));
     final Path dir = Path.of(System.getProperty("unified_server.test.paper.dir"));
+    /** Paper's API tells when a trial spawner's cooldown ends since 1.21.4; before, nothing is offered or shown. */
+    final boolean timer = !Set.of("1.21", "1.21.1", "1.21.3").contains(GameVersion.name());
     ServerProcess paper;
 
     PaperScenario(ClientGameTestContext ctx, boolean qol) {
@@ -89,27 +93,27 @@ final class PaperScenario {
         try {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "paper: negotiated (HELLO and WELCOME)");
-            check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "paper: capability negotiated");
+            check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()) == timer,
+                    "paper: the timer is offered exactly where Paper has it");
+            check(paper.since(0).stream().filter(l -> l.contains(" enabled: protocol 1"))
+                    .allMatch(l -> l.contains("unified:trial_spawner_cooldown") == timer), "paper: start-up capabilities");
             EntityTitleScenario.run(ctx, paper::command, "paper");
             if (AcceptanceInputs.acceptance()) {
                 PaperAdminScenario.consoleDiagnostics(paper, ctx);
             }
             coolingSpawner(36_000);
-            int seconds = waitForExact();
-            check(seconds > 29 * 60 && seconds <= 30 * 60, "paper: 30 minutes left, was " + seconds + " s");
+            checkCooldown(29 * 60, 30 * 60, "30 minutes left");
             expectLine("State: Cooling down");
             paper.command("setblock 0 100 2 trial_spawner[trial_spawner_state=waiting_for_players]");
             ctx.waitTicks(10);
             check(lines().stream().noneMatch(l -> l.startsWith("Cooldown")), "paper: no cooldown line when idle");
             coolingSpawner(1_200);
-            int shorter = waitForExact();
-            check(shorter <= 60, "paper: the new, shorter cooldown, was " + shorter + " s");
+            checkCooldown(-1, 60, "the new, shorter cooldown");
             paper.command("setblock 0 100 2 trial_spawner[trial_spawner_state=cooldown,ominous=true]{cooldown_ends_at:"
                     + (paper.gameTime() + 2_400) + "L}");
             ctx.waitTicks(10);
-            int ominous = waitForExact();
-            check(ominous > 60 && ominous <= 120, "paper: ominous variant, was " + ominous + " s");
-            LOGGER.info("[server-runtime] paper: exact cooldown shown; lines {}", lines());
+            checkCooldown(60, 120, "ominous variant");
+            LOGGER.info("[server-runtime] paper: cooldown shown (timer {}); lines {}", timer, lines());
 
             // Block replacement: the target is no longer a trial spawner, so no server time is shown.
             paper.command("setblock 0 100 2 stone");
@@ -117,12 +121,14 @@ final class PaperScenario {
             check(lines().stream().noneMatch(l -> l.startsWith("Cooldown")), "paper: no cooldown on a replaced block");
 
             // Frozen server ticks: the server says so and the client shows the time without counting down.
-            coolingSpawner(6_000);
-            waitForExact();
-            paper.command("tick freeze");
-            check(waitForLine("Cooldown paused, "), "paper: frozen ticks shown as paused");
-            paper.command("tick unfreeze");
-            waitForExact(20 * 25);
+            if (timer) {
+                coolingSpawner(6_000);
+                waitForExact();
+                paper.command("tick freeze");
+                check(waitForLine("Cooldown paused, "), "paper: frozen ticks shown as paused");
+                paper.command("tick unfreeze");
+                waitForExact(20 * 25);
+            }
 
             // Malformed frames over the connection: answered at most with FAILURE, never a disconnect.
             ctx.runOnClient(mc -> Frames.garbage(50));
@@ -134,14 +140,13 @@ final class PaperScenario {
             ctx.waitTicks(40);
             check(ctx.computeOnClient(mc -> mc.player != null && mc.level != null), "paper: still connected");
             coolingSpawner(4_800);
-            int recovered = waitForExact();
-            check(recovered > 180 && recovered <= 240, "paper: answered again after the flood, was " + recovered);
+            checkCooldown(180, 240, "answered again after the flood");
 
             leave();
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "paper: negotiated again after reconnect");
             coolingSpawner(1_200);
-            check(waitForExact() <= 60, "paper: answered after reconnect");
+            checkCooldown(-1, 60, "answered after reconnect");
             leave();
         } catch (Throwable failure) {
             // Stop the server without letting the counter checks below hide the original failure.
@@ -170,7 +175,7 @@ final class PaperScenario {
         try {
             join();
             check(ctx.computeOnClient(mc -> QolProbe.session()) != null, "invalid config: negotiated on defaults");
-            check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()), "invalid config: provider on by default");
+            check(ctx.computeOnClient(mc -> QolProbe.hasCooldownGrant()) == timer, "invalid config: provider defaults");
             // Server stops while the client is connected: the client is disconnected and drops its session.
             paper.command("stop");
             ctx.waitFor(mc -> mc.level == null, 20 * 120);
@@ -214,7 +219,7 @@ final class PaperScenario {
             check(waitForLine("Contents: 2/27 slots"), "paper: authoritative Shulker summary in " + lines());
             LOGGER.info("[server-runtime] paper: Shulker summary shown; lines {}", lines());
             coolingSpawner(36_000);
-            waitForExact();
+            checkCooldown(29 * 60, 30 * 60, "with the Shulker summary on");
             if (AcceptanceInputs.acceptance()) {
                 // SC8.1-01 (4): irrelevant targets send no query.
                 long before = PaperAdminScenario.queries(paper);
@@ -315,6 +320,18 @@ final class PaperScenario {
         paper.command("setblock 0 100 2 trial_spawner[trial_spawner_state=cooldown]{cooldown_ends_at:"
                 + (now + ticks) + "L}");
         ctx.waitTicks(10);
+    }
+
+    /** The exact time within {@code (above, atMost]} seconds; without the timer the state alone, never a time. */
+    void checkCooldown(int above, int atMost, String what) {
+        if (timer) {
+            int seconds = waitForExact();
+            check(seconds > above && seconds <= atMost, "paper: " + what + ", was " + seconds + " s");
+            return;
+        }
+        check(waitForLine("State: Cooling down"), "paper: " + what + ", the state in " + lines());
+        ctx.waitTicks(40);
+        check(lines().stream().noneMatch(l -> l.startsWith("Cooldown")), "paper: " + what + ", no time in " + lines());
     }
 
     int waitForExact() {

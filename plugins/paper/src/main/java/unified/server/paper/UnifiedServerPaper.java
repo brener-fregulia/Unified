@@ -49,7 +49,10 @@ public final class UnifiedServerPaper extends JavaPlugin {
         runtime = new PaperRuntime(this, logger, config, ConfigFile.FILES, MonotonicClock.system());
         runtime.start();
         // Disabled: nothing registered, so the channel is never announced and clients stay client-only.
-        logger.info(CompanionDiagnostics.startupLine(PaperDiagnostics.NAME, getPluginMeta().getVersion(), config));
+        // As offered: without the trial spawner timer of Paper's API (before 1.21.4) the line does not name it.
+        CompanionConfig.Loaded offered = new CompanionConfig.Loaded(config.file(),
+                PaperCompanion.available(config.config()), config.origin(), config.warnings());
+        logger.info(CompanionDiagnostics.startupLine(PaperDiagnostics.NAME, getPluginMeta().getVersion(), offered));
         String notice = CompanionDiagnostics.shulkerNotice(PaperDiagnostics.NAME, config.config());
         if (notice != null) {
             logger.warn(notice);

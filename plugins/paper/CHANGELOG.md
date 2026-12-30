@@ -23,7 +23,7 @@ released yet.
   which has only ALPHA builds of Paper.
 - Builds for Minecraft 1.21.3, 1.21.1 and 1.21 (Java 21), compiled for Paper builds 83, 133 and 130. The same limits
   apply. Paper's API has no trial spawner timer there, so the companion does not offer that information,
-  `/unified validate` says so, and clients show what they show without a companion. Everything else is offered; on 1.21 a brewing
+  the start-up line does not name it, `/unified validate` says so, and clients show what they show without a companion. Everything else is offered; on 1.21 a brewing
   stand's total time is unknown. There is none for 1.21.2, which has no stable Paper build.
 - Builds for Minecraft 26.2 and 26.1.2, each with its own version. The universal JAR also loads on both.
   Shulker Access stays refused on both.
