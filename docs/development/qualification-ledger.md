@@ -39,7 +39,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.1.2 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
 | 26.2 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>viewers 1 (**FAIL RV4-REI**) | build 2 | build 2 |
 | 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 1 (**FAIL RV4-REI**) | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
-| 26.4 | build 2 | build 2<br>viewers 1 (**FAIL RV4-REI**) | build 2 | — |
+| 26.4 | build 2 | build 2<br>viewers 2 | build 2 | — |
 | 26.4.1 | build 2<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 2 | build 2 | — |
 
 ## Recipe viewers
@@ -77,7 +77,7 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | 26.3 | JEI | 31.25.0.136: PASS | 31.25.0.136: PASS | n/a |
 | 26.3 | REI | 26.3.825: PASS | 26.3.825: FAIL | n/a |
 | 26.4 | JEI | 32.5.0.18: *not run* | 32.5.0.18: PASS | n/a |
-| 26.4 | REI | 26.4.827: *not run* | 26.4.827: FAIL | n/a |
+| 26.4 | REI | 26.4.827: *not run* | 26.4.827: PASS | n/a |
 | 26.4.1 | JEI | 32.5.0.18: PASS | 32.5.0.18: PASS | n/a |
 | 26.4.1 | REI | 26.4.827: PASS | 26.4.827: PASS | n/a |
 
@@ -543,6 +543,7 @@ file has them in full.
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `c979589e` | `1ca848b12530` | packaged NeoForge game 1ca848b1, 2026-12-29 16:08. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `c84c39fb` | `1ca848b12530` | installed game, REI 26.4.827, 2026-12-30 13:56. REI's own menu ends the game (IllegalAccessError on GuiGraphicsExtractor.ScissorStack), before Unified left its search alone (e3d5e3a3) |
+| neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c11a1db5` | `275144922a57` | installed game, packaged client, 12-30 15:25, 2026-12-30 15:25 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `03c143fed15f`, `9bb318cd5f31` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
 
 ### 26.4.1

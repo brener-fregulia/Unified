@@ -6964,6 +6964,22 @@
   },
   {
    "minecraft": "26.4",
+   "loader": "neoforge",
+   "state": "VIEWER_INTEGRATION_QUALIFIED",
+   "commit": "c11a1db5cdb0",
+   "date": "2026-12-30 15:25",
+   "evidence": "installed game, packaged client, 12-30 15:25",
+   "artifacts": {
+    "unified-client-26.4.0-alpha.1-SNAPSHOT.jar": "275144922a5768643dcb0da8b1ad3e36118f60eab2b5553e4a21afbb0293108a"
+   },
+   "results": {
+    "PASS": [
+     "RV4-REI"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
