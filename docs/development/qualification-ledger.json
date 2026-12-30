@@ -5019,6 +5019,23 @@
   {
    "minecraft": "1.21.11",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "4670df07099f",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-c14q1zry",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA"
+    ]
+   },
+   "note": "a power cut ended the run without results.json; the verdicts are from its log"
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "c744d8bc4830",
    "date": "2026-12-28 08:52",
@@ -5053,6 +5070,24 @@
      "TI-PLAYERLIST-TCP"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "4670df07099f",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-c14q1zry",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "TI-PLAYERLIST-TCP"
+    ],
+    "FAIL": [
+     "AT3-FABRIC-TCP"
+    ]
+   },
+   "note": "a power cut ended the run without results.json, so the verdicts are from its log; the failure is the BUSY answer fixed in 6996ce77"
   },
   {
    "minecraft": "1.21.11",
@@ -5082,6 +5117,21 @@
      "SA34-VANILLA"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "4670df07099f",
+   "date": "2026-12-30 14:44",
+   "evidence": "run-c14q1zry",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "SA34-VANILLA"
+    ]
+   },
+   "note": "a power cut ended the run without results.json; the verdict is from its log"
   },
   {
    "minecraft": "1.21.11",
