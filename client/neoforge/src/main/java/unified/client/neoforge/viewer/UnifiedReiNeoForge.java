@@ -5,6 +5,8 @@ import java.util.List;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.common.plugins.REIPluginProvider;
 import me.shedaniel.rei.forge.REIPluginLoaderClient;
+import net.neoforged.fml.ModList;
+import unified.qol.core.gui.RecipeViewers;
 import unified.qol.viewer.UnifiedReiPlugin;
 
 /**
@@ -15,8 +17,13 @@ import unified.qol.viewer.UnifiedReiPlugin;
  */
 @REIPluginLoaderClient
 public final class UnifiedReiNeoForge implements REIPluginProvider<REIClientPlugin> {
+    private static String reiVersion() {
+        return ModList.get().getModContainerById(RecipeViewers.REI)
+                .map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
+    }
+
     private static final class Holder {
-        private static final Collection<REIClientPlugin> PLUGIN = List.of(new UnifiedReiPlugin());
+        private static final Collection<REIClientPlugin> PLUGIN = List.of(new UnifiedReiPlugin(ReiFaults.menuCrashes(reiVersion())));
     }
 
     @Override

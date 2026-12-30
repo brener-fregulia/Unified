@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Known limitations
 
+- **REI on NeoForge 26.2, 26.3, 26.4 and 26.4.1**: Unified Search does not take part in REI's search. A fault in REI 26.2.820,
+  26.3.825 and 26.4.827 for NeoForge closes the game when a submenu of its filter button opens, which is where Unified
+  would be chosen. Unified Settings says so. REI's own search and Unified Search everywhere else work, as does REI on Fabric.
+- **NeoForge has only beta builds** for Minecraft 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1, 26.4 and 26.4.1, so Unified's
+  compatibility there is beta too. The mod list names the NeoForge build it was tested with.
 - Shulker Access on Paper needs Unified Server Paper on Paper 26.3 build 273, with the provider and the
   `unified.shulker_access` permission granted by the server (SA4); the Unified Server settings text now says so.
 - Shulker Access checks the actual inventory backing before moving items.

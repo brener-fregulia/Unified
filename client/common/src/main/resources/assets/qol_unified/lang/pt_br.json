@@ -409,6 +409,7 @@
   "qol_unified.feature.unified_search.note": "A Busca no Inventário usa a mesma correspondência com seu próprio interruptor.",
   "qol_unified.unified_search.viewer.used": "%s: a busca dele encontra os mesmos nomes enquanto isto estiver ligado. Os resultados, filtros e a ordem dele não mudam.",
   "qol_unified.unified_search.viewer.choose": "%s: para usar isto na busca dele, clique com o botão direito no botão de filtro ao lado do campo de busca dele, abra Meios de Entrada e escolha a primeira opção, \"Unified\" (algumas versões do REI mostram essa lista sem texto). O REI permite um meio de entrada por vez.",
+  "qol_unified.unified_search.viewer.fault": "%s: a Busca Unificada está desligada na busca dele. Um defeito desta versão do REI para NeoForge fecha o jogo quando um submenu do botão de filtro dele é aberto, então não os abra. A busca dele funciona e não muda.",
   "qol_unified.unified_search.viewer.unavailable": "%s: esta versão não permite que a Busca Unificada participe, ou outro mod substituiu a busca dele. A busca dele não muda.",
   "qol_unified.unified_search.rei.name": "Unified",
   "qol_unified.unified_search.rei.description": "Também encontra o que a Busca Unificada encontra: nomes em inglês, nomes históricos verificados, palavras sem acento e pequenos erros de digitação. Segue o interruptor da Busca Unificada.",

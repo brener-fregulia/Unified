@@ -54,6 +54,7 @@ class TermNamesTest {
         assertEquals(ViewerNotices.USED, ViewerNotices.key(SearchUse.USED, true));
         assertEquals(ViewerNotices.CHOOSE, ViewerNotices.key(SearchUse.PLAYER_CHOICE, false));
         assertEquals(ViewerNotices.UNAVAILABLE, ViewerNotices.key(SearchUse.UNAVAILABLE, true));
+        assertEquals(ViewerNotices.FAULT, ViewerNotices.key(SearchUse.VIEWER_FAULT, false));
         assertNull(ViewerNotices.key(SearchUse.NOT_STARTED, false));
         assertNull(ViewerNotices.key(null, false), "JEI's adapter exists only once JEI started");
         assertEquals(ViewerNotices.UNAVAILABLE, ViewerNotices.key(null, true), "EMI, or a viewer without the API");

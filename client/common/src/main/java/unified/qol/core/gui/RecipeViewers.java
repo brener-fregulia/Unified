@@ -41,6 +41,8 @@ public final class RecipeViewers {
         USED,
         /** The player must first choose Unified in the viewer (REI's input method). */
         PLAYER_CHOICE,
+        /** Off because of a known fault of this viewer version: choosing Unified in it would end the game. */
+        VIEWER_FAULT,
         /** The viewer does not offer or did not use the public API Unified needs. */
         UNAVAILABLE
     }

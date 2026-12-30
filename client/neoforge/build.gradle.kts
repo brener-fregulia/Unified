@@ -107,6 +107,7 @@ tasks.processResources {
     val props = mapOf(
         "version" to project.version.toString(),
         "neoforge_version" to project.extra["neoforge"] as String,
+        "neoforge_note" to project.extra["neoforgeNote"] as String,
         "minecraft_version" to project.extra["clientMinecraft"] as String,
     )
     inputs.properties(props)

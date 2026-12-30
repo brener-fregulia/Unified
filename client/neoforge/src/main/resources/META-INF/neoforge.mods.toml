@@ -15,7 +15,7 @@ config = "unified_client.neoforge.mixins.json"
 modId = "unified_client"
 version = "${version}"
 displayName = "Unified"
-description = "Project Unified's client: quality-of-life features, optimizations and one settings workspace."
+description = "Project Unified's client: quality-of-life features, optimizations and one settings workspace.${neoforge_note}"
 authors = "Brener Fregulia"
 
 [[dependencies.unified_client]]

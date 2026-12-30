@@ -1146,16 +1146,29 @@ numbers it differently, so REI cannot start there. Its evidence for 1.21.11
 comes from the installed game with the packaged client
 (`tests/packaged/settings.sh start neoforge game-viewers-rei`).
 
-**REI's own menu crashes on NeoForge 26.2 to 26.4** (26.3 seen on 2026-12-29 in
-the development game and in the installed game with the packaged client, the
-others read from the files). REI 26.2.820, 26.3.825 and
-26.4.827 call a constructor of `GuiGraphicsExtractor.ScissorStack` that is
+**REI's own menu crashes on NeoForge 26.2 to 26.4.1.** REI 26.2.820, 26.3.825
+and 26.4.827 call a constructor of `GuiGraphicsExtractor.ScissorStack` that is
 private in the game, and their access transformer names one that no longer
-exists. A submenu of the filter button, where the player chooses Unified's
+exists. A submenu of the filter button, where the player would choose Unified's
 input method, therefore ends the game with an `IllegalAccessError`. These are
-REI's newest builds; Unified cannot correct it. REI on Fabric and REI
-26.1.819 on NeoForge are not affected. What the settings should say there is
-Q-REI in the [audit](../../development/development-completion-audit-2026-12-29.md#5-questions-that-followed-open).
+REI's newest builds for NeoForge (checked 2026-12-30).
+
+| NeoForge game | REI | State |
+| --- | --- | --- |
+| 26.2, 26.3, 26.4, 26.4.1 | 26.2.820, 26.3.825, 26.4.827, 26.4.827 | **Confirmed**: the game ended with that error in the installed game with the packaged client (26.3 on 2026-12-29, the others on 2026-12-30) |
+| 1.21 to 1.21.11, 26.1.2 | The pinned builds in the [ledger](../../development/qualification-ledger.md#recipe-viewers) | Not affected: the scenario opens that menu and passes |
+| 26.1, 26.1.1 | No REI build for NeoForge is pinned | Not tested |
+
+Fabric is not affected.
+
+**Decision Q-REI [Approved 2026-12-30], implemented the same day.** With exactly
+those REI versions on NeoForge (`ReiFaults`), Unified offers REI no input method,
+and Unified Settings says that its search is off there, why, and that the
+submenus must not be opened. REI answers a choice of Unified saved earlier with
+its default method. REI's own search, `Ctrl+F`, the panels and every other
+Unified feature work as before. Unified changes nothing in REI, not even its
+configuration. Another REI version is treated as working, so each new build is
+checked before it is pinned.
 
 ### 18.5 Qualification
 

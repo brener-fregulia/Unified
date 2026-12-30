@@ -409,6 +409,7 @@
   "qol_unified.feature.unified_search.note": "Inventory Search uses the same matching with its own switch.",
   "qol_unified.unified_search.viewer.used": "%s: its search finds the same names while this is on. Its own results, filters and order do not change.",
   "qol_unified.unified_search.viewer.choose": "%s: to use this in its search, right-click the filter button beside its search field, open Input Methods and choose the first entry, \"Unified\" (some REI versions draw that list without text). REI allows one input method at a time.",
+  "qol_unified.unified_search.viewer.fault": "%s: Unified Search is off in its search. A fault in this REI version for NeoForge closes the game when a submenu of its filter button opens, so do not open them. Its own search works and is unchanged.",
   "qol_unified.unified_search.viewer.unavailable": "%s: this version does not let Unified Search take part, or another mod replaced its search. Its own search is unchanged.",
   "qol_unified.unified_search.rei.name": "Unified",
   "qol_unified.unified_search.rei.description": "Also finds what Unified Search finds: English names, verified historical names, words without accents and small typos. Follows the Unified Search switch.",

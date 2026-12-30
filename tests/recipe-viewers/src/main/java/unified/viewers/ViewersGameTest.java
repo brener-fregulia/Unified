@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -203,7 +204,7 @@ public final class ViewersGameTest implements FabricClientGameTest {
         Map<String, List<String>> alone = nativeResults();
         chooseInputMethod(alone);
         int starts = viewer.starts();
-        if (emi()) {
+        if (nativeOnly()) {
             searchStaysNative(alone);
         } else {
             liveSearch(alone);
@@ -234,9 +235,21 @@ public final class ViewersGameTest implements FabricClientGameTest {
         return viewer.name().equals("EMI");
     }
 
+    /** REI on NeoForge 26.2 to 26.4: choosing Unified would end the game, so Unified is not offered there (Q-REI). */
+    private boolean reiFault() {
+        return viewer.name().equals("REI") && System.getProperty("unified.acceptance.case", "").startsWith("RV4-REI")
+                && Set.of("26.2.820", "26.3.825", "26.4.827").contains(FabricLoader.getInstance()
+                        .getModContainer(RecipeViewers.REI).orElseThrow().getMetadata().getVersion().getFriendlyString()
+                        .split("\\+", 2)[0]);
+    }
+
+    private boolean nativeOnly() {
+        return emi() || reiFault();
+    }
+
     /** A word that finds the flint and steel in this viewer while Unified Search is on: its alias, or its own name. */
     private String word() {
-        return emi() ? "pederneira" : "isqueiro";
+        return nativeOnly() ? "pederneira" : "isqueiro";
     }
 
     // ---- Search ----
@@ -276,6 +289,13 @@ public final class ViewersGameTest implements FabricClientGameTest {
             openAt("chest");
             return;
         }
+        if (reiFault()) {
+            check(before.size() == 1 && before.getFirst().contains("fecha o jogo"), "the settings say why it is off: " + before);
+            check(before.stream().noneMatch(n -> n.contains("Meios de Entrada")), "and lead to no menu: " + before);
+            settingsShot();
+            openAt("chest");
+            return;
+        }
         check(before.stream().anyMatch(n -> n.contains("Meios de Entrada")), "the settings explain the choice: " + before);
         settingsShot();
         openAt("chest");
@@ -302,19 +322,19 @@ public final class ViewersGameTest implements FabricClientGameTest {
         check(results().contains("minecraft:flint_and_steel"), "the search already typed follows the choice: " + results());
     }
 
-    /** EMI answers every query, its grammar included, exactly as it does alone, whatever the Unified Search switch says. */
+    /** EMI, and REI where its menu is faulty, answers every query, its grammar included, exactly as it does alone, whatever the Unified Search switch says. */
     private void searchStaysNative(Map<String, List<String>> alone) {
         for (boolean on : new boolean[] {false, true}) {
             setEnabled(on);
             alone.forEach((query, own) -> {
                 List<String> found = search(query);
                 log("native '{}' {}: {} {}", query, on, found.size(), head(found));
-                check(found.equals(own), "'" + query + "' with the switch " + on + " is EMI's own result: " + head(own)
+                check(found.equals(own), "'" + query + "' with the switch " + on + " is the viewer's own result: " + head(own)
                         + " / " + head(found));
             });
         }
-        check(alone.get("pederneira").contains("minecraft:flint_and_steel"), "EMI finds the Portuguese name");
-        check(!alone.get("#logs").isEmpty(), "and its tags");
+        check(alone.get("pederneira").contains("minecraft:flint_and_steel"), "the viewer finds the Portuguese name");
+        check(!alone.get(emi() ? "#logs" : "$logs").isEmpty(), "and its tags");
         shot("native-search");
     }
 
@@ -381,6 +401,10 @@ public final class ViewersGameTest implements FabricClientGameTest {
         language("en_us");
         openAt("chest");
         ready();
+        if (reiFault()) {
+            search(""); // alone, REI keeps the results of a typed word until the text changes
+            search(word());
+        }
         List<String> left = results();
         String text = ctx.computeOnClient(mc -> viewer.searchText());
         ctx.waitTicks(40);

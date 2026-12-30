@@ -33,17 +33,30 @@ public class UnifiedReiPlugin implements REIClientPlugin, RecipeViewers.Viewer, 
     public static final Identifier METHOD = Identifier.fromNamespaceAndPath("unified_client", "unified_search");
 
     private final ViewerSearch search = ViewerSearch.attach("REI", this);
+    /** Whether a submenu of REI's own filter button, where a method is chosen, ends the game (§18.4, Q-REI). */
+    private final boolean menuCrashes;
     /** How often REI (re)started its registries; its item list is new each time. */
     private volatile int starts;
 
     public UnifiedReiPlugin() {
+        this(false);
+    }
+
+    /**
+     * @param menuCrashes then Unified offers no input method, so nothing leads the player into that menu. REI answers a
+     *     choice saved earlier with its default method; Ctrl+F and the panels work as ever.
+     */
+    public UnifiedReiPlugin(boolean menuCrashes) {
+        this.menuCrashes = menuCrashes;
         RecipeViewers.attach(RecipeViewers.REI, this);
     }
 
     @Override
     public void registerInputMethods(InputMethodRegistry registry) {
         starts++;
-        registry.add(METHOD, new Method(search));
+        if (!menuCrashes) {
+            registry.add(METHOD, new Method(search));
+        }
     }
 
     /** One filter per typed term: the term as REI matches it, and the names Unified Search finds for it. */
@@ -121,6 +134,9 @@ public class UnifiedReiPlugin implements REIClientPlugin, RecipeViewers.Viewer, 
 
     @Override
     public SearchUse searchUse() {
+        if (menuCrashes) {
+            return SearchUse.VIEWER_FAULT;
+        }
         return search.failed() ? SearchUse.UNAVAILABLE : chosen() ? SearchUse.USED : SearchUse.PLAYER_CHOICE;
     }
 
@@ -134,7 +150,7 @@ public class UnifiedReiPlugin implements REIClientPlugin, RecipeViewers.Viewer, 
     @Override
     public long itemsVersion() {
         EntryRegistry registry = EntryRegistry.getInstance();
-        return starts == 0 || registry.isReloading() || registry.size() == 0 ? -1
+        return menuCrashes || starts == 0 || registry.isReloading() || registry.size() == 0 ? -1
                 : (((long) starts << 32) + registry.size()) * 2 + (chosen() ? 1 : 0);
     }
 

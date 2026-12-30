@@ -15,6 +15,7 @@ public final class ViewerNotices {
     public static final String PREFIX = "qol_unified.unified_search.viewer.";
     public static final String USED = PREFIX + "used";
     public static final String CHOOSE = PREFIX + "choose";
+    public static final String FAULT = PREFIX + "fault";
     public static final String UNAVAILABLE = PREFIX + "unavailable";
 
     private ViewerNotices() {
@@ -44,6 +45,9 @@ public final class ViewerNotices {
         }
         if (use == SearchUse.PLAYER_CHOICE) {
             return CHOOSE;
+        }
+        if (use == SearchUse.VIEWER_FAULT) {
+            return FAULT;
         }
         return use == SearchUse.UNAVAILABLE || inWorld ? UNAVAILABLE : null;
     }
