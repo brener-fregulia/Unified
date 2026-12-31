@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "SA3.3 test-only compatibility mods: InventoryProfilesNext and its required libraries, loaded only by the cases that name the group (never by other cases, never in a distributed artifact or a personal installation). Approved as a pinned local test dependency for SA3.3 (PO, 2026-12-17, Q-SA32-2). Files are fetched only with --online from the official Modrinth CDN into ~/.cache/unified/test-mods/ (outside the repository; nothing is redistributed) and verified by SHA-256 and SHA-512 before every run. RV2 (2026-12-22, PO brief \"Pre-release Technical Preparation\"): the recipe viewers JEI and REI with their required libraries, for the isolated prototype in tests/recipe-viewers only. EMI has no official build for these targets.",
-  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; architectury-api 23.3.5+fabric is a separate build for 26.4.1; 26.1, 26.1.1, 26.1.2 and 26.2 (2026-12-23): the latest build the publisher lists for each, except JEI on 26.1 and 26.1.1: 29.4.0.23, the last one whose own dependencies those releases meet; REI with its libraries for 1.21 to 1.21.8 (2026-12-29): the latest release the publisher lists for each; JEI for 1.21.1 the same way (2026-12-29), none for 1.21, which its MezzConfig refuses",
+  "verified": "2026-12-17, Modrinth API v2 (/v2/project/<id>/version?loaders=[fabric]&game_versions=[<mc>]), latest listed release per target; the same versions the PO's own reproduction used on 26.3; 26.4.1 (2026-12-23): the 26.4 files whose publisher also lists 26.4.1, matched by SHA-512; architectury-api 23.3.5+fabric is a separate build for 26.4.1; 26.1, 26.1.1, 26.1.2 and 26.2 (2026-12-23): the latest build the publisher lists for each, except JEI on 26.1 and 26.1.1, not pinned: see not_applicable; REI with its libraries for 1.21 to 1.21.8 (2026-12-29): the latest release the publisher lists for each; JEI for 1.21.1 the same way (2026-12-29), none for 1.21, which its MezzConfig refuses",
   "groups": {
     "ipn": "InventoryProfilesNext 2.3.9 with libIPN 6.10.0 and Fabric Language Kotlin 1.14.4 (Fabric API is already loaded)",
     "jei": "Just Enough Items with its required MezzConfig (Fabric API is already loaded); JEI publishes every build as beta",
@@ -34,6 +34,13 @@
         "26.4.1"
       ],
       "reason": "no official EMI for this Minecraft release: 1.21.1 is the last (checked 2026-12-29)"
+    },
+    "jei": {
+      "minecraft": [
+        "26.1",
+        "26.1.1"
+      ],
+      "reason": "the last JEI that runs here (29.4.0.23) has no advanced search API, so Unified registers no JEI plugin (docs/qa/mv2-3-modern-client.md)"
     }
   },
   "mods": [
@@ -710,27 +717,6 @@
       "requires": []
     },
     {
-      "group": "jei",
-      "id": "jei",
-      "minecraft": "26.1",
-      "title": "Just Enough Items (JEI)",
-      "version": "29.4.0.23",
-      "version_type": "beta",
-      "license": "MIT",
-      "source": "https://github.com/mezz/JustEnoughItems",
-      "file": "jei-26.1.1-fabric-29.4.0.23.jar",
-      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/EOREyJjJ/jei-26.1.1-fabric-29.4.0.23.jar",
-      "sha256": "6b567aab936167cf23ae22ee143e0d1e6d417188d4650fe7e35d56eead9baa4f",
-      "sha512": "bcab3399683b1f68c4a6d7af6baa397d2b66bbb19eda1046b0bf49051f90d3e5c2979eb1b803a1dbf479b0f3aa50cbef821e83f9dcae4a56ca2405c9ecad9cef",
-      "game_versions": [
-        "26.1",
-        "26.1.1"
-      ],
-      "requires": [
-        "fabric-api"
-      ]
-    },
-    {
       "group": "rei",
       "id": "rei",
       "minecraft": "26.1",
@@ -909,27 +895,6 @@
         "26.4.1"
       ],
       "requires": []
-    },
-    {
-      "group": "jei",
-      "id": "jei",
-      "minecraft": "26.1.1",
-      "title": "Just Enough Items (JEI)",
-      "version": "29.4.0.23",
-      "version_type": "beta",
-      "license": "MIT",
-      "source": "https://github.com/mezz/JustEnoughItems",
-      "file": "jei-26.1.1-fabric-29.4.0.23.jar",
-      "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/EOREyJjJ/jei-26.1.1-fabric-29.4.0.23.jar",
-      "sha256": "6b567aab936167cf23ae22ee143e0d1e6d417188d4650fe7e35d56eead9baa4f",
-      "sha512": "bcab3399683b1f68c4a6d7af6baa397d2b66bbb19eda1046b0bf49051f90d3e5c2979eb1b803a1dbf479b0f3aa50cbef821e83f9dcae4a56ca2405c9ecad9cef",
-      "game_versions": [
-        "26.1",
-        "26.1.1"
-      ],
-      "requires": [
-        "fabric-api"
-      ]
     },
     {
       "group": "rei",

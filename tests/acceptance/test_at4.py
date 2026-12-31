@@ -201,6 +201,7 @@ class At4Test(unittest.TestCase):
         self.assertIn("no official EMI", at4.not_applicable("emi", "26.3"))
         self.assertIsNone(at4.not_applicable("emi", "1.21.1"), "1.21.1 has one")
         self.assertIsNone(at4.not_applicable("jei", "1.21.9"), "not recorded: stays BLOCKED")
+        self.assertIn("no advanced search API", at4.not_applicable("jei", "26.1.1"))
         manifest = json.loads(at4.COMPAT_MANIFEST.read_text(encoding="utf-8"))
         for group, record in manifest["not_applicable"].items():
             pinned = {m["minecraft"] for m in manifest["mods"] if m["group"] == group}

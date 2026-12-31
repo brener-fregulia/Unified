@@ -15,6 +15,13 @@ NeoForge is **beta** (upstream has no stable build) for 1.21.2 (21.2.1-beta), 1.
 1.21.9 (21.9.16-beta), 26.1 (26.1.0.19-beta), 26.1.1 (26.1.1.15-beta), 26.4 (26.4.0.34-beta) and 26.4.1 (26.4.1.5-beta);
 Q-BETA, 2026-12-30. **REI on NeoForge 26.2 to 26.4.1** runs without Unified Search inside it (Q-REI, 2026-12-30): there
 the REI scenario checks REI's own search, Unified's explanation and everything else.
+**Fixtures.** Since 2026-12-30 every Fabric and Paper fixture exists. An older BLOCKED entry "missing fixture fabric-…" or
+"paper-…" therefore means *not run yet*; for NeoForge and Forge outside 26.3 the fixtures are still missing (PO).
+**Open defects and test gaps.** `SA3-TCP` fails on Fabric 1.21.10 and 1.21.11 because of BL-SA1, which concerns every installed
+Fabric game before 26.1 ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of
+Shulker Access and Inventory Tabs on Fabric before 26.1 come from the development launch, which does not show it.
+`AT3-FABRIC-MULTIPLAYER` on 1.21 and 1.21.1 is a gap of the test, not a product failure: the case answers BLOCKED there since
+2026-12-30 (BL-MP1, [backlog](technical-backlog.md#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212)).
 
 ## Summary
 
@@ -66,9 +73,7 @@ build, or one without the API that the integration needs. Loader builds: [compat
 | 1.21.10 | REI | 21.9.813: PASS | 21.9.813: PASS | n/a |
 | 1.21.11 | JEI | 27.55.0.122: PASS | 27.55.0.122: PASS | n/a |
 | 1.21.11 | REI | 21.11.816: PASS | 21.11.816: PASS | n/a |
-| 26.1 | JEI | 29.4.0.23: *not run* | n/a | n/a |
 | 26.1 | REI | 26.1.819: *not run* | n/a | n/a |
-| 26.1.1 | JEI | 29.4.0.23: *not run* | n/a | n/a |
 | 26.1.1 | REI | 26.1.819: *not run* | n/a | n/a |
 | 26.1.2 | JEI | 29.54.0.123: PASS | 29.54.0.123: PASS | n/a |
 | 26.1.2 | REI | 26.1.819: PASS | 26.1.819: PASS | n/a |
