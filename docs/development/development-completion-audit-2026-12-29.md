@@ -17,16 +17,17 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Server companions | Fabric, NeoForge and Forge on the same versions as the client; Paper where a stable build and the needed API exist (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.4; since the decision in §4 also 1.21.3, 1.21.1 and 1.21, without one capability) |
 | Shulker Access on Paper | Only 26.3 builds 273, 277 and 278 |
 | Recipe viewers | Each official build with the needed API, by version and loader, with its verdict: [ledger](qualification-ledger.md#recipe-viewers) |
-| Known product defects | One found and fixed on 2026-12-29 (Forge did not start with both products installed). None open in the scenarios that ran. That is not the same as none existing: see §2 |
+| Known product defects | One found and fixed on 2026-12-29 (Forge did not start with both products installed). **Since 2026-12-30 one is open:** Shulker Access refuses every storage on installed Fabric games of 1.21 to 1.21.11 ([BL-SA1](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)); nothing is moved or lost |
 
 ## 2. What is missing before release qualification
 
 | Gap | Criterion | Blocked by |
 | --- | --- | --- |
-| Client scenarios on NeoForge and Forge below 1.21.11 are partial | AC-2, AC-4 | Work: machine time, the driver works on every version |
+| BL-SA1, a product defect in the Shulker Access engine on Fabric before 26.1 | AC-12, AC-19 | Work: the fix and its qualification ([plan](technical-backlog.md#bl-sa1-plan)) |
+| Client scenarios on NeoForge and Forge: 20 of 37 suites complete, 439 of 796 scenarios on 2026-12-30 ([what is left](pre-rel1-handoff.md#desktop-session-of-2026-12-30-qualification-continued)) | AC-2, AC-4 | Work: machine time, the driver works on every version |
 | Real dedicated servers: Fabric and Paper have fixtures on every target and are being run since 2026-12-30 ([ledger](qualification-ledger.md)); NeoForge and Forge ran on 26.3 only | AC-3, AC-12 | Fabric and Paper: machine time. NeoForge and Forge: PO, EULA fixtures ([list and command](../../tests/acceptance/README.md)) |
-| Recipe viewers on NeoForge and Forge, and EMI | AC-5 | Adapters built on 2026-12-29; their scenarios are running ([ledger](qualification-ledger.md)) |
-| Windows | AC-11 | Work: hosted or local runs |
+| Recipe viewers: only REI on Fabric 26.1, 26.1.1 and 26.4 and JEI on Fabric 26.4 have no verdict; every other combination passed at least once ([ledger](qualification-ledger.md#recipe-viewers)) | AC-5 | Work: machine time |
+| Windows: hosted machines have no usable OpenGL, so the graphical cases are BLOCKED there | AC-11 | PO: a Windows machine with a GPU |
 | Full applicable matrix from one clean commit | AC-1, AC-2, AC-4 | A frozen commit |
 | Rebuild with identical bytes: hosted runner and desktop agree on every target except 26.4, whose hosted job publishes no hashes and which two builds on the desktop show (26.3 at `acdf6b4e`, the others at `1ad6454f`). The release candidate itself must be rebuilt | AC-8 | Work |
 | Consolidated manual QA | AC-19 | PO, deferred by the PO |
@@ -73,14 +74,28 @@ Both were asked on 2026-12-29 and answered by the PO on 2026-12-30.
   [specification §18.4](../qol/specifications/unified-search-v1.md#184-rei-on-neoforge-one-plugin-object). A new REI build
   must be checked before it is pinned.
 
-## 6. Qualification of one candidate [Proposed]
+## 6. Qualification of one candidate [Approved 2026-12-31]
 
 The [ledger](qualification-ledger.md) adds up passes from many commits. They show that each target can pass, not that one
-candidate does. This plan needs the PO's approval; nothing of it has started.
+candidate does. The PO approved this plan on 2026-12-31. **Nothing of it has started, and REL1 is not qualified.**
+
+**Operating rules.** The approval includes the operational clarifications of the PO's previous brief. The repository holds
+no separate list of them; these are the rules of the brief of 2026-12-30 that apply to this plan:
+
+- Passes added up over several commits are not the qualification of a candidate.
+- These are separate levels, and none stands in for another: server game tests, the start of a packaged server, negotiation
+  over TCP, the checks of one server capability, and transactions with several players.
+- Where the distributed file is what must be shown, the distributed file runs. A development launch does not replace it.
+- A beta loader target is qualified on its exact pinned build and is called beta.
+- Reports give absolute counts with their denominators.
+- Only the PO accepts the EULA. The Paper build allowlist and every transaction check stay as they are.
+- One Minecraft JVM by default on the desktop, more only when the governor admits them. The PO's use of the desktop comes first.
+- The matrix does not start while a known product defect still needs a change in shared code. **Today BL-SA1 is such a defect**
+  ([plan](technical-backlog.md#bl-sa1-plan)).
 
 **Before the commit is frozen**
 
-1. Every client scenario has passed at least once on every loader and target, and no failure is open.
+1. Every client scenario has passed at least once on every loader and target, and no failure is open (open: BL-SA1).
 2. The dedicated cases have passed at least once on every target with a fixture; the PO has created the NeoForge and Forge
    fixtures or has decided that those servers are not advertised.
 3. The pinned builds were checked once more: REI (Q-REI), and NeoForge beta builds (Q-BETA).

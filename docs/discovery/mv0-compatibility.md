@@ -31,6 +31,13 @@ Dedicated servers and Paper are not qualified on these versions.
 What Unified has shown, not what upstream publishes. A game-test or packaged
 start is not a support claim.
 
+**The columns are of 25 to 29 December 2026.** Later results, real dedicated
+servers and the other client scenarios included, are only in the
+[qualification ledger](../development/qualification-ledger.md), which wins where
+the two differ. On Fabric, 1.21 to 1.21.11 also have an open defect: Shulker
+Access refuses every storage on an installed game
+([BL-SA1](../development/technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)).
+
 | Platform | Evidence | Missing |
 | --- | --- | --- |
 | Client, NeoForge | Packaged start on all seven versions; focused scenarios ([record](../qa/r4-neoforge-client.md)) | Full scenario set and a real server outside 26.3 |

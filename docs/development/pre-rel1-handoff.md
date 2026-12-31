@@ -591,7 +591,8 @@ private KWin session ([guide](../../tests/acceptance/README.md)).
 - Dedicated servers and network, 15 cases on each target below: 13 pass on 26.2, 12 on 1.21.4, 1.21.8, 1.21.10 and 1.21.11, and 11 on
   1.21.1. What is left there is `SA3-TCP` before 26.1, NeoForge and Forge (fixtures of the PO), and on 1.21.1 the case of BL-MP1.
 - `SA3-TCP` passes on 26.1.2, 26.2, 26.3 and 26.4.1. It fails on 1.21.10 and 1.21.11 (BL-SA1).
-- Recipe viewers: JEI and REI on Fabric 26.1, 26.1.1 and 26.4 have not run.
+- Recipe viewers: REI on Fabric 26.1, 26.1.1 and 26.4 and JEI on 26.4 have not run. (Corrected 2026-12-31: JEI is not applicable
+  on 26.1 and 26.1.1.)
 
 **Next, in this order**
 
@@ -612,8 +613,8 @@ python3 tests/acceptance/runner.py --minecraft <version> --online --window-outpu
    soundcontrol chatheads shulkerpreview lightoverlay containeraccess enhanceddebug keyboardmap foodhud settings`. Forge 26.3:
    all but `inventorytabs`. Forge 26.1, 26.1.1, 26.1.2, 26.2, 26.4 and 26.4.1: all. NeoForge 1.21.2, 1.21.3, 26.1, 26.1.1, 26.1.2, 26.2,
    26.3 and 26.4: all; 1.21 from the development launch.
-4. `python3 tests/acceptance/runner.py --minecraft <version> RV3-JEI RV3-REI` on 26.1, 26.1.1 and 26.4.
+4. `python3 tests/acceptance/runner.py --minecraft <version> RV3-REI` on 26.1, 26.1.1 and 26.4, and `RV3-JEI` on 26.4.
 
 **Waiting for the PO:** the NeoForge and Forge server fixtures ([list and command](../../tests/acceptance/README.md)); the
-[proposed candidate plan](development-completion-audit-2026-12-29.md#6-qualification-of-one-candidate-proposed); a Windows
+[candidate plan](development-completion-audit-2026-12-29.md#6-qualification-of-one-candidate-approved-2026-12-31) (approved on 2026-12-31); a Windows
 machine with a GPU; the consolidated manual QA; BL-LIC1 and BL-LIC2.

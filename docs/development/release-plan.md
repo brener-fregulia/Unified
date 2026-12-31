@@ -228,13 +228,13 @@ preserves historical QA evidence.
 | AC-2 | Validated applicable Fabric, NeoForge and Forge combinations | Evidence-backed inapplicability and explicit beta classification (NeoForge on 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1, 26.4 and 26.4.1; Q-BETA). Advertise only combinations that pass autonomous acceptance |
 | AC-3 | Validated optional server platforms | Only platforms validated over a real network (§6) |
 | AC-4 | All formal acceptance is autonomous and silent by default | Preserve backlog history. Require a machine-readable verdict for every applicable case, with BLOCKED preventing release |
-| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 on Fabric; RV4 (NeoForge, Forge and EMI) in progress. EMI applies to 1.21 and 1.21.1 only [Approved 2026-12-29] |
+| AC-5 | Unified Search and applicable JEI, REI and EMI integrations validated | Standalone, independent and supported coexistence scenarios. Q-USR13 **[Approved 2026-12-22]**; RV3 on Fabric; RV4 (NeoForge, Forge and EMI) implemented, left: REI on Fabric 26.1, 26.1.1 and 26.4 and JEI on Fabric 26.4 ([ledger](qualification-ledger.md#recipe-viewers)). EMI applies to 1.21 and 1.21.1 only [Approved 2026-12-29] |
 | AC-6 | Inventory Sort, and every other feature a profile excludes, physically absent from distributed artifacts | Demonstrated by packaging verification (§4). Until 2026-12-23 this criterion named Inventory Tabs |
 | AC-7 | Production packaging verification | `verifyDist` plus R3/R4 contracts ([packaging guard](packaging-guard.md)) |
 | AC-8 | Reproducible artifacts | Rebuild from the release commit gives byte-identical JARs (method in the packaging guard) |
 | AC-9 | Configuration compatibility | Existing configuration files, ids and preferences preserved (Q-R8) |
 | AC-10 | Linux validation | Autonomous packaged install in isolated profiles, including local runner support |
-| AC-11 | Windows validation | Autonomous packaged install in an isolated Windows runtime with verified renderer and audio routing |
+| AC-11 | Windows validation | Autonomous packaged install in an isolated Windows runtime with verified renderer and audio routing. Graphical cases need a Windows machine with a GPU: hosted ones offer no usable OpenGL |
 | AC-12 | Relevant real-network validation | Companion over TCP; Fast IP Ping and FastQuit on real servers |
 | AC-13 | Companion deployment scenario | Automate on isolated instances. PO to confirm disposition of the historical personal-server checkpoint (§6) |
 | AC-14 | Functional official website | RM1 (§7) |
@@ -242,7 +242,7 @@ preserves historical QA evidence.
 | AC-16 | English root changelog | [CHANGELOG.md](../../CHANGELOG.md) (§9) |
 | AC-17 | Public feature history policy | §9 in effect on the website |
 | AC-18 | Defined project licensing | Decided 2026-12-23; [BL-LIC1 and BL-LIC2](licensing.md#8-decisions-and-publication-blockers) open |
-| AC-19 | No known release-blocking defects | Known issues reviewed in QA1 |
+| AC-19 | No known release-blocking defects | Known issues reviewed in QA1. Open: [BL-SA1](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261) |
 | AC-20 | Numeric Light Overlay and Container Access pass required scenarios (Inventory Sort removed 2026-12-23) | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
 | AC-21 | Silent sound acceptance verifies actual mixing | Subtitles plus programmatic sound events, gain and mute assertions under isolated output |
 
@@ -362,8 +362,14 @@ The historical R4 direction specified
 `unified-server-<version>.jar` exists for Fabric and Paper 26.3 (one file)
 and Fabric 26.4, with the Q-U6 Paper library loader; the loader-specific
 Fabric and Paper JARs remain fallbacks; Paper 26.4 stays blocked (no stable
-build) and NeoForge/Forge adapters are not ported
+build) and NeoForge/Forge adapters were not ported at that date
 ([server companion §22](../architecture/unified-server-companion.md#22-r4-s1-universal-unified-server-jar-2026-12-14)).
+
+**State on 2026-12-31.** On 26.x the universal client JAR serves Fabric and
+NeoForge, and the universal server JAR serves Fabric and NeoForge, plus Paper
+on 26.3, 26.2 and 26.1.2. On 1.21.x there is one JAR per loader or platform.
+Forge always has its own JARs. These are built and tested development
+targets; none is release-qualified ([ledger](qualification-ledger.md)).
 
 The first release advertises only loaders and server platforms actually
 validated (AC-2, AC-3); a development spike that started successfully is not

@@ -41,7 +41,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-IT1 | UX | Inventory Tabs in a dedicated row above Inventory Search | [Approved 2026-12-01] | **Done 2026-12-02** (MG3) | [§A1](#a1-inventory-tabs-layout) |
 | BL-IT2 | UX | Player inventory shows one tab per page | Known limitation; fix [Approved] as a goal, method [Open] (Q-IT15) | Improved by MG3 (Previous, 5 tabs, Next); Q-IT15 open for the PO | [§A1](#a1-inventory-tabs-layout) |
 | BL-IT3 | UX | Small screens: revisit after the modular layout (Q-IT16) | [Approved 2026-12-01] as a follow-up | Pending | [§A1](#a1-inventory-tabs-layout) |
-| BL-IT4 | Architecture | Inventory Tabs Development-only: implementation and tests kept, preferences preserved, code, registration, Mixins and specific resources physically excluded from Preview and Production, not activatable by configuration or the global gate | [Approved 2026-12-10] (RM0) | **Superseded 2026-12-23**: REL1 candidate, experimental | [release plan §4.1](release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10) |
+| BL-IT4 | Architecture | Inventory Tabs Development-only: implementation and tests kept, preferences preserved, code, registration, Mixins and specific resources physically excluded from Preview and Production, not activatable by configuration or the global gate | [Approved 2026-12-10] (RM0) | **Superseded 2026-12-23**: REL1 candidate, experimental | [release plan §4.1](release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10-superseded-2026-12-23) |
 | BL-IS1 | UX | Inventory Search in its own row below Tabs, above the vanilla inventory | [Approved 2026-12-01] | **Done** (own row MG2; below Tabs MG3, 2026-12-02) | [§A2](#a2-inventory-search-placement) |
 | BL-IS2 | Bug (link) | KI-IS1: search field overlaps an Inventory Profiles Next button | Open, not fixed | Pending | [§A3](#a3-known-compatibility-issue-ki-is1) |
 | BL-EX1 | UX / Architecture | New experimental features default individually OFF (Q-EX1) | Requirement [Approved 2026-12-01]; Q-EX1 recorded as the PO's direction, not implemented | Pending | [§A4](#a4-experimental-features) |
@@ -651,10 +651,112 @@ Found 2026-12-30 by the first `SA3-TCP` run outside 26.3 (1.21.11, run-hl1jmnhg)
   26.1 and later ship with those names. Before, an installed Fabric game has Fabric's intermediary names instead, so the
   lookups find nothing and the engine refuses. Checked: the official 1.21.11 server JAR has no class under the name used.
 - **Reach:** the engine of single player uses the same class, so an installed Fabric client of 1.21 to 1.21.11 must be
-  affected too (inferred from the code, not run). The Fabric scenarios did not show it, because they start the client from
+  affected too (inferred from the code, not run; the packaged JARs agree, see the plan below). The Fabric scenarios did not show it, because they start the client from
   the development launch, which has the names. NeoForge and Forge use the readable names at run time; their
   Inventory Tabs scenarios on installed games pass. `SA3-TCP` passes on Fabric 26.1.2, 26.2, 26.3 and 26.4.1. No other distributed class looks up fields of the game by name.
 - **To fix:** resolve the names for the running game (for example Mixin accessors, which the build renames), without
   changing any check of the engine. Then run `SA3-TCP` on every Fabric target, and Shulker Access in single player on an
   **installed** Fabric game of 1.21.x, which no scenario does today. Until then Shulker Access is not qualified on Fabric
   before 26.1.
+
+### BL-SA1 plan
+
+Prepared 2026-12-31 from the code, the build caches and earlier runs; no game was started and the engine was not changed.
+The approach is **[Proposed]**; everything else here is a record.
+
+**Affected names.** Twelve private fields: ten on 1.21 to 1.21.4, eleven on 1.21.5 to 1.21.11. Fabric's name for each is the same in every version that has
+it (read from the mappings Loom uses for the 12 releases, 1.21 to 1.21.11).
+
+| Class (Mojang's name) | Field | Fabric's name at run time | Versions |
+| --- | --- | --- | --- |
+| `Inventory` (`class_1661`) | `items` | `field_7547` | all 12 |
+| `NonNullList` (`class_2371`) | `list` | `field_11115` | all 12 |
+| `AbstractContainerMenu` (`class_1703`) | `carried` | `field_29205` | all 12 |
+| `SimpleContainer` (`class_1277`) | `items` | `field_5828` | all 12 |
+| `PlayerEnderChestContainer` (`class_1730`) | `activeChest` | `field_7864` | all 12 |
+| `ChestBlockEntity` (`class_2595`) | `items` | `field_11927` | all 12 |
+| `BarrelBlockEntity` (`class_3719`) | `items` | `field_16410` | all 12 |
+| `CompoundContainer` (`class_1258`) | `container1` | `field_5769` | all 12 |
+| `CompoundContainer` (`class_1258`) | `container2` | `field_5771` | all 12 |
+| `Inventory` (`class_1661`) | `offhand` | `field_7544` | 1.21 to 1.21.4 |
+| `Inventory` (`class_1661`) | `equipment` | `field_56552` | 1.21.5 to 1.21.11 |
+| `EntityEquipment` (`class_10630`) | `items` | `field_55944` | 1.21.5 to 1.21.11 |
+
+The first nine and the call that looks them up are in `VanillaStorage`; the last three are in the two `OffhandCell` adapters
+(`targets/mc1_21_4`, `targets/mc26_3`). The packaged Fabric client JARs of 1.21.4 and 1.21.8 (built on 2026-12-29) show the cause: the build
+renamed the classes (`class_1661`) but left the names, which are text, as `items` or `carried`. The client JAR nests the same
+engine as the server JAR, so single player is affected the same way.
+
+**Approach [Proposed].** Give each lookup its second name and try it only when the first one does not exist. The class, the exact
+field type and the refusal when a field is missing stay. It is one small change in one place, and it keeps the engine free of
+Mixins, which Paper does not have. Mixin accessors would also work on Fabric, but Paper shares this class, so it would then need two versions of it.
+
+**Steps**
+
+1. Reproduce first: `SA3-TCP` on 1.21.11 fails today in 45 seconds with `INVALID PARENT` (run-hl1jmnhg).
+2. Add a build check for each 1.21.x target: every second name exists in Fabric's mappings for the class and type above. It needs
+   no game, and it would have found this defect.
+3. Add a client case that does not exist: Shulker Access in single player on an **installed** Fabric game of 1.21.x with the packaged
+   JAR. `tests/packaged/settings.sh` starts Fabric on 26.3 only, and its test module must be renamed for these versions as the
+   client is. This is the largest piece of work here.
+4. Make the change, then run the validation below. Update the ledger, the changelogs and the website's limitation.
+
+**Coverage today**
+
+| Evidence | What it covers | What it misses |
+| --- | --- | --- |
+| `SA3-TCP`: installed Fabric server, two clients | PASS on 26.1.2, 26.2, 26.3, 26.4.1; FAIL on 1.21.10 and 1.21.11 | 13 versions without a verdict in the ledger |
+| `SA2-FABRIC`, `SA3-STORAGE`: single player, development launch | PASS on 1.21.8 to 1.21.11 and 26.3 in the ledger | Cannot show this defect; the other versions have no verdict in the ledger |
+| `AT2-TABS`: client, development launch | PASS on the 12 versions of 1.21.x and 26.3 | Cannot show this defect |
+| `inventorytabs` on installed NeoForge and Forge | PASS on 10 and 12 targets | The other targets |
+| Server game tests, `verifyDist` | Every target | Development names; the packaging check reads classes, not names kept as text |
+
+**Effect on the other platforms**
+
+- **NeoForge and Forge** use Mojang's names at run time and are not affected. Their JARs contain the same engine, so their bytes
+  change: repeat the server game tests and `inventorytabs`.
+- **Paper** uses Mojang's names too. Shulker Access runs on 26.3 builds 273, 277 and 278 only, and the allowlist does not change.
+  Repeat `LinkageAuditTest`, `SA4-PAPER-TCP`, `-277`, `-278` and `SA4-PAPER-UNQUALIFIED`.
+- **Fabric 26.x** finds the first name, as today, but gets new JARs, so its passes must be repeated too.
+
+**EULA fixtures.** None is missing for this work: `fabric-<version>` exists for all 19 versions and `paper-26.3` exists (checked on the
+desktop on 2026-12-31). The missing NeoForge and Forge fixtures concern `AT3-NEOFORGE-TCP` and `AT3-FORGE-TCP`, not this.
+
+**Workload.** Measured active time of recent passes on the desktop:
+
+| Cases | Each | Runs | Together |
+| --- | --- | --- | --- |
+| `SA3-TCP`, all Fabric versions | 200 to 207 s | 19 | 63 to 66 min |
+| `SA2-FABRIC` | 62 to 82 s | 19 | 20 to 26 min |
+| `SA3-STORAGE` | 24 to 45 s | 19 | 8 to 14 min |
+| `AT2-TABS` | 201 to 212 s | 19 | 64 to 67 min |
+| `SA4-PAPER-TCP` on three builds | 223 to 237 s | 3 | about 12 min |
+| `SA4-PAPER-UNQUALIFIED` | 23 to 47 s (the runner's estimate) | 1 | under 1 min |
+
+That is about 2 h 45 min to 3 h 5 min of games, one after another. **Not included, because nothing measured them:** builds of 19 targets, waits for
+free processor time (`SA3-TCP` needs about 9.5 free cores and nothing beside it), the new installed Fabric case,
+and `inventorytabs` on 37 NeoForge and Forge targets (all client scenarios there averaged 119 s, so roughly
+75 min). A failure adds its own time. Plan more than one session.
+
+**Validation plan.** Named `bl-sa1`, local to the desktop's checkout in `build/validation/bl-sa1/`. Every task waits for `SA3-TCP` on
+1.21.11, so nothing else runs until the defect is fixed there. These commands create it again elsewhere:
+
+```bash
+P=tests/acceptance/validation_plan.py
+RUN="tests/acceptance/runner.py --online --window-output HDMI-A-1"
+python3 $P create bl-sa1 --title "BL-SA1: Shulker Access on installed Fabric games"
+python3 $P add bl-sa1 tcp-1.21.11 -- python3 $RUN --minecraft 1.21.11 SA3-TCP
+for v in 1.21.10 1.21.9 1.21.8 1.21.7 1.21.6 1.21.5 1.21.4 1.21.3 1.21.2 1.21.1 1.21 26.1 26.1.1 26.1.2 26.2 26.3 26.4 26.4.1; do
+  python3 $P add bl-sa1 tcp-$v --after tcp-1.21.11 -- python3 $RUN --minecraft $v SA3-TCP
+done
+python3 $P add bl-sa1 paper-26.3 --after tcp-1.21.11 -- python3 $RUN --minecraft 26.3 \
+  SA4-PAPER-TCP SA4-PAPER-TCP-277 SA4-PAPER-TCP-278 SA4-PAPER-UNQUALIFIED
+for v in 1.21.11 1.21.10 1.21.9 1.21.8 1.21.7 1.21.6 1.21.5 1.21.4 1.21.3 1.21.2 1.21.1 1.21 26.1 26.1.1 26.1.2 26.2 26.3 26.4 26.4.1; do
+  python3 $P add bl-sa1 client-$v --after tcp-1.21.11 -- python3 $RUN --minecraft $v SA2-FABRIC SA3-STORAGE AT2-TABS
+done
+```
+
+`python3 $P run bl-sa1` runs one task at a time and resumes when it is run again; `python3 $P status bl-sa1` shows it.
+
+Start it from a clean commit with the fix, with nothing else building in that checkout. Set `UNIFIED_JDK_21` for 1.21.x. The
+new installed Fabric case and the NeoForge and Forge runs of `settings.sh` are not runner cases and are added when they exist.
