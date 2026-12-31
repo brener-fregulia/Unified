@@ -910,7 +910,7 @@ run at all; each feature still follows its own ON/OFF choice.
   when it has one.
 - **Superseded 2026-12-10 (RM0):** Inventory Tabs becomes Internal /
   Development in R3, physically excluded from Preview and Production
-  ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+  ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10-superseded-2026-12-23)).
   Until R3 lands the code and this section's runtime rules are unchanged.
   Whether the global switch stays visible with no experimental feature is
   Q-REL4.

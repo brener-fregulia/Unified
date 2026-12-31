@@ -36,7 +36,7 @@ of the first public release. From R3 it is Internal / Development:
 implementation and tests are kept, stored preferences are preserved, and its
 code, registration, Mixins and specific resources are physically excluded
 from Preview and Production artifacts
-([release plan §4.1](../../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+([release plan §4.1](../../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10-superseded-2026-12-23)).
 This supersedes the experimental distribution of §21 once R3 lands; nothing
 changed in the code yet.
 
@@ -396,7 +396,7 @@ changes no world, block, inventory, registry or server state
 ## 16. Manual QA plan
 
 Cases IT-01 to IT-11 in the
-[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31-and-sa32--medium-priority),
+[manual QA backlog](../../qa/pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31-to-sa34--medium-priority),
 Pending until the PO reports results.
 
 ## 17. Risks
@@ -1258,7 +1258,7 @@ only the player's inventory stay vanilla.
 | Drop key (one, or a stack with the modifier) | vanilla | refused with the lock notice | vanilla | needs DROP | **not supported**: proposal 2 |
 
 Blocked operations are not counted as implemented. The three proposals are
-in the [protocol specification](../../specifications/shulker-access-protocol-v1-draft.md#proposals-for-the-remaining-vanilla-interactions-proposed-not-implemented)
+in the [protocol specification](../../specifications/shulker-access-protocol-v1-draft.md#proposals-for-the-remaining-vanilla-interactions-superseded-2026-12-18-by-sa35)
 and await the PO.
 
 ### Wheel transfers

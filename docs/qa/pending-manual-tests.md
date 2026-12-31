@@ -692,7 +692,7 @@ Implemented 2026-11-28 ([spec](../qol/specifications/mouse-tweaks-v1.md)); earli
 ### Inventory Tabs (`inventory_tabs`, SA3.1 to SA3.4) — Medium priority
 
 **Development-only from R3 [Approved 2026-12-10]:** not release-blocking
-([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10-superseded-2026-12-23)).
 SA3.1 (2026-12-17) replaced nearby navigation with tabs for the open
 container and the Shulker Boxes stored in it
 ([spec](../qol/specifications/inventory-tabs-v1.md#sa31-implementation-2026-12-17)).

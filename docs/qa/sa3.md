@@ -462,7 +462,7 @@ BLOCKED, NOT_APPLICABLE or resource-interrupted.
 
 ### Not covered
 
-- Manual cases IT-15 to IT-21 ([backlog](pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31-and-sa32--medium-priority)).
+- Manual cases IT-15 to IT-21 ([backlog](pending-manual-tests.md#inventory-tabs-inventory_tabs-sa31-to-sa34--medium-priority)).
 - Paper and vanilla servers with the tab view (covered by the unchanged
   read-only client path, not by a live run of this view).
 - The original full SA3 acceptance matrix is not claimed by SA3.1.
@@ -833,7 +833,7 @@ IT-36 and IT-37. The full SA3 qualification matrix and release profile
 remain outside this evidence. Single and full-stack drops stay blocked.
 Both game versions discard the entity insertion result, and callbacks
 can observe or change the entity before the caller regains control.
-See the [drop investigation](../specifications/shulker-access-protocol-v1-draft.md#dropping-blocked-deferred-to-sa5).
+See the [drop investigation](../specifications/shulker-access-protocol-v1-draft.md#dropping-blocked-confirmed-by-sa5-2026-12-23).
 No SA4 or SA5 implementation started.
 
 To reproduce on each target, replace VERSION with 26.3 or 26.4. Add

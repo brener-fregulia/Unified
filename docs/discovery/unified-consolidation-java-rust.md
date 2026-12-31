@@ -601,7 +601,7 @@ document does not resolve them.
 
 > **Superseded 2026-12-10 (RM0):** Inventory Tabs becomes **INTERNAL**
 > (Development-only) in R3, excluded from Preview and Production
-> ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+> ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10-superseded-2026-12-23)).
 > Q-EX1 and Q-EX2 stay open for its eventual return.
 
 ### 10.2 Concepts kept apart
@@ -1874,7 +1874,7 @@ Recorded, each **[Approved 2026-12-10]** by the PO unless marked:
   Experimental / Preview / Internal maps onto Q-R6. **Inventory Tabs becomes
   Internal / Development** (supersedes §10.1's "keeps EXPERIMENTAL"):
   physically excluded from Preview and Production, configuration preserved
-  ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10)).
+  ([release plan §4.1](../development/release-plan.md#41-inventory-tabs-becomes-development-only-approved-2026-12-10-superseded-2026-12-23)).
 - R4's universal distribution direction (Q-U1–Q-U6) and Protocol V1 are
   unchanged; only validated platforms are advertised.
 - Language and runtime principles unchanged: Java 25; Rust only where
